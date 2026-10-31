@@ -44,6 +44,8 @@ struct BoardCanvasView: View {
     var onEditCaption: ((UUID) -> Void)? = nil
     /// Seletor de ⌘ dos cartões soltos; a prévia de pasta fica de fora.
     var selection: CardSelection? = nil
+    /// Menu de contexto do fundo vazio do mural; `nil` sem permissão de edição.
+    var backgroundMenu: BoardBackgroundMenu? = nil
 
     @State private var hoveredFolder: UUID?
     /// Pasta sob o ponteiro agora, atualizada mesmo durante um arrasto; vira o foco ao soltar.
@@ -218,7 +220,7 @@ struct BoardCanvasView: View {
             // Shift + arrastar no vazio marca os cartões cruzados; o contorno fica com um ponto na tela.
             .marqueeSelecting(
                 in: Self.space + ".background", selection: selection, lineWidth: 1 / zoom.zoom, isActive: $isMarqueeActive,
-                onPan: { zoom.pan($0) }
+                onPan: { zoom.pan($0) }, backgroundMenu: backgroundMenu
             ) {
                 cardFrames(of: items, displayedSizes: itemSizes, sizeOverride: itemSizeOverride)
                     .mapValues { $0.offsetBy(dx: slack.width, dy: slack.height) }

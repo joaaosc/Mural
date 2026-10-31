@@ -152,7 +152,8 @@ private struct LoadedRootView: View {
             onFreeTextDelete: session.deleteFreeText,
             onRename: beginRenameCard,
             onEditCaption: beginEditingCaption,
-            selection: canvasSelection
+            selection: canvasSelection,
+            backgroundMenu: backgroundMenu
         )
     }
 
@@ -563,6 +564,16 @@ private struct LoadedRootView: View {
             } message: {
                 Text(selectionDeleteWarning)
             }
+    }
+
+    /// Colar e criar no fundo do mural, só com permissão de edição.
+    private var backgroundMenu: BoardBackgroundMenu? {
+        guard path.isEmpty, session.acceptsNewContent else { return nil }
+        return BoardBackgroundMenu(
+            onPaste: handlePaste,
+            onNewNote: { createCard(.text) },
+            onNewSticky: { createCard(.sticky) },
+            onNewFolder: newFolderAction)
     }
 
     /// Seletor dos cartões soltos, só com o mural na frente.

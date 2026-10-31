@@ -1,6 +1,15 @@
 import AppKit
 import SwiftUI
 
+/// As ações do menu de contexto do fundo do mural. `nil` no lugar do menu o desliga (sem permissão de edição).
+struct BoardBackgroundMenu {
+    var onPaste: () -> Void
+    var onNewNote: () -> Void
+    var onNewSticky: () -> Void
+    /// `nil` esconde "Nova Pasta…" (nível máximo de pastas).
+    var onNewFolder: (() -> Void)?
+}
+
 extension View {
     /// Shift + arrastar numa área vazia desenha um retângulo e marca os cartões que ele cruza, somados ao que
     /// já estava marcado. Sem Shift no começo, informa o deslocamento ao consumidor; sobre um cartão, o arrasto
@@ -12,6 +21,7 @@ extension View {
     ///   - lineWidth: espessura do contorno; no mural com zoom, `1 / zoom` para ficar com um ponto na tela.
     ///   - isActive: avisa enquanto o retângulo existe (o mural não abre a prévia de pasta nesse tempo).
     ///   - onPan: translação total em pontos da tela; `nil` ao terminar ou cancelar.
+    ///   - backgroundMenu: menu de contexto do fundo vazio; `nil` não oferece nenhum.
     ///   - frames: quadros dos cartões, capturados no início da seleção.
     func marqueeSelecting(
         in space: String,
@@ -20,12 +30,13 @@ extension View {
         lineWidth: CGFloat = 1,
         isActive: Binding<Bool> = .constant(false),
         onPan: ((CGSize?) -> Void)? = nil,
+        backgroundMenu: BoardBackgroundMenu? = nil,
         frames: @escaping () -> [UUID: CGRect]
     ) -> some View {
         modifier(
             MarqueeSelecting(
                 space: space, selection: selection, origin: origin, lineWidth: lineWidth,
-                isActive: isActive, onPan: onPan, frames: frames))
+                isActive: isActive, onPan: onPan, backgroundMenu: backgroundMenu, frames: frames))
     }
 }
 
@@ -36,6 +47,7 @@ private struct MarqueeSelecting: ViewModifier {
     let lineWidth: CGFloat
     @Binding var isActive: Bool
     let onPan: ((CGSize?) -> Void)?
+    let backgroundMenu: BoardBackgroundMenu?
     let frames: () -> [UUID: CGRect]
 
     @State private var marquee: MarqueeSelection?
@@ -55,6 +67,17 @@ private struct MarqueeSelecting: ViewModifier {
                 Color.clear
                     .contentShape(.rect)
                     .gesture(gesture, isEnabled: selection != nil)
+                    .contextMenu {
+                        if let backgroundMenu {
+                            Button("Colar", action: backgroundMenu.onPaste)
+                            Divider()
+                            Button("Novo Card de Texto", action: backgroundMenu.onNewNote)
+                            Button("Novo Sticker", action: backgroundMenu.onNewSticky)
+                            if let onNewFolder = backgroundMenu.onNewFolder {
+                                Button("Nova Pasta…", action: onNewFolder)
+                            }
+                        }
+                    }
             }
             .overlay(alignment: .topLeading) {
                 if let rect = marquee?.rect {
