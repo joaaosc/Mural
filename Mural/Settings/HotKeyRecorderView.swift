@@ -51,6 +51,9 @@ struct HotKeyRecorderView: View {
                     .buttonStyle(.bordered)
                     .focused($recorderIsFocused)
                     .help(isRecording ? "Aperte a combinação nova, ou Esc para cancelar" : "Gravar outra combinação")
+                    .accessibilityLabel("Atalho para abrir o painel")
+                    .accessibilityValue(recordLabel)
+                    .accessibilityHint(isRecording ? "Aperte a combinação nova, ou Esc para cancelar" : "Começa a gravar outra")
                     .accessibilityIdentifier("settings-hotkey-record")
                 Menu("Mais opções do atalho", systemImage: "ellipsis") {
                     Button("Voltar para ⌘`", action: restoreStandard)
@@ -80,6 +83,7 @@ struct HotKeyRecorderView: View {
         isRecording = true
         center.setRecording(true)
         recorderIsFocused = true
+        AccessibilityNotification.Announcement("Gravando. Aperte a combinação nova, ou Esc para cancelar").post()
         let keyObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.didResignKeyNotification, object: recorderWindow, queue: .main
         ) { _ in

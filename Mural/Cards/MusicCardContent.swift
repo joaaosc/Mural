@@ -76,8 +76,6 @@ struct MusicCardContent: View {
     }
 
     private var accessibilityText: String {
-        var parts = [music.kind.displayName, title]
-        if let subtitle = music.subtitle, !subtitle.isEmpty { parts.append(subtitle) }
-        return parts.joined(separator: ", ")
+        ([music.spokenDetails[0], title] + music.spokenDetails.dropFirst()).joined(separator: ", ")
     }
 }

@@ -13,6 +13,7 @@ struct ReminderDetailView: View {
             VStack(alignment: .leading, spacing: 22) {
                 Text(reminder?.title ?? item.title)
                     .font(.pageTitle)
+                    .accessibilityAddTraits(.isHeader)
                     .strikethrough(reminder?.isCompleted == true)
                     .textSelection(.enabled)
                 if let reminder {

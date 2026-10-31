@@ -1,0 +1,51 @@
+import Foundation
+import MuralKit
+
+extension MusicSnapshot {
+    /// O tipo e o artista, na ordem em que a voz os lê; o título fica por conta do rótulo do cartão.
+    var spokenDetails: [String] {
+        var parts = [kind.displayName]
+        if let subtitle, !subtitle.isEmpty { parts.append(subtitle) }
+        return parts
+    }
+}
+
+extension ContactSnapshot {
+    /// "Contato", a organização e o telefone ou e-mail; o nome fica por conta do rótulo do cartão.
+    var spokenDetails: [String] {
+        var parts = ["Contato"]
+        if let organization, !organization.isEmpty, organization != displayName { parts.append(organization) }
+        if let reach = primaryPhone ?? primaryEmail { parts.append(reach) }
+        return parts
+    }
+}
+
+/// O valor de acessibilidade de um cartão: o que o desenho mostra e o rótulo (o título) não diz. Sem o valor, a voz
+/// leria só o título, sem a contagem da pasta, o prazo do lembrete ou o artista.
+enum CardAccessibilityValue {
+    /// Partes separadas por vírgula; vazio quando o cartão não tem nada além do título. `childCount` só vale para pasta.
+    static func text(
+        for item: BoardItem, childCount: Int = 0, now: Date = .now, calendar: Calendar = .current
+    ) -> String {
+        var parts: [String] = []
+        if let caption = item.caption, !caption.isEmpty { parts.append(caption) }
+        switch item.kind {
+        case .link:
+            if let site = item.link?.displaySiteName, !site.isEmpty { parts.append(site) }
+        case .folder:
+            parts.append(childCount == 1 ? "1 item" : "\(childCount) itens")
+        case .reminder:
+            if let due = item.reminder?.dueDescription(now: now, calendar: calendar) {
+                parts.append(due.isOverdue ? "Atrasado, prazo: \(due.text)" : "Prazo: \(due.text)")
+            }
+        case .music:
+            parts += item.music?.spokenDetails ?? []
+        case .contact:
+            parts += item.contact?.spokenDetails ?? []
+        default:
+            break
+        }
+        if let color = item.colorTag { parts.append("Cor: \(color.displayName)") }
+        return parts.joined(separator: ", ")
+    }
+}

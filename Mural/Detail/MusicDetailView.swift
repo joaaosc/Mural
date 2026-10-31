@@ -106,6 +106,7 @@ struct MusicDetailContent: View {
             }
             Text(item.title)
                 .font(.pageTitle)
+                .accessibilityAddTraits(.isHeader)
                 .textSelection(.enabled)
             if let subtitle = item.music?.subtitle, !subtitle.isEmpty {
                 Text(subtitle).font(.title3).foregroundStyle(.secondary).textSelection(.enabled)

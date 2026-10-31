@@ -17,6 +17,7 @@ struct NotePageContent: View {
         VStack(alignment: .leading, spacing: 18) {
             Text(item.title)
                 .font(.pageTitle)
+                .accessibilityAddTraits(.isHeader)
                 .textSelection(.enabled)
             if let result {
                 FoldedTextView(itemID: item.id, result: result, session: session)

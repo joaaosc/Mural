@@ -42,7 +42,7 @@ struct SidebarMuralRow: View {
         .buttonStyle(.plain)
         // O rótulo é só o nome (os testes de interface e o VoiceOver acham o mural por ele); a data vai no valor.
         .accessibilityLabel(entry.manifest.name)
-        .accessibilityValue(entry.manifest.updatedAt.formatted(.relative(presentation: .named)))
+        .accessibilityValue(Self.spokenValue(updatedAt: entry.manifest.updatedAt, role: role))
         .background(background, in: .rect(cornerRadius: 8))
         .onHover { isHovering = $0 }
         .contextMenu {
@@ -100,6 +100,16 @@ struct SidebarMuralRow: View {
                 .accessibilityLabel("No iCloud")
         case nil:
             EmptyView()
+        }
+    }
+
+    /// A data da última mudança e, com papel no iCloud, "Compartilhado" ou "No iCloud": o selo é só um ícone.
+    static func spokenValue(updatedAt: Date, role: BoardCloudInfo.Database?) -> String {
+        let date = updatedAt.formatted(.relative(presentation: .named))
+        switch role {
+        case .shared: return "\(date), Compartilhado"
+        case .private: return "\(date), No iCloud"
+        case nil: return date
         }
     }
 

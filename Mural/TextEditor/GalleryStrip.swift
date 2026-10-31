@@ -9,6 +9,8 @@ struct GalleryStrip: View {
     let covers: [BoardID: CGImage]
     let select: @MainActor (Int) -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
@@ -27,7 +29,7 @@ struct GalleryStrip: View {
             .scrollIndicators(.hidden)
             .onChange(of: selection, initial: true) {
                 guard entries.indices.contains(selection) else { return }
-                withAnimation { proxy.scrollTo(entries[selection].manifest.id, anchor: .center) }
+                withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(entries[selection].manifest.id, anchor: .center) }
             }
         }
         .frame(height: GalleryThumbnail.size.height + 12)

@@ -58,12 +58,7 @@ struct ContactCard: View {
     }
 
     private var accessibilityText: String {
-        var parts = ["Contato", contact.displayName]
-        if let organization = contact.organization, !organization.isEmpty, organization != contact.displayName {
-            parts.append(organization)
-        }
-        if let reach = contact.primaryPhone ?? contact.primaryEmail { parts.append(reach) }
-        return parts.joined(separator: ", ")
+        ([contact.spokenDetails[0], contact.displayName] + contact.spokenDetails.dropFirst()).joined(separator: ", ")
     }
 }
 

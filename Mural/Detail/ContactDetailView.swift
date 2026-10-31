@@ -16,6 +16,7 @@ struct ContactDetailView: View {
                 }
                 Text(contact?.displayName ?? item.title)
                     .font(.pageTitle)
+                    .accessibilityAddTraits(.isHeader)
                     .textSelection(.enabled)
                 if let organization = contact?.organization, !organization.isEmpty, organization != contact?.displayName {
                     Text(organization).font(.title3).foregroundStyle(.secondary).textSelection(.enabled)

@@ -28,6 +28,7 @@ struct NoteEditorView: View {
                 .lineLimit(1...3)
                 .textFieldStyle(.plain)
                 .font(.pageTitle)
+                .accessibilityAddTraits(.isHeader)
                 .focused($titleFocused)
                 .onSubmit { controller.focus() }
             NoteBodyEditor(

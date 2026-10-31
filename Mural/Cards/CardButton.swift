@@ -146,17 +146,9 @@ struct CardButton: View {
         }
     }
 
-    /// Site do link e cor da tag, separados por vírgula; vazio quando o cartão não tem nenhum dos dois.
+    /// Legenda, detalhes do tipo (site, contagem, prazo, artista) e cor, separados por vírgula; vazio sem nenhum deles.
     private var accessibilityDetail: String {
-        var detail = ""
-        if let caption = item.caption, !caption.isEmpty { detail = caption }
-        if item.kind == .link, let site = item.link?.displaySiteName, !site.isEmpty {
-            detail += detail.isEmpty ? site : ", \(site)"
-        }
-        if let color = item.colorTag {
-            detail += detail.isEmpty ? "Cor: \(color.displayName)" : ", Cor: \(color.displayName)"
-        }
-        return detail
+        CardAccessibilityValue.text(for: item, childCount: item.kind == .folder ? model.children(of: item.id).count : 0)
     }
 
     /// Com o seletor aberto (ou ⌘ segurado no clique), o clique marca o cartão em vez de abrir.
