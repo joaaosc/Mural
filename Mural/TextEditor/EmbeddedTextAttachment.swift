@@ -10,7 +10,7 @@ import MuralKit
 /// posterior. Enquanto isso o anexo some, com o ícone genérico de arquivo por um instante, e a linha muda de altura.
 nonisolated final class EmbeddedTextAttachment: NSTextAttachment {
     /// O que o anexo mostra.
-    enum Content: Sendable {
+    enum Content {
         case card(EmbeddedCard, title: String)
         case image(NSImage?, alt: String)
     }

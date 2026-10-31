@@ -1,4 +1,4 @@
-@preconcurrency import AppKit
+import AppKit
 import SwiftUI
 
 /// A zero-sized AppKit bridge that reports the close notification for the
