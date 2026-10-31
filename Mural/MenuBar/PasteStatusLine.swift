@@ -31,5 +31,8 @@ struct PasteStatusLine: View {
         .padding(.horizontal, 10)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("menu-bar-paste-status")
+        .onChange(of: message, initial: true) { _, message in
+            AccessibilityNotification.Announcement(message).post()
+        }
     }
 }

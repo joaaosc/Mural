@@ -6,6 +6,16 @@ struct PasteDestinationStatusLine: View {
     /// Um aviso de um colar que deu certo (uma imagem perdida).
     var warning: String?
 
+    /// O texto da linha, o mesmo que a pessoa vê; `nil` em repouso.
+    private var spokenText: String? {
+        switch status {
+        case .idle: nil
+        case .pasting: "Colando…"
+        case .pasted(let message): warning.map { "\(message). \($0)" } ?? message
+        case .failed(let message): message
+        }
+    }
+
     var body: some View {
         HStack(spacing: 6) {
             switch status {
@@ -29,5 +39,8 @@ struct PasteDestinationStatusLine: View {
         .frame(minHeight: 20)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("paste-destination-status")
+        .onChange(of: spokenText, initial: true) { _, text in
+            if let text { AccessibilityNotification.Announcement(text).post() }
+        }
     }
 }

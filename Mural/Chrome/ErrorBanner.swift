@@ -9,7 +9,8 @@ struct ErrorBanner: View {
         HStack(spacing: 10) {
             Label(message, systemImage: "exclamationmark.triangle")
                 .font(.callout)
-                .lineLimit(2)
+                .lineLimit(3)
+                .textSelection(.enabled)
             Button(action: onDismiss) {
                 Label("Fechar", systemImage: "xmark")
                     .labelStyle(.iconOnly)
@@ -23,5 +24,10 @@ struct ErrorBanner: View {
         .padding(.vertical, 8)
         .frame(maxWidth: 520)
         .glassEffect(.regular, in: .rect(cornerRadius: 20))
+        .help(message)
+        // O aviso aparece sem a pessoa ter agido nele: a voz só o lê se ele for anunciado.
+        .onChange(of: message, initial: true) { _, message in
+            AccessibilityNotification.Announcement(message).post()
+        }
     }
 }

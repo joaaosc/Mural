@@ -356,6 +356,9 @@ private struct LoadedRootView: View {
             .glassEffect(.regular, in: .capsule)
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Este mural veio de um arquivo. Carregar prévias e capas da internet?")
+            .onAppear {
+                AccessibilityNotification.Announcement("Este mural veio de um arquivo. Carregar prévias e capas da internet?").post()
+            }
             .padding(12)
             .containerCornerOffset(.top)
         }
