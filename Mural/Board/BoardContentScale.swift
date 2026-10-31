@@ -6,6 +6,10 @@ extension EnvironmentValues {
     /// e 2, por exemplo, um cartão com o dobro do lado (a conta é `BoardLayout.contentScale`). O mural e a capa fixam o valor
     /// em cada post-it solto; em qualquer outro lugar (pastas, prévias de pasta) fica em 1, e o cartão se desenha como sempre.
     @Entry var boardContentScale: Double = 1
+
+    /// O zoom confirmado do mural livre (nunca o da pinça em andamento, para não invalidar a cada passo). Os controles pequenos
+    /// dentro dos cartões o usam para manter uma área de clique mínima na tela. Fora do mural (coleção, prévia de pasta) fica em 1.
+    @Entry var canvasZoom: CGFloat = 1
 }
 
 extension View {

@@ -134,15 +134,7 @@ struct CardButton: View {
     @ViewBuilder
     private var reminderToggle: some View {
         if item.kind == .reminder, let reminder = item.reminder, !reminder.isDetached, let onToggleReminder, selection?.isActive != true {
-            Button {
-                onToggleReminder(item.id)
-            } label: {
-                Color.clear.frame(width: 22, height: 22).contentShape(.circle)
-            }
-            .buttonStyle(.plain)
-            .padding(4)
-            .accessibilityLabel(reminder.isCompleted ? "Reabrir" : "Marcar como concluído")
-            .accessibilityIdentifier("reminder-toggle")
+            ReminderToggleButton(itemID: item.id, isCompleted: reminder.isCompleted, action: onToggleReminder)
         }
     }
 
@@ -150,27 +142,7 @@ struct CardButton: View {
     @ViewBuilder
     private var musicToggle: some View {
         if item.kind == .music, let onToggleMusic, selection?.isActive != true, isHovering || musicPhase != .idle {
-            let title = musicPhase == .playing ? "Pausar" : musicPhase == .loading ? "Carregando" : "Tocar"
-            Button {
-                onToggleMusic(item.id)
-            } label: {
-                ZStack {
-                    if musicPhase == .loading {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Image(systemName: musicPhase == .playing ? "pause.fill" : "play.fill")
-                            .font(.system(size: 12, weight: .semibold))
-                    }
-                }
-                .frame(width: 26, height: 26)
-                .background(.regularMaterial, in: .circle)
-                .contentShape(.circle)
-            }
-            .buttonStyle(.plain)
-            .padding(6)
-            .accessibilityLabel(title)
-            .accessibilityIdentifier("music-toggle")
-            .help(title)
+            MusicToggleButton(itemID: item.id, phase: musicPhase, action: onToggleMusic)
         }
     }
 
@@ -327,5 +299,65 @@ struct CardButton: View {
                 _ = model.setColorTag(color, for: item.id)
             }
         }
+    }
+}
+
+/// Área de clique da bolinha do lembrete. Tem o piso de 20 pt na tela (não mais): com o mural longe, uma área maior faria o clique
+/// que abre o cartão marcar o lembrete por engano. Só esta view lê o zoom, para a mudança dele não refazer os outros cartões.
+private struct ReminderToggleButton: View {
+    let itemID: UUID
+    let isCompleted: Bool
+    let action: (UUID) -> Void
+
+    @Environment(\.canvasZoom) private var canvasZoom
+
+    var body: some View {
+        let side = max(22, 20 / canvasZoom)
+        Button {
+            action(itemID)
+        } label: {
+            Color.clear.frame(width: side, height: side).contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .padding(4)
+        .accessibilityLabel(isCompleted ? "Reabrir" : "Marcar como concluído")
+        .accessibilityIdentifier("reminder-toggle")
+    }
+}
+
+/// Tocar/pausar do cartão de música. O botão cresce com `scaleEffect` (como a alça de `ResizeHandle`) até ter 20 pt na tela,
+/// preso ao canto de cima à esquerda, sem mudar o desenho com o mural no zoom normal.
+private struct MusicToggleButton: View {
+    let itemID: UUID
+    let phase: MusicCardPhase
+    let action: (UUID) -> Void
+
+    @Environment(\.canvasZoom) private var canvasZoom
+
+    private static let side: CGFloat = 26
+
+    var body: some View {
+        let title = phase == .playing ? "Pausar" : phase == .loading ? "Carregando" : "Tocar"
+        Button {
+            action(itemID)
+        } label: {
+            ZStack {
+                if phase == .loading {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Image(systemName: phase == .playing ? "pause.fill" : "play.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                }
+            }
+            .frame(width: Self.side, height: Self.side)
+            .background(.regularMaterial, in: .circle)
+            .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .scaleEffect(max(1, 20 / (Self.side * canvasZoom)), anchor: .topLeading)
+        .padding(6)
+        .accessibilityLabel(title)
+        .accessibilityIdentifier("music-toggle")
+        .help(title)
     }
 }

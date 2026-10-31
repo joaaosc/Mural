@@ -12,6 +12,9 @@ struct SelectionBar: View {
     var onCancel: () -> Void
 
     private static let dotSize: CGFloat = 10
+    /// Área de clique de cada bolinha (o desenho continua com `dotSize`): mínimo de 24×28 pt.
+    private static let hitWidth: CGFloat = 24
+    private static let hitHeight: CGFloat = 28
 
     var body: some View {
         HStack(spacing: 0) {
@@ -41,7 +44,7 @@ struct SelectionBar: View {
     /// As mesmas sete cores do menu do cartão, direto na barra: um clique pinta todos os marcados, e o
     /// último botão tira a cor.
     private var colorButtons: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 0) {
             ForEach(TagColor.allCases) { color in
                 Button {
                     onColor(color)
@@ -49,8 +52,8 @@ struct SelectionBar: View {
                     Circle()
                         .fill(color.color)
                         .frame(width: Self.dotSize, height: Self.dotSize)
-                        .padding(3)
-                        .contentShape(.circle)
+                        .frame(width: Self.hitWidth, height: Self.hitHeight)
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .help(color.displayName)
@@ -62,8 +65,8 @@ struct SelectionBar: View {
                 Image(systemName: "circle.slash")
                     .font(.system(size: Self.dotSize + 1))
                     .foregroundStyle(.secondary)
-                    .padding(3)
-                    .contentShape(.circle)
+                    .frame(width: Self.hitWidth, height: Self.hitHeight)
+                    .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .help("Remover cor")

@@ -223,6 +223,7 @@ struct BoardCanvasView: View {
                     .mapValues { $0.offsetBy(dx: slack.width, dy: slack.height) }
             }
             .coordinateSpace(.named(Self.space + ".background"))
+            .environment(\.canvasZoom, zoom.zoom)
             .scaleEffect(zoom.zoom, anchor: .topLeading)
             .frame(width: layoutSize.width, height: layoutSize.height, alignment: .topLeading)
             // Escala visual da pinça, ancorada no ponto entre os dedos.

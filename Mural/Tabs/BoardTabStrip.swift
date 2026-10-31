@@ -108,10 +108,11 @@ struct BoardTabButton: View {
                     .labelStyle(.iconOnly)
                     .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(.secondary)
-                    .frame(width: 18, height: 18)
+                    .frame(width: 24, height: 24)
                     .contentShape(.rect)
                     .buttonStyle(.plain)
-                    .padding(.leading, 6)
+                    // O símbolo fica onde estava (centro a 15 pt da borda); só a área de clique cresceu.
+                    .padding(.leading, 3)
                     .help("Fechar aba (⌘W)")
             }
         }
