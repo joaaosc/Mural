@@ -273,15 +273,10 @@ final class PasteDestinationModel {
 
     // MARK: Capas
 
-    /// Pede as capas a partir do mural escolhido, para fora: ele, o seguinte, o anterior, e assim por diante.
+    /// Pede só a janela do coverflow a partir do mural escolhido (ele, o seguinte, o anterior, para fora), como o painel,
+    /// em vez da biblioteca inteira.
     private func requestCovers() {
-        var order = [selection]
-        var distance = 1
-        while order.count < entries.count {
-            if entries.indices.contains(selection + distance) { order.append(selection + distance) }
-            if entries.indices.contains(selection - distance) { order.append(selection - distance) }
-            distance += 1
-        }
+        let order = CoverflowGeometry().priorityOrder(selection: selection, count: entries.count)
         covers.request(order.map { entries[$0] })
     }
 }
