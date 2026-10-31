@@ -243,6 +243,7 @@ struct BoardCanvasView: View {
             if CanvasRenderCulling.shouldUpdateViewport(current: renderViewport, next: nextViewport) {
                 renderViewport = nextViewport
             }
+            guard metrics.includesCanvasPadding else { return }
             onCanvasGeometryReady(boardID, generation, metrics)
         }
         .onScrollPhaseChange { _, phase in

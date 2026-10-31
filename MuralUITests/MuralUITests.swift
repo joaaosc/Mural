@@ -967,6 +967,16 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(first.isSelected, "a marcação continua depois de dar a cor")
     }
 
+    /// O mural abre com os cartões à vista, e não parado na folga antes deles.
+    @MainActor
+    func testBoardOpensWithCardsInView() throws {
+        let app = launch()
+        let card = app.buttons["The Cottage"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        let inView = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in card.isHittable }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [inView], timeout: 5), .completed, "os cartões deveriam estar à vista ao abrir o mural")
+    }
+
     /// Filtro por cor: escolher uma cor na barra de filtros a destaca (o resto esmaece) e o botão diz qual.
     @MainActor
     func testColorFilterHighlightsChosenColor() throws {
