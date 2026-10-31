@@ -139,11 +139,13 @@ struct BoardResizeCornerTests {
         for corner in ResizeCorner.allCases {
             let dx = corner.isLeading ? -2000.0 : 2000.0
             let dy = corner.isTop ? -2000.0 : 2000.0
-            let shifted = BoardLayout.resizedFrame(of: item, corner: corner, deltaWidth: dx, deltaHeight: dy,
-                                                  keepingProportion: true, visibleSize: size(900, 600))
+            let shifted = BoardLayout.resizedFrame(
+                of: item, corner: corner, deltaWidth: dx, deltaHeight: dy,
+                keepingProportion: true, visibleSize: size(900, 600))
             #expect(shifted.size == size(800, 600))
-            let snapped = BoardLayout.resizedFrame(of: item, corner: corner, deltaWidth: dx, deltaHeight: dy,
-                                                  visibleSize: size(800, 600))
+            let snapped = BoardLayout.resizedFrame(
+                of: item, corner: corner, deltaWidth: dx, deltaHeight: dy,
+                visibleSize: size(800, 600))
             #expect(snapped.size.width <= 800 && snapped.size.height <= 600)
         }
     }
@@ -153,22 +155,26 @@ struct BoardResizeCornerTests {
         let item = photo(size: size(1200, 900))
         #expect(BoardLayout.size(of: item).width == 1200)
         #expect(BoardLayout.normalizedSize(item.size, for: .image) == size(1200, 900))
-        let unchanged = BoardLayout.resizedFrame(of: item, corner: .bottomTrailing, deltaWidth: 0, deltaHeight: 0,
-                                                 keepingProportion: true, visibleSize: size(500, 400))
+        let unchanged = BoardLayout.resizedFrame(
+            of: item, corner: .bottomTrailing, deltaWidth: 0, deltaHeight: 0,
+            keepingProportion: true, visibleSize: size(500, 400))
         #expect(unchanged.size == size(1200, 900))
-        let smaller = BoardLayout.resizedFrame(of: item, corner: .bottomTrailing, deltaWidth: -300, deltaHeight: 0,
-                                               keepingProportion: true, visibleSize: size(500, 400))
+        let smaller = BoardLayout.resizedFrame(
+            of: item, corner: .bottomTrailing, deltaWidth: -300, deltaHeight: 0,
+            keepingProportion: true, visibleSize: size(500, 400))
         #expect(smaller.size == size(900, 675))
     }
 
     @Test("Área inválida usa limite seguro e área pequena respeita mínimo")
     func invalidAndSmallVisibleSize() {
         let item = photo()
-        let invalid = BoardLayout.resizedFrame(of: item, corner: .bottomTrailing, deltaWidth: 2000, deltaHeight: 2000,
-                                               visibleSize: size(.nan, 100))
+        let invalid = BoardLayout.resizedFrame(
+            of: item, corner: .bottomTrailing, deltaWidth: 2000, deltaHeight: 2000,
+            visibleSize: size(.nan, 100))
         #expect(invalid.size.width <= 720 && invalid.size.height <= 720)
-        let small = BoardLayout.resizedFrame(of: item, corner: .bottomTrailing, deltaWidth: -2000, deltaHeight: -2000,
-                                             visibleSize: size(10, 10))
+        let small = BoardLayout.resizedFrame(
+            of: item, corner: .bottomTrailing, deltaWidth: -2000, deltaHeight: -2000,
+            visibleSize: size(10, 10))
         #expect(small.size == BoardLayout.minimumImageSize)
     }
 
