@@ -308,9 +308,7 @@ struct MusicNowPlayingTests {
 
         rig.fake.finishQueue()
         #expect(rig.playback.source != nil)
-        try await Task.sleep(for: .milliseconds(400))
-
-        #expect(rig.playback.source == nil)
+        await waitUntil("o tocador sumir depois do prazo") { rig.playback.source == nil }
     }
 
     @Test("Resumo: título e artista vêm da entrada atual; sem ela, do cartão")

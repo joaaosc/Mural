@@ -93,8 +93,7 @@ struct WindowSessionStabilityTests {
         drive(session, metrics(offset: CGPoint(x: 500, y: 500)))
         #expect(session.restorationPhase == .applyingPosition)
         drive(session, metrics(offset: CGPoint(x: 500, y: 500)))
-        try await Task.sleep(for: .milliseconds(300))
-        #expect(session.restorationPhase == .ready)
+        await waitUntil("o watchdog liberar o canvas") { session.restorationPhase == .ready }
     }
 
     @Test("Rolar com o canvas pronto não grava a cada quadro; resize grava uma vez")
@@ -113,8 +112,7 @@ struct WindowSessionStabilityTests {
         #expect(session.workspace == before, "a rolagem não pode gravar o workspace a cada quadro")
 
         drive(session, metrics(offset: CGPoint(x: 200, y: 140), viewport: CGSize(width: 1_200, height: 800)))
-        try await Task.sleep(for: .milliseconds(500))
-        #expect(session.workspace.canvas != before.canvas, "o resize deveria gravar o centro visível")
+        await waitUntil("o resize gravar o centro visível") { session.workspace.canvas != before.canvas }
     }
 
     @Test("Depois de fechada, a janela não grava mais nada")
