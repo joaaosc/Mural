@@ -101,8 +101,13 @@ struct MenuBarPanelView: View {
         .focusEffectDisabled()
         .onAppear { contentHasFocus = true }
         .onDisappear { pasteTask?.cancel() }
-        .onKeyPress(.leftArrow, phases: [.down, .repeat]) { _ in step(by: -1) }
-        .onKeyPress(.rightArrow, phases: [.down, .repeat]) { _ in step(by: 1) }
+        .onKeyPress(.leftArrow, phases: [.down, .repeat]) { press in
+            press.modifiers.contains(.command) ? skipTrack(.previous) : step(by: -1)
+        }
+        .onKeyPress(.rightArrow, phases: [.down, .repeat]) { press in
+            press.modifiers.contains(.command) ? skipTrack(.next) : step(by: 1)
+        }
+        .onKeyPress(.space, phases: .down) { press in togglePlayback(press) }
         .onKeyPress(.upArrow, phases: [.down, .repeat]) { _ in stepWithinStage(by: -1) }
         .onKeyPress(.downArrow, phases: [.down, .repeat]) { _ in stepWithinStage(by: 1) }
         .onKeyPress(.return, phases: .down) { press in confirm(press) }
@@ -255,6 +260,23 @@ struct MenuBarPanelView: View {
 
     /// Letras, e só elas: com ⌘, ⌃ ou ⌥ a tecla é de um atalho e segue adiante. O Shift não conta, nem o Caps Lock (o
     /// painel também o ignora ao tratar o ⌘V).
+    private enum TrackSkip { case previous, next }
+
+    /// ⌘← e ⌘→ trocam de faixa, só com música tocando; sem ela a tecla segue para quem quiser.
+    private func skipTrack(_ skip: TrackSkip) -> KeyPress.Result {
+        guard let summary = playback.summary(in: tabs) else { return .ignored }
+        let actions = nowPlayingActions(for: summary)
+        if skip == .previous { actions.previous() } else { actions.next() }
+        return .handled
+    }
+
+    /// Espaço toca ou pausa, só com música no painel e sem outra tecla de modificação.
+    private func togglePlayback(_ press: KeyPress) -> KeyPress.Result {
+        guard press.modifiers.isEmpty, let summary = playback.summary(in: tabs) else { return .ignored }
+        nowPlayingActions(for: summary).playPause()
+        return .handled
+    }
+
     private func type(_ press: KeyPress) -> KeyPress.Result {
         guard press.modifiers.subtracting([.shift, .capsLock]).isEmpty else { return .ignored }
         model.type(press.characters)
@@ -287,16 +309,18 @@ struct MenuBarPanelView: View {
                 close()
                 tabs.requestNewBoard()
             }
+            .keyboardShortcut("n", modifiers: .command)
             .focusable(false)
-            .help("Criar um mural novo")
+            .help("Criar um mural novo (⌘N)")
             .accessibilityIdentifier("menu-bar-new-board")
 
             Button("Todos os murais", systemImage: "sidebar.left") {
                 close()
                 tabs.showAllMurals()
             }
+            .keyboardShortcut("\\", modifiers: [.command, .shift])
             .focusable(false)
-            .help("Mostrar a janela do Mural com a lista de todos os murais")
+            .help("Mostrar a janela do Mural com a lista de todos os murais (⇧⌘\\)")
             .accessibilityIdentifier("menu-bar-show-all")
 
             Spacer()
