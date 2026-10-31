@@ -17,6 +17,9 @@ final class MusicArtworkCoordinator {
     private let isAllowed: @MainActor () -> Bool
 
     private var tasks: [UUID: Task<Void, Never>] = [:]
+    /// Qual tarefa é a atual de cada cartão: o `defer` de uma tarefa cancelada, que acorda depois, não pode apagar a registrada no lugar.
+    private var tokens: [UUID: Int] = [:]
+    private var lastToken = 0
     /// Cartões cuja busca falhou nesta janela; não são tentados de novo.
     private var failed: Set<UUID> = []
 
@@ -42,8 +45,9 @@ final class MusicArtworkCoordinator {
             else { continue }
             let fetcher = self.fetcher
             let files = self.files
+            let token = newToken(for: id)
             tasks[id] = Task { [weak self] in
-                defer { self?.tasks[id] = nil }
+                defer { self?.finish(id, token: token) }
                 do {
                     let data = try await fetcher.fetchArtwork(at: url)
                     try Task.checkCancellation()
@@ -63,8 +67,9 @@ final class MusicArtworkCoordinator {
         else { return }
         let fetcher = self.fetcher
         let files = self.files
+        let token = newToken(for: itemID)
         tasks[itemID] = Task { [weak self] in
-            defer { self?.tasks[itemID] = nil }
+            defer { self?.finish(itemID, token: token) }
             do {
                 let data = try await fetcher.fetchArtwork(at: url)
                 try Task.checkCancellation()
@@ -80,8 +85,9 @@ final class MusicArtworkCoordinator {
     func store(_ imageData: Data, for itemID: UUID) {
         guard tasks[itemID] == nil else { return }
         let files = self.files
+        let token = newToken(for: itemID)
         tasks[itemID] = Task { [weak self] in
-            defer { self?.tasks[itemID] = nil }
+            defer { self?.finish(itemID, token: token) }
             guard let name = try? await Self.save(imageData, for: itemID, in: files) else { return }
             self?.apply(name, to: itemID)
         }
@@ -91,6 +97,19 @@ final class MusicArtworkCoordinator {
     func cancelAll() {
         for task in tasks.values { task.cancel() }
         tasks.removeAll()
+        tokens.removeAll()
+    }
+
+    private func newToken(for id: UUID) -> Int {
+        lastToken += 1
+        tokens[id] = lastToken
+        return lastToken
+    }
+
+    private func finish(_ id: UUID, token: Int) {
+        guard tokens[id] == token else { return }
+        tasks[id] = nil
+        tokens[id] = nil
     }
 
     /// Espera as buscas e gravações pedidas até aqui terminarem.

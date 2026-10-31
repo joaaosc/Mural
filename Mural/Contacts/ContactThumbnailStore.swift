@@ -13,6 +13,9 @@ final class ContactThumbnailStore {
     /// Diz se a sessão ainda aceita gravar; falso depois de fechada.
     private let isActive: @MainActor () -> Bool
     private var tasks: [UUID: Task<Void, Never>] = [:]
+    /// Qual tarefa é a atual de cada cartão: o `defer` de uma tarefa cancelada não pode apagar a registrada no lugar.
+    private var tokens: [UUID: Int] = [:]
+    private var lastToken = 0
 
     init(model: BoardModel, files: LinkPreviewFiles, isActive: @escaping @MainActor () -> Bool = { true }) {
         self.model = model
@@ -35,6 +38,7 @@ final class ContactThumbnailStore {
     func cancelAll() {
         for task in tasks.values { task.cancel() }
         tasks.removeAll()
+        tokens.removeAll()
     }
 
     /// Espera as gravações pedidas até aqui terminarem.
@@ -42,7 +46,10 @@ final class ContactThumbnailStore {
         while let task = tasks.values.first {
             await task.value
             // Uma tarefa cancelada pode não ter limpado a própria entrada.
-            if let key = tasks.first(where: { $0.value == task })?.key { tasks[key] = nil }
+            if let key = tasks.first(where: { $0.value == task })?.key {
+                tasks[key] = nil
+                tokens[key] = nil
+            }
         }
     }
 
@@ -50,8 +57,16 @@ final class ContactThumbnailStore {
         guard tasks[itemID] == nil else { return }
         let files = self.files
         // Captura forte de propósito: o ciclo se desfaz quando a tarefa termina ou o armazém é cancelado.
+        lastToken += 1
+        let token = lastToken
+        tokens[itemID] = token
         tasks[itemID] = Task {
-            defer { self.tasks[itemID] = nil }
+            defer {
+                if self.tokens[itemID] == token {
+                    self.tasks[itemID] = nil
+                    self.tokens[itemID] = nil
+                }
+            }
             guard let name = try? await Self.save(data, for: itemID, in: files) else { return }
             self.apply(name, to: itemID)
         }
