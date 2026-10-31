@@ -72,7 +72,7 @@ struct NowPlayingBar: View {
                         .lineLimit(1)
                     if let artist = summary.artist {
                         Text(artist)
-                            .font(.caption2)
+                            .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
@@ -133,10 +133,10 @@ struct NowPlayingBar: View {
             TimelineView(.animation(minimumInterval: 1, paused: summary.phase != .playing)) { _ in
                 let fraction = min(max(elapsed() / duration, 0), 1)
                 Capsule()
-                    .fill(.quaternary)
+                    .fill(.tertiary)
                     .overlay(alignment: .leading) {
                         Capsule()
-                            .fill(.secondary)
+                            .fill(.primary)
                             .scaleEffect(x: fraction, anchor: .leading)
                     }
                     .frame(height: 1.5)

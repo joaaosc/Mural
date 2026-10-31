@@ -35,7 +35,7 @@ struct NowPlayingScrubber: View {
                     Spacer()
                     Text("-" + NowPlayingTime.format(duration - current))
                 }
-                .font(.caption2.monospacedDigit())
+                .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             }

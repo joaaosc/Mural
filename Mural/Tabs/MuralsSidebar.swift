@@ -66,7 +66,7 @@ struct MuralsSidebar: View {
             .padding(.top, 4)
         }
         .overlay { emptyState(sections: sections) }
-        .safeAreaInset(edge: .top, spacing: 0) { header }
+        .safeAreaBar(edge: .top, spacing: 0) { header }
         // Uma barra, e não um recuo: com muitos murais a lista passa por baixo, e a seção de música precisa continuar legível.
         .safeAreaBar(edge: .bottom, spacing: 0) { footer }
         .frame(width: Self.width)
@@ -111,9 +111,9 @@ struct MuralsSidebar: View {
                         .accessibilityIdentifier("sidebar-search-clear")
                 }
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(.fill.quaternary, in: .rect(cornerRadius: 8))
+            .background(.fill.quaternary, in: .capsule)
         }
         .padding(.horizontal, 18)
         .padding(.top, 10)

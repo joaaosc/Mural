@@ -346,7 +346,7 @@ private struct MusicToggleButton: View {
                 }
             }
             .frame(width: Self.side, height: Self.side)
-            .background(.regularMaterial, in: .circle)
+            .glassEffect(.regular, in: .circle)
             .contentShape(.circle)
         }
         .buttonStyle(.plain)

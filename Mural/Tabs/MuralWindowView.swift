@@ -106,11 +106,14 @@ struct MuralWindowView: View {
             }
             // O vidro do sistema cobriria também o recuo sobre a barra lateral: a faixa desenha o próprio vidro.
             .sharedBackgroundVisibility(.hidden)
+            // Em janela estreita, a faixa de abas cede lugar antes de "+" e Compartilhar.
+            .visibilityPriority(.low)
             // O botão Compartilhar tem a cápsula de vidro própria: o espaço fixo o separa da cápsula do "+".
             if let target = tabs.shareTarget {
                 ToolbarItem(placement: .primaryAction) {
                     ShareToolbarControl(tab: target.tab, tabs: tabs, sync: target.sync, isPresented: $isSharePresented)
                 }
+                .visibilityPriority(.high)
                 ToolbarSpacer(.fixed, placement: .primaryAction)
             }
             ToolbarItem(placement: .primaryAction) {
@@ -118,6 +121,7 @@ struct MuralWindowView: View {
                     .help("Novo mural (⌘N)")
                     .accessibilityIdentifier("new-board-button")
             }
+            .visibilityPriority(.high)
         }
         .environment(tabs)
         .sheet(isPresented: $isNewBoardPresented) {
