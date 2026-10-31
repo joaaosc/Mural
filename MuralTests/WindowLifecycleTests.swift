@@ -81,8 +81,8 @@ struct WindowLifecycleTests {
         let registry = BoardSessionRegistry(library: failingLibrary)
         let session = BoardWindowSession(route: route, registry: registry)
         await session.load()
+        // Sem `captureBoardIfNeeded`: o fechamento captura sozinho, e o autosave que ela agenda gastaria a única falha simulada.
         let item = try #require(session.model?.importText("recuperável"))
-        session.captureBoardIfNeeded()
         let domainSession = try #require(await registry.session(for: session.boardID))
 
         await session.handleWindowWillClose()
@@ -95,6 +95,31 @@ struct WindowLifecycleTests {
         #expect(reopenedDomainSession === domainSession)
         #expect(await reopenedDomainSession.isDirty)
 
+        let reopened = BoardWindowSession(route: route, registry: registry)
+        await reopened.load()
+        #expect(reopened.model?.item(id: item.id)?.text == "recuperável")
+    }
+
+    @Test("Autosave que falhou antes de fechar a janela é repetido no fechamento")
+    func closeRetriesFailedAutosave() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let initialLibrary = BoardLibrary(rootDirectory: directory)
+        let route = try await initialLibrary.createNamedBoard("Autosave falho")
+        let failingLibrary = BoardLibrary(
+            rootDirectory: directory,
+            repositoryFaultInjection: BoardRepositoryFaultInjection(points: [.beforeSwap]))
+        let registry = BoardSessionRegistry(library: failingLibrary)
+        let session = BoardWindowSession(route: route, registry: registry)
+        await session.load()
+        let item = try #require(session.model?.importText("recuperável"))
+        session.captureBoardIfNeeded()
+        await waitUntil("o autosave falha") { session.autosaveFailed }
+
+        await session.handleWindowWillClose()
+
+        #expect(!session.isDirty)
+        #expect(await registry.session(for: session.boardID) == nil)
         let reopened = BoardWindowSession(route: route, registry: registry)
         await reopened.load()
         #expect(reopened.model?.item(id: item.id)?.text == "recuperável")

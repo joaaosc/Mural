@@ -63,8 +63,8 @@ struct AppTerminationTests {
         let open = OpenBoardSessions()
         let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: failing), openSessions: open)
         await makeReady(session)
+        // Sem `captureBoardIfNeeded`: a gravação captura sozinha, e o autosave que ela agenda gastaria a única falha simulada.
         _ = session.model?.importText("não vai gravar")
-        session.captureBoardIfNeeded()
 
         #expect(await open.flushAll(timeout: .seconds(5)) == ["Falha"])
     }
