@@ -1924,6 +1924,20 @@ final class BoardWindowSession {
         captureBoardIfNeeded()
     }
 
+    /// Desloca os cartões marcados do mural, com uma gravação só e pelo mesmo caminho do arrasto em grupo. Sem marcação, fora do
+    /// mural ou sem permissão de edição, não faz nada.
+    @discardableResult
+    func nudgeSelection(by delta: CGSize) -> Bool {
+        guard canEdit, path.isEmpty, let model else { return false }
+        let origins = currentSelection.reduce(into: [UUID: BoardPoint]()) { result, id in
+            if let position = model.item(id: id)?.position { result[id] = position }
+        }
+        guard !origins.isEmpty else { return false }
+        let positions = origins.mapValues { BoardPoint(x: $0.x + delta.width, y: $0.y + delta.height) }
+        moveGroup(from: origins, to: positions)
+        return true
+    }
+
     /// Move a seleção em uma única gravação, desde que nenhum cartão tenha mudado durante o gesto.
     func moveGroup(from origins: [UUID: BoardPoint], to positions: [UUID: BoardPoint]) {
         guard canEdit, path.isEmpty, let model, !origins.isEmpty, Set(origins.keys) == Set(positions.keys),

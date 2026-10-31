@@ -555,6 +555,7 @@ private struct LoadedRootView: View {
                 session.isCommandSelecting = false
             }
             .onDeleteCommand(perform: selectionDeleteAction)
+            .onMoveCommand(perform: selectionMoveAction)
             .confirmationDialog(selectionDeleteTitle, isPresented: $isConfirmingSelectionDelete) {
                 Button("Apagar", role: .destructive, action: deleteSelection)
             } message: {
@@ -606,6 +607,16 @@ private struct LoadedRootView: View {
     private var selectionDeleteAction: (() -> Void)? {
         guard !session.currentSelection.isEmpty else { return nil }
         return { isConfirmingSelectionDelete = true }
+    }
+
+    /// As setas movem o grupo marcado: 10 pt, ou 40 pt com ⌥. Sem marcação, ou com pasta ou cartão aberto, fica `nil` e as setas
+    /// seguem rolando o mural.
+    private var selectionMoveAction: ((MoveCommandDirection) -> Void)? {
+        guard path.isEmpty, session.canEdit, !session.currentSelection.isEmpty else { return nil }
+        return { direction in
+            let step = NSEvent.modifierFlags.contains(.option) ? NudgeDirection.accessibilityStep : NudgeDirection.keyStep
+            session.nudgeSelection(by: NudgeDirection(direction).offset(step: step))
+        }
     }
 
     private var selectionDeleteTitle: String {

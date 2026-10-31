@@ -17,6 +17,8 @@ struct CardButton: View {
     var onMoveToBoard: ((UUID) -> Void)? = nil
     var onMoveIntoFolder: ((UUID, UUID) -> Void)? = nil
     var onSetColorTag: ((UUID, TagColor?) -> Void)? = nil
+    /// Move o cartão por um deslocamento em pontos do mural, a alternativa ao arrasto para VoiceOver; `nil` onde o cartão não se move.
+    var onNudge: ((UUID, CGSize) -> Void)? = nil
     var onMoveUp: ((UUID) -> Void)? = nil
     /// Pede o nome novo do cartão; `nil` esconde a ação (por exemplo, na prévia de pasta).
     var onRename: ((UUID) -> Void)? = nil
@@ -77,6 +79,7 @@ struct CardButton: View {
         .accessibilityLabel(item.title)
         .accessibilityValue(detail, isEnabled: !detail.isEmpty)
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .nudgeActions(onNudge.map { onNudge in { delta in onNudge(item.id, delta) } })
         .overlay {
             if selected {
                 RoundedRectangle(cornerRadius: Theme.cardCorner)

@@ -184,6 +184,7 @@ struct BoardCanvasView: View {
                         rendersContent: rendered.visualFreeTextIDs.contains(freeText.id),
                         onEdit: { onFreeTextEdit?(freeText.id) },
                         onDelete: { onFreeTextDelete?(freeText.id) },
+                        onNudge: { delta in nudgeFreeText(freeText.id, by: delta) },
                         onResize: { size in
                             withAnimation(reduceMotion ? nil : .smooth) { commitResize(.freeText(freeText.id), to: size) }
                         }
@@ -387,6 +388,7 @@ struct BoardCanvasView: View {
             onMoveToBoard: onMoveToBoard,
             onMoveIntoFolder: onMoveIntoFolder,
             onSetColorTag: onSetColorTag,
+            onNudge: nudge,
             onRename: onRename,
             onEditCaption: onEditCaption,
             onResize: { id, size in commitResize(.item(id), to: size) },
@@ -398,6 +400,22 @@ struct BoardCanvasView: View {
             onToggleMusic: onToggleMusic,
             musicPhase: item.kind == .music ? musicPhase?(item.id) ?? .idle : .idle,
             selection: selection)
+    }
+
+    /// Move um cartão solto pelo mesmo caminho do fim do arrasto, sem o gesto.
+    private func nudge(_ itemID: UUID, by delta: CGSize) {
+        guard let current = model.item(id: itemID)?.position else { return }
+        let target = BoardPoint(x: current.x + delta.width, y: current.y + delta.height)
+        if let onMove { onMove(itemID, target) } else { model.move(itemID, to: target) }
+        onCanvasChange(boardID, generation, zoom.confirmedWorkspace())
+    }
+
+    /// O mesmo de `nudge(_:by:)` para um texto livre.
+    private func nudgeFreeText(_ freeTextID: UUID, by delta: CGSize) {
+        guard let current = model.freeTexts.first(where: { $0.id == freeTextID })?.position else { return }
+        let target = BoardPoint(x: current.x + delta.width, y: current.y + delta.height)
+        if let onFreeTextMove { onFreeTextMove(freeTextID, target) } else { model.moveFreeText(freeTextID, to: target) }
+        onCanvasChange(boardID, generation, zoom.confirmedWorkspace())
     }
 
     /// Tamanho do cartão na tela: o do arrasto do canto em andamento ou, fora dele, o do domínio (`BoardLayout.size(of:)`).

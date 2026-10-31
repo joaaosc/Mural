@@ -12,6 +12,8 @@ struct BoardFreeTextView: View {
     var rendersContent = true
     var onEdit: () -> Void
     var onDelete: (() -> Void)? = nil
+    /// Move o texto por um deslocamento em pontos do mural, a alternativa ao arrasto para VoiceOver.
+    var onNudge: ((CGSize) -> Void)? = nil
     /// Muda o tamanho pelo menu; `nil` esconde a ação. Recebe `nil` para voltar ao quadrado padrão.
     var onResize: ((BoardSize?) -> Void)? = nil
 
@@ -55,6 +57,7 @@ struct BoardFreeTextView: View {
             .accessibilityLabel(freeText.text.isEmpty ? "Texto livre vazio" : freeText.text)
             .accessibilityHint("Clique duas vezes para editar.")
             .accessibilityAction(named: "Editar", onEdit)
+            .nudgeActions(onNudge)
             .onTapGesture(count: 2, perform: onEdit)
             .contextMenu {
                 Button("Editar", systemImage: "pencil", action: onEdit)
