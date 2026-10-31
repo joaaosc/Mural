@@ -6,11 +6,21 @@ import SwiftUI
 struct ColorTagDot: View {
     let color: TagColor
 
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+
     var body: some View {
         Circle()
             .fill(color.color)
             .overlay { Circle().strokeBorder(.white, lineWidth: 1.5) }
-            .frame(width: 10, height: 10)
+            .overlay {
+                // Com "Diferenciar sem cor", a bolinha cresce um pouco e leva o símbolo da cor.
+                if differentiateWithoutColor {
+                    Image(systemName: color.symbolName)
+                        .font(.system(size: 7, weight: .bold))
+                        .foregroundStyle(.white)
+                }
+            }
+            .frame(width: differentiateWithoutColor ? 16 : 10, height: differentiateWithoutColor ? 16 : 10)
             .shadow(color: .black.opacity(0.25), radius: 1.5, y: 0.5)
             .accessibilityHidden(true)
     }

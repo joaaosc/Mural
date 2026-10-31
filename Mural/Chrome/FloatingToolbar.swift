@@ -21,6 +21,7 @@ struct FloatingToolbar: View {
 
     @Namespace private var glass
     @State private var isHoveringBack = false
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     private var isRail: Bool { level != .board }
     private var filters: [BoardFilter] { BoardFilter.available(at: level) }
@@ -73,7 +74,10 @@ struct FloatingToolbar: View {
                 .labelStyle(ToolbarLabelStyle(showsTitle: isRail))
                 .buttonStyle(.borderless)
                 .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                .background(isSelected ? AnyShapeStyle(.tint.opacity(0.16)) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 10))
+                .symbolVariant(isSelected && differentiateWithoutColor ? .fill : .none)
+                .background {
+                    if isSelected { SelectionHighlight(shape: .rect(cornerRadius: 10), tinted: true, opacity: 0.16) }
+                }
                 .help(isSelected ? "Mostrar tudo" : "Destacar \(option.title.lowercased())")
                 // Sem legenda (barra horizontal), o nome precisa vir explícito para a acessibilidade.
                 .accessibilityLabel(option.title)
@@ -88,12 +92,18 @@ struct FloatingToolbar: View {
 }
 
 extension FloatingToolbar {
+    /// O ícone do botão: o círculo, ou o símbolo da cor escolhida com "Diferenciar sem cor".
+    fileprivate var colorFilterSymbol: String {
+        guard let colorFilter else { return "circle.dashed" }
+        return differentiateWithoutColor ? colorFilter.symbolName : "circle.fill"
+    }
+
     /// Destaque por cor: as sete cores do menu dos cartões; a escolhida esmaece os cartões de outra cor.
     fileprivate var colorFilterMenu: some View {
         Menu {
             Picker("Destacar a cor", selection: $colorFilter) {
                 ForEach(TagColor.allCases) { color in
-                    Label(color.displayName, systemImage: "circle.fill")
+                    Label(color.displayName, systemImage: differentiateWithoutColor ? color.symbolName : "circle.fill")
                         .tint(color.color)
                         .tag(Optional(color))
                 }
@@ -103,16 +113,16 @@ extension FloatingToolbar {
                 Button("Mostrar todas as cores") { colorFilter = nil }
             }
         } label: {
-            Label("Cor", systemImage: colorFilter == nil ? "circle.dashed" : "circle.fill")
+            Label("Cor", systemImage: colorFilterSymbol)
                 .labelStyle(ToolbarLabelStyle(showsTitle: isRail))
                 .foregroundStyle(colorFilter.map { AnyShapeStyle($0.color) } ?? AnyShapeStyle(.primary))
         }
         .menuStyle(.button)
         .buttonStyle(.borderless)
         .menuIndicator(.hidden)
-        .background(
-            colorFilter != nil ? AnyShapeStyle(.tint.opacity(0.16)) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 10)
-        )
+        .background {
+            if colorFilter != nil { SelectionHighlight(shape: .rect(cornerRadius: 10), tinted: true, opacity: 0.16) }
+        }
         .help(colorFilter.map { "Destacando \($0.displayName.lowercased()) (clique para trocar)" } ?? "Destacar uma cor")
         .accessibilityLabel("Destacar a cor")
         .accessibilityValue(colorFilter?.displayName ?? "Todas")

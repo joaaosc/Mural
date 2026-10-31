@@ -16,6 +16,19 @@ extension TagColor {
         }
     }
 
+    /// Um símbolo por cor, para "Diferenciar sem cor": a cor deixa de ser a única informação.
+    var symbolName: String {
+        switch self {
+        case .red: "heart.fill"
+        case .orange: "triangle.fill"
+        case .yellow: "star.fill"
+        case .green: "leaf.fill"
+        case .blue: "drop.fill"
+        case .purple: "diamond.fill"
+        case .gray: "square.fill"
+        }
+    }
+
     /// Cor do sistema, que acompanha o modo claro e o escuro.
     var color: Color {
         switch self {

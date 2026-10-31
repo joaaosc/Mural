@@ -15,8 +15,6 @@ enum PanelSelection {
     fileprivate enum Metrics {
         static let activeOpacity: Double = 0.10
         static let inactiveOpacity: Double = 0.05
-        static let contrastOpacity: Double = 0.16
-        static let contrastEdgeOpacity: Double = 0.45
     }
 }
 
@@ -24,33 +22,13 @@ struct PanelSelectionBackground: View {
     /// Compartilhado por todas as linhas da mesma lista, para a pílula ser uma só identidade deslizando entre as
     /// linhas, e não uma nova surgindo a cada troca. `nil` para quem não precisa animar.
     var namespace: Namespace.ID?
-    @Environment(\.appearsActive) private var appearsActive
-    @Environment(\.colorSchemeContrast) private var contrast
-
     /// O id que a pílula de toda linha compartilha dentro de `namespace`. Uma linha é selecionada por vez, e um id só
     /// faz o SwiftUI ler a troca como deslize, e não como remoção seguida de inserção.
     static let geometryID = "panel-selection-pill"
 
     var body: some View {
-        let shape = PanelMetrics.rowShape
-        Group {
-            if !appearsActive {
-                shape.fill(PanelSelection.inactiveFill)
-            } else if contrast == .increased {
-                // Aumentar Contraste pede uma marca com borda, não uma névoa.
-                shape
-                    .fill(Color.primary.opacity(PanelSelection.Metrics.contrastOpacity))
-                    .overlay {
-                        shape.strokeBorder(
-                            Color.primary.opacity(PanelSelection.Metrics.contrastEdgeOpacity),
-                            lineWidth: 1
-                        )
-                    }
-            } else {
-                shape.fill(PanelSelection.fill)
-            }
-        }
-        .modifier(OptionalMatchedGeometry(namespace: namespace))
+        SelectionHighlight(shape: PanelMetrics.rowShape, opacity: PanelSelection.Metrics.activeOpacity)
+            .modifier(OptionalMatchedGeometry(namespace: namespace))
     }
 }
 

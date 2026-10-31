@@ -16,6 +16,7 @@ struct NowPlayingControls: View {
 
     let summary: NowPlayingSummary
     let actions: NowPlayingActions
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     let ids: IDs
     /// Largura de cada botão; o tocar/pausar é um pouco maior.
     var buttonWidth: CGFloat = 40
@@ -44,6 +45,7 @@ struct NowPlayingControls: View {
         return Button(action: actions.toggleShuffle) {
             Label("Aleatório", systemImage: "shuffle")
                 .labelStyle(.iconOnly)
+                .symbolVariant(isOn && differentiateWithoutColor ? .fill : .none)
                 .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                 .frame(width: buttonWidth, height: 32)
                 .contentShape(.rect)
@@ -62,6 +64,7 @@ struct NowPlayingControls: View {
         return Button(action: actions.cycleRepeat) {
             Label("Repetir", systemImage: mode == .one ? "repeat.1" : "repeat")
                 .labelStyle(.iconOnly)
+                .symbolVariant(mode != .none && differentiateWithoutColor ? .fill : .none)
                 .foregroundStyle(mode == .none ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
                 .frame(width: buttonWidth, height: 32)
                 .contentShape(.rect)

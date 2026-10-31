@@ -12,6 +12,10 @@ struct SelectionBar: View {
     var onCancel: () -> Void
 
     private static let dotSize: CGFloat = 10
+    /// Com "Diferenciar sem cor" a bolinha cresce para caber o símbolo da cor.
+    private static let symbolDotSize: CGFloat = 14
+
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     /// Área de clique de cada bolinha (o desenho continua com `dotSize`): mínimo de 24×28 pt.
     private static let hitWidth: CGFloat = 24
     private static let hitHeight: CGFloat = 28
@@ -51,7 +55,17 @@ struct SelectionBar: View {
                 } label: {
                     Circle()
                         .fill(color.color)
-                        .frame(width: Self.dotSize, height: Self.dotSize)
+                        .overlay {
+                            if differentiateWithoutColor {
+                                Image(systemName: color.symbolName)
+                                    .font(.system(size: 8, weight: .bold))
+                                    .foregroundStyle(.white)
+                            }
+                        }
+                        .frame(
+                            width: differentiateWithoutColor ? Self.symbolDotSize : Self.dotSize,
+                            height: differentiateWithoutColor ? Self.symbolDotSize : Self.dotSize
+                        )
                         .frame(width: Self.hitWidth, height: Self.hitHeight)
                         .contentShape(.rect)
                 }

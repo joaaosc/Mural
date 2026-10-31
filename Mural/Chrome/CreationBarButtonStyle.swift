@@ -11,6 +11,8 @@ struct CreationBarButtonStyle: ButtonStyle {
             .padding(.horizontal, horizontalPadding)
             .padding(.vertical, 7)
             .contentShape(.capsule)
-            .background(.primary.opacity(configuration.isPressed ? 0.12 : 0), in: .capsule)
+            .background {
+                if configuration.isPressed { SelectionHighlight(shape: .capsule, opacity: 0.12) }
+            }
     }
 }
