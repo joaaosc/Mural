@@ -55,14 +55,14 @@ final class LinkImportFixture {
             _ = model.importData(png, fileExtension: "png", kind: .image, title: "Imagem colada", into: parentID)
         case .links(let drafts):
             if model.importLinks(drafts, into: parentID).isEmpty {
-                model.lastError = "O conteúdo copiado não pôde virar um cartão."
+                model.lastError = "Nenhum dos endereços copiados pôde virar um cartão."
             }
         case .text(let text):
             if model.importText(text, into: parentID) == nil {
-                model.lastError = "O conteúdo copiado não pôde virar um cartão."
+                model.lastError = "O texto copiado não tem conteúdo para virar um cartão."
             }
         case .nothing:
-            model.lastError = "O conteúdo copiado não pôde virar um cartão."
+            model.lastError = "Não há nada copiado que o Mural aceite. Copie texto, uma imagem, arquivos ou um endereço."
         }
     }
 

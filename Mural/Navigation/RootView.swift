@@ -727,24 +727,14 @@ private struct LoadedRootView: View {
                 }
             }
             .alert(
-                "Importação concluída",
+                session.notice?.title ?? "",
                 isPresented: Binding(
-                    get: { session.successMessage != nil },
-                    set: { if !$0 { session.successMessage = nil } })
+                    get: { session.notice != nil },
+                    set: { if !$0 { session.notice = nil } })
             ) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(session.successMessage ?? "")
-            }
-            .alert(
-                "Aviso de importação",
-                isPresented: Binding(
-                    get: { session.warningMessage != nil },
-                    set: { if !$0 { session.warningMessage = nil } })
-            ) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(session.warningMessage ?? "")
+                Text(session.notice?.message ?? "")
             }
     }
 

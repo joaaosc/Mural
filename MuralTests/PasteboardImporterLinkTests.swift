@@ -244,7 +244,7 @@ struct PasteboardImporterLinkTests {
         await fixture.paste()
 
         #expect(fixture.model.board.items.isEmpty)
-        #expect(fixture.model.lastError == "O conteúdo copiado não pôde virar um cartão.")
+        #expect(fixture.model.lastError?.hasPrefix("Não há nada copiado") == true)
     }
 
     // MARK: Imagem em tipo antigo

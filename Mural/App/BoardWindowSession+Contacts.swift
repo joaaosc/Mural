@@ -23,7 +23,7 @@ extension BoardWindowSession {
             model.importContacts(drafts.map(\.snapshot), into: folderID, at: anchor)
         }
         if created.isEmpty {
-            model.lastError = "O conteúdo copiado não pôde virar um cartão."
+            model.lastError = "Nenhum dos contatos copiados pôde virar um cartão."
         } else {
             contactThumbnailStore()?.store(drafts, for: created)
         }

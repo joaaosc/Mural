@@ -33,6 +33,10 @@ struct BackgroundImportTests {
         #expect(model.board.items.isEmpty)
         #expect(prepared.items.count == 1)
         #expect(prepared.failures == ["sumiu.png"])
+        #expect(prepared.reasons == ["o arquivo não foi encontrado"])
+        #expect(
+            BoardModel.importFailureMessage(names: prepared.failures, reasons: prepared.reasons)
+                == "Não foi possível importar: sumiu.png (o arquivo não foi encontrado).")
         let preparedItem = try #require(prepared.items.first)
         let copied = try #require(model.fileURL(for: preparedItem))
         #expect(FileManager.default.fileExists(atPath: copied.path))

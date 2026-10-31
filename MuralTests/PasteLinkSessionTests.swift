@@ -68,6 +68,6 @@ struct PasteLinkSessionTests {
         await session.importPasted(.links([]), into: nil, animation: nil)
 
         #expect(model.board.items.count == before)
-        #expect(model.lastError == "O conteúdo copiado não pôde virar um cartão.")
+        #expect(model.lastError == "Nenhum dos endereços copiados pôde virar um cartão.")
     }
 }

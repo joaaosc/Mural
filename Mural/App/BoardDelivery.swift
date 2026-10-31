@@ -55,7 +55,7 @@ final class BoardDelivery {
     /// Quantas vezes se confere o estado do mural antes de desistir: ele muda se a aba fecha (ou reabre) durante a espera.
     private static let maximumAttempts = 3
     private static let nothingToPasteMessage = "Não há nada para colar."
-    private static let unreadableMessage = "O conteúdo copiado não pôde virar um cartão."
+    private static let unreadableMessage = "O conteúdo copiado não é de um tipo que o Mural aceite."
     private static let unopenedMessage = "O mural não pôde ser aberto."
     private static let closedMessage = "O mural foi fechado antes de receber o conteúdo."
     private static let busyMessage = "O mural estava abrindo e fechando ao mesmo tempo. Tente de novo."

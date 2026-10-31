@@ -70,6 +70,6 @@ struct MusicSessionTests {
 
         #expect(ids.isEmpty)
         #expect(model.musicItems.isEmpty)
-        #expect(model.lastError == "O conteúdo copiado não pôde virar um cartão.")
+        #expect(model.lastError == "Nenhuma das músicas copiadas pôde virar um cartão.")
     }
 }

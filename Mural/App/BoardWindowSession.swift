@@ -30,6 +30,13 @@ struct BoardImportDestination: Equatable, Sendable {
     }
 }
 
+/// Aviso de conclusão mostrado num alerta, com o título próprio de cada caso.
+struct SessionNotice: Identifiable, Equatable, Sendable {
+    let title: String
+    let message: String
+    var id: String { title + "\n" + message }
+}
+
 struct MuralExportTransfer: Equatable, Sendable {
     let operationID: UUID
     let route: BoardRoute
@@ -125,8 +132,7 @@ final class BoardWindowSession {
     var isExporterPresented = false
     /// A folha que pergunta sobre a localização antes do painel de salvar a cópia.
     var isSaveCopyOptionsPresented = false
-    var successMessage: String?
-    var warningMessage: String?
+    var notice: SessionNotice?
     /// Escolha das frases curtas pelo modelo do aparelho; `nil` quando desligada.
     private(set) var keySentences: KeySentenceCoordinator?
     /// Cartões marcados com ⌘-clique para apagar de uma vez. Valem só no nível aberto
@@ -873,7 +879,9 @@ final class BoardWindowSession {
         }
         let allFailures = failures + prepared.failures
         if !allFailures.isEmpty {
-            model.lastError = "Não foi possível importar: \(allFailures.joined(separator: ", "))."
+            // As falhas anteriores já trazem o motivo no próprio texto.
+            let reasons = failures.map { _ in "" } + prepared.reasons
+            model.lastError = BoardModel.importFailureMessage(names: allFailures, reasons: reasons)
         }
         captureBoardIfNeeded()
     }
@@ -905,7 +913,7 @@ final class BoardWindowSession {
         case .links(let drafts):
             withAnimation(animation) {
                 if model.importLinks(drafts, into: folderID, at: anchor).isEmpty {
-                    model.lastError = "O conteúdo copiado não pôde virar um cartão."
+                    model.lastError = "Nenhum dos endereços copiados pôde virar um cartão."
                 }
             }
             captureBoardIfNeeded()
@@ -913,13 +921,13 @@ final class BoardWindowSession {
         case .text(let text):
             withAnimation(animation) {
                 if model.importText(text, into: folderID, at: anchor) == nil {
-                    model.lastError = "O conteúdo copiado não pôde virar um cartão."
+                    model.lastError = "O texto copiado não tem conteúdo para virar um cartão."
                 }
             }
             captureBoardIfNeeded()
             return
         case .nothing:
-            model.lastError = "O conteúdo copiado não pôde virar um cartão."
+            model.lastError = "Não há nada copiado que o Mural aceite. Copie texto, uma imagem, arquivos ou um endereço."
             return
         }
         if let beforePastedImportCommit {
@@ -1174,7 +1182,7 @@ final class BoardWindowSession {
     func importPastedText(_ paste: PendingPaste, as kind: ItemKind) {
         guard canEdit, let model else { return }
         if model.importText(paste.text, as: kind, into: paste.folderID, at: paste.anchor) == nil {
-            model.lastError = "O texto colado não pôde virar um cartão."
+            model.lastError = "O texto colado não tem conteúdo para virar um cartão."
         }
         captureBoardIfNeeded()
     }
@@ -1388,7 +1396,7 @@ final class BoardWindowSession {
         do {
             try await cleanupTransferOperation(transfer.packageURL)
         } catch let cleanupError {
-            self.error = "Não foi possível limpar o staging da exportação: \(cleanupError.localizedDescription)"
+            self.error = "Não foi possível apagar os arquivos temporários da cópia: \(cleanupError.localizedDescription)"
             return
         }
         let completedResult = pendingSaveCopyResult
@@ -1399,7 +1407,7 @@ final class BoardWindowSession {
         if case .some(.failure) = completedResult {
             error = "Não foi possível salvar a cópia do mural."
         } else if completedResult != nil {
-            successMessage = "Cópia do mural salva."
+            notice = SessionNotice(title: "Cópia salva", message: "A cópia do mural foi salva.")
         }
     }
 
@@ -1422,7 +1430,7 @@ final class BoardWindowSession {
             markClosed()
             // A música continua tocando: a fonte passa a apontar para o mural salvo.
             musicPlayback.moveSource(from: boardID, to: promoted, title: name)
-            successMessage = "Rascunho promovido para um mural salvo."
+            notice = SessionNotice(title: "Mural salvo", message: "O rascunho agora é um mural salvo.")
             return promoted
         } catch let promotionError {
             self.error = "Não foi possível salvar o rascunho: \(promotionError.localizedDescription)"
@@ -1450,7 +1458,6 @@ final class BoardWindowSession {
                 let persisted = try await domainSession.flush()
                 self.manifestName = name
                 self.musicPlayback.renameSource(boardID: self.boardID, to: name)
-                self.successMessage = "Mural renomeado."
                 // O nome também é do iCloud: esta gravação é local e avisa como qualquer outra.
                 if wasDirty {
                     self.lastPersistedBoard = persisted.board

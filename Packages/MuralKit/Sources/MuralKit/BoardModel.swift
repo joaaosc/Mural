@@ -379,6 +379,7 @@ public final class BoardModel {
         var imported: [BoardItem] = []
         imported.reserveCapacity(urls.count)
         var failures: [String] = []
+        var reasons: [String] = []
         failures.reserveCapacity(urls.count)
         for url in urls {
             do {
@@ -386,11 +387,12 @@ public final class BoardModel {
                 imported.append(item)
             } catch {
                 failures.append(url.lastPathComponent)
+                reasons.append(Self.importFailureReason(error))
             }
         }
         let created = insertBatch(imported, anchor: anchor)
         if !failures.isEmpty {
-            lastError = "Não foi possível importar: \(failures.joined(separator: ", "))."
+            lastError = Self.importFailureMessage(names: failures, reasons: reasons)
         }
         if !created.isEmpty { persist() }
         return created
@@ -426,6 +428,26 @@ public final class BoardModel {
     public struct PreparedImport: Sendable {
         public let items: [BoardItem]
         public let failures: [String]
+        /// O motivo de cada falha, na mesma ordem de `failures`; vazio quando não se sabe.
+        public internal(set) var reasons: [String] = []
+    }
+
+    /// "Não foi possível importar: a.zip (tipo de arquivo não aceito)." Sem o motivo, só o nome.
+    public nonisolated static func importFailureMessage(names: [String], reasons: [String]) -> String {
+        let items = names.enumerated().map { index, name in
+            reasons.indices.contains(index) && !reasons[index].isEmpty ? "\(name) (\(reasons[index]))" : name
+        }
+        return "Não foi possível importar: \(items.joined(separator: ", "))."
+    }
+
+    /// O motivo em palavras da pessoa para um arquivo que não entrou.
+    nonisolated static func importFailureReason(_ error: any Error) -> String {
+        guard let importError = error as? ImportError else { return "não foi possível ler ou copiar o arquivo" }
+        switch importError {
+        case .fileNotFound: return "o arquivo não foi encontrado"
+        case .unsupportedType: return "tipo de arquivo não aceito"
+        case .emptyText: return "sem conteúdo"
+        }
     }
 
     /// A file whose content type was supplied by the provider rather than
@@ -503,7 +525,7 @@ public final class BoardModel {
         }
         let created = insertBatch(items, anchor: anchor)
         if !prepared.failures.isEmpty {
-            lastError = "Não foi possível importar: \(prepared.failures.joined(separator: ", "))."
+            lastError = Self.importFailureMessage(names: prepared.failures, reasons: prepared.reasons)
         }
         if !created.isEmpty { persist() }
         return created
@@ -542,15 +564,17 @@ public final class BoardModel {
         var items: [BoardItem] = []
         items.reserveCapacity(urls.count)
         var failures: [String] = []
+        var reasons: [String] = []
         failures.reserveCapacity(urls.count)
         for url in urls {
             do {
                 items.append(try importer.importFile(at: url, parentID: parentID))
             } catch {
                 failures.append(url.lastPathComponent)
+                reasons.append(importFailureReason(error))
             }
         }
-        return PreparedImport(items: items, failures: failures)
+        return PreparedImport(items: items, failures: failures, reasons: reasons)
     }
 
     @concurrent
@@ -562,6 +586,7 @@ public final class BoardModel {
         var items: [BoardItem] = []
         items.reserveCapacity(files.count)
         var failures: [String] = []
+        var reasons: [String] = []
         failures.reserveCapacity(files.count)
         for file in files {
             guard !Task.isCancelled else { break }
@@ -578,9 +603,10 @@ public final class BoardModel {
                 break
             } catch {
                 failures.append(file.title ?? file.url.lastPathComponent)
+                reasons.append(importFailureReason(error))
             }
         }
-        return PreparedImport(items: items, failures: failures)
+        return PreparedImport(items: items, failures: failures, reasons: reasons)
     }
 
     @concurrent
@@ -594,7 +620,7 @@ public final class BoardModel {
                 data, fileExtension: fileExtension, kind: kind, title: title, parentID: parentID)
             return PreparedImport(items: [item], failures: [])
         } catch {
-            return PreparedImport(items: [], failures: [title])
+            return PreparedImport(items: [], failures: [title], reasons: [importFailureReason(error)])
         }
     }
 
