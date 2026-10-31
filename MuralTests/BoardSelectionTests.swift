@@ -36,4 +36,38 @@ struct BoardSelectionTests {
             #expect(session.isSelecting)
         }
     }
+
+    @Test("Marcar Cartões mantém o seletor aberto sem cartões marcados; Cancelar o desliga")
+    func markingMode() async throws {
+        try await withDirectory { directory in
+            let session = try await makeSession(directory)
+            let model = try #require(session.model)
+            let card = try #require(model.importText("Nota", as: .text))
+            #expect(session.isSelecting == false)
+
+            session.toggleMarkingMode()
+            #expect(session.isMarkingMode)
+            #expect(session.isSelecting, "aberto mesmo sem nada marcado")
+            #expect(session.currentSelection.isEmpty)
+
+            session.toggleSelection(card.id)
+            session.clearSelection()
+            #expect(session.isMarkingMode == false)
+            #expect(session.isSelecting == false)
+
+            session.toggleMarkingMode()
+            session.toggleMarkingMode()
+            #expect(session.isMarkingMode == false, "alternar de novo desliga")
+        }
+    }
+
+    @Test("A aba que sai da frente desliga a marcação")
+    func markingModeEndsWhenTabLeaves() async throws {
+        try await withDirectory { directory in
+            let session = try await makeSession(directory)
+            session.toggleMarkingMode()
+            session.suspendPresentation()
+            #expect(session.isMarkingMode == false)
+        }
+    }
 }

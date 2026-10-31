@@ -454,7 +454,7 @@ private struct LoadedRootView: View {
     }
 
     private func handleEscape() -> KeyPress.Result {
-        if !session.currentSelection.isEmpty {
+        if session.isMarkingMode || !session.currentSelection.isEmpty {
             session.clearSelection()
             return .handled
         }

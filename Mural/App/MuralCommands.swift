@@ -185,6 +185,22 @@ struct MuralCommands: Commands {
             Button("Abrir Editor de Texto") { TextEditorOpener.shared.open() }
             Divider()
         }
+        CommandMenu("Cartão") {
+            Toggle(
+                "Marcar Cartões",
+                isOn: Binding(get: { actions?.isMarking ?? false }, set: { _ in actions?.toggleMarking() })
+            )
+            .keyboardShortcut("m", modifiers: [.command, .shift])
+            .disabled(!(actions?.canMark ?? false))
+            Menu("Cor") {
+                ForEach(TagColor.allCases) { color in
+                    Button(color.displayName) { actions?.colorMarked(color) }
+                }
+                Divider()
+                Button("Remover Cor") { actions?.colorMarked(nil) }
+            }
+            .disabled(!(actions?.hasMarkedCards ?? false) || !(actions?.canCreateContent ?? false))
+        }
         CommandMenu("Formatar") {
             Section {
                 Button("Negrito") { formatting?.apply(.bold) }

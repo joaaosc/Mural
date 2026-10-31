@@ -96,6 +96,31 @@ final class FocusedBoardActions {
         session?.canTileBoard ?? false
     }
 
+    /// O modo de marcar do menu Cartão está ligado.
+    var isMarking: Bool {
+        session?.isMarkingMode ?? false
+    }
+
+    /// Marcar cartões vale no mural e dentro de pasta, não na página de um item.
+    var canMark: Bool {
+        guard let session, session.restorationPhase == .ready else { return false }
+        if case .item? = session.path.last { return false }
+        return session.model != nil
+    }
+
+    var hasMarkedCards: Bool {
+        !(session?.currentSelection.isEmpty ?? true)
+    }
+
+    func toggleMarking() {
+        session?.toggleMarkingMode()
+    }
+
+    /// Pinta (ou, com `nil`, tira a cor) dos cartões marcados.
+    func colorMarked(_ color: TagColor?) {
+        session?.colorSelection(color)
+    }
+
     var canRename: Bool {
         session?.model != nil
     }

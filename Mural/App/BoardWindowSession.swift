@@ -132,6 +132,8 @@ final class BoardWindowSession {
     /// Cartões marcados com ⌘-clique para apagar de uma vez. Valem só no nível aberto
     /// (mural ou pasta); trocar de nível limpa a marcação.
     private(set) var selectedItemIDs: Set<UUID> = []
+    /// Modo de marcar ligado pelo menu Cartão: o seletor fica aberto, e o clique marca, sem precisar segurar ⌘. Esc e Cancelar desligam.
+    private(set) var isMarkingMode = false
     /// ⌘ segurado por um instante: os cartões mostram o seletor mesmo sem nada marcado.
     var isCommandSelecting = false
     /// Nota ou post-it aberto no modo de edição.
@@ -426,6 +428,7 @@ final class BoardWindowSession {
     func suspendPresentation() {
         guard model != nil, !isClosed, restorationPhase != .loading else { return }
         isCommandSelecting = false
+        isMarkingMode = false
         selectedItemIDs = []
         if restoration.acceptsPersistence {
             recordCanvas(zoom.prepareToLeave())
@@ -561,6 +564,7 @@ final class BoardWindowSession {
         let previousPath = self.path
         self.path = Self.destinations(from: newPath, board: model.board)
         if self.path != previousPath {
+            isMarkingMode = false
             selectedItemIDs = []
             colorFilter = nil
         }
@@ -1888,7 +1892,22 @@ final class BoardWindowSession {
 
     /// Seletor aberto: ⌘ segurado ou algum cartão marcado. Aberto, o clique marca em vez de abrir.
     var isSelecting: Bool {
-        isCommandSelecting || !currentSelection.isEmpty
+        isCommandSelecting || isMarkingMode || !currentSelection.isEmpty
+    }
+
+    /// Liga ou desliga o modo de marcar; desligar também tira a marcação. Não vale na página de um item, que não tem seletor.
+    func toggleMarkingMode() {
+        guard !isClosed else { return }
+        if isMarkingMode {
+            clearSelection()
+        } else if !isItemPage {
+            isMarkingMode = true
+        }
+    }
+
+    private var isItemPage: Bool {
+        if case .item? = path.last { return true }
+        return false
     }
 
     func toggleSelection(_ itemID: UUID) {
@@ -1904,6 +1923,7 @@ final class BoardWindowSession {
     }
 
     func clearSelection() {
+        isMarkingMode = false
         selectedItemIDs = []
     }
 
