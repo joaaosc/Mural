@@ -1427,6 +1427,28 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(app.images["Imagem colada"].waitForExistence(timeout: 5), "a imagem colada aparece na leitura")
     }
 
+    /// Return no título da nota (campo de até 3 linhas) não quebra o título: leva o cursor ao corpo.
+    @MainActor
+    func testReturnInNoteTitleMovesToBody() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons["Card de texto"].firstMatch.click()
+        let body = app.textViews["Texto da nota em Markdown"]
+        XCTAssertTrue(body.waitForExistence(timeout: 5))
+        let title = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@", "Título")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.click()
+        title.typeText("Titulo curto\r")
+        app.typeText("corpo")
+        // Não compara o texto inteiro: o digitar do executor às vezes perde uma letra (ver o teste da imagem colada).
+        let typed = try XCTUnwrap(title.value as? String)
+        XCTAssertTrue(typed.hasPrefix("Titulo"), "o título recebeu o que foi digitado")
+        XCTAssertFalse(typed.contains("\n"), "Return não põe quebra de linha no título")
+        // "rp" no meio: o digitar do executor às vezes perde a primeira letra.
+        expectation(for: NSPredicate(format: "value CONTAINS %@", "rp"), evaluatedWith: body)
+        waitForExpectations(timeout: 5)
+    }
+
     /// O post-it novo abre com o cursor no texto: o que se digita entra nele.
     @MainActor
     func testNewStickyStartsWithCursorInText() throws {

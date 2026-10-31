@@ -24,9 +24,10 @@ struct NoteEditorView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            TextField("Título", text: $draft.title)
+            TextField("Título", text: $draft.title, axis: .vertical)
+                .lineLimit(1...3)
                 .textFieldStyle(.plain)
-                .font(.system(size: 40, weight: .bold))
+                .font(.pageTitle)
                 .focused($titleFocused)
                 .onSubmit { controller.focus() }
             NoteBodyEditor(

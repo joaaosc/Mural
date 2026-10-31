@@ -12,7 +12,7 @@ struct ReminderDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 Text(reminder?.title ?? item.title)
-                    .font(.system(size: 40, weight: .bold))
+                    .font(.pageTitle)
                     .strikethrough(reminder?.isCompleted == true)
                     .textSelection(.enabled)
                 if let reminder {

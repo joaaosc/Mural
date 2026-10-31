@@ -124,4 +124,6 @@ extension PaletteColor {
 extension Font {
     /// Texto corrido das notas e legendas.
     static let reading = Font.system(.body, design: .serif)
+    /// Título de página (lembrete, nota, lista, contato, música): o título grande do sistema, que acompanha o texto.
+    static let pageTitle = Font.largeTitle.weight(.bold)
 }

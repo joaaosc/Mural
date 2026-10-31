@@ -19,7 +19,7 @@ struct ChecklistDetailView: View {
             VStack(alignment: .leading, spacing: 26) {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(document.title)
-                        .font(.system(size: 40, weight: .bold))
+                        .font(.pageTitle)
                     ChecklistIntroView(item: item, session: session)
                     let progress = document.progress
                     Text("\(progress.done) de \(progress.total) marcados")

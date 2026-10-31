@@ -8,7 +8,8 @@ struct ToolbarLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         VStack(spacing: 3) {
             configuration.icon
-                .font(.system(size: 15, weight: .medium))
+                .font(.body.weight(.medium))
+                .imageScale(.large)
                 .frame(height: 18)
             if showsTitle {
                 configuration.title
@@ -16,7 +17,7 @@ struct ToolbarLabelStyle: LabelStyle {
                     .lineLimit(1)
             }
         }
-        .frame(width: showsTitle ? 56 : 30, height: showsTitle ? 42 : 30)
+        .frame(minWidth: showsTitle ? 56 : 30, minHeight: showsTitle ? 42 : 30)
         .contentShape(.rect)
     }
 }

@@ -92,7 +92,7 @@ struct BoardTabButton: View {
     var body: some View {
         Button(action: onSelect) {
             Text(title)
-                .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
+                .font(.callout.weight(isSelected ? .semibold : .regular))
                 .foregroundStyle(isSelected ? .primary : .secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -106,7 +106,7 @@ struct BoardTabButton: View {
             if isHovering {
                 Button("Fechar aba \(title)", systemImage: "xmark", action: onClose)
                     .labelStyle(.iconOnly)
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.caption2.bold())
                     .foregroundStyle(.secondary)
                     .frame(width: 24, height: 24)
                     .contentShape(.rect)

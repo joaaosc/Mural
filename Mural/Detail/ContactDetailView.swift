@@ -15,7 +15,7 @@ struct ContactDetailView: View {
                     ContactAvatar(contact: contact, diameter: 96, maxPixelSize: 480)
                 }
                 Text(contact?.displayName ?? item.title)
-                    .font(.system(size: 40, weight: .bold))
+                    .font(.pageTitle)
                     .textSelection(.enabled)
                 if let organization = contact?.organization, !organization.isEmpty, organization != contact?.displayName {
                     Text(organization).font(.title3).foregroundStyle(.secondary).textSelection(.enabled)

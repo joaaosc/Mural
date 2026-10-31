@@ -91,7 +91,7 @@ struct BoardFreeTextEditorView: View {
             Text("Texto livre")
                 .font(.headline)
             TextEditor(text: $text)
-                .font(.system(size: 18, weight: .regular, design: .default))
+                .font(.title3)
                 .frame(minHeight: 150)
                 .onChange(of: text) { _, value in
                     let normalized = BoardFreeText.normalized(value)

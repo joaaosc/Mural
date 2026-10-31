@@ -16,7 +16,7 @@ struct NotePageContent: View {
         let result = NoteFolding.fold(for: item)
         VStack(alignment: .leading, spacing: 18) {
             Text(item.title)
-                .font(.system(size: 40, weight: .bold))
+                .font(.pageTitle)
                 .textSelection(.enabled)
             if let result {
                 FoldedTextView(itemID: item.id, result: result, session: session)
