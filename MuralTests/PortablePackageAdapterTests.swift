@@ -286,7 +286,7 @@ struct PortablePackageAdapterTests {
         await session.finishSaveCopy(.success(directory.appendingPathComponent("saved.mural")), operationID: transfer.operationID)
         #expect(session.exportTransfer?.operationID == transfer.operationID)
         #expect(!session.actions.canSaveCopy)
-        #expect(session.error?.contains("limpar") == true)
+        #expect(session.error?.contains("arquivos temporários") == true)
 
         // The public menu action retries cleanup using the retained operation
         // ID. The latch is already released, so this cannot suspend forever.
