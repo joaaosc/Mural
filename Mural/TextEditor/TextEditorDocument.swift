@@ -296,7 +296,17 @@ final class TextEditorDocument {
             try? await Task.sleep(for: self?.suggestionDelay ?? .zero)
             guard !Task.isCancelled, let self else { return }
             self.suggestion = PasteKindDetector.detect(text: self.text, hasEmbeds: self.hasEmbeds, hasImages: self.hasImages)
+            self.pruneRecreatableCaches()
         }
+    }
+
+    /// Solta o que o texto já não cita e que se refaz sob demanda: a imagem decodificada (`decodedImage(for:from:)` decodifica de
+    /// novo a partir de `images`) e o desenho do anexo (`EditorAttachmentBridge.attachment(for:content:)` o refaz). `images` e
+    /// `embeds` ficam: o ⌘Z precisa deles para trazer a linha de volta.
+    private func pruneRecreatableCaches() {
+        let current = text
+        decodedImages = decodedImages.filter { current.contains($0.key.uuidString) }
+        bridge?.prunePictures(keepingLinesOf: current)
     }
 
     private static func image(from source: NoteImagePaste.Source) -> NSImage? {

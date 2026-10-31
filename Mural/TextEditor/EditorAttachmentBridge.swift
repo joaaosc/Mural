@@ -177,6 +177,13 @@ final class EditorAttachmentBridge {
         textView.undoManager?.removeAllActions()
     }
 
+    /// Descarta os desenhos das linhas que o Markdown já não tem; quem precisar deles de novo os refaz em `attachment(for:content:)`.
+    func prunePictures(keepingLinesOf markdown: String) {
+        guard !pictures.isEmpty else { return }
+        let lines = Set(markdown.split(separator: "\n").map(String.init))
+        pictures = pictures.filter { lines.contains($0.key) }
+    }
+
     /// Troca o texto pelo Markdown dado mexendo só no trecho que mudou, pelo caminho que registra o desfazer.
     func replaceMarkdown(with markdown: String) {
         guard let textView, let storage = textView.textStorage else { return }

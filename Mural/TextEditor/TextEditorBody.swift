@@ -50,7 +50,12 @@ struct TextEditorBody: NSViewRepresentable {
         var document: TextEditorDocument
         let bridge: EditorAttachmentBridge
         /// O desfazer do campo, só dele: recarregar o texto limpa este e nenhum outro.
-        private let undo = UndoManager()
+        private let undo: UndoManager = {
+            let manager = UndoManager()
+            // Teto de passos: cada um segura imagens coladas e anexos.
+            manager.levelsOfUndo = 100
+            return manager
+        }()
 
         init(document: TextEditorDocument) {
             self.document = document
