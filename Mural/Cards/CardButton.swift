@@ -98,26 +98,28 @@ struct CardButton: View {
         }
         .overlay(alignment: .topLeading) { reminderToggle }
         .overlay(alignment: .topLeading) { musicToggle }
-        .onHover { isHovering = $0 }
+        .onHover { if item.kind == .music { isHovering = $0 } }
         .contextMenu {
-            Button("Abrir", action: onOpen)
-            if let onRename {
-                Button("Renomear…") { onRename(item.id) }
-            }
-            if let onEditCaption {
-                Button(item.caption == nil ? "Adicionar legenda…" : "Editar legenda…") {
-                    onEditCaption(item.id)
+            DeferredMenu {
+                Button("Abrir", action: onOpen)
+                if let onRename {
+                    Button("Renomear…") { onRename(item.id) }
                 }
+                if let onEditCaption {
+                    Button(item.caption == nil ? "Adicionar legenda…" : "Editar legenda…") {
+                        onEditCaption(item.id)
+                    }
+                }
+                linkMenu
+                musicMenu
+                notesMenu
+                moveMenu
+                sizeMenu
+                Divider()
+                colorMenu
+                Divider()
+                Button("Apagar…", role: .destructive) { isConfirmingDelete = true }
             }
-            linkMenu
-            musicMenu
-            notesMenu
-            moveMenu
-            sizeMenu
-            Divider()
-            colorMenu
-            Divider()
-            Button("Apagar…", role: .destructive) { isConfirmingDelete = true }
         }
 
         if isConfirmingDelete {
@@ -356,4 +358,10 @@ private struct MusicToggleButton: View {
         .accessibilityIdentifier("music-toggle")
         .help(title)
     }
+}
+
+/// Adia o conteúdo do menu de contexto para o `body` próprio: as leituras dele não entram na dependência do cartão.
+private struct DeferredMenu<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    var body: some View { content() }
 }

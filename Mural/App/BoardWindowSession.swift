@@ -1904,7 +1904,8 @@ final class BoardWindowSession {
 
     /// Marcação que ainda vale: um cartão apagado ou guardado numa pasta sai sozinho.
     var currentSelection: Set<UUID> {
-        selectedItemIDs.intersection(selectableItemIDs)
+        guard !selectedItemIDs.isEmpty else { return [] }
+        return selectedItemIDs.intersection(selectableItemIDs)
     }
 
     /// Seletor aberto: ⌘ segurado ou algum cartão marcado. Aberto, o clique marca em vez de abrir.

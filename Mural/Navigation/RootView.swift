@@ -630,7 +630,7 @@ private struct LoadedRootView: View {
             .confirmationDialog(selectionDeleteTitle, isPresented: $isConfirmingSelectionDelete) {
                 Button("Apagar", role: .destructive, action: deleteSelection)
             } message: {
-                Text(selectionDeleteWarning)
+                Text(isConfirmingSelectionDelete ? selectionDeleteWarning : "")
             }
     }
 

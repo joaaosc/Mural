@@ -23,12 +23,21 @@ enum ReminderDueText {
         hasTime ? date < now : calendar.startOfDay(for: date) < calendar.startOfDay(for: now)
     }
 
+    /// Um formatador por padrão, criado na primeira vez: criar `DateFormatter` é caro. Todos os chamadores rodam no ator principal.
+    private static var formatters: [String: DateFormatter] = [:]
+
     private static func format(_ pattern: String, _ date: Date, _ calendar: Calendar) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "pt_BR")
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = pattern
+        let formatter: DateFormatter
+        if let cached = formatters[pattern] {
+            formatter = cached
+        } else {
+            formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "pt_BR")
+            formatter.dateFormat = pattern
+            formatters[pattern] = formatter
+        }
+        if formatter.calendar != calendar { formatter.calendar = calendar }
+        if formatter.timeZone != calendar.timeZone { formatter.timeZone = calendar.timeZone }
         return formatter.string(from: date)
     }
 }
@@ -76,7 +85,12 @@ extension ReminderSnapshot {
 /// As fontes são fixas, como nas outras miniaturas.
 struct ReminderCard: View {
     let reminder: ReminderSnapshot
-    var now: Date = .now
+    var now: Date = Self.currentMinute()
+
+    /// Instante atual truncado ao minuto: o valor padrão não muda a cada construção da view, só a cada minuto.
+    static func currentMinute() -> Date {
+        Date(timeIntervalSinceReferenceDate: (Date.now.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60)
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 6) {
