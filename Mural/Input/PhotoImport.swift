@@ -1,5 +1,6 @@
 import CoreTransferable
 import Foundation
+import Synchronization
 import UniformTypeIdentifiers
 import os
 
@@ -192,8 +193,9 @@ enum PhotoImportStaging {
     nonisolated static let root = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
         .appendingPathComponent("Mural/PhotoImportStaging", isDirectory: true)
 
-    static func directory(for operationID: UUID) throws -> URL {
-        PhotoImportCleanup.sweep()
+    /// A varredura de sobras e a remoção rodam fora do ator principal: percorrem pastas e apagam arquivos de vídeo, que pode ser lento.
+    static func directory(for operationID: UUID) async throws -> URL {
+        await PhotoImportCleanup.sweepInBackground()
         guard let root else { throw CocoaError(.fileNoSuchFile) }
         let directory = root.appendingPathComponent(operationID.uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -222,6 +224,13 @@ enum PhotoImportStaging {
     static func remove(_ directory: URL) {
         try? FileManager.default.removeItem(at: directory)
     }
+
+    /// Apaga os itens fora do ator principal. Para quem não pode esperar (um `defer`); a ordem em relação ao resto não importa, porque
+    /// o que se apaga é cópia temporária que já foi consumida ou descartada.
+    @concurrent
+    nonisolated static func removeInBackground(_ urls: [URL]) async {
+        for url in urls { try? FileManager.default.removeItem(at: url) }
+    }
 }
 
 /// Removes only old, UUID-named artifacts owned by the two Photo import roots.
@@ -237,6 +246,12 @@ enum PhotoImportCleanup {
 
     nonisolated static func unregister(_ urls: [URL]) {
         for url in urls { registry.remove(url.standardizedFileURL) }
+    }
+
+    /// `sweep()` fora do ator principal.
+    @concurrent
+    nonisolated static func sweepInBackground() async {
+        sweep()
     }
 
     @discardableResult
@@ -269,26 +284,18 @@ enum PhotoImportCleanup {
     }
 }
 
-private final class ActiveTransferRegistry: @unchecked Sendable {
-    private let lock = NSLock()
-    nonisolated(unsafe) private var urls: Set<URL> = []
+private final class ActiveTransferRegistry: Sendable {
+    private let urls = Mutex<Set<URL>>([])
 
     nonisolated func insert(_ url: URL) {
-        lock.lock()
-        urls.insert(url)
-        lock.unlock()
+        urls.withLock { _ = $0.insert(url) }
     }
 
     nonisolated func remove(_ url: URL) {
-        lock.lock()
-        urls.remove(url)
-        lock.unlock()
+        urls.withLock { _ = $0.remove(url) }
     }
 
     nonisolated func contains(_ url: URL) -> Bool {
-        lock.lock()
-        let result = urls.contains(url)
-        lock.unlock()
-        return result
+        urls.withLock { $0.contains(url) }
     }
 }

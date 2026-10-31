@@ -776,7 +776,7 @@ final class BoardWindowSession {
         let operationID = UUID()
         let stagingDirectory: URL
         do {
-            stagingDirectory = try PhotoImportStaging.directory(for: operationID)
+            stagingDirectory = try await PhotoImportStaging.directory(for: operationID)
         } catch {
             model.lastError = "Não foi possível preparar a importação de Fotos."
             return
@@ -784,14 +784,15 @@ final class BoardWindowSession {
         PhotoImportCleanup.register(stagingDirectory)
         defer {
             PhotoImportCleanup.unregister([stagingDirectory])
-            PhotoImportStaging.remove(stagingDirectory)
+            Task { await PhotoImportStaging.removeInBackground([stagingDirectory]) }
         }
 
         var receivedFiles: [URL] = []
         receivedFiles.reserveCapacity(items.count)
         defer {
             PhotoImportCleanup.unregister(receivedFiles)
-            for url in receivedFiles { try? FileManager.default.removeItem(at: url) }
+            let copies = receivedFiles
+            Task { await PhotoImportStaging.removeInBackground(copies) }
         }
         var stagedFiles: [BoardModel.TypedFile] = []
         stagedFiles.reserveCapacity(items.count)
