@@ -19,8 +19,11 @@ struct GeneralSettingsView: View {
                     .accessibilityIdentifier("settings-login-item")
                 // Se o macOS recusou o pedido, o interruptor volta sozinho, e o motivo aparece embaixo dele.
                 if let message = loginItem.errorMessage {
-                    Label(message, systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.orange)
+                    Label {
+                        Text(message)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
+                    }
                 }
                 // Registrado, mas a pessoa ainda precisa permitir o Mural nos Ajustes do Sistema.
                 if loginItem.needsApproval {

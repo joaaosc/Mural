@@ -173,7 +173,8 @@ private struct LiveNameTag: View {
     let color: Color
 
     var body: some View {
-        HStack(spacing: 3) {
+        HStack(spacing: 4) {
+            Circle().fill(color).frame(width: 8, height: 8)
             if let symbolName {
                 Image(systemName: symbolName)
                     .font(.system(size: 9, weight: .bold))
@@ -182,11 +183,12 @@ private struct LiveNameTag: View {
                 .lineLimit(1)
         }
         .font(.caption.weight(.medium))
-        .foregroundStyle(.white)
+        .foregroundStyle(.primary)
         .frame(maxWidth: 160)
         .padding(.horizontal, 7)
         .padding(.vertical, 2)
-        .background(color, in: .capsule)
+        .background(.regularMaterial, in: .capsule)
+        .overlay { Capsule().strokeBorder(color, lineWidth: 1) }
     }
 }
 

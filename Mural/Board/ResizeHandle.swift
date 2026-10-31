@@ -23,8 +23,8 @@ struct ResizeHandle: View {
 
     var body: some View {
         Circle()
-            .fill(.white.opacity(0.7))
-            .overlay { Circle().strokeBorder(.black.opacity(0.2), lineWidth: 0.5) }
+            .fill(.background.opacity(0.7))
+            .overlay { Circle().strokeBorder(.primary.opacity(0.5), lineWidth: 0.5) }
             .shadow(color: .black.opacity(0.12), radius: 1, y: 0.5)
             .frame(width: Self.diameter, height: Self.diameter)
             // O quadrado inteiro do canto recebe o clique: um clique ao lado do círculo não abre o cartão por baixo.

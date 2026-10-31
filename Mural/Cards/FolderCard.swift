@@ -89,8 +89,8 @@ struct FolderCard: View {
                 .font(.system(size: 10, weight: .semibold))
                 .lineLimit(2)
             Text(itemCount == 1 ? "1 item" : "\(itemCount) itens")
-                .font(.system(size: 6))
-                .foregroundStyle(.tertiary)
+                .font(.system(size: 8))
+                .foregroundStyle(.secondary)
         }
         .paperSheet(tint: folder.colorTag?.color)
     }

@@ -323,13 +323,16 @@ struct SharePopover: View {
                 .font(.callout)
             }
             if unverifiedCount > 0 {
-                Text(
-                    unverifiedCount == 1
-                        ? "1 pessoa na chamada não tem acesso a este mural."
-                        : "\(unverifiedCount) pessoas na chamada não têm acesso a este mural."
-                )
+                Label {
+                    Text(
+                        unverifiedCount == 1
+                            ? "1 pessoa na chamada não tem acesso a este mural."
+                            : "\(unverifiedCount) pessoas na chamada não têm acesso a este mural."
+                    )
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
+                }
                 .font(.callout)
-                .foregroundStyle(.orange)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("share-live-no-access")
             }

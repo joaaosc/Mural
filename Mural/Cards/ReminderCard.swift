@@ -120,12 +120,17 @@ struct ReminderCard: View {
                     Text("Importado").font(.system(size: 6.5, weight: .medium)).foregroundStyle(.secondary)
                 }
                 if let due = reminder.dueDescription(now: now) {
-                    Text(due.text)
-                        .font(.system(size: 6.5, weight: .medium))
-                        .foregroundStyle(due.isOverdue ? Color.red : .secondary)
+                    // O atraso é dito pelo ícone, não só pela cor: o vermelho sobre o papel não alcança o contraste.
+                    HStack(spacing: 2) {
+                        if due.isOverdue {
+                            Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red)
+                        }
+                        Text(due.text).foregroundStyle(due.isOverdue ? .primary : .secondary)
+                    }
+                    .font(.system(size: 6.5, weight: .medium))
                 }
                 if let mark = reminder.priorityMark {
-                    Text(mark).font(.system(size: 6.5, weight: .bold)).foregroundStyle(.orange)
+                    Text(mark).font(.system(size: 6.5, weight: .bold)).foregroundStyle(.primary)
                 }
             }
         }

@@ -25,8 +25,11 @@ struct HotKeyRecorderView: View {
         Group {
             row
             if let failure = center.failure {
-                Label(failure.message, systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.orange)
+                Label {
+                    Text(failure.message)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
+                }
             }
         }
         .onDisappear(perform: stopRecording)
