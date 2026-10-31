@@ -27,6 +27,15 @@ final class MuralUITests: XCTestCase {
         return app
     }
 
+    /// Clica depois de o ponteiro assentar, como uma pessoa: o clique no mesmo instante em que o ponteiro chega à pasta pode se perder
+    /// enquanto a prévia dela abre.
+    @MainActor
+    private func clickAfterHover(_ element: XCUIElement) {
+        element.hover()
+        Thread.sleep(forTimeInterval: 0.3)
+        element.click()
+    }
+
     /// Abre o corpus estrutural de 2.000 cartões na biblioteca isolada de performance.
     /// Diferentemente de `launch()`, não passa `-uiTesting`: esse argumento recriaria a
     /// biblioteca pequena dos testes funcionais e deixaria a medição sem carga representativa.
@@ -155,7 +164,7 @@ final class MuralUITests: XCTestCase {
 
         let folder = app.buttons["The Cottage"].firstMatch
         XCTAssertTrue(folder.waitForExistence(timeout: 10), "a pasta de exemplo deveria estar no mural")
-        folder.click()
+        clickAfterHover(folder)
 
         XCTAssertTrue(app.buttons["Voltar"].waitForExistence(timeout: 5))
         XCTAssertTrue(
@@ -192,7 +201,7 @@ final class MuralUITests: XCTestCase {
         for isSidebarOpen in [false, true] {
             if isSidebarOpen { app.buttons["murals-sidebar-button"].firstMatch.click() }
             for point in points {
-                folder.click()
+                clickAfterHover(folder)
                 let back = app.buttons["Voltar"].firstMatch
                 XCTAssertTrue(back.waitForExistence(timeout: 5))
                 Thread.sleep(forTimeInterval: 0.5)
@@ -240,6 +249,7 @@ final class MuralUITests: XCTestCase {
     func testDraggingCardMovesItAndKeepsPosition() throws {
         let app = launch()
         let card = app.buttons["Things I need"].firstMatch
+        let parked = app.buttons["Today"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         let before = card.frame
 
@@ -250,17 +260,16 @@ final class MuralUITests: XCTestCase {
         XCTAssertEqual(moved.minX - before.minX, 40, accuracy: 4)
         XCTAssertEqual(moved.minY - before.minY, 200, accuracy: 4)
 
-        // A janela pode abrir em outro lugar da tela: compara a posição dentro dela.
-        let window = app.windows.firstMatch.frame
-        let relative = CGPoint(x: moved.minX - window.minX, y: moved.minY - window.minY)
+        // O mural reabre centralizado na janela de agora: compara com um cartão que ficou parado.
+        let relative = CGPoint(x: moved.minX - parked.frame.minX, y: moved.minY - parked.frame.minY)
 
         app.terminate()
         let reopened = launch("-uiTestingKeep")
         let again = reopened.buttons["Things I need"].firstMatch
         XCTAssertTrue(again.waitForExistence(timeout: 10), "o cartão deveria continuar após reabrir")
-        let reopenedWindow = reopened.windows.firstMatch.frame
-        XCTAssertEqual(again.frame.minX - reopenedWindow.minX, relative.x, accuracy: 4)
-        XCTAssertEqual(again.frame.minY - reopenedWindow.minY, relative.y, accuracy: 4)
+        let reopenedParked = reopened.buttons["Today"].firstMatch.frame
+        XCTAssertEqual(again.frame.minX - reopenedParked.minX, relative.x, accuracy: 4)
+        XCTAssertEqual(again.frame.minY - reopenedParked.minY, relative.y, accuracy: 4)
     }
 
     /// Arrastar a pasta com a prévia aberta leva a prévia junto e não abre a pasta.
