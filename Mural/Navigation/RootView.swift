@@ -179,6 +179,11 @@ private struct LoadedRootView: View {
         .navigationTitle(session.title)
         .navigationSubtitle(breadcrumb)
         .focusedSceneValue(session.restorationPhase == .ready ? session.actions : nil)
+        // O mural é focável para receber Esc e ⌘V, sem anel próprio. Fica antes das barras: o `focusEffectDisabled` vale para
+        // tudo o que está dentro dele, então as barras, fora dele, mantêm o anel do sistema com o Teclado Completo.
+        .focusable()
+        .focusEffectDisabled()
+        .focused($isCanvasFocused)
         .overlay(alignment: .topLeading) {
             FloatingToolbar(
                 level: NavigationLevel(path: path), onBack: goBack,
@@ -205,9 +210,6 @@ private struct LoadedRootView: View {
         .overlay(alignment: .top) {
             remoteContentBanner
         }
-        .focusable()
-        .focusEffectDisabled()
-        .focused($isCanvasFocused)
         .onAppear { isCanvasFocused = true }
         // Depois de escolher o mural na barra lateral, o teclado volta para ele (⌘V, Esc).
         .onChange(of: tabs?.boardFocusRequest) { _, _ in

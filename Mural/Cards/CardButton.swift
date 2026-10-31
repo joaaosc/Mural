@@ -70,6 +70,7 @@ struct CardButton: View {
                     Color.clear
                 }
             }
+            .overlay { CardFocusRing() }
         }
         .buttonStyle(.plain)
         // Só no botão do cartão: aplicado depois das sobreposições, o rótulo cobriria também o da bolinha.
