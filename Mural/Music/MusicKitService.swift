@@ -5,6 +5,21 @@ import MuralKit
 import MusicKit
 import Observation
 
+/// Leva o `ApplicationMusicPlayer` (que o SDK não declara `Sendable`) através de um `await` sem erro de isolamento. É seguro porque
+/// existe uma única instância e o app só a usa a partir do ator principal; o SDK exige este desvio, e este é o único lugar que o faz.
+/// As chamadas assíncronas ficam aqui dentro, onde o tocador nunca muda de região de isolamento.
+private nonisolated struct SendablePlayer: @unchecked Sendable {
+    private let value: ApplicationMusicPlayer
+
+    init(_ value: ApplicationMusicPlayer) {
+        self.value = value
+    }
+
+    func play() async throws { try await value.play() }
+    func skipToNextEntry() async throws { try await value.skipToNextEntry() }
+    func skipToPreviousEntry() async throws { try await value.skipToPreviousEntry() }
+}
+
 /// Ponte real com o Apple Music, pelo MusicKit. O "Tocando agora" do sistema fica por conta do `ApplicationMusicPlayer`:
 /// este serviço nunca escreve no `MPNowPlayingInfoCenter`.
 @MainActor
@@ -187,8 +202,7 @@ final class MusicKitService: MusicProviding {
             case .station(let station): player.queue = [station]
             }
             observeQueue()
-            // O tocador não é Sendable; esta é a única instância, usada só daqui.
-            nonisolated(unsafe) let player = self.player
+            let player = SendablePlayer(self.player)
             try await player.play()
             refreshNowPlaying()
         } catch {
@@ -199,7 +213,7 @@ final class MusicKitService: MusicProviding {
 
     func resume() async throws {
         observeIfNeeded()
-        nonisolated(unsafe) let player = self.player
+        let player = SendablePlayer(self.player)
         do { try await player.play() } catch { throw MusicPlaybackError.failed }
         refreshNowPlaying()
     }
@@ -215,18 +229,17 @@ final class MusicKitService: MusicProviding {
 
     func skipToNext() async throws {
         observeIfNeeded()
-        nonisolated(unsafe) let player = self.player
+        let player = SendablePlayer(self.player)
         do { try await player.skipToNextEntry() } catch { throw MusicPlaybackError.failed }
         refreshNowPlaying()
     }
 
     func skipToPrevious() async throws {
         observeIfNeeded()
-        nonisolated(unsafe) let player = self.player
         if player.playbackTime > 3 {
             player.restartCurrentEntry()
         } else {
-            do { try await player.skipToPreviousEntry() } catch { throw MusicPlaybackError.failed }
+            do { try await SendablePlayer(player).skipToPreviousEntry() } catch { throw MusicPlaybackError.failed }
         }
         seekGeneration += 1
         refreshNowPlaying()
