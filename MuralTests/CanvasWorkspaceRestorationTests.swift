@@ -59,18 +59,6 @@ struct CanvasWorkspaceRestorationTests {
         #expect(offset == CGPoint(x: 300, y: 200))
     }
 
-    @Test("A posição só é restaurada com a folga do mural já no layout")
-    func restorationWaitsForCanvasPadding() {
-        let viewport = CGSize(width: 1_000, height: 800)
-        // Primeiro passe: o layout ainda não conhecia a janela, e a rolagem só alcançaria (0, 110).
-        let firstPass = CanvasScrollMetrics(contentOffset: .zero, containerSize: viewport, contentSize: CGSize(width: 700, height: 910))
-        #expect(!firstPass.includesCanvasPadding)
-
-        // Mural pequeno: uma janela de folga antes, o conteúdo com a folga depois (duas janelas no mínimo).
-        let settled = CanvasScrollMetrics(contentOffset: .zero, containerSize: viewport, contentSize: CGSize(width: 3_000, height: 2_400))
-        #expect(settled.includesCanvasPadding)
-    }
-
     @Test("Insets entram no centro lógico e no intervalo alcançável")
     func insetsRoundTrip() {
         let insets = EdgeInsets(top: 20, leading: 24, bottom: 32, trailing: 40)

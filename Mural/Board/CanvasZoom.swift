@@ -9,6 +9,28 @@ nonisolated enum CanvasZoom {
     static let step: CGFloat = 1.25
     /// Quanto o zoom ainda cede além dos limites durante a pinça (0 = trava, 1 = livre).
     static let resistance: CGFloat = 0.25
+    /// Folga fixa, em pontos de tela, antes e depois dos cartões: é até onde o mural rola. Passa de meia janela em qualquer tela,
+    /// para o centro dos cartões sempre alcançar o meio da janela, em qualquer zoom.
+    static let slack: CGFloat = 4_096
+    /// Onde o mural começa dentro da área rolável, depois da folga. Não muda com o zoom nem com a janela.
+    static let origin = CGPoint(x: slack, y: slack)
+
+    /// Área do mural: a folga, os cartões com sua margem e a folga de novo. Cresce quando o conteúdo cresce e não depende da
+    /// janela, que só é medida depois do primeiro layout: a área já nasce pronta e a posição restaurada não para num limite provisório.
+    struct Area: Equatable {
+        /// Folga em pontos do mural, para dar `CanvasZoom.slack` na tela depois do zoom.
+        let slack: CGFloat
+        /// Da origem do mural até o fim da folga final, em pontos do mural.
+        let content: CGSize
+        /// Tamanho total na tela, já com o zoom.
+        let layout: CGSize
+
+        init(extent: CGSize, margin: CGFloat, zoom: CGFloat) {
+            slack = CanvasZoom.slack / zoom
+            content = CGSize(width: extent.width + margin + slack, height: extent.height + margin + slack)
+            layout = CGSize(width: (content.width + slack) * zoom, height: (content.height + slack) * zoom)
+        }
+    }
 
     static func clamped(_ value: CGFloat) -> CGFloat {
         min(max(value, range.lowerBound), range.upperBound)

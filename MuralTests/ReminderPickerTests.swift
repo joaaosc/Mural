@@ -15,9 +15,9 @@ struct ReminderPickerTests {
     /// Conclui a restauração do mural, como faz a tela, para a sessão aceitar conteúdo.
     private func makeReady(_ session: BoardWindowSession) throws {
         let metrics = CanvasScrollMetrics(
-            contentOffset: .zero,
+            contentOffset: CanvasZoom.origin,
             containerSize: CGSize(width: 900, height: 700),
-            contentSize: CGSize(width: 3_400, height: 2_800))
+            contentSize: CGSize(width: 12_000, height: 12_000))
         session.restoreCanvas(boardID: session.boardID, generation: session.presentationGeneration, metrics: metrics)
         let reached = CanvasScrollMetrics(
             contentOffset: session.zoom.scrollRequest?.point ?? .zero,

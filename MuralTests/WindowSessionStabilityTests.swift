@@ -21,7 +21,7 @@ struct WindowSessionStabilityTests {
     }
 
     private let viewport = CGSize(width: 900, height: 700)
-    private let contentSize = CGSize(width: 3_400, height: 2_800)
+    private let contentSize = CGSize(width: 12_000, height: 12_000)
 
     private func metrics(offset: CGPoint, viewport: CGSize? = nil) -> CanvasScrollMetrics {
         CanvasScrollMetrics(contentOffset: offset, containerSize: viewport ?? self.viewport, contentSize: contentSize)
@@ -34,7 +34,7 @@ struct WindowSessionStabilityTests {
     private func makeReady(_ session: BoardWindowSession) async {
         await session.load()
         for _ in 0..<3 where session.restorationPhase != .ready {
-            drive(session, metrics(offset: .zero))
+            drive(session, metrics(offset: CanvasZoom.origin))
         }
         #expect(session.restorationPhase == .ready)
     }
@@ -75,8 +75,8 @@ struct WindowSessionStabilityTests {
         session.captureBoardIfNeeded()
         await session.flushAndPrepareToLeave()
 
-        drive(session, metrics(offset: .zero))
-        drive(session, metrics(offset: .zero))
+        drive(session, metrics(offset: CanvasZoom.origin))
+        drive(session, metrics(offset: try #require(session.restoreTarget)))
         #expect(session.restorationPhase == .ready)
     }
 
@@ -242,7 +242,7 @@ struct WindowSessionStabilityTests {
             route: try await library.createNamedBoard("Abas"), registry: BoardSessionRegistry(library: library))
         await makeReady(session)
         let model = session.model
-        drive(session, metrics(offset: CGPoint(x: 800, y: 600)))
+        drive(session, metrics(offset: CGPoint(x: CanvasZoom.origin.x + 800, y: CanvasZoom.origin.y + 600)))
 
         session.suspendPresentation()
         #expect(session.restorationPhase == .loading)
@@ -257,10 +257,10 @@ struct WindowSessionStabilityTests {
         #expect(session.restorationPhase == .awaitingLayout)
 
         // O canvas recriado começa na origem e é levado de volta ao ponto gravado.
-        drive(session, metrics(offset: .zero))
+        drive(session, metrics(offset: CanvasZoom.origin))
         let target = CanvasWorkspaceMath.targetOffset(
             logicalCenter: CGPoint(x: saved.x, y: saved.y), zoom: session.zoom.zoom, viewport: viewport,
-            contentSize: contentSize)
+            contentSize: contentSize, origin: CanvasZoom.origin)
         drive(session, metrics(offset: target))
         #expect(session.restorationPhase == .ready)
         await session.handleWindowWillClose()

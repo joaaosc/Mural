@@ -46,9 +46,9 @@ struct NoteImagePasteTests {
     private func makeReady(_ session: BoardWindowSession) async throws {
         await session.load()
         let metrics = CanvasScrollMetrics(
-            contentOffset: .zero,
+            contentOffset: CanvasZoom.origin,
             containerSize: CGSize(width: 900, height: 700),
-            contentSize: CGSize(width: 3_400, height: 2_800))
+            contentSize: CGSize(width: 12_000, height: 12_000))
         session.restoreCanvas(boardID: session.boardID, generation: session.presentationGeneration, metrics: metrics)
         // O alvo é o último pedido de rolagem da sessão (sem pedido, a origem).
         let target = session.zoom.scrollRequest?.point ?? .zero

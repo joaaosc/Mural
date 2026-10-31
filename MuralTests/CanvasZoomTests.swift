@@ -80,17 +80,19 @@ struct CanvasZoomTests {
             changes()
             completion()
         }
+        let origin = controller.canvasOrigin
+        let offset = CGPoint(x: origin.x + 200, y: origin.y + 100)
         controller.apply(
             CanvasScrollMetrics(
-                contentOffset: CGPoint(x: 200, y: 100),
+                contentOffset: offset,
                 containerSize: CGSize(width: 800, height: 600),
-                contentSize: CGSize(width: 3_000, height: 2_000),
-                visibleRect: CGRect(x: 200, y: 100, width: 600, height: 400)))
+                contentSize: CGSize(width: 12_000, height: 12_000),
+                visibleRect: CGRect(origin: offset, size: CGSize(width: 600, height: 400))))
 
         controller.zoomIn()
 
         #expect(controller.zoom == 1.25)
-        #expect(controller.scrollRequest?.point == CGPoint(x: 325, y: 175))
+        #expect(controller.scrollRequest?.point == CGPoint(x: origin.x + 325, y: origin.y + 175))
     }
 
     @Test("Centro médio considera todos os elementos e ajuste alcança a borda mais distante")
@@ -126,12 +128,12 @@ struct CanvasZoomTests {
             changes()
             completion()
         }
+        let origin = controller.canvasOrigin
         controller.viewport = CGSize(width: 800, height: 600)
-        controller.canvasOrigin = CGPoint(x: 800, y: 600)
-        controller.scrollOffset = CGPoint(x: 800, y: 600)
+        controller.scrollOffset = origin
         controller.contentGeometry = CanvasZoom.ContentGeometry(frames: [CGRect(x: 0, y: 0, width: 100, height: 100)])
         controller.zoomOut()
-        #expect(controller.scrollOffset == CGPoint(x: 440, y: 340))
+        #expect(controller.scrollOffset == CGPoint(x: origin.x - 360, y: origin.y - 260))
         #expect(controller.confirmedWorkspace().logicalCenter == BoardPoint(x: 50, y: 50))
     }
 
@@ -142,30 +144,64 @@ struct CanvasZoomTests {
             changes()
             completion()
         }
+        let origin = controller.canvasOrigin
         controller.viewport = CGSize(width: 800, height: 600)
-        controller.canvasOrigin = CGPoint(x: 800, y: 600)
-        controller.scrollOffset = CGPoint(x: 800, y: 600)
+        controller.scrollOffset = origin
         controller.contentGeometry = CanvasZoom.ContentGeometry(frames: [CGRect(x: 0, y: 0, width: 100, height: 100)])
         controller.pinchChanged(magnification: 0.5, startLocation: CGPoint(x: 150, y: 100))
         controller.pinchEnded(magnification: 0.5)
-        #expect(controller.scrollOffset == CGPoint(x: 425, y: 325))
+        #expect(controller.scrollOffset == CGPoint(x: origin.x - 375, y: origin.y - 275))
         #expect(controller.confirmedWorkspace().logicalCenter == BoardPoint(x: 50, y: 50))
     }
 
-    @Test("Redimensionar a janela compensa a variação da folga")
+    @Test("Redimensionar a janela não mexe na rolagem")
     @MainActor
-    func resizePreservesLogicalOrigin() {
+    func resizeKeepsScrollPosition() {
         let controller = CanvasZoomController()
-        controller.canvasPaddingEnabled = true
+        let offset = CGPoint(x: controller.canvasOrigin.x + 100, y: controller.canvasOrigin.y + 100)
         controller.apply(
             CanvasScrollMetrics(
-                contentOffset: CGPoint(x: 900, y: 700),
-                containerSize: CGSize(width: 800, height: 600), contentSize: CGSize(width: 3000, height: 2500)))
+                contentOffset: offset, containerSize: CGSize(width: 800, height: 600), contentSize: CGSize(width: 12_000, height: 12_000)))
         controller.apply(
             CanvasScrollMetrics(
-                contentOffset: CGPoint(x: 900, y: 700),
-                containerSize: CGSize(width: 1000, height: 700), contentSize: CGSize(width: 3200, height: 2600)))
-        #expect(controller.scrollRequest?.point == CGPoint(x: 1100, y: 800))
+                contentOffset: offset, containerSize: CGSize(width: 1000, height: 700), contentSize: CGSize(width: 12_000, height: 12_000)))
+        #expect(controller.scrollRequest == nil)
+        #expect(controller.scrollOffset == offset)
+    }
+
+    @Test("A área do mural cresce com o conteúdo e dá a mesma folga em qualquer zoom")
+    func areaFollowsContent() {
+        let small = CanvasZoom.Area(extent: CGSize(width: 300, height: 200), margin: 240, zoom: 1)
+        #expect(small.layout == CGSize(width: 2 * CanvasZoom.slack + 540, height: 2 * CanvasZoom.slack + 440))
+
+        let grown = CanvasZoom.Area(extent: CGSize(width: 3_300, height: 200), margin: 240, zoom: 1)
+        #expect(grown.layout.width == small.layout.width + 3_000)
+        #expect(grown.layout.height == small.layout.height)
+
+        // A folga é igual na tela em qualquer zoom; só o conteúdo escala.
+        for zoom in [CanvasZoom.range.lowerBound, 1, CanvasZoom.range.upperBound] {
+            let area = CanvasZoom.Area(extent: CGSize(width: 300, height: 200), margin: 240, zoom: zoom)
+            #expect(abs(area.slack * zoom - CanvasZoom.slack) < 0.001)
+            #expect(abs(area.layout.width - (2 * CanvasZoom.slack + 540 * zoom)) < 0.001)
+        }
+    }
+
+    @Test("O centro dos cartões alcança o meio da janela em qualquer zoom, mesmo na maior tela")
+    @MainActor
+    func centerReachableInLargestWindow() {
+        let viewport = CGSize(width: 7_680, height: 4_320)
+        let origin = CanvasZoom.origin
+        let center = CGPoint(x: 75, y: 95)
+        for zoom in [CanvasZoom.range.lowerBound, 1, CanvasZoom.range.upperBound] {
+            let area = CanvasZoom.Area(extent: CGSize(width: 150, height: 190), margin: 240, zoom: zoom)
+            let offset = CanvasWorkspaceMath.targetOffset(
+                logicalCenter: center, zoom: zoom, viewport: viewport, contentSize: area.layout, origin: origin)
+            // O limite não cortou o pedido: o centro volta exato, depois do arredondamento da conta.
+            let visibleRect = CGRect(origin: offset, size: viewport)
+            let restored = CanvasWorkspaceMath.logicalCenter(visibleRect: visibleRect, zoom: zoom, origin: origin)
+            #expect(abs(restored.x - center.x) < 0.001)
+            #expect(abs(restored.y - center.y) < 0.001)
+        }
     }
 
     @Test("Arrastar durante assentamento invalida callback antigo")

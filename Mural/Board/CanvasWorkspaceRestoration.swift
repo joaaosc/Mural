@@ -24,13 +24,6 @@ struct CanvasScrollMetrics: Equatable {
     let contentInsets: EdgeInsets
     let visibleRect: CGRect
 
-    /// O mural reserva uma janela de folga antes e depois do conteúdo, e essa folga vem do tamanho da janela, que o layout só recebe
-    /// no passe seguinte ao da primeira medida. Antes disso a rolagem é limitada por uma área menor: um pedido de posição para no
-    /// meio do caminho e os cartões ficam fora de vista. Com a folga, a área tem ao menos três janelas de cada lado.
-    var includesCanvasPadding: Bool {
-        contentSize.width + 1 >= containerSize.width * 3 && contentSize.height + 1 >= containerSize.height * 3
-    }
-
     init(
         contentOffset: CGPoint,
         containerSize: CGSize,

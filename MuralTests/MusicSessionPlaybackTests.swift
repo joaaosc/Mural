@@ -25,7 +25,8 @@ struct MusicSessionPlaybackTests {
         let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
         await session.load()
         let metrics = CanvasScrollMetrics(
-            contentOffset: .zero, containerSize: CGSize(width: 900, height: 700), contentSize: CGSize(width: 3_400, height: 2_800))
+            contentOffset: CanvasZoom.origin, containerSize: CGSize(width: 900, height: 700),
+            contentSize: CGSize(width: 12_000, height: 12_000))
         for _ in 0..<3 where session.restorationPhase != .ready {
             session.restoreCanvas(boardID: session.boardID, generation: session.presentationGeneration, metrics: metrics)
         }
@@ -132,7 +133,8 @@ struct MusicSessionPlaybackTests {
             route: .welcomeDraft(state.stableWelcomeID), registry: BoardSessionRegistry(library: library))
         await session.load()
         let metrics = CanvasScrollMetrics(
-            contentOffset: .zero, containerSize: CGSize(width: 900, height: 700), contentSize: CGSize(width: 3_400, height: 2_800))
+            contentOffset: CanvasZoom.origin, containerSize: CGSize(width: 900, height: 700),
+            contentSize: CGSize(width: 12_000, height: 12_000))
         session.restoreCanvas(boardID: session.boardID, generation: session.presentationGeneration, metrics: metrics)
         // O rascunho de boas-vindas abre numa posição própria: a segunda medida já chega lá.
         let reached = CanvasScrollMetrics(

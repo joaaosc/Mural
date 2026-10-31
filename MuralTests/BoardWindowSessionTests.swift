@@ -48,9 +48,9 @@ struct BoardWindowSessionTests {
     private func makeReady(_ session: BoardWindowSession) async throws {
         await session.load()
         let metrics = CanvasScrollMetrics(
-            contentOffset: .zero,
+            contentOffset: CanvasZoom.origin,
             containerSize: CGSize(width: 900, height: 700),
-            contentSize: CGSize(width: 3_400, height: 2_800))
+            contentSize: CGSize(width: 12_000, height: 12_000))
         session.restoreCanvas(boardID: session.boardID, generation: session.presentationGeneration, metrics: metrics)
         let target = session.restoreTarget ?? .zero
         let reached = CanvasScrollMetrics(
@@ -145,7 +145,8 @@ struct BoardWindowSessionTests {
             logicalCenter: CGPoint(x: 920, y: 540),
             zoom: 1.25,
             viewport: sessionA.zoom.viewport,
-            contentSize: CGSize(width: 3_400, height: 2_800))
+            contentSize: CGSize(width: 12_000, height: 12_000),
+            origin: CanvasZoom.origin)
         sessionA.recordCanvas(sessionA.zoom.confirmedWorkspace())
         sessionA.captureBoardIfNeeded()
         await sessionA.flushAndPrepareToLeave()
@@ -209,7 +210,8 @@ struct BoardWindowSessionTests {
             logicalCenter: CGPoint(x: 1_200, y: 980),
             zoom: 1.1,
             viewport: session.zoom.viewport,
-            contentSize: CGSize(width: 3_400, height: 2_800))
+            contentSize: CGSize(width: 12_000, height: 12_000),
+            origin: CanvasZoom.origin)
         session.zoom.visibleRect = CGRect(origin: session.zoom.scrollOffset, size: session.zoom.viewport)
         for _ in 0..<100 {
             session.recordCanvas(session.zoom.confirmedWorkspace())
@@ -237,14 +239,15 @@ struct BoardWindowSessionTests {
             confirmedZoom: 1.75,
             logicalCenter: BoardPoint(x: 470, y: 440))
         let viewport = CGSize(width: 900, height: 700)
-        let contentSize = CGSize(width: 3_400, height: 2_800)
+        let contentSize = CGSize(width: 12_000, height: 12_000)
         initial.zoom.configure(workspace: expected)
         initial.zoom.viewport = viewport
         initial.zoom.scrollOffset = CanvasWorkspaceMath.targetOffset(
             logicalCenter: CGPoint(x: 470, y: 440),
             zoom: 1.75,
             viewport: viewport,
-            contentSize: contentSize)
+            contentSize: contentSize,
+            origin: CanvasZoom.origin)
         initial.zoom.visibleRect = CGRect(origin: initial.zoom.scrollOffset, size: viewport)
         initial.recordCanvas(initial.zoom.confirmedWorkspace())
         await initial.flushAndPrepareToLeave()
@@ -254,7 +257,7 @@ struct BoardWindowSessionTests {
             registry: BoardSessionRegistry(library: BoardLibrary(rootDirectory: directory)))
         await restored.load()
         let notYetReached = CanvasScrollMetrics(
-            contentOffset: .zero,
+            contentOffset: CanvasZoom.origin,
             containerSize: viewport,
             contentSize: contentSize)
 
@@ -1434,9 +1437,9 @@ struct BoardWindowSessionTests {
         session.move(item2.id, to: BoardPoint(x: 1_400, y: 1_200))
 
         let metrics = CanvasScrollMetrics(
-            contentOffset: .zero,
+            contentOffset: CanvasZoom.origin,
             containerSize: CGSize(width: 800, height: 600),
-            contentSize: CGSize(width: 4_000, height: 4_000))
+            contentSize: CGSize(width: 12_000, height: 12_000))
 
         let expectedCenter = BoardLayout.center(of: session.model?.rootItems ?? [])
         let expectedTarget = CanvasWorkspaceMath.targetOffset(
@@ -1444,7 +1447,8 @@ struct BoardWindowSessionTests {
             zoom: session.zoom.zoom,
             viewport: metrics.containerSize,
             contentSize: metrics.contentSize,
-            contentInsets: metrics.contentInsets)
+            contentInsets: metrics.contentInsets,
+            origin: CanvasZoom.origin)
 
         session.restoreCanvas(boardID: session.boardID, generation: session.presentationGeneration, metrics: metrics)
         #expect(session.restoreTarget == expectedTarget)

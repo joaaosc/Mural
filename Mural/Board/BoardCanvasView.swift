@@ -99,16 +99,7 @@ struct BoardCanvasView: View {
         let itemSizeOverride = displayedSizeOverride(for: .item, when: renderViewport)
         let freeTextSizeOverride = displayedSizeOverride(for: .freeText, when: renderViewport)
         let extent = model.rootExtent
-        let viewport = zoom.viewport
-        // Como num quadro branco: sempre uma tela de folga à direita e embaixo, para o
-        // zoom poder manter parado o ponto sob os dedos (ou o centro da janela).
-        let slack = CGSize(width: viewport.width / zoom.zoom, height: viewport.height / zoom.zoom)
-        let contentSize = CGSize(
-            width: max(extent.width + Self.margin, slack.width) + slack.width,
-            height: max(extent.height + Self.margin, slack.height) + slack.height
-        )
-        let layoutSize = CGSize(
-            width: contentSize.width * zoom.zoom + viewport.width, height: contentSize.height * zoom.zoom + viewport.height)
+        let area = CanvasZoom.Area(extent: CGSize(width: extent.width, height: extent.height), margin: Self.margin, zoom: zoom.zoom)
         let currentFocus = focus
         let alwaysRendered = Set(
             [drag?.id, storing, hoveredFolder, pointerFolder, drag?.tracker?.candidate, resizing?.target.itemID].compactMap { $0 }
@@ -201,7 +192,7 @@ struct BoardCanvasView: View {
                     .highPriorityGesture(freeTextMoveGesture(for: freeText))
                 }
             }
-            .frame(width: contentSize.width, height: contentSize.height, alignment: .topLeading)
+            .frame(width: area.content.width, height: area.content.height, alignment: .topLeading)
             // Live Share: o que as outras pessoas fazem neste mural (cursores, arrastos, cartões abertos), em pontos do mural, e o
             // ponteiro daqui para elas. Fora de um Live Share nada é desenhado nem enviado.
             .overlay(alignment: .topLeading) {
@@ -215,22 +206,22 @@ struct BoardCanvasView: View {
             }
             // Os arrastos medem neste espaço, em pontos do mural, sem o zoom.
             .coordinateSpace(.named(Self.space))
-            .padding(.leading, slack.width)
-            .padding(.top, slack.height)
+            .padding(.leading, area.slack)
+            .padding(.top, area.slack)
             // Shift + arrastar no vazio marca os cartões cruzados; o contorno fica com um ponto na tela.
             .marqueeSelecting(
                 in: Self.space + ".background", selection: selection, lineWidth: 1 / zoom.zoom, isActive: $isMarqueeActive,
                 onPan: { zoom.pan($0) }, backgroundMenu: backgroundMenu
             ) {
                 cardFrames(of: items, displayedSizes: itemSizes, sizeOverride: itemSizeOverride)
-                    .mapValues { $0.offsetBy(dx: slack.width, dy: slack.height) }
+                    .mapValues { $0.offsetBy(dx: area.slack, dy: area.slack) }
             }
             .coordinateSpace(.named(Self.space + ".background"))
             .environment(\.canvasZoom, zoom.zoom)
             .scaleEffect(zoom.zoom, anchor: .topLeading)
-            .frame(width: layoutSize.width, height: layoutSize.height, alignment: .topLeading)
+            .frame(width: area.layout.width, height: area.layout.height, alignment: .topLeading)
             // Escala visual da pinça, ancorada no ponto entre os dedos.
-            .modifier(LiveZoomEffect(zoom: zoom, layoutSize: layoutSize))
+            .modifier(LiveZoomEffect(zoom: zoom, layoutSize: area.layout))
         }
         .scrollPosition($scrollPosition)
         .discreetScrollIndicators([.horizontal, .vertical])
@@ -238,14 +229,12 @@ struct BoardCanvasView: View {
         .onScrollGeometryChange(for: CanvasScrollMetrics.self) { geometry in
             CanvasScrollMetrics(geometry)
         } action: { _, metrics in
-            zoom.canvasPaddingEnabled = true
             zoom.apply(metrics)
             let logicalRect = metrics.visibleRect.offsetBy(dx: -zoom.canvasOrigin.x, dy: -zoom.canvasOrigin.y)
             let nextViewport = CanvasRenderCulling.logicalVisibleRect(logicalRect, zoom: zoom.zoom)
             if CanvasRenderCulling.shouldUpdateViewport(current: renderViewport, next: nextViewport) {
                 renderViewport = nextViewport
             }
-            guard metrics.includesCanvasPadding else { return }
             onCanvasGeometryReady(boardID, generation, metrics)
         }
         .onScrollPhaseChange { _, phase in

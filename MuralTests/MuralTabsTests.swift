@@ -428,7 +428,8 @@ struct MuralTabsTests {
         let tab = try #require(tabs.open(playingRoute, title: "Toca"))
         await waitUntil("o mural carregar") { tab.session.model != nil }
         let metrics = CanvasScrollMetrics(
-            contentOffset: .zero, containerSize: CGSize(width: 900, height: 700), contentSize: CGSize(width: 3_400, height: 2_800))
+            contentOffset: CanvasZoom.origin, containerSize: CGSize(width: 900, height: 700),
+            contentSize: CGSize(width: 12_000, height: 12_000))
         for _ in 0..<3 where tab.session.restorationPhase != .ready {
             tab.session.restoreCanvas(
                 boardID: tab.session.boardID, generation: tab.session.presentationGeneration, metrics: metrics)

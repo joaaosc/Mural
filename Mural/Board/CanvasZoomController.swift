@@ -33,9 +33,7 @@ final class CanvasZoomController {
     /// Área ocupada pelos cartões, sem zoom.
     var contentExtent: CGSize = .zero
     var contentGeometry: CanvasZoom.ContentGeometry?
-    /// Folga física antes da origem lógica, definida pela view.
-    var canvasOrigin: CGPoint = .zero
-    var canvasPaddingEnabled = false
+    let canvasOrigin = CanvasZoom.origin
     @ObservationIgnored private var lastMetrics: CanvasScrollMetrics?
     @ObservationIgnored private var contentSize: CGSize = .zero
     @ObservationIgnored private var panStart: CGPoint?
@@ -77,23 +75,11 @@ final class CanvasZoomController {
     func apply(_ metrics: CanvasScrollMetrics) {
         guard metrics != lastMetrics else { return }
         lastMetrics = metrics
-        let previousViewport = viewport
-        let previousOrigin = canvasOrigin
         if viewport != metrics.containerSize { viewport = metrics.containerSize }
-        if canvasPaddingEnabled {
-            canvasOrigin = CGPoint(x: viewport.width, y: viewport.height)
-        }
         contentSize = metrics.contentSize
         scrollOffset = metrics.contentOffset
         contentInsets = metrics.contentInsets
         visibleRect = metrics.visibleRect
-        if canvasPaddingEnabled, previousViewport != .zero, previousViewport != viewport {
-            let dx = canvasOrigin.x - previousOrigin.x
-            let dy = canvasOrigin.y - previousOrigin.y
-            scrollOffset = CGPoint(x: scrollOffset.x + dx, y: scrollOffset.y + dy)
-            visibleRect = visibleRect.offsetBy(dx: dx, dy: dy)
-            requestScroll(to: scrollOffset)
-        }
     }
 
     /// Configura a escala confirmada e a âncora persistida de uma sessão.
@@ -110,7 +96,7 @@ final class CanvasZoomController {
             liveAnchor = fallbackAnchor
         } else {
             liveAnchor = .zero
-            requestScroll(to: .zero)
+            requestScroll(to: canvasOrigin)
         }
     }
 
