@@ -156,6 +156,48 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(back.waitForNonExistence(timeout: 5))
     }
 
+    /// Com o Teclado Completo, voltar de um cartão aberto com o mouse deixava o contorno de foco nele, como se estivesse marcado.
+    @MainActor
+    func testFocusRingFollowsOnlyTheKeyboard() throws {
+        try XCTSkipUnless(NSApplication.shared.isFullKeyboardAccessEnabled, "sem o Teclado Completo os cartões não recebem foco")
+        let app = launch()
+        let folder = app.buttons["The Cottage"].firstMatch
+        XCTAssertTrue(folder.waitForExistence(timeout: 10))
+
+        clickAfterHover(folder)
+        let back = app.buttons["Voltar"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.click()
+        XCTAssertTrue(back.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(try showsFocusRing(folder, in: app), "voltar com o mouse não deixa contorno")
+
+        // O foco ficou no cartão, sem contorno: ⇧Tab sai dele e Tab volta.
+        XCTAssertTrue(hasKeyboardFocus(folder), "ao voltar, o foco fica no cartão aberto")
+        app.typeKey(.tab, modifierFlags: .shift)
+        app.typeKey(.tab, modifierFlags: [])
+        XCTAssertTrue(hasKeyboardFocus(folder), "Tab chega ao cartão")
+        XCTAssertTrue(try showsFocusRing(folder, in: app), "com Tab o contorno aparece")
+
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).click()
+        XCTAssertFalse(try showsFocusRing(folder, in: app), "o clique apaga o contorno")
+    }
+
+    private func hasKeyboardFocus(_ element: XCUIElement) -> Bool {
+        (element.value(forKey: "hasKeyboardFocus") as? Bool) ?? false
+    }
+
+    /// O contorno fica fora da árvore de acessibilidade: o teste olha a cor da borda esquerda do cartão, na metade da altura.
+    @MainActor
+    private func showsFocusRing(_ element: XCUIElement, in app: XCUIApplication) throws -> Bool {
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).hover()
+        Thread.sleep(forTimeInterval: 1)
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(data: element.screenshot().pngRepresentation))
+        return (0..<min(12, bitmap.pixelsWide)).contains { column in
+            let color = bitmap.colorAt(x: column, y: bitmap.pixelsHigh / 2)?.usingColorSpace(.sRGB)
+            return (color?.saturationComponent ?? 0) > 0.5
+        }
+    }
+
     @MainActor
     func testPhotosButtonAppearsOnBoardAndInsideFolder() throws {
         let app = launch()

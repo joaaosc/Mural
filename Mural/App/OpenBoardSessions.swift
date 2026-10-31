@@ -233,6 +233,7 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
     /// sistema "Preferir abas: sempre", o macOS juntaria janelas numa barra de abas própria.
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSWindow.allowsAutomaticWindowTabbing = false
+        KeyboardNavigation.shared.start()
     }
 
     /// A cena do mural não abre a janela sozinha no lançamento (`.defaultLaunchBehavior(.suppressed)`), e o estado
