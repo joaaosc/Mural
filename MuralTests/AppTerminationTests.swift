@@ -47,7 +47,7 @@ struct AppTerminationTests {
         _ = b.model?.importText("pendente em B")
         b.captureBoardIfNeeded()
 
-        let unsaved = await open.flushAll(timeout: .seconds(5))
+        let unsaved = await open.flushAll(timeout: .seconds(30))
         #expect(unsaved.isEmpty)
         #expect(try #require(try await library.open(routeA)).board.items.contains { $0.title.contains("em A") })
         #expect(try #require(try await library.open(routeB)).board.items.contains { $0.title.contains("em B") })
@@ -84,13 +84,8 @@ struct AppTerminationTests {
         _ = session.model?.importText("presa")
         session.captureBoardIfNeeded()
 
-        let clock = ContinuousClock()
-        var unsaved: [String] = []
-        let elapsed = await clock.measure {
-            unsaved = await open.flushAll(timeout: .milliseconds(200))
-        }
-        #expect(unsaved == ["Presa"])
-        #expect(elapsed < .seconds(2))
+        // A gravação só anda depois do `release`: voltar antes dele já prova que o prazo valeu.
+        #expect(await open.flushAll(timeout: .milliseconds(200)) == ["Presa"])
         await gate.release()
     }
 

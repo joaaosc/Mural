@@ -71,9 +71,8 @@ struct LinkCardTests {
         let item = Self.linkItem("https://apple.com", previewImageFile: image, iconFile: icon)
         let card = LinkCard(item: item).environment(\.linkPreviewFiles, files)
         // A miniatura carrega de forma assíncrona e o `ImageRenderer` desenha uma vez só: com o cache
-        // aquecido, a primeira passada do `ThumbnailView` encontra a imagem pronta. O cache pode descartar
-        // imagens quando falta memória (builds e outros testes rodando), então aquece logo antes de cada
-        // desenho. Se o cartão procurar a imagem noutro endereço, o teste continua falhando.
+        // aquecido, a primeira passada do `ThumbnailView` encontra a imagem pronta. Se o cartão procurar a
+        // imagem noutro endereço, o teste continua falhando.
         let imageURL = try #require(files.url(for: image))
         let iconURL = try #require(files.url(for: icon))
         func pixel(at point: CGPoint) async throws -> RenderedPixel {

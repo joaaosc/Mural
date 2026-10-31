@@ -308,7 +308,7 @@ struct CloudSyncControllerTests {
 
         try await Self.saveEdit(in: tab)
 
-        await waitUntil("o aviso de envio, antes de 1,5 s", timeout: .milliseconds(1500)) { !sent.ids.isEmpty }
+        await waitUntil("o aviso de envio, antes da espera de 2 s", timeout: .seconds(1)) { !sent.ids.isEmpty }
         #expect(sent.ids == [id])
         await env.finish()
     }
@@ -379,7 +379,8 @@ struct CloudSyncControllerTests {
         env.controller.requestFetch()
         env.controller.requestFetch()
         await waitUntil("a edição do outro Mac chegar à aba") { tab.session.model?.board.item(id: card.id)?.text == Self.editedText }
-        #expect(try await env.diskBoard(id).item(id: card.id)?.text == Self.editedText)
+        // A aba mostra antes de gravar: o disco vem logo depois.
+        await waitUntil("a edição chegar ao disco") { (try? await env.diskBoard(id))?.item(id: card.id)?.text == Self.editedText }
 
         // Pedidos feitos com uma busca talvez ainda em andamento: caiam antes, durante ou depois dela, a segunda edição chega.
         let second = Self.note("do outro Mac")
@@ -387,7 +388,7 @@ struct CloudSyncControllerTests {
         env.controller.requestFetch()
         env.controller.requestFetch()
         await waitUntil("a segunda edição chegar à aba") { tab.session.model?.board.item(id: second.id) != nil }
-        #expect(try await env.diskBoard(id).item(id: second.id) != nil)
+        await waitUntil("a segunda edição chegar ao disco") { (try? await env.diskBoard(id))?.item(id: second.id) != nil }
         #expect(env.controller.issues.isEmpty)
         await env.finish()
     }

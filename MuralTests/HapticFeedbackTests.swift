@@ -17,8 +17,7 @@ struct HapticFeedbackTests {
         HapticFeedback.play(isEnabled: { true }, perform: { taps += 1 })
         #expect(taps == 1)
         // A segunda batida espera o intervalo; com a fila principal ocupada por outros testes, pode demorar mais.
-        let deadline = ContinuousClock.now + .seconds(5)
-        while taps < 2, ContinuousClock.now < deadline {
+        for _ in 0..<250 where taps < 2 {
             try await Task.sleep(for: .milliseconds(20))
         }
         #expect(taps == 2)

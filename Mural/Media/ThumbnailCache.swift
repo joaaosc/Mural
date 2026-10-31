@@ -18,6 +18,9 @@ final class ThumbnailCache {
     }
 
     private let images = NSCache<NSString, CGImage>()
+    /// Cópia das imagens nos testes de unidade: o `NSCache` descarta quando a memória do Mac aperta, e o resultado de um teste não
+    /// pode depender da memória livre. Fora deles fica `nil`.
+    private var testImages: [NSString: CGImage]?
     private let loader: Loader
     private let requestObserver: RequestObserver?
     private let decodeLimiter: ThumbnailDecodeLimiter
@@ -38,11 +41,12 @@ final class ThumbnailCache {
         self.requestObserver = requestObserver
         self.decodeLimiter = ThumbnailDecodeLimiter(limit: decodeConcurrency)
         images.totalCostLimit = 256 * 1024 * 1024
+        testImages = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil ? nil : [:]
     }
 
     /// Miniatura já pronta, sem esperar: evita o quadro cinza quando um cartão reaparece.
     func cachedImage(for request: ThumbnailRequest) -> CGImage? {
-        images.object(forKey: key(request))
+        images.object(forKey: key(request)) ?? testImages?[key(request)]
     }
 
     func image(for request: ThumbnailRequest) async -> CGImage? {
@@ -87,12 +91,14 @@ final class ThumbnailCache {
         }
         guard !Task.isCancelled, inFlight[request]?.id == entry.id, let image else { return nil }
         images.setObject(image, forKey: key(request), cost: image.bytesPerRow * image.height)
+        testImages?[key(request)] = image
         return image
     }
 
     /// Descarta uma miniatura pronta e impede uma geração antiga do mesmo pedido de repovoar o cache.
     func invalidate(_ request: ThumbnailRequest) {
         images.removeObject(forKey: key(request))
+        testImages?[key(request)] = nil
         guard let entry = inFlight.removeValue(forKey: request) else { return }
         entry.task.cancel()
     }

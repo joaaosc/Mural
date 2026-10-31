@@ -500,11 +500,10 @@ struct BoardCoverTests {
     }
 
     private func waitUntil(timeout: Duration = .seconds(10), _ condition: () -> Bool) async throws {
-        let deadline = ContinuousClock.now + timeout
-        while !condition() {
-            try #require(ContinuousClock.now < deadline, "a condição não se cumpriu a tempo")
+        for _ in 0..<Int(timeout / .milliseconds(5)) where !condition() {
             try await Task.sleep(for: .milliseconds(5))
         }
+        try #require(condition(), "a condição não se cumpriu a tempo")
     }
 
     // MARK: Imagens
