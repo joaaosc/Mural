@@ -258,8 +258,6 @@ struct MenuBarPanelView: View {
         }
     }
 
-    /// Letras, e só elas: com ⌘, ⌃ ou ⌥ a tecla é de um atalho e segue adiante. O Shift não conta, nem o Caps Lock (o
-    /// painel também o ignora ao tratar o ⌘V).
     private enum TrackSkip { case previous, next }
 
     /// ⌘← e ⌘→ trocam de faixa, só com música tocando; sem ela a tecla segue para quem quiser.
@@ -277,6 +275,8 @@ struct MenuBarPanelView: View {
         return .handled
     }
 
+    /// Letras, e só elas: com ⌘, ⌃ ou ⌥ a tecla é de um atalho e segue adiante. O Shift não conta, nem o Caps Lock (o
+    /// painel também o ignora ao tratar o ⌘V).
     private func type(_ press: KeyPress) -> KeyPress.Result {
         guard press.modifiers.subtracting([.shift, .capsLock]).isEmpty else { return .ignored }
         model.type(press.characters)
