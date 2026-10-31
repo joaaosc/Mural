@@ -36,6 +36,11 @@ final class MuralUITests: XCTestCase {
         element.click()
     }
 
+    /// Uma cor do menu aberto. O menu Cartão, na barra de menus, tem os mesmos nomes, desabilitados enquanto nada estiver marcado.
+    private func openMenuColor(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        app.menuItems.matching(NSPredicate(format: "title == %@ AND isEnabled == true", name)).firstMatch
+    }
+
     /// Abre o corpus estrutural de 2.000 cartões na biblioteca isolada de performance.
     /// Diferentemente de `launch()`, não passa `-uiTesting`: esse argumento recriaria a
     /// biblioteca pequena dos testes funcionais e deixaria a medição sem carga representativa.
@@ -136,7 +141,7 @@ final class MuralUITests: XCTestCase {
         app.buttons["Pastas"].firstMatch.click()
         XCTAssertTrue(app.buttons["Pastas"].firstMatch.isSelected)
 
-        folder.click()
+        clickAfterHover(folder)
         let back = app.buttons["Voltar"]
         XCTAssertTrue(back.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Meeting Notes – Andrea and Jasmine"].exists, "cartão de dentro da pasta")
@@ -222,7 +227,7 @@ final class MuralUITests: XCTestCase {
         let app = launch()
         let folder = app.buttons["The Cottage"].firstMatch
         XCTAssertTrue(folder.waitForExistence(timeout: 10))
-        folder.click()
+        clickAfterHover(folder)
 
         let back = app.buttons["Voltar"]
         XCTAssertTrue(back.waitForExistence(timeout: 5))
@@ -374,7 +379,7 @@ final class MuralUITests: XCTestCase {
         app.buttons["Alpha"].firstMatch.hover()
         XCTAssertTrue(app.buttons["Today"].waitForNonExistence(timeout: 3), "o cartão guardado sai do mural")
 
-        folder.click()
+        clickAfterHover(folder)
         XCTAssertTrue(app.buttons["Voltar"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Today"].waitForExistence(timeout: 5), "o cartão aparece dentro da pasta")
 
@@ -426,7 +431,7 @@ final class MuralUITests: XCTestCase {
             .click(
                 forDuration: 0.3, thenDragTo: folder.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
                 withVelocity: .default, thenHoldForDuration: Self.folderHold)
-        folder.click()
+        clickAfterHover(folder)
         XCTAssertTrue(app.buttons["Voltar"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Today"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Alpha"].waitForExistence(timeout: 5))
@@ -584,7 +589,7 @@ final class MuralUITests: XCTestCase {
         let app = launch()
         let folder = app.buttons["The Cottage"].firstMatch
         XCTAssertTrue(folder.waitForExistence(timeout: 10))
-        folder.click()
+        clickAfterHover(folder)
         let back = app.buttons["Voltar"]
         XCTAssertTrue(back.waitForExistence(timeout: 5))
 
@@ -855,7 +860,7 @@ final class MuralUITests: XCTestCase {
         let app = launch()
         let folder = app.buttons["The Cottage"].firstMatch
         XCTAssertTrue(folder.waitForExistence(timeout: 10))
-        folder.click()
+        clickAfterHover(folder)
         XCTAssertTrue(app.buttons["Voltar"].waitForExistence(timeout: 5))
 
         let url = try Self.makePNG(named: "foto-na-pasta")
@@ -946,14 +951,14 @@ final class MuralUITests: XCTestCase {
         let cottage = app.buttons["The Cottage"].firstMatch
         XCTAssertTrue(cottage.waitForExistence(timeout: 10))
         cottage.rightClick()
-        let red = app.menuItems["Vermelho"].firstMatch
+        let red = openMenuColor("Vermelho", in: app)
         XCTAssertTrue(red.waitForExistence(timeout: 5), "a fileira de cores fica no menu do cartão")
         let menu = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         menu.name = "Menu com as cores"
         menu.lifetime = .keepAlways
         add(menu)
         red.click()
-        XCTAssertEqual(cottage.value as? String, "Cor: Vermelho")
+        XCTAssertEqual(cottage.value as? String, "7 itens, Cor: Vermelho")
         let tinted = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         tinted.name = "Pasta vermelha"
         tinted.lifetime = .keepAlways
@@ -963,7 +968,7 @@ final class MuralUITests: XCTestCase {
         let remove = app.menuItems["Remover cor"].firstMatch
         XCTAssertTrue(remove.waitForExistence(timeout: 5), "com cor, o menu oferece Remover cor")
         remove.click()
-        XCTAssertNotEqual(cottage.value as? String, "Cor: Vermelho")
+        XCTAssertEqual(cottage.value as? String, "7 itens")
     }
 
     /// Excluir mural pela barra lateral: o menu do botão direito pede confirmação, e o mural sai da lista e
@@ -1035,13 +1040,13 @@ final class MuralUITests: XCTestCase {
         let cottage = app.buttons["The Cottage"].firstMatch
         XCTAssertTrue(cottage.waitForExistence(timeout: 10))
         cottage.rightClick()
-        app.menuItems["Vermelho"].firstMatch.click()
-        XCTAssertEqual(cottage.value as? String, "Cor: Vermelho")
+        openMenuColor("Vermelho", in: app).click()
+        XCTAssertEqual(cottage.value as? String, "7 itens, Cor: Vermelho")
 
         let filter = app.descendants(matching: .any)["color-filter"].firstMatch
         XCTAssertTrue(filter.waitForExistence(timeout: 5), "a barra de filtros tem o filtro de cor")
         filter.click()
-        let red = app.menuItems["Vermelho"].firstMatch
+        let red = openMenuColor("Vermelho", in: app)
         XCTAssertTrue(red.waitForExistence(timeout: 5))
         red.click()
         XCTAssertEqual(filter.value as? String, "Vermelho")
@@ -1185,7 +1190,7 @@ final class MuralUITests: XCTestCase {
         let window = app.windows.firstMatch
         let folder = app.buttons["The Cottage"].firstMatch
         XCTAssertTrue(folder.waitForExistence(timeout: 10))
-        folder.click()
+        clickAfterHover(folder)
         XCTAssertTrue(app.buttons["Voltar"].waitForExistence(timeout: 5))
         let titles = ["Meeting Notes – Andrea and Jasmine", "Thoughts", "Chairs and their Surroundings", "This week"]
         let cards = titles.map { app.buttons[$0].firstMatch }
@@ -1213,7 +1218,7 @@ final class MuralUITests: XCTestCase {
         let app = launch()
         let folder = app.buttons["The Cottage"].firstMatch
         XCTAssertTrue(folder.waitForExistence(timeout: 10))
-        folder.click()
+        clickAfterHover(folder)
         XCTAssertTrue(app.buttons["Voltar"].waitForExistence(timeout: 5))
         let sticky = app.buttons["This week"].firstMatch
         XCTAssertTrue(sticky.waitForExistence(timeout: 5))
@@ -1237,7 +1242,7 @@ final class MuralUITests: XCTestCase {
         app.terminate()
         let reopened = launch("-uiTestingKeep")
         if !reopened.buttons["Voltar"].exists {
-            reopened.buttons["The Cottage"].firstMatch.click()
+            clickAfterHover(reopened.buttons["The Cottage"].firstMatch)
             XCTAssertTrue(reopened.buttons["Voltar"].waitForExistence(timeout: 5))
         }
         let again = reopened.buttons["This week"].firstMatch
@@ -1267,7 +1272,7 @@ final class MuralUITests: XCTestCase {
         app.buttons["Today"].firstMatch.hover()
         XCTAssertTrue(app.buttons["44th Street"].waitForNonExistence(timeout: 3), "a pasta guardada sai do mural")
 
-        app.buttons["The Cottage"].firstMatch.click()
+        clickAfterHover(app.buttons["The Cottage"].firstMatch)
         XCTAssertTrue(app.buttons["Voltar"].waitForExistence(timeout: 5))
         let subfolder = app.buttons["44th Street"].firstMatch
         let sticky = app.buttons["This week"].firstMatch
@@ -1281,7 +1286,7 @@ final class MuralUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons["This week"].waitForNonExistence(timeout: 5), "o post-it entra na subpasta")
 
-        subfolder.click()
+        clickAfterHover(subfolder)
         let inside = NSPredicate(format: "title CONTAINS %@", "44th Street")
         XCTAssertTrue(app.windows.matching(inside).firstMatch.waitForExistence(timeout: 5), "a janela mostra a subpasta")
         XCTAssertTrue(app.buttons["This week"].firstMatch.waitForExistence(timeout: 5), "o post-it aparece dentro da subpasta")
@@ -1493,7 +1498,7 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(body.waitForExistence(timeout: 5))
         app.typeText("Nota com foto")
         // Compara com o que o campo recebeu, não com o digitado: o executor já mandou uma letra com ⌘ no meio.
-        let title = app.textFields.matching(NSPredicate(format: "placeholderValue == %@", "Título")).firstMatch
+        let title = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@", "Título")).firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         let typed = try XCTUnwrap(title.value as? String)
         XCTAssertFalse(typed.isEmpty, "o cursor começa no título da nota nova")
