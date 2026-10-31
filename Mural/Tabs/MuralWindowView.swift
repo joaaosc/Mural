@@ -31,6 +31,17 @@ struct MuralWindowView: View {
     /// Quais murais importados de arquivo ainda não podem buscar na internet; `nil` fora do app.
     @Environment(RemoteContentConsent.self) private var remoteContent: RemoteContentConsent?
 
+    /// Largura mínima do mural ao lado da barra lateral; abaixo disso a barra se recolhe sozinha.
+    private static let minimumBoardWidth: CGFloat = 520
+
+    /// Cabe a barra lateral (e a linha divisória) sem deixar o mural menor que o mínimo.
+    private var sidebarFits: Bool { windowWidth >= MuralsSidebar.width + 1 + Self.minimumBoardWidth }
+
+    /// A barra aparece quando a pessoa a quer e cabe. Sem nenhuma aba ela fica à mostra mesmo em janela estreita: é o único
+    /// caminho para abrir um mural. `isSidebarVisible` e `storedSidebar` não mudam ao recolher, então a preferência volta
+    /// sozinha quando a janela crescer.
+    private var showsSidebar: Bool { tabs.isSidebarVisible && (tabs.tabs.isEmpty || sidebarFits) }
+
     private enum WindowRole {
         case pending, primary, extra
     }
@@ -45,7 +56,7 @@ struct MuralWindowView: View {
     /// Com a barra lateral aberta, as abas começam depois dela (e da linha divisória), como no Safari. A conta
     /// usa a posição medida do item, e não uma estimativa dos botões à esquerda.
     private var stripLeadingInset: CGFloat {
-        guard tabs.isSidebarVisible else { return 0 }
+        guard showsSidebar else { return 0 }
         return max(0, MuralsSidebar.width + 1 + BoardTabStrip.sidebarGap - stripOriginX)
     }
 
@@ -57,7 +68,7 @@ struct MuralWindowView: View {
                 Color.clear
             }
         }
-        .frame(minWidth: 760, minHeight: 500)
+        .frame(minWidth: Self.minimumBoardWidth, minHeight: 500)
         .background {
             WindowLifecycleObserver(onAttach: attach) {
                 guard role == .primary else { return }
@@ -73,7 +84,7 @@ struct MuralWindowView: View {
     /// conteúdo dele, o mural não recebe o teclado ao aparecer, e o ⌘V logo depois de abrir não chegaria.
     private var window: some View {
         HStack(spacing: 0) {
-            if tabs.isSidebarVisible {
+            if showsSidebar {
                 MuralsSidebar(tabs: tabs)
                     .transition(reduceMotion ? .opacity : .move(edge: .leading))
                 Divider()
@@ -82,17 +93,24 @@ struct MuralWindowView: View {
             detail
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: tabs.isSidebarVisible)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: showsSidebar)
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width
         } action: {
             windowWidth = $0
         }
+        // Os comandos de menu e o miniplayer precisam saber se a barra cabe.
+        .onChange(of: sidebarFits, initial: true) { _, fits in tabs.windowFitsSidebar = fits }
         .toolbar(removing: .title)
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button("Murais", systemImage: "sidebar.left") { tabs.isSidebarVisible.toggle() }
-                    .help(tabs.isSidebarVisible ? "Ocultar os murais (⌃⌘S)" : "Mostrar todos os murais (⌃⌘S)")
+                    .disabled(!tabs.canToggleSidebar)
+                    .help(
+                        !tabs.canToggleSidebar
+                            ? "A janela está estreita demais para mostrar os murais ao lado do mural"
+                            : tabs.isSidebarVisible ? "Ocultar os murais (⌃⌘S)" : "Mostrar todos os murais (⌃⌘S)"
+                    )
                     .accessibilityIdentifier("murals-sidebar-button")
             }
             ToolbarItem(placement: .principal) {

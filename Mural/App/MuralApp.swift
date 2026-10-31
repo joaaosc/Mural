@@ -237,6 +237,12 @@ struct MuralApp: App {
         .restorationBehavior(LaunchConfiguration.isUITesting ? .disabled : .automatic)
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1240, height: 800)
+        .windowResizability(.contentMinSize)
+        // Em tela pequena, o tamanho inicial é limitado à área visível; em tela grande fica 1240×800.
+        .defaultWindowPlacement { _, context in
+            let visible = context.defaultDisplay.visibleRect
+            return WindowPlacement(size: CGSize(width: min(1240, visible.width), height: min(800, visible.height)))
+        }
         .commands {
             MuralCommands(tabs: tabs)
         }

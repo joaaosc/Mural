@@ -158,6 +158,12 @@ final class MuralTabs {
     private(set) var selectedID: UUID?
     /// Barra lateral com todos os murais; sem abas, ela fica aberta.
     var isSidebarVisible = false
+    /// A janela é larga o bastante para a barra ao lado de um mural de largura mínima; quem mede é a janela.
+    var windowFitsSidebar = true
+    /// Sem abas a barra aparece mesmo em janela estreita; com abas, só quando cabe.
+    var canToggleSidebar: Bool { tabs.isEmpty || windowFitsSidebar }
+    /// A barra está de fato na tela: desejada e com lugar.
+    var isSidebarShown: Bool { isSidebarVisible && canToggleSidebar }
     /// Pedido esperando a janela (que pode ainda não existir).
     var request: MuralWindowRequest?
     /// Mural a excluir, esperando a confirmação na janela.

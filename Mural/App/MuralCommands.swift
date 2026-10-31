@@ -123,6 +123,7 @@ struct MuralCommands: Commands {
             Button(tabs.isSidebarVisible ? "Ocultar Barra Lateral" : "Mostrar Barra Lateral") {
                 tabs.isSidebarVisible.toggle()
             }
+            .disabled(!tabs.canToggleSidebar)
             .keyboardShortcut("s", modifiers: [.command, .control])
         }
         CommandGroup(after: .toolbar) {

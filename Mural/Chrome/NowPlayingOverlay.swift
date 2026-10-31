@@ -18,7 +18,7 @@ struct NowPlayingOverlay: View {
 
     var body: some View {
         let summary = playback.summary(in: tabs)
-        let floating = sidebarStore.isInSidebar && tabs.isSidebarVisible ? nil : summary
+        let floating = sidebarStore.isInSidebar && tabs.isSidebarShown ? nil : summary
         ZStack(alignment: .bottom) {
             if let floating {
                 NowPlayingPositioned(
