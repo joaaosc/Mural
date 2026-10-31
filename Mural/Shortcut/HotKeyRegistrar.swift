@@ -14,8 +14,8 @@ protocol HotKeyRegistrar: AnyObject {
 /// O registro de verdade, pela API de atalhos do Carbon (`RegisterEventHotKey`): funciona no App Sandbox e sem a
 /// permissão de Acessibilidade, ao contrário de observar o teclado de todos os apps.
 ///
-/// Vive o app inteiro (`PanelHotKeyCenter.shared`), por isso não desfaz o tratador ao sair: o sistema passa o próprio
-/// objeto ao tratador sem retê-lo.
+/// O sistema passa o próprio objeto ao tratador sem retê-lo; por isso o `deinit` desfaz o atalho e o tratador antes de o objeto
+/// sumir, e o tratador nunca recebe um ponteiro solto.
 @MainActor
 final class CarbonHotKeyRegistrar: HotKeyRegistrar {
     /// A assinatura dos atalhos do Mural ('MURL'). O sistema entrega ao tratador todo atalho do app, e é por ela, mais o
@@ -41,6 +41,11 @@ final class CarbonHotKeyRegistrar: HotKeyRegistrar {
             GetApplicationEventTarget(), 0, &registered)
         if status == noErr { reference = registered }
         return status
+    }
+
+    isolated deinit {
+        unregister()
+        if let handler { RemoveEventHandler(handler) }
     }
 
     func unregister() {
