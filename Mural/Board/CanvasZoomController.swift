@@ -24,6 +24,7 @@ final class CanvasZoomController {
     private(set) var zoom: CGFloat = 1
     /// Escala visual extra, só durante a pinça e o assentamento.
     private(set) var liveScale: CGFloat = 1
+    private(set) var liveTranslation: CGSize = .zero
     /// Ponto que fica parado durante a escala visual, em coordenadas do conteúdo ampliado.
     private(set) var liveAnchor: CGPoint = .zero
     private(set) var scrollRequest: CanvasScrollRequest?
@@ -31,6 +32,13 @@ final class CanvasZoomController {
     var viewport: CGSize = .zero
     /// Área ocupada pelos cartões, sem zoom.
     var contentExtent: CGSize = .zero
+    var contentGeometry: CanvasZoom.ContentGeometry?
+    /// Folga física antes da origem lógica, definida pela view.
+    var canvasOrigin: CGPoint = .zero
+    var canvasPaddingEnabled = false
+    @ObservationIgnored private var lastMetrics: CanvasScrollMetrics?
+    @ObservationIgnored private var contentSize: CGSize = .zero
+    @ObservationIgnored private var panStart: CGPoint?
     /// Insets reais reportados pela geometria do ScrollView. Só entra em cálculos; fora
     /// da observação para não notificar a cada quadro de rolagem.
     @ObservationIgnored var contentInsets: EdgeInsets = EdgeInsets()
@@ -43,6 +51,7 @@ final class CanvasZoomController {
     @ObservationIgnored private var isPinching = false
     @ObservationIgnored private var settleGeneration = 0
     @ObservationIgnored private var pendingTargetZoom: CGFloat?
+    @ObservationIgnored private var pendingTargetOffset: CGPoint?
     @ObservationIgnored private var configuredAtOrigin = false
     @ObservationIgnored private var scrollRequestID: UInt64 = 0
     @ObservationIgnored private let runSettleAnimation: AnimationRunner
@@ -66,10 +75,25 @@ final class CanvasZoomController {
     /// Copia a geometria real do ScrollView. Chamado a cada quadro de rolagem: o tamanho
     /// do viewport (observado pelo canvas) só é atribuído quando muda de fato.
     func apply(_ metrics: CanvasScrollMetrics) {
+        guard metrics != lastMetrics else { return }
+        lastMetrics = metrics
+        let previousViewport = viewport
+        let previousOrigin = canvasOrigin
         if viewport != metrics.containerSize { viewport = metrics.containerSize }
+        if canvasPaddingEnabled {
+            canvasOrigin = CGPoint(x: viewport.width, y: viewport.height)
+        }
+        contentSize = metrics.contentSize
         scrollOffset = metrics.contentOffset
         contentInsets = metrics.contentInsets
         visibleRect = metrics.visibleRect
+        if canvasPaddingEnabled, previousViewport != .zero, previousViewport != viewport {
+            let dx = canvasOrigin.x - previousOrigin.x
+            let dy = canvasOrigin.y - previousOrigin.y
+            scrollOffset = CGPoint(x: scrollOffset.x + dx, y: scrollOffset.y + dy)
+            visibleRect = visibleRect.offsetBy(dx: dx, dy: dy)
+            requestScroll(to: scrollOffset)
+        }
     }
 
     /// Configura a escala confirmada e a âncora persistida de uma sessão.
@@ -78,6 +102,7 @@ final class CanvasZoomController {
         invalidatePendingSettle()
         zoom = CanvasZoom.clamped(CGFloat(workspace.confirmedZoom))
         liveScale = 1
+        liveTranslation = .zero
         configuredAtOrigin = workspace.isAtOrigin
         if let center = workspace.logicalCenter {
             liveAnchor = CGPoint(x: center.x, y: center.y)
@@ -96,6 +121,7 @@ final class CanvasZoomController {
         if pendingTargetZoom != nil {
             let generation = settleGeneration
             commit(targetZoom: target, baseZoom: zoom, anchor: liveAnchor, generation: generation)
+            invalidatePendingSettle()
         } else {
             liveScale = 1
         }
@@ -105,20 +131,20 @@ final class CanvasZoomController {
     /// Captura apenas o estado confirmado, usando o centro lógico visível.
     func confirmedWorkspace(contentInsets: EdgeInsets? = nil) -> CanvasWorkspaceState {
         let insets = contentInsets ?? self.contentInsets
-        let atLeading = abs(scrollOffset.x + insets.leading) <= 1 && abs(scrollOffset.y + insets.top) <= 1
+        let atLeading = abs(scrollOffset.x - canvasOrigin.x + insets.leading) <= 1 && abs(scrollOffset.y - canvasOrigin.y + insets.top) <= 1
         if configuredAtOrigin && atLeading {
             return CanvasWorkspaceState(confirmedZoom: Double(zoom), anchor: .origin)
         }
         configuredAtOrigin = false
         let center: CGPoint
         if !visibleRect.isEmpty {
-            center = CanvasWorkspaceMath.logicalCenter(visibleRect: visibleRect, zoom: zoom)
+            center = CanvasWorkspaceMath.logicalCenter(visibleRect: visibleRect, zoom: zoom, origin: canvasOrigin)
         } else {
             center = CanvasWorkspaceMath.logicalCenter(
                 contentOffset: scrollOffset,
                 viewport: viewport,
                 zoom: zoom,
-                contentInsets: insets)
+                contentInsets: insets, origin: canvasOrigin)
         }
         if center == .zero && scrollOffset == .zero {
             return CanvasWorkspaceState(confirmedZoom: Double(zoom), anchor: .origin)
@@ -133,6 +159,7 @@ final class CanvasZoomController {
 
     func pinchChanged(magnification: CGFloat, startLocation: CGPoint) {
         if !isPinching {
+            if pendingTargetZoom != nil { _ = prepareToLeave() }
             isPinching = true
             invalidatePendingSettle()
             let origin = visibleRect.isEmpty ? scrollOffset : visibleRect.origin
@@ -143,26 +170,31 @@ final class CanvasZoomController {
 
     func pinchEnded(magnification: CGFloat) {
         isPinching = false
-        settle(to: CanvasZoom.clamped(zoom * magnification))
+        settle(to: CanvasZoom.clamped(zoom * magnification), centerContent: magnification < 1)
     }
 
     // MARK: Comandos
 
     func zoomIn() { zoom(to: (pendingTargetZoom ?? zoom) * CanvasZoom.step) }
-    func zoomOut() { zoom(to: (pendingTargetZoom ?? zoom) / CanvasZoom.step) }
+    func zoomOut() { zoom(to: (pendingTargetZoom ?? zoom) / CanvasZoom.step, centerContent: true) }
     func actualSize() { zoom(to: 1) }
 
     /// Mostra todos os cartões, a partir do canto superior esquerdo.
     func fitToWindow() {
-        let target = CanvasZoom.fitting(extent: contentExtent, in: viewport)
+        let target = contentGeometry?.fitting(in: viewport) ?? CanvasZoom.fitting(extent: contentExtent, in: viewport)
+        let center = contentGeometry?.center ?? CGPoint(x: contentExtent.width / 2, y: contentExtent.height / 2)
+        let offset = CGPoint(
+            x: canvasOrigin.x + center.x * target - viewport.width / 2,
+            y: canvasOrigin.y + center.y * target - viewport.height / 2)
         invalidatePendingSettle()
         configuredAtOrigin = false
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) {
             zoom = target
             liveScale = 1
-            scrollOffset = .zero
-            visibleRect = CGRect(origin: .zero, size: viewport)
-            requestScroll(to: .zero)
+            liveTranslation = .zero
+            scrollOffset = offset
+            visibleRect = CGRect(origin: offset, size: viewport)
+            requestScroll(to: offset)
         }
         onWorkspaceChange?(confirmedWorkspace())
     }
@@ -170,17 +202,18 @@ final class CanvasZoomController {
     // MARK: Interno
 
     /// Aproxima ou afasta mantendo parado o centro da janela.
-    private func zoom(to target: CGFloat) {
+    private func zoom(to target: CGFloat, centerContent: Bool = false) {
+        if pendingTargetZoom != nil { _ = prepareToLeave() }
         if visibleRect.isEmpty {
             liveAnchor = CGPoint(x: scrollOffset.x + viewport.width / 2, y: scrollOffset.y + viewport.height / 2)
         } else {
             liveAnchor = CGPoint(x: visibleRect.midX, y: visibleRect.midY)
         }
-        settle(to: CanvasZoom.clamped(target))
+        settle(to: CanvasZoom.clamped(target), centerContent: centerContent)
     }
 
     /// Anima a escala visual até o alvo absoluto e depois aplica o zoom real de uma vez.
-    private func settle(to targetZoom: CGFloat) {
+    private func settle(to targetZoom: CGFloat, centerContent: Bool = false) {
         let targetZoom = CanvasZoom.clamped(targetZoom)
         let generation = settleGeneration &+ 1
         settleGeneration = generation
@@ -188,13 +221,27 @@ final class CanvasZoomController {
         let baseZoom = zoom
         let scale = targetZoom / baseZoom
         let anchor = liveAnchor
+        var translation = CGSize.zero
+        pendingTargetOffset = nil
+        if centerContent, let center = contentGeometry?.center, targetZoom < baseZoom {
+            let targetOffset = CGPoint(
+                x: canvasOrigin.x + center.x * targetZoom - viewport.width / 2,
+                y: canvasOrigin.y + center.y * targetZoom - viewport.height / 2)
+            let adjustedAnchor = CGPoint(x: anchor.x - canvasOrigin.x, y: anchor.y - canvasOrigin.y)
+            let anchoredOffset = CanvasZoom.offset(keeping: adjustedAnchor, from: scrollOffset, scale: scale)
+            translation = CGSize(width: anchoredOffset.x - targetOffset.x, height: anchoredOffset.y - targetOffset.y)
+            pendingTargetOffset = targetOffset
+        }
 
         guard !reduceMotion else {
             commit(targetZoom: targetZoom, baseZoom: baseZoom, anchor: anchor, generation: generation)
             return
         }
         runSettleAnimation(
-            { [weak self] in self?.liveScale = scale },
+            { [weak self] in
+                self?.liveScale = scale
+                self?.liveTranslation = translation
+            },
             { [weak self] in
                 self?.commit(targetZoom: targetZoom, baseZoom: baseZoom, anchor: anchor, generation: generation)
             }
@@ -207,19 +254,46 @@ final class CanvasZoomController {
         guard settleGeneration == generation else { return }
         let targetZoom = CanvasZoom.clamped(targetZoom)
         let scale = targetZoom / baseZoom
-        let offset = CanvasZoom.offset(keeping: anchor, from: scrollOffset, scale: scale)
+        let adjustedAnchor = CGPoint(x: anchor.x - canvasOrigin.x, y: anchor.y - canvasOrigin.y)
+        let offset = pendingTargetOffset ?? CanvasZoom.offset(keeping: adjustedAnchor, from: scrollOffset, scale: scale)
         var transaction = Transaction()
         transaction.disablesAnimations = true
         transaction.scrollContentOffsetAdjustmentBehavior = .disabled
         withTransaction(transaction) {
             zoom = targetZoom
             liveScale = 1
+            liveTranslation = .zero
             pendingTargetZoom = nil
+            pendingTargetOffset = nil
             scrollOffset = offset
             visibleRect = CGRect(origin: offset, size: viewport)
             requestScroll(to: offset)
         }
         onWorkspaceChange?(confirmedWorkspace())
+    }
+
+    func pan(_ translation: CGSize?) {
+        guard let translation else {
+            if panStart != nil { onWorkspaceChange?(confirmedWorkspace()) }
+            panStart = nil
+            return
+        }
+        if panStart == nil {
+            if pendingTargetZoom != nil { _ = prepareToLeave() }
+            panStart = scrollOffset
+        }
+        guard let start = panStart else { return }
+        let minX = -contentInsets.leading
+        let minY = -contentInsets.top
+        let maxX = max(minX, contentSize.width - viewport.width + contentInsets.trailing)
+        let maxY = max(minY, contentSize.height - viewport.height + contentInsets.bottom)
+        let offset = CGPoint(
+            x: min(max(start.x - translation.width, minX), maxX),
+            y: min(max(start.y - translation.height, minY), maxY))
+        scrollOffset = offset
+        visibleRect = CGRect(origin: offset, size: viewport)
+        configuredAtOrigin = false
+        requestScroll(to: offset)
     }
 
     func requestScroll(to point: CGPoint) {
@@ -230,5 +304,6 @@ final class CanvasZoomController {
     private func invalidatePendingSettle() {
         settleGeneration &+= 1
         pendingTargetZoom = nil
+        pendingTargetOffset = nil
     }
 }

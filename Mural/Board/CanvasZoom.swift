@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import MuralKit
 
 /// Matemática do zoom do mural, separada da view para poder ser testada.
 nonisolated enum CanvasZoom {
@@ -39,4 +40,43 @@ nonisolated enum CanvasZoom {
         let height = max(extent.height + margin, 1)
         return clamped(min(viewport.width / width, viewport.height / height))
     }
+    static func geometry(items: [BoardItem], freeTexts: [BoardFreeText]) -> ContentGeometry? {
+        let frames =
+            items.map { item in
+                let size = BoardLayout.size(of: item)
+                return CGRect(x: item.position.x, y: item.position.y, width: size.width, height: size.height)
+            }
+            + freeTexts.map { text in
+                let size = BoardLayout.size(of: text)
+                return CGRect(x: text.position.x, y: text.position.y, width: size.width, height: size.height)
+            }
+        return ContentGeometry(frames: frames)
+    }
+
+    /// Centro médio dos elementos e seus limites, em pontos lógicos do mural.
+    struct ContentGeometry: Equatable {
+        let center: CGPoint
+        let bounds: CGRect
+
+        init?(frames: [CGRect]) {
+            guard !frames.isEmpty else { return nil }
+            var bounds = CGRect.null
+            var x: CGFloat = 0
+            var y: CGFloat = 0
+            for frame in frames {
+                bounds = bounds.union(frame)
+                x += frame.midX
+                y += frame.midY
+            }
+            center = CGPoint(x: x / CGFloat(frames.count), y: y / CGFloat(frames.count))
+            self.bounds = bounds
+        }
+
+        func fitting(in viewport: CGSize, margin: CGFloat = 80) -> CGFloat {
+            let width = 2 * max(center.x - bounds.minX, bounds.maxX - center.x) + margin
+            let height = 2 * max(center.y - bounds.minY, bounds.maxY - center.y) + margin
+            return CanvasZoom.fitting(extent: CGSize(width: width, height: height), in: viewport, margin: 0)
+        }
+    }
+
 }

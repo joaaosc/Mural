@@ -26,7 +26,7 @@ struct CanvasZoomTests {
 
         #expect(completions.count == 2)
         completions[0]()
-        #expect(controller.zoom == 1)
+        #expect(controller.zoom == CanvasZoom.range.upperBound)
 
         completions[1]()
         #expect(controller.zoom == CanvasZoom.range.upperBound)
@@ -70,7 +70,7 @@ struct CanvasZoomTests {
         controller.fitToWindow()
 
         #expect(published?.confirmedZoom == 0.5)
-        #expect(published?.logicalCenter == BoardPoint(x: 1_000, y: 800))
+        #expect(published?.logicalCenter == BoardPoint(x: 960, y: 460))
     }
 
     @Test("Comandos de zoom usam o centro real do retângulo visível")
@@ -91,6 +91,101 @@ struct CanvasZoomTests {
 
         #expect(controller.zoom == 1.25)
         #expect(controller.scrollRequest?.point == CGPoint(x: 325, y: 175))
+    }
+
+    @Test("Centro médio considera todos os elementos e ajuste alcança a borda mais distante")
+    func contentGeometry() throws {
+        let geometry = try #require(
+            CanvasZoom.ContentGeometry(frames: [
+                CGRect(x: 0, y: 0, width: 100, height: 100),
+                CGRect(x: 100, y: 0, width: 100, height: 100),
+                CGRect(x: 900, y: 0, width: 100, height: 100),
+            ]))
+        #expect(geometry.center == CGPoint(x: 1150.0 / 3.0, y: 50))
+        let fit = geometry.fitting(in: CGSize(width: 1000, height: 800), margin: 0)
+        #expect(abs(fit - 1000 / (2 * (1000 - 1150.0 / 3.0))) < 0.0001)
+    }
+
+    @Test("A folga não muda a posição lógica restaurada")
+    @MainActor
+    func paddedRestoration() {
+        let origin = CGPoint(x: 800, y: 600)
+        let center = CGPoint(x: 40, y: 70)
+        let viewport = CGSize(width: 800, height: 600)
+        let offset = CanvasWorkspaceMath.targetOffset(
+            logicalCenter: center, zoom: 0.5, viewport: viewport,
+            contentSize: CGSize(width: 2400, height: 1800), origin: origin)
+        let restored = CanvasWorkspaceMath.logicalCenter(visibleRect: CGRect(origin: offset, size: viewport), zoom: 0.5, origin: origin)
+        #expect(restored == center)
+    }
+
+    @Test("Afastar centraliza os elementos")
+    @MainActor
+    func zoomOutCentersContent() throws {
+        let controller = CanvasZoomController { changes, completion in
+            changes()
+            completion()
+        }
+        controller.viewport = CGSize(width: 800, height: 600)
+        controller.canvasOrigin = CGPoint(x: 800, y: 600)
+        controller.scrollOffset = CGPoint(x: 800, y: 600)
+        controller.contentGeometry = CanvasZoom.ContentGeometry(frames: [CGRect(x: 0, y: 0, width: 100, height: 100)])
+        controller.zoomOut()
+        #expect(controller.scrollOffset == CGPoint(x: 440, y: 340))
+        #expect(controller.confirmedWorkspace().logicalCenter == BoardPoint(x: 50, y: 50))
+    }
+
+    @Test("Reduzir por pinça centraliza o conteúdo")
+    @MainActor
+    func pinchOutCentersContent() throws {
+        let controller = CanvasZoomController { changes, completion in
+            changes()
+            completion()
+        }
+        controller.viewport = CGSize(width: 800, height: 600)
+        controller.canvasOrigin = CGPoint(x: 800, y: 600)
+        controller.scrollOffset = CGPoint(x: 800, y: 600)
+        controller.contentGeometry = CanvasZoom.ContentGeometry(frames: [CGRect(x: 0, y: 0, width: 100, height: 100)])
+        controller.pinchChanged(magnification: 0.5, startLocation: CGPoint(x: 150, y: 100))
+        controller.pinchEnded(magnification: 0.5)
+        #expect(controller.scrollOffset == CGPoint(x: 425, y: 325))
+        #expect(controller.confirmedWorkspace().logicalCenter == BoardPoint(x: 50, y: 50))
+    }
+
+    @Test("Redimensionar a janela compensa a variação da folga")
+    @MainActor
+    func resizePreservesLogicalOrigin() {
+        let controller = CanvasZoomController()
+        controller.canvasPaddingEnabled = true
+        controller.apply(
+            CanvasScrollMetrics(
+                contentOffset: CGPoint(x: 900, y: 700),
+                containerSize: CGSize(width: 800, height: 600), contentSize: CGSize(width: 3000, height: 2500)))
+        controller.apply(
+            CanvasScrollMetrics(
+                contentOffset: CGPoint(x: 900, y: 700),
+                containerSize: CGSize(width: 1000, height: 700), contentSize: CGSize(width: 3200, height: 2600)))
+        #expect(controller.scrollRequest?.point == CGPoint(x: 1100, y: 800))
+    }
+
+    @Test("Arrastar durante assentamento invalida callback antigo")
+    @MainActor
+    func panInterruptsSettle() {
+        var completions: [() -> Void] = []
+        let controller = CanvasZoomController { changes, completion in
+            changes()
+            completions.append(completion)
+        }
+        controller.apply(
+            CanvasScrollMetrics(
+                contentOffset: CGPoint(x: 500, y: 500),
+                containerSize: CGSize(width: 800, height: 600), contentSize: CGSize(width: 3000, height: 2500)))
+        controller.zoomIn()
+        controller.pan(CGSize(width: 30, height: 20))
+        let offset = controller.scrollOffset
+        completions[0]()
+        #expect(controller.scrollOffset == offset)
+        #expect(controller.liveTranslation == .zero)
     }
 
     @Test("Dentro dos limites, a pinça é direta")

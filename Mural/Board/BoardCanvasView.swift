@@ -105,7 +105,8 @@ struct BoardCanvasView: View {
             width: max(extent.width + Self.margin, slack.width) + slack.width,
             height: max(extent.height + Self.margin, slack.height) + slack.height
         )
-        let layoutSize = CGSize(width: contentSize.width * zoom.zoom, height: contentSize.height * zoom.zoom)
+        let layoutSize = CGSize(
+            width: contentSize.width * zoom.zoom + viewport.width, height: contentSize.height * zoom.zoom + viewport.height)
         let currentFocus = focus
         let alwaysRendered = Set(
             [drag?.id, storing, hoveredFolder, pointerFolder, drag?.tracker?.candidate, resizing?.target.itemID].compactMap { $0 }
@@ -198,12 +199,6 @@ struct BoardCanvasView: View {
                 }
             }
             .frame(width: contentSize.width, height: contentSize.height, alignment: .topLeading)
-            // Shift + arrastar no vazio marca os cartões cruzados; o contorno fica com um ponto na tela.
-            .marqueeSelecting(
-                in: Self.space, selection: selection, lineWidth: 1 / zoom.zoom, isActive: $isMarqueeActive
-            ) {
-                cardFrames(of: items, displayedSizes: itemSizes, sizeOverride: itemSizeOverride)
-            }
             // Live Share: o que as outras pessoas fazem neste mural (cursores, arrastos, cartões abertos), em pontos do mural, e o
             // ponteiro daqui para elas. Fora de um Live Share nada é desenhado nem enviado.
             .overlay(alignment: .topLeading) {
@@ -217,10 +212,22 @@ struct BoardCanvasView: View {
             }
             // Os arrastos medem neste espaço, em pontos do mural, sem o zoom.
             .coordinateSpace(.named(Self.space))
+            .padding(.leading, slack.width)
+            .padding(.top, slack.height)
+            // Shift + arrastar no vazio marca os cartões cruzados; o contorno fica com um ponto na tela.
+            .marqueeSelecting(
+                in: Self.space + ".background", selection: selection, lineWidth: 1 / zoom.zoom, isActive: $isMarqueeActive,
+                onPan: { zoom.pan($0) }
+            ) {
+                cardFrames(of: items, displayedSizes: itemSizes, sizeOverride: itemSizeOverride)
+                    .mapValues { $0.offsetBy(dx: slack.width, dy: slack.height) }
+            }
+            .coordinateSpace(.named(Self.space + ".background"))
             .scaleEffect(zoom.zoom, anchor: .topLeading)
             .frame(width: layoutSize.width, height: layoutSize.height, alignment: .topLeading)
             // Escala visual da pinça, ancorada no ponto entre os dedos.
             .scaleEffect(zoom.liveScale, anchor: unitPoint(zoom.liveAnchor, in: layoutSize))
+            .offset(zoom.liveTranslation)
         }
         .scrollPosition($scrollPosition)
         .discreetScrollIndicators([.horizontal, .vertical])
@@ -228,8 +235,10 @@ struct BoardCanvasView: View {
         .onScrollGeometryChange(for: CanvasScrollMetrics.self) { geometry in
             CanvasScrollMetrics(geometry)
         } action: { _, metrics in
+            zoom.canvasPaddingEnabled = true
             zoom.apply(metrics)
-            let nextViewport = CanvasRenderCulling.logicalVisibleRect(metrics.visibleRect, zoom: zoom.zoom)
+            let logicalRect = metrics.visibleRect.offsetBy(dx: -zoom.canvasOrigin.x, dy: -zoom.canvasOrigin.y)
+            let nextViewport = CanvasRenderCulling.logicalVisibleRect(logicalRect, zoom: zoom.zoom)
             if CanvasRenderCulling.shouldUpdateViewport(current: renderViewport, next: nextViewport) {
                 renderViewport = nextViewport
             }
@@ -240,6 +249,9 @@ struct BoardCanvasView: View {
             onCanvasChange(boardID, generation, zoom.confirmedWorkspace())
         }
         .onChange(of: CGSize(width: extent.width, height: extent.height), initial: true) { zoom.contentExtent = $1 }
+        .onChange(of: model.boardRevision, initial: true) {
+            zoom.contentGeometry = CanvasZoom.geometry(items: model.rootItems, freeTexts: model.freeTexts)
+        }
         .onChange(of: reduceMotion, initial: true) { zoom.reduceMotion = $1 }
         .onChange(of: zoom.scrollRequest, initial: true) { _, request in
             guard let request else { return }
@@ -255,7 +267,7 @@ struct BoardCanvasView: View {
             // todos os cartões por um quadro enquanto o ScrollView atualiza o layout.
             renderViewport = CanvasRenderCulling.viewportAfterZoom(
                 current: renderViewport,
-                visibleRect: zoom.visibleRect,
+                visibleRect: zoom.visibleRect.offsetBy(dx: -zoom.canvasOrigin.x, dy: -zoom.canvasOrigin.y),
                 zoom: newZoom)
         }
         // Limpeza adiada do gesto inativo. Um novo gesto ou a saída da view cancela esta tarefa,
@@ -707,7 +719,8 @@ struct BoardCanvasView: View {
             guard let item = model.item(id: id) else { return nil }
             return BoardLayout.resizedFrame(
                 of: item, corner: corner, deltaWidth: translation.width, deltaHeight: translation.height,
-                keepingProportion: keepingProportion)
+                keepingProportion: keepingProportion,
+                visibleSize: BoardSize(width: zoom.viewport.width / zoom.zoom, height: zoom.viewport.height / zoom.zoom))
         case .freeText(let id):
             guard let freeText = model.freeText(id: id) else { return nil }
             let frame = BoardLayout.resizedFrame(

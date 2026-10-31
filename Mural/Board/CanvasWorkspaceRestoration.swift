@@ -54,32 +54,33 @@ enum CanvasWorkspaceMath {
     /// em ponto lógico do mural. `visibleRect` já está no espaço do conteúdo
     /// ampliado, portanto a origem visível e o zoom entram na mesma conta.
     static func logicalPoint(
-        localPoint: CGPoint, visibleRect: CGRect, zoom: CGFloat
+        localPoint: CGPoint, visibleRect: CGRect, zoom: CGFloat, origin: CGPoint = .zero
     ) -> CGPoint {
         guard zoom > 0 else { return .zero }
         return CGPoint(
-            x: (visibleRect.minX + localPoint.x) / zoom,
-            y: (visibleRect.minY + localPoint.y) / zoom)
+            x: (visibleRect.minX + localPoint.x - origin.x) / zoom,
+            y: (visibleRect.minY + localPoint.y - origin.y) / zoom)
     }
 
     static func logicalCenter(
         contentOffset: CGPoint,
         viewport: CGSize,
         zoom: CGFloat,
-        contentInsets: EdgeInsets = EdgeInsets()
+        contentInsets: EdgeInsets = EdgeInsets(),
+        origin: CGPoint = .zero
     ) -> CGPoint {
         guard zoom > 0 else { return .zero }
         let availableWidth = max(0, viewport.width - contentInsets.leading - contentInsets.trailing)
         let availableHeight = max(0, viewport.height - contentInsets.top - contentInsets.bottom)
         return CGPoint(
-            x: (contentOffset.x + contentInsets.leading + availableWidth / 2) / zoom,
-            y: (contentOffset.y + contentInsets.top + availableHeight / 2) / zoom
+            x: (contentOffset.x + contentInsets.leading + availableWidth / 2 - origin.x) / zoom,
+            y: (contentOffset.y + contentInsets.top + availableHeight / 2 - origin.y) / zoom
         )
     }
 
-    static func logicalCenter(visibleRect: CGRect, zoom: CGFloat) -> CGPoint {
+    static func logicalCenter(visibleRect: CGRect, zoom: CGFloat, origin: CGPoint = .zero) -> CGPoint {
         guard zoom > 0 else { return .zero }
-        return CGPoint(x: visibleRect.midX / zoom, y: visibleRect.midY / zoom)
+        return CGPoint(x: (visibleRect.midX - origin.x) / zoom, y: (visibleRect.midY - origin.y) / zoom)
     }
 
     static func targetOffset(
@@ -87,14 +88,15 @@ enum CanvasWorkspaceMath {
         zoom: CGFloat,
         viewport: CGSize,
         contentSize: CGSize,
-        contentInsets: EdgeInsets = EdgeInsets()
+        contentInsets: EdgeInsets = EdgeInsets(),
+        origin: CGPoint = .zero
     ) -> CGPoint {
         guard zoom > 0 else { return .zero }
         let availableWidth = max(0, viewport.width - contentInsets.leading - contentInsets.trailing)
         let availableHeight = max(0, viewport.height - contentInsets.top - contentInsets.bottom)
         let proposed = CGPoint(
-            x: logicalCenter.x * zoom - contentInsets.leading - availableWidth / 2,
-            y: logicalCenter.y * zoom - contentInsets.top - availableHeight / 2
+            x: origin.x + logicalCenter.x * zoom - contentInsets.leading - availableWidth / 2,
+            y: origin.y + logicalCenter.y * zoom - contentInsets.top - availableHeight / 2
         )
         // ScrollGeometry reports offsets relative to the inset content. The
         // reachable interval therefore starts at the leading inset and ends

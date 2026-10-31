@@ -339,15 +339,8 @@ final class BoardWindowSession {
             restorationSignpost = MuralSignposts.restoration.beginInterval("Restaurar canvas")
             restoration.begin(CanvasRestorationToken(boardID: boardID, generation: presentationGeneration))
             restorationPhase = restoration.phase
-            let rootItems = board.rootItems
             let hasExplicitOrigin = loadedWorkspace.contentRevision > 0 && loadedWorkspace.canvas.isAtOrigin
-            let fallbackAnchor: CGPoint? =
-                !hasExplicitOrigin && !rootItems.isEmpty
-                ? {
-                    let center = BoardLayout.center(of: rootItems)
-                    return CGPoint(x: center.x, y: center.y)
-                }()
-                : nil
+            let fallbackAnchor = hasExplicitOrigin ? nil : CanvasZoom.geometry(items: board.rootItems, freeTexts: board.freeTexts)?.center
             zoom.configure(workspace: loadedWorkspace.canvas, fallbackAnchor: fallbackAnchor)
             error = nil
             if usesOnDeviceModel {
@@ -468,15 +461,14 @@ final class BoardWindowSession {
             noteReadyCanvasGeometry(metrics)
             return
         }
-        let rootItems = model?.rootItems ?? []
+        let geometry = model.flatMap { CanvasZoom.geometry(items: $0.rootItems, freeTexts: $0.freeTexts) }
         let targetCenter: CGPoint?
         if let center = workspace.canvas.logicalCenter {
             targetCenter = CGPoint(x: center.x, y: center.y)
         } else if workspace.contentRevision > 0 && workspace.canvas.isAtOrigin {
             targetCenter = .zero
-        } else if !rootItems.isEmpty {
-            let center = BoardLayout.center(of: rootItems)
-            targetCenter = CGPoint(x: center.x, y: center.y)
+        } else if let geometry {
+            targetCenter = geometry.center
         } else {
             targetCenter = nil
         }
@@ -485,8 +477,8 @@ final class BoardWindowSession {
             if restorationPhase == .awaitingLayout {
                 beginApplyingZoom()
                 beginApplyingPosition()
-                restoreTarget = .zero
-                scroll(to: .zero)
+                restoreTarget = zoom.canvasOrigin
+                scroll(to: zoom.canvasOrigin)
                 return
             }
             if restorationPhase == .applyingPosition, let restoreTarget,
@@ -497,13 +489,17 @@ final class BoardWindowSession {
             }
             return
         }
-        let target = CanvasWorkspaceMath.targetOffset(
-            logicalCenter: targetCenter,
-            zoom: zoom.zoom,
-            viewport: metrics.containerSize,
-            contentSize: metrics.contentSize,
-            contentInsets: metrics.contentInsets
-        )
+        let target =
+            workspace.contentRevision > 0 && workspace.canvas.isAtOrigin
+            ? zoom.canvasOrigin
+            : CanvasWorkspaceMath.targetOffset(
+                logicalCenter: targetCenter,
+                zoom: zoom.zoom,
+                viewport: metrics.containerSize,
+                contentSize: metrics.contentSize,
+                contentInsets: metrics.contentInsets,
+                origin: zoom.canvasOrigin
+            )
         if restorationPhase == .awaitingLayout {
             beginApplyingZoom()
             beginApplyingPosition()
@@ -1183,12 +1179,13 @@ final class BoardWindowSession {
     var visibleBoardAnchor: BoardPoint? {
         guard zoom.zoom > 0 else { return nil }
         if !zoom.visibleRect.isEmpty {
-            let center = CanvasWorkspaceMath.logicalCenter(visibleRect: zoom.visibleRect, zoom: zoom.zoom)
+            let center = CanvasWorkspaceMath.logicalCenter(visibleRect: zoom.visibleRect, zoom: zoom.zoom, origin: zoom.canvasOrigin)
             return BoardPoint(x: center.x, y: center.y)
         }
         guard zoom.viewport != .zero else { return nil }
         let center = CanvasWorkspaceMath.logicalCenter(
-            contentOffset: zoom.scrollOffset, viewport: zoom.viewport, zoom: zoom.zoom, contentInsets: zoom.contentInsets)
+            contentOffset: zoom.scrollOffset, viewport: zoom.viewport, zoom: zoom.zoom, contentInsets: zoom.contentInsets,
+            origin: zoom.canvasOrigin)
         return BoardPoint(x: center.x, y: center.y)
     }
 
@@ -1197,7 +1194,7 @@ final class BoardWindowSession {
             zoom.visibleRect.isEmpty
             ? CGRect(origin: zoom.scrollOffset, size: zoom.viewport)
             : zoom.visibleRect
-        let point = CanvasWorkspaceMath.logicalPoint(localPoint: localPoint, visibleRect: rect, zoom: zoom.zoom)
+        let point = CanvasWorkspaceMath.logicalPoint(localPoint: localPoint, visibleRect: rect, zoom: zoom.zoom, origin: zoom.canvasOrigin)
         return BoardPoint(x: point.x, y: point.y)
     }
 
