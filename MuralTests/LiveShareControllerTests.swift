@@ -637,6 +637,7 @@ private final class FakeLiveSessionLink: LiveSessionLink {
     private(set) var state: LiveSessionState = .waiting
     private(set) var joined = 0
     private(set) var left = 0
+    private(set) var disconnected = 0
     private(set) var events: [SentEvent] = []
     private(set) var motions: [SentMotion] = []
     private var handlers: LiveSessionHandlers?
@@ -655,6 +656,10 @@ private final class FakeLiveSessionLink: LiveSessionLink {
 
     func leave() {
         left += 1
+    }
+
+    func disconnect() {
+        disconnected += 1
     }
 
     func send(_ event: LiveEvent, to recipients: LiveRecipients) {

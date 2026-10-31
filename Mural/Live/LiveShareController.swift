@@ -70,6 +70,14 @@ final class LiveShareController {
         tabs.onBoardClosed = { [weak self] id in self?.boardBecameUnavailable(id) }
     }
 
+    isolated deinit {
+        listenTask?.cancel()
+        motionTask?.cancel()
+        fallbackTask?.cancel()
+        rosterTask?.cancel()
+        link?.disconnect()
+    }
+
     // MARK: Leitura
 
     /// Há uma chamada do FaceTime em que o Live Share começa direto.
@@ -427,6 +435,7 @@ final class LiveShareController {
         stopFallback()
         rosterTask?.cancel()
         rosterTask = nil
+        link?.disconnect()
         link = nil
         if presence != nil { presence = nil }
         if phase != .idle { phase = .idle }

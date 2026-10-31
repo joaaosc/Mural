@@ -112,6 +112,12 @@ final class LiveShareDemoLink: LiveSessionLink {
         handlers?.stateChanged(.invalidated)
     }
 
+    /// Para o movimento sem avisar o fim da sessão.
+    func disconnect() {
+        task?.cancel()
+        task = nil
+    }
+
     func send(_ event: LiveEvent, to recipients: LiveRecipients) {}
 
     func send(_ motion: LiveMotion, to recipients: LiveRecipients) {}

@@ -35,6 +35,8 @@ protocol LiveSessionLink: AnyObject {
     func connect(_ handlers: LiveSessionHandlers)
     func join()
     func leave()
+    /// Larga os avisos e as tarefas de recebimento; chamado quando o controlador larga a sessão. Não deixa a sessão: isso é `leave()`.
+    func disconnect()
     func send(_ event: LiveEvent, to recipients: LiveRecipients)
     func send(_ motion: LiveMotion, to recipients: LiveRecipients)
 }
@@ -70,6 +72,10 @@ final class GroupSessionLink: LiveSessionLink {
         unreliable = GroupSessionMessenger(session: session, deliveryMode: .unreliable)
     }
 
+    isolated deinit {
+        for task in tasks { task.cancel() }
+    }
+
     var state: LiveSessionState { Self.state(of: session.state) }
 
     /// Liga os avisos do estado e dos participantes (do Combine, trazidos de volta à fila principal) e as duas tarefas que recebem as
@@ -101,6 +107,11 @@ final class GroupSessionLink: LiveSessionLink {
                     self?.handlers?.motion(motion, context.source.id)
                 }
             })
+    }
+
+    func disconnect() {
+        stop()
+        handlers = nil
     }
 
     func join() {
