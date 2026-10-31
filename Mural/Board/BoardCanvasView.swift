@@ -230,8 +230,7 @@ struct BoardCanvasView: View {
             .scaleEffect(zoom.zoom, anchor: .topLeading)
             .frame(width: layoutSize.width, height: layoutSize.height, alignment: .topLeading)
             // Escala visual da pinça, ancorada no ponto entre os dedos.
-            .scaleEffect(zoom.liveScale, anchor: unitPoint(zoom.liveAnchor, in: layoutSize))
-            .offset(zoom.liveTranslation)
+            .modifier(LiveZoomEffect(zoom: zoom, layoutSize: layoutSize))
         }
         .scrollPosition($scrollPosition)
         .discreetScrollIndicators([.horizontal, .vertical])
@@ -509,11 +508,16 @@ struct BoardCanvasView: View {
     /// se deve estar encolhido, o ponteiro no quadro do cartão e a escala mínima dele.
     private func hoverShrinkState(for item: BoardItem, size: BoardSize) -> (isShrunk: Bool, anchor: CGPoint, minScale: CGFloat) {
         let isDragged = drag?.id == item.id || drag?.origins[item.id] != nil
-        let pointer = drag?.pointer ?? .zero
-        let origin = offset(for: item)
+        // A âncora só interessa a quem é arrastado: nos demais fica fixa e não muda a cada evento do arrasto.
+        var anchor = CGPoint.zero
+        if isDragged {
+            let pointer = drag?.pointer ?? .zero
+            let origin = offset(for: item)
+            anchor = CGPoint(x: pointer.x - origin.width, y: pointer.y - origin.height)
+        }
         return (
             isDragged && drag?.tracker?.candidate != nil,
-            CGPoint(x: pointer.x - origin.width, y: pointer.y - origin.height),
+            anchor,
             FolderHoverShrink.minScale(for: CGSize(width: size.width, height: size.height))
         )
     }
@@ -539,12 +543,6 @@ struct BoardCanvasView: View {
         hoveredFolder = nil
         pointerFolder = nil
         onOpen(destinations)
-    }
-
-    /// Ponto em coordenadas do conteúdo convertido para a âncora relativa de `scaleEffect`.
-    private func unitPoint(_ point: CGPoint, in size: CGSize) -> UnitPoint {
-        guard size.width > 0, size.height > 0 else { return .topLeading }
-        return UnitPoint(x: point.x / size.width, y: point.y / size.height)
     }
 
     // MARK: Arrastar
@@ -863,6 +861,25 @@ struct BoardCanvasView: View {
 }
 
 /// Cartão em arrasto e quanto já andou desde que o gesto começou, em pontos do mural.
+/// Escala e deslocamento visuais da pinça. As leituras de `liveScale`, `liveAnchor` e `liveTranslation` ficam no `body`
+/// deste modificador, e não no do canvas, para a árvore de cartões não ser reavaliada a cada passo do gesto.
+private struct LiveZoomEffect: ViewModifier {
+    let zoom: CanvasZoomController
+    let layoutSize: CGSize
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(zoom.liveScale, anchor: unitPoint(zoom.liveAnchor, in: layoutSize))
+            .offset(zoom.liveTranslation)
+    }
+
+    /// Ponto em coordenadas do conteúdo convertido para a âncora relativa de `scaleEffect`.
+    private func unitPoint(_ point: CGPoint, in size: CGSize) -> UnitPoint {
+        guard size.width > 0, size.height > 0 else { return .topLeading }
+        return UnitPoint(x: point.x / size.width, y: point.y / size.height)
+    }
+}
+
 private struct CardDrag {
     var id: UUID
     var translation: CGSize

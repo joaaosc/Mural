@@ -121,7 +121,7 @@ final class ThumbnailCache {
 /// Limita decodificações distintas sem bloquear threads do executor Swift.
 private actor ThumbnailDecodeLimiter {
     private var available: Int
-    private var waiters: [UUID: CheckedContinuation<Bool, Never>] = [:]
+    private var waiters: [(id: UUID, continuation: CheckedContinuation<Bool, Never>)] = []
 
     init(limit: Int) {
         available = max(limit, 1)
@@ -140,7 +140,7 @@ private actor ThumbnailDecodeLimiter {
                 if Task.isCancelled {
                     continuation.resume(returning: false)
                 } else {
-                    waiters[id] = continuation
+                    waiters.append((id: id, continuation: continuation))
                 }
             }
         } onCancel: {
@@ -154,16 +154,15 @@ private actor ThumbnailDecodeLimiter {
     }
 
     func release() {
-        guard let (id, continuation) = waiters.first else {
+        guard !waiters.isEmpty else {
             available += 1
             return
         }
-        waiters.removeValue(forKey: id)
-        continuation.resume(returning: true)
+        waiters.removeFirst().continuation.resume(returning: true)
     }
 
     private func cancelWaiter(_ id: UUID) {
-        guard let continuation = waiters.removeValue(forKey: id) else { return }
-        continuation.resume(returning: false)
+        guard let index = waiters.firstIndex(where: { $0.id == id }) else { return }
+        waiters.remove(at: index).continuation.resume(returning: false)
     }
 }
