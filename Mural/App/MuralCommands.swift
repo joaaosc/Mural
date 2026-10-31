@@ -63,14 +63,14 @@ struct MuralCommands: Commands {
         }
         CommandGroup(after: .newItem) {
             Section {
-                Button("Novo card de texto", action: { actions?.newNote() })
+                Button("Novo Card de Texto", action: { actions?.newNote() })
                     .keyboardShortcut("n", modifiers: [.command, .shift])
                     .disabled(!(actions?.canCreateContent ?? false))
-                Button("Novo sticker", action: { actions?.newSticky() })
+                Button("Novo Sticker", action: { actions?.newSticky() })
                     .keyboardShortcut("n", modifiers: [.command, .option])
                     .disabled(!(actions?.canCreateContent ?? false))
                 // ⌃⌘N, como a pasta do Finder: ⇧⌘N e ⌥⌘N já criam card e sticker.
-                Button("Nova pasta…", action: { actions?.newFolder() })
+                Button("Nova Pasta…", action: { actions?.newFolder() })
                     .keyboardShortcut("n", modifiers: [.command, .control])
                     .disabled(!(actions?.canCreateFolder ?? false))
             }
@@ -103,6 +103,7 @@ struct MuralCommands: Commands {
             // `nil`) o item fica desabilitado; com `-uiTesting` o controlador existe e usa o iCloud falso.
             Button("Compartilhar…") { tabs.requestShareSelected() }
                 .disabled(!tabs.canShareSelected)
+                .help("Disponível quando o mural da aba ativa terminar de abrir.")
             #if DEBUG
             // Só nas compilações de desenvolvimento, e só com o iCloud de verdade (`CloudSyncMode.cloudKit`).
             Button("Preparar o Esquema do iCloud…", action: prepareCloudSchema)
@@ -128,17 +129,14 @@ struct MuralCommands: Commands {
             // Como "Mostrar Todas as Abas" do Safari: a janela com a barra lateral de murais.
             Button("Mostrar Todos os Murais") { tabs.showAllMurals() }
                 .keyboardShortcut("\\", modifiers: [.command, .shift])
-            // O mesmo painel do ícone na barra de menus, aberto no meio da tela.
-            Button("Abrir Painel de Murais") { MenuBarController.shared.presentCentered() }
-            Button("Abrir Editor de Texto") { TextEditorOpener.shared.open() }
             Section {
                 Button("Aproximar") { zoom?.zoomIn() }
                     .keyboardShortcut("=", modifiers: .command)
                 Button("Afastar") { zoom?.zoomOut() }
                     .keyboardShortcut("-", modifiers: .command)
-                Button("Tamanho real") { zoom?.actualSize() }
+                Button("Tamanho Real") { zoom?.actualSize() }
                     .keyboardShortcut("0", modifiers: .command)
-                Button("Ajustar à janela") { zoom?.fitToWindow() }
+                Button("Ajustar à Janela") { zoom?.fitToWindow() }
                     .keyboardShortcut("9", modifiers: .command)
             }
             .disabled(zoom == nil)
@@ -148,7 +146,7 @@ struct MuralCommands: Commands {
                     .keyboardShortcut("o", modifiers: [.command, .control])
                     .disabled(!(actions?.canTileBoard ?? false))
             }
-            Button("Tentar novamente", action: { actions?.retryFlush() })
+            Button("Tentar Novamente", action: { actions?.retryFlush() })
                 .disabled(actions == nil)
         }
         CommandGroup(after: .textEditing) {
@@ -181,6 +179,10 @@ struct MuralCommands: Commands {
             Button("Mostrar Aba Anterior") { tabs.selectPrevious() }
                 .keyboardShortcut(.tab, modifiers: [.control, .shift])
                 .disabled(tabs.tabs.count < 2)
+            Divider()
+            // O mesmo painel do ícone na barra de menus, aberto no meio da tela.
+            Button("Abrir Painel de Murais") { MenuBarController.shared.presentCentered() }
+            Button("Abrir Editor de Texto") { TextEditorOpener.shared.open() }
             Divider()
         }
         CommandMenu("Formatar") {

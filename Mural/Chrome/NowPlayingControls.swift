@@ -79,7 +79,7 @@ struct NowPlayingControls: View {
         switch summary.repeatMode ?? MusicRepeat.none {
         case .none: "Desligado"
         case .all: "Tudo"
-        case .one: "Uma"
+        case .one: "Uma faixa"
         }
     }
 

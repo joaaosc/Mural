@@ -354,7 +354,7 @@ private struct BoardTabContent: View {
                 } description: {
                     Text(error)
                 } actions: {
-                    Button("Tentar de novo") { Task { await session.retryLoad() } }
+                    Button("Tentar novamente") { Task { await session.retryLoad() } }
                     Button("Fechar aba") { tabs.close(tab.id) }
                 }
             } else {

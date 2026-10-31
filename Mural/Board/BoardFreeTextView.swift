@@ -53,7 +53,7 @@ struct BoardFreeTextView: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(freeText.text.isEmpty ? "Texto livre vazio" : freeText.text)
-            .accessibilityHint("Clique duas vezes para editar. Arraste para mover.")
+            .accessibilityHint("Clique duas vezes para editar.")
             .accessibilityAction(named: "Editar", onEdit)
             .onTapGesture(count: 2, perform: onEdit)
             .contextMenu {

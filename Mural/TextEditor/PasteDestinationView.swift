@@ -61,7 +61,7 @@ struct PasteDestinationView: View {
             return .handled
         }
         .onExitCommand(perform: close)
-        .navigationTitle("Colar no mural")
+        .navigationTitle("Colar no Mural")
         .sheet(isPresented: Binding(get: { model.titleDraft != nil }, set: { if !$0 { model.cancelTitle() } })) {
             PasteTitleSheet(
                 title: Binding(get: { model.titleDraft ?? "" }, set: { model.editTitle($0) }),

@@ -15,6 +15,6 @@ struct PaletteColumn: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Paleta com \(colors.count) cores")
+        .accessibilityLabel(colors.count == 1 ? "Paleta com 1 cor" : "Paleta com \(colors.count) cores")
     }
 }

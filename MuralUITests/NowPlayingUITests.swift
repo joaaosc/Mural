@@ -238,7 +238,7 @@ final class NowPlayingUITests: XCTestCase {
 
         let repeatButton = element("now-playing-repeat", in: app)
         waitForValue("Desligado", of: repeatButton)
-        for expected in ["Tudo", "Uma", "Desligado"] {
+        for expected in ["Tudo", "Uma faixa", "Desligado"] {
             repeatButton.click()
             waitForValue(expected, of: repeatButton)
         }

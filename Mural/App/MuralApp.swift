@@ -253,7 +253,7 @@ struct MuralApp: App {
         .restorationBehavior(.disabled)
 
         // A galeria de murais do "Colar no mural…": tamanho fixo, nunca volta sozinha e fecha sem perguntar.
-        Window("Colar no mural", id: PasteDestinationWindow.sceneID) {
+        Window("Colar no Mural", id: PasteDestinationWindow.sceneID) {
             PasteDestinationView(model: pasteDestination)
         }
         .windowResizability(.contentSize)

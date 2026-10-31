@@ -605,7 +605,7 @@ private struct LoadedRootView: View {
 
     private var selectionDeleteTitle: String {
         let count = session.currentSelection.count
-        return count == 1 ? "Apagar 1 item?" : "Apagar \(count) itens?"
+        return count == 1 ? "Apagar 1 cartão?" : "Apagar \(count) cartões?"
     }
 
     private var selectionDeleteWarning: String {

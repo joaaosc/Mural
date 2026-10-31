@@ -14,8 +14,8 @@ struct CanvasControls: View {
                     Button("Aproximar", action: zoom.zoomIn)
                     Button("Afastar", action: zoom.zoomOut)
                     Divider()
-                    Button("Tamanho real", action: zoom.actualSize)
-                    Button("Ajustar à janela", action: zoom.fitToWindow)
+                    Button("Tamanho Real", action: zoom.actualSize)
+                    Button("Ajustar à Janela", action: zoom.fitToWindow)
                 } label: {
                     Label("Visão: \(zoomPercent)%", systemImage: "house")
                         .labelStyle(.iconOnly)

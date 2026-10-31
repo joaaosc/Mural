@@ -44,7 +44,7 @@ final class PasteDestinationUITests: XCTestCase {
 
         // ⌘↩ (o comando do menu "Colar no Mural…") abre a galeria.
         app.typeKey(.return, modifierFlags: .command)
-        let gallery = app.windows["Colar no mural"].firstMatch
+        let gallery = app.windows["Colar no Mural"].firstMatch
         XCTAssertTrue(gallery.waitForExistence(timeout: 10), "a galeria deveria abrir")
         XCTAssertTrue(app.descendants(matching: .any)["paste-destination-window"].firstMatch.waitForExistence(timeout: 5))
 
@@ -86,7 +86,7 @@ final class PasteDestinationUITests: XCTestCase {
         field.click()
         field.typeText("Comprar pão")
         app.typeKey(.return, modifierFlags: .command)
-        let gallery = app.windows["Colar no mural"].firstMatch
+        let gallery = app.windows["Colar no Mural"].firstMatch
         XCTAssertTrue(gallery.waitForExistence(timeout: 10), "a galeria deveria abrir")
 
         // ↓ vai do post-it sugerido ao Card de texto.

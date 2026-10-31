@@ -42,7 +42,7 @@ struct LinkFailureView: View {
                         .multilineTextAlignment(.center)
                 }
                 HStack(spacing: 10) {
-                    Button("Tentar de novo", action: onRetry)
+                    Button("Tentar novamente", action: onRetry)
                         .buttonStyle(.borderedProminent)
                     Button("Abrir no navegador", action: onOpenInBrowser)
                 }
