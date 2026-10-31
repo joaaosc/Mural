@@ -22,6 +22,10 @@ struct TextEditorToolbar: ToolbarContent {
                     .help(format.title)
                     .accessibilityIdentifier("text-editor-format-\(format.rawValue)")
             }
+        }
+        // Formatos e menus em grupos separados: cada grupo ganha o próprio vidro na barra.
+        ToolbarSpacer(.fixed, placement: .principal)
+        ToolbarItemGroup(placement: .principal) {
             Menu("Inserir", systemImage: "plus") {
                 ForEach(TextEditorInsertion.allCases) { insertion in
                     if insertion == .finder { Divider() }

@@ -8,25 +8,20 @@ struct CanvasControls: View {
     private var zoomPercent: Int { Int((zoom.displayedZoom * 100).rounded()) }
 
     var body: some View {
-        GlassEffectContainer(spacing: 10) {
-            HStack(spacing: 10) {
-                Menu {
-                    Button("Aproximar", action: zoom.zoomIn)
-                    Button("Afastar", action: zoom.zoomOut)
-                    Divider()
-                    Button("Tamanho Real", action: zoom.actualSize)
-                    Button("Ajustar à Janela", action: zoom.fitToWindow)
-                } label: {
-                    Label("Visão: \(zoomPercent)%", systemImage: "house")
-                        .labelStyle(.iconOnly)
-                }
-                .menuIndicator(.visible)
-                .menuStyle(.button)
-                .buttonStyle(.glass)
-                .help("Visão do mural (\(zoomPercent)%)")
-
-            }
+        Menu {
+            Button("Aproximar", action: zoom.zoomIn)
+            Button("Afastar", action: zoom.zoomOut)
+            Divider()
+            Button("Tamanho Real", action: zoom.actualSize)
+            Button("Ajustar à Janela", action: zoom.fitToWindow)
+        } label: {
+            Label("Visão: \(zoomPercent)%", systemImage: "house")
+                .labelStyle(.iconOnly)
         }
+        .menuIndicator(.visible)
+        .menuStyle(.button)
+        .buttonStyle(.glass)
+        .help("Visão do mural (\(zoomPercent)%)")
     }
 }
 

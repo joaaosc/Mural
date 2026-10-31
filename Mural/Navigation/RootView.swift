@@ -205,11 +205,14 @@ private struct LoadedRootView: View {
         .overlay {
             restorationOverlay
         }
+        // Um só contêiner para os avisos do topo: empilhados, nunca se sobrepõem.
         .overlay(alignment: .top) {
-            errorBanner
-        }
-        .overlay(alignment: .top) {
-            remoteContentBanner
+            VStack(spacing: 8) {
+                errorBanner
+                remoteContentBanner
+            }
+            .padding(12)
+            .containerCornerOffset(.top)
         }
         .onAppear { isCanvasFocused = true }
         // Depois de escolher o mural na barra lateral, o teclado volta para ele (⌘V, Esc).
@@ -296,21 +299,16 @@ private struct LoadedRootView: View {
                 }
                 if session.draftTextToCopy != nil { copyDraftButton }
             }
-            .padding(12)
-            .containerCornerOffset(.top)
             .transition(errorTransition)
         } else if session.draftTextToCopy != nil {
             copyDraftButton
-                .padding(12)
-                .containerCornerOffset(.top)
                 .transition(errorTransition)
         }
     }
 
     private var copyDraftButton: some View {
         Button("Copiar rascunhos", systemImage: "doc.on.doc", action: copyRetainedDraft)
-            .buttonStyle(.bordered)
-            .glassEffect(.regular, in: .capsule)
+            .buttonStyle(.glass)
             .help("Copiar os rascunhos mantidos nesta janela")
     }
 
@@ -334,7 +332,7 @@ private struct LoadedRootView: View {
         if session.restorationPhase != .ready {
             ProgressView("Restaurando mural…")
                 .padding(20)
-                .glassEffect()
+                .glassEffect(.regular, in: .rect(cornerRadius: 16))
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Restaurando mural")
         }
@@ -356,14 +354,12 @@ private struct LoadedRootView: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
-            .glassEffect(.regular, in: .capsule)
+            .glassEffect(.regular, in: .rect(cornerRadius: 20))
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Este mural veio de um arquivo. Carregar prévias e capas da internet?")
             .onAppear {
                 AccessibilityNotification.Announcement("Este mural veio de um arquivo. Carregar prévias e capas da internet?").post()
             }
-            .padding(12)
-            .containerCornerOffset(.top)
         }
     }
 

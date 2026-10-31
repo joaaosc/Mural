@@ -19,7 +19,7 @@ struct PDFDetailView: View {
                     case .loading:
                         ProgressView("Carregando PDF…")
                             .padding(12)
-                            .background(.regularMaterial, in: .rect(cornerRadius: 10))
+                            .glassEffect(.regular, in: .rect(cornerRadius: 16))
                             .allowsHitTesting(false)
                     case .loaded:
                         EmptyView()
