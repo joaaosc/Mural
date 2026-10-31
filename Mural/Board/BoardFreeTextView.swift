@@ -18,6 +18,8 @@ struct BoardFreeTextView: View {
     var onResize: ((BoardSize?) -> Void)? = nil
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isConfirmingDelete = false
 
     /// Letra do texto no quadrado padrão.
     private static let standardFontSize: CGFloat = 20
@@ -32,6 +34,21 @@ struct BoardFreeTextView: View {
     }
 
     var body: some View {
+        // O diálogo só existe depois do pedido, como no `CardButton`: sem um diálogo preso a cada texto do mural.
+        if isConfirmingDelete {
+            content.confirmationDialog("Apagar este texto livre?", isPresented: $isConfirmingDelete) {
+                Button("Apagar", role: .destructive) {
+                    withAnimation(reduceMotion ? nil : .smooth) { onDelete?() }
+                }
+            } message: {
+                Text("Esta ação não pode ser desfeita.")
+            }
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
         Text(rendersContent ? (freeText.text.isEmpty ? "Texto livre" : freeText.text) : "")
             .font(.system(size: Self.fontSize(for: size), weight: .regular, design: .default))
             .multilineTextAlignment(.center)
@@ -68,8 +85,8 @@ struct BoardFreeTextView: View {
                         systemImage: "arrow.up.left.and.arrow.down.right",
                         onSelect: onResize)
                 }
-                if let onDelete {
-                    Button("Apagar", systemImage: "trash", role: .destructive, action: onDelete)
+                if onDelete != nil {
+                    Button("Apagar…", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
                 }
             }
     }

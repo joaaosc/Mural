@@ -64,7 +64,15 @@ struct TextEditorInsertionPresenter: ViewModifier {
     // MARK: Inserir
 
     private func insertFiles(_ result: Result<[URL], any Error>) {
-        guard case .success(let urls) = result, !urls.isEmpty else { return }
+        let urls: [URL]
+        switch result {
+        case .success(let chosen):
+            urls = chosen
+        case .failure(let error):
+            if !error.isFileImporterCancellation { problem = error.localizedDescription }
+            return
+        }
+        guard !urls.isEmpty else { return }
         Task {
             let reading = await TextEditorFileInsertion.read(urls)
             document.insert(reading.pieces)

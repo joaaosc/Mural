@@ -261,6 +261,14 @@ final class BoardWindowSession {
         !isClosed && model?.isReadOnly == false
     }
 
+    /// Por que colar ou soltar não faz nada neste mural, para avisar em vez de ignorar em silêncio. `nil` quando dá para editar
+    /// ou quando o motivo é outro (restaurando, página de um item).
+    var editRefusalMessage: String? {
+        guard !isClosed, !canEdit, let model else { return nil }
+        if isAwaitingCloud { return "Este mural ainda está baixando do iCloud. Aguarde terminar para adicionar conteúdo." }
+        return model.isReadOnly ? "Este mural é somente leitura: não dá para adicionar conteúdo." : nil
+    }
+
     /// Pasta nova vale no mural e dentro de pastas, até o último nível permitido pelo domínio.
     var acceptsNewFolder: Bool {
         acceptsNewContent && (model?.canCreateFolder(in: currentFolderID) ?? false)

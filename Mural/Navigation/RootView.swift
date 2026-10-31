@@ -217,6 +217,7 @@ private struct LoadedRootView: View {
         .overlay(alignment: .top) {
             VStack(spacing: 8) {
                 errorBanner
+                editStatusBanner
                 remoteContentBanner
             }
             .padding(12)
@@ -289,8 +290,50 @@ private struct LoadedRootView: View {
 
     private var backgroundCanvas: some View {
         canvas
+            .overlay { emptyBoardHint }
             .allowsHitTesting(path.isEmpty && session.restorationPhase == .ready)
             .accessibilityHidden(!path.isEmpty || session.restorationPhase != .ready)
+    }
+
+    /// Dica do mural sem nada. Só desenha: não intercepta colar, soltar, o menu do fundo nem o arrasto do mural.
+    @ViewBuilder
+    private var emptyBoardHint: some View {
+        if session.restorationPhase == .ready, model.board.items.isEmpty, model.freeTexts.isEmpty {
+            ContentUnavailableView {
+                Label("Mural vazio", systemImage: "photo.on.rectangle.angled")
+            } description: {
+                Text("Cole com ⌘V, arraste arquivos para a janela ou use a barra embaixo.")
+            }
+            .allowsHitTesting(false)
+        }
+    }
+
+    /// Faixa discreta, sem botão: o mural espera o iCloud ou só pode ser visto. É a mesma regra de `canEdit`/`isAwaitingCloud`.
+    @ViewBuilder
+    private var editStatusBanner: some View {
+        if session.restorationPhase == .ready, session.isAwaitingCloud {
+            ProgressView {
+                Text("Baixando do iCloud…").font(.callout)
+            }
+            .controlSize(.small)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .glassEffect(.regular, in: .rect(cornerRadius: 20))
+            .accessibilityElement(children: .combine)
+        } else if session.restorationPhase == .ready, model.isReadOnly {
+            Label("Somente leitura", systemImage: "eye")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .glassEffect(.regular, in: .rect(cornerRadius: 20))
+                .accessibilityElement(children: .combine)
+        }
+    }
+
+    /// Colar e soltar ficam parados num mural que não se edita; a pessoa merece saber o motivo.
+    private func explainRefusalIfNeeded() {
+        if let message = session.editRefusalMessage { model.lastError = message }
     }
 
     @ViewBuilder
@@ -396,7 +439,10 @@ private struct LoadedRootView: View {
     }
 
     private func handleDrop(urls: [URL], location: CGPoint) -> Bool {
-        guard session.acceptsNewContent else { return false }
+        guard session.acceptsNewContent else {
+            explainRefusalIfNeeded()
+            return false
+        }
         let files = urls.filter(\.isFileURL)
         let folder = currentFolderID
         let animation = importAnimation
@@ -412,7 +458,10 @@ private struct LoadedRootView: View {
     }
 
     private func handleMusicDrop(_ drafts: [MusicDraft], location: CGPoint) -> Bool {
-        guard session.acceptsNewContent, !drafts.isEmpty else { return false }
+        guard session.acceptsNewContent, !drafts.isEmpty else {
+            if !drafts.isEmpty { explainRefusalIfNeeded() }
+            return false
+        }
         importMusic(
             drafts, into: currentFolderID, anchor: session.dropAnchor(localPoint: location), animation: importAnimation)
         return true
@@ -425,7 +474,10 @@ private struct LoadedRootView: View {
                     if case .item(let id) = $0 { return session.editingItemID == id }
                     return false
                 }) == true
-        else { return }
+        else {
+            explainRefusalIfNeeded()
+            return
+        }
         if case .item(let noteID)? = path.last, session.editingItemID != noteID,
             session.model?.item(id: noteID)?.kind == .text,
             let pieces = NoteImagePaste.read(from: .general)
@@ -483,8 +535,12 @@ private struct LoadedRootView: View {
     }
 
     private func importFilesResult(_ result: Result<[URL], any Error>) {
-        guard case .success(let urls) = result else { return }
-        Task { await session.importFiles(from: urls) }
+        switch result {
+        case .success(let urls):
+            Task { await session.importFiles(from: urls) }
+        case .failure(let error):
+            if !error.isFileImporterCancellation { model.lastError = error.localizedDescription }
+        }
     }
 
     @ViewBuilder

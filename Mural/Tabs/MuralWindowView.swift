@@ -152,8 +152,14 @@ struct MuralWindowView: View {
             allowedContentTypes: [.muralPackage],
             allowsMultipleSelection: false
         ) { result in
-            guard case .success(let urls) = result, let source = urls.first else { return }
-            importPackage(from: source)
+            switch result {
+            case .success(let urls):
+                if let source = urls.first { importPackage(from: source) }
+            case .failure(let error):
+                if !error.isFileImporterCancellation {
+                    alert = WindowAlert(title: "Não foi possível importar o mural", message: error.localizedDescription)
+                }
+            }
         }
         .alert(
             alert?.title ?? "",
