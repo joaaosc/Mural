@@ -34,11 +34,13 @@ final class TextEditorUITests: XCTestCase {
         app.menuItems["Abrir Editor de Texto"].click()
     }
 
+    @MainActor
     private func editorWindow(in app: XCUIApplication) -> XCUIElement {
         app.windows["Editor de texto"].firstMatch
     }
 
     /// O texto do campo, por valor de acessibilidade.
+    @MainActor
     private func fieldText(in app: XCUIApplication) -> String {
         editorWindow(in: app).textViews.firstMatch.value as? String ?? ""
     }
