@@ -45,6 +45,20 @@ struct NowPlayingExpanded: View {
         }
         .padding(16)
         .frame(width: Self.width)
+        .overlay(alignment: .topLeading) {
+            // Sem ponteiro as opções do miniplayer não surgem: para o teclado, o botão fica no próprio cartão.
+            Button(action: actions.moveToSidebar) {
+                Label("Levar para a barra lateral", systemImage: "sidebar.left")
+                    .labelStyle(.iconOnly)
+                    .font(.caption.weight(.bold))
+                    .frame(width: 24, height: 24)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.borderless)
+            .padding(8)
+            .help("Levar para a barra lateral")
+            .accessibilityIdentifier("now-playing-expanded-sidebar")
+        }
         .overlay(alignment: .topTrailing) {
             Button(action: actions.stop) {
                 Label("Parar", systemImage: "xmark")
