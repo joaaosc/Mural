@@ -98,7 +98,8 @@ final class OpenBoardSessions {
         alert.messageText = "Rascunhos de janelas fechadas"
         alert.informativeText = "Há rascunhos que não puderam ser gravados. Eles ficam disponíveis somente enquanto o Mural estiver aberto."
         alert.addButton(withTitle: "Copiar Tudo")
-        alert.addButton(withTitle: "Fechar")
+        // Esc fecha o aviso sem descartar nada.
+        alert.addButton(withTitle: "Fechar").keyEquivalent = "\u{1b}"
         alert.addButton(withTitle: "Descartar…")
         switch alert.runModal() {
         case .alertFirstButtonReturn:

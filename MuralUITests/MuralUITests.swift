@@ -861,6 +861,32 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(tabB.isSelected, "a aba que sobrou fica ativa")
     }
 
+    /// Folha de nome: Esc fecha sem criar nada, e nome + Return cria exatamente um mural (Return não dispara a ação duas vezes).
+    @MainActor
+    func testNameSheetEscapeCancelsAndReturnCreatesOneBoard() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        let tabs = app.buttons.matching(identifier: "board-tab")
+        XCTAssertEqual(tabs.count, 1)
+
+        app.buttons["new-board-button"].firstMatch.click()
+        let name = app.textFields["Nome do mural"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.typeText("Mural Esc")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(name.waitForNonExistence(timeout: 5), "Esc fecha a folha")
+        XCTAssertEqual(tabs.count, 1, "Esc não cria mural")
+
+        app.buttons["new-board-button"].firstMatch.click()
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.typeText("Mural Um\r")
+        let created = tabs.matching(NSPredicate(format: "label == %@", "Mural Um")).firstMatch
+        XCTAssertTrue(created.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(tabs.count, 2, "Return cria um só mural")
+        XCTAssertEqual(tabs.matching(NSPredicate(format: "label == %@", "Mural Um")).count, 1)
+    }
+
     /// Cor pelo menu do botão direito, como as tags do Finder: a fileira de cores aparece no menu, a cor
     /// escolhida vai para o cartão (lida pelo VoiceOver) e "Remover cor" a tira.
     @MainActor

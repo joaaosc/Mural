@@ -624,24 +624,19 @@ private struct LoadedRootView: View {
     private func withDialogs(_ content: some View) -> some View {
         content
             .sheet(isPresented: $isRenamePresented) {
-                nameSheet(
-                    title: "Renomear mural", text: $boardNameDraft, actionTitle: "Renomear", issue: BoardName.issue(in:)
-                ) {
-                    renameBoard(to: boardNameDraft)
-                }
+                NameSheet(
+                    title: "Renomear mural", text: $boardNameDraft, actionTitle: "Renomear", validate: BoardName.issue(in:),
+                    onCancel: { isRenamePresented = false }, onConfirm: { renameBoard(to: boardNameDraft) })
             }
             .sheet(isPresented: $isNewFolderPresented) {
-                nameSheet(title: "Nova pasta", placeholder: "Nome da pasta", text: $folderNameDraft, actionTitle: "Criar") {
-                    createFolder(named: folderNameDraft)
-                }
+                NameSheet(
+                    title: "Nova pasta", placeholder: "Nome da pasta", text: $folderNameDraft, actionTitle: "Criar",
+                    onCancel: { isNewFolderPresented = false }, onConfirm: { createFolder(named: folderNameDraft) })
             }
             .sheet(item: $renamingCard) { request in
-                nameSheet(
-                    title: "Renomear cartão", placeholder: "Nome do cartão", text: $cardNameDraft,
-                    actionTitle: "Renomear"
-                ) {
-                    renameCard(request.id)
-                }
+                NameSheet(
+                    title: "Renomear cartão", placeholder: "Nome do cartão", text: $cardNameDraft, actionTitle: "Renomear",
+                    onCancel: { renamingCard = nil }, onConfirm: { renameCard(request.id) })
             }
             .sheet(item: $captioningCard) { request in
                 captionSheet(for: request.id)
@@ -701,44 +696,6 @@ private struct LoadedRootView: View {
     }
 
     @ViewBuilder
-    private func nameSheet(
-        title: String,
-        placeholder: String = "Nome do mural",
-        text: Binding<String>,
-        actionTitle: String,
-        issue validate: (String) -> BoardName.Issue? = { _ in nil },
-        action: @escaping () -> Void
-    ) -> some View {
-        // O problema do nome (só o do mural tem regra) bloqueia a ação e aparece embaixo do campo.
-        let issue = validate(text.wrappedValue)
-        VStack(alignment: .leading, spacing: 16) {
-            Text(title).font(.headline)
-            TextField(placeholder, text: text)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit { if issue == nil { action() } }
-            if let issue {
-                Text(issue.message)
-                    .font(.callout)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack {
-                Spacer()
-                Button("Cancelar", role: .cancel) {
-                    isRenamePresented = false
-                    isNewFolderPresented = false
-                    renamingCard = nil
-                }
-                Button(actionTitle, action: action)
-                    .buttonStyle(.borderedProminent)
-                    .disabled(issue != nil)
-            }
-        }
-        .padding(24)
-        .frame(width: 360)
-    }
-
-    @ViewBuilder
     private func captionSheet(for itemID: UUID) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(model.item(id: itemID)?.caption == nil ? "Adicionar legenda" : "Editar legenda")
@@ -746,7 +703,6 @@ private struct LoadedRootView: View {
             TextField("Legenda", text: $cardCaptionDraft, axis: .vertical)
                 .textFieldStyle(.roundedBorder)
                 .lineLimit(2...4)
-                .onSubmit { saveCaption(for: itemID) }
             Text("Deixe o campo vazio para remover a legenda.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -756,7 +712,9 @@ private struct LoadedRootView: View {
                     captioningCard = nil
                     isCanvasFocused = true
                 }
+                .keyboardShortcut(.cancelAction)
                 Button("Salvar") { saveCaption(for: itemID) }
+                    .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
             }
         }

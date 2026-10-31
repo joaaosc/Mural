@@ -121,7 +121,9 @@ struct MuralWindowView: View {
         }
         .environment(tabs)
         .sheet(isPresented: $isNewBoardPresented) {
-            NewBoardSheet(name: $boardNameDraft, onCancel: { isNewBoardPresented = false }, onCreate: createBoard)
+            NameSheet(
+                title: "Novo mural", text: $boardNameDraft, actionTitle: "Criar", validate: BoardName.issue(in:),
+                onCancel: { isNewBoardPresented = false }, onConfirm: createBoard)
         }
         .fileImporter(
             isPresented: $isPackageImporterPresented,
@@ -360,39 +362,5 @@ private struct BoardTabContent: View {
             }
         }
         .navigationTitle(tab.title)
-    }
-}
-
-/// Folha "Novo mural": o nome e Criar (vazio vira "Mural sem título").
-private struct NewBoardSheet: View {
-    @Binding var name: String
-    var onCancel: () -> Void
-    var onCreate: () -> Void
-
-    /// O que o macOS não aceita num nome de arquivo bloqueia "Criar" e aparece embaixo do campo.
-    private var issue: BoardName.Issue? { BoardName.issue(in: name) }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Novo mural").font(.headline)
-            TextField("Nome do mural", text: $name)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit { if issue == nil { onCreate() } }
-            if let issue {
-                Text(issue.message)
-                    .font(.callout)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack {
-                Spacer()
-                Button("Cancelar", role: .cancel, action: onCancel)
-                Button("Criar", action: onCreate)
-                    .buttonStyle(.borderedProminent)
-                    .disabled(issue != nil)
-            }
-        }
-        .padding(24)
-        .frame(width: 360)
     }
 }

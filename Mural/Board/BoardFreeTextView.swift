@@ -103,6 +103,7 @@ struct BoardFreeTextEditorView: View {
                     .accessibilityLabel("\(text.count) de \(BoardFreeText.maximumCharacters) caracteres")
                 Spacer()
                 Button("Cancelar", role: .cancel, action: onCancel)
+                    .keyboardShortcut(.cancelAction)
                 Button("Salvar") { onSave(text) }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
