@@ -1898,6 +1898,11 @@ final class BoardWindowSession {
         }
     }
 
+    /// Marca todos os cartões do nível aberto (Editar › Selecionar Tudo).
+    func selectAll() {
+        select(selectableItemIDs)
+    }
+
     func clearSelection() {
         selectedItemIDs = []
     }

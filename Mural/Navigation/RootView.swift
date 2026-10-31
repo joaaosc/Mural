@@ -556,6 +556,8 @@ private struct LoadedRootView: View {
             }
             .onDeleteCommand(perform: selectionDeleteAction)
             .onMoveCommand(perform: selectionMoveAction)
+            .onCommand(#selector(NSResponder.selectAll(_:)), perform: selectAllAction)
+            .onCommand(#selector(NSText.copy(_:)), perform: copySelectionAction)
             .confirmationDialog(selectionDeleteTitle, isPresented: $isConfirmingSelectionDelete) {
                 Button("Apagar", role: .destructive, action: deleteSelection)
             } message: {
@@ -617,6 +619,20 @@ private struct LoadedRootView: View {
             let step = NSEvent.modifierFlags.contains(.option) ? NudgeDirection.accessibilityStep : NudgeDirection.keyStep
             session.nudgeSelection(by: NudgeDirection(direction).offset(step: step))
         }
+    }
+
+    /// ⌘A marca todos os cartões, só com o mural na frente; num campo de texto, o Selecionar Tudo do próprio campo vem antes.
+    private var selectAllAction: (() -> Void)? {
+        guard path.isEmpty, session.restorationPhase == .ready else { return nil }
+        return { session.selectAll() }
+    }
+
+    /// ⌘C copia o cartão marcado, como o "Copiar" do menu dele. Vale com um só marcado: copiar vários não tem formato único.
+    private var copySelectionAction: (() -> Void)? {
+        guard session.currentSelection.count == 1, let id = session.currentSelection.first, let item = model.item(id: id) else {
+            return nil
+        }
+        return { PasteboardExporter.copy(item, from: model) }
     }
 
     private var selectionDeleteTitle: String {
