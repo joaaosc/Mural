@@ -470,6 +470,11 @@ private struct LoadedRootView: View {
     }
 
     private func handlePaste() {
+        // Vem antes da guarda, que é do que viraria cartão novo: na página da nota, a imagem entra no corpo.
+        if let noteID = session.noteAcceptingPastedImages, let pieces = NoteImagePaste.read(from: .general) {
+            Task { await session.appendImages(pieces, toNote: noteID) }
+            return
+        }
         guard
             session.acceptsNewContent
                 || session.path.last.map({
@@ -478,13 +483,6 @@ private struct LoadedRootView: View {
                 }) == true
         else {
             explainRefusalIfNeeded()
-            return
-        }
-        if case .item(let noteID)? = path.last, session.editingItemID != noteID,
-            session.model?.item(id: noteID)?.kind == .text,
-            let pieces = NoteImagePaste.read(from: .general)
-        {
-            Task { await session.appendImages(pieces, toNote: noteID) }
             return
         }
         // Do Música (⌘C de faixa, link music.apple.com): cartão de música. Sem nada legível, segue o colar comum.

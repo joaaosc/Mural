@@ -1416,6 +1416,31 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(app.images["Imagem colada"].waitForExistence(timeout: 5), "a imagem colada aparece na leitura")
     }
 
+    /// ⌘V com uma imagem na página da nota, sem editar: a imagem entra no fim do corpo e aparece na leitura.
+    @MainActor
+    func testPastingImageIntoNoteWithoutEditingAppendsIt() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons["Card de texto"].firstMatch.click()
+        app.typeText("Nota sem editar")
+        app.typeKey(.return, modifierFlags: [])
+        let body = app.textViews["Texto da nota em Markdown"]
+        XCTAssertTrue(body.waitForExistence(timeout: 5), "o foco vai para o corpo da nota")
+        app.typeText("Corpo")
+        app.typeKey(.return, modifierFlags: .command)
+        let edit = app.buttons["Editar"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 5), "a nota volta para a leitura")
+
+        let url = try Self.makePNG(named: "foto-sem-editar")
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setData(try Data(contentsOf: url), forType: .png)
+        app.typeKey("v", modifierFlags: .command)
+
+        XCTAssertTrue(app.images["Imagem colada"].waitForExistence(timeout: 5), "a imagem colada aparece na leitura")
+        XCTAssertTrue(edit.exists, "colar não abre a edição")
+    }
+
     /// Com o cursor ainda no título, a imagem colada vai para o fim do corpo e o título fica como estava.
     @MainActor
     func testPastingImageInNoteTitleGoesToBody() throws {

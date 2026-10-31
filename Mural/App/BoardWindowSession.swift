@@ -256,6 +256,14 @@ final class BoardWindowSession {
         return true
     }
 
+    /// A nota aberta na leitura, que recebe as imagens do ⌘V. Na edição quem cola é o editor.
+    var noteAcceptingPastedImages: UUID? {
+        guard restorationPhase == .ready, canEdit, case .item(let id)? = path.last, editingItemID != id,
+            model?.item(id: id)?.kind == .text
+        else { return nil }
+        return id
+    }
+
     /// Capacidade para ações que alteram o conteúdo, derivada da permissão atual do domínio.
     var canEdit: Bool {
         !isClosed && model?.isReadOnly == false

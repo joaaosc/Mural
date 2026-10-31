@@ -221,6 +221,26 @@ struct NoteImagePasteTests {
         #expect(fileExists(attachment.fileName, model: model))
     }
 
+    @Test("Só a nota aberta na leitura recebe as imagens do ⌘V")
+    func noteAcceptingPastedImages() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, id) = try await makeSession(directory: directory)
+        #expect(session.noteAcceptingPastedImages == nil)
+
+        session.setNavigation(path: [.item(id)], filter: nil)
+        #expect(session.noteAcceptingPastedImages == id)
+
+        session.beginEditing(id)
+        #expect(session.noteAcceptingPastedImages == nil)
+        session.finishEditing()
+        #expect(session.noteAcceptingPastedImages == id)
+
+        let sticky = try #require(session.model?.importText("Não é nota"))
+        session.setNavigation(path: [.item(sticky.id)], filter: nil)
+        #expect(session.noteAcceptingPastedImages == nil)
+    }
+
     @Test("A imagem colada na edição continua na nota depois de fechar e reabrir o mural")
     func pastedImageSurvivesReopening() async throws {
         let directory = try root()
