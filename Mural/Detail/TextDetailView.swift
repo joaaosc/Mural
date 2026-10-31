@@ -35,7 +35,8 @@ struct TextDetailView: View {
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                     .padding(36)
             }
-            .frame(width: 420, height: 420)
+            .frame(maxWidth: 420, maxHeight: 420)
+            .aspectRatio(1, contentMode: .fit)
             .background(Theme.sticky(item.stickyColor), in: .rect(cornerRadius: 6))
             .cardShadow()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -45,6 +46,7 @@ struct TextDetailView: View {
                     .frame(maxWidth: 600, alignment: .leading)
                     .padding(.top, 110)
                     .padding(.bottom, 110)
+                    .padding(.horizontal, 40)
                     .frame(maxWidth: .infinity)
             }
             .scrollPosition($scrollPosition)

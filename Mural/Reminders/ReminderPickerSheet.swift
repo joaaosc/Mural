@@ -68,7 +68,8 @@ struct ReminderPickerSheet: View {
             Divider()
             footer
         }
-        .frame(width: 560, height: 420)
+        .frame(minWidth: 440, idealWidth: 560, minHeight: 320, idealHeight: 420)
+        .presentationSizing(.form)
         .task(id: access) {
             guard access == .granted else { return }
             lists = provider.lists()

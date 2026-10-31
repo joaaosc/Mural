@@ -204,11 +204,10 @@ final class MenuBarController: NSObject {
             ?? fallbackVisibleFrame
     }
 
-    /// A moldura ancorada ao botão do ícone, ou ao canto da tela principal quando o botão ainda não tem janela.
+    /// A moldura ancorada ao botão do ícone, ou ao canto da tela do ponteiro quando o botão ainda não tem janela.
     private func anchoredFrame(size: NSSize) -> NSRect {
         guard let button = statusItem?.button, let window = button.window else {
-            let visibleFrame = NSScreen.main?.visibleFrame ?? Self.fallbackVisibleFrame
-            return Self.anchoredFrame(size: size, belowButton: nil, in: visibleFrame)
+            return Self.anchoredFrame(size: size, belowButton: nil, in: Self.pointerScreenVisibleFrame())
         }
         let buttonFrame = window.convertToScreen(button.convert(button.bounds, to: nil))
         let visibleFrame = (window.screen ?? NSScreen.main)?.visibleFrame ?? Self.fallbackVisibleFrame

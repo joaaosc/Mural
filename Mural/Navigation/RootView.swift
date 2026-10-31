@@ -26,6 +26,15 @@ struct RootView: View {
 private struct LoadedRootView: View {
     @Bindable var session: BoardWindowSession
     let model: BoardModel
+    /// Criado uma vez por sessão: a pasta das prévias não muda enquanto o mural está aberto.
+    @State private var linkPreviewFiles: LinkPreviewFiles
+
+    init(session: BoardWindowSession, model: BoardModel) {
+        self.session = session
+        self.model = model
+        let directory = LaunchConfiguration.linkPreviewsDirectory(for: session.boardID)
+        _linkPreviewFiles = State(initialValue: LinkPreviewFiles(directory: directory))
+    }
 
     @State private var isFolderInfoPresented = false
     @State private var isRenamePresented = false
@@ -165,12 +174,11 @@ private struct LoadedRootView: View {
             // Níveis cobertos não recebem cliques nem aparecem para a leitura de tela.
             backgroundCanvas
 
-            ForEach(path.indices, id: \.self) { index in
-                let destination = path[index]
+            ForEach(Array(path.enumerated()), id: \.element.id) { index, destination in
                 destinationLayer(destination, index: index)
             }
         }
-        .environment(\.linkPreviewFiles, LinkPreviewFiles(directory: LaunchConfiguration.linkPreviewsDirectory(for: session.boardID)))
+        .environment(\.linkPreviewFiles, linkPreviewFiles)
         .environment(\.linkPreviewCoordinator, linkPreviewCoordinator)
         .environment(\.musicArtworkCoordinator, musicArtworkCoordinator)
         .environment(\.remoteContentAllowed, !isRemoteContentBlocked)
@@ -364,7 +372,7 @@ private struct LoadedRootView: View {
     }
 
     private func setupPreviewCoordinators() {
-        let files = LinkPreviewFiles(directory: LaunchConfiguration.linkPreviewsDirectory(for: session.boardID))
+        let files = linkPreviewFiles
         if linkPreviewCoordinator == nil {
             linkPreviewCoordinator = LinkPreviewCoordinator(
                 model: model, files: files, fetcher: LaunchConfiguration.linkPreviewFetcher(),

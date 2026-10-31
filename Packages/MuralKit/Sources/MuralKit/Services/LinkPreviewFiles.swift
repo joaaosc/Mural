@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 ///
 /// Cada gravação cria arquivos com nomes novos, então um arquivo nunca é sobrescrito: o cartão passa a
 /// apontar para o nome novo e o antigo é apagado depois por `sweep(keeping:minimumAge:now:)`.
-public struct LinkPreviewFiles: Sendable {
+public struct LinkPreviewFiles: Sendable, Equatable {
     /// Maior lado da imagem de prévia, em pixels.
     private static let maximumImageSide = 800
     /// Menor lado aceito numa imagem de prévia; abaixo disso é provável pixel de rastreamento.

@@ -42,7 +42,8 @@ struct MusicSearchSheet: View {
             Divider()
             footer
         }
-        .frame(width: 480, height: 420)
+        .frame(minWidth: 400, idealWidth: 480, minHeight: 320, idealHeight: 420)
+        .presentationSizing(.form)
         .task(id: query) { await runSearch() }
     }
 

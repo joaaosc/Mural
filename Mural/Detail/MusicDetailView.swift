@@ -70,21 +70,17 @@ struct MusicDetailContent: View {
 
     // MARK: Cabeçalho
 
-    @ViewBuilder
     private var header: some View {
-        if isNarrow {
-            VStack(alignment: .center, spacing: 20) {
-                artworkView
-                info(alignment: .center)
-            }
-            .frame(maxWidth: .infinity)
-        } else {
-            HStack(alignment: .bottom, spacing: 28) {
-                artworkView
-                info(alignment: .leading)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        // Mesmas duas views nos dois layouts: a capa e o texto mudam de lugar sem serem recriados.
+        let layout =
+            isNarrow
+            ? AnyLayout(VStackLayout(alignment: .center, spacing: 20))
+            : AnyLayout(HStackLayout(alignment: .bottom, spacing: 28))
+        return layout {
+            artworkView
+            info(alignment: isNarrow ? .center : .leading)
         }
+        .frame(maxWidth: .infinity, alignment: isNarrow ? .center : .leading)
     }
 
     @ViewBuilder
@@ -146,7 +142,7 @@ struct MusicDetailContent: View {
         case .loading:
             ProgressView().frame(maxWidth: 640)
         case .loaded(let rows):
-            VStack(spacing: 0) {
+            LazyVStack(spacing: 0) {
                 ForEach(rows) { row in
                     if row.id != rows.first?.id { Divider() }
                     MusicTrackRowView(row: row, itemSubtitle: item.music?.subtitle, canPlay: canPlay) { onPlayTrack(row.id) }
@@ -186,7 +182,7 @@ private struct MusicTrackRowView: View {
                 Text("\(row.number)")
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
-                    .frame(width: 24, alignment: .trailing)
+                    .frame(minWidth: 24, alignment: .trailing)
                 Text(row.title).lineLimit(1)
                 if let artist = row.artist, !artist.isEmpty, artist != itemSubtitle {
                     Text(artist).foregroundStyle(.secondary).lineLimit(1)

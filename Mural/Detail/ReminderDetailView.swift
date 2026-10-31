@@ -41,6 +41,7 @@ struct ReminderDetailView: View {
             .frame(maxWidth: 560, alignment: .leading)
             .padding(.top, 100)
             .padding(.bottom, 110)
+            .padding(.horizontal, 40)
             .frame(maxWidth: .infinity)
         }
         .discreetScrollIndicators()

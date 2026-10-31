@@ -54,6 +54,7 @@ struct ImageDetailView: View {
             }
             .padding(.top, 80)
             .padding(.bottom, 110)
+            .padding(.horizontal, 40)
             .frame(maxWidth: .infinity)
         }
         .scrollPosition($scrollPosition)

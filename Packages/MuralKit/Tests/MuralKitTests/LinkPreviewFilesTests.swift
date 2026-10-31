@@ -497,4 +497,11 @@ struct LinkPreviewFilesTests {
         #expect(files.sweep(keeping: [], minimumAge: 0, now: .distantFuture).isEmpty)
         #expect(!FileManager.default.fileExists(atPath: files.directory.path))
     }
+
+    @Test("Igualdade compara a pasta: mesma pasta é igual, outra é diferente")
+    func equalityFollowsDirectory() {
+        let files = makeFiles()
+        #expect(files == LinkPreviewFiles(directory: files.directory))
+        #expect(files != makeFiles())
+    }
 }
