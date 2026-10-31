@@ -149,6 +149,11 @@ final class DriveMirrorController {
         schedule()
     }
 
+    isolated deinit {
+        accountObserver?.cancel()
+        activationObserver?.cancel()
+    }
+
     /// Agenda a primeira passada e passa a ouvir a troca de conta do iCloud.
     func start() {
         guard accountObserver == nil else { return }

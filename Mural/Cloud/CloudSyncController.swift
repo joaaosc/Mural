@@ -47,6 +47,8 @@ final class CloudSyncController {
     nonisolated static let testGuest = "convidado-teste"
 
     private static let log = Logger(subsystem: "com.joaocosta.Mural", category: "Sincronização")
+    /// Quantos avisos a lista guarda; ao passar, o mais antigo sai.
+    private static let maxNotices = 20
     private static let scopes: [CloudDatabaseScope] = [.private, .shared]
 
     private struct Channel {
@@ -99,6 +101,8 @@ final class CloudSyncController {
     /// O fim da fila dos convites: cada leva espera a anterior, para duas não trocarem o `cloud` do mesmo mural ao mesmo tempo.
     @ObservationIgnored private var shareChain: Task<Void, Never>?
     /// O envio agendado de cada mural; uma nova gravação o cancela e agenda outro (a espera recomeça).
+    /// O laço que acompanha a troca de conta do iCloud; vive enquanto o controlador vive.
+    @ObservationIgnored private var accountTask: Task<Void, Never>?
     @ObservationIgnored private var sendTasks: [BoardID: Task<Void, Never>] = [:]
     /// Quantos `sendPending` de cada mural estão em andamento: um envio lento pode ainda estar rodando quando o seguinte começa, e o
     /// mural só sai de `sendingBoards` quando o último volta.
@@ -195,6 +199,10 @@ final class CloudSyncController {
         // o controlador: só entrega o aviso a este fecho.
         openSessions.onRegister = { [weak self] session in self?.attach(session) }
         for session in openSessions.live { attach(session) }
+    }
+
+    isolated deinit {
+        accountTask?.cancel()
     }
 
     // MARK: Ligar
@@ -464,6 +472,8 @@ final class CloudSyncController {
 
     private func post(_ notice: CloudSyncNotice) {
         notices.append(notice)
+        // Teto de avisos: os mais antigos saem, para a lista não crescer sem fim se a pessoa não os dispensar.
+        if notices.count > Self.maxNotices { notices.removeFirst(notices.count - Self.maxNotices) }
         // O aviso é de um mural que deixou o iCloud neste Mac: o convite dele já não vale, e o Live Share sai da sessão dele.
         guard let id = notice.boardID else { return }
         if shareStates[id] != nil { shareStates[id] = nil }
@@ -854,10 +864,12 @@ final class CloudSyncController {
     /// Lê a conta agora e de novo a cada `CKAccountChanged` (entrar ou sair do iCloud nos Ajustes do Sistema). O fim do controlador
     /// encerra o laço na notificação seguinte: a tarefa só segura o controlador por um instante, a cada leitura.
     private func observeAccount(of container: CKContainer) {
-        Task { @MainActor [weak self] in
-            let changes = NotificationCenter.default.notifications(named: .CKAccountChanged)
+        accountTask?.cancel()
+        accountTask = Task { @MainActor [weak self] in
+            // O iterador nasce antes da primeira leitura: um `CKAccountChanged` que chegue durante ela fica na fila em vez de se perder.
+            let iterator = NotificationCenter.default.notifications(named: .CKAccountChanged).makeAsyncIterator()
             await self?.refreshAccount(of: container)
-            for await _ in changes {
+            while await iterator.next() != nil {
                 guard let self else { return }
                 await self.refreshAccount(of: container)
             }
