@@ -298,7 +298,13 @@ private struct LoadedRootView: View {
         let modelError = model.lastError
         if let message = modelError ?? session.error {
             HStack(spacing: 8) {
-                ErrorBanner(message: message) {
+                // O botão só aparece quando o erro mostrado é o da gravação (não o de outra ação).
+                let isSaveFailure = modelError == nil && session.autosaveFailed
+                ErrorBanner(
+                    message: message,
+                    actionTitle: isSaveFailure ? "Tentar gravar novamente" : nil,
+                    action: isSaveFailure ? { session.retryFlush() } : nil
+                ) {
                     if modelError != nil {
                         model.lastError = nil
                     } else {

@@ -3,6 +3,9 @@ import SwiftUI
 /// Aviso flutuante no topo da janela, com botão para fechar.
 struct ErrorBanner: View {
     let message: String
+    /// Ação opcional (por exemplo, repetir a gravação), mostrada antes do botão de fechar.
+    var actionTitle: String?
+    var action: (() -> Void)?
     var onDismiss: () -> Void
 
     var body: some View {
@@ -11,6 +14,11 @@ struct ErrorBanner: View {
                 .font(.callout)
                 .lineLimit(3)
                 .textSelection(.enabled)
+            if let actionTitle, let action {
+                Button(actionTitle, action: action)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            }
             Button(action: onDismiss) {
                 Label("Fechar", systemImage: "xmark")
                     .labelStyle(.iconOnly)

@@ -172,7 +172,8 @@ final class BoardWindowSession {
     @ObservationIgnored private let cleanupTransferOperation: @Sendable (URL) async throws -> Void
     @ObservationIgnored private var pendingSaveCopyResult: Result<URL, any Error>?
     @ObservationIgnored private(set) var restoreTarget: CGPoint?
-    @ObservationIgnored private var autosaveFailed = false
+    /// A última gravação falhou e ainda não foi repetida com sucesso. Observável: o aviso mostra "Tentar gravar novamente".
+    private(set) var autosaveFailed = false
     /// O mural como foi gravado pelo último `flush()` bem-sucedido (ou como estava no disco ao carregar). É o que vai ao iCloud
     /// (regra 1): nunca o `model.board`, que pode ter edições ainda não gravadas, para nada subir que um travamento do app
     /// pudesse desfazer aqui. `nil` antes de carregar e quando a sessão abriu com mudanças que ainda não estavam no disco (uma sessão
@@ -2140,10 +2141,15 @@ final class BoardWindowSession {
         isDirty = await domainSession.isDirty
     }
 
+    /// A limpeza de uma cópia já salva falhou e espera ser repetida (o mesmo caminho de `retryFlush`).
+    var hasPendingSaveCopyCleanup: Bool {
+        exportTransfer != nil && !isExporterPresented && !isFinishingExport
+    }
+
     func retryFlush() {
         Task { @MainActor [weak self] in
             guard let self else { return }
-            if exportTransfer != nil, !isExporterPresented, !isFinishingExport {
+            if hasPendingSaveCopyCleanup {
                 await retrySaveCopyCleanup()
             } else {
                 await flushAndPrepareToLeave()

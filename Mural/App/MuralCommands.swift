@@ -97,6 +97,8 @@ struct MuralCommands: Commands {
             Button("Salvar uma Cópia…", action: { actions?.saveCopy() })
                 .keyboardShortcut("s", modifiers: [.command, .shift])
                 .disabled(!(actions?.canSaveCopy ?? false))
+            Button("Tentar Gravar Novamente", action: { actions?.retryFlush() })
+                .disabled(!(actions?.canRetryFlush ?? false))
             Button("Renomear Mural…", action: { actions?.rename() })
                 .disabled(!(actions?.canRename ?? false))
             // Habilitado quando o botão Compartilhar da barra está: sem o entitlement de CloudKit (`CloudSyncController.current` é
@@ -147,8 +149,6 @@ struct MuralCommands: Commands {
                     .keyboardShortcut("o", modifiers: [.command, .control])
                     .disabled(!(actions?.canTileBoard ?? false))
             }
-            Button("Tentar Novamente", action: { actions?.retryFlush() })
-                .disabled(actions == nil)
         }
         CommandGroup(after: .textEditing) {
             // As formatações e o Inserir do editor de texto, os mesmos botões da barra dele; valem com a janela dele em foco.

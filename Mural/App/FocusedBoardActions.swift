@@ -61,6 +61,12 @@ final class FocusedBoardActions {
         session?.retryFlush()
     }
 
+    /// Há uma gravação que falhou ou a limpeza de uma cópia salva ainda por repetir.
+    var canRetryFlush: Bool {
+        guard let session else { return false }
+        return session.autosaveFailed || session.hasPendingSaveCopyCleanup
+    }
+
     var canSaveDraft: Bool {
         guard let session else { return false }
         switch session.route {
