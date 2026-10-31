@@ -37,7 +37,8 @@ struct MusicSearchSheet: View {
             switch access {
             case .granted: search
             case .notDetermined: notDetermined
-            case .denied, .restricted: denied
+            case .denied: denied
+            case .restricted: restricted
             }
             Divider()
             footer
@@ -45,6 +46,10 @@ struct MusicSearchSheet: View {
         .frame(minWidth: 400, idealWidth: 480, minHeight: 320, idealHeight: 420)
         .presentationSizing(.form)
         .task(id: query) { await runSearch() }
+        // Voltando dos Ajustes do Sistema, a permissão pode ter mudado.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            access = provider.access
+        }
     }
 
     // MARK: Sem acesso
@@ -60,10 +65,18 @@ struct MusicSearchSheet: View {
             "O acesso ao Apple Music está desligado. Ative o Mural em Ajustes do Sistema › Privacidade e Segurança › Mídia e Apple Music.",
             button: "Abrir Ajustes do Sistema"
         ) {
-            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Media") {
-                NSWorkspace.shared.open(url)
-            }
+            SystemSettingsPane.media.open()
         }
+    }
+
+    private var restricted: some View {
+        VStack(spacing: 14) {
+            Text(RestrictedAccessText.message(for: "Apple Music"))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+        }
+        .padding(32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func message(_ text: String, button: String, action: @escaping () -> Void) -> some View {
@@ -97,10 +110,14 @@ struct MusicSearchSheet: View {
                 "Não foi possível procurar", systemImage: "exclamationmark.triangle",
                 description: Text("Confira a conexão e tente de novo."))
         } else if results.isEmpty {
-            ContentUnavailableView {
-                Label(isSearching ? "Procurando…" : "Nenhum resultado", systemImage: "music.note")
-            } description: {
-                if query.isEmpty { Text("Digite o nome de uma música, de um álbum ou de uma playlist.") }
+            if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                ContentUnavailableView(
+                    "Procurar no Apple Music", systemImage: "music.note",
+                    description: Text("Digite o nome de uma música, de um álbum ou de uma playlist."))
+            } else if isSearching {
+                ProgressView("Procurando…").frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ContentUnavailableView.search(text: query)
             }
         } else {
             List(results, id: \.dedupeKey, selection: $selectedKey) { music in
@@ -123,6 +140,7 @@ struct MusicSearchSheet: View {
                 .keyboardShortcut(.defaultAction)
                 .buttonStyle(.borderedProminent)
                 .disabled(selected == nil)
+                .help(selected == nil ? "Escolha uma música, um álbum ou uma playlist na lista." : "Inserir o item escolhido")
                 .accessibilityIdentifier("music-search-insert")
         }
         .padding(12)

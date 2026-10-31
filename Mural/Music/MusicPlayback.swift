@@ -259,6 +259,11 @@ final class MusicPlayback {
         clearCurrent()
     }
 
+    /// O aviso de permissão desligada; o aviso do topo reconhece este texto para oferecer "Abrir Ajustes do Sistema".
+    static let accessOffMessage =
+        "O acesso ao Apple Music está desligado. Ligue em Ajustes do Sistema › Privacidade e Segurança › Mídia e Apple Music."
+    static let restrictedMessage = RestrictedAccessText.message(for: "Apple Music")
+
     private func start(
         _ itemID: UUID, startingAt trackID: String?, in model: BoardModel, boardID: BoardID,
         route: BoardRoute?, boardTitle: String?, embedded: EmbeddedMusic? = nil
@@ -268,8 +273,7 @@ final class MusicPlayback {
         var access = provider.access
         if access == .notDetermined { access = await provider.requestAccess() }
         guard access == .granted else {
-            model.lastError =
-                "O acesso ao Apple Music está desligado. Ligue em Ajustes do Sistema › Privacidade e Segurança › Mídia e Apple Music."
+            model.lastError = access == .restricted ? Self.restrictedMessage : Self.accessOffMessage
             return
         }
 

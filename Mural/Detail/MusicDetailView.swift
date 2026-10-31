@@ -156,9 +156,12 @@ struct MusicDetailContent: View {
             }
             .frame(maxWidth: 640, alignment: .leading)
         case .denied:
-            Text("O acesso ao Apple Music está desligado em Ajustes do Sistema › Privacidade e Segurança › Mídia e Apple Music.")
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: 640, alignment: .leading)
+            VStack(alignment: .leading, spacing: 12) {
+                Text("O acesso ao Apple Music está desligado em Ajustes do Sistema › Privacidade e Segurança › Mídia e Apple Music.")
+                    .foregroundStyle(.secondary)
+                Button("Abrir Ajustes do Sistema") { SystemSettingsPane.media.open() }
+            }
+            .frame(maxWidth: 640, alignment: .leading)
         case .unavailable:
             Text("As faixas não puderam ser carregadas.")
                 .foregroundStyle(.secondary)

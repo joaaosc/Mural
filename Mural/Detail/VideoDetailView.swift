@@ -1,4 +1,5 @@
 import AVKit
+import Combine
 import SwiftUI
 
 /// Vídeo com os controles padrão do sistema. Pausa ao sair da tela.
@@ -7,11 +8,17 @@ struct VideoDetailView: View {
     let title: String
 
     @State private var player: AVPlayer?
+    /// O arquivo existe, mas o sistema não conseguiu preparar o vídeo (corrompido ou formato sem suporte).
+    @State private var failed = false
 
     var body: some View {
         Group {
             if url == nil {
                 ContentUnavailableView("Vídeo não encontrado", systemImage: "exclamationmark.triangle")
+            } else if failed {
+                ContentUnavailableView(
+                    "Não foi possível abrir o vídeo", systemImage: "exclamationmark.triangle",
+                    description: Text("O arquivo pode estar danificado ou estar num formato que o Mac não reproduz."))
             } else if let player {
                 VideoPlayer(player: player)
             } else {
@@ -25,7 +32,14 @@ struct VideoDetailView: View {
         .accessibilityLabel("Vídeo \(title)")
         .task(id: url) {
             guard let url else { return }
-            player = AVPlayer(playerItem: AVPlayerItem(asset: AVURLAsset.local(url)))
+            failed = false
+            let item = AVPlayerItem(asset: AVURLAsset.local(url))
+            player = AVPlayer(playerItem: item)
+            // Espera o sistema decidir: pronto ou falho. A tarefa acaba quando a vista sai ou o endereço muda.
+            for await status in item.publisher(for: \.status).values where status != .unknown {
+                failed = status == .failed
+                break
+            }
         }
         .onDisappear { player?.pause() }
     }

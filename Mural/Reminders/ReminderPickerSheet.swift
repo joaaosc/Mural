@@ -63,6 +63,7 @@ struct ReminderPickerSheet: View {
             switch access {
             case .notDetermined: notDetermined
             case .denied: denied
+            case .restricted: restricted
             case .granted: picker
             }
             Divider()
@@ -76,6 +77,10 @@ struct ReminderPickerSheet: View {
             if selectedListID == nil { selectedListID = lists.first?.id }
         }
         .task(id: selectedListID) { await loadSelectedList() }
+        // Voltando dos Ajustes do Sistema, a permissão pode ter mudado.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            access = provider.access
+        }
     }
 
     // MARK: Sem acesso
@@ -93,10 +98,18 @@ struct ReminderPickerSheet: View {
             "O acesso ao Lembretes está desligado. Ative o Mural em Ajustes do Sistema › Privacidade e Segurança › Lembretes.",
             button: "Abrir Ajustes do Sistema"
         ) {
-            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Reminders") {
-                NSWorkspace.shared.open(url)
-            }
+            SystemSettingsPane.reminders.open()
         }
+    }
+
+    private var restricted: some View {
+        VStack(spacing: 14) {
+            Text(RestrictedAccessText.message(for: "app Lembretes"))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+        }
+        .padding(32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func message(_ text: String, button: String, action: @escaping () -> Void) -> some View {

@@ -18,6 +18,9 @@ struct MuralsSidebar: View {
     /// Pacotes que não puderam ser lidos; os outros murais continuam na lista.
     @State private var unreadable: [BoardLibraryIssue] = []
     @State private var error: String?
+    /// A primeira leitura terminou: antes dela a lista vazia não quer dizer "nenhum mural salvo".
+    @State private var isLoaded = false
+    @State private var isShowingUnreadable = false
     @State private var query = ""
     @Environment(\.scenePhase) private var scenePhase
 
@@ -51,15 +54,19 @@ struct MuralsSidebar: View {
                     }
                 }
                 if !unreadable.isEmpty {
-                    Label(
-                        unreadable.count == 1
-                            ? "1 mural não pôde ser lido" : "\(unreadable.count) murais não puderam ser lidos",
-                        systemImage: "exclamationmark.triangle"
-                    )
+                    Button {
+                        isShowingUnreadable = true
+                    } label: {
+                        Label(
+                            unreadable.count == 1
+                                ? "1 mural não pôde ser lido" : "\(unreadable.count) murais não puderam ser lidos",
+                            systemImage: "exclamationmark.triangle")
+                    }
+                    .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 8)
                     .padding(.top, 12)
-                    .help(unreadable.map { "\($0.packageName): \($0.reason)" }.joined(separator: "\n"))
+                    .help("Ver quais murais não puderam ser lidos")
                 }
             }
             .padding(.horizontal, 10)
@@ -73,6 +80,11 @@ struct MuralsSidebar: View {
         .background {
             // Mais encorpada que o mural, que deixa passar mais o fundo da janela (`SurfaceFill.boardTint`).
             SidebarFill().ignoresSafeArea()
+        }
+        .alert("Murais que não puderam ser lidos", isPresented: $isShowingUnreadable) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(unreadable.map { "\($0.packageName): \($0.reason)" }.joined(separator: "\n"))
         }
         .task(id: tabs.libraryRevision) { await refresh() }
         .onChange(of: scenePhase) { _, phase in
@@ -151,9 +163,14 @@ struct MuralsSidebar: View {
     @ViewBuilder
     private func emptyState(sections: [SidebarSections.Section]) -> some View {
         if let error {
-            ContentUnavailableView(
-                "Não foi possível ler os murais", systemImage: "exclamationmark.triangle", description: Text(error))
-        } else if entries.isEmpty, unreadable.isEmpty {
+            ContentUnavailableView {
+                Label("Não foi possível ler os murais", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(error)
+            } actions: {
+                Button("Tentar novamente") { Task { await refresh() } }
+            }
+        } else if isLoaded, entries.isEmpty, unreadable.isEmpty {
             ContentUnavailableView {
                 Label {
                     Text("Nenhum mural salvo")
@@ -174,10 +191,12 @@ struct MuralsSidebar: View {
             entries = report.entries
             unreadable = report.unreadable
             error = nil
+            isLoaded = true
             // As capas em miniatura, na ordem da lista.
             tabs.covers?.request(report.entries)
         } catch let loadError {
             error = loadError.localizedDescription
+            isLoaded = true
         }
         await tabs.refreshDraftAvailability()
     }

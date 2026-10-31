@@ -30,6 +30,7 @@ final class EventKitReminders: RemindersProviding {
         switch status {
         case .fullAccess: .granted
         case .notDetermined: .notDetermined
+        case .restricted: .restricted
         default: .denied
         }
     }

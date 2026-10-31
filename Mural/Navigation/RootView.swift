@@ -341,12 +341,14 @@ private struct LoadedRootView: View {
         let modelError = model.lastError
         if let message = modelError ?? session.error {
             HStack(spacing: 8) {
-                // O botão só aparece quando o erro mostrado é o da gravação (não o de outra ação).
+                // O botão só aparece quando o erro mostrado tem uma saída: repetir a gravação ou abrir os Ajustes.
                 let isSaveFailure = modelError == nil && session.autosaveFailed
+                let opensMediaSettings = modelError == MusicPlayback.accessOffMessage
                 ErrorBanner(
                     message: message,
-                    actionTitle: isSaveFailure ? "Tentar gravar novamente" : nil,
-                    action: isSaveFailure ? { session.retryFlush() } : nil
+                    actionTitle: isSaveFailure ? "Tentar gravar novamente" : (opensMediaSettings ? "Abrir Ajustes do Sistema" : nil),
+                    action: isSaveFailure
+                        ? { session.retryFlush() } : (opensMediaSettings ? { SystemSettingsPane.media.open() } : nil)
                 ) {
                     if modelError != nil {
                         model.lastError = nil

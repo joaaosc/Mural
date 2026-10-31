@@ -9,6 +9,8 @@ import SwiftUI
 /// por um segundo e fecha; o editor continua aberto com o texto. Fechar nunca pergunta nada.
 struct PasteDestinationView: View {
     let model: PasteDestinationModel
+    /// Abre a janela dos murais pedindo um mural novo; `nil` esconde o botão do vazio.
+    var onNewBoard: (() -> Void)?
 
     /// Quanto "Colado em …" fica à vista antes de a janela fechar. Nos testes de interface é mais longo, porque a leitura da tela
     /// pelo teste é lenta e perderia a frase.
@@ -23,9 +25,18 @@ struct PasteDestinationView: View {
                 ContentUnavailableView(
                     "Não foi possível ler os murais", systemImage: "exclamationmark.triangle", description: Text(error))
             } else if model.isLoaded && model.entries.isEmpty {
-                ContentUnavailableView(
-                    "Nenhum mural ainda", systemImage: "rectangle.on.rectangle",
-                    description: Text("Crie um mural para colar o texto nele."))
+                ContentUnavailableView {
+                    Label("Nenhum mural ainda", systemImage: "rectangle.on.rectangle")
+                } description: {
+                    Text("Crie um mural para colar o texto nele.")
+                } actions: {
+                    if let onNewBoard {
+                        Button("Novo mural…") {
+                            onNewBoard()
+                            close()
+                        }
+                    }
+                }
             } else {
                 GalleryPane(
                     entries: model.entries, selection: model.selection, covers: model.covers.images, select: { model.select($0) })

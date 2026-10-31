@@ -29,6 +29,7 @@ struct LinkInsertSheet: View {
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
                     .disabled(urls.isEmpty)
+                    .help(urls.isEmpty ? "Digite um endereço da web (https://…), um por linha." : "Inserir o link")
                     .accessibilityIdentifier("link-insert-confirm")
             }
         }

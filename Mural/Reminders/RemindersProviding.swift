@@ -5,6 +5,8 @@ import MuralKit
 enum RemindersAccess: Equatable, Sendable {
     case notDetermined
     case denied
+    /// Bloqueado por Tempo de Uso ou perfil de gerenciamento: a pessoa não controla.
+    case restricted
     case granted
 }
 
