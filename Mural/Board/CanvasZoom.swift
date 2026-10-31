@@ -99,6 +99,14 @@ nonisolated enum CanvasZoom {
             let height = 2 * max(center.y - bounds.minY, bounds.maxY - center.y) + margin
             return CanvasZoom.fitting(extent: CGSize(width: width, height: height), in: viewport, margin: 0)
         }
+
+        /// Se a janela centrada em `center` alcança a área dos cartões. Janela ainda sem medida conta como alcançada.
+        func isInView(center: CGPoint, viewport: CGSize, zoom: CGFloat) -> Bool {
+            guard viewport.width > 0, viewport.height > 0, zoom > 0 else { return true }
+            let size = CGSize(width: viewport.width / zoom, height: viewport.height / zoom)
+            let visible = CGRect(x: center.x - size.width / 2, y: center.y - size.height / 2, width: size.width, height: size.height)
+            return visible.intersects(bounds)
+        }
     }
 
 }

@@ -481,8 +481,12 @@ final class BoardWindowSession {
         }
         let geometry = model.flatMap { CanvasZoom.geometry(items: $0.rootItems, freeTexts: $0.freeTexts) }
         let targetCenter: CGPoint?
-        if let center = workspace.canvas.logicalCenter {
-            targetCenter = CGPoint(x: center.x, y: center.y)
+        // A folga do mural deixa parar numa área sem nada: reabrir ali pareceria um mural vazio, então a posição salva só vale
+        // se mostrar a área dos cartões.
+        if let center = workspace.canvas.logicalCenter.map({ CGPoint(x: $0.x, y: $0.y) }),
+            geometry?.isInView(center: center, viewport: metrics.containerSize, zoom: zoom.zoom) != false
+        {
+            targetCenter = center
         } else if workspace.contentRevision > 0 && workspace.canvas.isAtOrigin {
             targetCenter = .zero
         } else if let geometry {

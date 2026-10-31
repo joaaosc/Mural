@@ -277,6 +277,50 @@ struct BoardWindowSessionTests {
         #expect(restored.restorationPhase == .applyingPosition)
     }
 
+    @Test("Posição salva longe dos cartões volta ao centro deles ao abrir")
+    func savedPositionWithoutCardsFallsBackToContent() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Folga")
+        let initial = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
+        try await makeReady(initial)
+        #expect(initial.model?.importText("perto da origem") != nil)
+        // A pessoa parou na folga, longe de qualquer cartão, e fechou o mural.
+        let viewport = CGSize(width: 900, height: 700)
+        let contentSize = CGSize(width: 12_000, height: 12_000)
+        initial.zoom.configure(workspace: CanvasWorkspaceState(confirmedZoom: 1, logicalCenter: BoardPoint(x: -3_000, y: -3_000)))
+        initial.zoom.viewport = viewport
+        initial.zoom.scrollOffset = CanvasWorkspaceMath.targetOffset(
+            logicalCenter: CGPoint(x: -3_000, y: -3_000),
+            zoom: 1,
+            viewport: viewport,
+            contentSize: contentSize,
+            origin: CanvasZoom.origin)
+        initial.zoom.visibleRect = CGRect(origin: initial.zoom.scrollOffset, size: viewport)
+        initial.recordCanvas(initial.zoom.confirmedWorkspace())
+        initial.captureBoardIfNeeded()
+        await initial.flushAndPrepareToLeave()
+
+        let reopened = BoardWindowSession(
+            route: route,
+            registry: BoardSessionRegistry(library: BoardLibrary(rootDirectory: directory)))
+        await reopened.load()
+        #expect(reopened.workspace.canvas.logicalCenter == BoardPoint(x: -3_000, y: -3_000))
+        let metrics = CanvasScrollMetrics(contentOffset: CanvasZoom.origin, containerSize: viewport, contentSize: contentSize)
+        reopened.restoreCanvas(boardID: reopened.boardID, generation: reopened.presentationGeneration, metrics: metrics)
+
+        let model = try #require(reopened.model)
+        let geometry = try #require(CanvasZoom.geometry(items: model.rootItems, freeTexts: model.freeTexts))
+        let expected = CanvasWorkspaceMath.targetOffset(
+            logicalCenter: geometry.center,
+            zoom: reopened.zoom.zoom,
+            viewport: metrics.containerSize,
+            contentSize: metrics.contentSize,
+            origin: CanvasZoom.origin)
+        #expect(reopened.restoreTarget == expected)
+    }
+
     @Test("Falha de flush mantém dirty e assets até o retry")
     func failedAutosaveRetriesWithoutDeletingAsset() async throws {
         let directory = try root()

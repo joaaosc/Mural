@@ -186,6 +186,18 @@ struct CanvasZoomTests {
         }
     }
 
+    @Test("A janela só conta como à vista quando alcança a área dos cartões")
+    func contentInView() throws {
+        let geometry = try #require(CanvasZoom.ContentGeometry(frames: [CGRect(x: 100, y: 100, width: 200, height: 200)]))
+        let viewport = CGSize(width: 800, height: 600)
+        #expect(geometry.isInView(center: CGPoint(x: 200, y: 200), viewport: viewport, zoom: 1))
+        #expect(!geometry.isInView(center: CGPoint(x: -1_000, y: -1_000), viewport: viewport, zoom: 1))
+        // Com o zoom afastado a janela cobre mais do mural e alcança os cartões.
+        #expect(geometry.isInView(center: CGPoint(x: -700, y: -500), viewport: viewport, zoom: 0.4))
+        // Janela ainda sem medida não decide nada.
+        #expect(geometry.isInView(center: CGPoint(x: -1_000, y: -1_000), viewport: .zero, zoom: 1))
+    }
+
     @Test("O centro dos cartões alcança o meio da janela em qualquer zoom, mesmo na maior tela")
     @MainActor
     func centerReachableInLargestWindow() {
