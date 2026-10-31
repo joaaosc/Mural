@@ -7,6 +7,9 @@ cd "$(dirname "$0")/.."
 
 SOURCES="Mural MuralTests MuralUITests Packages/MuralKit/Sources Packages/MuralKit/Tests"
 XCODEBUILD="xcodebuild -project Mural.xcodeproj -scheme Mural -destination platform=macOS -quiet"
+# Pasta de build só dos testes (a mesma de scripts/ui-tests.sh). O teste grava o pacote como framework e a build do Xcode
+# como biblioteca estática; na mesma pasta, o teste lê o módulo estático antigo e falha com "has no member".
+DERIVED_DATA="$HOME/Library/Developer/Xcode/DerivedData/Mural-testes"
 
 echo "1/5 formatação"
 # shellcheck disable=SC2086
@@ -20,7 +23,7 @@ swift test --package-path Packages/MuralKit
 
 echo "4/5 build e testes do app"
 scripts/check-tests-idle.sh
-$XCODEBUILD -only-testing:MuralTests test
+$XCODEBUILD -derivedDataPath "$DERIVED_DATA" -only-testing:MuralTests test
 
 if [ "${UI:-0}" = "1" ]; then
     echo "5/5 testes de interface"

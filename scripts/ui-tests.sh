@@ -6,5 +6,7 @@ set -eu
 cd "$(dirname "$0")/.."
 
 scripts/check-tests-idle.sh ui
+# Mesma pasta de build de scripts/verify.sh, onde está o motivo de ela ser separada.
 xcodebuild -project Mural.xcodeproj -scheme Mural -destination platform=macOS -quiet \
+    -derivedDataPath "$HOME/Library/Developer/Xcode/DerivedData/Mural-testes" \
     "-only-testing:${1:-MuralUITests}" test
