@@ -156,9 +156,12 @@ final class LinkPageController {
         let initial = page.navigations
         observer = Task { [weak self, weak page] in
             var events = initial
+            // Falhas seguidas, sem nenhum evento entre elas: uma assinatura que falha logo ao nascer não pode girar sem parar.
+            var failures = 0
             while !Task.isCancelled {
                 do {
                     for try await event in events {
+                        failures = 0
                         self?.handle(event)
                     }
                     return
@@ -166,11 +169,19 @@ final class LinkPageController {
                     // Uma falha encerra a sequência: depois de registrá-la, é preciso assinar de novo.
                     guard !Task.isCancelled, let page else { return }
                     self?.handle(error)
+                    if let navigationError = error as? WebPage.NavigationError, case .pageClosed = navigationError { return }
+                    failures += 1
+                    guard failures < Self.maxResubscriptions else { return }
+                    // A nova assinatura nasce antes da espera, para não perder o que acontecer nela; a espera garante que o laço suspenda.
                     events = page.navigations
+                    try? await Task.sleep(for: .milliseconds(50) * (1 << (failures - 1)))
                 }
             }
         }
     }
+
+    /// Quantas falhas seguidas da assinatura das navegações são toleradas antes de desistir.
+    private static let maxResubscriptions = 3
 
     private func handle(_ event: WebPage.NavigationEvent) {
         switch event {
