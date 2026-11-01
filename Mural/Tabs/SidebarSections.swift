@@ -1,8 +1,9 @@
 import Foundation
 import MuralKit
 
-/// Como a barra lateral agrupa os murais: com uma busca, só os que casam com o texto; sem busca, os abertos nesta
-/// janela, os mais recentes e, por fim, os demais em ordem alfabética. Cada mural aparece uma vez só.
+/// Como a barra lateral agrupa os murais: com uma busca, só os que casam com o texto; sem busca, os murais abertos
+/// (nas abas desta janela), os mais recentes e, por fim, os demais em ordem alfabética. A lista geral se chama "Outros
+/// murais" quando há outra seção acima dela e "Murais" quando é a única. Cada mural aparece uma vez só.
 ///
 /// Fica fora da view para a regra poder ser testada.
 struct SidebarSections: Equatable {
@@ -33,7 +34,7 @@ struct SidebarSections: Equatable {
 
         let open = openRoutes.compactMap { route in remaining.first { $0.route == route } }
         if !open.isEmpty {
-            sections.append(Section(id: "open", title: "Nesta janela", entries: open))
+            sections.append(Section(id: "open", title: "Murais abertos", entries: open))
             remaining.removeAll { entry in open.contains { $0.route == entry.route } }
         }
 
@@ -45,7 +46,9 @@ struct SidebarSections: Equatable {
         }
 
         if !remaining.isEmpty {
-            sections.append(Section(id: "all", title: "Murais", entries: Self.alphabetical(remaining)))
+            // "Outros" só faz sentido se já há abertos ou recentes acima; sozinha, a lista é simplesmente "Murais".
+            let title = sections.isEmpty ? "Murais" : "Outros murais"
+            sections.append(Section(id: "all", title: title, entries: Self.alphabetical(remaining)))
         }
         self.sections = sections
     }

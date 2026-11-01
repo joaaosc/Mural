@@ -22,6 +22,7 @@ struct SidebarSectionsTests {
     func fewBoardsStayInOneSection() {
         let sections = SidebarSections(entries: [entry("Viagem"), entry("Casa"), entry("Ideias")], openRoutes: [], query: "").sections
         #expect(sections.map(\.id) == ["all"])
+        #expect(sections.map(\.title) == ["Murais"])
         #expect(names(sections[0]) == ["Casa", "Ideias", "Viagem"])
     }
 
@@ -32,6 +33,7 @@ struct SidebarSectionsTests {
         let sections = SidebarSections(entries: [casa, viagem, entry("Ideias")], openRoutes: [viagem.route, casa.route], query: "")
             .sections
         #expect(sections.map(\.id) == ["open", "all"])
+        #expect(sections.map(\.title) == ["Murais abertos", "Outros murais"])
         #expect(names(sections[0]) == ["Viagem", "Casa"])
         #expect(names(sections[1]) == ["Ideias"])
     }
@@ -41,6 +43,7 @@ struct SidebarSectionsTests {
         let entries = (0..<8).map { entry("Mural \($0)", daysAgo: Double($0)) }
         let sections = SidebarSections(entries: entries.shuffled(), openRoutes: [], query: "").sections
         #expect(sections.map(\.id) == ["recent", "all"])
+        #expect(sections.map(\.title) == ["Recentes", "Outros murais"])
         #expect(names(sections[0]) == ["Mural 0", "Mural 1", "Mural 2", "Mural 3", "Mural 4"])
         #expect(names(sections[1]) == ["Mural 5", "Mural 6", "Mural 7"])
     }
