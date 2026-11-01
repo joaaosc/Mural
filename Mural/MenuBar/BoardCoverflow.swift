@@ -84,8 +84,8 @@ struct BoardCoverflow: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Murais")
-        .accessibilityValue(spokenValue)
+        .accessibilityLabel(spokenLabel)
+        .accessibilityValue(selectedEntry?.manifest.name ?? "")
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: advance(by: 1)
@@ -97,23 +97,22 @@ struct BoardCoverflow: View {
         .accessibilityIdentifier("menu-bar-coverflow")
     }
 
-    /// O que a vitrine diz em voz alta: o nome do mural do centro e, se é dele a música, o estado dela. O selo some da
-    /// acessibilidade (a vitrine é um elemento só), então o estado vai no valor.
-    static func spokenValue(name: String, isPlayingHere: Bool, phase: MusicCardPhase) -> String {
-        guard isPlayingHere else { return name }
+    /// O rótulo da vitrine: "Murais" e, se a música é do mural do centro, o estado dela. O selo some da acessibilidade (a vitrine
+    /// é um elemento só), e o estado não pode ir no valor: no macOS o valor de um elemento assim vira `AXValueDescription`, que
+    /// nem os testes de interface leem; o rótulo é `AXDescription`, lido por todos. O valor fica com o nome do mural do centro.
+    static func spokenLabel(isPlayingHere: Bool, phase: MusicCardPhase) -> String {
+        guard isPlayingHere else { return "Murais" }
         switch phase {
-        case .playing: return "\(name), tocando música"
-        case .paused: return "\(name), música pausada"
-        case .loading: return "\(name), carregando música"
-        case .idle: return name
+        case .playing: return "Murais, tocando música"
+        case .paused: return "Murais, música pausada"
+        case .loading: return "Murais, carregando música"
+        case .idle: return "Murais"
         }
     }
 
-    private var spokenValue: String {
-        guard let entry = selectedEntry else { return "" }
-        return Self.spokenValue(
-            name: entry.manifest.name, isPlayingHere: nowPlaying?.boardID == entry.manifest.id,
-            phase: nowPlaying?.phase ?? .idle)
+    private var spokenLabel: String {
+        guard let entry = selectedEntry else { return "Murais" }
+        return Self.spokenLabel(isPlayingHere: nowPlaying?.boardID == entry.manifest.id, phase: nowPlaying?.phase ?? .idle)
     }
 
     // MARK: Palco

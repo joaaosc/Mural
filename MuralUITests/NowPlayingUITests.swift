@@ -96,15 +96,16 @@ final class NowPlayingUITests: XCTestCase {
             "o valor deveria virar “\(value)” (é “\(element.value ?? "")”)", file: file, line: line)
     }
 
-    /// Espera o valor da vitrine (um elemento só) passar a conter o texto, como o “tocando” que o selo da capa também diz.
+    /// Espera o rótulo da vitrine (um elemento só) passar a conter o texto, como o “tocando” que o selo da capa também diz. É o
+    /// rótulo, e não o valor, porque no macOS o valor de um elemento assim não chega ao XCTest.
     @MainActor
-    private func waitForValue(
+    private func waitForLabel(
         containing text: String, of element: XCUIElement, file: StaticString = #filePath, line: UInt = #line
     ) {
-        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", text), object: element)
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: element)
         XCTAssertEqual(
             XCTWaiter().wait(for: [expectation], timeout: 5), .completed,
-            "o valor deveria conter “\(text)” (é “\(element.value ?? "")”)", file: file, line: line)
+            "o rótulo deveria conter “\(text)” (é “\(element.label)”)", file: file, line: line)
     }
 
     @MainActor
@@ -349,7 +350,7 @@ final class NowPlayingUITests: XCTestCase {
         app.typeText("Rascunho")
         let coverflow = element("menu-bar-coverflow", in: app)
         XCTAssertTrue(coverflow.waitForExistence(timeout: 10), "o painel deveria mostrar a vitrine")
-        waitForValue(containing: "tocando", of: coverflow)
+        waitForLabel(containing: "tocando", of: coverflow)
         attachScreenshot("Painel com o selo de tocando")
 
         app.typeKey(.return, modifierFlags: [])

@@ -163,14 +163,14 @@ struct CoverflowTests {
 
     // MARK: Valor falado
 
-    @Test("A vitrine diz o estado da música só quando o mural do centro é o que toca")
+    @Test("O rótulo da vitrine diz o estado da música só quando o mural do centro é o que toca")
     @MainActor
-    func spokenValueMentionsTheBoardThatPlays() {
-        #expect(BoardCoverflow.spokenValue(name: "Viagem", isPlayingHere: true, phase: .playing) == "Viagem, tocando música")
-        #expect(BoardCoverflow.spokenValue(name: "Viagem", isPlayingHere: true, phase: .paused) == "Viagem, música pausada")
-        #expect(BoardCoverflow.spokenValue(name: "Viagem", isPlayingHere: true, phase: .loading) == "Viagem, carregando música")
-        #expect(BoardCoverflow.spokenValue(name: "Viagem", isPlayingHere: true, phase: .idle) == "Viagem")
-        #expect(BoardCoverflow.spokenValue(name: "Viagem", isPlayingHere: false, phase: .playing) == "Viagem")
+    func spokenLabelMentionsTheMusicOfTheCenterBoard() {
+        #expect(BoardCoverflow.spokenLabel(isPlayingHere: true, phase: .playing) == "Murais, tocando música")
+        #expect(BoardCoverflow.spokenLabel(isPlayingHere: true, phase: .paused) == "Murais, música pausada")
+        #expect(BoardCoverflow.spokenLabel(isPlayingHere: true, phase: .loading) == "Murais, carregando música")
+        #expect(BoardCoverflow.spokenLabel(isPlayingHere: true, phase: .idle) == "Murais")
+        #expect(BoardCoverflow.spokenLabel(isPlayingHere: false, phase: .playing) == "Murais")
     }
 
     // MARK: Gesto
