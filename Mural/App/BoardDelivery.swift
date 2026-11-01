@@ -1,11 +1,9 @@
 import Foundation
 import MuralKit
 
-/// O que foi lido da área de transferência para colar: música (lida pelo leitor do Música, como no ⌘V), contatos (vCard), a
-/// nota do editor de texto ou o resto.
+/// O que o editor de texto entrega a um mural: uma nota com cartões embutidos e imagens, ou o resto (texto, links,
+/// imagens, arquivos).
 enum ClipboardContent: Sendable {
-    case music([MusicDraft])
-    case contacts([ContactDraft])
     /// Uma nota do editor de texto, com cartões embutidos e imagens.
     case note(PastedNote)
     case pasted(PasteboardImporter.Content)
@@ -221,8 +219,6 @@ final class BoardDelivery {
         var outcome = await apply(content, textKind: textKind, to: session, model: model)
         if case .delivered = outcome { lastWarning = model.lastError } else { lastWarning = nil }
         guard isDetached, case .delivered = outcome else { return outcome }
-        // As fotos dos contatos recém-criados precisam estar gravadas (e ligadas aos cartões) antes de a sessão avulsa gravar e fechar.
-        await session.contactThumbnails?.waitUntilIdle()
         await session.flushAndPrepareToLeave()
         if session.isDirty {
             // A gravação falhou: o cartão está na sessão de domínio, que o registry guarda (suja) até o mural ser
@@ -260,24 +256,9 @@ final class BoardDelivery {
         model.lastError = nil
         let anchor = session.visibleBoardAnchor ?? session.workspace.canvas.logicalCenter
         switch content {
-        case .music(let drafts):
-            // `importMusic` da sessão exige o mural na tela; aqui o modelo recebe direto.
-            if model.importMusic(drafts.map(\.snapshot), into: nil, at: anchor).isEmpty {
-                model.lastError = Self.unreadableMessage
-            }
-            session.captureBoardIfNeeded()
         case .note(let note):
             if await session.importNote(note, at: anchor) == nil {
                 model.lastError = model.lastError ?? Self.unreadableMessage
-            }
-            session.captureBoardIfNeeded()
-        case .contacts(let drafts):
-            // Como na música: o modelo recebe direto, e a foto de cada contato é guardada depois.
-            let created = model.importContacts(drafts.map(\.snapshot), into: nil, at: anchor)
-            if created.isEmpty {
-                model.lastError = Self.unreadableMessage
-            } else {
-                session.contactThumbnailStore()?.store(drafts, for: created)
             }
             session.captureBoardIfNeeded()
         case .pasted(.nothing):

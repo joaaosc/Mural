@@ -96,15 +96,12 @@ struct BoardDeliveryTests {
         await workspace.finish()
     }
 
-    @Test("Música, links e imagem viram cartões do tipo certo")
-    func musicLinksAndImageBecomeCards() async throws {
+    @Test("Links e imagem viram cartões do tipo certo")
+    func linksAndImageBecomeCards() async throws {
         let workspace = try DeliveryWorkspace()
         defer { workspace.removeFiles() }
         let entry = try await workspace.makeEntry("Variado")
         let delivery = workspace.delivery
-
-        let album = MusicSnapshot(kind: .album, catalogID: "1441164426", title: "Abbey Road", subtitle: "The Beatles")
-        #expect(await delivery.deliver(.music([MusicDraft(snapshot: album)]), textKind: nil, to: entry) == .delivered(count: 1))
 
         let link = LinkDraft(url: try #require(URL(string: "https://example.com/artigo")))
         #expect(await delivery.deliver(.pasted(.links([link])), textKind: nil, to: entry) == .delivered(count: 1))
@@ -114,12 +111,11 @@ struct BoardDeliveryTests {
         #expect(await delivery.deliver(photo, textKind: nil, to: entry) == .delivered(count: 1))
 
         let board = try await workspace.savedBoard(entry)
-        #expect(board.items.first { $0.kind == .music }?.music?.title == "Abbey Road")
         #expect(board.items.first { $0.kind == .link }?.link?.url.absoluteString == "https://example.com/artigo")
         let image = try #require(board.items.first { $0.kind == .image })
         #expect(image.title == "Imagem colada")
         #expect(image.fileName != nil)
-        #expect(board.items.count == 3)
+        #expect(board.items.count == 2)
         #expect(workspace.liveSessions(of: entry.manifest.id).isEmpty)
         #expect(await workspace.registry.ownerCount(for: entry.manifest.id) == 0)
         await workspace.finish()
