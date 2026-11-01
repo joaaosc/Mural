@@ -37,6 +37,7 @@ final class MuralUITests: XCTestCase {
     }
 
     /// Uma cor do menu aberto. O menu Cartão, na barra de menus, tem os mesmos nomes, desabilitados enquanto nada estiver marcado.
+    @MainActor
     private func openMenuColor(_ name: String, in app: XCUIApplication) -> XCUIElement {
         app.menuItems.matching(NSPredicate(format: "title == %@ AND isEnabled == true", name)).firstMatch
     }
