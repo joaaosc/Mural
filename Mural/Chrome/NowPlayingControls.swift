@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// A fileira de controles: aleatório, anterior, tocar/pausar, próxima e repetir (e, opcionalmente, parar).
+/// A fileira de controles: aleatório, anterior, tocar/pausar, próxima e repetir.
 ///
-/// Serve ao cartão expandido e ao painel da barra de menus; cada um passa os seus identificadores e o tamanho.
+/// Serve ao cartão expandido, que passa os identificadores e o tamanho.
 struct NowPlayingControls: View {
     /// Os identificadores de acessibilidade de cada botão.
     struct IDs {
@@ -11,7 +11,6 @@ struct NowPlayingControls: View {
         let playPause: String
         let next: String
         let repeatMode: String
-        let stop: String
     }
 
     let summary: NowPlayingSummary
@@ -20,9 +19,6 @@ struct NowPlayingControls: View {
     let ids: IDs
     /// Largura de cada botão; o tocar/pausar é um pouco maior.
     var buttonWidth: CGFloat = 40
-    var showsStop = false
-    /// Sem foco: o painel guarda as setas para a vitrine.
-    var takesFocus = true
 
     var body: some View {
         HStack(spacing: 0) {
@@ -33,9 +29,6 @@ struct NowPlayingControls: View {
             playPauseButton
             button("Próxima faixa", symbol: "forward.fill", id: ids.next, action: actions.next)
             repeatButton
-            if showsStop {
-                button("Parar", symbol: "xmark", id: ids.stop, action: actions.stop)
-            }
         }
         .font(.body.weight(.medium))
     }
@@ -51,7 +44,6 @@ struct NowPlayingControls: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.borderless)
-        .focusDisabled(!takesFocus)
         .disabled(summary.shuffle == nil)
         .help("Aleatório")
         .accessibilityLabel("Aleatório")
@@ -70,7 +62,6 @@ struct NowPlayingControls: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.borderless)
-        .focusDisabled(!takesFocus)
         .disabled(summary.repeatMode == nil)
         .help("Repetir")
         .accessibilityLabel("Repetir")
@@ -103,7 +94,6 @@ struct NowPlayingControls: View {
             .contentShape(.rect)
         }
         .buttonStyle(.borderless)
-        .focusDisabled(!takesFocus)
         .disabled(isLoading)
         .help(title)
         .accessibilityLabel(title)
@@ -120,17 +110,8 @@ struct NowPlayingControls: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.borderless)
-        .focusDisabled(!takesFocus)
         .disabled(!isEnabled)
         .help(title)
         .accessibilityIdentifier(id)
-    }
-}
-
-extension View {
-    /// Tira a view da ordem de foco quando `disabled`; senão deixa como está.
-    @ViewBuilder
-    fileprivate func focusDisabled(_ disabled: Bool) -> some View {
-        if disabled { focusable(false) } else { self }
     }
 }

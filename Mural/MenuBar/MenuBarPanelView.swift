@@ -3,7 +3,7 @@ import MuralKit
 import SwiftUI
 
 /// O conteúdo do painel da barra de menus: a vitrine de murais, a seção de colar o que foi copiado e, embaixo, a
-/// fileira de saídas.
+/// fileira de saídas. A música que toca aparece como um selo na capa do mural de onde ela vem.
 ///
 /// O teclado é do conteúdo (a vitrine e a seção de colar) e anda por etapas (``PanelStage``). Em todas, ←/→ trocam de
 /// mural, letras procuram pelo nome, ⌘↩ abre o mural e ⌘V cola com a maneira escolhida (de início, a sugerida). Na
@@ -13,7 +13,7 @@ import SwiftUI
 struct MenuBarPanelView: View {
     let tabs: MuralTabs
     let model: MenuBarPanelModel
-    /// O tocador, para a seção "Tocando agora".
+    /// O tocador, para o selo na capa do mural que toca.
     var playback: MusicPlayback = .shared
     /// Fecha o painel em que a vista está.
     ///
@@ -40,17 +40,12 @@ struct MenuBarPanelView: View {
         let stage: PanelStage
         let clipboard: ClipboardState
         let pasteStatus: PasteStatus
-        let showsNowPlaying: Bool
-        /// A barra de tempo muda a altura da seção "Tocando agora" (estações não a têm).
-        let showsNowPlayingScrubber: Bool
     }
 
     private var layout: Layout {
         Layout(
             isLoaded: model.isLoaded, optionCount: model.options.count,
-            stage: model.stage, clipboard: model.clipboard, pasteStatus: model.pasteStatus,
-            showsNowPlaying: playback.source != nil,
-            showsNowPlayingScrubber: playback.summary(in: tabs).map(NowPlayingSection.showsScrubber(for:)) ?? false)
+            stage: model.stage, clipboard: model.clipboard, pasteStatus: model.pasteStatus)
     }
 
     /// O ⇧Tab chega como o caractere de tabulação para trás do AppKit (`NSBackTabCharacter`).
@@ -84,10 +79,6 @@ struct MenuBarPanelView: View {
                 .frame(height: BoardCoverflow.height)
                 .padding(.top, PanelMetrics.contentPadding)
                 .padding(.bottom, PanelMetrics.contentSpacing)
-            if let summary = playback.summary(in: tabs) {
-                NowPlayingSection(
-                    summary: summary, elapsed: { playback.playbackTime }, actions: nowPlayingActions(for: summary))
-            }
             if showsPasteSection {
                 PasteSection(
                     model: model,
@@ -101,13 +92,8 @@ struct MenuBarPanelView: View {
         .focusEffectDisabled()
         .onAppear { contentHasFocus = true }
         .onDisappear { pasteTask?.cancel() }
-        .onKeyPress(.leftArrow, phases: [.down, .repeat]) { press in
-            press.modifiers.contains(.command) ? skipTrack(.previous) : step(by: -1)
-        }
-        .onKeyPress(.rightArrow, phases: [.down, .repeat]) { press in
-            press.modifiers.contains(.command) ? skipTrack(.next) : step(by: 1)
-        }
-        .onKeyPress(.space, phases: .down) { press in togglePlayback(press) }
+        .onKeyPress(.leftArrow, phases: [.down, .repeat]) { _ in step(by: -1) }
+        .onKeyPress(.rightArrow, phases: [.down, .repeat]) { _ in step(by: 1) }
         .onKeyPress(.upArrow, phases: [.down, .repeat]) { _ in stepWithinStage(by: -1) }
         .onKeyPress(.downArrow, phases: [.down, .repeat]) { _ in stepWithinStage(by: 1) }
         .onKeyPress(.return, phases: .down) { press in confirm(press) }
@@ -119,21 +105,6 @@ struct MenuBarPanelView: View {
         }
         .onExitCommand { escape() }
         .onChange(of: layout) { resize() }
-    }
-
-    private func nowPlayingActions(for summary: NowPlayingSummary) -> NowPlayingActions {
-        NowPlayingActions(
-            openSource: {
-                close()
-                tabs.showBoard(summary.route, title: summary.boardTitle)
-            },
-            playPause: { Task { await playback.pauseOrResume() } },
-            previous: { Task { await playback.skipToPrevious() } },
-            next: { Task { await playback.skipToNext() } },
-            stop: { playback.stopCurrent() },
-            toggleShuffle: { playback.toggleShuffle() },
-            cycleRepeat: { playback.cycleRepeat() },
-            seek: { playback.seek(to: $0) })
     }
 
     /// A seção de colar só aparece com murais na vitrine: sem eles não há para onde colar.
@@ -155,9 +126,16 @@ struct MenuBarPanelView: View {
                 entries: model.entries,
                 selection: model.selection,
                 covers: model.covers.images,
+                nowPlaying: nowPlaying,
                 onSelect: { model.select($0) },
                 onOpen: { open($0) })
         }
+    }
+
+    /// A música que toca, para o selo da vitrine; `nil` sem música.
+    private var nowPlaying: BoardCoverflow.NowPlaying? {
+        guard let source = playback.source else { return nil }
+        return BoardCoverflow.NowPlaying(boardID: source.boardID, phase: playback.phase(of: source.itemID))
     }
 
     private var emptyLibrary: some View {
@@ -256,23 +234,6 @@ struct MenuBarPanelView: View {
             }
             close()
         }
-    }
-
-    private enum TrackSkip { case previous, next }
-
-    /// ⌘← e ⌘→ trocam de faixa, só com música tocando; sem ela a tecla segue para quem quiser.
-    private func skipTrack(_ skip: TrackSkip) -> KeyPress.Result {
-        guard let summary = playback.summary(in: tabs) else { return .ignored }
-        let actions = nowPlayingActions(for: summary)
-        if skip == .previous { actions.previous() } else { actions.next() }
-        return .handled
-    }
-
-    /// Espaço toca ou pausa, só com música no painel e sem outra tecla de modificação.
-    private func togglePlayback(_ press: KeyPress) -> KeyPress.Result {
-        guard press.modifiers.isEmpty, let summary = playback.summary(in: tabs) else { return .ignored }
-        nowPlayingActions(for: summary).playPause()
-        return .handled
     }
 
     /// Letras, e só elas: com ⌘, ⌃ ou ⌥ a tecla é de um atalho e segue adiante. O Shift não conta, nem o Caps Lock (o

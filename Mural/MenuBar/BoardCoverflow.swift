@@ -2,7 +2,8 @@ import MuralKit
 import SwiftUI
 
 /// A vitrine dos murais da barra de menus: as capas lado a lado, a do centro de frente e as laterais giradas em 3D,
-/// cada uma com o reflexo, e o nome do mural do centro embaixo.
+/// cada uma com o reflexo, e o nome do mural do centro embaixo. A capa do mural de onde vem a música que toca ganha um
+/// selo animado (``NowPlaying``).
 ///
 /// As contas de posição, giro e transparência são de ``CoverflowGeometry``; aqui só se desenha. A altura é fixa
 /// (``height``) para o painel saber de antemão quanto espaço dar.
@@ -15,10 +16,18 @@ struct BoardCoverflow: View {
     var geometry = CoverflowGeometry()
     /// `false` desenha sem o gesto de AppKit, que o `ImageRenderer` não sabe desenhar (para fora da tela).
     var isInteractive = true
+    /// A música que toca e o mural de onde ela vem; `nil` sem música. A capa desse mural ganha o selo.
+    var nowPlaying: NowPlaying? = nil
     /// Clique numa lateral, gesto ou teclado: o índice que passa a ser o do centro.
     let onSelect: (Int) -> Void
     /// Clique na capa do centro.
     let onOpen: (Int) -> Void
+
+    /// De qual mural vem a música e em que fase ela está. O selo e o valor falado da vitrine saem daqui.
+    struct NowPlaying: Equatable {
+        let boardID: BoardID
+        let phase: MusicCardPhase
+    }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -76,7 +85,7 @@ struct BoardCoverflow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Murais")
-        .accessibilityValue(selectedEntry?.manifest.name ?? "")
+        .accessibilityValue(spokenValue)
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: advance(by: 1)
@@ -86,6 +95,25 @@ struct BoardCoverflow: View {
         }
         .accessibilityAction(named: "Abrir") { onOpen(selection) }
         .accessibilityIdentifier("menu-bar-coverflow")
+    }
+
+    /// O que a vitrine diz em voz alta: o nome do mural do centro e, se é dele a música, o estado dela. O selo some da
+    /// acessibilidade (a vitrine é um elemento só), então o estado vai no valor.
+    static func spokenValue(name: String, isPlayingHere: Bool, phase: MusicCardPhase) -> String {
+        guard isPlayingHere else { return name }
+        switch phase {
+        case .playing: return "\(name), tocando música"
+        case .paused: return "\(name), música pausada"
+        case .loading: return "\(name), carregando música"
+        case .idle: return name
+        }
+    }
+
+    private var spokenValue: String {
+        guard let entry = selectedEntry else { return "" }
+        return Self.spokenValue(
+            name: entry.manifest.name, isPlayingHere: nowPlaying?.boardID == entry.manifest.id,
+            phase: nowPlaying?.phase ?? .idle)
     }
 
     // MARK: Palco
@@ -111,6 +139,7 @@ struct BoardCoverflow: View {
         let coverHeight = geometry.coverSize.height
         return VStack(spacing: Metrics.reflectionSpacing) {
             face(of: item.entry, dimming: transform.dimming)
+                .overlay(alignment: .bottomTrailing) { nowPlayingBadge(for: item.entry) }
                 // O grupo vira uma imagem só antes da sombra: sem ele, o texto do quadro neutro ganha sombra própria.
                 .compositingGroup()
                 .shadow(color: .black.opacity(0.22), radius: 8, y: 4)
@@ -131,6 +160,22 @@ struct BoardCoverflow: View {
         .offset(x: transform.offsetX)
         .zIndex(transform.zIndex)
         .opacity(transform.opacity)
+    }
+
+    /// O selo da capa do mural que toca: ondas que se movem tocando e paradas pausado ou carregando. Só desenho, sem
+    /// receber clique, para a capa continuar abrindo o mural. O reflexo não leva o selo.
+    @ViewBuilder
+    private func nowPlayingBadge(for entry: BoardLibraryEntry) -> some View {
+        if let nowPlaying, nowPlaying.boardID == entry.manifest.id, nowPlaying.phase != .idle {
+            Image(systemName: "waveform")
+                .font(.system(size: 12, weight: .semibold))
+                .symbolEffect(.variableColor.iterative.reversing, isActive: nowPlaying.phase == .playing && !reduceMotion)
+                .frame(width: 26, height: 26)
+                .background(.regularMaterial, in: .circle)
+                .padding(6)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 
     /// A capa: a imagem preenchendo o quadro, ou um quadro neutro com o símbolo e o nome quando ainda não há imagem, sob

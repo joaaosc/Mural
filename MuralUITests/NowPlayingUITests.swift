@@ -96,6 +96,17 @@ final class NowPlayingUITests: XCTestCase {
             "o valor deveria virar “\(value)” (é “\(element.value ?? "")”)", file: file, line: line)
     }
 
+    /// Espera o valor da vitrine (um elemento só) passar a conter o texto, como o “tocando” que o selo da capa também diz.
+    @MainActor
+    private func waitForValue(
+        containing text: String, of element: XCUIElement, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", text), object: element)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [expectation], timeout: 5), .completed,
+            "o valor deveria conter “\(text)” (é “\(element.value ?? "")”)", file: file, line: line)
+    }
+
     @MainActor
     private func attachScreenshot(_ name: String) {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -310,8 +321,8 @@ final class NowPlayingUITests: XCTestCase {
         XCTAssertTrue(bar.exists, "o miniplayer deveria continuar depois de voltar")
     }
 
-    /// Fechar a aba do mural de onde vem a música não a para: o miniplayer continua em outra aba, o painel mostra a origem e
-    /// "Abrir" reabre o mural. Uma segunda aba mantém a janela (e o menu do app) aberta depois do ⌘W.
+    /// Fechar a aba do mural de onde vem a música não a para: o miniplayer continua em outra aba, a vitrine do painel diz
+    /// que o mural toca e Return o reabre. Uma segunda aba mantém a janela (e o menu do app) aberta depois do ⌘W.
     @MainActor
     func testClosingTheSourceTabKeepsPlayingInThePanel() throws {
         let app = launch()
@@ -334,22 +345,16 @@ final class NowPlayingUITests: XCTestCase {
         waitForLabel("Pausar", of: element("now-playing-play-pause", in: app))
 
         openPanel(in: app)
-        let section = element("menu-bar-now-playing", in: app)
-        XCTAssertTrue(section.waitForExistence(timeout: 10), "a música deveria continuar no painel depois de fechar a aba")
-        waitForLabel("Pausar", of: element("menu-bar-now-playing-play-pause", in: app))
-        XCTAssertTrue(element("menu-bar-now-playing-shuffle", in: app).exists, "o painel mostra o aleatório")
-        XCTAssertTrue(element("menu-bar-now-playing-repeat", in: app).exists, "o painel mostra a repetição")
-        XCTAssertTrue(element("menu-bar-now-playing-scrubber", in: app).exists, "o painel mostra a barra de tempo")
-        attachScreenshot("Painel com o Tocando agora")
-        let sourceLine = element("menu-bar-now-playing-source", in: app)
-        XCTAssertTrue(sourceLine.exists)
-        XCTAssertTrue(
-            "\(sourceLine.label) \(sourceLine.value ?? "")".contains("Álbum de Teste"),
-            "a linha de origem deveria citar o cartão (é “\(sourceLine.label)”)")
+        // As letras procuram pelo nome: "Rascunho" leva ao mural de onde vem a música, que não tem mais aba aberta.
+        app.typeText("Rascunho")
+        let coverflow = element("menu-bar-coverflow", in: app)
+        XCTAssertTrue(coverflow.waitForExistence(timeout: 10), "o painel deveria mostrar a vitrine")
+        waitForValue(containing: "tocando", of: coverflow)
+        attachScreenshot("Painel com o selo de tocando")
 
-        element("menu-bar-now-playing-open", in: app).click()
+        app.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(
-            app.buttons["Álbum de Teste"].firstMatch.waitForExistence(timeout: 10), "Abrir deveria reabrir o mural de origem")
+            app.buttons["Álbum de Teste"].firstMatch.waitForExistence(timeout: 10), "Return deveria reabrir o mural de origem")
         XCTAssertTrue(element("now-playing-bar", in: app).exists, "o miniplayer continua no mural reaberto")
     }
 }

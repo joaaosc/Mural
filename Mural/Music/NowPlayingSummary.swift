@@ -2,7 +2,7 @@ import Foundation
 import MuralKit
 import MusicKit
 
-/// O que o miniplayer e o painel da barra de menus mostram sobre a música que toca.
+/// O que o miniplayer, o cartão expandido e a barra lateral mostram sobre a música que toca.
 struct NowPlayingSummary: Equatable {
     let itemID: UUID
     let boardID: BoardID

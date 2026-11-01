@@ -161,6 +161,18 @@ struct CoverflowTests {
         }
     }
 
+    // MARK: Valor falado
+
+    @Test("A vitrine diz o estado da música só quando o mural do centro é o que toca")
+    @MainActor
+    func spokenValueMentionsTheBoardThatPlays() {
+        #expect(BoardCoverflow.spokenValue(name: "Viagem", isPlayingHere: true, phase: .playing) == "Viagem, tocando música")
+        #expect(BoardCoverflow.spokenValue(name: "Viagem", isPlayingHere: true, phase: .paused) == "Viagem, música pausada")
+        #expect(BoardCoverflow.spokenValue(name: "Viagem", isPlayingHere: true, phase: .loading) == "Viagem, carregando música")
+        #expect(BoardCoverflow.spokenValue(name: "Viagem", isPlayingHere: true, phase: .idle) == "Viagem")
+        #expect(BoardCoverflow.spokenValue(name: "Viagem", isPlayingHere: false, phase: .playing) == "Viagem")
+    }
+
     // MARK: Gesto
 
     @Test("40 pontos para a esquerda dão um passo para o mural seguinte")

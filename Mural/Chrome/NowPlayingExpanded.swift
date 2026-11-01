@@ -41,7 +41,7 @@ struct NowPlayingExpanded: View {
                 ids: .init(
                     shuffle: "now-playing-shuffle", previous: "now-playing-previous",
                     playPause: "now-playing-expanded-play-pause", next: "now-playing-expanded-next",
-                    repeatMode: "now-playing-repeat", stop: "now-playing-stop"))
+                    repeatMode: "now-playing-repeat"))
         }
         .padding(16)
         .frame(width: Self.width)
