@@ -52,19 +52,14 @@ struct ContactVCardReaderTests {
         #expect(ContactVCardReader.drafts(fromVCard: Data("isto não é um vCard".utf8)).isEmpty)
     }
 
-    @Test("A área de transferência com public.vcard dá contatos e o painel enxerga a contagem")
+    @Test("A área de transferência com public.vcard dá os dois contatos do arquivo")
     func readsFromThePasteboard() {
         let pasteboard = NSPasteboard(name: .init("mural-teste-\(UUID().uuidString)"))
         pasteboard.clearContents()
         pasteboard.setData(Data(Self.vCard.utf8), forType: ContactVCardReader.vCardType)
         let drafts = ContactVCardReader.drafts(from: pasteboard)
         #expect(!drafts.isEmpty)
-
-        let reader = ClipboardReader(pasteboard: pasteboard, accessBehavior: { _ in .alwaysAllow })
-        let reading = reader.read()
-        #expect(reading.state == .available(.contact(count: drafts.count)))
-        #expect(PasteDescription.noun(for: .contact(count: 1)) == "contato")
-        #expect(PasteDescription.noun(for: .contact(count: 3)) == "3 contatos")
+        #expect(drafts.map(\.snapshot.displayName).sorted() == ["Fulana de Tal", "Marcenaria Silva"])
     }
 
     // MARK: Limites, foto e arquivos

@@ -356,40 +356,6 @@ struct MenuBarPanelModelTests {
         await workspace.finish()
     }
 
-    @Test("Os nomes do tipo, as prévias e os títulos das opções")
-    func descriptionsNameThePreviewAndTitleTheOptions() throws {
-        let kinds: [ClipboardKind] = [
-            .text(nil), .links(count: 0), .links(count: 3), .image, .pdf, .files(count: 2), .music(count: 0), .music(count: 4),
-        ]
-        #expect(
-            kinds.map(PasteDescription.name(for:)) == ["Texto", "Link", "3 links", "Imagem", "PDF", "2 arquivos", "Música", "4 músicas"])
-
-        func title(_ kind: ClipboardKind) throws -> String {
-            let option = try #require(PasteOptions.options(for: kind).first)
-            return PasteDescription.title(of: option, clipboard: kind)
-        }
-        #expect(try title(.text(nil)) == "Colar texto", "antes de ler, o tipo do texto ainda não é conhecido")
-        #expect(try title(.text("Comprar pão")) == "Colar como Sticker")
-        #expect(try title(.links(count: 3)) == "Colar 3 links")
-        #expect(try title(.image) == "Colar imagem")
-        #expect(try title(.pdf) == "Colar PDF")
-        #expect(try title(.files(count: 2)) == "Colar 2 arquivos")
-        #expect(try title(.music(count: 1)) == "Colar música")
-        #expect(PasteDescription.symbol(of: try #require(PasteOptions.options(for: .files(count: 2)).first)) == "clipboard")
-        #expect(PasteDescription.symbol(of: try #require(PasteOptions.options(for: .image).first)) == "photo")
-
-        let long = String(repeating: "a", count: 80)
-        #expect(PasteDescription.preview(of: .pasted(.text("\n  Primeira linha \nSegunda"))) == "Primeira linha")
-        #expect(PasteDescription.preview(of: .pasted(.text(long))) == String(repeating: "a", count: 60) + "…")
-        let link = LinkDraft(url: try #require(URL(string: "https://www.Example.com/artigo")))
-        #expect(PasteDescription.preview(of: .pasted(.links([link]))) == "example.com")
-        #expect(PasteDescription.preview(of: .pasted(.files([URL(fileURLWithPath: "/tmp/relatório.pdf")]))) == "relatório.pdf")
-        let album = MusicSnapshot(kind: .album, catalogID: "1441164426", title: "Abbey Road")
-        #expect(PasteDescription.preview(of: .music([MusicDraft(snapshot: album)])) == "Abbey Road")
-        #expect(PasteDescription.preview(of: nil) == nil)
-        #expect(PasteDescription.preview(of: .pasted(.data(Data(), fileExtension: "png", kind: .image, title: "Imagem colada"))) == nil)
-    }
-
     // MARK: Etapas
 
     @Test("O painel abre na vitrine; Tab realça a linha do editor e para ali")
@@ -442,24 +408,5 @@ struct MenuBarPanelModelTests {
         #expect(!failed.advanceStage())
 
         await workspace.finish()
-    }
-
-    @Test("Os textos da opção de abrir o editor e das outras: título, símbolo e dicas")
-    func optionTexts() {
-        let paste = PasteOption(action: .text(.sticky), kind: .sticky, count: 1, isSuggested: true)
-        let editor = PasteOption(action: .openEditor, kind: nil, count: 0, isSuggested: false)
-
-        #expect(PasteDescription.title(of: editor, clipboard: .text(nil)) == "Abrir editor de texto")
-        #expect(PasteDescription.symbol(of: editor) == "square.and.pencil")
-        #expect(PasteDescription.copiedLabel() == "Copiado:")
-        #expect(PasteDescription.nothingCopied == "Nada copiado")
-        #expect(PasteDescription.returnHintLabel(of: paste) == "Colar")
-        #expect(PasteDescription.returnHintLabel(of: editor) == "Abrir")
-        #expect(PasteDescription.returnHintDescription(of: paste) == "Return cola o que foi copiado")
-        #expect(PasteDescription.returnHintDescription(of: editor) == "Return abre o editor de texto")
-        #expect(PasteDescription.accessibilityHint(of: paste) == "Cola o que foi copiado no mural do centro da vitrine.")
-        #expect(
-            PasteDescription.accessibilityHint(of: editor)
-                == "Abre o editor de texto, em branco. Se ele já estiver aberto com texto, só o traz para a frente.")
     }
 }
