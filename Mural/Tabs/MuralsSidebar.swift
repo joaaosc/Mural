@@ -1,12 +1,13 @@
+import AppKit
 import MuralKit
 import SwiftUI
 
 /// Barra lateral com todos os murais, aberta pelo botão ao lado dos semáforos (o da barra lateral do
 /// Safari). Clicar num mural abre a aba dele, ou vai para ela se já estiver aberta.
 ///
-/// Em cima, o título com o botão de novo mural e a busca; no meio, os murais em seções (`SidebarSections`), cada um
-/// com a capa em miniatura; embaixo, a música, se o miniplayer foi levado para cá, a contagem e o botão de novo mural de novo
-/// (a HIG pede que o que importa não fique só no fundo da barra, que a janela pode esconder).
+/// Em cima, a busca; no meio, os murais em seções (`SidebarSections`), cada um com a capa em miniatura; embaixo, a
+/// música, se o miniplayer foi levado para cá, a contagem e os botões de Ajustes e de Sair. Novo mural fica só no "+" da
+/// barra de ferramentas (e no ⌘N), para não haver três caminhos para a mesma ação.
 struct MuralsSidebar: View {
     static let width: CGFloat = 240
 
@@ -23,6 +24,7 @@ struct MuralsSidebar: View {
     @State private var isShowingUnreadable = false
     @State private var query = ""
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openSettings) private var openSettings
 
     /// Abre o mural numa aba (ou vai para a dele) e deixa o teclado no mural, para ⌘V e Esc agirem nele.
     private func open(_ entry: BoardLibraryEntry) {
@@ -93,21 +95,9 @@ struct MuralsSidebar: View {
         }
     }
 
-    /// O título, o botão de novo mural e a busca.
+    /// A busca.
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Murais")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                Button("Novo mural", systemImage: "plus", action: tabs.requestNewBoard)
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-                    .help("Novo mural (⌘N)")
-                    .accessibilityIdentifier("sidebar-new-board-top")
-            }
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
@@ -132,20 +122,31 @@ struct MuralsSidebar: View {
         .padding(.bottom, 8)
     }
 
-    /// A música, se o miniplayer foi levado para cá, a contagem e o botão de novo mural.
+    /// A música, se o miniplayer foi levado para cá, a contagem e os botões de Ajustes e de Sair. Sair fica aqui pelo mesmo
+    /// motivo de `GeneralSettingsView`: sem janela aberta o Mural some do Dock, e o ícone da barra de menus é o único outro caminho.
     private var footer: some View {
         VStack(spacing: 0) {
             SidebarNowPlaying(tabs: tabs, playback: playback, store: sidebarStore)
             HStack {
-                Button("Novo mural", systemImage: "plus", action: tabs.requestNewBoard)
-                    .buttonStyle(.borderless)
-                    .help("Novo mural (⌘N)")
-                    .accessibilityIdentifier("sidebar-new-board")
-                Spacer()
                 Text(summary)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                Spacer()
+                Button("Ajustes", systemImage: "gearshape") { openSettings() }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
+                    .help("Ajustes do Mural (⌘,)")
+                    .accessibilityIdentifier("sidebar-settings")
+                Button("Sair do Mural", systemImage: "rectangle.portrait.and.arrow.right") {
+                    NSApplication.shared.terminate(nil)
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
+                .help("Sair do Mural (⌘Q)")
+                .accessibilityIdentifier("sidebar-quit")
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
