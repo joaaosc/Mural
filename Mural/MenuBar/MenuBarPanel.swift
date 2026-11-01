@@ -37,19 +37,4 @@ final class MenuBarPanel: NSPanel {
             super.cancelOperation(sender)
         }
     }
-
-    /// ⌘V vira o pedido de colar do conteúdo.
-    ///
-    /// O painel não ativa o app, então o atalho do item Colar do menu Editar pode não chegar até ele. Assim o ⌘V
-    /// dentro do painel sobe pela cadeia de respostas como um `paste:` comum.
-    override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        // O Caps Lock não conta como modificador de atalho.
-        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting(.capsLock)
-        if modifiers == .command, event.charactersIgnoringModifiers?.lowercased() == "v",
-            NSApp.sendAction(#selector(NSText.paste(_:)), to: nil, from: self)
-        {
-            return true
-        }
-        return super.performKeyEquivalent(with: event)
-    }
 }

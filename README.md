@@ -172,22 +172,10 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   Mural abertos, só o que mostra o ícone responde ao atalho.
 - **Arrastar o painel** pelo fundo o muda de lugar, e ele reabre ali; nos Ajustes dá para desligar
   isso ou voltar o painel para junto do ícone.
-- **Colar sem abrir a janela**, em etapas: o painel abre na vitrine, sem nenhuma forma de colar
-  escolhida, e a linha "Copiado" mostra o que está na área de transferência. **Tab** mostra as formas
-  de colar, as mesmas do ⌘V (Sticker, Card de texto ou Lista para texto; link, imagem, PDF, arquivos e
-  música como eles são), com ↑ ↓ para escolher e Return para colar. Com texto, **outro Tab** mostra a
-  formatação antes de colar: como está, limpar espaços, juntar linhas, lista com marcadores, lista de
-  tarefas, minúsculas ou MAIÚSCULAS, com a prévia do resultado. ⇧Tab volta uma etapa e Esc volta à
-  vitrine (nela, fecha o painel). ⌘V cola direto, em qualquer etapa, com o que estiver escolhido. O
-  cartão entra no mural do centro, a capa se atualiza e o painel fecha. Clicar na capa do centro, Return
-  ou ⌘↩ abrem o mural no app.
-- **Privacidade**: ao abrir, o painel só vê o tipo do que foi copiado, sem ler o conteúdo, e o macOS
-  não pergunta nada. O conteúdo é lido na hora de colar: pelo ⌘V, sempre sem pergunta; pelo Return,
-  o macOS pode pedir licença até o Mural ter permissão de colar nos Ajustes do Sistema (Privacidade e
-  Segurança). Com a permissão, o painel já mostra a prévia ao abrir. O que vem marcado como privado,
-  como senhas, nunca é lido.
-- O painel cola pela aba quando o mural está aberto; fechado, o mural é aberto por um instante, gravado
-  e fechado, e uma aba aberta nesse meio-tempo assume o lugar, sem perder o cartão. As capas ficam em
+- **Editor de texto a um Tab**: sob a vitrine fica sempre a linha "Abrir editor de texto…". **Tab** a realça
+  e Return (ou um clique nela) abre o editor; ⇧Tab e Esc voltam à vitrine (nela, Esc fecha o painel).
+  Return na vitrine, um clique na capa do centro ou ⌘↩ abrem o mural no app. Quando há música tocando,
+  a capa do mural de onde ela vem ganha um selo animado (parado se estiver pausada). As capas ficam em
   `BoardCovers/`, ao lado dos murais, e são refeitas quando o mural muda.
 - **Sem janela, fora do Dock**: com a janela fechada, o Mural sai do Dock e fica só o ícone na barra de
   menus; abrir um mural pelo painel (ou o app pelo Finder) traz a janela, o Dock e os menus de volta.

@@ -59,8 +59,8 @@ struct MuralApp: App {
             linkPreviewFiles: { LinkPreviewFiles(directory: LaunchConfiguration.linkPreviewsDirectory(for: $0)) }
         )
 
-        // A entrega do que foi copiado a um mural escolhido no painel. As abas adotam a sessão que a entrega abriu para
-        // um mural fechado: nunca existem duas sessões do mesmo mural. O painel da barra de menus cola por ela.
+        // A entrega do que foi copiado a um mural escolhido. As abas adotam a sessão que a entrega abriu para
+        // um mural fechado: nunca existem duas sessões do mesmo mural. A galeria "Colar no mural…" do editor cola por ela.
         let delivery = BoardDelivery(registry: registry, covers: coverService)
         // "Colar no mural…" do editor de texto abre a galeria de murais; ela lê o documento do editor.
         let destination = PasteDestinationModel(
@@ -145,25 +145,11 @@ struct MuralApp: App {
         }
         _driveMirror = State(initialValue: mirror)
 
-        // Os testes de interface não leem nem sobrescrevem a área de transferência da pessoa. O painel usa uma área
-        // nomeada e limpa, que cada teste pode preencher com dados próprios.
-        let panelPasteboard: NSPasteboard
-        let panelClipboardReader: ClipboardReader
-        if LaunchConfiguration.isUITesting {
-            panelPasteboard = NSPasteboard(name: NSPasteboard.Name("com.joaocosta.Mural.UITests.Clipboard"))
-            panelPasteboard.clearContents()
-            panelClipboardReader = ClipboardReader(pasteboard: panelPasteboard, accessBehavior: { _ in .ask })
-        } else {
-            panelPasteboard = .general
-            panelClipboardReader = ClipboardReader()
-        }
-
         // O painel de vidro que o ícone da barra de menus abre. O conteúdo é montado a cada apresentação, com um modelo
         // novo: a lista e o mural do centro nascem do instante em que o painel abre.
         MenuBarController.shared.install { _ in
             let model = MenuBarPanelModel(
-                library: library, covers: coverService, activeBoard: { tabs.selected?.boardID },
-                reader: panelClipboardReader, delivery: delivery)
+                library: library, covers: coverService, activeBoard: { tabs.selected?.boardID })
             return GlassHostingView(
                 rootView: MenuBarPanelView(
                     tabs: tabs,

@@ -1,7 +1,7 @@
 import AppKit
 import XCTest
 
-/// O painel da barra de menus aberto de verdade: colar o que foi copiado no mural do centro da vitrine.
+/// O painel da barra de menus aberto de verdade: a vitrine de murais e a linha "Abrir editor de texto…".
 ///
 /// Abre o painel pelo item do menu Visualizar (o mesmo painel do ícone, no meio da tela): o ícone da barra de menus não é
 /// um alvo estável para o XCUITest.
@@ -68,68 +68,19 @@ final class MenuBarPanelUITests: XCTestCase {
         app.menuItems["Abrir Painel de Murais"].click()
     }
 
-    /// ⌘V no painel lê o texto copiado e oferece os tipos de cartão; Return cola o post-it sugerido no mural do centro, que
-    /// é o da aba ativa.
-    @MainActor
-    func testPastedTextFromThePanelBecomesStickyOnTheCenterBoard() throws {
-        let app = launch()
-        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
-
-        let pasteboard = NSPasteboard(name: NSPasteboard.Name("com.joaocosta.Mural.UITests.Clipboard"))
-        pasteboard.clearContents()
-        pasteboard.setString("Comprar pão pelo painel", forType: .string)
-
-        openPanelFromMenu(in: app)
-        let coverflow = app.descendants(matching: .any)["menu-bar-coverflow"].firstMatch
-        XCTAssertTrue(coverflow.waitForExistence(timeout: 10), "o painel deveria abrir com a vitrine de murais")
-
-        app.typeKey("v", modifierFlags: .command)
-        let sticky = app.descendants(matching: .any)["menu-bar-paste-option-text-sticky"].firstMatch
-        XCTAssertTrue(sticky.waitForExistence(timeout: 5), "⌘V lê o texto e oferece colar como post-it")
-
-        app.typeKey(.return, modifierFlags: [])
-        XCTAssertTrue(
-            app.buttons["Comprar pão pelo painel"].firstMatch.waitForExistence(timeout: 10),
-            "Return deveria colar o post-it no mural do centro")
-    }
-
-    /// Um vCard na área de transferência: o ⌘V no painel cola e cria o cartão de contato no mural do centro.
-    @MainActor
-    func testPastedVCardFromThePanelBecomesContactCard() throws {
-        let app = launch()
-        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
-
-        let pasteboard = NSPasteboard(name: NSPasteboard.Name("com.joaocosta.Mural.UITests.Clipboard"))
-        pasteboard.clearContents()
-        let vCard = "BEGIN:VCARD\nVERSION:3.0\nN:Painel;Fulana;;;\nFN:Fulana Painel\nTEL;TYPE=CELL:+55 21 99999-0000\nEND:VCARD\n"
-        pasteboard.setData(Data(vCard.utf8), forType: NSPasteboard.PasteboardType("public.vcard"))
-
-        openPanelFromMenu(in: app)
-        let coverflow = app.descendants(matching: .any)["menu-bar-coverflow"].firstMatch
-        XCTAssertTrue(coverflow.waitForExistence(timeout: 10), "o painel deveria abrir com a vitrine de murais")
-
-        app.typeKey("v", modifierFlags: .command)
-        // Contato é a única opção de colar: como música e links, o ⌘V já cola, sem passar pela escolha.
-        XCTAssertTrue(
-            app.buttons["Fulana Painel"].firstMatch.waitForExistence(timeout: 10),
-            "⌘V no painel deveria criar o cartão de contato no mural do centro")
-    }
-
-    /// A opção "Abrir editor de texto" existe sempre: escolhida na etapa de colar, fecha o painel e abre a janela do editor, vazia.
+    /// A linha "Abrir editor de texto…" está sempre à vista: um clique nela fecha o painel e abre a janela do editor, vazia.
     /// A janela fica com o menu da barra e a captura é só dela (nunca a tela inteira).
     @MainActor
     func testPanelOpensTheTextEditorWindow() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
-        NSPasteboard(name: NSPasteboard.Name("com.joaocosta.Mural.UITests.Clipboard")).clearContents()
 
         openPanelFromMenu(in: app)
         let coverflow = app.descendants(matching: .any)["menu-bar-coverflow"].firstMatch
         XCTAssertTrue(coverflow.waitForExistence(timeout: 10), "o painel deveria abrir com a vitrine de murais")
 
-        app.typeKey(.tab, modifierFlags: [])
-        let option = app.descendants(matching: .any)["menu-bar-paste-option-openEditor"].firstMatch
-        XCTAssertTrue(option.waitForExistence(timeout: 5), "a opção de abrir o editor existe mesmo sem nada copiado")
+        let option = app.descendants(matching: .any)["menu-bar-open-editor"].firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: 5), "a linha do editor está à vista, sem precisar do Tab")
         option.click()
 
         let editor = app.descendants(matching: .any)["text-editor-window"].firstMatch
@@ -151,6 +102,56 @@ final class MenuBarPanelUITests: XCTestCase {
         XCTAssertTrue(window.waitForNonExistence(timeout: 5))
     }
 
+    /// Tab realça a linha do editor e Return a abre: o painel fecha e a janela do editor aparece.
+    @MainActor
+    func testTabThenReturnOpensTheTextEditor() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+
+        openPanelFromMenu(in: app)
+        let coverflow = app.descendants(matching: .any)["menu-bar-coverflow"].firstMatch
+        XCTAssertTrue(coverflow.waitForExistence(timeout: 10), "o painel deveria abrir com a vitrine de murais")
+        let row = app.descendants(matching: .any)["menu-bar-open-editor"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertFalse(row.isSelected, "a linha só é realçada pelo Tab")
+
+        app.typeKey(.tab, modifierFlags: [])
+        let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: row)
+        XCTAssertEqual(XCTWaiter().wait(for: [selected], timeout: 5), .completed, "Tab deveria realçar a linha do editor")
+
+        app.typeKey(.return, modifierFlags: [])
+        let editor = app.descendants(matching: .any)["text-editor-window"].firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "Return na linha realçada deveria abrir o editor de texto")
+        XCTAssertTrue(coverflow.waitForNonExistence(timeout: 10), "o painel fecha ao abrir o editor")
+
+        // Fecha o editor (vazio, sem pergunta) para os testes seguintes começarem limpos.
+        app.windows["Editor de texto"].firstMatch.buttons[XCUIIdentifierCloseWindow].click()
+    }
+
+    /// Esc anda em duas etapas: primeiro tira o realce da linha do editor; só na vitrine ele fecha o painel.
+    @MainActor
+    func testEscapeLeavesTheEditorRowBeforeClosingThePanel() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+
+        openPanelFromMenu(in: app)
+        let coverflow = app.descendants(matching: .any)["menu-bar-coverflow"].firstMatch
+        XCTAssertTrue(coverflow.waitForExistence(timeout: 10), "o painel deveria abrir com a vitrine de murais")
+        let row = app.descendants(matching: .any)["menu-bar-open-editor"].firstMatch
+
+        app.typeKey(.tab, modifierFlags: [])
+        let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: row)
+        XCTAssertEqual(XCTWaiter().wait(for: [selected], timeout: 5), .completed, "Tab deveria realçar a linha do editor")
+
+        app.typeKey(.escape, modifierFlags: [])
+        let notSelected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == false"), object: row)
+        XCTAssertEqual(XCTWaiter().wait(for: [notSelected], timeout: 5), .completed, "o primeiro Esc deveria tirar o realce")
+        XCTAssertTrue(coverflow.exists, "o primeiro Esc não fecha o painel")
+
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(coverflow.waitForNonExistence(timeout: 5), "o segundo Esc, já na vitrine, fecha o painel")
+    }
+
     /// O atributo de foco do teclado da acessibilidade; `XCUIElement` não o expõe como propriedade no macOS.
     private func hasKeyboardFocus(_ element: XCUIElement) -> Bool {
         (element.value(forKey: "hasKeyboardFocus") as? Bool) ?? false
@@ -165,10 +166,6 @@ final class MenuBarPanelUITests: XCTestCase {
         let showAll = app.buttons["menu-bar-show-all"].firstMatch
         XCTAssertTrue(showAll.waitForExistence(timeout: 10), "o rodapé deveria oferecer Todos os murais")
         XCTAssertTrue(showAll.isEnabled)
-        XCTAssertFalse(
-            app.descendants(matching: .any)["menu-bar-paste-option-text-sticky"].exists,
-            "a área de transferência nomeada começa sem opções de colagem neste teste"
-        )
 
         app.typeKey(.tab, modifierFlags: [])
         XCTAssertFalse(hasKeyboardFocus(showAll), "Tab na última etapa não deveria focar Todos os murais")

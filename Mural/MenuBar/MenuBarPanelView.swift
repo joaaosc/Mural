@@ -2,14 +2,14 @@ import AppKit
 import MuralKit
 import SwiftUI
 
-/// O conteúdo do painel da barra de menus: a vitrine de murais, a seção de colar o que foi copiado e, embaixo, a
-/// fileira de saídas. A música que toca aparece como um selo na capa do mural de onde ela vem.
+/// O conteúdo do painel da barra de menus: a vitrine de murais, a linha "Abrir editor de texto…" e, embaixo, a fileira de
+/// saídas. A música que toca aparece como um selo na capa do mural de onde ela vem.
 ///
-/// O teclado é do conteúdo (a vitrine e a seção de colar) e anda por etapas (``PanelStage``). Em todas, ←/→ trocam de
-/// mural, letras procuram pelo nome, ⌘↩ abre o mural e ⌘V cola com a maneira escolhida (de início, a sugerida). Na
-/// vitrine, onde o painel abre, Return abre o mural do centro. Tab mostra as maneiras de colar; nelas ↑/↓ escolhem e Return
-/// cola (ou, na última, abre o editor de texto). ⇧Tab volta uma etapa, e Esc volta à vitrine ou, já nela, fecha o painel.
-/// Tab e ⇧Tab só andam entre as etapas: na última, Tab não faz nada, e na primeira, ⇧Tab também não. Os botões do rodapé são só para o mouse; abrir o mural é a capa do centro, Return ou ⌘↩.
+/// O teclado é do conteúdo (a vitrine e a linha do editor) e anda por etapas (``PanelStage``). Em todas, ←/→ trocam de
+/// mural, letras procuram pelo nome e ⌘↩ abre o mural. Na vitrine, onde o painel abre, Return abre o mural do centro. Tab
+/// realça a linha do editor, e nela Return abre o editor de texto. ⇧Tab e Esc voltam à vitrine, e Esc, já nela, fecha o
+/// painel. Tab e ⇧Tab só andam entre as etapas: na última, Tab não faz nada, e na primeira, ⇧Tab também não. A linha do
+/// editor também abre com um clique, sem o Tab. Os botões do rodapé são só para o mouse.
 struct MenuBarPanelView: View {
     let tabs: MuralTabs
     let model: MenuBarPanelModel
@@ -21,31 +21,22 @@ struct MenuBarPanelView: View {
     /// uma ação `dismiss` para ler.
     let close: @MainActor () -> Void
     /// Pede ao painel que tome a nova altura do conteúdo. Injetado pelo mesmo motivo de `close`: o painel é do AppKit e
-    /// não acompanha o conteúdo sozinho. Chamado quando a lista carrega e quando muda algo que altera a altura da seção
-    /// de colar: o que há para colar, o número de opções e o estado do colar.
+    /// não acompanha o conteúdo sozinho. Chamado quando a lista carrega, que é quando a linha do editor aparece.
     let resize: @MainActor () -> Void
     /// Avisa que a pessoa terminou de arrastar o painel, para o lugar novo ser guardado. Injetado pelo mesmo motivo de
     /// `close`.
     let moved: @MainActor () -> Void
 
     @FocusState private var contentHasFocus: Bool
-    /// O colar em andamento e o fechamento do painel que vem depois dele. Cancelado quando a vista sai, para um colar de
-    /// uma abertura anterior não fechar o painel da seguinte.
-    @State private var pasteTask: Task<Void, Never>?
 
     /// Tudo o que muda a altura do conteúdo.
     private struct Layout: Equatable {
         let isLoaded: Bool
-        let optionCount: Int
-        let stage: PanelStage
-        let clipboard: ClipboardState
-        let pasteStatus: PasteStatus
+        let showsEditorRow: Bool
     }
 
     private var layout: Layout {
-        Layout(
-            isLoaded: model.isLoaded, optionCount: model.options.count,
-            stage: model.stage, clipboard: model.clipboard, pasteStatus: model.pasteStatus)
+        Layout(isLoaded: model.isLoaded, showsEditorRow: showsEditorRow)
     }
 
     /// O ⇧Tab chega como o caractere de tabulação para trás do AppKit (`NSBackTabCharacter`).
@@ -67,9 +58,9 @@ struct MenuBarPanelView: View {
 
     // MARK: Conteúdo
 
-    /// A vitrine, ou o que ocupa o lugar dela, e a seção de colar embaixo. A moldura da vitrine é a mesma em todos os
-    /// estados, e a altura também, para ela não pular quando a lista termina de carregar; a seção é que dá a altura
-    /// variável do painel.
+    /// A vitrine, ou o que ocupa o lugar dela, e a linha do editor embaixo. A moldura da vitrine é a mesma em todos os
+    /// estados, e a altura também, para ela não pular quando a lista termina de carregar; a linha, sempre à vista com
+    /// murais, não muda a altura do painel ao Tab.
     ///
     /// O conteúdo tem um único foco para as etapas e comandos de capa; os botões do rodapé não entram na ordem de Tab.
     private var content: some View {
@@ -79,37 +70,43 @@ struct MenuBarPanelView: View {
                 .frame(height: BoardCoverflow.height)
                 .padding(.top, PanelMetrics.contentPadding)
                 .padding(.bottom, PanelMetrics.contentSpacing)
-            if showsPasteSection {
-                PasteSection(
-                    model: model,
-                    choose: { choose($0) },
-                    advance: { model.advanceStage() },
-                    retreat: { model.retreatStage() })
+            if showsEditorRow {
+                editorRow
             }
         }
         .focusable()
         .focused($contentHasFocus)
         .focusEffectDisabled()
         .onAppear { contentHasFocus = true }
-        .onDisappear { pasteTask?.cancel() }
         .onKeyPress(.leftArrow, phases: [.down, .repeat]) { _ in step(by: -1) }
         .onKeyPress(.rightArrow, phases: [.down, .repeat]) { _ in step(by: 1) }
-        .onKeyPress(.upArrow, phases: [.down, .repeat]) { _ in stepWithinStage(by: -1) }
-        .onKeyPress(.downArrow, phases: [.down, .repeat]) { _ in stepWithinStage(by: 1) }
         .onKeyPress(.return, phases: .down) { press in confirm(press) }
         .onKeyPress(keys: [.tab, Self.backTab], phases: .down) { press in tab(press) }
         .onKeyPress(characters: .alphanumerics, phases: .down) { press in type(press) }
-        // O painel transforma o ⌘V em `paste:`, que chega aqui como um colar pedido pela pessoa.
-        .onPasteCommand(of: PasteboardImporter.acceptedTypes + MusicPasteboardReader.pasteTypes + ContactVCardReader.pasteTypes) { _ in
-            pasteNow(allowsEditor: false)
-        }
         .onExitCommand { escape() }
         .onChange(of: layout) { resize() }
     }
 
-    /// A seção de colar só aparece com murais na vitrine: sem eles não há para onde colar.
-    private var showsPasteSection: Bool {
+    /// A linha do editor só aparece com murais na vitrine, como a etapa que a realça.
+    private var showsEditorRow: Bool {
         model.isLoaded && model.loadError == nil && !model.entries.isEmpty
+    }
+
+    /// "Abrir editor de texto…", sempre à vista: Tab só a realça e Return, ou o clique, abre. Fora da ordem de foco do
+    /// SwiftUI (`focusable(false)`): senão o foco iria ao botão e as etapas do contêiner deixariam de valer.
+    private var editorRow: some View {
+        PanelActionRow(
+            symbolName: "square.and.pencil", title: "Abrir editor de texto…", isSelected: model.stage == .editor,
+            help: "Abrir o editor de texto, em branco",
+            accessibilityLabel: "Abrir editor de texto",
+            accessibilityHint: "Abre o editor de texto, em branco. Se ele já estiver aberto com texto, só o traz para a frente.",
+            action: openEditor
+        )
+        .focusable(false)
+        .accessibilityIdentifier("menu-bar-open-editor")
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, PanelMetrics.contentPadding)
+        .padding(.bottom, PanelMetrics.contentSpacing)
     }
 
     @ViewBuilder
@@ -142,7 +139,7 @@ struct MenuBarPanelView: View {
         ContentUnavailableView {
             Label("Nenhum mural ainda", systemImage: "rectangle.on.rectangle")
         } description: {
-            Text("Crie um mural para colar coisas nele daqui.")
+            Text("Crie um mural para abri-lo daqui.")
         } actions: {
             Button("Novo mural…") {
                 close()
@@ -160,36 +157,25 @@ struct MenuBarPanelView: View {
         return .handled
     }
 
-    /// ↑/↓ andam pelas maneiras de colar; na vitrine, a tecla segue adiante.
-    private func stepWithinStage(by offset: Int) -> KeyPress.Result {
-        switch model.stage {
-        case .boards:
-            return .ignored
-        case .paste:
-            model.moveOption(by: offset)
-        }
-        return .handled
-    }
-
     private func openSelection() -> KeyPress.Result {
         guard model.selectedEntry != nil else { return .ignored }
         open(model.selection)
         return .handled
     }
 
-    /// Na vitrine, Return abre o mural do centro; nas maneiras de colar, cola. ⌘Return sempre abre.
+    /// Return abre o mural do centro na vitrine e o editor de texto na linha realçada. ⌘Return sempre abre o mural.
     private func confirm(_ press: KeyPress) -> KeyPress.Result {
-        guard !press.modifiers.contains(.command), model.stage != .boards else { return openSelection() }
-        pasteNow()
+        guard !press.modifiers.contains(.command), model.stage == .editor else { return openSelection() }
+        openEditor()
         return .handled
     }
 
-    /// Tab e ⇧Tab andam só entre as etapas do conteúdo. Na última etapa, Tab não faz nada; na primeira, ⇧Tab também não.
-    /// A tecla é sempre tratada, para o foco nunca chegar aos botões do rodapé.
+    /// Tab e ⇧Tab andam só entre as etapas do conteúdo (a regra de parar nas pontas é do modelo). A tecla é sempre tratada,
+    /// para o foco nunca chegar aos botões do rodapé.
     private func tab(_ press: KeyPress) -> KeyPress.Result {
         if press.key == Self.backTab || press.modifiers.contains(.shift) {
-            if model.stage != .boards { model.retreatStage() }
-        } else if model.stages.last != model.stage {
+            model.retreatStage()
+        } else {
             model.advanceStage()
         }
         return .handled
@@ -201,43 +187,13 @@ struct MenuBarPanelView: View {
         close()
     }
 
-    // MARK: Colar
-
-    /// Escolhe a maneira de colar da linha clicada e cola.
-    private func choose(_ index: Int) {
-        model.selectOption(index)
-        pasteNow()
+    /// Fecha o painel e abre o editor de texto em branco; se ele já estava aberto com texto, só volta para a frente.
+    private func openEditor() {
+        close()
+        TextEditorSession.shared.openBlank()
     }
 
-    /// Cola o que está copiado no mural do centro e, feito o colar, fecha o painel.
-    ///
-    /// A leitura da área de transferência (`readForPaste()`) é síncrona e acontece antes de qualquer `await`, dentro do
-    /// tratamento do ⌘V, do Return ou do clique: o macOS sempre deixa ler num colar pedido pela pessoa e fora dele pode
-    /// perguntar "Permitir colar?". Só a entrega, assíncrona, vai para a `Task`. Depois de colado, o painel espera um
-    /// segundo para a pessoa ver "Colado em …" e fecha.
-    ///
-    /// Com a opção de abrir o editor de texto escolhida (Return ou clique, nunca o ⌘V), nada é lido nem colado: o painel fecha e o
-    /// editor abre em branco; se ele já estava aberto com texto, só volta para a frente.
-    private func pasteNow(allowsEditor: Bool = true) {
-        if allowsEditor, model.opensEditorOnPaste {
-            close()
-            TextEditorSession.shared.openBlank()
-            return
-        }
-        guard model.readForPaste() else { return }
-        pasteTask = Task {
-            guard await model.paste() else { return }
-            do {
-                try await Task.sleep(for: .seconds(1))
-            } catch {
-                return
-            }
-            close()
-        }
-    }
-
-    /// Letras, e só elas: com ⌘, ⌃ ou ⌥ a tecla é de um atalho e segue adiante. O Shift não conta, nem o Caps Lock (o
-    /// painel também o ignora ao tratar o ⌘V).
+    /// Letras, e só elas: com ⌘, ⌃ ou ⌥ a tecla é de um atalho e segue adiante. O Shift não conta, nem o Caps Lock.
     private func type(_ press: KeyPress) -> KeyPress.Result {
         guard press.modifiers.subtracting([.shift, .capsLock]).isEmpty else { return .ignored }
         model.type(press.characters)

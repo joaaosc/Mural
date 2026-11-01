@@ -19,8 +19,7 @@ private final class PanelClock {
 /// Uma biblioteca temporária com murais, as preferências e a pasta de capas de um teste, e os modelos feitos sobre elas.
 ///
 /// O serviço de capas é o de verdade, com o desenho trocado por um que não desenha nada: o que se confere é quais capas
-/// ele foi chamado a fazer, e em que ordem. A área de transferência é sempre uma nomeada só do teste: a geral nunca é
-/// tocada.
+/// ele foi chamado a fazer, e em que ordem.
 @MainActor
 private final class PanelWorkspace {
     let directory: URL
@@ -30,7 +29,6 @@ private final class PanelWorkspace {
     private let suiteName: String
     private let ids: [String: BoardID]
     private var services: [BoardCoverService] = []
-    private var pasteboards: [NSPasteboard] = []
     /// Os murais de que o serviço começou a fazer a capa, na ordem em que começou.
     private(set) var coverOrder: [BoardID] = []
 
@@ -76,25 +74,8 @@ private final class PanelWorkspace {
         try #require(ids[name], "O mural \(name) não foi criado")
     }
 
-    /// Uma área de transferência nomeada só deste teste, vazia.
-    func makePasteboard() -> NSPasteboard {
-        let pasteboard = NSPasteboard(name: .init("mural-painel-teste-\(UUID().uuidString)"))
-        pasteboard.clearContents()
-        pasteboards.append(pasteboard)
-        return pasteboard
-    }
-
-    /// Um leitor da área de transferência dada, com o comportamento de acesso trocado: o aviso "Permitir colar?" só
-    /// existe na área de transferência geral.
-    func makeReader(_ pasteboard: NSPasteboard, _ behavior: NSPasteboard.AccessBehavior) -> ClipboardReader {
-        ClipboardReader(pasteboard: pasteboard, accessBehavior: { _ in behavior })
-    }
-
-    /// Um modelo novo sobre a mesma biblioteca, as mesmas preferências e a mesma pasta de capas. Sem `reader`, a área de
-    /// transferência é uma vazia.
-    func makeModel(
-        activeBoard: BoardID? = nil, reader: ClipboardReader? = nil, now: @escaping () -> Date = Date.init
-    ) -> MenuBarPanelModel {
+    /// Um modelo novo sobre a mesma biblioteca, as mesmas preferências e a mesma pasta de capas.
+    func makeModel(activeBoard: BoardID? = nil, now: @escaping () -> Date = Date.init) -> MenuBarPanelModel {
         let covers = BoardCoverService(
             library: library,
             files: BoardCoverFiles(directory: coversDirectory),
@@ -106,9 +87,7 @@ private final class PanelWorkspace {
             render: { _, _, _ in nil })
         services.append(covers)
         return MenuBarPanelModel(
-            library: library, covers: covers, activeBoard: { activeBoard },
-            reader: reader ?? makeReader(makePasteboard(), .alwaysAllow),
-            delivery: BoardDelivery(registry: registry, covers: covers), preferences: preferences, now: now)
+            library: library, covers: covers, activeBoard: { activeBoard }, preferences: preferences, now: now)
     }
 
     /// Põe um arquivo comum no lugar da pasta `Boards`: a biblioteca não consegue mais listar os murais.
@@ -124,7 +103,6 @@ private final class PanelWorkspace {
             await service.waitUntilIdle()
         }
         preferences.removePersistentDomain(forName: suiteName)
-        for pasteboard in pasteboards { pasteboard.releaseGlobally() }
         try? FileManager.default.removeItem(at: directory)
     }
 }
@@ -378,183 +356,6 @@ struct MenuBarPanelModelTests {
         await workspace.finish()
     }
 
-    // MARK: Colar
-
-    @Test("Texto com .ask: ao carregar só há a opção de ler; o colar lê, a pessoa confirma e o post-it entra no mural do centro")
-    func askedTextIsReadWhenPastingThenDeliveredAsSticky() async throws {
-        let workspace = try await PanelWorkspace.make(boards: ["Compras"])
-        let compras = try workspace.boardID("Compras")
-        let pasteboard = workspace.makePasteboard()
-        pasteboard.setString("Comprar pão", forType: .string)
-        let model = workspace.makeModel(activeBoard: compras, reader: workspace.makeReader(pasteboard, .ask))
-
-        await model.load()
-
-        #expect(model.clipboard == .available(.text(nil)))
-        #expect(model.clipboardContent == nil, "com .ask abrir só olha os tipos")
-        #expect(model.options.map(\.action) == [.read, .openEditor])
-        #expect(model.canPaste)
-
-        // O primeiro colar só lê: com mais de um tipo de cartão possível, a pessoa escolhe e confirma com outro Return.
-        #expect(!model.readForPaste())
-        #expect(model.clipboard == .available(.text("Comprar pão")))
-        #expect(model.clipboardContent != nil)
-        #expect(model.options.map(\.id) == ["text-sticky", "text-text", "openEditor"])
-        #expect(model.options[model.selectedOption].action == .text(.sticky), "o post-it é o sugerido para um texto curto")
-        #expect(model.pasteStatus == .idle)
-
-        #expect(await model.paste())
-
-        #expect(model.pasteStatus == .pasted("Colado em Compras"))
-        #expect(model.lastDestination == compras)
-        let entry = try #require(model.selectedEntry)
-        #expect(entry.manifest.id == compras)
-        let board = try #require(try await workspace.library.readBoard(entry.route))
-        let sticky = try #require(board.items.first { $0.kind == .sticky })
-        #expect(sticky.text == "Comprar pão")
-        #expect(sticky.parentID == nil, "o cartão entra na raiz do mural")
-        #expect(board.items.count == 1)
-
-        await workspace.finish()
-    }
-
-    @Test("Imagem com .alwaysAllow: já vem lida ao abrir, o colar não pede confirmação, e um segundo pedido não cola de novo")
-    func allowedImageIsReadOnOpenAndDeliveredOnce() async throws {
-        let workspace = try await PanelWorkspace.make(boards: ["Fotos"])
-        let fotos = try workspace.boardID("Fotos")
-        let pasteboard = workspace.makePasteboard()
-        pasteboard.setData(try TestImage.png(width: 64, height: 48), forType: .png)
-        let model = workspace.makeModel(activeBoard: fotos, reader: workspace.makeReader(pasteboard, .alwaysAllow))
-
-        await model.load()
-
-        #expect(model.clipboard == .available(.image))
-        #expect(model.clipboardContent != nil, "sem aviso do sistema, abrir já lê")
-        #expect(model.options.map(\.id) == ["asRead", "openEditor"])
-        #expect(model.selectedOption == 0)
-
-        #expect(model.readForPaste())
-        #expect(await model.paste())
-
-        #expect(model.pasteStatus == .pasted("Colado em Fotos"))
-        #expect(model.lastDestination == fotos)
-        let entry = try #require(model.selectedEntry)
-        let board = try #require(try await workspace.library.readBoard(entry.route))
-        let photo = try #require(board.items.first { $0.kind == .image })
-        #expect(photo.title == "Imagem colada")
-        #expect(board.items.count == 1)
-
-        // Um Return a mais enquanto o painel mostra "Colado em …" não pode criar um cartão repetido.
-        #expect(!model.readForPaste())
-        let again = await model.paste()
-        #expect(!again)
-        let afterSecondRequest = try #require(try await workspace.library.readBoard(entry.route))
-        #expect(afterSecondRequest.items.count == 1)
-
-        await workspace.finish()
-    }
-
-    @Test("Área de transferência vazia: não há como colar, e colar diz que não há nada")
-    func emptyClipboardCannotBePasted() async throws {
-        let workspace = try await PanelWorkspace.make(boards: ["Vazio"])
-        let vazio = try workspace.boardID("Vazio")
-        let model = workspace.makeModel(activeBoard: vazio, reader: workspace.makeReader(workspace.makePasteboard(), .ask))
-
-        await model.load()
-
-        #expect(model.clipboard == .nothing)
-        #expect(model.options.map(\.id) == ["openEditor"], "só a opção de abrir o editor")
-        #expect(!model.hasPasteOptions)
-        #expect(!model.canPaste)
-        #expect(!model.readForPaste())
-        #expect(model.pasteStatus == .failed("Não há nada para colar."))
-        let entry = try #require(model.selectedEntry)
-        #expect(try await workspace.library.readBoard(entry.route)?.items.isEmpty == true, "nada entrou no mural")
-        #expect(model.lastDestination == nil, "sem colar, o destino não é lembrado")
-
-        await workspace.finish()
-    }
-
-    @Test("Privado nunca é lido; leitura negada não esconde o colar, e sem nada lido o motivo aparece")
-    func protectedAndDeniedClipboardsExplainThemselves() async throws {
-        let workspace = try await PanelWorkspace.make(boards: ["Quadro"])
-        let quadro = try workspace.boardID("Quadro")
-
-        let secret = workspace.makePasteboard()
-        let concealed = NSPasteboardItem()
-        concealed.setString("senha-123", forType: .string)
-        concealed.setString("", forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
-        secret.writeObjects([concealed])
-        let guarded = workspace.makeModel(activeBoard: quadro, reader: workspace.makeReader(secret, .alwaysAllow))
-        await guarded.load()
-        #expect(guarded.clipboard == .protected)
-        #expect(guarded.clipboardContent == nil)
-        #expect(!guarded.canPaste)
-        #expect(!guarded.readForPaste())
-        #expect(guarded.pasteStatus == .failed("O que está copiado é privado (como uma senha) e o Mural não lê."))
-
-        let denied = workspace.makePasteboard()
-        denied.setString("Olá", forType: .string)
-        let withText = workspace.makeModel(activeBoard: quadro, reader: workspace.makeReader(denied, .alwaysDeny))
-        await withText.load()
-        #expect(withText.clipboard == .deniedBySystem)
-        #expect(!withText.hasPasteOptions)
-        #expect(withText.canPaste, "o ⌘V da pessoa ainda lê")
-        #expect(!withText.readForPaste(), "texto lido agora: a pessoa escolhe o tipo")
-        #expect(withText.clipboard == .available(.text("Olá")))
-        #expect(withText.hasPasteOptions)
-
-        let blocked = workspace.makeModel(
-            activeBoard: quadro, reader: workspace.makeReader(workspace.makePasteboard(), .alwaysDeny))
-        await blocked.load()
-        #expect(blocked.clipboard == .deniedBySystem)
-        #expect(!blocked.readForPaste())
-        #expect(blocked.pasteStatus == .failed("O macOS não deixou o Mural ler o que foi copiado."))
-
-        await workspace.finish()
-    }
-
-    @Test("As opções param nas pontas, a sugerida começa escolhida e é a opção escolhida que define o tipo do cartão")
-    func optionsAreClampedAndTheChosenOneDefinesTheCard() async throws {
-        let workspace = try await PanelWorkspace.make(boards: ["Listas"])
-        let listas = try workspace.boardID("Listas")
-        let pasteboard = workspace.makePasteboard()
-        pasteboard.setString("- ovos\n- leite", forType: .string)
-        let model = workspace.makeModel(activeBoard: listas, reader: workspace.makeReader(pasteboard, .alwaysAllow))
-
-        // Antes de carregar não há opções: escolher e andar não fazem nada.
-        model.moveOption(by: 1)
-        model.selectOption(2)
-        #expect(model.selectedOption == 0)
-
-        await model.load()
-        #expect(model.options.map(\.id) == ["text-sticky", "text-text", "text-checklist", "openEditor"])
-        #expect(model.selectedOption == 2, "um texto com marcadores sugere a lista")
-
-        model.moveOption(by: 1)
-        #expect(model.selectedOption == 3, "a última opção é a de abrir o editor")
-        model.moveOption(by: 1)
-        #expect(model.selectedOption == 3, "depois da última não há nada, e não dá a volta")
-        model.moveOption(by: -1)
-        #expect(model.selectedOption == 2)
-        model.moveOption(by: -9)
-        #expect(model.selectedOption == 0, "antes da primeira também não")
-        model.selectOption(99)
-        #expect(model.selectedOption == 3)
-        model.selectOption(-5)
-        #expect(model.selectedOption == 0)
-
-        // Texto já lido ao abrir: o colar vai direto, e o cartão é o da opção escolhida, não o da sugerida.
-        model.selectOption(1)
-        #expect(model.readForPaste())
-        #expect(await model.paste())
-        let entry = try #require(model.selectedEntry)
-        let board = try #require(try await workspace.library.readBoard(entry.route))
-        #expect(board.items.map(\.kind) == [.text])
-
-        await workspace.finish()
-    }
-
     @Test("Os nomes do tipo, as prévias e os títulos das opções")
     func descriptionsNameThePreviewAndTitleTheOptions() throws {
         let kinds: [ClipboardKind] = [
@@ -591,21 +392,19 @@ struct MenuBarPanelModelTests {
 
     // MARK: Etapas
 
-    @Test("O painel abre na vitrine; Tab mostra as maneiras de colar e volta à vitrine")
-    func tabWalksThroughTheStagesAndWrapsAround() async throws {
+    @Test("O painel abre na vitrine; Tab realça a linha do editor e para ali")
+    func tabStopsAtTheEditorStage() async throws {
         let workspace = try await PanelWorkspace.make(boards: ["Notas"])
-        let pasteboard = workspace.makePasteboard()
-        pasteboard.setString("Comprar pão", forType: .string)
-        let model = workspace.makeModel(reader: workspace.makeReader(pasteboard, .alwaysAllow))
+        let model = workspace.makeModel()
 
         await model.load()
 
-        #expect(model.stage == .boards, "nenhuma maneira de colar fica escolhida ao abrir")
-        #expect(model.stages == [.boards, .paste])
+        #expect(model.stage == .boards, "o painel abre na vitrine")
+        #expect(model.stages == [.boards, .editor])
         #expect(model.advanceStage())
-        #expect(model.stage == .paste)
-        #expect(model.advanceStage())
-        #expect(model.stage == .boards, "depois da última etapa, o Tab volta à vitrine")
+        #expect(model.stage == .editor)
+        #expect(!model.advanceStage(), "na última etapa, o Tab não faz nada")
+        #expect(model.stage == .editor)
 
         await workspace.finish()
     }
@@ -613,9 +412,7 @@ struct MenuBarPanelModelTests {
     @Test("⇧Tab volta uma etapa e para na vitrine; Esc volta direto à vitrine")
     func shiftTabAndEscapeGoBack() async throws {
         let workspace = try await PanelWorkspace.make(boards: ["Notas"])
-        let pasteboard = workspace.makePasteboard()
-        pasteboard.setString("Comprar pão", forType: .string)
-        let model = workspace.makeModel(reader: workspace.makeReader(pasteboard, .alwaysAllow))
+        let model = workspace.makeModel()
         await model.load()
 
         #expect(!model.retreatStage(), "na vitrine não há para onde voltar")
@@ -630,125 +427,19 @@ struct MenuBarPanelModelTests {
         await workspace.finish()
     }
 
-    @Test("Sem nada copiado a opção de abrir o editor ainda existe e é a escolhida; sem murais só há a vitrine")
-    func stagesDependOnTheBoardsNotTheClipboard() async throws {
+    @Test("A etapa do editor precisa de um mural no centro: antes de carregar, ou se a leitura falhou, só há a vitrine")
+    func stagesNeedBoards() async throws {
         let workspace = try await PanelWorkspace.make(boards: ["Fotos"])
-        let empty = workspace.makeModel(reader: workspace.makeReader(workspace.makePasteboard(), .alwaysAllow))
-        await empty.load()
-        #expect(empty.options.map(\.id) == ["openEditor"])
-        #expect(empty.stages == [.boards, .paste])
-        #expect(empty.isEditorSelected && !empty.hasPasteOptions && !empty.canPaste)
-        #expect(!empty.opensEditorOnPaste, "na vitrine, ⌘V não abre o editor")
-        #expect(!empty.readForPaste())
-        #expect(empty.pasteStatus == .failed("Não há nada para colar."))
-        #expect(empty.clipboard == .nothing, "a linha de cima diz \"Nada copiado\"")
-        #expect(empty.advanceStage())
-        #expect(empty.opensEditorOnPaste, "nas maneiras de colar, a opção do editor abre o editor")
+        let unloaded = workspace.makeModel()
+        #expect(unloaded.stages == [.boards])
+        #expect(!unloaded.advanceStage())
 
-        await workspace.finish()
-    }
-
-    @Test("Colar texto não muda o que foi copiado: a nota fica como veio")
-    func pastedTextStaysAsCopied() async throws {
-        let workspace = try await PanelWorkspace.make(boards: ["Compras"])
-        let compras = try workspace.boardID("Compras")
-        let pasteboard = workspace.makePasteboard()
-        pasteboard.setString("ovos\nleite", forType: .string)
-        let model = workspace.makeModel(activeBoard: compras, reader: workspace.makeReader(pasteboard, .alwaysAllow))
-        await model.load()
-
-        let note = try #require(model.options.firstIndex { $0.action == .text(.text) })
-        model.selectOption(note)
-        #expect(model.readForPaste())
-        #expect(await model.paste())
-        let entry = try #require(model.selectedEntry)
-        let board = try #require(try await workspace.library.readBoard(entry.route))
-        let card = try #require(board.items.first)
-        #expect(card.kind == .text)
-        #expect(card.text == "ovos\nleite")
-
-        await workspace.finish()
-    }
-
-    @Test("Com .ask o texto ainda não foi lido: o colar lê e passa às maneiras de colar")
-    func unreadTextAsksForTheCardKind() async throws {
-        let workspace = try await PanelWorkspace.make(boards: ["Ideias"])
-        let pasteboard = workspace.makePasteboard()
-        pasteboard.setString("  Ideia   solta  ", forType: .string)
-        let model = workspace.makeModel(reader: workspace.makeReader(pasteboard, .ask))
-        await model.load()
-
-        #expect(model.clipboardContent == nil)
-        #expect(!model.readForPaste(), "com o texto lido, a pessoa escolhe o tipo de cartão")
-        #expect(model.stage == .paste)
-
-        #expect(await model.paste())
-        let entry = try #require(model.selectedEntry)
-        let board = try #require(try await workspace.library.readBoard(entry.route))
-        #expect(board.items.first?.text == "Ideia   solta")
-
-        await workspace.finish()
-    }
-
-    // MARK: Abrir o editor de texto
-
-    @Test("A opção de abrir o editor só vale como atalho de colar nas maneiras de colar; o ⌘V sempre lê e cola")
-    func openEditorOnlyAppliesToReturnAndClick() async throws {
-        let workspace = try await PanelWorkspace.make(boards: ["Compras"])
-        let compras = try workspace.boardID("Compras")
-        let pasteboard = workspace.makePasteboard()
-        pasteboard.setData(try TestImage.png(width: 8, height: 8), forType: .png)
-        let model = workspace.makeModel(activeBoard: compras, reader: workspace.makeReader(pasteboard, .alwaysDeny))
-        await model.load()
-        #expect(model.clipboard == .deniedBySystem)
-        #expect(model.options.map(\.id) == ["openEditor"])
-        #expect(model.isEditorSelected && !model.opensEditorOnPaste, "na vitrine nada abre o editor")
-
-        model.advanceStage()
-        #expect(model.stage == .paste && model.opensEditorOnPaste, "Return ou clique aqui abririam o editor")
-
-        // O ⌘V não passa por essa regra: lê a área de transferência mesmo com a leitura negada e cola.
-        #expect(model.readForPaste())
-        #expect(model.clipboardContent != nil)
-        #expect(await model.paste())
-        #expect(model.pasteStatus == .pasted("Colado em Compras"))
-
-        await workspace.finish()
-    }
-
-    @Test("Com a opção de abrir o editor escolhida, ler não é preciso: nada é colado enquanto só se escolhe")
-    func choosingTheEditorPastesNothing() async throws {
-        let workspace = try await PanelWorkspace.make(boards: ["Compras"])
-        let compras = try workspace.boardID("Compras")
-        let pasteboard = workspace.makePasteboard()
-        pasteboard.setString("Comprar pão", forType: .string)
-        let model = workspace.makeModel(activeBoard: compras, reader: workspace.makeReader(pasteboard, .ask))
-        await model.load()
-        #expect(model.options.map(\.id) == ["read", "openEditor"])
-        #expect(!model.isEditorSelected)
-        model.selectOption(1)
-        model.advanceStage()
-        #expect(model.opensEditorOnPaste)
-        #expect(model.clipboardContent == nil, "a área de transferência não foi lida")
-        #expect(model.pasteStatus == .idle)
-        let entry = try #require(model.selectedEntry)
-        let board = try #require(try await workspace.library.readBoard(entry.route))
-        #expect(board.items.isEmpty)
-
-        await workspace.finish()
-    }
-
-    @Test("Imagem tem a opção de colar e a de abrir o editor")
-    func imagesOfferPasteAndEditor() async throws {
-        let workspace = try await PanelWorkspace.make(boards: ["Fotos"])
-        let pasteboard = workspace.makePasteboard()
-        pasteboard.setData(try TestImage.png(width: 64, height: 48), forType: .png)
-        let model = workspace.makeModel(reader: workspace.makeReader(pasteboard, .alwaysAllow))
-
-        await model.load()
-
-        #expect(model.options.map(\.id) == ["asRead", "openEditor"])
-        #expect(!model.isEditorSelected, "a opção de abrir o editor nunca é a sugerida")
+        try workspace.replaceBoardsFolderWithAFile()
+        let failed = workspace.makeModel()
+        await failed.load()
+        #expect(failed.loadError != nil)
+        #expect(failed.stages == [.boards])
+        #expect(!failed.advanceStage())
 
         await workspace.finish()
     }
