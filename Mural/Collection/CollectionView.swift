@@ -95,6 +95,7 @@ struct CollectionView: View {
         }
         .scrollPosition($scrollPosition)
         .discreetScrollIndicators()
+        .canvasIndicatorInset()
         .onScrollGeometryChange(for: CollectionScrollMetrics.self) { geometry in
             CollectionScrollMetrics(geometry)
         } action: { _, metrics in

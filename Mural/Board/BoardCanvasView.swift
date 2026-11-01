@@ -225,6 +225,7 @@ struct BoardCanvasView: View {
         }
         .scrollPosition($scrollPosition)
         .discreetScrollIndicators([.horizontal, .vertical])
+        .canvasIndicatorInset()
         .background { SurfaceFill(.board) }
         .onScrollGeometryChange(for: CanvasScrollMetrics.self) { geometry in
             CanvasScrollMetrics(geometry)

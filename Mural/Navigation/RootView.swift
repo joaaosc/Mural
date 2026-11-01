@@ -28,6 +28,8 @@ private struct LoadedRootView: View {
     let model: BoardModel
     /// Criado uma vez por sessão: a pasta das prévias não muda enquanto o mural está aberto.
     @State private var linkPreviewFiles: LinkPreviewFiles
+    /// Altura da barra da janela sobre o mural, medida para recuar a barra de rolagem do canvas.
+    @State private var toolbarInset: CGFloat = 0
 
     init(session: BoardWindowSession, model: BoardModel) {
         self.session = session
@@ -182,9 +184,17 @@ private struct LoadedRootView: View {
         .environment(\.linkPreviewCoordinator, linkPreviewCoordinator)
         .environment(\.musicArtworkCoordinator, musicArtworkCoordinator)
         .environment(\.remoteContentAllowed, !isRemoteContentBlocked)
+        .environment(\.canvasIndicatorTopInset, toolbarInset)
         // Passa por baixo da barra da janela, mas não da barra lateral: um cartão atrás dela não
         // teria como ser clicado.
         .ignoresSafeArea(edges: .vertical)
+        // Medido depois do `ignoresSafeArea`: ali o nó ainda enxerga a barra da janela (≈ 52 pt com a barra de título escondida);
+        // dentro dele, que ignora a área segura, a medida dá 0.
+        .onGeometryChange(for: CGFloat.self) {
+            $0.safeAreaInsets.top
+        } action: {
+            toolbarInset = $0
+        }
         .navigationTitle(session.title)
         .navigationSubtitle(breadcrumb)
         .focusedSceneValue(session.restorationPhase == .ready ? session.actions : nil)
