@@ -9,7 +9,7 @@ import SwiftUI
 /// mural, letras procuram pelo nome, ⌘↩ abre o mural e ⌘V cola com a maneira escolhida (de início, a sugerida). Na
 /// vitrine, onde o painel abre, Return abre o mural do centro. Tab mostra as maneiras de colar; nelas ↑/↓ escolhem e Return
 /// cola (ou, na última, abre o editor de texto). ⇧Tab volta uma etapa, e Esc volta à vitrine ou, já nela, fecha o painel.
-/// Tab e ⇧Tab só andam entre as etapas: na última, Tab não faz nada, e na primeira, ⇧Tab também não. Os botões do rodapé são só para o mouse (⌘↩ continua abrindo o mural).
+/// Tab e ⇧Tab só andam entre as etapas: na última, Tab não faz nada, e na primeira, ⇧Tab também não. Os botões do rodapé são só para o mouse; abrir o mural é a capa do centro, Return ou ⌘↩.
 struct MenuBarPanelView: View {
     let tabs: MuralTabs
     let model: MenuBarPanelModel
@@ -283,7 +283,7 @@ struct MenuBarPanelView: View {
         return .handled
     }
 
-    /// Fecha o painel e abre o mural no app. O mesmo caminho serve ao botão, ao Return e ao clique na capa do centro.
+    /// Fecha o painel e abre o mural no app. O mesmo caminho serve ao Return, ao ⌘↩ e ao clique na capa do centro.
     private func open(_ index: Int) {
         close()
         model.open(index, in: tabs)
@@ -293,18 +293,9 @@ struct MenuBarPanelView: View {
 
     /// A fileira de saídas.
     ///
-    /// Os botões são só para o mouse: não entram na ordem de Tab. ⌘↩ abre o mural e ⌘, abre os Ajustes.
+    /// Os botões são só para o mouse: não entram na ordem de Tab. ⌘, abre os Ajustes.
     private var footer: some View {
         HStack {
-            Button("Abrir mural", systemImage: "arrow.up.forward.app") {
-                open(model.selection)
-            }
-            .keyboardShortcut(.return, modifiers: .command)
-            .disabled(model.selectedEntry == nil)
-            .focusable(false)
-            .help("Abrir o mural no app (⌘↩)")
-            .accessibilityIdentifier("menu-bar-open-board")
-
             Button("Novo mural…", systemImage: "plus") {
                 close()
                 tabs.requestNewBoard()

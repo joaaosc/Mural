@@ -162,24 +162,24 @@ final class MenuBarPanelUITests: XCTestCase {
         let app = launch()
         openPanelFromMenu(in: app)
 
-        let openBoard = app.buttons["menu-bar-open-board"].firstMatch
-        XCTAssertTrue(openBoard.waitForExistence(timeout: 10), "o rodapé deveria oferecer Abrir mural")
-        XCTAssertTrue(openBoard.isEnabled, "a fixture seleciona um mural para abrir")
+        let showAll = app.buttons["menu-bar-show-all"].firstMatch
+        XCTAssertTrue(showAll.waitForExistence(timeout: 10), "o rodapé deveria oferecer Todos os murais")
+        XCTAssertTrue(showAll.isEnabled)
         XCTAssertFalse(
             app.descendants(matching: .any)["menu-bar-paste-option-text-sticky"].exists,
             "a área de transferência nomeada começa sem opções de colagem neste teste"
         )
 
         app.typeKey(.tab, modifierFlags: [])
-        XCTAssertFalse(hasKeyboardFocus(openBoard), "Tab na última etapa não deveria focar Abrir mural")
+        XCTAssertFalse(hasKeyboardFocus(showAll), "Tab na última etapa não deveria focar Todos os murais")
         app.typeKey(.tab, modifierFlags: .shift)
-        XCTAssertFalse(hasKeyboardFocus(openBoard), "⇧Tab na primeira etapa não deveria focar nenhum botão do rodapé")
+        XCTAssertFalse(hasKeyboardFocus(showAll), "⇧Tab na primeira etapa não deveria focar nenhum botão do rodapé")
         app.typeKey(.tab, modifierFlags: [])
         app.typeKey(.space, modifierFlags: [])
 
         let coverflow = app.descendants(matching: .any)["menu-bar-coverflow"].firstMatch
         XCTAssertFalse(
             coverflow.waitForNonExistence(timeout: 2),
-            "Espaço não deveria ativar Abrir mural: o painel continua aberto")
+            "Espaço não deveria ativar Todos os murais: o painel continua aberto")
     }
 }

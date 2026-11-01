@@ -179,8 +179,8 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   formatação antes de colar: como está, limpar espaços, juntar linhas, lista com marcadores, lista de
   tarefas, minúsculas ou MAIÚSCULAS, com a prévia do resultado. ⇧Tab volta uma etapa e Esc volta à
   vitrine (nela, fecha o painel). ⌘V cola direto, em qualquer etapa, com o que estiver escolhido. O
-  cartão entra no mural do centro, a capa se atualiza e o painel fecha. Clicar na capa do centro, ⌘↩
-  ou "Abrir mural" abrem o mural no app.
+  cartão entra no mural do centro, a capa se atualiza e o painel fecha. Clicar na capa do centro, Return
+  ou ⌘↩ abrem o mural no app.
 - **Privacidade**: ao abrir, o painel só vê o tipo do que foi copiado, sem ler o conteúdo, e o macOS
   não pergunta nada. O conteúdo é lido na hora de colar: pelo ⌘V, sempre sem pergunta; pelo Return,
   o macOS pode pedir licença até o Mural ter permissão de colar nos Ajustes do Sistema (Privacidade e
