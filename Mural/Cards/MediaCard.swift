@@ -42,7 +42,9 @@ struct MediaCard: View {
             }
             .background(kind == .pdf ? Theme.paper : .clear)
             .clipShape(.rect(cornerRadius: kind == .pdf ? Theme.cardCorner : Theme.mediaCorner))
-            .cardShadow()
+            // Na foto a sombra da frente fica de fora: a folha de trás a escondia à direita e sobrava só a do lado esquerdo, que
+            // parecia uma sombra torta. A folha de trás leva a sombra do conjunto.
+            .modifier(FrontShadow(isEnabled: kind != .image))
             // A folha de trás da foto, como a da pasta.
             .background {
                 if kind == .image {
@@ -97,3 +99,17 @@ struct MediaCard: View {
     .padding(30)
 }
 #endif
+
+/// A sombra do cartão, ligada ou não. `isEnabled` é constante por cartão (vem do tipo), então a identidade da view não muda.
+private struct FrontShadow: ViewModifier {
+    let isEnabled: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.cardShadow()
+        } else {
+            content
+        }
+    }
+}
