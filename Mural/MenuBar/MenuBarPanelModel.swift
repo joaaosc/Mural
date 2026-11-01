@@ -2,15 +2,6 @@ import Foundation
 import MuralKit
 import Observation
 
-/// Em que pé está o colar do painel: nada em andamento, entregando, entregue (com a frase que o painel mostra) ou falho
-/// (com o motivo).
-enum PasteStatus: Equatable, Sendable {
-    case idle
-    case pasting
-    case pasted(String)
-    case failed(String)
-}
-
 /// O estado do painel da barra de menus: os murais da vitrine, qual está no centro, a busca por letras, o último
 /// mural aberto por ali, o que há para colar nele e em que etapa está o teclado (``PanelStage``).
 ///

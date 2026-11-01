@@ -167,7 +167,7 @@ enum PanelMotion {
     }
 }
 
-/// Uma linha selecionável do painel: símbolo, título e um resumo de uma linha, que executa ou abre algo ao ser
+/// Uma linha selecionável do painel: símbolo, título e, se houver, um resumo de uma linha, que executa ou abre algo ao ser
 /// pressionada.
 ///
 /// Fica num lugar só para uma mudança no formato, no espaçamento ou na seleção da linha chegar a todos os usos de uma
@@ -175,7 +175,8 @@ enum PanelMotion {
 struct PanelActionRow: View {
     let symbolName: String
     let title: String
-    let summary: String
+    /// O resumo à direita da linha; `nil` para a linha que não tem o que resumir.
+    var summary: String? = nil
     let isSelected: Bool
     /// Compartilhado com as outras linhas selecionáveis da mesma lista, para a pílula deslizar entre elas em vez de
     /// surgir de novo. `nil` para quem não tem uma lista assim.
@@ -200,7 +201,7 @@ struct PanelActionRow: View {
                 Spacer(minLength: 12)
 
                 // Só na linha que está sendo lida: o mesmo resumo em toda linha é ruído, não informação.
-                if isSelected || alwaysShowsSummary {
+                if let summary, isSelected || alwaysShowsSummary {
                     Text(summary)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
