@@ -1,8 +1,8 @@
 import MuralKit
 import SwiftUI
 
-/// Barra de criação no centro inferior: card de texto, sticker, pasta e arquivos, as
-/// formas de pôr conteúdo no mural (ou na pasta aberta) sem colar.
+/// Barra de criação no centro inferior: card de texto, sticker, texto livre, pasta, lembretes, fotos e arquivos (nesta
+/// ordem), as formas de pôr conteúdo no mural (ou na pasta aberta) sem colar.
 ///
 /// Mesmo desenho do grupo de filtros da barra superior: um vidro estático por
 /// trás de botões sem borda, com ícone e nome.
@@ -54,14 +54,14 @@ struct CreationBar: View {
             Button(ItemKind.folder.creationTitle, systemImage: ItemKind.folder.creationSymbol, action: onNewFolder)
                 .help("Nova pasta (⌃⌘N)")
         }
-        Button("Arquivos…", systemImage: "paperclip", action: onAddFiles)
-            .help("Adicionar arquivos (⇧⌘I) — ou cole com ⌘V")
+        Button("Lembretes…", systemImage: "checklist.checked", action: onAddReminders)
+            .help("Adicionar lembretes do app Lembretes")
         Button("Fotos…", systemImage: "photo.on.rectangle", action: onAddPhotos)
             .accessibilityLabel("Adicionar fotos e vídeos do app Fotos")
             .accessibilityIdentifier("photos-import-button")
             .help("Adicionar fotos e vídeos do app Fotos")
-        Button("Lembretes…", systemImage: "checklist.checked", action: onAddReminders)
-            .help("Adicionar lembretes do app Lembretes")
+        Button("Arquivos…", systemImage: "paperclip", action: onAddFiles)
+            .help("Adicionar arquivos (⇧⌘I) — ou cole com ⌘V")
     }
 }
 
