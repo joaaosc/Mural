@@ -155,6 +155,24 @@ struct BoardResizeCornerTests {
         }
     }
 
+    @Test("Área visível menor que a foto não a encolhe num arrasto para crescer")
+    func smallVisibleSizeNeverShrinksTheStart() {
+        // Janela estreita ou zoom alto: a área visível (400 × 300) é menor que a foto (480 × 360), que já ocupa a caixa inteira.
+        let item = photo(size: size(480, 360))
+        let shifted = BoardLayout.resizedFrame(
+            of: item, corner: .bottomTrailing, deltaWidth: 40, deltaHeight: 30,
+            keepingProportion: true, visibleSize: size(400, 300))
+        #expect(shifted.size == size(480, 360))
+        let free = BoardLayout.resizedFrame(
+            of: item, corner: .bottomTrailing, deltaWidth: 20, deltaHeight: 20, visibleSize: size(400, 300))
+        #expect(free.size == size(480, 360))
+        // Encolher de propósito continua valendo.
+        let smaller = BoardLayout.resizedFrame(
+            of: item, corner: .bottomTrailing, deltaWidth: -240, deltaHeight: -180,
+            keepingProportion: true, visibleSize: size(400, 300))
+        #expect(smaller.size == size(240, 180))
+    }
+
     @Test("Foto grande gravada aparece encaixada na caixa e continua editável")
     func existingLargeImageRemainsEditable() {
         let item = photo(size: size(1200, 900))

@@ -113,7 +113,7 @@ public enum BoardLayout {
         let current = size(of: item)
         guard let limits = limits(for: item.kind) else { return BoardSize(width: current.width, height: current.height) }
         let start = BoardSize(width: current.width, height: current.height)
-        let maximum = item.kind == .image ? imageResizeMaximum(visibleSize: nil) : limits.maximum
+        let maximum = item.kind == .image ? imageResizeMaximum(visibleSize: nil, start: start) : limits.maximum
         return resized(
             from: start, deltaWidth: deltaWidth, deltaHeight: deltaHeight,
             keepingProportion: keepingProportion, minimum: limits.minimum, maximum: maximum)
@@ -460,7 +460,8 @@ public enum BoardLayout {
         guard item.kind == .image, !keepingProportion, let limits = limits(for: item.kind) else {
             return ImageResize(size: free, proportion: nil)
         }
-        let maximum = imageResizeMaximum(visibleSize: nil)
+        let current = size(of: item)
+        let maximum = imageResizeMaximum(visibleSize: nil, start: BoardSize(width: current.width, height: current.height))
         return snappedImageSize(free: free, item: item, minimum: limits.minimum, maximum: maximum)
     }
 
@@ -480,7 +481,7 @@ public enum BoardLayout {
         let current = size(of: item)
         let start = BoardSize(width: current.width, height: current.height)
         guard let limits = limits(for: item.kind) else { return (item.position, start, nil) }
-        let resizeMaximum = item.kind == .image ? imageResizeMaximum(visibleSize: visibleSize) : limits.maximum
+        let resizeMaximum = item.kind == .image ? imageResizeMaximum(visibleSize: visibleSize, start: start) : limits.maximum
         let maximum = cappedMaximum(resizeMaximum, minimum: limits.minimum, start: start, origin: item.position, corner: corner)
         let free = resized(
             from: start, deltaWidth: corner.isLeading ? -deltaWidth : deltaWidth, deltaHeight: corner.isTop ? -deltaHeight : deltaHeight,
@@ -544,14 +545,16 @@ public enum BoardLayout {
     }
 
     /// A área visível está em pontos do mural, já dividida pelo zoom. O teto é a caixa de `maximumImageSize`, mesmo com uma janela
-    /// enorme; uma área pequena baixa o teto, mas nunca abaixo do mínimo. Sem área visível válida, vale a caixa inteira.
-    private static func imageResizeMaximum(visibleSize: BoardSize?) -> BoardSize {
+    /// enorme; uma área pequena baixa o teto, mas nunca abaixo do tamanho de partida (`start`, que já cabe na caixa): com a janela
+    /// estreita ou o zoom alto, um arrasto para crescer não pode encolher a foto até a área visível. Sem área visível válida, vale a
+    /// caixa inteira.
+    private static func imageResizeMaximum(visibleSize: BoardSize?, start: BoardSize) -> BoardSize {
         guard let visibleSize, visibleSize.width.isFinite, visibleSize.height.isFinite,
             visibleSize.width > 0, visibleSize.height > 0
         else { return maximumImageSize }
         return BoardSize(
-            width: min(max(visibleSize.width.rounded(.down), minimumImageSize.width), maximumImageSize.width),
-            height: min(max(visibleSize.height.rounded(.down), minimumImageSize.height), maximumImageSize.height))
+            width: min(max(visibleSize.width.rounded(.down), start.width, minimumImageSize.width), maximumImageSize.width),
+            height: min(max(visibleSize.height.rounded(.down), start.height, minimumImageSize.height), maximumImageSize.height))
     }
 
     /// O maior tamanho que ainda deixa a origem dentro do mural: nos cantos da esquerda e de cima, a borda oposta fica parada e
