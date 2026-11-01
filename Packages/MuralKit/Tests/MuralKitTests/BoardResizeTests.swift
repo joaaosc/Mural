@@ -148,14 +148,14 @@ struct BoardResizeTests {
 
     // MARK: Normalização
 
-    @Test("O tamanho de um post-it é arredondado e preso entre 60 e 480 pontos")
+    @Test("O tamanho de um post-it é arredondado e preso entre 60 × 60 e 480 × 240 pontos")
     func stickySizeIsRoundedAndClamped() {
         #expect(BoardLayout.normalizedSize(size(200.4, 199.6), for: .sticky) == square(200))
-        #expect(BoardLayout.normalizedSize(size(90, 300), for: .sticky) == size(90, 300), "a proporção não precisa ser quadrada")
+        #expect(BoardLayout.normalizedSize(size(300, 90), for: .sticky) == size(300, 90), "a proporção não precisa ser quadrada")
         #expect(BoardLayout.normalizedSize(size(10, 10), for: .sticky) == square(60))
-        #expect(BoardLayout.normalizedSize(size(5_000, 700), for: .sticky) == square(480))
+        #expect(BoardLayout.normalizedSize(size(5_000, 700), for: .sticky) == BoardLayout.maximumStickySize, "o teto tem metade da altura")
         #expect(BoardLayout.normalizedSize(size(-50, 0), for: .sticky) == square(60))
-        #expect(BoardLayout.minimumStickySize == square(60) && BoardLayout.maximumStickySize == square(480))
+        #expect(BoardLayout.minimumStickySize == square(60) && BoardLayout.maximumStickySize == size(480, 240))
     }
 
     @Test("O tamanho de um texto livre é arredondado e preso entre 100 × 60 e 720 × 540 pontos")
@@ -193,7 +193,7 @@ struct BoardResizeTests {
         let resized = board.resize(id: item.id, to: size(10, 9_999.4))
         let resizedText = board.resizeFreeText(id: text.id, to: size(5_000, 59.6))
         #expect(resized && resizedText)
-        #expect(board.item(id: item.id)?.size == size(60, 480))
+        #expect(board.item(id: item.id)?.size == size(60, BoardLayout.maximumStickySize.height))
         #expect(board.freeText(id: text.id)?.size == size(720, 60))
 
         var edited = text
@@ -281,14 +281,14 @@ struct BoardResizeTests {
         #expect(stored)
         #expect(board.item(id: item.id)?.size == square(200), "dentro da pasta o campo é ignorado, mas continua guardado")
         #expect(board.formatVersion == Self.requiredVersion, "o campo continua sendo gravado")
-        let resizedInside = board.resize(id: item.id, to: square(300))
+        let resizedInside = board.resize(id: item.id, to: size(300, 200))
         #expect(resizedInside, "o tamanho de um post-it de pasta também pode ser guardado")
 
         let returnedToBoard = board.moveToBoard(id: item.id, at: BoardPoint(x: 50, y: 50))
         #expect(returnedToBoard)
         let returned = try #require(board.item(id: item.id))
-        #expect(returned.size == square(300))
-        #expect(BoardLayout.size(of: returned) == (width: 300, height: 300))
+        #expect(returned.size == size(300, 200))
+        #expect(BoardLayout.size(of: returned) == (width: 300, height: 200))
     }
 
     @Test("O tamanho guardado num cartão que não muda de tamanho é ignorado")
@@ -325,7 +325,7 @@ struct BoardResizeTests {
     @Test("Um tamanho guardado fora dos limites, de um mural editado por fora, é preso na hora de desenhar")
     func storedSizeOutsideTheLimitsIsClampedWhenShown() {
         #expect(BoardLayout.size(of: sticky(size: size(0, -5))) == (width: 60, height: 60))
-        #expect(BoardLayout.size(of: sticky(size: square(10_000))) == (width: 480, height: 480))
+        #expect(BoardLayout.size(of: sticky(size: square(10_000))) == (width: 480, height: BoardLayout.maximumStickySize.height))
         #expect(BoardLayout.size(of: sticky(size: size(200.4, 100.6))) == (width: 200, height: 101))
         #expect(BoardLayout.size(of: freeText(size: size(0, 10_000))) == (width: 100, height: 540))
     }
@@ -389,7 +389,7 @@ struct BoardResizeTests {
 
     @Test("A vaga de um texto livre novo respeita o tamanho dos cartões e dos outros textos")
     func freeTextPositionAvoidsTheRealSize() {
-        let largeSticky = sticky(x: 80, y: 80, size: square(480))
+        let largeSticky = sticky(x: 80, y: 80, size: BoardLayout.maximumStickySize)
         let largeText = freeText(x: 700, y: 80, size: size(720, 540))
         let position = BoardLayout.freeTextPosition(avoiding: [largeSticky], freeTexts: [largeText])
 
@@ -434,10 +434,10 @@ struct BoardResizeTests {
     @Test("A capa enquadra o mural com o tamanho escolhido de cartões e textos livres")
     func coverLayoutUsesTheChosenSize() {
         let near = sticky(x: 0, y: 0)
-        let far = sticky(x: 2_000, y: 0, size: square(480))
+        let far = sticky(x: 2_000, y: 0, size: BoardLayout.maximumStickySize)
         let wide = BoardCoverLayout.make(for: Board(items: [near, far]), coverWidth: 320, coverHeight: 200)
         #expect(isClose(wide.scale, 296.0 / 2_480.0), "o conteúdo vai de 0 a 2480 (2000 mais os 480 do post-it)")
-        #expect(isClose(wide.coverOrigin.y, (200 - 480 * wide.scale) / 2))
+        #expect(isClose(wide.coverOrigin.y, (200 - BoardLayout.maximumStickySize.height * wide.scale) / 2))
 
         let text = freeText(x: 50, y: 70, size: size(720, 540))
         let large = BoardCoverLayout.make(for: Board(freeTexts: [text]), coverWidth: 320, coverHeight: 200)
@@ -464,7 +464,7 @@ struct BoardResizeTests {
         let item = sticky()
         #expect(BoardLayout.resizedSize(of: item, deltaWidth: 0.4, deltaHeight: -0.4) == square(110))
         #expect(BoardLayout.resizedSize(of: item, deltaWidth: 0.6, deltaHeight: 0.6) == square(111))
-        #expect(BoardLayout.resizedSize(of: item, deltaWidth: 1_000, deltaHeight: 1_000) == square(480))
+        #expect(BoardLayout.resizedSize(of: item, deltaWidth: 1_000, deltaHeight: 1_000) == BoardLayout.maximumStickySize)
         #expect(BoardLayout.resizedSize(of: item, deltaWidth: -1_000, deltaHeight: -1_000) == square(60))
         #expect(BoardLayout.resizedSize(of: item, deltaWidth: 1_000, deltaHeight: -1_000) == size(480, 60))
     }
@@ -472,7 +472,7 @@ struct BoardResizeTests {
     @Test("Com a proporção mantida, o lado que mais anda manda e o outro o acompanha")
     func resizedSizeKeepsTheProportion() {
         let tall = sticky(size: size(100, 200))
-        #expect(BoardLayout.resizedSize(of: tall, deltaWidth: 50, deltaHeight: 0, keepingProportion: true) == size(150, 300))
+        #expect(BoardLayout.resizedSize(of: tall, deltaWidth: 20, deltaHeight: 0, keepingProportion: true) == size(120, 240))
         #expect(BoardLayout.resizedSize(of: tall, deltaWidth: 5, deltaHeight: 20, keepingProportion: true) == size(110, 220))
         #expect(BoardLayout.resizedSize(of: tall, deltaWidth: -30, deltaHeight: -10, keepingProportion: true) == size(70, 140))
         #expect(
@@ -481,8 +481,10 @@ struct BoardResizeTests {
 
     @Test("Com a proporção mantida, o limite de um lado para os dois juntos")
     func resizedSizeStopsBothSidesTogether() {
-        let tall = sticky(size: size(100, 400))
-        #expect(BoardLayout.resizedSize(of: tall, deltaWidth: 500, deltaHeight: 0, keepingProportion: true) == size(120, 480))
+        let tall = sticky(size: size(100, 200))
+        #expect(
+            BoardLayout.resizedSize(of: tall, deltaWidth: 500, deltaHeight: 0, keepingProportion: true)
+                == size(120, BoardLayout.maximumStickySize.height))
         let wide = sticky(size: size(100, 200))
         #expect(BoardLayout.resizedSize(of: wide, deltaWidth: -500, deltaHeight: -500, keepingProportion: true) == size(60, 120))
     }
@@ -553,16 +555,16 @@ struct BoardResizeTests {
 
         #expect(model.resize(postIt.id, to: size(200.4, 5_000)))
         #expect(model.resizeFreeText(text.id, to: square(300)))
-        #expect(model.item(id: postIt.id)?.size == size(200, 480), "o modelo grava o tamanho normalizado")
+        #expect(model.item(id: postIt.id)?.size == size(200, BoardLayout.maximumStickySize.height), "o modelo grava o tamanho normalizado")
         #expect(model.freeText(id: text.id)?.size == square(300))
 
         let reopened = BoardModel(store: store, seedIfEmpty: false)
-        #expect(reopened.item(id: postIt.id)?.size == size(200, 480))
+        #expect(reopened.item(id: postIt.id)?.size == size(200, BoardLayout.maximumStickySize.height))
         #expect(reopened.freeText(id: text.id)?.size == square(300))
         #expect(reopened.board.formatVersion == Self.requiredVersion)
         #expect(reopened.item(id: postIt.id)?.position == postIt.position, "o tamanho não muda o lugar")
 
-        #expect(!model.resize(postIt.id, to: size(200, 480)), "o mesmo tamanho não é mudança")
+        #expect(!model.resize(postIt.id, to: size(200, BoardLayout.maximumStickySize.height)), "o mesmo tamanho não é mudança")
         #expect(!model.resizeFreeText(text.id, to: square(300)))
         #expect(!model.resize(UUID(), to: square(200)))
         #expect(!model.resizeFreeText(UUID(), to: square(200)))

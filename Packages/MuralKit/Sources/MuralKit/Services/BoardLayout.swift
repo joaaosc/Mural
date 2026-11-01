@@ -31,9 +31,10 @@ public enum BoardLayout {
     /// redimensionar passaria a cobrir o cartão inteiro.
     public static let minimumStickySize = BoardSize(width: 60, height: 60)
 
-    /// Maior tamanho de um post-it solto no mural (480 × 480 pontos): acima disso um único post-it passaria a ocupar boa parte
-    /// da janela e esconderia os vizinhos.
-    public static let maximumStickySize = BoardSize(width: 480, height: 480)
+    /// Maior tamanho de um post-it solto no mural (480 × 240 pontos): acima disso um único post-it passaria a ocupar boa parte
+    /// da janela e esconderia os vizinhos. A altura é metade da largura: um post-it alto demais vira uma coluna que esconde os
+    /// vizinhos.
+    public static let maximumStickySize = BoardSize(width: 480, height: 240)
 
     public static let minimumImageSize = BoardSize(width: 60, height: 60)
     /// Maior tamanho de uma foto solta no mural (480 × 480 pontos, cerca de três cartões de largura): acima disso uma única foto

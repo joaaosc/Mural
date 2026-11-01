@@ -22,9 +22,9 @@ struct BoardResizeFrameTests {
         #expect(changed)
         #expect(board.items.map(\.id) == [first.id, second.id])
         #expect(board.item(id: first.id)?.position == BoardPoint(x: 270, y: 0))
-        #expect(board.item(id: first.id)?.size == size(140, 480))
+        #expect(board.item(id: first.id)?.size == size(140, BoardLayout.maximumStickySize.height))
         #expect(board.formatVersion == 11)
-        let again = board.setFrame(id: first.id, origin: BoardPoint(x: 270, y: 0), size: size(140, 480))
+        let again = board.setFrame(id: first.id, origin: BoardPoint(x: 270, y: 0), size: size(140, BoardLayout.maximumStickySize.height))
         #expect(!again, "igual não conta como mudança")
     }
 
