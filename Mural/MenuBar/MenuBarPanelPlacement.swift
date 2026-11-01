@@ -3,8 +3,8 @@ import CoreGraphics
 /// As contas de onde o painel da barra de menus fica na tela depois que a pessoa o arrasta. Sem AppKit, para serem
 /// testadas sem janela nem monitor.
 ///
-/// O que se guarda é o canto de cima à esquerda, e não a moldura: a altura do painel muda com o que há para colar, e um
-/// menu cresce para baixo a partir de onde pende. As coordenadas são as do AppKit, com y crescendo para cima, então o
+/// O que se guarda é o canto de cima à esquerda, e não a moldura: a altura do painel muda enquanto a lista de murais carrega,
+/// e um menu cresce para baixo a partir de onde pende. As coordenadas são as do AppKit, com y crescendo para cima, então o
 /// canto de cima é o `maxY` da moldura.
 nonisolated enum MenuBarPanelPlacement {
     /// A folga, em pontos, para um canto guardado na borda de uma tela ainda contar como dentro dela: o canto de cima de

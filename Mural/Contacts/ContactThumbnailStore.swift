@@ -4,8 +4,8 @@ import MuralKit
 /// Guarda a foto reduzida dos contatos recém-criados na pasta de prévias do mural e liga o arquivo ao cartão
 /// (`ContactSnapshot.thumbnailFile`). A foto é local: não vai na cópia para outras pessoas nem no pacote.
 ///
-/// Um por sessão de janela (`BoardWindowSession.contactThumbnails`): a sessão o cancela ao fechar, e quem entrega um contato a um
-/// mural fechado espera `waitUntilIdle()` antes de fechar a sessão avulsa.
+/// Um por sessão de janela (`BoardWindowSession.contactThumbnails`): a sessão o cancela ao fechar. `waitUntilIdle()` espera as fotos
+/// pendentes, para quem precisa conferir o resultado (hoje, os testes).
 @MainActor
 final class ContactThumbnailStore {
     private weak var model: BoardModel?

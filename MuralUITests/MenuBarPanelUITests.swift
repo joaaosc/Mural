@@ -168,7 +168,7 @@ final class MenuBarPanelUITests: XCTestCase {
         XCTAssertTrue(showAll.isEnabled)
 
         app.typeKey(.tab, modifierFlags: [])
-        XCTAssertFalse(hasKeyboardFocus(showAll), "Tab na última etapa não deveria focar Todos os murais")
+        XCTAssertFalse(hasKeyboardFocus(showAll), "Tab não deveria focar Todos os murais: ele só realça a linha do editor")
         app.typeKey(.tab, modifierFlags: .shift)
         XCTAssertFalse(hasKeyboardFocus(showAll), "⇧Tab na primeira etapa não deveria focar nenhum botão do rodapé")
         app.typeKey(.tab, modifierFlags: [])
