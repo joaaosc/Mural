@@ -126,7 +126,7 @@ struct BoardResizeCornerTests {
             let frame = BoardLayout.resizedFrame(
                 of: item, corner: corner, deltaWidth: corner.isLeading ? -2000 : 2000,
                 deltaHeight: corner.isTop ? -2000 : 2000, visibleSize: size(1000, 800))
-            #expect(frame.size.width <= 1000 && frame.size.height <= 800, "\(corner)")
+            #expect(frame.size.width <= 480 && frame.size.height <= 480, "\(corner)")
             let edge = edges((frame.origin, frame.size))
             #expect((corner.isLeading ? edge.maxX : edge.minX) == (corner.isLeading ? 1200 : 1000))
             #expect((corner.isTop ? edge.maxY : edge.minY) == (corner.isTop ? 1150 : 1000))
@@ -142,27 +142,43 @@ struct BoardResizeCornerTests {
             let shifted = BoardLayout.resizedFrame(
                 of: item, corner: corner, deltaWidth: dx, deltaHeight: dy,
                 keepingProportion: true, visibleSize: size(900, 600))
-            #expect(shifted.size == size(800, 600))
+            // A caixa de 480 × 480 manda; a área visível só a reduz quando é menor que ela (próximo teste).
+            #expect(shifted.size == size(480, 360))
             let snapped = BoardLayout.resizedFrame(
                 of: item, corner: corner, deltaWidth: dx, deltaHeight: dy,
                 visibleSize: size(800, 600))
-            #expect(snapped.size.width <= 800 && snapped.size.height <= 600)
+            #expect(snapped.size.width <= 480 && snapped.size.height <= 480)
+            let narrow = BoardLayout.resizedFrame(
+                of: item, corner: corner, deltaWidth: dx, deltaHeight: dy,
+                keepingProportion: true, visibleSize: size(400, 300))
+            #expect(narrow.size == size(400, 300))
         }
     }
 
-    @Test("Tamanho salvo acima da área visível não sofre salto e pode diminuir")
+    @Test("Foto grande gravada aparece encaixada na caixa e continua editável")
     func existingLargeImageRemainsEditable() {
         let item = photo(size: size(1200, 900))
-        #expect(BoardLayout.size(of: item).width == 1200)
-        #expect(BoardLayout.normalizedSize(item.size, for: .image) == size(1200, 900))
+        // O que está gravado não muda, mas o que se vê (e o ponto de partida do arrasto) é a foto encaixada, com a proporção.
+        #expect(BoardLayout.size(of: item).width == 480)
+        #expect(BoardLayout.size(of: item).height == 360)
+        #expect(BoardLayout.normalizedSize(item.size, for: .image) == size(480, 360))
         let unchanged = BoardLayout.resizedFrame(
             of: item, corner: .bottomTrailing, deltaWidth: 0, deltaHeight: 0,
             keepingProportion: true, visibleSize: size(500, 400))
-        #expect(unchanged.size == size(1200, 900))
+        #expect(unchanged.size == size(480, 360))
         let smaller = BoardLayout.resizedFrame(
-            of: item, corner: .bottomTrailing, deltaWidth: -300, deltaHeight: 0,
+            of: item, corner: .bottomTrailing, deltaWidth: -240, deltaHeight: 0,
             keepingProportion: true, visibleSize: size(500, 400))
-        #expect(smaller.size == size(900, 675))
+        #expect(smaller.size == size(240, 180))
+    }
+
+    @Test("Arrasto além da caixa para em 480 mesmo com área visível enorme")
+    func dragStopsAtBoxEvenWithHugeVisibleSize() {
+        let item = photo(x: 0, y: 0)
+        let frame = BoardLayout.resizedFrame(
+            of: item, corner: .bottomTrailing, deltaWidth: 5000, deltaHeight: 5000,
+            visibleSize: size(10_000, 10_000))
+        #expect(frame.size == size(480, 480))
     }
 
     @Test("Área inválida usa limite seguro e área pequena respeita mínimo")
@@ -171,7 +187,7 @@ struct BoardResizeCornerTests {
         let invalid = BoardLayout.resizedFrame(
             of: item, corner: .bottomTrailing, deltaWidth: 2000, deltaHeight: 2000,
             visibleSize: size(.nan, 100))
-        #expect(invalid.size.width <= 720 && invalid.size.height <= 720)
+        #expect(invalid.size.width <= 480 && invalid.size.height <= 480)
         let small = BoardLayout.resizedFrame(
             of: item, corner: .bottomTrailing, deltaWidth: -2000, deltaHeight: -2000,
             visibleSize: size(10, 10))

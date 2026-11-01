@@ -83,9 +83,11 @@ struct ImageProportionTests {
 
     @Test("No limite máximo, o encaixe encolhe os dois lados juntos em vez de desmanchar a proporção")
     func snapRespectsMaximum() {
-        let result = BoardLayout.resizedImageSize(of: photo(pixels: nil, size: size(300, 700)), deltaWidth: 110, deltaHeight: 20)
-        #expect(result.proportion == .fixed(width: 9, height: 16))
-        #expect(result.size == size(405, 720))
+        // A largura passa a andar mais (330), mas a altura já bate nos 480 da caixa: o encaixe 2:3 pediria 330 × 495 e, para
+        // caber, os dois lados encolhem juntos até 320 × 480.
+        let result = BoardLayout.resizedImageSize(of: photo(pixels: nil, size: size(200, 440)), deltaWidth: 130, deltaHeight: 100)
+        #expect(result.proportion == .fixed(width: 2, height: 3))
+        #expect(result.size == size(320, 480))
     }
 
     @Test("Um cartão que não é foto não encaixa")
