@@ -286,7 +286,7 @@ struct BoardImportHardeningTests {
 
     // MARK: Tinta
 
-    @Test("Traços de fora são normalizados sem recusar o pacote: vazios saem, pontos presos e ids repetidos ganham id novo")
+    @Test("Traços de fora são normalizados sem recusar o pacote: vazios e pontos fora da faixa saem, ids repetidos ganham id novo")
     func inkIsNormalizedOnImport() async throws {
         let root = try root()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -302,7 +302,7 @@ struct BoardImportHardeningTests {
         #expect(board.ink.count == 2)
         #expect(board.ink.first?.id == duplicate)
         #expect(board.ink.last?.id != duplicate)
-        #expect(board.ink.first?.points == [BoardPoint(x: 0, y: 10), BoardPoint(x: 3, y: 1_000_000)])
+        #expect(board.ink.first?.points == [BoardPoint(x: -5, y: 10)], "o negativo fica e o ponto fora de ±1_000_000 sai")
         #expect(board.ink.first?.width == InkStroke.widthRange.upperBound)
         #expect(board.ink.last?.tool == .highlighter)
         #expect(board.formatVersion == 15)

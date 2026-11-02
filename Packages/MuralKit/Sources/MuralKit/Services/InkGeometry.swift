@@ -87,8 +87,7 @@ public enum InkGeometry {
     ///
     /// Pontos inválidos (NaN, infinito) e pontos seguidos repetidos saem antes. Com menos de 3 pontos não há curva a fazer e a
     /// lista volta assim. O resultado nunca passa de `maximumPoints`: se o gesto é longo, o espaçamento cresce; se já chega com
-    /// pontos demais, só é reduzido (`downsampled`). A curva pode passar um pouco para fora dos pontos nas quinas, e a
-    /// normalização prende em 0 o que sair do mural.
+    /// pontos demais, só é reduzido (`downsampled`). A curva pode passar um pouco para fora dos pontos nas quinas.
     public static func smoothed(
         _ points: [BoardPoint], spacing: Double = 2, maximumPoints: Int = InkStroke.maximumPoints
     ) -> [BoardPoint] {

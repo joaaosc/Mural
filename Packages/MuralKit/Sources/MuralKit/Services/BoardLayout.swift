@@ -2,6 +2,11 @@ import Foundation
 
 /// Escolhe onde colocar um cartão novo no mural sem cobrir os existentes.
 public enum BoardLayout {
+    /// A maior distância da origem, em cada eixo, que uma posição ou um ponto de tinta guarda: ±1_000_000 pontos do mural.
+    /// Negativos são válidos (o mural tem folga à esquerda e acima da origem); a faixa só protege de valores absurdos vindos
+    /// de fora, e é a mesma na importação e na tinta.
+    public static let maximumCoordinate = 1_000_000.0
+
     /// Lado do quadrado padrão de um texto livre no mural, usado enquanto a pessoa não escolhe outro tamanho
     /// (`BoardFreeText.size`). Textos livres nunca herdam a proporção de cartões.
     public static let freeTextSide: Double = 180

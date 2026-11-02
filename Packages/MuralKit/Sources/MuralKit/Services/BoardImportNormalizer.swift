@@ -6,7 +6,6 @@ import ImageIO
 /// Roda só na importação, depois da conferência do pacote e antes de gravar; o mural interno nunca passa por aqui.
 enum BoardImportNormalizer {
     static let maximumFreeTexts = 10_000
-    static let maximumCoordinate = 1_000_000.0
     static let maximumTextBytes = 4 * 1024 * 1024
     static let maximumTitleCharacters = 1_000
     static let maximumTagCharacters = 100
@@ -43,8 +42,8 @@ enum BoardImportNormalizer {
         return board
     }
 
-    /// Traços de fora: cada um normalizado como o mural guarda (`InkStroke.normalized()`: pontos inválidos saem, coordenadas
-    /// entre 0 e 1_000_000, no máximo `InkStroke.maximumPoints` pontos, largura dentro dos limites). Os que ficam sem pontos
+    /// Traços de fora: cada um normalizado como o mural guarda (`InkStroke.normalized()`: pontos inválidos ou fora de
+    /// ±`BoardLayout.maximumCoordinate` saem, no máximo `InkStroke.maximumPoints` pontos, largura dentro dos limites). Os que ficam sem pontos
     /// saem, só os primeiros `Board.maximumInkStrokes` ficam e um id repetido ganha um novo. Um traço estranho nunca recusa o
     /// pacote: a tinta é desenho, e o pior que um traço consertado faz é aparecer diferente.
     private static func normalizedInk(_ strokes: [InkStroke]) -> [InkStroke] {
@@ -116,7 +115,7 @@ enum BoardImportNormalizer {
     /// (texto solto à esquerda da origem, post-it à esquerda do meio da pasta) e o mural interno as guarda assim.
     private static func clamped(_ point: BoardPoint) -> BoardPoint {
         func limit(_ value: Double) -> Double {
-            value.isFinite ? min(max(value, -maximumCoordinate), maximumCoordinate) : 0
+            value.isFinite ? min(max(value, -BoardLayout.maximumCoordinate), BoardLayout.maximumCoordinate) : 0
         }
         return BoardPoint(x: limit(point.x), y: limit(point.y))
     }

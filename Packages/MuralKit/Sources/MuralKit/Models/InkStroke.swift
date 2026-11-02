@@ -14,8 +14,6 @@ public struct InkStroke: Codable, Identifiable, Hashable, Sendable {
     public static let maximumPoints = 20_000
     /// Larguras aceitas, em pontos do mural.
     public static let widthRange: ClosedRange<Double> = 0.5...64
-    /// Maior coordenada guardada, a mesma margem que a importação aplica às posições dos cartões.
-    static let maximumCoordinate = 1_000_000.0
     /// Os pontos são guardados com um décimo de ponto de precisão: a diferença não aparece nem com zoom, e o número curto
     /// economiza espaço no arquivo.
     static let coordinateScale = 10.0
@@ -46,9 +44,9 @@ public struct InkStroke: Codable, Identifiable, Hashable, Sendable {
     }
 
     /// O traço como o mural o guarda, sempre gravável e desenhável:
-    /// - pontos com coordenada inválida (NaN, infinito) saem, porque ligar a linha até a origem riscaria o mural;
-    /// - coordenadas negativas viram 0 e as maiores que `maximumCoordinate` param nela, como os cartões, que nunca ficam
-    ///   à esquerda ou acima da origem do mural;
+    /// - pontos com coordenada inválida (NaN, infinito) ou fora de ±`BoardLayout.maximumCoordinate` saem: ligar a linha até
+    ///   a origem, ou até a borda da faixa, riscaria o mural com um traço que ninguém desenhou;
+    /// - coordenadas negativas ficam como estão, porque o mural tem folga à esquerda e acima da origem;
     /// - cada coordenada fica com um décimo de ponto de precisão (`coordinateScale`);
     /// - mais de `maximumPoints` pontos são reduzidos de modo uniforme, sem cortar o fim do traço (`InkGeometry.downsampled`);
     /// - a largura fica em `widthRange`; uma largura inválida vira a padrão da ferramenta.
@@ -58,20 +56,21 @@ public struct InkStroke: Codable, Identifiable, Hashable, Sendable {
         var copy = self
         var cleaned: [BoardPoint] = []
         cleaned.reserveCapacity(points.count)
-        for point in points where point.x.isFinite && point.y.isFinite {
-            cleaned.append(BoardPoint(x: Self.storedCoordinate(point.x), y: Self.storedCoordinate(point.y)))
+        for point in points {
+            guard let x = Self.storedCoordinate(point.x), let y = Self.storedCoordinate(point.y) else { continue }
+            cleaned.append(BoardPoint(x: x, y: y))
         }
         copy.points = InkGeometry.downsampled(cleaned, toAtMost: Self.maximumPoints)
         copy.width = width.isFinite ? min(max(width, Self.widthRange.lowerBound), Self.widthRange.upperBound) : tool.defaultWidth
         return copy
     }
 
-    /// A coordenada como é guardada: entre 0 e `maximumCoordinate`, com um décimo de ponto. `> 0` também troca -0 por 0, para
-    /// o arquivo nunca gravar "-0".
-    private static func storedCoordinate(_ value: Double) -> Double {
-        let limited = min(value, maximumCoordinate)
-        let rounded = (limited * coordinateScale).rounded() / coordinateScale
-        return rounded > 0 ? rounded : 0
+    /// A coordenada como é guardada, com um décimo de ponto; `nil` se é inválida ou passa de ±`BoardLayout.maximumCoordinate`
+    /// (o ponto sai). Um -0 vira 0, para o arquivo nunca gravar "-0".
+    private static func storedCoordinate(_ value: Double) -> Double? {
+        guard value.isFinite, abs(value) <= BoardLayout.maximumCoordinate else { return nil }
+        let rounded = (value * coordinateScale).rounded() / coordinateScale
+        return rounded == 0 ? 0 : rounded
     }
 
     // MARK: Codable

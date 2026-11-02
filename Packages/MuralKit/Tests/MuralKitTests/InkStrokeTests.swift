@@ -184,15 +184,20 @@ struct InkStrokeTests {
 
     // MARK: Normalização
 
-    @Test("Normalizar tira pontos inválidos, prende a 0 e ao teto, arredonda a um décimo e corrige a largura")
+    @Test("Normalizar tira pontos inválidos ou fora da faixa, mantém negativos, arredonda a um décimo e corrige a largura")
     func normalizationCleansPointsAndWidth() {
         let raw = Self.stroke(
             points: [
                 BoardPoint(x: 10.04, y: 20.06), BoardPoint(x: .nan, y: 5), BoardPoint(x: -3, y: -0.01),
-                BoardPoint(x: .infinity, y: 2), BoardPoint(x: 2e6, y: 7.25),
+                BoardPoint(x: .infinity, y: 2), BoardPoint(x: 2e6, y: 7.25), BoardPoint(x: -250.55, y: -4_000),
+                BoardPoint(x: 5, y: -1_000_000.1), BoardPoint(x: -1_000_000, y: 1_000_000),
             ], width: 500)
         let normalized = raw.normalized()
-        #expect(normalized.points == [BoardPoint(x: 10, y: 20.1), BoardPoint(x: 0, y: 0), BoardPoint(x: 1_000_000, y: 7.3)])
+        #expect(
+            normalized.points == [
+                BoardPoint(x: 10, y: 20.1), BoardPoint(x: -3, y: 0), BoardPoint(x: -250.6, y: -4_000),
+                BoardPoint(x: -1_000_000, y: 1_000_000),
+            ], "fora de ±1_000_000 o ponto sai; o limite exato fica")
         #expect(normalized.points[1].y.sign == .plus, "nunca grava -0")
         #expect(normalized.width == InkStroke.widthRange.upperBound)
         #expect(Self.stroke(width: 0.1).normalized().width == InkStroke.widthRange.lowerBound)
@@ -216,13 +221,14 @@ struct InkStrokeTests {
     func addStrokeRules() {
         var board = Board()
         #expect(board.addStroke(Self.stroke(100, points: [BoardPoint(x: -5, y: 3.33)])) == true)
-        #expect(board.ink.first?.points == [BoardPoint(x: 0, y: 3.3)])
+        #expect(board.ink.first?.points == [BoardPoint(x: -5, y: 3.3)], "a folga à esquerda da origem vale para a tinta")
         #expect(board.addStroke(Self.stroke(101)) == true)
         #expect(board.ink.map(\.id) == [Self.id(100), Self.id(101)], "o novo fica no fim da lista, por cima")
 
         let before = board
         #expect(board.addStroke(Self.stroke(102, points: [])) == false)
         #expect(board.addStroke(Self.stroke(103, points: [BoardPoint(x: .nan, y: 0)])) == false)
+        #expect(board.addStroke(Self.stroke(104, points: [BoardPoint(x: 0, y: 2e6)])) == false, "só ponto fora da faixa")
         #expect(board.addStroke(Self.stroke(100)) == false, "id repetido")
         #expect(board == before)
 
