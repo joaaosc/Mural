@@ -33,5 +33,7 @@ struct GalleryVisibleCellsTests {
         }
         try? await Task.sleep(for: .milliseconds(200))
         #expect(runs == [5])
+        // `schedule` guarda a galeria só de forma fraca; sem isto o objeto morreria logo depois do último uso.
+        withExtendedLifetime(cells) {}
     }
 }
