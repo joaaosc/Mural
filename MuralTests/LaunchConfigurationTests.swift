@@ -19,6 +19,15 @@ struct LaunchConfigurationTests {
         }
     }
 
+    @Test("-uiTestingBoards lê a quantidade de murais de teste, com teto e sem valores inválidos")
+    func seededBoardCountParsesTheValue() {
+        #expect(LaunchConfiguration.seededBoardCount(arguments: []) == 0)
+        #expect(LaunchConfiguration.seededBoardCount(arguments: ["-uiTestingBoards", "40", "-uiTesting"]) == 40)
+        #expect(LaunchConfiguration.seededBoardCount(arguments: ["-uiTestingBoards", "9999"]) == 200)
+        #expect(LaunchConfiguration.seededBoardCount(arguments: ["-uiTestingBoards", "abc"]) == 0)
+        #expect(LaunchConfiguration.seededBoardCount(arguments: ["-uiTestingBoards"]) == 0)
+    }
+
     @Test("O mural continua sendo gravado na raiz da biblioteca")
     func storeUsesTheLibraryRoot() {
         #expect(LaunchConfiguration.store(arguments: []).directory.path == LaunchConfiguration.libraryRoot(arguments: []).path)

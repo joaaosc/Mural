@@ -26,8 +26,32 @@ enum LaunchConfiguration {
         let root = libraryRoot(arguments: arguments)
         if arguments.contains("-uiTesting") {
             try? FileManager.default.removeItem(at: root)
+            seedBoards(count: seededBoardCount(arguments: arguments), in: root)
         }
         return BoardStore(directory: root)
+    }
+
+    /// `-uiTestingBoards N` (junto de `-uiTesting`): cria N murais vazios, "Mural 01"…, na biblioteca dos testes de interface,
+    /// para as conferências da galeria com muitos murais. O par vem antes de `-uiTesting` na linha de comando.
+    static func seededBoardCount(arguments: [String] = ProcessInfo.processInfo.arguments) -> Int {
+        guard let index = arguments.firstIndex(of: "-uiTestingBoards"), index + 1 < arguments.count,
+            let count = Int(arguments[index + 1]), count > 0
+        else { return 0 }
+        return min(count, 200)
+    }
+
+    /// Cria os murais de teste antes de a janela abrir. Bloqueia a partida por um instante (são pacotes vazios), só nos testes.
+    private static func seedBoards(count: Int, in root: URL) {
+        guard count > 0 else { return }
+        let finished = DispatchSemaphore(value: 0)
+        Task.detached {
+            let library = BoardLibrary(rootDirectory: root)
+            for number in 1...count {
+                _ = try? await library.createNamedBoard(String(format: "Mural %02d", number))
+            }
+            finished.signal()
+        }
+        finished.wait()
     }
 
     /// Raiz da biblioteca: a pasta padrão do app, a pasta dos testes de interface, a da conferência

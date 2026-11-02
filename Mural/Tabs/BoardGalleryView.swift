@@ -21,8 +21,10 @@ struct BoardGalleryView: View {
     @State private var error: String?
     /// O mural destacado pelo teclado.
     @State private var selection: BoardID?
-    /// Murais com a célula na tela, para pedir só as capas visíveis.
-    @State private var visible: Set<BoardID> = []
+    /// Murais com a célula na tela, para pedir só as capas visíveis. Fora da observação: ver `GalleryVisibleCells`.
+    @State private var cells = GalleryVisibleCells()
+    /// Os murais mostrados agora, na ordem da galeria; os pedidos de capa com atraso leem daqui, não de uma cópia velha.
+    @State private var latestShown = ShownBoards()
     @State private var gridWidth: CGFloat = 0
     @FocusState private var isFocused: Bool
 
@@ -39,16 +41,25 @@ struct BoardGalleryView: View {
         let filter = tabs.galleryFilter
         let shown = filter.entries(
             from: entries, openRoutes: tabs.tabs.map(\.route), query: tabs.libraryQuery, organization: organization)
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                header(title: filter.title(in: organization), count: shown.count)
-                switch layout {
-                case .grid: grid(shown)
-                case .list: list(shown)
+        ScrollViewReader { proxy in
+            // As células são identificadas pelo `BoardID` (o `id` do `ForEach`): é por ele que `scrollTo` as acha, mesmo as que o
+            // contêiner preguiçoso ainda não criou.
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    header(title: filter.title(in: organization), count: shown.count)
+                    switch layout {
+                    case .grid: grid(shown)
+                    case .list: list(shown)
+                    }
                 }
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // As setas movem a seleção; a galeria rola até ela (o mínimo, sem centralizar) em vez de deixá-la fora da tela.
+            .onChange(of: selection) { _, id in
+                guard let id else { return }
+                proxy.scrollTo(id)
+            }
         }
         .overlay { emptyState(shown: shown) }
         .background(Theme.canvas.ignoresSafeArea())
@@ -66,8 +77,11 @@ struct BoardGalleryView: View {
         }
         .onAppear { isFocused = true }
         .task(id: tabs.libraryRevision) { await refresh() }
-        .onChange(of: shown.map(\.manifest.id), initial: true) { _, _ in requestCovers(shown) }
-        .onChange(of: visible) { _, _ in requestCovers(shown) }
+        .onChange(of: shown.map(\.manifest.id), initial: true) { _, _ in
+            latestShown.entries = shown
+            requestCovers()
+        }
+        .onDisappear { cells.cancel() }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Galeria de murais")
         .accessibilityIdentifier("board-gallery")
@@ -94,7 +108,7 @@ struct BoardGalleryView: View {
             columns: [GridItem(.adaptive(minimum: Self.minimumCellWidth), spacing: Self.spacing, alignment: .top)],
             alignment: .leading, spacing: Self.spacing
         ) {
-            ForEach(shown, id: \.route) { entry in
+            ForEach(shown, id: \.manifest.id) { entry in
                 cell(entry) { GalleryGridCell(entry: entry, cover: cover(of: entry), isFavorite: isFavorite(entry)) }
             }
         }
@@ -107,7 +121,7 @@ struct BoardGalleryView: View {
 
     private func list(_ shown: [BoardLibraryEntry]) -> some View {
         LazyVStack(alignment: .leading, spacing: 2) {
-            ForEach(shown, id: \.route) { entry in
+            ForEach(shown, id: \.manifest.id) { entry in
                 cell(entry) {
                     GalleryListRow(
                         entry: entry, cover: cover(of: entry), isFavorite: isFavorite(entry),
@@ -141,8 +155,14 @@ struct BoardGalleryView: View {
                 onDelete: { Task { await tabs.requestDelete(entry.route, name: entry.manifest.name) } },
                 onRemoveFromICloud: { Task { await tabs.requestRemoveFromICloud(entry.route, name: entry.manifest.name) } })
         }
-        .onAppear { visible.insert(id) }
-        .onDisappear { visible.remove(id) }
+        .onAppear {
+            cells.appeared(id)
+            cells.schedule { requestCovers() }
+        }
+        .onDisappear {
+            cells.disappeared(id)
+            cells.schedule { requestCovers() }
+        }
         .accessibilityLabel(entry.manifest.name)
         .accessibilityValue(spokenValue(of: entry))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -212,11 +232,13 @@ struct BoardGalleryView: View {
 
     /// Poucos murais: todas as capas, na ordem da galeria. Muitos: só as das células na tela, para não desenhar (nem guardar
     /// na memória) capas que ninguém está vendo.
-    private func requestCovers(_ shown: [BoardLibraryEntry]) {
+    private func requestCovers() {
         guard let covers = tabs.covers else { return }
+        let shown = latestShown.entries
         if shown.count <= Self.eagerCoverLimit {
             covers.request(shown)
         } else {
+            let visible = cells.visible
             covers.request(shown.filter { visible.contains($0.manifest.id) })
         }
     }
@@ -232,6 +254,12 @@ struct BoardGalleryView: View {
     private func isFavorite(_ entry: BoardLibraryEntry) -> Bool {
         tabs.organization?.isFavorite(entry.manifest.id) ?? false
     }
+}
+
+/// A lista mostrada pela galeria, guardada fora da observação para os pedidos de capa com atraso lerem a mais recente.
+@MainActor
+private final class ShownBoards {
+    var entries: [BoardLibraryEntry] = []
 }
 
 /// A capa de um mural em qualquer tamanho: a imagem, ou o fundo do mural com o símbolo enquanto ela não chega.

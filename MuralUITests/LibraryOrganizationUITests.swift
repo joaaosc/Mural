@@ -210,6 +210,34 @@ final class LibraryOrganizationUITests: XCTestCase {
         XCTAssertTrue(wait { favorite.isEnabled }, "de volta ao mural, o favorito está habilitado")
     }
 
+    /// Com 40 murais, as setas andam pela seleção e a galeria rola até ela: o mural destacado nunca fica fora da tela.
+    @MainActor
+    func testGalleryArrowKeysKeepSelectionVisible() throws {
+        let app = XCUIApplication()
+        app.terminate()
+        // Os pares vêm antes de "-uiTesting": depois dele, o macOS os leria como valor daquele argumento.
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTestingBoards", "40", "-uiTesting"]
+        app.launch()
+        app.activate()
+        app.assertDefaultWindowSize()
+        let gallery = app.descendants(matching: .any)["board-gallery"].firstMatch
+        XCTAssertTrue(gallery.waitForExistence(timeout: 15), "sem abas, a galeria ocupa a área principal")
+        let list = app.descendants(matching: .any)["gallery-list"].firstMatch
+        list.click()
+        let cells = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'gallery-board-'"))
+        XCTAssertTrue(cells.firstMatch.waitForExistence(timeout: 10))
+        let count = app.descendants(matching: .any)["gallery-count"].firstMatch
+        XCTAssertTrue(wait { (count.label).hasPrefix("41") || (count.label).hasPrefix("40") }, "a galeria lista os murais criados")
+
+        for step in 1...30 {
+            app.typeKey(.downArrow, modifierFlags: [])
+            let selected = cells.matching(NSPredicate(format: "selected == true")).firstMatch
+            XCTAssertTrue(
+                wait { selected.exists && selected.isHittable }, "depois de \(step) setas, o mural destacado está à vista")
+        }
+        capture(app, "galeria-setas")
+    }
+
     /// A barra com os botões novos (galeria e pasta de murais) cabe na janela padrão de 1240 pt sem mandar a faixa de abas,
     /// o "+" nem o coração ao transbordo. A captura fica anexada para conferir o espaço entre a faixa e os grupos.
     @MainActor
