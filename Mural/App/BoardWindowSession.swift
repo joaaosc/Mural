@@ -677,7 +677,9 @@ final class BoardWindowSession {
         keySentences?.cancelAll()
         contactThumbnails?.cancelAll()
         finishEditing()
-        // Depois de concluir a edição (que ainda pode registrar uma criação) e antes da última gravação.
+        // Depois de concluir a edição e publicar as legendas (que ainda podem registrar entradas) e antes da última gravação: a
+        // gravação de saída publica as legendas de novo, mas aí já não há o que mudar nem o que registrar.
+        commitCaptionDrafts()
         endUndoHistory()
         await flushAndPrepareToLeave()
     }
@@ -1483,7 +1485,8 @@ final class BoardWindowSession {
         let name = BoardName.sanitized(Self.normalizedName(requestedName))
         // A janela fecha logo depois da promoção (`markClosed`), sem outra gravação de saída: o histórico de desfazer acaba antes da
         // última gravação, para os arquivos dos cartões apagados saírem do rascunho em vez de seguirem para o mural salvo. Se a
-        // promoção falhar, perde-se só o desfazer.
+        // promoção falhar, perde-se só o desfazer. As legendas em rascunho entram antes, para não registrar entrada depois do fim.
+        commitCaptionDrafts()
         endUndoHistory()
         guard await flushAndPrepareToLeaveSuccessfully() else { return nil }
         do {
@@ -1863,7 +1866,7 @@ final class BoardWindowSession {
 
     /// Publica drafts no BoardModel antes de capturar o snapshot. A operação é
     /// síncrona no MainActor; a gravação de disco continua pertencendo ao
-    /// `BoardSession` assíncrono.
+    /// `BoardSession` assíncrono. Cada legenda publicada é uma entrada do desfazer ("Editar Legenda"), como `setCaption`.
     func commitCaptionDrafts() {
         guard let model else { return }
         for (itemID, text) in captionDrafts {
@@ -1872,7 +1875,7 @@ final class BoardWindowSession {
             guard model.item(id: itemID) != nil,
                 model.item(id: itemID)?.caption != normalized
             else { continue }
-            model.setCaption(text, for: itemID)
+            recordUndo("Editar Legenda", items: [itemID]) { model.setCaption(text, for: itemID) }
         }
     }
 
@@ -2046,7 +2049,15 @@ final class BoardWindowSession {
         revealForUndo?()
         var inverse: BoardEdit?
         withAnimation(undoAnimation) { inverse = model.revert(edit) }
-        guard let inverse else { return }
+        guard let inverse else {
+            // Tudo que a ação mudou já mudou de novo (aqui ou no iCloud): não há caminho de volta para registrar. O mural só para
+            // ver já avisou pelo próprio `revert`.
+            if !model.isReadOnly, !model.isPersistenceSuspended {
+                let verb = undoManager?.isRedoing == true ? "refazer" : "desfazer"
+                model.lastError = "Nada para \(verb) em “\(name)”: o que essa ação mudou já foi alterado depois."
+            }
+            return
+        }
         // O que saiu do mural sai também do que a janela guardava dele; a legenda em rascunho acompanha a que voltou.
         for id in inverse.before.itemIDs {
             if model.item(id: id) == nil {

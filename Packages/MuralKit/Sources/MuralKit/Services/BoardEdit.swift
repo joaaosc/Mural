@@ -64,6 +64,11 @@ public struct BoardEdit: Equatable, Sendable {
     }
 
     /// Os arquivos dos cartões citados, antes e depois: o que precisa ficar no disco enquanto der para desfazer.
+    ///
+    /// São só os de `Items/` (`BoardItem.assetFileNames`). As prévias de link, as capas de música e as fotos de contato ficam em
+    /// `Previews/`, são deste Mac e não vão na cópia: a varredura delas (`LinkPreviewFiles.sweep`) só apaga o que nenhum cartão usa
+    /// há mais de 10 minutos, e um cartão que volta sem a prévia ou a capa a pede de novo. A foto de um contato que volta depois
+    /// disso fica de fora, e o cartão mostra as iniciais.
     public var fileNames: Set<String> {
         var names = Set<String>()
         for placed in before.items.values { names.formUnion(placed.value.assetFileNames) }
@@ -101,9 +106,12 @@ extension BoardModel {
     /// - Cartão apagado volta com o mesmo id, no mesmo lugar da lista, se ainda não voltou. Se a pasta dele sumiu, ele fica solto
     ///   no mural, na posição que tinha.
     /// - Cartão alterado volta cada campo (posição, tamanho, pasta, lugar na pasta, cor, nome, legenda) que ainda está como a
-    ///   alteração o deixou, e volta ao lugar antigo da lista se ela o levou para cima. Trocar de pasta só vale se a pasta ainda
-    ///   aceita o cartão (as mesmas regras de `Board.moveIntoFolder`).
+    ///   alteração o deixou, e volta ao lugar antigo da lista se ela o levou para cima e ele continua no lugar em que ela o deixou.
+    ///   Trocar de pasta só vale se a pasta ainda aceita o cartão (as mesmas regras de `Board.moveIntoFolder`).
     /// - Textos livres seguem as mesmas regras, com posição, tamanho e texto.
+    ///
+    /// O desfazer de cartões com arquivo exige `persistence: .deferred`: só a remoção adiada espera os arquivos segurados
+    /// (`setHeldFiles`); no modo imediato, apagar remove o arquivo na hora e desfazer devolveria o cartão sem ele.
     ///
     /// - Returns: a alteração inversa (refazer), ou `nil` se nada pôde voltar, se o mural é só para ver (`isReadOnly`, com aviso
     ///   em `lastError`) ou se a persistência está suspensa.
@@ -157,7 +165,8 @@ extension BoardModel {
                     parentChanges.append(ParentChange(id: id, parentID: target.value.parentID, folderPosition: place))
                 }
                 board.items[index] = item
-                if target.index != made.index { placing.append((item, target.index)) }
+                // Como os campos: só volta ao lugar antigo da lista se continua no lugar em que a alteração o deixou.
+                if target.index != made.index, index == made.index { placing.append((item, target.index)) }
             default:
                 continue
             }

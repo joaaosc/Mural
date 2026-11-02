@@ -47,6 +47,23 @@ struct BoardEditTests {
         #expect(model.board == moved)
     }
 
+    @Test("O lugar na lista só volta se o cartão continua onde a alteração o deixou")
+    func listPlaceRestoresOnlyWhenUnchanged() throws {
+        let model = makeModel()
+        let before = model.snapshot(itemIDs: [note.id])
+        model.move(note.id, to: BoardPoint(x: 900, y: 900))
+        let edit = try #require(model.edit(since: before))
+        // Depois, outros cartões sobem por cima e a nota muda de lugar na lista.
+        model.move(sticky.id, to: BoardPoint(x: 950, y: 950))
+        model.move(folder.id, to: BoardPoint(x: 990, y: 990))
+        let order = model.board.items.map(\.id)
+        #expect(order.firstIndex(of: note.id) != before.items[note.id]?.index)
+
+        #expect(model.revert(edit) != nil)
+        #expect(model.item(id: note.id)?.position == note.position, "a posição continua como a alteração deixou e volta")
+        #expect(model.board.items.map(\.id) == order, "o lugar na lista já mudou e fica")
+    }
+
     @Test("Nada mudou: não há o que desfazer")
     func unchangedHasNoEdit() {
         let model = makeModel()

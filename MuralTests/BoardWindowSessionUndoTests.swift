@@ -224,6 +224,36 @@ struct BoardWindowSessionUndoTests {
         #expect(fixture.model.item(id: fixture.note.id)?.colorTag == .green)
     }
 
+    @Test("Sem nada que ainda possa voltar, desfazer avisa e não registra refazer")
+    func nothingLeftToUndoWarns() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        fixture.undo.beginUndoGrouping()
+        fixture.session.moveFreeText(fixture.freeText.id, to: BoardPoint(x: 1_200, y: 900))
+        fixture.undo.endUndoGrouping()
+        // Como uma mudança chegada do iCloud: o texto livre muda de lugar de novo, sem passar pelo desfazer.
+        _ = fixture.model.moveFreeText(fixture.freeText.id, to: BoardPoint(x: 1_500, y: 1_100))
+        #expect(fixture.model.lastError == nil)
+
+        fixture.undo.undo()
+        #expect(fixture.model.freeTexts.first { $0.id == fixture.freeText.id }?.position == BoardPoint(x: 1_500, y: 1_100))
+        #expect(!fixture.undo.canRedo)
+        #expect(fixture.model.lastError?.contains("Nada para desfazer") == true)
+    }
+
+    @Test("Publicar a legenda em rascunho entra no desfazer como editar a legenda")
+    func captionDraftCommitIsUndoable() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        fixture.session.setCaptionDraft("Legenda da página", for: fixture.note.id)
+        expectRoundTrip(fixture, named: "Editar Legenda") {
+            fixture.session.commitCaptionDrafts()
+        }
+        fixture.undo.undo()
+        fixture.session.commitCaptionDrafts()
+        #expect(fixture.model.item(id: fixture.note.id)?.caption == nil, "o rascunho acompanha a legenda desfeita")
+    }
+
     @Test("Desfazer uma entrada de outra aba traz a aba dela para a frente")
     func revealsOwnerTab() async throws {
         let fixture = try await makeFixture()
