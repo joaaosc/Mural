@@ -8,6 +8,13 @@ enum LaunchConfiguration {
         return arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep")
     }
 
+    /// Execuções de teste (de interface, manuais ou de desempenho) não restauram a janela do lançamento anterior: o tamanho
+    /// guardado por capturas ou conferências manuais faria cada rodada começar com um quadro diferente.
+    static var restoresWindows: Bool {
+        let arguments = ProcessInfo.processInfo.arguments
+        return !isUITesting && !arguments.contains("-manualTesting")
+    }
+
     /// Perfil manual determinístico do canvas; só vale junto de `-manualTesting`.
     static func usesPerformanceFixture(arguments: [String] = ProcessInfo.processInfo.arguments) -> Bool {
         arguments.contains("-manualTesting") && arguments.contains("-performanceFixture")

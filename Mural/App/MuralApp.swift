@@ -227,7 +227,7 @@ struct MuralApp: App {
         // A janela não abre sozinha no lançamento (a restauração do macOS continua): quem a abre é o delegate, que sabe se
         // o app foi aberto pelo início de sessão, quando ele fica só na barra de menus.
         .defaultLaunchBehavior(.suppressed)
-        .restorationBehavior(LaunchConfiguration.isUITesting ? .disabled : .automatic)
+        .restorationBehavior(LaunchConfiguration.restoresWindows ? .automatic : .disabled)
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1240, height: 800)
         .windowResizability(.contentMinSize)

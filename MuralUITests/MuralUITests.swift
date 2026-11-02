@@ -21,6 +21,10 @@ final class MuralUITests: XCTestCase {
         app.launch()
         app.activate()
         openExampleBoardIfNeeded(in: app)
+        // A janela de teste abre sempre grande (1240×800, ou a área visível em tela menor). Se vier menor, o mural fica
+        // com a barra lateral recolhida e cartões fora de alcance; o aviso mostra o quadro em vez de um "Not hittable" solto.
+        let frame = app.windows.firstMatch.frame
+        XCTAssertGreaterThanOrEqual(frame.width, 1000, "janela de teste menor que o esperado: \(frame)")
         // O ponteiro herdado do teste anterior pode passar por uma pasta a caminho do próximo
         // clique e abrir a prévia por cima dos cartões vizinhos: começa sempre embaixo, no vazio.
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).hover()
