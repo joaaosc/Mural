@@ -45,6 +45,10 @@ struct MuralApp: App {
             OrphanPreviews.clean(in: previews, keeping: known)
         }
 
+        // Pastas de exportação e de envio (imagem e cópia) esquecidas na pasta temporária do contêiner.
+        let temporary = FileManager.default.temporaryDirectory
+        Task.detached(priority: .utility) { TemporaryExports.sweep(in: temporary) }
+
         // As capas da vitrine do painel. Um serviço só para o app inteiro: ele guarda as imagens na memória entre uma
         // abertura do painel e outra. `libraryRoot()` só calcula o endereço; `store()` apagaria a pasta dos testes de
         // interface.
