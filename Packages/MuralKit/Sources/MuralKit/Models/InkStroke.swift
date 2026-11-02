@@ -14,6 +14,10 @@ public struct InkStroke: Codable, Identifiable, Hashable, Sendable {
     public static let maximumPoints = 20_000
     /// Larguras aceitas, em pontos do mural.
     public static let widthRange: ClosedRange<Double> = 0.5...64
+    /// Teto de coordenadas que a leitura de um traço aceita: o dobro de `maximumPoints` pontos (cada ponto tem x e y). Um traço
+    /// de fora com pontos demais ainda é lido e reduzido pela normalização; um arquivo adulterado com milhões de números falha
+    /// antes de o app reservar memória para todos.
+    static let maximumDecodedCoordinates = 4 * maximumPoints
     /// Os pontos são guardados com um décimo de ponto de precisão: a diferença não aparece nem com zoom, e o número curto
     /// economiza espaço no arquivo.
     static let coordinateScale = 10.0
@@ -81,15 +85,23 @@ public struct InkStroke: Codable, Identifiable, Hashable, Sendable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        let coordinates = try container.decode([Double].self, forKey: .points)
-        guard coordinates.count.isMultiple(of: 2) else {
-            throw DecodingError.dataCorruptedError(
-                forKey: .points, in: container, debugDescription: "Os pontos de um traço vêm em pares de x e y.")
-        }
+        // Número a número, com o teto conferido antes de crescer a lista: um traço gigante falha sem ocupar a memória toda.
+        var coordinates = try container.nestedUnkeyedContainer(forKey: .points)
+        let tooMany = DecodingError.dataCorruptedError(
+            forKey: .points, in: container,
+            debugDescription: "Um traço tem no máximo \(Self.maximumDecodedCoordinates) coordenadas.")
+        if let count = coordinates.count, count > Self.maximumDecodedCoordinates { throw tooMany }
         var points: [BoardPoint] = []
-        points.reserveCapacity(coordinates.count / 2)
-        for index in stride(from: 0, to: coordinates.count, by: 2) {
-            points.append(BoardPoint(x: coordinates[index], y: coordinates[index + 1]))
+        points.reserveCapacity(min(coordinates.count ?? 0, Self.maximumDecodedCoordinates) / 2)
+        while !coordinates.isAtEnd {
+            guard points.count * 2 < Self.maximumDecodedCoordinates else { throw tooMany }
+            let x = try coordinates.decode(Double.self)
+            guard !coordinates.isAtEnd else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .points, in: container, debugDescription: "Os pontos de um traço vêm em pares de x e y.")
+            }
+            let y = try coordinates.decode(Double.self)
+            points.append(BoardPoint(x: x, y: y))
         }
         self.init(
             id: try container.decode(UUID.self, forKey: .id),
@@ -100,17 +112,20 @@ public struct InkStroke: Codable, Identifiable, Hashable, Sendable {
             createdAt: try container.decode(Date.self, forKey: .createdAt))
     }
 
+    /// Grava o traço. O mural só guarda traços normalizados, mas um valor não finito faria o `JSONEncoder` lançar e o mural
+    /// inteiro deixaria de ser gravado: por segurança, um ponto com NaN ou infinito fica de fora e uma largura inválida vira a
+    /// padrão da ferramenta.
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
         var coordinates: [Double] = []
         coordinates.reserveCapacity(points.count * 2)
-        for point in points {
+        for point in points where point.x.isFinite && point.y.isFinite {
             coordinates.append(point.x)
             coordinates.append(point.y)
         }
         try container.encode(coordinates, forKey: .points)
-        try container.encode(width, forKey: .width)
+        try container.encode(width.isFinite ? width : tool.defaultWidth, forKey: .width)
         try container.encode(color, forKey: .color)
         try container.encode(tool, forKey: .tool)
         try container.encode(createdAt, forKey: .createdAt)

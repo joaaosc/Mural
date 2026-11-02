@@ -5,11 +5,16 @@ import Foundation
 extension BoardModel {
     /// Põe um traço novo por cima dos outros (regras em `Board.addStroke`: o traço é normalizado, e um traço sem pontos válidos
     /// ou com um id que já está no mural não entra).
-    /// - Returns: `false` quando o traço não entrou; num mural só para ver ou cheio (`Board.maximumInkStrokes` traços ou
-    ///   `Board.maximumInkPoints` pontos), `lastError` explica.
+    /// - Returns: `false` quando o traço não entrou; num mural só para ver, com a persistência suspensa ou cheio
+    ///   (`Board.maximumInkStrokes` traços ou `Board.maximumInkPoints` pontos), `lastError` explica.
     @discardableResult
     public func addStroke(_ stroke: InkStroke) -> Bool {
         guard !isReadOnly else { return refuseEdit(false) }
+        // Como nas remoções: com a gravação suspensa, o traço sumiria ao fechar o mural sem a pessoa saber.
+        guard !isPersistenceSuspended else {
+            lastError = "Não foi possível desenhar: a persistência está suspensa."
+            return false
+        }
         guard board.ink.count < Board.maximumInkStrokes else {
             lastError =
                 "Este mural já tem o máximo de \(Board.maximumInkStrokes.formatted()) traços de tinta. Apague alguns para desenhar mais."

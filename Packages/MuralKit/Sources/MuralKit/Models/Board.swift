@@ -47,12 +47,17 @@ public struct Board: Codable, Equatable, Sendable {
     public var freeTexts: [BoardFreeText]
     /// Traços de tinta desenhados por cima do fundo do mural, na ordem em que foram desenhados: o último fica por cima. Ausente
     /// em murais antigos e nos que nunca tiveram tinta.
+    ///
+    /// Só traços normalizados (`InkStroke.normalized()`): é o que `addStroke` e a importação guardam. Quem monta a lista direto
+    /// (aqui ou em `init(items:freeTexts:ink:)`) responde por isso; a gravação ainda descarta um ponto não finito, para o
+    /// arquivo nunca deixar de ser gravado.
     public var ink: [InkStroke]
 
     private enum CodingKeys: String, CodingKey {
         case formatVersion, items, freeTexts, ink
     }
 
+    /// - Parameter ink: só traços normalizados (`InkStroke.normalized()`), como em `ink`.
     public init(items: [BoardItem] = [], freeTexts: [BoardFreeText] = [], ink: [InkStroke] = []) {
         self.items = items
         self.freeTexts = freeTexts

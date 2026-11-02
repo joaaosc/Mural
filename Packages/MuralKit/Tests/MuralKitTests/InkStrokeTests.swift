@@ -132,6 +132,25 @@ struct InkStrokeTests {
         #expect(try Self.decodeRepositoryJSON(InkStroke.self, from: json) == stroke)
     }
 
+    @Test("A leitura aceita até o teto de coordenadas e falha acima dele, sem montar a lista inteira")
+    func decodingCapsCoordinates() throws {
+        let limit = InkStroke.maximumDecodedCoordinates
+        let atLimit = try Self.strokeJSON(points: Array(repeating: 1, count: limit))
+        #expect(try Self.decodeRepositoryJSON(InkStroke.self, from: atLimit).points.count == limit / 2)
+        let above = try Self.strokeJSON(points: Array(repeating: 1, count: limit + 2))
+        #expect(throws: DecodingError.self) { try Self.decodeRepositoryJSON(InkStroke.self, from: above) }
+    }
+
+    @Test("Gravar nunca lança: ponto não finito fica de fora e largura inválida vira a padrão")
+    func encodingSkipsNonFiniteValues() throws {
+        let raw = Self.stroke(
+            points: [BoardPoint(x: 1, y: 1), BoardPoint(x: .nan, y: 2), BoardPoint(x: 3, y: .infinity), BoardPoint(x: 4, y: 4)],
+            width: .nan, tool: .marker)
+        let decoded = try Self.decodeRepositoryJSON(InkStroke.self, from: Self.repositoryJSON(raw))
+        #expect(decoded.points == [BoardPoint(x: 1, y: 1), BoardPoint(x: 4, y: 4)])
+        #expect(decoded.width == InkTool.marker.defaultWidth)
+    }
+
     @Test("Coordenadas sem par ou ferramenta desconhecida são erro de leitura")
     func malformedStrokeFailsToDecode() throws {
         let odd = try Self.strokeJSON(points: [1, 2, 3])
@@ -149,6 +168,41 @@ struct InkStrokeTests {
         let decoded = try Self.decodeRepositoryJSON(Board.self, from: Self.repositoryJSON(board))
         #expect(decoded == board)
         #expect(decoded.ink.map(\.id) == [Self.id(100), Self.id(101)])
+    }
+
+    @Test("A versão atual do formato é a 15, a da tinta")
+    func currentFormatVersionIsFifteen() {
+        #expect(Board.currentFormatVersion == 15)
+    }
+
+    @Test("\"ink\": null no arquivo é lido como mural sem tinta")
+    func nullInkDecodesAsEmpty() throws {
+        let board = try Self.decodeRepositoryJSON(Board.self, from: #"{"formatVersion":4,"ink":null,"items":[]}"#)
+        #expect(board.ink.isEmpty)
+        #expect(board.formatVersion == 4, "a versão gravada fica como veio")
+    }
+
+    @Test("Pelo repositório de verdade: o mural sem tinta grava os bytes de antes, e o mural 15 vai e volta igual")
+    func repositoryWritesLegacyBytesAndReadsInk() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("MuralInkRepo-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = BoardRepository(rootDirectory: root)
+
+        let legacyID = BoardID()
+        try await repository.save(
+            id: legacyID, board: Self.legacyBoard(), workspace: .default, manifest: BoardManifest(id: legacyID, contentRevision: 1))
+        let legacyBytes = try Data(contentsOf: await repository.packageURL(for: legacyID).appendingPathComponent("board.json"))
+        #expect(String(decoding: legacyBytes, as: UTF8.self) == Self.legacyJSON)
+
+        var inked = Self.legacyBoard()
+        #expect(inked.addStroke(Self.stroke(100, points: [BoardPoint(x: -40, y: 12.5), BoardPoint(x: 80, y: 90)])) == true)
+        let inkedID = BoardID()
+        try await repository.save(
+            id: inkedID, board: inked, workspace: .default, manifest: BoardManifest(id: inkedID, contentRevision: 1))
+        let loaded = try #require(await repository.load(inkedID)).snapshot.board
+        #expect(loaded == inked)
+        #expect(loaded.formatVersion == 15)
     }
 
     @Test("Mural sem tinta grava os mesmos bytes da build anterior e continua na versão 14")
@@ -336,6 +390,39 @@ struct InkStrokeModelTests {
         #expect(model.addStroke(stroke([BoardPoint(x: 5, y: 5)])) == false)
         #expect(model.board.inkPointCount == Board.maximumInkPoints)
         #expect(model.lastError?.contains("pontos") == true)
+    }
+
+    @Test("Com a gravação suspensa, desenhar é recusado e explica")
+    func suspendedPersistenceRefusesDrawing() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        // Uma pasta no lugar de board.json: a leitura falha sem ser corrupção, e o modelo suspende a gravação.
+        try FileManager.default.createDirectory(at: store.fileURL, withIntermediateDirectories: true)
+        let model = BoardModel(store: store, seedIfEmpty: false)
+        try #require(model.isPersistenceSuspended)
+        model.lastError = nil
+        #expect(model.addStroke(stroke()) == false)
+        #expect(model.board.ink.isEmpty)
+        #expect(model.lastError?.contains("suspensa") == true)
+    }
+
+    @Test("A caixa da tinta fica guardada enquanto só cartões e textos mudam, e é refeita quando a tinta muda")
+    func inkBoundsCacheFollowsInk() {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = BoardModel(board: Board(), store: store, persistence: .deferred)
+        #expect(model.addStroke(stroke()))
+        #expect(model.rootExtent == BoardSize(width: 2_005, height: 3_005))
+        let cached = model.inkBoundsCache
+        #expect(cached != nil)
+
+        model.createFreeText("perto", at: BoardPoint(x: 10, y: 10))
+        #expect(model.inkBoundsCache == cached, "um texto novo não refaz a caixa da tinta")
+        #expect(model.rootExtent == BoardSize(width: 2_005, height: 3_005))
+
+        #expect(model.addStroke(stroke([BoardPoint(x: 5_000, y: 10)])))
+        #expect(model.inkBoundsCache == nil, "a tinta mudou: a caixa é refeita na próxima leitura")
+        #expect(model.rootExtent == BoardSize(width: 5_005, height: 3_005))
     }
 
     @Test("A extensão do mural inclui a caixa dos traços, com metade da largura")

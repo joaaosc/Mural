@@ -244,6 +244,22 @@ struct BoardEditTests {
         #expect(model.board.ink.map(\.id) == [first.id, second.id, later.id])
     }
 
+    @Test("Desfazer devolve o traço apagado mesmo que o mural passe do limite de traços")
+    func undoMayExceedStrokeLimit() throws {
+        let strokes = (0..<Board.maximumInkStrokes).map { inkStroke(Double($0 % 100)) }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MuralEdit-\(UUID().uuidString)")
+        let model = BoardModel(board: Board(ink: strokes), store: BoardStore(directory: directory), persistence: .deferred)
+        let before = model.snapshot(strokeIDs: [strokes[0].id])
+        #expect(model.removeStrokes(ids: [strokes[0].id]))
+        let edit = try #require(model.edit(since: before))
+        #expect(model.addStroke(inkStroke()), "com um traço a menos, cabe um novo")
+
+        #expect(model.revert(edit) != nil)
+        #expect(model.board.ink.count == Board.maximumInkStrokes + 1)
+        #expect(model.board.ink.first?.id == strokes[0].id)
+        #expect(model.addStroke(inkStroke()) == false, "acima do limite, desenhar continua recusado")
+    }
+
     @Test("Traço que já saiu por outro caminho não tem o que desfazer")
     func strokeAlreadyGoneHasNothingToRevert() throws {
         let model = makeModel()

@@ -20,6 +20,8 @@ public final class BoardModel {
     public internal(set) var board: Board {
         didSet {
             boardRevision &+= 1
+            // Com o mesmo armazenamento a comparação é imediata: mexer num cartão não obriga a percorrer os pontos da tinta.
+            if oldValue.ink != board.ink { inkBoundsCache = nil }
             rootItemsCache = nil
             rootFolderItemsCache = nil
             freeTextsCache = nil
@@ -78,6 +80,8 @@ public final class BoardModel {
     @ObservationIgnored private var reminderItemsCache: [BoardItem]?
     @ObservationIgnored var musicItemsCache: [BoardItem]?
     @ObservationIgnored private var rootExtentCache: BoardSize?
+    /// A caixa da tinta (`InkGeometry.boundingRect`), guardada até a tinta mudar; o `.some(nil)` guarda "sem tinta".
+    @ObservationIgnored private(set) var inkBoundsCache: BoardRect??
     @ObservationIgnored private var itemIndexCache: [UUID: Int]?
     @ObservationIgnored private var freeTextIndexCache: [UUID: Int]?
     @ObservationIgnored private var folderChildrenByParentCache: [UUID: [BoardItem]]?
@@ -210,12 +214,20 @@ public final class BoardModel {
         }
         var result = BoardSize(width: fullExtent.width, height: fullExtent.height)
         // A tinta também ocupa o mural: sem ela, um traço longe dos cartões ficaria fora da área que dá para rolar.
-        if let inkRect = InkGeometry.boundingRect(of: board.ink) {
+        if let inkRect = inkBounds {
             result.width = max(result.width, inkRect.maxX)
             result.height = max(result.height, inkRect.maxY)
         }
         rootExtentCache = result
         return result
+    }
+
+    /// A caixa de todos os traços, calculada uma vez por mudança da tinta (o cache sobrevive às mudanças de cartões e textos).
+    private var inkBounds: BoardRect? {
+        if let cached = inkBoundsCache { return cached }
+        let bounds = InkGeometry.boundingRect(of: board.ink)
+        inkBoundsCache = .some(bounds)
+        return bounds
     }
 
     /// Materializa os dois mapas de dimensões na mesma revisão do board.
