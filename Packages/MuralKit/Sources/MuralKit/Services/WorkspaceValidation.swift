@@ -86,6 +86,14 @@ extension BoardWorkspaceState {
             canonical.openStretches.removeValue(forKey: itemID)
             issues.append(.removedOpenStretches(itemID))
         }
+
+        // O nome do tema é texto livre no disco: vazio ou comprido demais é lixo e volta a seguir o padrão do app.
+        if let theme = canonical.themePalette,
+            theme.isEmpty || theme.count > Self.maximumThemePaletteLength
+        {
+            canonical.themePalette = nil
+            issues.append(.invalidThemePalette)
+        }
         return WorkspaceValidationResult(state: canonical, issues: issues)
     }
 

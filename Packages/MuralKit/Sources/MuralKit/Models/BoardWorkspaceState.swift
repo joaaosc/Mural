@@ -12,6 +12,12 @@ public struct BoardWorkspaceState: Codable, Equatable, Sendable {
     public var readingPositions: [UUID: ReadingPosition]
     /// Parágrafos abertos por nota (ou abertura de lista).
     public var openStretches: [UUID: OpenStretchMemory]
+    /// Tema próprio deste mural (nome da paleta). `nil` segue o tema padrão do app. É texto, e não um tipo do app, para o
+    /// pacote não depender das paletas: quem lê descarta o nome que não conhece.
+    public var themePalette: String?
+
+    /// Maior nome de tema aceito na validação.
+    public static let maximumThemePaletteLength = 32
 
     public init(
         schemaVersion: Int = Self.currentSchemaVersion,
@@ -20,7 +26,8 @@ public struct BoardWorkspaceState: Codable, Equatable, Sendable {
         path: [WorkspaceDestination] = [],
         filter: WorkspaceFilter? = nil,
         readingPositions: [UUID: ReadingPosition] = [:],
-        openStretches: [UUID: OpenStretchMemory] = [:]
+        openStretches: [UUID: OpenStretchMemory] = [:],
+        themePalette: String? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.contentRevision = contentRevision
@@ -29,10 +36,11 @@ public struct BoardWorkspaceState: Codable, Equatable, Sendable {
         self.filter = filter
         self.readingPositions = readingPositions
         self.openStretches = openStretches
+        self.themePalette = themePalette
     }
 
     enum CodingKeys: String, CodingKey {
-        case schemaVersion, contentRevision, canvas, path, filter, readingPositions, openStretches
+        case schemaVersion, contentRevision, canvas, path, filter, readingPositions, openStretches, themePalette
     }
 
     public static let `default` = BoardWorkspaceState()
@@ -44,7 +52,7 @@ public struct BoardWorkspaceState: Codable, Equatable, Sendable {
 }
 
 extension BoardWorkspaceState {
-    /// Estados gravados antes de `openStretches` existir abrem com a memória vazia.
+    /// Estados gravados antes de `openStretches` e `themePalette` existirem abrem com a memória vazia e sem tema próprio.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
@@ -54,7 +62,8 @@ extension BoardWorkspaceState {
             path: try container.decode([WorkspaceDestination].self, forKey: .path),
             filter: try container.decodeIfPresent(WorkspaceFilter.self, forKey: .filter),
             readingPositions: try container.decode([UUID: ReadingPosition].self, forKey: .readingPositions),
-            openStretches: try container.decodeIfPresent([UUID: OpenStretchMemory].self, forKey: .openStretches) ?? [:])
+            openStretches: try container.decodeIfPresent([UUID: OpenStretchMemory].self, forKey: .openStretches) ?? [:],
+            themePalette: try container.decodeIfPresent(String.self, forKey: .themePalette))
     }
 }
 
@@ -70,6 +79,8 @@ extension BoardWorkspaceState {
         try container.encodeIfPresent(filter, forKey: .filter)
         try Self.encodeFlat(readingPositions, into: &container, forKey: .readingPositions)
         try Self.encodeFlat(openStretches, into: &container, forKey: .openStretches)
+        // Só grava quando há tema próprio: os arquivos de quem nunca escolheu um não mudam de bytes.
+        try container.encodeIfPresent(themePalette, forKey: .themePalette)
     }
 
     private static func encodeFlat<Value: Encodable>(

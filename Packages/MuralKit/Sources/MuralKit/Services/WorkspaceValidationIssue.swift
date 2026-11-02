@@ -10,5 +10,6 @@ public enum WorkspaceValidationIssue: Equatable, Sendable {
     case invalidFilter
     case removedReadingPosition(UUID)
     case removedOpenStretches(UUID)
+    case invalidThemePalette
     case contentRevisionAdjusted
 }

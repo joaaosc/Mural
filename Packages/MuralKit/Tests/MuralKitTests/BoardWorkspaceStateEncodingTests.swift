@@ -79,4 +79,40 @@ struct BoardWorkspaceStateEncodingTests {
         #expect((object["readingPositions"] as? [Any])?.isEmpty == true)
         #expect((object["openStretches"] as? [Any])?.isEmpty == true)
     }
+
+    @Test("Sem tema próprio, a chave não é gravada e os bytes não mudam")
+    func themeKeyIsOmittedWhenNil() throws {
+        let data = try Self.encoder().encode(BoardWorkspaceState())
+        let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(object["themePalette"] == nil)
+        #expect(Set(object.keys) == ["schemaVersion", "contentRevision", "canvas", "path", "readingPositions", "openStretches"])
+    }
+
+    @Test("O tema próprio faz a viagem de ida e volta")
+    func themeRoundTrips() throws {
+        let state = BoardWorkspaceState(themePalette: "warm")
+        let data = try Self.encoder().encode(state)
+        let decoded = try JSONDecoder().decode(BoardWorkspaceState.self, from: data)
+        #expect(decoded.themePalette == "warm")
+        #expect(decoded == state)
+    }
+
+    @Test("Estados gravados antes do tema abrem sem tema próprio")
+    func stateWithoutThemeKeyDecodes() throws {
+        let data = try Self.encoder().encode(BoardWorkspaceState(contentRevision: 3))
+        #expect(try JSONDecoder().decode(BoardWorkspaceState.self, from: data).themePalette == nil)
+    }
+
+    @Test("A validação descarta tema vazio ou comprido demais e mantém um nome razoável")
+    func validationDropsInvalidTheme() {
+        let board = Board()
+        for invalid in ["", String(repeating: "x", count: 33)] {
+            let result = BoardWorkspaceState(themePalette: invalid).canonicalized(for: board)
+            #expect(result.state.themePalette == nil)
+            #expect(result.issues.contains(.invalidThemePalette))
+        }
+        let valid = BoardWorkspaceState(themePalette: "sage").canonicalized(for: board)
+        #expect(valid.state.themePalette == "sage")
+        #expect(!valid.issues.contains(.invalidThemePalette))
+    }
 }
