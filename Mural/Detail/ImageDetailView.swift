@@ -14,6 +14,8 @@ struct ImageDetailView: View {
     @State private var restoring = false
     @State private var presentationToken: ReadingPresentationToken?
     @Environment(\.readingLayout) private var layout
+    /// Zoom da janela; `nil` nas prévias, que mostram a foto ajustada.
+    @Environment(DetailZoomController.self) private var zoom: DetailZoomController?
 
     private var ratio: CGFloat { BoardLayout.aspectRatio(for: item) }
 
@@ -31,13 +33,27 @@ struct ImageDetailView: View {
         let thumbnail = ThumbnailView(
             url: model.fileURL(for: item), kind: .image, maxPixelSize: 2400, contentMode: .fit, showsRetry: true)
         let fitted = layout.imageSize(aspectRatio: ratio)
-        if fitted.width > 0, fitted.height > 0 {
+        if let zoom, fitted.width > 0, fitted.height > 0 {
+            ImageZoomView(
+                url: model.fileURL(for: item), title: item.title, fitSize: fitted, pixelSize: pixelSize(fallback: fitted),
+                zoom: zoom)
+        } else if fitted.width > 0, fitted.height > 0 {
             thumbnail.frame(width: fitted.width, height: fitted.height)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(item.title)
         } else {
             thumbnail
                 .aspectRatio(ratio, contentMode: .fit)
                 .containerRelativeFrame(.vertical) { height, _ in height * 0.62 }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(item.title)
         }
+    }
+
+    /// Pixels da foto, para o tamanho real; sem metadados, o próprio ajuste vale como 100 %.
+    private func pixelSize(fallback: CGSize) -> CGSize {
+        guard let meta = item.imageMetadata, meta.pixelWidth > 0, meta.pixelHeight > 0 else { return fallback }
+        return CGSize(width: meta.pixelWidth, height: meta.pixelHeight)
     }
 
     var body: some View {
@@ -48,11 +64,6 @@ struct ImageDetailView: View {
                         .frame(width: ReadingLayout.paletteWidth)
                     photo
                         .clipShape(.rect(cornerRadius: 4))
-                        // Contêiner com o nome da foto: a miniatura por dentro é decorativa, e o "Tentar novamente" de uma
-                        // falha continua alcançável pela leitura de tela.
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel(item.title)
-                        .accessibilityIdentifier("detail-image")
                     MetadataColumn(rows: rows)
                         .frame(width: ReadingLayout.metadataWidth, alignment: .leading)
                 }

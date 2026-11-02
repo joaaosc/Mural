@@ -16,6 +16,8 @@ struct ThumbnailView: View {
     var maxPixelSize = 640
     var contentMode: ContentMode = .fill
     var showsRetry = false
+    /// Falso: enquanto carrega ou se falhar, não desenha nada. É a versão grande da foto por cima da miniatura.
+    var showsPlaceholder = true
 
     @State private var image: CGImage?
     @State private var imageRequest: ThumbnailRequest?
@@ -35,6 +37,8 @@ struct ThumbnailView: View {
                 Image(decorative: image, scale: 1)
                     .resizable()
                     .aspectRatio(contentMode: contentMode)
+            } else if !showsPlaceholder {
+                Color.clear
             } else if imageRequest == currentRequest, loadState == .failed {
                 VStack(spacing: 8) {
                     Label("Prévia indisponível", systemImage: "photo")

@@ -60,6 +60,10 @@ private struct LoadedRootView: View {
     @State private var pendingPaste: PendingPaste?
     @State private var linkPreviewCoordinator: LinkPreviewCoordinator?
     @State private var musicArtworkCoordinator: MusicArtworkCoordinator?
+    /// Zoom da página aberta (texto, foto ou PDF): o menu Visualizar e a pílula do alto da página agem nele.
+    @State private var detailZoom = DetailZoomController()
+    /// A escala do texto gravada; quando outra janela a muda, esta acompanha.
+    @AppStorage(DetailZoomController.textScaleKey) private var storedTextScale = 1.0
     @FocusState private var isCanvasFocused: Bool
     @Namespace private var heroNamespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -114,7 +118,7 @@ private struct LoadedRootView: View {
     }
 
     var body: some View {
-        withReminderSync(withDialogs(withSelection(boardContent)))
+        withReminderSync(withDialogs(withSelection(withDetailZoom(boardContent))))
             .musicSubscriptionOffer(
                 isPresented: musicOfferBinding,
                 options: MusicSubscriptionOffer.Options(
@@ -191,6 +195,7 @@ private struct LoadedRootView: View {
         .environment(\.musicArtworkCoordinator, musicArtworkCoordinator)
         .environment(\.remoteContentAllowed, !isRemoteContentBlocked)
         .environment(\.canvasIndicatorTopInset, toolbarInset)
+        .environment(detailZoom)
         // Passa por baixo da barra da janela, mas não da barra lateral: um cartão atrás dela não
         // teria como ser clicado.
         .ignoresSafeArea(edges: .vertical)
@@ -221,7 +226,8 @@ private struct LoadedRootView: View {
             .zIndex(100)
         }
         .overlay(alignment: .topTrailing) {
-            folderInfoOverlay
+            topTrailingOverlay
+                .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: detailZoom.target)
         }
         .overlay(alignment: .bottom) {
             bottomBar
@@ -416,11 +422,18 @@ private struct LoadedRootView: View {
     }
 
     @ViewBuilder
-    private var folderInfoOverlay: some View {
+    private var topTrailingOverlay: some View {
         if case .collection(let id)? = path.last, let folder = model.item(id: id) {
             FolderInfoButton(folder: folder, children: model.children(of: id), isPresented: $isFolderInfoPresented)
                 .padding(12)
                 .containerCornerOffset(.top)
+        } else if case .item? = path.last, detailZoom.target != .none {
+            // Some quando a página não tem o que ampliar (link, vídeo, música, post-it, nota em edição).
+            DetailZoomPill(zoom: detailZoom)
+                .padding(12)
+                .containerCornerOffset(.top)
+                .disabled(session.restorationPhase != .ready)
+                .transition(.opacity)
         }
     }
 
@@ -592,6 +605,24 @@ private struct LoadedRootView: View {
             .accessibilityHidden(!isTop)
             .transition(.opacity)
             .zIndex(Double(index * 2 + 2))
+    }
+
+    // MARK: Zoom da página
+
+    /// O que a página aberta no topo da pilha deixa ampliar; nada no mural e nas pastas.
+    private var detailZoomTarget: DetailZoomTarget {
+        guard case .item(let id)? = path.last, let item = model.item(id: id) else { return .none }
+        return DetailZoomTarget(kind: item.kind, isEditing: session.editingItemID == id)
+    }
+
+    /// ⌘= ⌘− ⌘0 agem na página aberta quando ela tem o que ampliar; o mural já deixa de publicar o próprio zoom nesse caso.
+    private func withDetailZoom(_ content: some View) -> some View {
+        content
+            .focusedSceneValue(detailZoom.target != .none && session.restorationPhase == .ready ? detailZoom : nil)
+            .onChange(of: detailZoomTarget, initial: true) { _, target in detailZoom.target = target }
+            // Cada página começa com a foto ajustada.
+            .onChange(of: path.last) { _, _ in detailZoom.resetImage() }
+            .onChange(of: storedTextScale) { _, value in detailZoom.adoptStoredTextScale(value) }
     }
 
     // MARK: Música

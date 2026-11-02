@@ -16,17 +16,18 @@ struct ContactDetailView: View {
                     ContactAvatar(contact: contact, diameter: 96, maxPixelSize: 480)
                 }
                 Text(contact?.displayName ?? item.title)
-                    .font(.pageTitle)
+                    .detailFont(.largeTitle, weight: .bold)
                     .accessibilityAddTraits(.isHeader)
                     .textSelection(.enabled)
                 if let organization = contact?.organization, !organization.isEmpty, organization != contact?.displayName {
-                    Text(organization).font(.title3).foregroundStyle(.secondary).textSelection(.enabled)
+                    Text(organization).detailFont(.title3).foregroundStyle(.secondary).textSelection(.enabled)
                 }
                 if let contact {
                     section("Telefones", values: contact.phones, scheme: "tel")
                     section("E-mails", values: contact.emails, scheme: "mailto")
                 }
             }
+            .detailFont(.body)
             .frame(maxWidth: layout.formWidth, alignment: .leading)
             .padding(.top, 100)
             .padding(.bottom, 110)
@@ -40,7 +41,7 @@ struct ContactDetailView: View {
     private func section(_ title: String, values: [LabeledValue], scheme: String) -> some View {
         if !values.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text(title).font(.headline)
+                Text(title).detailFont(.headline)
                 ForEach(Array(values.enumerated()), id: \.offset) { _, entry in
                     row(entry, scheme: scheme)
                 }
@@ -52,9 +53,9 @@ struct ContactDetailView: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 if let label = entry.label, !label.isEmpty {
-                    Text(label).font(.caption).foregroundStyle(.secondary)
+                    Text(label).detailFont(.caption).foregroundStyle(.secondary)
                 }
-                Text(entry.value).font(.body).textSelection(.enabled)
+                Text(entry.value).detailFont(.body).textSelection(.enabled)
             }
             Spacer(minLength: 12)
             Button("Copiar") { copy(entry.value) }

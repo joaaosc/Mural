@@ -13,7 +13,7 @@ struct ChecklistRow: View {
                     .foregroundStyle(entry.isDone ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
                     .contentTransition(.symbolEffect(.replace))
                 Text(entry.text)
-                    .font(.reading)
+                    .detailFont(.body, design: .serif)
                     .strikethrough(entry.isDone)
                     .foregroundStyle(entry.isDone ? .secondary : .primary)
                     .multilineTextAlignment(.leading)

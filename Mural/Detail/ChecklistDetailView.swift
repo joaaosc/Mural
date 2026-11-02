@@ -13,6 +13,8 @@ struct ChecklistDetailView: View {
     @State private var restoring = false
     @State private var presentationToken: ReadingPresentationToken?
     @Environment(\.readingLayout) private var layout
+    @Environment(\.detailTextScale) private var textScale
+    @State private var scaleAnchor = TextScaleAnchor()
 
     var body: some View {
         let document = item.checklistDocument
@@ -20,19 +22,19 @@ struct ChecklistDetailView: View {
             VStack(alignment: .leading, spacing: 26) {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(document.title)
-                        .font(.pageTitle)
+                        .detailFont(.largeTitle, weight: .bold)
                         .accessibilityAddTraits(.isHeader)
                     ChecklistIntroView(item: item, session: session)
                     let progress = document.progress
                     Text("\(progress.done) de \(progress.total) marcados")
-                        .font(.callout)
+                        .detailFont(.callout)
                         .foregroundStyle(.secondary)
                 }
                 ForEach(document.sections) { section in
                     VStack(alignment: .leading, spacing: 7) {
                         if !section.title.isEmpty {
                             Text(section.title)
-                                .font(.headline)
+                                .detailFont(.headline)
                                 .padding(.bottom, 2)
                         }
                         ForEach(section.entries) { entry in
@@ -52,8 +54,15 @@ struct ChecklistDetailView: View {
         .discreetScrollIndicators()
         .onScrollGeometryChange(for: DetailScrollMetrics.self) { geometry in
             DetailScrollMetrics(geometry)
-        } action: { _, newMetrics in
+        } action: { oldMetrics, newMetrics in
             metrics = newMetrics
+            if let targetY = scaleAnchor.update(
+                scale: textScale, oldVisibleMinY: oldMetrics.visibleRect.minY,
+                oldContentHeight: oldMetrics.contentSize.height, newContentHeight: newMetrics.contentSize.height)
+            {
+                scrollPosition.scrollTo(y: targetY)
+                capturePosition(visibleContentY: targetY)
+            }
             confirmRestoreIfPossible()
         }
         .onScrollPhaseChange { _, phase in
@@ -103,12 +112,13 @@ struct ChecklistDetailView: View {
         _ = session.finishReadingRestore(token: token)
     }
 
-    private func capturePosition() {
+    /// Grava a posição de leitura; `visibleContentY` vem da escala nova do texto, antes de a rolagem chegar lá.
+    private func capturePosition(visibleContentY: CGFloat? = nil) {
         guard !restoring, let session, let token = presentationToken,
             session.acceptsReadingPresentation(token),
             session.restorationPhase == .ready
         else { return }
-        session.recordReadingPosition(
-            .item(itemID: item.id, visibleContentY: max(0, metrics.visibleRect.minY)), token: token)
+        let y = visibleContentY ?? metrics.visibleRect.minY
+        session.recordReadingPosition(.item(itemID: item.id, visibleContentY: max(0, y)), token: token)
     }
 }

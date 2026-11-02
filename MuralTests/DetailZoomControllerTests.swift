@@ -1,0 +1,204 @@
+import Foundation
+import MuralKit
+import Testing
+
+@testable import Mural
+
+/// Zoom da página do cartão: passos, limites, volta ao padrão e a escala gravada do texto.
+/// Cada teste usa um domínio de preferências próprio, apagado no fim.
+@MainActor
+@Suite("Zoom da página do cartão")
+final class DetailZoomControllerTests {
+    private let suiteName = "DetailZoomControllerTests-\(UUID().uuidString)"
+    private let defaults: UserDefaults
+
+    init() throws {
+        defaults = try #require(UserDefaults(suiteName: suiteName))
+    }
+
+    deinit {
+        UserDefaults().removePersistentDomain(forName: suiteName)
+    }
+
+    private func controller(_ target: DetailZoomTarget) -> DetailZoomController {
+        let zoom = DetailZoomController(defaults: defaults)
+        zoom.target = target
+        return zoom
+    }
+
+    private func isClose(_ value: CGFloat?, _ expected: CGFloat) -> Bool {
+        guard let value else { return false }
+        return abs(value - expected) < 0.0001
+    }
+
+    @Test("O alvo do zoom segue o tipo do cartão; a nota em edição fica de fora")
+    func targetFollowsKindAndEditing() {
+        #expect(DetailZoomTarget(kind: .text, isEditing: false) == .text)
+        #expect(DetailZoomTarget(kind: .text, isEditing: true) == .none)
+        for kind in [ItemKind.checklist, .reminder, .contact] {
+            #expect(DetailZoomTarget(kind: kind, isEditing: false) == .text)
+        }
+        #expect(DetailZoomTarget(kind: .image, isEditing: false) == .image)
+        #expect(DetailZoomTarget(kind: .pdf, isEditing: false) == .pdf)
+        for kind in [ItemKind.sticky, .link, .video, .music, .folder] {
+            #expect(DetailZoomTarget(kind: kind, isEditing: false) == .none)
+        }
+    }
+
+    @Test("Texto anda de 0,1 em 0,1 entre 1,0 e 1,6, sem erro acumulado")
+    func textStepsWithinLimits() {
+        let zoom = controller(.text)
+        #expect(zoom.textScale == 1)
+        #expect(!zoom.canZoomOut)
+        zoom.zoomOut()
+        #expect(zoom.textScale == 1)
+        for expected in [1.1, 1.2, 1.3, 1.4, 1.5, 1.6] {
+            zoom.zoomIn()
+            #expect(zoom.textScale == expected)
+        }
+        #expect(!zoom.canZoomIn)
+        zoom.zoomIn()
+        #expect(zoom.textScale == 1.6)
+        zoom.zoomOut()
+        #expect(zoom.textScale == 1.5)
+    }
+
+    @Test("⌘0 volta o texto a 100 % e a escala fica gravada para as outras janelas")
+    func actualSizeResetsTextAndPersists() {
+        let zoom = controller(.text)
+        zoom.zoomIn()
+        zoom.zoomIn()
+        #expect(defaults.double(forKey: DetailZoomController.textScaleKey) == 1.2)
+        #expect(DetailZoomController(defaults: defaults).textScale == 1.2)
+        zoom.actualSize()
+        #expect(zoom.textScale == 1)
+        #expect(defaults.double(forKey: DetailZoomController.textScaleKey) == 1)
+    }
+
+    @Test("Escala gravada fora do intervalo ou fora do passo é corrigida")
+    func storedTextScaleIsNormalized() {
+        defaults.set(3.7, forKey: DetailZoomController.textScaleKey)
+        #expect(DetailZoomController(defaults: defaults).textScale == 1.6)
+        defaults.set(1.23, forKey: DetailZoomController.textScaleKey)
+        #expect(DetailZoomController(defaults: defaults).textScale == 1.2)
+        defaults.set(Double.nan, forKey: DetailZoomController.textScaleKey)
+        #expect(DetailZoomController(defaults: defaults).textScale == 1)
+        let zoom = controller(.text)
+        zoom.adoptStoredTextScale(1.4)
+        #expect(zoom.textScale == 1.4)
+    }
+
+    @Test("Sem página com zoom, os comandos não fazem nada")
+    func commandsDoNothingWithoutTarget() {
+        let zoom = controller(.none)
+        #expect(!zoom.canZoomIn)
+        #expect(!zoom.canZoomOut)
+        zoom.zoomIn()
+        zoom.actualSize()
+        #expect(zoom.textScale == 1)
+        #expect(zoom.imageScale == nil)
+    }
+
+    @Test("Foto: passos de 1,25, passando pelo tamanho real, e volta ao ajuste")
+    func imageZoomSteps() {
+        let zoom = controller(.image)
+        zoom.updateImageFitScale(0.5)
+        #expect(zoom.imageScale == nil)
+        #expect(!zoom.canZoomOut)
+        zoom.zoomIn()
+        #expect(isClose(zoom.imageScale, 0.625))
+        zoom.zoomIn()
+        #expect(isClose(zoom.imageScale, 0.78125))
+        zoom.zoomIn()
+        #expect(isClose(zoom.imageScale, 0.9765625))
+        zoom.zoomIn()
+        #expect(isClose(zoom.imageScale, 1), "passa pelo tamanho real em vez de pular para 122 %")
+        zoom.zoomIn()
+        #expect(isClose(zoom.imageScale, 1.25))
+        zoom.zoomOut()
+        #expect(isClose(zoom.imageScale, 1))
+        zoom.fit()
+        #expect(zoom.imageScale == nil)
+        zoom.actualSize()
+        #expect(zoom.imageScale == 1)
+        for _ in 0..<6 { zoom.zoomOut() }
+        #expect(zoom.imageScale == nil, "afastar abaixo do ajuste volta ao ajuste")
+    }
+
+    @Test("Foto: o zoom para no teto")
+    func imageZoomStopsAtMaximum() {
+        let zoom = controller(.image)
+        zoom.updateImageFitScale(0.5)
+        for _ in 0..<40 { zoom.zoomIn() }
+        #expect(zoom.imageScale == DetailZoomController.imageMaxScale)
+        #expect(!zoom.canZoomIn)
+        // Foto pequena já ampliada além de 800 % no ajuste: o teto passa a ser quatro vezes o ajuste.
+        zoom.resetImage()
+        zoom.updateImageFitScale(15)
+        zoom.zoomIn()
+        #expect(isClose(zoom.imageScale, 18.75))
+        #expect(zoom.maxImageScale == 60)
+    }
+
+    @Test("Foto: clique duplo alterna ajuste e tamanho real; a pinça fica entre o ajuste e o teto")
+    func doubleClickAndPinch() {
+        let zoom = controller(.image)
+        zoom.updateImageFitScale(0.4)
+        zoom.toggleImageFitAndActualSize()
+        #expect(zoom.imageScale == 1)
+        zoom.toggleImageFitAndActualSize()
+        #expect(zoom.imageScale == nil)
+        zoom.commitImageMagnification(2)
+        #expect(isClose(zoom.imageScale, 0.8))
+        zoom.commitImageMagnification(0.1)
+        #expect(zoom.imageScale == nil, "a pinça não deixa a foto menor que o ajuste")
+        zoom.commitImageMagnification(1000)
+        #expect(zoom.imageScale == DetailZoomController.imageMaxScale)
+        zoom.commitImageMagnification(.nan)
+        #expect(zoom.imageScale == DetailZoomController.imageMaxScale, "ampliação inválida é ignorada")
+        zoom.resetImage()
+        #expect(zoom.imageScale == nil)
+    }
+
+    @Test("PDF: os comandos vão só para o PDF montado")
+    func pdfCommandsGoToAttachedViewOnly() {
+        let zoom = controller(.pdf)
+        var calls: [String] = []
+        let owner = NSObject()
+        let commands = PDFZoomCommands(
+            zoomIn: { calls.append("in") }, zoomOut: { calls.append("out") }, fit: { calls.append("fit") },
+            actualSize: { calls.append("actual") })
+        zoom.zoomIn()
+        #expect(calls.isEmpty, "sem PDF montado, nada acontece")
+        zoom.attachPDF(commands, owner: owner)
+        zoom.zoomIn()
+        zoom.zoomOut()
+        zoom.actualSize()
+        zoom.fit()
+        #expect(calls == ["in", "out", "actual", "fit"])
+        zoom.detachPDF(owner: NSObject())
+        zoom.zoomIn()
+        #expect(calls.count == 5, "a saída de outro PDF não apaga os comandos do atual")
+        zoom.detachPDF(owner: owner)
+        zoom.zoomIn()
+        #expect(calls.count == 5)
+    }
+
+    @Test("Mudar a escala do texto mantém o mesmo trecho no alto da página")
+    func textScaleAnchorKeepsProportionalPosition() {
+        var anchor = TextScaleAnchor()
+        // Primeira medida: só anota a escala.
+        #expect(anchor.update(scale: 1, oldVisibleMinY: 250, oldContentHeight: 1000, newContentHeight: 1000) == nil)
+        // Mesma escala, conteúdo mudou (uma dobra abriu): não é zoom, nada a rolar.
+        #expect(anchor.update(scale: 1, oldVisibleMinY: 250, oldContentHeight: 1000, newContentHeight: 1200) == nil)
+        // A escala mudou, mas a altura ainda não: espera.
+        #expect(anchor.update(scale: 1.2, oldVisibleMinY: 250, oldContentHeight: 1000, newContentHeight: 1000) == nil)
+        // Altura nova chegou: o mesmo quarto do texto fica no alto.
+        #expect(anchor.update(scale: 1.2, oldVisibleMinY: 250, oldContentHeight: 1000, newContentHeight: 1200) == 300)
+        #expect(anchor.update(scale: 1.2, oldVisibleMinY: 300, oldContentHeight: 1200, newContentHeight: 1400) == nil, "uma vez só")
+        // O recuo elástico do topo conta como zero.
+        #expect(anchor.update(scale: 1.1, oldVisibleMinY: -40, oldContentHeight: 800, newContentHeight: 700) == 0)
+        // Sem conteúdo medido, não há âncora.
+        #expect(anchor.update(scale: 1.3, oldVisibleMinY: 100, oldContentHeight: 0, newContentHeight: 900) == nil)
+    }
+}

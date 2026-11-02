@@ -13,7 +13,7 @@ struct ReminderDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 Text(reminder?.title ?? item.title)
-                    .font(.pageTitle)
+                    .detailFont(.largeTitle, weight: .bold)
                     .accessibilityAddTraits(.isHeader)
                     .strikethrough(reminder?.isCompleted == true)
                     .textSelection(.enabled)
@@ -27,7 +27,7 @@ struct ReminderDetailView: View {
                     }
                     details(of: reminder)
                     if let notes = reminder.notes, !notes.isEmpty {
-                        Text(notes).font(.reading).lineSpacing(5).textSelection(.enabled)
+                        Text(notes).detailFont(.body, design: .serif).lineSpacing(5).textSelection(.enabled)
                     }
                     if let url = reminder.url {
                         // O endereço vem do snapshot, que pode ser de um .mural alheio: só vira link se for seguro.
@@ -39,6 +39,8 @@ struct ReminderDetailView: View {
                     }
                 }
             }
+            // O que não tem fonte própria (avisos, link) cresce junto com ⌘=.
+            .detailFont(.body)
             .frame(maxWidth: layout.formWidth, alignment: .leading)
             .padding(.top, 100)
             .padding(.bottom, 110)
@@ -67,6 +69,6 @@ struct ReminderDetailView: View {
                 }
             }
         }
-        .font(.callout)
+        .detailFont(.callout)
     }
 }

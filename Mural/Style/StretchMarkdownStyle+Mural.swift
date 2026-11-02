@@ -3,23 +3,41 @@ import SwiftUI
 
 extension StretchMarkdownStyle {
     /// Página de leitura da nota: corpo e títulos serifados, como o texto corrido do Mural.
-    static let notePage = StretchMarkdownStyle(
-        body: .system(.title3, design: .serif),
-        headings: [
-            .system(.title, design: .serif).bold(), .system(.title2, design: .serif).bold(),
-            .system(.title3, design: .serif).bold(), .system(.headline, design: .serif),
-        ],
-        code: .system(.callout, design: .monospaced),
-        blockSpacing: 14,
-        indent: 22)
+    static let notePage = makeNotePage(scale: 1)
 
     /// Texto de abertura das listas, acima dos itens.
-    static let checklistIntro = StretchMarkdownStyle(
-        body: .body.weight(.medium),
-        headings: [.headline],
-        code: .callout.monospaced(),
-        blockSpacing: 8,
-        indent: 16)
+    static let checklistIntro = makeChecklistIntro(scale: 1)
+
+    /// Página da nota na escala do texto escolhida com ⌘= (`detailTextScale`); na escala 1, a `notePage`.
+    static func notePage(scale: Double) -> StretchMarkdownStyle {
+        scale == 1 ? notePage : makeNotePage(scale: scale)
+    }
+
+    /// Abertura da lista na escala do texto; na escala 1, a `checklistIntro`.
+    static func checklistIntro(scale: Double) -> StretchMarkdownStyle {
+        scale == 1 ? checklistIntro : makeChecklistIntro(scale: scale)
+    }
+
+    private static func makeNotePage(scale: Double) -> StretchMarkdownStyle {
+        StretchMarkdownStyle(
+            body: .detail(.title3, design: .serif, scale: scale),
+            headings: [
+                .detail(.title, design: .serif, scale: scale).bold(), .detail(.title2, design: .serif, scale: scale).bold(),
+                .detail(.title3, design: .serif, scale: scale).bold(), .detail(.headline, design: .serif, scale: scale),
+            ],
+            code: .detail(.callout, design: .monospaced, scale: scale),
+            blockSpacing: 14 * scale,
+            indent: 22 * scale)
+    }
+
+    private static func makeChecklistIntro(scale: Double) -> StretchMarkdownStyle {
+        StretchMarkdownStyle(
+            body: .detail(.body, weight: .medium, scale: scale),
+            headings: [.detail(.headline, scale: scale)],
+            code: .detail(.callout, scale: scale).monospaced(),
+            blockSpacing: 8 * scale,
+            indent: 16 * scale)
+    }
 
     /// Miniatura do cartão: fontes fixas e pequenas, porque o cartão é uma
     /// miniatura da página, não texto para leitura.

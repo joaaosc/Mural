@@ -1,7 +1,7 @@
 import AppKit
 import XCTest
 
-/// A página do cartão em janela larga: a coluna de leitura acompanha a largura.
+/// A página do cartão em janela larga (a coluna acompanha a largura) e o zoom da página (⌘= numa foto aberta).
 final class DetailPageUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -114,5 +114,71 @@ final class DetailPageUITests: XCTestCase {
         let frame = settledFrame(of: column)
         XCTContext.runActivity(named: "coluna da nota: \(frame.width) pt") { _ in }
         XCTAssertGreaterThan(frame.width, 600, "numa janela larga a coluna da nota passa de 600 pt: \(frame)")
+    }
+
+    /// ⌘= numa foto aberta aumenta o quadro da imagem; a pílula de zoom aparece no alto da página.
+    @MainActor
+    func testCommandPlusEnlargesOpenPhoto() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        let url = try Self.makeStripedPNG(named: "foto-zoom", width: 1600, height: 1200)
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.writeObjects([url as NSURL])
+        app.typeKey("v", modifierFlags: .command)
+        let card = app.buttons["foto-zoom"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "⌘V com arquivo de imagem deveria criar um cartão")
+        card.click()
+        XCTAssertTrue(app.buttons["Voltar"].firstMatch.waitForExistence(timeout: 5), "a página da foto abre")
+        Thread.sleep(forTimeInterval: 0.8)
+
+        let width = widenWindow(app)
+        XCTContext.runActivity(named: "janela alargada para \(width) pt") { _ in }
+        attachScreenshot(of: app, named: "foto-larga")
+
+        let image = app.descendants(matching: .any)["detail-image"].firstMatch
+        XCTAssertTrue(image.waitForExistence(timeout: 5), "a foto da página existe")
+        let before = settledFrame(of: image)
+        let pill = app.descendants(matching: .any)["detail-zoom-pill"].firstMatch
+        XCTAssertTrue(pill.waitForExistence(timeout: 5), "a pílula de zoom aparece na página da foto")
+        let shot = XCTAttachment(screenshot: pill.screenshot())
+        shot.name = "pilula-zoom"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        app.typeKey("=", modifierFlags: .command)
+        app.typeKey("=", modifierFlags: .command)
+        let after = settledFrame(of: image)
+        XCTAssertGreaterThan(after.width, before.width + 1, "⌘= amplia a foto: \(before) → \(after)")
+        XCTAssertGreaterThan(after.height, before.height + 1, "⌘= amplia a foto: \(before) → \(after)")
+        attachScreenshot(of: app, named: "foto-ampliada")
+
+        // ⌘0 volta a foto ao tamanho real (100 %): 1600 pixels viram 1600 pontos.
+        app.typeKey("0", modifierFlags: .command)
+        let actual = settledFrame(of: image)
+        XCTAssertEqual(actual.width, 1600, accuracy: 2, "⌘0 mostra a foto em 100 %: \(actual)")
+    }
+
+    /// PNG listrado gerado no teste (as listras deixam o zoom visível na captura); nenhuma imagem é versionada.
+    private static func makeStripedPNG(named name: String, width: Int, height: Int) throws -> URL {
+        let rep = try XCTUnwrap(
+            NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height, bitsPerSample: 8, samplesPerPixel: 4,
+                hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: width * 4, bitsPerPixel: 32))
+        let pixels = try XCTUnwrap(rep.bitmapData)
+        for y in 0..<height {
+            for x in 0..<width {
+                let offset = (y * width + x) * 4
+                let stripe = ((x / 40) + (y / 40)).isMultiple(of: 2)
+                pixels[offset] = stripe ? 255 : 90
+                pixels[offset + 1] = stripe ? 148 : 87
+                pixels[offset + 2] = stripe ? 0 : 214
+                pixels[offset + 3] = 255
+            }
+        }
+        let data = try XCTUnwrap(rep.representation(using: .png, properties: [:]))
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).png")
+        try data.write(to: url)
+        return url
     }
 }

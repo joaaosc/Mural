@@ -8,6 +8,8 @@ struct MuralCommands: Commands {
     let tabs: MuralTabs
 
     @FocusedValue(CanvasZoomController.self) private var zoom
+    /// Zoom da página do cartão aberta; quando existe, tem a vez sobre o do mural (que nesse caso já é `nil`).
+    @FocusedValue(DetailZoomController.self) private var detailZoom
     @FocusedValue(FocusedBoardActions.self) private var actions
     @FocusedValue(\.markdownFormatting) private var formatting
     @FocusedValue(\.textEditorActions) private var textEditor
@@ -138,16 +140,27 @@ struct MuralCommands: Commands {
             Button("Mostrar Todos os Murais") { tabs.showAllMurals() }
                 .keyboardShortcut("\\", modifiers: [.command, .shift])
             Section {
-                Button("Aproximar") { zoom?.zoomIn() }
-                    .keyboardShortcut("=", modifiers: .command)
-                Button("Afastar") { zoom?.zoomOut() }
-                    .keyboardShortcut("-", modifiers: .command)
-                Button("Tamanho Real") { zoom?.actualSize() }
-                    .keyboardShortcut("0", modifiers: .command)
+                // Com uma página aberta, ⌘= ⌘− ⌘0 ampliam o texto, a foto ou o PDF dela; no mural, o próprio mural.
+                Button("Aproximar") {
+                    if let detailZoom { detailZoom.zoomIn() } else { zoom?.zoomIn() }
+                }
+                .keyboardShortcut("=", modifiers: .command)
+                .disabled(detailZoom.map { !$0.canZoomIn } ?? (zoom == nil))
+                Button("Afastar") {
+                    if let detailZoom { detailZoom.zoomOut() } else { zoom?.zoomOut() }
+                }
+                .keyboardShortcut("-", modifiers: .command)
+                .disabled(detailZoom.map { !$0.canZoomOut } ?? (zoom == nil))
+                Button("Tamanho Real") {
+                    if let detailZoom { detailZoom.actualSize() } else { zoom?.actualSize() }
+                }
+                .keyboardShortcut("0", modifiers: .command)
+                .disabled(detailZoom == nil && zoom == nil)
+                // Só do mural: a página tem o "Ajustar" na pílula de zoom.
                 Button("Ajustar à Janela") { zoom?.fitToWindow() }
                     .keyboardShortcut("9", modifiers: .command)
+                    .disabled(zoom == nil)
             }
-            .disabled(zoom == nil)
             Section {
                 // Mosaico como num gerenciador de janelas; ⌘Z devolve os cartões.
                 Button("Organizar Mural", systemImage: "rectangle.split.2x2", action: { actions?.tileBoard() })

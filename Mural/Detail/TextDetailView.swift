@@ -14,6 +14,8 @@ struct TextDetailView: View {
     @State private var restoring = false
     @State private var presentationToken: ReadingPresentationToken?
     @Environment(\.readingLayout) private var layout
+    @Environment(\.detailTextScale) private var textScale
+    @State private var scaleAnchor = TextScaleAnchor()
 
     var body: some View {
         if let session, session.editingItemID == item.id {
@@ -57,8 +59,15 @@ struct TextDetailView: View {
             .discreetScrollIndicators()
             .onScrollGeometryChange(for: DetailScrollMetrics.self) { geometry in
                 DetailScrollMetrics(geometry)
-            } action: { _, newMetrics in
+            } action: { oldMetrics, newMetrics in
                 metrics = newMetrics
+                if let targetY = scaleAnchor.update(
+                    scale: textScale, oldVisibleMinY: oldMetrics.visibleRect.minY,
+                    oldContentHeight: oldMetrics.contentSize.height, newContentHeight: newMetrics.contentSize.height)
+                {
+                    scrollPosition.scrollTo(y: targetY)
+                    capturePosition(visibleContentY: targetY)
+                }
                 confirmRestoreIfPossible()
             }
             .onScrollPhaseChange { _, phase in
@@ -108,12 +117,14 @@ struct TextDetailView: View {
         _ = session.finishReadingRestore(token: token)
     }
 
-    private func capturePosition() {
+    /// Grava a posição de leitura; `visibleContentY` vem da escala nova do texto, antes de a rolagem chegar lá.
+    private func capturePosition(visibleContentY: CGFloat? = nil) {
         guard !restoring, let session, let token = presentationToken,
             session.acceptsReadingPresentation(token),
             session.restorationPhase == .ready
         else { return }
-        let position = ReadingPosition.item(itemID: item.id, visibleContentY: max(0, metrics.visibleRect.minY))
+        let y = visibleContentY ?? metrics.visibleRect.minY
+        let position = ReadingPosition.item(itemID: item.id, visibleContentY: max(0, y))
         session.recordReadingPosition(position, token: token)
     }
 }

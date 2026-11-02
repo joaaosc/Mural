@@ -12,17 +12,19 @@ struct NotePageContent: View {
     let model: BoardModel?
     let session: BoardWindowSession?
 
+    @Environment(\.detailTextScale) private var textScale
+
     var body: some View {
         let result = NoteFolding.fold(for: item)
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 18 * textScale) {
             Text(item.title)
-                .font(.pageTitle)
+                .detailFont(.largeTitle, weight: .bold)
                 .accessibilityAddTraits(.isHeader)
                 .textSelection(.enabled)
             if let result {
                 FoldedTextView(itemID: item.id, result: result, session: session)
-                    .stretchMarkdownStyle(.notePage)
-                    .lineSpacing(5)
+                    .stretchMarkdownStyle(.notePage(scale: textScale))
+                    .lineSpacing(5 * textScale)
                     .modifier(NoteTaskToggle(itemID: item.id, source: result.segmentation.source, session: session))
                     .stretchMarkdownImage {
                         NoteImageView(image: $0, item: item, model: model, maxPixelSize: 1600, session: session)

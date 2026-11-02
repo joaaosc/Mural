@@ -1,0 +1,73 @@
+import SwiftUI
+
+/// Pílula de zoom no alto da página do cartão: tamanho do texto, ou afastar, ajustar, tamanho real e aproximar na foto e no PDF.
+///
+/// Mesmo desenho das pílulas de ações (`ActionPill`): um vidro só, com botões sem borda por cima, sem vidro sobre vidro.
+/// Os mesmos comandos estão no menu Visualizar (⌘= ⌘− ⌘0).
+struct DetailZoomPill: View {
+    let zoom: DetailZoomController
+
+    var body: some View {
+        HStack(spacing: 2) {
+            switch zoom.target {
+            case .text:
+                button("Diminuir o texto", symbol: "textformat.size.smaller", shortcut: "⌘−", isEnabled: zoom.canZoomOut) {
+                    zoom.zoomOut()
+                }
+                Button {
+                    zoom.actualSize()
+                } label: {
+                    Text(zoom.textScale, format: .percent.precision(.fractionLength(0)))
+                        .monospacedDigit()
+                        .frame(minWidth: 44, minHeight: 30)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(.primary)
+                .help("Tamanho padrão do texto (⌘0)")
+                .accessibilityLabel("Tamanho padrão do texto")
+                .accessibilityValue(Text(zoom.textScale, format: .percent.precision(.fractionLength(0))))
+                button("Aumentar o texto", symbol: "textformat.size.larger", shortcut: "⌘=", isEnabled: zoom.canZoomIn) {
+                    zoom.zoomIn()
+                }
+            case .image, .pdf:
+                button("Afastar", symbol: "minus.magnifyingglass", shortcut: "⌘−", isEnabled: zoom.canZoomOut) {
+                    zoom.zoomOut()
+                }
+                button("Ajustar à página", symbol: "arrow.up.left.and.down.right.magnifyingglass", shortcut: nil) {
+                    zoom.fit()
+                }
+                button("Tamanho real", symbol: "1.magnifyingglass", shortcut: "⌘0") {
+                    zoom.actualSize()
+                }
+                button("Aproximar", symbol: "plus.magnifyingglass", shortcut: "⌘=", isEnabled: zoom.canZoomIn) {
+                    zoom.zoomIn()
+                }
+            case .none:
+                EmptyView()
+            }
+        }
+        .font(.body.weight(.medium))
+        .padding(.horizontal, 6)
+        .glassEffect(.regular, in: .capsule)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(zoom.target == .text ? "Tamanho do texto" : "Zoom")
+        .accessibilityIdentifier("detail-zoom-pill")
+    }
+
+    private func button(
+        _ title: String, symbol: String, shortcut: String?, isEnabled: Bool = true, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .labelStyle(.iconOnly)
+                .frame(width: 34, height: 30)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(.primary)
+        .opacity(isEnabled ? 1 : 0.35)
+        .disabled(!isEnabled)
+        .help(shortcut.map { "\(title) (\($0))" } ?? title)
+    }
+}

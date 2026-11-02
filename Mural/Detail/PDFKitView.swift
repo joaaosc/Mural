@@ -46,11 +46,17 @@ struct PDFKitView: NSViewRepresentable {
     let itemID: UUID
     let url: URL
     let session: BoardWindowSession?
+    /// ⌘= ⌘− ⌘0 e a pílula de zoom chegam ao `PDFView` por aqui.
+    var zoom: DetailZoomController?
     let onLoadStateChange: (PDFLoadState) -> Void
 
     func makeNSView(context: Context) -> PDFView {
         let view = PDFView()
         view.delegate = context.coordinator
+        if let zoom {
+            zoom.attachPDF(PDFZoomCommands(view: view), owner: context.coordinator)
+            context.coordinator.zoom = zoom
+        }
         view.displayMode = .singlePageContinuous
         view.backgroundColor = .clear
         // Abre o documento fora do Main Actor; a restauração espera ele chegar.
@@ -70,6 +76,7 @@ struct PDFKitView: NSViewRepresentable {
     }
 
     static func dismantleNSView(_ view: PDFView, coordinator: Coordinator) {
+        coordinator.zoom?.detachPDF(owner: coordinator)
         coordinator.invalidate()
     }
 
@@ -79,6 +86,7 @@ struct PDFKitView: NSViewRepresentable {
         var url: URL
         weak var session: BoardWindowSession?
         weak var pdfView: PDFView?
+        weak var zoom: DetailZoomController?
         private var observers: [NSObjectProtocol] = []
         private var pendingCapture: Task<Void, Never>?
         private var savedPosition: ReadingPosition?
@@ -452,5 +460,26 @@ struct PDFKitView: NSViewRepresentable {
             presentationToken = nil
         }
 
+    }
+}
+
+extension PDFZoomCommands {
+    /// Comandos que agem no `PDFView` sem segurá-lo: a view some com a página. Ampliar ou reduzir desliga o ajuste automático,
+    /// senão o próximo redimensionamento da janela desfaria o zoom; a mudança de escala já grava a posição de leitura.
+    init(view: PDFView) {
+        self.init(
+            zoomIn: { [weak view] in
+                view?.autoScales = false
+                view?.zoomIn(nil)
+            },
+            zoomOut: { [weak view] in
+                view?.autoScales = false
+                view?.zoomOut(nil)
+            },
+            fit: { [weak view] in view?.autoScales = true },
+            actualSize: { [weak view] in
+                view?.autoScales = false
+                view?.scaleFactor = 1
+            })
     }
 }

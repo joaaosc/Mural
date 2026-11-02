@@ -10,9 +10,12 @@ struct ItemDetailView: View {
     var onClose: () -> Void
 
     @State private var isConfirmingDelete = false
+    /// Zoom da janela; `nil` nas prévias.
+    @Environment(DetailZoomController.self) private var zoom: DetailZoomController?
 
     var body: some View {
         content
+            .environment(\.detailTextScale, zoom?.textScale ?? 1)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(alignment: .bottom) {
                 if item.kind != .link {
