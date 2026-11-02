@@ -106,6 +106,82 @@ final class MuralUITests: XCTestCase {
         }
     }
 
+    /// Mede o mural de 2.000 cartões ao entrar e sair da prévia de uma pasta. Ao sair, todos os cartões esmaecidos voltam
+    /// ao destaque no mesmo quadro: é onde um cartão recriado (miniatura recarregada, estado perdido) vira atraso visível.
+    @MainActor
+    func testFolderHoverLeavePerformance() throws {
+        let app = launchPerformanceFixture()
+        let folder = app.buttons["Fixture Folder 1"].firstMatch
+        XCTAssertTrue(folder.waitForExistence(timeout: 5))
+        panFixtureFolderIntoView(folder, in: app.windows.firstMatch)
+        // Pontos fixos na janela, calculados uma vez: resolver o botão da pasta a cada passagem pediria ao app a árvore de
+        // acessibilidade dos 2.000 cartões, e esse custo entraria na medição.
+        let window = app.windows.firstMatch
+        let corner = window.coordinate(withNormalizedOffset: .zero)
+        let folderCenter = CGVector(dx: folder.frame.midX - window.frame.minX, dy: folder.frame.midY - window.frame.minY)
+        let folderSpot = corner.withOffset(folderCenter)
+        // Abaixo e à direita da pasta, fora da prévia (que abre à direita dela, na mesma altura) e antes da coluna seguinte de
+        // cartões soltos da fixture, que fica a 760 pt da primeira.
+        let emptySpot = corner.withOffset(CGVector(dx: folderCenter.dx + 380, dy: folderCenter.dy + 320))
+        // Os pontos acertam a pasta e o vazio: a prévia mostra a subpasta mais antiga e some ao sair.
+        let peekedChild = app.buttons["Fixture Folder 2"].firstMatch
+        folderSpot.hover()
+        XCTAssertTrue(peekedChild.waitForExistence(timeout: 5), "a prévia da pasta deveria abrir com o ponteiro em cima")
+        emptySpot.hover()
+        XCTAssertTrue(peekedChild.waitForNonExistence(timeout: 5), "a prévia da pasta deveria fechar com o ponteiro fora")
+
+        let options = XCTMeasureOptions()
+        options.iterationCount = 5
+        measure(
+            metrics: [
+                XCTClockMetric(),
+                XCTCPUMetric(application: app),
+                XCTMemoryMetric(application: app),
+                XCTHitchMetric(application: app),
+            ],
+            options: options
+        ) {
+            for _ in 0..<10 {
+                folderSpot.hover()
+                Thread.sleep(forTimeInterval: 0.4)
+                emptySpot.hover()
+                Thread.sleep(forTimeInterval: 0.4)
+            }
+        }
+    }
+
+    /// Arrasta o fundo do mural até a pasta solta da fixture ficar perto do canto de cima à esquerda da janela. A fixture
+    /// abre no meio de um mural de 10 mil pontos de altura e a pasta mora no canto de cima à esquerda; a roda sintética do
+    /// XCTest não rola este mural e o gesto de deslizar tem inércia demais para parar num ponto.
+    ///
+    /// Cada arrasto começa num fundo vazio: entre as colunas de cartões soltos da fixture (a cada 760 pt, a partir de 24) e
+    /// abaixo da primeira linha, a única com cartões fora dessas colunas. Conta com o mural no zoom 1.
+    @MainActor
+    private func panFixtureFolderIntoView(_ folder: XCUIElement, in window: XCUIElement) {
+        let bounds = window.frame
+        let target = CGPoint(x: bounds.minX + 160, y: bounds.minY + 200)
+        for _ in 0..<20 {
+            let frame = folder.frame
+            let missing = CGVector(dx: target.x - frame.minX, dy: target.y - frame.minY)
+            if abs(missing.dx) < 40 && abs(missing.dy) < 40 { break }
+            // Onde fica, na tela, o ponto (0, 0) do mural: a pasta está em (24, 24).
+            let origin = CGPoint(x: frame.minX - 24, y: frame.minY - 24)
+            var startX = bounds.minX + 80
+            while startX < bounds.maxX - 80 {
+                let column = (startX - origin.x - 24).truncatingRemainder(dividingBy: 760)
+                if (300...700).contains(column < 0 ? column + 760 : column) { break }
+                startX += 20
+            }
+            let startY = min(max(bounds.minY + 150, origin.y + 300), bounds.maxY - 150)
+            let dx = max(bounds.minX + 40 - startX, min(bounds.maxX - 40 - startX, missing.dx))
+            let dy = max(bounds.minY + 120 - startY, min(bounds.maxY - 120 - startY, missing.dy))
+            let start = window.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: startX - bounds.minX, dy: startY - bounds.minY))
+            start.click(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: dx, dy: dy)))
+        }
+        XCTAssertTrue(folder.isHittable, "a pasta da fixture deveria ficar à vista depois de arrastar o mural: \(folder.frame)")
+    }
+
     @MainActor
     private func openExampleBoardIfNeeded(in app: XCUIApplication) {
         let exampleCard = app.buttons["The Cottage"].firstMatch
