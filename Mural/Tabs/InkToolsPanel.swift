@@ -179,7 +179,8 @@ private struct InkToolsPanelContent: View {
                     colorGrid(ink)
                     Button("Limpar Desenhos…", systemImage: "trash") { ink.isConfirmingClear = true }
                         .buttonStyle(.borderless)
-                        .foregroundStyle(.secondary)
+                        // Com a cor própria, o botão sem borda não esmaece sozinho quando desabilitado.
+                        .foregroundStyle(canDraw && canClearInk ? HierarchicalShapeStyle.secondary : .tertiary)
                         .disabled(!canClearInk)
                         .help("Apaga todos os traços deste mural, depois de confirmar")
                         .accessibilityIdentifier("ink-clear")
@@ -277,7 +278,7 @@ private struct InkToolsPanelContent: View {
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
                 .font(.system(size: 16))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(canDraw ? HierarchicalShapeStyle.secondary : .tertiary)
                 .frame(width: 18, height: 18)
                 .help("Escolher outra cor")
                 .accessibilityIdentifier("ink-color-other")
