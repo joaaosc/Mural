@@ -70,14 +70,14 @@ struct CardEmphasisEffect: ViewModifier {
         }
         GridRow {
             Text("Destaque 1")
-            sample(caption: "Legenda").cardEmphasis(1)
+            sample(caption: "Legenda").cardEmphasis(1, usesShader: true)
         }
         GridRow {
             Text("Esmaecido")
-            sample(caption: "Legenda").cardEmphasis(0.3)
+            sample(caption: "Legenda").cardEmphasis(0.3, usesShader: true)
         }
         GridRow {
-            Text("Vídeo esmaecido")
+            Text("Cobertura, como no vídeo")
             sample(caption: "Legenda").cardEmphasis(0.3, usesShader: false)
         }
     }

@@ -13,7 +13,7 @@ struct CardEmphasisTests {
         let pixel = try Self.centerPixel(
             ZStack {
                 Color.red
-                Color.gray.cardEmphasis(0.3)
+                Color.gray.cardEmphasis(0.3, usesShader: true)
             })
         #expect(pixel.isNeutral, "o vermelho de trás atravessou o cartão: \(pixel)")
     }
@@ -25,7 +25,7 @@ struct CardEmphasisTests {
                 Color.red
                 Color.gray
             }
-            .cardEmphasis(0.3))
+            .cardEmphasis(0.3, usesShader: true))
         #expect(pixel.isNeutral, "a mídia de trás atravessou a folha: \(pixel)")
     }
 
@@ -41,7 +41,7 @@ struct CardEmphasisTests {
 
     @Test("Destaque total deixa o cartão como está")
     func fullEmphasisKeepsCard() throws {
-        let pixel = try Self.centerPixel(Color(red: 0.2, green: 0.4, blue: 0.6).cardEmphasis(1))
+        let pixel = try Self.centerPixel(Color(red: 0.2, green: 0.4, blue: 0.6).cardEmphasis(1, usesShader: true))
         #expect(abs(pixel.red - 0.2) < 0.02)
         #expect(abs(pixel.green - 0.4) < 0.02)
         #expect(abs(pixel.blue - 0.6) < 0.02)
@@ -53,7 +53,7 @@ struct CardEmphasisTests {
         let content = Color.gray
             .frame(width: 40, height: 40)
             .overlay { Color.gray.frame(width: 140, height: 600) }
-            .cardEmphasis(0.3)
+            .cardEmphasis(0.3, usesShader: true)
             .frame(width: 200, height: 700)
             .environment(\.colorScheme, scheme)
         let center = try RenderedPixel.read(content, size: CGSize(width: 200, height: 700), at: CGPoint(x: 100, y: 350))
@@ -69,7 +69,7 @@ struct CardEmphasisTests {
     @Test("Esmaecimento mantém transparentes os espaços vazios em volta do cartão")
     func dimmingDoesNotPaintOutsideContent() throws {
         let pixel = try RenderedPixel.read(
-            Circle().fill(.gray).frame(width: 40, height: 40).cardEmphasis(0.3).padding(30),
+            Circle().fill(.gray).frame(width: 40, height: 40).cardEmphasis(0.3, usesShader: true).padding(30),
             size: CGSize(width: 100, height: 100), at: CGPoint(x: 10, y: 10))
         #expect(pixel.alpha == 0)
     }
@@ -81,7 +81,7 @@ struct CardEmphasisTests {
         }
         let folder = FolderCard(folder: BoardItem(kind: .folder, title: "Pasta"), itemCount: 3, peeks: peeks)
             .frame(width: 150, height: 190)
-            .cardEmphasis(0)
+            .cardEmphasis(0, usesShader: true)
             .padding(80)
             .environment(\.colorScheme, scheme)
         let expected = try Self.centerPixel(Theme.canvas.environment(\.colorScheme, scheme))
@@ -104,7 +104,7 @@ struct CardEmphasisTests {
     @Test("Sem o shader, a cobertura esmaece o cartão opaco como o shader", arguments: [0.3, 0.7])
     func overlayDimsLikeShader(emphasis: Double) throws {
         let color = Color(red: 0.2, green: 0.4, blue: 0.6)
-        let shaded = try Self.centerPixel(color.cardEmphasis(emphasis))
+        let shaded = try Self.centerPixel(color.cardEmphasis(emphasis, usesShader: true))
         let covered = try Self.centerPixel(color.cardEmphasis(emphasis, usesShader: false))
         #expect(abs(shaded.red - covered.red) < 0.02, "shader \(shaded), cobertura \(covered)")
         #expect(abs(shaded.green - covered.green) < 0.02)
@@ -125,7 +125,7 @@ struct CardEmphasisTests {
         #expect(CardEmphasisEffect.isDimmed(emphasis) == dimmed)
         // O leitor do ambiente pinta de vermelho quando esmaecido e de azul quando não; a mistura com o mural (neutro) não
         // inverte qual dos dois canais é maior.
-        let pixel = try Self.centerPixel(DimmedProbe().cardEmphasis(emphasis))
+        let pixel = try Self.centerPixel(DimmedProbe().cardEmphasis(emphasis, usesShader: true))
         #expect((pixel.red > pixel.blue) == dimmed, "\(pixel)")
     }
 

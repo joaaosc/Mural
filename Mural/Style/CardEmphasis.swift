@@ -16,7 +16,7 @@ extension View {
     ///
     /// `usesShader` precisa ser fixo para o mesmo cartão (venha do tipo, por `CardEmphasisEffect.usesShader(for:)`):
     /// mudar o valor recria o cartão.
-    func cardEmphasis(_ emphasis: Double, usesShader: Bool = true) -> some View {
+    func cardEmphasis(_ emphasis: Double, usesShader: Bool) -> some View {
         modifier(CardEmphasisEffect(emphasis: emphasis, usesShader: usesShader))
     }
 }

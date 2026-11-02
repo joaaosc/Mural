@@ -186,7 +186,8 @@ struct BoardCanvasView: View {
                     .resizeHandle(isVisible: showsResizeHandle(for: .freeText(freeText.id)), zoom: zoom.zoom)
                     .resizeCornerPointer(size: freeTextSize, zoom: zoom.zoom, isEnabled: allowsResizeCornerPointer)
                     .onHover { inside in resizableHoverChanged(.freeText(freeText.id), inside: inside) }
-                    .cardEmphasis(hoveredFolder == nil ? 1 : 0.3)
+                    // O texto livre não tem view do AppKit dentro (o editor abre como folha, pelo `RootView`): o filtro é seguro.
+                    .cardEmphasis(hoveredFolder == nil ? 1 : 0.3, usesShader: true)
                     .offset(freeTextOffset(for: freeText))
                     .zIndex(hoveredFolder == nil ? 100 : 0)
                     .highPriorityGesture(freeTextMoveGesture(for: freeText))
