@@ -1,0 +1,321 @@
+import Foundation
+
+/// Onde e como a prévia de uma pasta aparece: o lado da pasta, a forma em que os cartões se arrumam e o quadro de cada um.
+public struct FolderPeekPlacement: Hashable, Sendable {
+    /// O lado da pasta em que a prévia abre.
+    public enum Side: String, CaseIterable, Hashable, Sendable {
+        case trailing, leading, below, above
+    }
+
+    /// A forma da prévia.
+    public enum Arrangement: Hashable, Sendable {
+        /// Lado a lado, alinhados pelo topo.
+        case row
+        /// Um embaixo do outro, alinhados pela esquerda.
+        case column
+        /// Linhas de `columns` cartões, do mais novo (em cima, à esquerda) ao mais antigo.
+        case grid(columns: Int)
+        /// Pilha em arco, como as pilhas do Dock: cada cartão anda e gira um pouco mais que o anterior.
+        case fan
+    }
+
+    /// Um cartão da prévia.
+    public struct Tile: Hashable, Sendable {
+        public var id: UUID
+        /// Quadro do cartão sem a inclinação, relativo ao canto de cima à esquerda da prévia.
+        public var frame: BoardRect
+        /// Inclinação em graus em volta do centro do cartão; positivo gira no sentido horário. Só o leque inclina.
+        public var rotation: Double
+
+        public init(id: UUID, frame: BoardRect, rotation: Double = 0) {
+            self.id = id
+            self.frame = frame
+            self.rotation = rotation
+        }
+    }
+
+    public var side: Side
+    public var arrangement: Arrangement
+    /// Quadro da prévia relativo ao canto de cima à esquerda da pasta; já contém os cartões inclinados do leque.
+    public var frame: BoardRect
+    /// Os cartões na ordem recebida (o mais novo primeiro).
+    public var tiles: [Tile]
+
+    public init(side: Side, arrangement: Arrangement, frame: BoardRect, tiles: [Tile]) {
+        self.side = side
+        self.arrangement = arrangement
+        self.frame = frame
+        self.tiles = tiles
+    }
+}
+
+/// Escolhe o lado e a forma da prévia de uma pasta conforme o espaço visível, os cartões vizinhos e os filhos.
+///
+/// Tudo em pontos do mural: o zoom do canvas escala o resultado. A conta é pura e determinística (a mesma entrada dá
+/// sempre a mesma saída), roda uma vez por pasta sob o ponteiro e só olha os cartões visíveis.
+///
+/// Regras, nesta ordem:
+/// - 7 ou mais filhos: grade com `ceil(√n)` colunas;
+/// - 5 ou 6 do mesmo tamanho: coluna, se couber na altura visível; senão, grade;
+/// - 2 a 4 do mesmo tamanho: leque (a forma natural) ou fileira;
+/// - o resto: fileira (a forma natural), coluna ou grade.
+///
+/// Cada par (lado, forma) ganha uma nota: a fração da prévia dentro do visível, menos metade da fração que cobre outros
+/// cartões, menos 0,05 fora do lado direito e menos 0,02 fora da forma natural. Ganha a maior nota; no empate, a ordem fixa
+/// (direita, esquerda, embaixo, em cima; fileira, coluna, grade, leque). A prévia nunca cobre a pasta e, quando nada cabe
+/// inteiro, fica a que mais cabe.
+public enum FolderPeekLayout {
+    /// Um filho da pasta e o tamanho com que aparece na prévia.
+    public struct Child: Hashable, Sendable {
+        public var id: UUID
+        public var size: BoardSize
+
+        public init(id: UUID, size: BoardSize) {
+            self.id = id
+            self.size = size
+        }
+    }
+
+    /// Quantos filhos a prévia mostra, no máximo.
+    public static let maximumChildren = 9
+    /// Escala dos cartões da prévia em relação ao tamanho padrão do tipo.
+    public static let tileScale = 0.8
+    /// Vão entre a pasta e a prévia nos lados sem leque (à esquerda, embaixo e em cima).
+    public static let sideGap = 14.0
+    /// Vão entre os cartões da prévia.
+    public static let spacing = 10.0
+
+    /// Quanto cada passo do leque desce (ou sobe), em fração da altura do cartão: os cartões se sobrepõem um pouco, como uma
+    /// pilha aberta.
+    static let fanStep = 0.72
+    /// Quanto o leque se curva para longe da pasta, em fração da largura do cartão, multiplicado pelo quadrado do passo.
+    static let fanBend = 0.07
+    /// Inclinação acrescentada a cada passo do leque, em graus.
+    static let fanTilt = 3.5
+
+    /// Peso da sobreposição com outros cartões na nota.
+    static let obstacleWeight = 0.5
+    /// Desconto de quem não abre à direita, o lado de sempre.
+    static let sidePenalty = 0.05
+    /// Desconto da forma que não é a natural para os filhos.
+    static let shapePenalty = 0.02
+
+    /// O melhor lugar e a melhor forma da prévia.
+    /// - Parameters:
+    ///   - folder: quadro do cartão da pasta (sem o leque), em pontos do mural.
+    ///   - children: os filhos já na escala da prévia e na ordem em que devem aparecer (o mais novo primeiro).
+    ///   - visible: a parte do mural visível na janela; vazio quando ainda não foi medida (aí tudo conta como visível).
+    ///   - obstacles: quadros dos outros cartões soltos visíveis, sem a própria pasta.
+    ///   - trailingGap: vão à direita da pasta, onde o leque dela sai pela borda.
+    public static func placement(
+        folder: BoardRect,
+        children: [Child],
+        visible: BoardRect,
+        obstacles: [BoardRect],
+        trailingGap: Double,
+        sideGap: Double = FolderPeekLayout.sideGap,
+        spacing: Double = FolderPeekLayout.spacing
+    ) -> FolderPeekPlacement {
+        guard !children.isEmpty else {
+            return FolderPeekPlacement(
+                side: .trailing, arrangement: .row,
+                frame: BoardRect(x: folder.width + trailingGap, y: 0, width: 0, height: 0), tiles: [])
+        }
+        let shapes = arrangements(for: children, visible: visible, spacing: spacing)
+        var best: (score: Double, placement: FolderPeekPlacement)?
+        for side in FolderPeekPlacement.Side.allCases {
+            for arrangement in shapes.candidates {
+                let laid = layout(children, as: arrangement, side: side, spacing: spacing)
+                let start = origin(
+                    for: side, size: laid.size, folder: folder, visible: visible, trailingGap: trailingGap, sideGap: sideGap)
+                let frame = BoardRect(x: start.x, y: start.y, width: laid.size.width, height: laid.size.height)
+                // Garantia contra vão negativo: a prévia nunca cobre a pasta.
+                guard frame.overlapArea(with: folder) == 0 else { continue }
+                var grade = score(of: frame, visible: visible, obstacles: obstacles)
+                if side != .trailing { grade -= sidePenalty }
+                if arrangement != shapes.natural { grade -= shapePenalty }
+                // Só uma nota maior troca a escolha: no empate fica a primeira da ordem fixa.
+                if let current = best, grade <= current.score + 1e-9 { continue }
+                best = (
+                    grade,
+                    FolderPeekPlacement(
+                        side: side, arrangement: arrangement,
+                        frame: frame.offsetBy(dx: -folder.x, dy: -folder.y), tiles: laid.tiles)
+                )
+            }
+        }
+        // Com vão não negativo há sempre um candidato; a fileira à direita é a resposta de sempre.
+        return best?.placement
+            ?? FolderPeekPlacement(
+                side: .trailing, arrangement: .row,
+                frame: BoardRect(x: folder.width + trailingGap, y: 0, width: 0, height: 0), tiles: [])
+    }
+
+    // MARK: Formas
+
+    /// As formas a experimentar, na ordem fixa do desempate, e a natural para estes filhos.
+    static func arrangements(
+        for children: [Child], visible: BoardRect, spacing: Double
+    ) -> (candidates: [FolderPeekPlacement.Arrangement], natural: FolderPeekPlacement.Arrangement) {
+        let count = children.count
+        let grid = FolderPeekPlacement.Arrangement.grid(columns: gridColumns(for: count))
+        let sameSize = children.allSatisfy { $0.size == children[0].size }
+        if count >= 7 { return ([grid], grid) }
+        if count >= 5 && sameSize {
+            let columnHeight = children.reduce(0) { $0 + $1.size.height } + spacing * Double(count - 1)
+            let fits = visible.isEmpty || columnHeight <= visible.height
+            return fits ? ([.column], .column) : ([grid], grid)
+        }
+        if count >= 2 && sameSize { return ([.row, .fan], .fan) }
+        if count == 1 { return ([.row], .row) }
+        return ([.row, .column, grid], .row)
+    }
+
+    /// Colunas da grade: o lado do menor quadrado que cabe os filhos.
+    static func gridColumns(for count: Int) -> Int {
+        max(1, Int(Double(count).squareRoot().rounded(.up)))
+    }
+
+    /// Tamanho da prévia e quadro de cada cartão, relativos ao canto de cima à esquerda da prévia.
+    static func layout(
+        _ children: [Child], as arrangement: FolderPeekPlacement.Arrangement, side: FolderPeekPlacement.Side,
+        spacing: Double
+    ) -> (size: BoardSize, tiles: [FolderPeekPlacement.Tile]) {
+        switch arrangement {
+        case .row:
+            return grid(children, columns: children.count, spacing: spacing)
+        case .column:
+            return grid(children, columns: 1, spacing: spacing)
+        case .grid(let columns):
+            return grid(children, columns: max(1, columns), spacing: spacing)
+        case .fan:
+            return fan(children, side: side)
+        }
+    }
+
+    /// Linhas de `columns` cartões: cada coluna tem a largura do maior cartão dela e cada linha, a altura do maior; os
+    /// cartões ficam no canto de cima à esquerda da célula. A fileira é a grade de uma linha e a coluna, a de uma coluna.
+    private static func grid(
+        _ children: [Child], columns: Int, spacing: Double
+    ) -> (size: BoardSize, tiles: [FolderPeekPlacement.Tile]) {
+        let rows = (children.count + columns - 1) / columns
+        var widths = [Double](repeating: 0, count: columns)
+        var heights = [Double](repeating: 0, count: rows)
+        for (index, child) in children.enumerated() {
+            widths[index % columns] = max(widths[index % columns], child.size.width)
+            heights[index / columns] = max(heights[index / columns], child.size.height)
+        }
+        let xs = starts(of: widths, spacing: spacing)
+        let ys = starts(of: heights, spacing: spacing)
+        let tiles = children.enumerated().map { index, child in
+            FolderPeekPlacement.Tile(
+                id: child.id,
+                frame: BoardRect(
+                    x: xs[index % columns], y: ys[index / columns], width: child.size.width, height: child.size.height))
+        }
+        let size = BoardSize(
+            width: widths.reduce(0, +) + spacing * Double(columns - 1),
+            height: heights.reduce(0, +) + spacing * Double(rows - 1))
+        return (size, tiles)
+    }
+
+    /// Onde começa cada faixa, com `spacing` entre elas.
+    private static func starts(of lengths: [Double], spacing: Double) -> [Double] {
+        var position = 0.0
+        return lengths.map { length in
+            defer { position += length + spacing }
+            return position
+        }
+    }
+
+    /// O leque: o mais novo encosta na pasta e os seguintes andam para longe dela, cada vez mais curvados e inclinados.
+    /// Ao lado da pasta e embaixo ele desce; em cima, sobe, como as pilhas do Dock. À esquerda, curva para a esquerda.
+    private static func fan(
+        _ children: [Child], side: FolderPeekPlacement.Side
+    ) -> (size: BoardSize, tiles: [FolderPeekPlacement.Tile]) {
+        let vertical: Double = side == .above ? -1 : 1
+        let bend: Double = side == .leading ? -1 : 1
+        let width = children[0].size.width
+        let height = children[0].size.height
+        // Centro, inclinação e meia caixa (já girada) de cada cartão, num referencial em que o mais novo está na origem.
+        let placed = children.enumerated().map { index, child in
+            let step = Double(index)
+            let center = (
+                x: width / 2 + bend * fanBend * width * step * step,
+                y: vertical * (height / 2 + step * fanStep * height)
+            )
+            // A inclinação segue a curva: descendo para a direita, o pé do cartão vai para a direita (anti-horário).
+            let rotation = -(bend * vertical) * fanTilt * step
+            let radians = abs(rotation) * .pi / 180
+            let half = (
+                x: (width * cos(radians) + height * sin(radians)) / 2,
+                y: (width * sin(radians) + height * cos(radians)) / 2
+            )
+            return (child: child, center: center, rotation: rotation, half: half)
+        }
+        let minX = placed.map { $0.center.x - $0.half.x }.min() ?? 0
+        let maxX = placed.map { $0.center.x + $0.half.x }.max() ?? 0
+        let minY = placed.map { $0.center.y - $0.half.y }.min() ?? 0
+        let maxY = placed.map { $0.center.y + $0.half.y }.max() ?? 0
+        let tiles = placed.map { entry in
+            FolderPeekPlacement.Tile(
+                id: entry.child.id,
+                frame: BoardRect(
+                    x: entry.center.x - width / 2 - minX, y: entry.center.y - height / 2 - minY, width: width,
+                    height: height),
+                rotation: entry.rotation)
+        }
+        return (BoardSize(width: maxX - minX, height: maxY - minY), tiles)
+    }
+
+    // MARK: Lado
+
+    /// Canto de cima à esquerda da prévia, em pontos do mural. Encosta na pasta pelo lado escolhido, com o vão daquele lado,
+    /// e começa alinhada ao topo (ou à esquerda) da pasta; se assim sair da janela, desliza ao longo da pasta até caber, sem
+    /// deixar de ficar de frente para ela.
+    static func origin(
+        for side: FolderPeekPlacement.Side, size: BoardSize, folder: BoardRect, visible: BoardRect, trailingGap: Double,
+        sideGap: Double
+    ) -> BoardPoint {
+        switch side {
+        case .trailing, .leading:
+            let x = side == .trailing ? folder.maxX + trailingGap : folder.minX - sideGap - size.width
+            let y = slide(
+                length: size.height, along: (folder.minY, folder.maxY),
+                within: visible.isEmpty ? nil : (visible.minY, visible.maxY))
+            return BoardPoint(x: x, y: y)
+        case .below, .above:
+            let y = side == .below ? folder.maxY + sideGap : folder.minY - sideGap - size.height
+            let x = slide(
+                length: size.width, along: (folder.minX, folder.maxX),
+                within: visible.isEmpty ? nil : (visible.minX, visible.maxX))
+            return BoardPoint(x: x, y: y)
+        }
+    }
+
+    /// Início de uma faixa de `length` de frente para a pasta (`along`): de preferência no começo dela; se passar do fim do
+    /// visível, recua; se ainda começar antes do visível, avança. Nunca sai da faixa em que continua de frente para a pasta.
+    private static func slide(
+        length: Double, along folder: (min: Double, max: Double), within visible: (min: Double, max: Double)?
+    ) -> Double {
+        let low = min(folder.min, folder.max - length)
+        let high = max(folder.min, folder.max - length)
+        var start = folder.min
+        if let visible {
+            if start + length > visible.max { start = visible.max - length }
+            if start < visible.min { start = visible.min }
+        }
+        return min(max(start, low), high)
+    }
+
+    // MARK: Nota
+
+    /// Fração da prévia dentro do visível menos o peso da fração que cobre outros cartões.
+    static func score(of frame: BoardRect, visible: BoardRect, obstacles: [BoardRect]) -> Double {
+        let area = frame.area
+        guard area > 0 else { return 0 }
+        let inside = visible.isEmpty ? 1 : frame.overlapArea(with: visible) / area
+        let covered = min(1, obstacles.reduce(0) { $0 + frame.overlapArea(with: $1) } / area)
+        return inside - obstacleWeight * covered
+    }
+}
