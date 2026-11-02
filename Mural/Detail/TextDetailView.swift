@@ -13,6 +13,7 @@ struct TextDetailView: View {
     @State private var savedPosition: ReadingPosition?
     @State private var restoring = false
     @State private var presentationToken: ReadingPresentationToken?
+    @Environment(\.readingLayout) private var layout
 
     var body: some View {
         if let session, session.editingItemID == item.id {
@@ -20,7 +21,7 @@ struct TextDetailView: View {
                 StickyEditorView(itemID: item.id, session: session)
             } else {
                 NoteEditorView(itemID: item.id, session: session)
-                    .frame(maxWidth: 680, maxHeight: .infinity, alignment: .topLeading)
+                    .frame(maxWidth: layout.noteEditorWidth, maxHeight: .infinity, alignment: .topLeading)
                     .padding(.top, 100)
                     .padding(.bottom, 90)
                     .padding(.horizontal, 40)
@@ -35,7 +36,7 @@ struct TextDetailView: View {
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                     .padding(36)
             }
-            .frame(maxWidth: 420, maxHeight: 420)
+            .frame(maxWidth: layout.stickySide, maxHeight: layout.stickySide)
             .aspectRatio(1, contentMode: .fit)
             .background(Theme.sticky(item.stickyColor), in: .rect(cornerRadius: 6))
             .cardShadow()
@@ -43,7 +44,10 @@ struct TextDetailView: View {
         } else {
             ScrollView {
                 NotePageContent(item: item, model: model, session: session)
-                    .frame(maxWidth: 600, alignment: .leading)
+                    .frame(maxWidth: layout.noteWidth, alignment: .leading)
+                    // A coluna inteira, medida pelos testes de interface (a largura acompanha a janela).
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("note-page-column")
                     .padding(.top, 110)
                     .padding(.bottom, 110)
                     .padding(.horizontal, 40)

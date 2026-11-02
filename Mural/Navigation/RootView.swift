@@ -924,7 +924,10 @@ private struct LoadedRootView: View {
             }
         case .item(let id):
             if let item = model.item(id: id) {
-                ItemDetailView(item: item, model: model, session: session, onClose: goBack)
+                // A página mede a própria área: a coluna de leitura de cada tipo acompanha a largura da janela.
+                ReadingLayoutReader {
+                    ItemDetailView(item: item, model: model, session: session, onClose: goBack)
+                }
             }
         }
     }

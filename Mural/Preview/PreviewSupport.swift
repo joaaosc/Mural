@@ -148,7 +148,7 @@ enum PreviewLinks {
 #Preview("Detalhe da imagem", traits: .fixedLayout(width: 1100, height: 720)) {
     let model = BoardModel.preview()
     let image = model.rootItems.first { $0.kind == .image }!
-    ItemDetailView(item: image, model: model, session: nil, onClose: {})
+    ReadingLayoutReader { ItemDetailView(item: image, model: model, session: nil, onClose: {}) }
         .background(Theme.page)
 }
 
@@ -176,7 +176,7 @@ enum PreviewText {
 #Preview("Nota em Markdown", traits: .fixedLayout(width: 1100, height: 720)) {
     let model = BoardModel.preview()
     let note = model.importText(PreviewText.note, as: .text)!
-    ItemDetailView(item: note, model: model, session: nil, onClose: {})
+    ReadingLayoutReader { ItemDetailView(item: note, model: model, session: nil, onClose: {}) }
         .background(Theme.page)
 }
 
@@ -191,7 +191,7 @@ private struct NoteWithImagePreview: View {
     }
 
     var body: some View {
-        ItemDetailView(item: note, model: model, session: nil, onClose: {})
+        ReadingLayoutReader { ItemDetailView(item: note, model: model, session: nil, onClose: {}) }
             .background(Theme.page)
             .task {
                 guard let data = PreviewImages.png(colors: [.teal, .pink], size: CGSize(width: 800, height: 500)),
@@ -215,7 +215,7 @@ private struct NoteWithImagePreview: View {
 #Preview("Lista", traits: .fixedLayout(width: 1100, height: 720)) {
     let model = BoardModel.preview()
     let list = model.rootItems.first { $0.kind == .checklist }!
-    ItemDetailView(item: list, model: model, session: nil, onClose: {})
+    ReadingLayoutReader { ItemDetailView(item: list, model: model, session: nil, onClose: {}) }
         .background(Theme.page)
 }
 

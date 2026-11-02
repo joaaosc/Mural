@@ -6,6 +6,7 @@ import SwiftUI
 /// Mostra o último estado guardado; a ligação com o app Lembretes vem depois.
 struct ReminderDetailView: View {
     let item: BoardItem
+    @Environment(\.readingLayout) private var layout
 
     var body: some View {
         let reminder = item.reminder
@@ -38,7 +39,7 @@ struct ReminderDetailView: View {
                     }
                 }
             }
-            .frame(maxWidth: 560, alignment: .leading)
+            .frame(maxWidth: layout.formWidth, alignment: .leading)
             .padding(.top, 100)
             .padding(.bottom, 110)
             .padding(.horizontal, 40)

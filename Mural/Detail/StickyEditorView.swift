@@ -9,6 +9,7 @@ struct StickyEditorView: View {
 
     @State private var draft: NoteDraft
     @FocusState private var isFocused: Bool
+    @Environment(\.readingLayout) private var layout
 
     init(itemID: UUID, session: BoardWindowSession) {
         self.itemID = itemID
@@ -24,7 +25,7 @@ struct StickyEditorView: View {
                 .scrollContentBackground(.hidden)
                 .focused($isFocused)
                 .padding(30)
-                .frame(maxWidth: 420, maxHeight: 420)
+                .frame(maxWidth: layout.stickySide, maxHeight: layout.stickySide)
                 .aspectRatio(1, contentMode: .fit)
                 .background(Theme.sticky(draft.color), in: .rect(cornerRadius: 6))
                 .cardShadow()

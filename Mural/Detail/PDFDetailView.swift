@@ -1,3 +1,4 @@
+import MuralKit
 import SwiftUI
 
 /// Documento PDF com rolagem contínua e ajuste automático de tamanho.
@@ -8,6 +9,7 @@ struct PDFDetailView: View {
 
     @State private var loadState: PDFLoadState = .loading
     @State private var retryID = UUID()
+    @Environment(\.readingLayout) private var layout
 
     var body: some View {
         Group {
@@ -45,7 +47,7 @@ struct PDFDetailView: View {
                 }
             }
         }
-        .frame(maxWidth: 900)
+        .frame(maxWidth: layout.pdfWidth)
         .padding(.top, 64)
         .padding(.bottom, 70)
     }

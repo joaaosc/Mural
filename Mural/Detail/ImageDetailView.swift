@@ -13,6 +13,7 @@ struct ImageDetailView: View {
     @State private var savedPosition: ReadingPosition?
     @State private var restoring = false
     @State private var presentationToken: ReadingPresentationToken?
+    @Environment(\.readingLayout) private var layout
 
     private var ratio: CGFloat { BoardLayout.aspectRatio(for: item) }
 
@@ -24,21 +25,36 @@ struct ImageDetailView: View {
         return rows
     }
 
+    /// A foto no tamanho que a página oferece (`ReadingLayout`). Antes da primeira medida, o ajuste de antes: 62 % da altura.
+    @ViewBuilder
+    private var photo: some View {
+        let thumbnail = ThumbnailView(
+            url: model.fileURL(for: item), kind: .image, maxPixelSize: 2400, contentMode: .fit, showsRetry: true)
+        let fitted = layout.imageSize(aspectRatio: ratio)
+        if fitted.width > 0, fitted.height > 0 {
+            thumbnail.frame(width: fitted.width, height: fitted.height)
+        } else {
+            thumbnail
+                .aspectRatio(ratio, contentMode: .fit)
+                .containerRelativeFrame(.vertical) { height, _ in height * 0.62 }
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 28) {
-                HStack(alignment: .top, spacing: 22) {
+                HStack(alignment: .top, spacing: ReadingLayout.imageColumnSpacing) {
                     PaletteColumn(colors: item.imageMetadata?.palette ?? [])
-                        .frame(width: 30)
-                    ThumbnailView(
-                        url: model.fileURL(for: item), kind: .image, maxPixelSize: 2400, contentMode: .fit, showsRetry: true
-                    )
-                    .aspectRatio(ratio, contentMode: .fit)
-                    .containerRelativeFrame(.vertical) { height, _ in height * 0.62 }
-                    .clipShape(.rect(cornerRadius: 4))
-                    .accessibilityLabel(item.title)
+                        .frame(width: ReadingLayout.paletteWidth)
+                    photo
+                        .clipShape(.rect(cornerRadius: 4))
+                        // Contêiner com o nome da foto: a miniatura por dentro é decorativa, e o "Tentar novamente" de uma
+                        // falha continua alcançável pela leitura de tela.
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel(item.title)
+                        .accessibilityIdentifier("detail-image")
                     MetadataColumn(rows: rows)
-                        .frame(width: 170, alignment: .leading)
+                        .frame(width: ReadingLayout.metadataWidth, alignment: .leading)
                 }
                 TextField("Adicionar legenda…", text: $caption, axis: .vertical)
                     .textFieldStyle(.plain)

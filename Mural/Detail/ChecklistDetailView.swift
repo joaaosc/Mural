@@ -12,6 +12,7 @@ struct ChecklistDetailView: View {
     @State private var savedPosition: ReadingPosition?
     @State private var restoring = false
     @State private var presentationToken: ReadingPresentationToken?
+    @Environment(\.readingLayout) private var layout
 
     var body: some View {
         let document = item.checklistDocument
@@ -42,7 +43,7 @@ struct ChecklistDetailView: View {
                     }
                 }
             }
-            .frame(maxWidth: 560, alignment: .leading)
+            .frame(maxWidth: layout.formWidth, alignment: .leading)
             .padding(.top, 100)
             .padding(.bottom, 110)
             .padding(.horizontal, 40)

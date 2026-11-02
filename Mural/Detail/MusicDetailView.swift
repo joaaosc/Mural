@@ -44,8 +44,7 @@ struct MusicDetailContent: View {
     var onAllowAccess: () -> Void = {}
 
     @State private var isNarrow = false
-
-    private static let artworkSide: CGFloat = 240
+    @Environment(\.readingLayout) private var layout
 
     var body: some View {
         ScrollView {
@@ -87,7 +86,7 @@ struct MusicDetailContent: View {
     private var artworkView: some View {
         if let music = item.music {
             MusicArtwork(music: music, maxPixelSize: 960)
-                .frame(width: Self.artworkSide, height: Self.artworkSide)
+                .frame(width: layout.musicArtworkSide, height: layout.musicArtworkSide)
                 .clipShape(.rect(cornerRadius: Theme.cardCorner))
                 .cardShadow()
         }
@@ -140,7 +139,7 @@ struct MusicDetailContent: View {
         case .idle, .hidden:
             EmptyView()
         case .loading:
-            ProgressView().frame(maxWidth: 640)
+            ProgressView().frame(maxWidth: layout.musicTracksWidth)
         case .loaded(let rows):
             LazyVStack(spacing: 0) {
                 ForEach(rows) { row in
@@ -148,24 +147,24 @@ struct MusicDetailContent: View {
                     MusicTrackRowView(row: row, itemSubtitle: item.music?.subtitle, canPlay: canPlay) { onPlayTrack(row.id) }
                 }
             }
-            .frame(maxWidth: 640)
+            .frame(maxWidth: layout.musicTracksWidth)
         case .needsAccess:
             VStack(alignment: .leading, spacing: 12) {
                 Text("Para ver as faixas, o Mural precisa do acesso ao Apple Music.").foregroundStyle(.secondary)
                 Button("Permitir acesso", action: onAllowAccess)
             }
-            .frame(maxWidth: 640, alignment: .leading)
+            .frame(maxWidth: layout.musicTracksWidth, alignment: .leading)
         case .denied:
             VStack(alignment: .leading, spacing: 12) {
                 Text("O acesso ao Apple Music está desligado em Ajustes do Sistema › Privacidade e Segurança › Mídia e Apple Music.")
                     .foregroundStyle(.secondary)
                 Button("Abrir Ajustes do Sistema") { SystemSettingsPane.media.open() }
             }
-            .frame(maxWidth: 640, alignment: .leading)
+            .frame(maxWidth: layout.musicTracksWidth, alignment: .leading)
         case .unavailable:
             Text("As faixas não puderam ser carregadas.")
                 .foregroundStyle(.secondary)
-                .frame(maxWidth: 640, alignment: .leading)
+                .frame(maxWidth: layout.musicTracksWidth, alignment: .leading)
         }
     }
 }

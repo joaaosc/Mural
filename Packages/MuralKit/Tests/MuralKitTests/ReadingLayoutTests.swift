@@ -1,0 +1,131 @@
+import CoreGraphics
+import Testing
+
+@testable import MuralKit
+
+@Suite("Largura de leitura da página do cartão")
+struct ReadingLayoutTests {
+    private func layout(_ width: CGFloat, _ height: CGFloat = 800) -> ReadingLayout {
+        ReadingLayout(available: CGSize(width: width, height: height))
+    }
+
+    @Test("Sem medida, a página fica com os valores de antes")
+    func unmeasuredPageKeepsPreviousValues() {
+        let empty = layout(0, 0)
+        #expect(empty.noteWidth == 600)
+        #expect(empty.noteEditorWidth == 680)
+        #expect(empty.formWidth == 560)
+        #expect(empty.pdfWidth == 900)
+        #expect(empty.stickySide == 420)
+        #expect(empty.musicTracksWidth == 640)
+        #expect(empty.musicArtworkSide == 240)
+        #expect(empty.imageSize(aspectRatio: 1.5) == .zero)
+    }
+
+    @Test("Medida inválida vira zero em vez de quebrar o layout")
+    func invalidMeasureIsSanitized() {
+        let invalid = ReadingLayout(available: CGSize(width: -.infinity, height: .nan))
+        #expect(invalid.available == .zero)
+        #expect(invalid.noteWidth == 600)
+    }
+
+    @Test("Tamanho da página desconta as margens laterais")
+    func pageSizeSubtractsSideMargins() {
+        let page = ReadingLayout(pageSize: CGSize(width: 1240, height: 800))
+        #expect(page.available == CGSize(width: 1160, height: 800))
+    }
+
+    @Test(
+        "Nota: 62 % da largura entre 600 e 1.100",
+        arguments: [
+            (CGFloat(900), CGFloat(600)), (1000, 620), (1160, 719.2), (1500, 930), (1774.2, 1100), (3000, 1100),
+        ])
+    func noteClamp(width: CGFloat, expected: CGFloat) {
+        #expect(abs(layout(width).noteWidth - expected) < 0.001)
+        #expect(abs(layout(width).noteEditorWidth - (expected + 80)) < 0.001)
+    }
+
+    @Test(
+        "Lista, lembrete e contato: 55 % entre 560 e 900",
+        arguments: [
+            (CGFloat(800), CGFloat(560)), (1200, 660), (2000, 900),
+        ])
+    func formClamp(width: CGFloat, expected: CGFloat) {
+        #expect(abs(layout(width).formWidth - expected) < 0.001)
+        for kind in [ItemKind.checklist, .reminder, .contact] {
+            #expect(layout(width).column(for: kind).width == layout(width).formWidth)
+        }
+    }
+
+    @Test(
+        "PDF: largura menos 128, entre 900 e 1.400",
+        arguments: [
+            (CGFloat(600), CGFloat(900)), (1160, 1032), (2000, 1400),
+        ])
+    func pdfClamp(width: CGFloat, expected: CGFloat) {
+        #expect(abs(layout(width).pdfWidth - expected) < 0.001)
+    }
+
+    @Test("Post-it: 60 % do lado menor entre 420 e 720")
+    func stickyUsesSmallerSide() {
+        #expect(abs(layout(1160, 800).stickySide - 480) < 0.001)
+        #expect(layout(500, 1600).stickySide == 420)
+        #expect(layout(3000, 1400).stickySide == 720)
+        let column = layout(1160, 800).column(for: .sticky)
+        #expect(column.width == column.maxHeight)
+    }
+
+    @Test("Música: faixas até 800 e capa de 240 a 320")
+    func musicGrowsOnWideScreens() {
+        #expect(layout(900).musicTracksWidth == 640)
+        #expect(abs(layout(1200).musicTracksWidth - 720) < 0.001)
+        #expect(layout(2000).musicTracksWidth == 800)
+        #expect(layout(900).musicArtworkSide == 240)
+        #expect(abs(layout(1300).musicArtworkSide - 286) < 0.001)
+        #expect(layout(2000).musicArtworkSide == 320)
+    }
+
+    @Test("Foto: até 85 % da altura livre, nunca menos que 62 % da página")
+    func imageHeight() {
+        // 800 de altura: 0,85 × (800 − 190) = 518,5 > 0,62 × 800 = 496.
+        #expect(abs(layout(1160, 800).imageMaxHeight - 518.5) < 0.001)
+        // Página baixa: os 62 % de antes ganham.
+        #expect(abs(layout(1160, 400).imageMaxHeight - 248) < 0.001)
+    }
+
+    @Test("Foto: a largura desconta paleta, metadados e espaços")
+    func imageWidth() {
+        // 1.160 − 220 de metadados − 30 de paleta − 2 × 22 de espaço.
+        #expect(abs(layout(1160).imageMaxWidth - 866) < 0.001)
+        #expect(layout(200).imageMaxWidth == 0)
+        let column = layout(1160, 800).column(for: .image)
+        #expect(column.width == layout(1160).imageMaxWidth)
+        #expect(column.maxHeight == layout(1160, 800).imageMaxHeight)
+    }
+
+    @Test("Foto ajustada mantém a proporção e respeita os dois limites")
+    func imageFit() {
+        let page = layout(1160, 800)
+        // Paisagem larga: limitada pela largura.
+        let panorama = page.imageSize(aspectRatio: 4)
+        #expect(panorama.width == page.imageMaxWidth)
+        #expect(abs(panorama.width / panorama.height - 4) < 0.001)
+        // Retrato: limitado pela altura.
+        let portrait = page.imageSize(aspectRatio: 0.75)
+        #expect(abs(portrait.height - page.imageMaxHeight) < 0.001)
+        #expect(abs(portrait.width / portrait.height - 0.75) < 0.001)
+        // Proporção inválida vira quadrado.
+        let square = page.imageSize(aspectRatio: .nan)
+        #expect(abs(square.width - square.height) < 0.001)
+    }
+
+    @Test("Link, vídeo e pasta usam a largura toda")
+    func fullWidthKinds() {
+        for kind in [ItemKind.link, .video, .folder] {
+            #expect(layout(1160).column(for: kind).width == nil)
+        }
+        #expect(layout(1160).column(for: .text).width == layout(1160).noteWidth)
+        #expect(layout(1160).column(for: .pdf).width == layout(1160).pdfWidth)
+        #expect(layout(1160).column(for: .music).width == layout(1160).musicTracksWidth)
+    }
+}

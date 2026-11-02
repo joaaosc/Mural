@@ -6,6 +6,7 @@ import SwiftUI
 /// (`tel:`) ou a mensagem (`mailto:`) no app padrão. Mostra o que o vCard trouxe; o Mural não consulta o app Contatos.
 struct ContactDetailView: View {
     let item: BoardItem
+    @Environment(\.readingLayout) private var layout
 
     var body: some View {
         let contact = item.contact
@@ -26,7 +27,7 @@ struct ContactDetailView: View {
                     section("E-mails", values: contact.emails, scheme: "mailto")
                 }
             }
-            .frame(maxWidth: 560, alignment: .leading)
+            .frame(maxWidth: layout.formWidth, alignment: .leading)
             .padding(.top, 100)
             .padding(.bottom, 110)
             .padding(.horizontal, 40)
