@@ -188,6 +188,45 @@ public struct ItemImporter: Sendable {
         try? fileManager.removeItem(at: url)
     }
 
+    /// Um dia: a idade mínima de um arquivo sem cartão para `sweep(keeping:minimumAge:now:)` apagá-lo.
+    public static let orphanMinimumAge: TimeInterval = 24 * 60 * 60
+
+    /// Apaga de `Items/` os arquivos que nenhum cartão cita (`cited`) e que não mudaram há pelo menos `minimumAge`.
+    ///
+    /// É a rede de segurança para o que a limpeza normal (a fila de remoção do `BoardModel`) não alcançou: o app encerrado no
+    /// meio, uma gravação presa na saída, um cartão apagado em outro Mac. A idade mínima protege o que ainda não chegou ao cartão:
+    /// uma importação em andamento, um arquivo que o iCloud ainda está entregando, um nome citado por um campo que esta versão não
+    /// conhece. A idade conta pela data mais recente entre a do conteúdo e a dos atributos do arquivo, porque copiar um arquivo
+    /// mantém a data do conteúdo do original, mas não a dos atributos.
+    ///
+    /// Só entram arquivos comuns, não ocultos e com nome simples (sem `/`, `\`, `..` e sem começar por `.`). Subpastas, atalhos
+    /// e uma pasta que não existe ficam como estão.
+    /// - Returns: os nomes apagados, em ordem alfabética.
+    @discardableResult
+    public func sweep(keeping cited: Set<String>, minimumAge: TimeInterval = orphanMinimumAge, now: Date = .now) -> [String] {
+        let keys: Set<URLResourceKey> = [
+            .isRegularFileKey, .isSymbolicLinkKey, .contentModificationDateKey, .attributeModificationDateKey,
+        ]
+        guard
+            let urls = try? fileManager.contentsOfDirectory(
+                at: itemsDirectory, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles])
+        else { return [] }
+
+        var removed: [String] = []
+        for url in urls {
+            let name = url.lastPathComponent
+            guard !cited.contains(name), LinkPreviewFiles.isSafeFileName(name),
+                let values = try? url.resourceValues(forKeys: keys), values.isRegularFile == true, values.isSymbolicLink != true
+            else { continue }
+            let dates = [values.contentModificationDate, values.attributeModificationDate].compactMap { $0 }
+            guard let changed = dates.max(), now.timeIntervalSince(changed) >= minimumAge,
+                (try? fileManager.removeItem(at: url)) != nil
+            else { continue }
+            removed.append(name)
+        }
+        return removed.sorted()
+    }
+
     /// Apaga um arquivo de `Items/` pelo nome. Só nomes simples: sem barra, `..` nem vazio.
     public func removeFile(named name: String) {
         guard !name.isEmpty, name != ".", !name.contains("/"), !name.contains("..") else { return }

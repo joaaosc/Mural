@@ -374,10 +374,42 @@ final class BoardWindowSession {
                 keySentences = makeKeySentenceCoordinator()
                 scheduleKeySentences()
             }
+            if !isDirtyOnLoad { sweepOrphanedFiles(of: board, in: store.itemsDirectory) }
         } catch let loadError {
             error = loadError.localizedDescription
             restorationPhase = .loading
         }
+    }
+
+    /// Idade mínima de um arquivo sem cartão para a varredura da abertura apagá-lo; os testes a zeram.
+    @ObservationIgnored var orphanFileMinimumAge = ItemImporter.orphanMinimumAge
+
+    /// A varredura de `Items/` desta abertura, para os testes esperarem por ela.
+    @ObservationIgnored private(set) var orphanSweep: Task<Void, Never>?
+
+    /// Uma vez por abertura, tira de `Items/` os arquivos que o mural carregado não cita há mais de um dia
+    /// (`ItemImporter.sweep`): o que a fila de remoção não alcançou porque o app saiu no meio ou a gravação de saída ficou presa.
+    ///
+    /// Só num mural que esta pessoa edita e cujo formato esta versão conhece (um formato mais novo pode citar arquivos por um
+    /// campo desconhecido), aberto limpo e só nesta janela: com outra janela no mesmo mural, um arquivo segurado pelo desfazer dela
+    /// pareceria sem cartão. Roda fora do Main Actor, sem atrasar a abertura.
+    private func sweepOrphanedFiles(of board: Board, in itemsDirectory: URL) {
+        guard board.formatVersion <= Board.currentFormatVersion else { return }
+        let keeping = Set(board.items.flatMap(\.assetFileNames))
+        let importer = ItemImporter(itemsDirectory: itemsDirectory)
+        let minimumAge = orphanFileMinimumAge
+        let registry = registry
+        let boardID = boardID
+        orphanSweep = Task { [weak self] in
+            guard await registry.ownerCount(for: boardID) == 1, let self, !self.isClosed, self.model?.isReadOnly == false
+            else { return }
+            await Self.sweep(importer, keeping: keeping, minimumAge: minimumAge)
+        }
+    }
+
+    @concurrent
+    private nonisolated static func sweep(_ importer: ItemImporter, keeping: Set<String>, minimumAge: TimeInterval) async {
+        importer.sweep(keeping: keeping, minimumAge: minimumAge)
     }
 
     /// Nova tentativa depois de "Mural indisponível" (ex.: arquivo momentaneamente ilegível).

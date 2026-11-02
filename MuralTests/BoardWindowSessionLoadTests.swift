@@ -42,6 +42,34 @@ struct BoardWindowSessionLoadTests {
         #expect(await registry.ownerCount(for: session.boardID) == 0)
     }
 
+    @Test("Ao abrir, o mural tira de Items/ o arquivo que nenhum cartão cita e mantém o citado")
+    func openingSweepsOrphanedFiles() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Varrer")
+        let registry = BoardSessionRegistry(library: library)
+        let first = BoardWindowSession(route: route, registry: registry, usesOnDeviceModel: false)
+        await first.load()
+        let model = try #require(first.model)
+        let image = try #require(model.importData(Data([1, 2, 3]), fileExtension: "png", kind: .image, title: "Foto"))
+        let cited = try #require(model.fileURL(for: image))
+        first.captureBoardIfNeeded()
+        await first.handleWindowWillClose()
+        // Um arquivo que ficou para trás, como depois de o app sair no meio da limpeza.
+        let orphan = cited.deletingLastPathComponent().appendingPathComponent("orfao.png")
+        try Data([9]).write(to: orphan)
+
+        let second = BoardWindowSession(route: route, registry: registry, usesOnDeviceModel: false)
+        second.orphanFileMinimumAge = 0
+        await second.load()
+        let sweep = try #require(second.orphanSweep)
+        await sweep.value
+        #expect(!FileManager.default.fileExists(atPath: orphan.path))
+        #expect(FileManager.default.fileExists(atPath: cited.path))
+        await second.handleWindowWillClose()
+    }
+
     @Test("Depois de uma falha, um novo pedido carrega de novo em vez de repetir a falha")
     func loadCanBeRetriedAfterFailure() async throws {
         let directory = try root()
