@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <g transform="translate(452 712) rotate(-45)">
+    <polygon points="0,0 110,-42 110,42" fill="#EBC9A0"/>
+    <polygon points="0,0 38,-14.5 38,14.5" fill="#3A3A3C"/>
+    <rect x="110" y="-42" width="300" height="84" fill="#F7A23B"/>
+    <rect x="436" y="-42" width="84" height="84" rx="22" fill="#D9573E"/>
+    <rect x="410" y="-42" width="44" height="84" fill="#B8B8BE"/>
+  </g>
+</svg>

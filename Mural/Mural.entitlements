@@ -19,5 +19,9 @@
 	<array>
 		<string>iCloud.com.joaocosta.Mural</string>
 	</array>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>33FPG9442W.com.joaocosta.Mural</string>
+	</array>
 </dict>
 </plist>
