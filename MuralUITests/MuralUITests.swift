@@ -650,6 +650,32 @@ final class MuralUITests: XCTestCase {
         reopened.typeKey("w", modifierFlags: .command)
     }
 
+    /// O menu Visualizar tem exatamente um "Personalizar Barra de Ferramentas…" (o do app e o do sistema não se duplicam), e ele
+    /// abre a paleta de personalização da barra.
+    @MainActor
+    func testViewMenuHasOneCustomizeToolbarItem() throws {
+        let app = launch()
+        app.activate()
+        let menuBar = app.menuBars.firstMatch
+        XCTAssertTrue(menuBar.waitForExistence(timeout: 5))
+        menuBar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).hover()
+        let isCustomize = NSPredicate(format: "title BEGINSWITH 'Personalizar Barra' OR title BEGINSWITH 'Customize Toolbar'")
+        let view = app.menuBars.menuBarItems.containing(.menuItem, identifier: "Mostrar Todos os Murais").firstMatch
+        XCTAssertTrue(view.waitForExistence(timeout: 5), "o menu Visualizar deveria existir")
+        view.click()
+        let items = view.menus.menuItems.matching(isCustomize)
+        XCTAssertTrue(items.firstMatch.waitForExistence(timeout: 5), "deveria haver um item de personalizar a barra")
+        XCTAssertEqual(items.count, 1, "o menu Visualizar deveria ter exatamente um item de personalizar a barra")
+        XCTAssertTrue(items.firstMatch.isEnabled, "com a janela principal em foco o item vale")
+        items.firstMatch.click()
+        XCTAssertTrue(app.sheets.firstMatch.waitForExistence(timeout: 5), "a paleta de personalização deveria abrir")
+        // O único botão da paleta fecha (Concluído, ou Done, conforme o idioma do sistema).
+        let done = app.sheets.firstMatch.buttons.firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "a paleta deveria ter o botão de concluir")
+        done.click()
+        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 5), "a paleta deveria fechar")
+    }
+
     /// Com a preferência do botão de ajuda desligada, a barra não mostra o `toolbar-help` (e o menu Ajuda continua com o tutorial).
     @MainActor
     func testHiddenTutorialButtonPreferenceRemovesTheToolbarHelp() throws {

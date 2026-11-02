@@ -22,6 +22,12 @@ struct ZoomToolbarMenu: View {
 
     private var percent: Int { Int(((controller?.displayedZoom ?? 1) * 100).rounded()) }
 
+    /// Porcentagem escrita como o sistema da pessoa escreve (em português do Brasil, "100%", sem espaço). Rótulo, itens e
+    /// valor de acessibilidade usam este mesmo texto.
+    static func percentText(_ percent: Int) -> String {
+        (Double(percent) / 100).formatted(.percent.precision(.fractionLength(0)))
+    }
+
     var body: some View {
         Menu {
             Button("Aproximar") { controller?.zoomIn() }
@@ -34,26 +40,34 @@ struct ZoomToolbarMenu: View {
                 .accessibilityIdentifier("zoom-fit")
             Divider()
             ForEach(Self.presets, id: \.self) { preset in
-                Button("\(preset) %") { controller?.setZoom(CGFloat(preset) / 100) }
+                Button(Self.percentText(preset)) { controller?.setZoom(CGFloat(preset) / 100) }
                     // Abaixo do mínimo do mural o zoom não chega: o item fica desabilitado em vez de parar em outro valor.
                     .disabled(Self.isBelowMinimum(preset, minimum: controller?.minimumZoom))
                     .accessibilityIdentifier("zoom-\(preset)")
             }
         } label: {
-            Text("\(percent)%")
-                .monospacedDigit()
+            // Com ícone e texto: na paleta de personalização o item ganha um nome além da porcentagem, e na barra a
+            // porcentagem continua à vista (o modo da barra é só ícones, mas o texto do rótulo é explícito).
+            Label {
+                Text(Self.percentText(percent))
+                    .monospacedDigit()
+            } icon: {
+                Image(systemName: "plus.magnifyingglass")
+            }
+            .labelStyle(.titleAndIcon)
         }
         .disabled(!isEnabled)
         .help("Zoom do mural")
         .accessibilityLabel("Zoom")
-        .accessibilityValue("\(percent)%")
+        .accessibilityValue(Self.percentText(percent))
         .accessibilityIdentifier("toolbar-zoom")
     }
 
     /// `true` se o valor pronto (em porcentagem) fica abaixo do menor zoom que o mural aceita agora. A comparação é em
-    /// porcentagem inteira, como o número mostrado, para 100 % não ficar desabilitado por um resto de ponto flutuante.
+    /// porcentagem inteira, como o número mostrado, com uma tolerância de 0,001 ponto percentual: um mínimo de
+    /// 1,0000000000000002 (resto de ponto flutuante) não pode desabilitar o 100%.
     static func isBelowMinimum(_ preset: Int, minimum: CGFloat?) -> Bool {
         guard let minimum else { return false }
-        return preset < Int((minimum * 100).rounded(.up))
+        return preset < Int((minimum * 100 - 0.001).rounded(.up))
     }
 }

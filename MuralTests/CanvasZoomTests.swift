@@ -397,6 +397,41 @@ struct CanvasZoomTests {
         #expect(!ZoomToolbarMenu.isBelowMinimum(100, minimum: controller.minimumZoom))
     }
 
+    @Test("A fronteira do mínimo tem tolerância contra resto de ponto flutuante")
+    @MainActor
+    func belowMinimumToleratesFloatingPointResidue() {
+        #expect(!ZoomToolbarMenu.isBelowMinimum(100, minimum: 1.0000000000000002))
+        #expect(!ZoomToolbarMenu.isBelowMinimum(50, minimum: 0.5))
+        #expect(ZoomToolbarMenu.isBelowMinimum(50, minimum: 0.51))
+        #expect(ZoomToolbarMenu.isBelowMinimum(75, minimum: 1.0000000000000002))
+        #expect(!ZoomToolbarMenu.isBelowMinimum(50, minimum: nil))
+    }
+
+    @Test("A porcentagem do menu de zoom é escrita sem espaço")
+    @MainActor
+    func percentTextHasNoSpace() {
+        #expect(!ZoomToolbarMenu.percentText(100).contains(" "))
+        #expect(ZoomToolbarMenu.percentText(100).hasPrefix("100"))
+    }
+
+    @Test("Aplicar um zoom do menu avisa a mudança do mural uma vez")
+    @MainActor
+    func setZoomNotifiesWorkspaceOnce() {
+        let controller = CanvasZoomController { changes, completion in
+            changes()
+            completion()
+        }
+        controller.viewport = CGSize(width: 800, height: 600)
+        var notifications = 0
+        controller.onWorkspaceChange = { _ in notifications += 1 }
+        controller.setZoom(1.5)
+        #expect(controller.zoom == 1.5)
+        #expect(notifications == 1)
+        // O mesmo valor de novo não muda nada e não avisa.
+        controller.setZoom(1.5)
+        #expect(notifications == 1)
+    }
+
     @Test("Preparar saída persiste o alvo aceito, nunca a escala visual")
     @MainActor
     func prepareToLeaveConsolidatesTarget() {

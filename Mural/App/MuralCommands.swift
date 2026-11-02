@@ -13,6 +13,8 @@ struct MuralCommands: Commands {
     @FocusedValue(FocusedBoardActions.self) private var actions
     @FocusedValue(\.markdownFormatting) private var formatting
     @FocusedValue(\.textEditorActions) private var textEditor
+    /// `true` enquanto a janela principal (a que tem a barra de ferramentas) está em foco.
+    @FocusedValue(\.customizableToolbarAvailable) private var toolbarAvailable
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
@@ -139,6 +141,7 @@ struct MuralCommands: Commands {
             // O sistema não põe este item no menu Visualizar desta janela (só no menu de contexto da barra): o comando abre o
             // mesmo painel de personalização da barra de ferramentas.
             Button("Personalizar Barra de Ferramentas…") { tabs.window?.toolbar?.runCustomizationPalette(nil) }
+                .disabled(!(toolbarAvailable ?? false))
             // Como "Mostrar Todas as Abas" do Safari: a janela com a barra lateral de murais.
             Button("Mostrar Todos os Murais") { tabs.showAllMurals() }
                 .keyboardShortcut("\\", modifiers: [.command, .shift])

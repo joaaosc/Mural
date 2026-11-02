@@ -107,6 +107,8 @@ struct MuralWindowView: View {
         .onChange(of: sidebarFits, initial: true) { _, fits in tabs.windowFitsSidebar = fits }
         .toolbar(removing: .title)
         .toolbar(id: "mural") { toolbarItems }
+        // Diz aos comandos de menu que existe a janela principal com a barra (habilita "Personalizar Barra de Ferramentas…").
+        .focusedSceneValue(\.customizableToolbarAvailable, role == .primary)
         .environment(tabs)
         .sheet(isPresented: $isNewBoardPresented) {
             NameSheet(
