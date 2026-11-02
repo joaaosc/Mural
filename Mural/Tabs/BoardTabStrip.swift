@@ -4,7 +4,7 @@ import SwiftUI
 /// largura, na mesma linha dos botões da janela. Com abas demais para a largura, a faixa rola.
 struct BoardTabStrip: View {
     let tabs: MuralTabs
-    /// Largura livre na barra da janela: um item da barra não estica sozinho, ele usa a largura pedida.
+    /// Largura pedida à barra: o item central não se estica sozinho, o sistema usa a largura ideal dele (ver `ToolbarLayout`).
     let width: CGFloat
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -15,8 +15,6 @@ struct BoardTabStrip: View {
     static let height: CGFloat = 30
     /// Margem entre as abas e a borda do vidro que as envolve.
     static let glassInset: CGFloat = 3
-    /// Espaço entre a barra lateral aberta e o começo da faixa.
-    static let sidebarGap: CGFloat = 8
 
     var body: some View {
         let count = tabs.tabs.count
@@ -45,10 +43,10 @@ struct BoardTabStrip: View {
         .scrollPosition(id: $visibleTabID, anchor: .leading)
         .scrollIndicators(.never)
         .scrollDisabled(fits)
-        .frame(width: inner, height: Self.height, alignment: .leading)
+        .frame(height: Self.height)
         .clipShape(.capsule)
         .padding(Self.glassInset)
-        // O vidro envolve só as abas: com a barra lateral aberta, o recuo antes delas fica sem vidro.
+        .frame(width: width)
         .glassEffect(.regular, in: .capsule)
         .onChange(of: tabs.selectedID, initial: true) { _, selectedID in
             reveal(selectedID)

@@ -56,8 +56,5 @@ struct CanvasZoomSlider: View {
                 .help("Clique duas vezes para voltar a 100%")
         }
         .disabled(!isEnabled)
-        .padding(.horizontal, 14)
-        .frame(height: 36)
-        .glassEffect(.regular, in: .capsule)
     }
 }
