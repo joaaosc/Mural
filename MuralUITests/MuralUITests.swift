@@ -1233,6 +1233,38 @@ final class MuralUITests: XCTestCase {
             "o tema continua depois de reabrir o app")
     }
 
+    /// O coração da barra favorita o mural da aba, e o favorito continua depois de fechar e reabrir o app.
+    @MainActor
+    func testFavoriteButtonPersistsAcrossRelaunch() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        let favorite = app.buttons["toolbar-favorite"].firstMatch
+        XCTAssertTrue(favorite.waitForExistence(timeout: 5), "o coração fica na barra da janela")
+        func state(_ button: XCUIElement = favorite) -> String { button.value as? String ?? "" }
+        func wait(_ expected: String, for button: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+            let predicate = NSPredicate { _, _ in state(button) == expected }
+            return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: nil)], timeout: timeout) == .completed
+        }
+        XCTAssertEqual(state(), "Não favorito")
+        XCTAssertEqual(favorite.label, "Favoritar")
+
+        favorite.click()
+        XCTAssertTrue(wait("Favorito", for: favorite), "o coração deveria marcar o mural como favorito")
+        XCTAssertEqual(favorite.label, "Desfavoritar")
+
+        // Dá tempo de o índice de favoritos ser gravado antes de fechar o app.
+        Thread.sleep(forTimeInterval: 2)
+        app.terminate()
+        let reopened = launch("-uiTestingKeep")
+        let reopenedFavorite = reopened.buttons["toolbar-favorite"].firstMatch
+        XCTAssertTrue(reopenedFavorite.waitForExistence(timeout: 10))
+        XCTAssertTrue(wait("Favorito", for: reopenedFavorite, timeout: 10), "o favorito continua depois de reabrir o app")
+
+        // Desfavorita para não deixar o estado para os outros testes.
+        reopenedFavorite.click()
+        XCTAssertTrue(wait("Não favorito", for: reopenedFavorite), "clicar de novo tira dos favoritos")
+    }
+
     /// Folha de nome: Esc fecha sem criar nada, e nome + Return cria exatamente um mural (Return não dispara a ação duas vezes).
     @MainActor
     func testNameSheetEscapeCancelsAndReturnCreatesOneBoard() throws {

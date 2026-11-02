@@ -67,7 +67,7 @@ struct MuralWindowView: View {
         Self.windowControlsWidth + occupiedWidth(of: Self.leadingSlots)
     }
 
-    private static let leadingSlots: [ToolbarSlot] = [.sidebar, .zoom, .theme]
+    private static let leadingSlots: [ToolbarSlot] = [.sidebar, .zoom, .theme, .favorite]
     private static let trailingSlots: [ToolbarSlot] = [.share, .newBoard]
 
     /// Largura do item da faixa na barra da janela: tudo menos os semáforos, os itens fixos medidos à esquerda
@@ -156,6 +156,11 @@ struct MuralWindowView: View {
                     .measuredToolbarWidth(.theme, into: $toolbarWidths)
             }
             .visibilityPriority(.low)
+            ToolbarSpacer(.fixed)
+            ToolbarItem(placement: .navigation) {
+                FavoriteToolbarButton(tabs: tabs)
+                    .measuredToolbarWidth(.favorite, into: $toolbarWidths)
+            }
             ToolbarItem(placement: .principal) {
                 BoardTabStrip(tabs: tabs, width: stripItemWidth - stripLeadingInset)
                     .padding(.leading, stripLeadingInset)
