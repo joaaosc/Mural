@@ -51,7 +51,8 @@ struct MuralsSidebar: View {
                     header(for: section)
                         .padding(.top, section.id == sections.first?.id ? 0 : 10)
                     // Recolhida, só o cabeçalho; a busca nunca recolhe (`SidebarSections` não marca os resultados).
-                    ForEach(section.isCollapsed ? [] : section.entries, id: \.route) { entry in
+                    ForEach(section.isCollapsed ? [] : section.entries.map { SidebarRow(section: section.id, entry: $0) }) { row in
+                        let entry = row.entry
                         SidebarMuralRow(
                             entry: entry, isSelected: tabs.selected?.route == entry.route, role: tabs.role(for: entry.manifest.cloud),
                             cover: tabs.covers?.images[entry.manifest.id],
@@ -276,6 +277,15 @@ struct MuralsSidebar: View {
         }
         await tabs.refreshDraftAvailability()
     }
+}
+
+/// Uma linha da lista, identificada pela seção e pelo mural. O mesmo mural pode aparecer em duas seções (aberto ou favorito e
+/// também na pasta dele): só com a rota como identidade, a `LazyVStack` via duas linhas iguais e deixava a segunda em branco.
+private struct SidebarRow: Identifiable {
+    let section: String
+    let entry: BoardLibraryEntry
+
+    var id: String { "\(section)|\(entry.manifest.id.rawValue.uuidString)" }
 }
 
 extension BoardRoute {

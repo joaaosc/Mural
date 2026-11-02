@@ -95,6 +95,10 @@ final class LibraryOrganizationUITests: XCTestCase {
         move.hover()
         app.menuItems["Projetos"].firstMatch.click()
         XCTAssertTrue(wait { folderHeader.value as? String == "1 mural" }, "o mural entra na pasta")
+        // Aberto numa aba, ele aparece em "Murais abertos" e também dentro da pasta.
+        let alfaRows = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH 'saved-board-entry-' AND label == %@", "Mural Alfa"))
+        XCTAssertTrue(wait { alfaRows.count == 2 }, "a linha do mural aparece também dentro da pasta")
 
         // Fecha a aba de Beta: sem aba, ele vai para "Outros murais".
         let betaTab = app.buttons.matching(identifier: "board-tab").matching(NSPredicate(format: "label == %@", "Mural Beta"))
