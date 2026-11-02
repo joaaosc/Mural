@@ -122,7 +122,12 @@ private struct LoadedRootView: View {
                     itemID: session.musicPlayback.offer?.catalogID.map { MusicItemID($0) })
             )
             .background { SaveCopyExporter(session: session) }
-            .background { ImageExporter(controller: session.imageExport) }
+            .background {
+                ImageExporter(controller: session.imageExport) {
+                    session.notice = SessionNotice(
+                        title: "Imagem não salva", message: "Não foi possível salvar a imagem do mural.")
+                }
+            }
     }
 
     /// O mural livre, com tudo o que os cartões chamam.
@@ -325,7 +330,26 @@ private struct LoadedRootView: View {
     /// Faixa discreta, sem botão: o mural espera o iCloud ou só pode ser visto. É a mesma regra de `canEdit`/`isAwaitingCloud`.
     @ViewBuilder
     private var editStatusBanner: some View {
-        if session.restorationPhase == .ready, session.isAwaitingCloud {
+        if let progress = session.exportProgress {
+            ProgressView {
+                Text(progress).font(.callout)
+            }
+            .controlSize(.small)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .glassEffect(.regular, in: .rect(cornerRadius: 20))
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("export-progress")
+        } else if let warning = session.exportWarning {
+            Label(warning, systemImage: "exclamationmark.circle")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .glassEffect(.regular, in: .rect(cornerRadius: 20))
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("export-warning")
+        } else if session.restorationPhase == .ready, session.isAwaitingCloud {
             ProgressView {
                 Text("Baixando do iCloud…").font(.callout)
             }
@@ -1103,6 +1127,8 @@ private struct SaveCopyExporter: View {
 /// O painel de salvar do "Exportar como Imagem…". Isolado como `SaveCopyExporter`, para não pesar o type-checker da cadeia da janela.
 private struct ImageExporter: View {
     @Bindable var controller: BoardImageExportController
+    /// Chamado quando o painel de salvar termina com erro (não quando a pessoa cancela).
+    let onFailure: () -> Void
 
     var body: some View {
         Color.clear
@@ -1113,7 +1139,8 @@ private struct ImageExporter: View {
                 document: controller.document,
                 contentType: .png,
                 defaultFilename: controller.document?.suggestedName
-            ) { _ in
+            ) { result in
+                if case .failure = result { onFailure() }
                 controller.finish()
             } onCancellation: {
                 controller.finish()

@@ -45,6 +45,15 @@ struct BoardNameTests {
         #expect(BoardName.sanitized("Viagem") == "Viagem")
     }
 
+    @Test("Limpar tira o ponto inicial e corta nomes acima de 200 bytes sem quebrar caracteres")
+    func sanitizesDotsAndLength() {
+        #expect(BoardName.sanitized(".oculto") == "oculto")
+        #expect(BoardName.sanitized("...") == BoardName.untitled)
+        let long = BoardName.sanitized(String(repeating: "ã", count: 300))
+        #expect(long.utf8.count <= BoardName.maximumBytes)
+        #expect(long.allSatisfy { $0 == "ã" })
+    }
+
     @Test("Criar com nome proibido falha sem criar nada")
     func createRejectsForbiddenName() async throws {
         let directory = try root()

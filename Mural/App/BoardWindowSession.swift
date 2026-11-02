@@ -131,6 +131,11 @@ final class BoardWindowSession {
     private(set) var exportTransfer: MuralExportTransfer?
     private(set) var exportDocument: MuralPackageDocument?
     private(set) var isPreparingExport = false
+    /// Frase de progresso da exportação ou do envio de imagem e de cópia ("Preparando imagem…"); `nil` sem nada em andamento.
+    /// Mostrada numa faixa discreta no topo da janela; também bloqueia uma segunda exportação ou envio.
+    var exportProgress: String?
+    /// Aviso leve depois de uma exportação (mural grande, miniaturas em cinza); some sozinho.
+    var exportWarning: String?
     private(set) var isFinishingExport = false
     var isExporterPresented = false
     /// A folha que pergunta sobre a localização antes do painel de salvar a cópia.
@@ -1435,6 +1440,7 @@ final class BoardWindowSession {
     var canBeginSaveCopy: Bool {
         exportTask == nil && exportTransfer == nil && exportDocument == nil
             && !isExporterPresented && !isFinishingExport && model != nil && !isClosed
+            && exportProgress == nil && !imageExport.isRendering && imageExport.document == nil
     }
 
     /// Abre a folha de opções da cópia; o painel de salvar só vem depois de "Continuar…".
@@ -2411,6 +2417,8 @@ final class BoardWindowSession {
         photoImportTask?.cancel()
         photoImportTask = nil
         photoImportOperationID = nil
+        // Com o painel de salvar a imagem aberto, o PNG temporário não serve mais.
+        imageExport.finish()
         openSessions.unregister(self)
         pendingAutosaveDebounce?.cancel()
         pendingAutosaveDebounce = nil

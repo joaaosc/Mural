@@ -3,6 +3,7 @@ import ImageIO
 import MuralKit
 import SwiftUI
 import Testing
+import UniformTypeIdentifiers
 
 @testable import Mural
 
@@ -93,7 +94,8 @@ struct BoardImageExporterTests {
         let model = makeModel(Board(items: [Self.sticky(at: 0, 0)]), in: directory)
 
         let url = try await BoardImageExporter.writePNG(
-            board: model.board, model: model, linkPreviewFiles: nil, colorScheme: .dark, name: "Meu Mural")
+            board: model.board, model: model, linkPreviewFiles: nil, colorScheme: .dark, name: "Meu Mural"
+        ).url
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
 
         #expect(url.lastPathComponent == "Meu Mural.png")
@@ -101,5 +103,106 @@ struct BoardImageExporterTests {
         let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
         #expect(properties[kCGImagePropertyPixelWidth] as? Int == 540)
         #expect(properties[kCGImagePropertyPixelHeight] as? Int == 540)
+    }
+
+    // MARK: Texto livre, foto, aparência escura e limite
+
+    private static func luminance(_ pixel: [UInt8]) -> Int { (Int(pixel[0]) + Int(pixel[1]) + Int(pixel[2])) / 3 }
+
+    @Test("O texto livre cabe dentro da imagem, com a margem de cada lado")
+    func freeTextFitsInsideTheImage() throws {
+        let board = Board(freeTexts: [BoardFreeText(text: "Oi", position: BoardPoint(x: 100, y: 100))])
+        let layout = BoardCoverLayout.make(for: board, coverWidth: 1, coverHeight: 1, maximumItems: Int.max)
+
+        let geometry = BoardImageExporter.geometry(for: layout)
+
+        let box = try #require(layout.freeTextSizes.first)
+        // A imagem é a caixa do texto mais a margem dos dois lados (a caixa cabe inteira).
+        #expect(geometry.size.width >= CGFloat(box.width) + 2 * BoardImageExporter.margin)
+        #expect(geometry.size.height >= CGFloat(box.height) + 2 * BoardImageExporter.margin)
+        #expect(geometry.size.width < CGFloat(box.width) + 2 * BoardImageExporter.margin + 1)
+    }
+
+    @Test("Aparência escura: o fundo e o papel do texto livre são escuros, e as letras são claras")
+    func darkAppearanceDrawsDarkBackgroundAndLightText() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let board = Board(freeTexts: [BoardFreeText(text: "MMMM MMMM", position: BoardPoint(x: 0, y: 0))])
+        let model = makeModel(board, in: directory)
+
+        let image = try #require(
+            await BoardImageExporter.render(board: model.board, model: model, linkPreviewFiles: nil, colorScheme: .dark))
+
+        let corner = try Self.pixel(of: image, x: 4, y: 4)
+        #expect(Self.luminance(corner) < 110, "fundo: \(corner)")
+        // Dentro da caixa do texto, perto da borda (sem letras), o papel também é escuro.
+        let paper = try Self.pixel(of: image, x: 2 * 80 + 8, y: 2 * 80 + 8)
+        #expect(Self.luminance(paper) < 110, "papel: \(paper)")
+        var brightest = 0
+        for y in stride(from: 160, to: image.height - 160, by: 2) {
+            for x in stride(from: 160, to: image.width - 160, by: 2) {
+                brightest = max(brightest, Self.luminance(try Self.pixel(of: image, x: x, y: y)))
+            }
+        }
+        #expect(brightest > 200, "letras claras: \(brightest)")
+    }
+
+    @Test("A foto aparece nos pixels da imagem")
+    func photoAppearsInThePixels() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = BoardStore(directory: directory.appendingPathComponent("Pacote", isDirectory: true))
+        try FileManager.default.createDirectory(at: store.itemsDirectory, withIntermediateDirectories: true)
+        try Self.solidPNG(width: 300, height: 300, red: 255, green: 0, blue: 0)
+            .write(to: store.itemsDirectory.appendingPathComponent("foto.png"))
+        let photo = BoardItem(kind: .image, title: "Foto", position: BoardPoint(x: 0, y: 0), fileName: "foto.png")
+        let model = BoardModel(board: Board(items: [photo]), store: store, persistence: .deferred)
+
+        let image = try #require(
+            await BoardImageExporter.render(board: model.board, model: model, linkPreviewFiles: nil, colorScheme: .light))
+
+        let center = try Self.pixel(of: image, x: image.width / 2, y: image.height / 2)
+        #expect(center[0] > 200 && center[1] < 80 && center[2] < 80, "centro: \(center)")
+    }
+
+    @Test("Passar de 150 miniaturas avisa; 150 ou menos não")
+    func thumbnailBudgetWarns() {
+        #expect(!BoardImageExporter.exceedsThumbnailBudget(requestCount: BoardImageExporter.maximumThumbnails))
+        #expect(BoardImageExporter.exceedsThumbnailBudget(requestCount: BoardImageExporter.maximumThumbnails + 1))
+    }
+
+    @Test("Um mural com mais fotos que o limite sai marcado como incompleto")
+    func bigBoardIsReportedIncomplete() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let items = (0...BoardImageExporter.maximumThumbnails).map { index in
+            BoardItem(
+                kind: .image, title: "F\(index)", position: BoardPoint(x: Double(index % 20) * 200, y: Double(index / 20) * 200),
+                fileName: "f\(index).png")
+        }
+        let model = makeModel(Board(items: items), in: directory)
+
+        let rendering = try #require(
+            await BoardImageExporter.renderReporting(
+                board: model.board, model: model, linkPreviewFiles: nil, colorScheme: .light))
+
+        #expect(rendering.isThumbnailsIncomplete)
+    }
+
+    private static func solidPNG(width: Int, height: Int, red: UInt8, green: UInt8, blue: UInt8) throws -> Data {
+        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try #require(
+            CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(
+            red: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let image = try #require(context.makeImage())
+        let data = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(data as CFMutableData, UTType.png.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, nil)
+        try #require(CGImageDestinationFinalize(destination))
+        return data as Data
     }
 }

@@ -4,6 +4,9 @@ import Foundation
 /// ele não aceita o que o macOS recusa num nome de arquivo: `/`, que separa pastas no disco, e `:`, que o Finder recusa por ser o
 /// separador antigo do Mac. Quebras de linha e outros caracteres invisíveis de controle também ficam de fora.
 public enum BoardName {
+    /// Maior tamanho do nome, em bytes UTF-8: o macOS aceita 255 por componente, e sobra espaço para ".mural" e ".png".
+    public static let maximumBytes = 200
+
     /// Nome usado quando o pedido fica vazio.
     public static let untitled = "Mural sem título"
 
@@ -34,14 +37,19 @@ public enum BoardName {
         return nil
     }
 
-    /// O nome com `:` e `/` trocados por `-`, sem caracteres de controle e sem espaços nas pontas; `untitled` se nada sobrar. Serve
+    /// O nome com `:` e `/` trocados por `-`, sem caracteres de controle, sem espaços nem ponto inicial, com no máximo `maximumBytes`; `untitled` se nada sobrar. Serve
     /// para o nome que não passou por um campo, como o de um pacote importado ou o de um mural salvo antes desta regra.
     public static func sanitized(_ name: String) -> String {
         let scalars = name.unicodeScalars.compactMap { scalar -> Unicode.Scalar? in
             if scalar.properties.generalCategory == .control { return nil }
             return scalar == ":" || scalar == "/" ? "-" : scalar
         }
-        let cleaned = String(String.UnicodeScalarView(scalars)).trimmingCharacters(in: .whitespacesAndNewlines)
+        var cleaned = String(String.UnicodeScalarView(scalars)).trimmingCharacters(in: .whitespacesAndNewlines)
+        // Um nome que começa com ponto viraria arquivo oculto no Finder.
+        while cleaned.hasPrefix(".") { cleaned.removeFirst() }
+        // Corta por caractere (nunca no meio de um grafema) até caber no limite de bytes.
+        while cleaned.utf8.count > maximumBytes { cleaned.removeLast() }
+        cleaned = cleaned.trimmingCharacters(in: .whitespacesAndNewlines)
         return cleaned.isEmpty ? untitled : cleaned
     }
 }

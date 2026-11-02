@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 ///
 /// Parecido com `BoardCoverView`, mas sem reduzir nada: cada cartão é o `CardView` do mural, na posição que tem nele.
 /// O tema e a aparência (clara ou escura) são os de quem pediu a imagem. Fica de fora o que o `ImageRenderer` não desenha
-/// (vidro e material), como na capa.
+/// (vidro e material), como na capa. Imagens dentro de notas também ficam de fora e saem como quadro cinza, herança da capa.
 struct BoardExportView: View {
     let layout: BoardCoverLayout
     let model: BoardModel
@@ -32,7 +32,7 @@ struct BoardExportView: View {
             ForEach(layout.freeTexts.indices, id: \.self) { index in
                 let freeText = layout.freeTexts[index]
                 let origin = origin(of: freeText.position)
-                CoverFreeText(text: freeText.text, size: layout.freeTextSizes[index])
+                ExportFreeText(text: freeText.text, size: layout.freeTextSizes[index])
                     .offset(x: origin.x, y: origin.y)
             }
         }
@@ -46,8 +46,64 @@ struct BoardExportView: View {
     }
 }
 
+/// Texto livre na imagem exportada. Como `CoverFreeText`, mas o papel e o texto seguem a aparência de quem pediu a imagem:
+/// o branco translúcido da capa (sempre clara) deixaria o texto branco da aparência escura ilegível.
+struct ExportFreeText: View {
+    let text: String
+    let size: BoardSize
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// Papel do texto: claro e translúcido na aparência clara, escuro na escura.
+    static func paper(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark ? Color.black.opacity(0.45) : Color.white.opacity(0.55)
+    }
+
+    /// Cor das letras: escura sobre o papel claro, branca sobre o escuro.
+    static func ink(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark ? .white : .black
+    }
+
+    var body: some View {
+        Text(text.isEmpty ? "Texto livre" : text)
+            .font(.system(size: BoardFreeTextView.fontSize(for: size)))
+            .foregroundStyle(Self.ink(for: colorScheme))
+            .multilineTextAlignment(.center)
+            .lineLimit(10)
+            .minimumScaleFactor(0.65)
+            .frame(width: size.width, height: size.height)
+            .clipped()
+            .background(Self.paper(for: colorScheme), in: .rect(cornerRadius: 24))
+    }
+}
+
+/// O que `render` devolve: a imagem e se alguma miniatura ficou de fora.
+struct BoardImageRendering {
+    let image: CGImage
+    /// Há mais miniaturas do que o cache comporta, ou alguma não carregou: parte das fotos pode sair em cinza.
+    let isThumbnailsIncomplete: Bool
+}
+
+/// O PNG gravado e se ele saiu com miniaturas faltando.
+struct BoardImageFile {
+    let url: URL
+    let isThumbnailsIncomplete: Bool
+}
+
 /// Desenha o mural inteiro numa imagem PNG.
+///
+/// Limite de mídia: o `ImageRenderer` desenha uma vez só, lendo as miniaturas do `ThumbnailCache` (teto de 256 MB, cerca de
+/// 1,6 MB por miniatura de 640 px). Com mais pedidos do que `maximumThumbnails`, o cache descarta as mais antigas antes do
+/// desenho e cartões saem com o quadro cinza. Aquecer e desenhar em lotes não resolve, porque o desenho é um só; por isso o
+/// mural grande é exportado mesmo assim e a pessoa é avisada.
 enum BoardImageExporter {
+    /// Quantas miniaturas cabem no cache com folga (256 MB divididos por cerca de 1,6 MB cada).
+    static let maximumThumbnails = 150
+    /// Há miniaturas demais para o cache garantir todas.
+    static func exceedsThumbnailBudget(requestCount: Int) -> Bool { requestCount > maximumThumbnails }
+    /// Frase do aviso leve quando a imagem pode ter miniaturas em cinza.
+    static let incompleteWarning = "Mural grande: algumas miniaturas podem sair em cinza."
+
     /// Respiro entre o conteúdo e a borda da imagem, em pontos.
     static let margin: CGFloat = 80
     /// Pixels por ponto, quando a imagem cabe no teto.
@@ -85,33 +141,57 @@ enum BoardImageExporter {
     static func render(
         board: Board, model: BoardModel, linkPreviewFiles: LinkPreviewFiles?, colorScheme: ColorScheme
     ) async -> CGImage? {
+        await renderReporting(board: board, model: model, linkPreviewFiles: linkPreviewFiles, colorScheme: colorScheme)?.image
+    }
+
+    /// Como `render`, dizendo também se alguma miniatura ficou de fora.
+    static func renderReporting(
+        board: Board, model: BoardModel, linkPreviewFiles: LinkPreviewFiles?, colorScheme: ColorScheme
+    ) async -> BoardImageRendering? {
         let layout = BoardCoverLayout.make(
             for: board, coverWidth: 1, coverHeight: 1, maximumItems: Int.max)
         let (size, scale) = geometry(for: layout)
-        await BoardCoverRenderer.warm(
-            BoardCoverRenderer.thumbnailRequests(for: layout, model: model, linkPreviewFiles: linkPreviewFiles))
-        // Sem nada suspenso daqui até o `cgImage`: as miniaturas aquecidas ainda estão no cache.
+        let requests = BoardCoverRenderer.thumbnailRequests(for: layout, model: model, linkPreviewFiles: linkPreviewFiles)
+        await BoardCoverRenderer.warm(requests)
+        // Sem nada suspenso daqui até o `cgImage`: as miniaturas aquecidas ainda estão no cache. Quem sobrou no cache é
+        // conferido agora: o que faltar sairá cinza.
+        let missing = requests.contains { ThumbnailCache.shared.cachedImage(for: $0) == nil }
         let renderer = ImageRenderer(
             content: BoardExportView(layout: layout, model: model, size: size, margin: margin)
                 .environment(\.colorScheme, colorScheme)
                 .environment(\.linkPreviewFiles, linkPreviewFiles))
         renderer.scale = scale
         renderer.isOpaque = true
-        return renderer.cgImage
+        guard let image = renderer.cgImage else { return nil }
+        return BoardImageRendering(
+            image: image, isThumbnailsIncomplete: missing || exceedsThumbnailBudget(requestCount: requests.count))
     }
 
     /// Desenha o mural e grava o PNG numa pasta nova da pasta temporária do contêiner, com o nome pedido.
+    /// O desenho fica no ator principal (o `ImageRenderer` exige); a codificação do PNG e a escrita vão para fora dele.
     /// - Returns: o endereço do PNG; a pasta que o contém é de quem o recebe apagar.
     static func writePNG(
         board: Board, model: BoardModel, linkPreviewFiles: LinkPreviewFiles?, colorScheme: ColorScheme, name: String
-    ) async throws -> URL {
-        guard let image = await render(board: board, model: model, linkPreviewFiles: linkPreviewFiles, colorScheme: colorScheme)
+    ) async throws -> BoardImageFile {
+        guard
+            let rendering = await renderReporting(
+                board: board, model: model, linkPreviewFiles: linkPreviewFiles, colorScheme: colorScheme)
         else { throw BoardImageExportError.renderFailed }
+        let image = rendering.image
+        let url = try await Task.detached(priority: .userInitiated) {
+            try encodePNG(image, name: name)
+        }.value
+        return BoardImageFile(url: url, isThumbnailsIncomplete: rendering.isThumbnailsIncomplete)
+    }
+
+    /// Codifica e grava, fora do ator principal. Qualquer falha apaga a pasta criada.
+    nonisolated private static func encodePNG(_ image: CGImage, name: String) throws -> URL {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("MuralExport-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appendingPathComponent("\(name).png", isDirectory: false)
         guard let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
+            try? FileManager.default.removeItem(at: directory)
             throw BoardImageExportError.writeFailed
         }
         CGImageDestinationAddImage(destination, image, nil)
@@ -170,6 +250,8 @@ final class BoardImageExportController {
     private(set) var document: PNGImageDocument?
     var isExporterPresented = false
     private(set) var isRendering = false
+    /// A última imagem pronta pode ter miniaturas em cinza (mural grande).
+    private(set) var lastWasIncomplete = false
     private var temporaryDirectory: URL?
 
     /// Desenha e abre o painel de salvar. Um pedido durante outro é ignorado.
@@ -181,8 +263,10 @@ final class BoardImageExportController {
         isRendering = true
         defer { isRendering = false }
         do {
-            let url = try await BoardImageExporter.writePNG(
+            let file = try await BoardImageExporter.writePNG(
                 board: board, model: model, linkPreviewFiles: linkPreviewFiles, colorScheme: colorScheme, name: name)
+            let url = file.url
+            lastWasIncomplete = file.isThumbnailsIncomplete
             temporaryDirectory = url.deletingLastPathComponent()
             document = PNGImageDocument(url: url)
             isExporterPresented = true
