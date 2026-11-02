@@ -66,6 +66,8 @@ public final class BoardModel {
     @ObservationIgnored let importer: ItemImporter
     @ObservationIgnored let persistence: Persistence
     @ObservationIgnored private var deferredDeletions: Set<String> = []
+    /// Arquivos que ficam no disco mesmo sem cartão que os cite, porque um desfazer ainda pode devolver o cartão (`holdFiles`).
+    @ObservationIgnored private var heldFileNames: Set<String> = []
     @ObservationIgnored private var rootItemsCache: [BoardItem]?
     @ObservationIgnored private var rootFolderItemsCache: [BoardItem]?
     @ObservationIgnored private var freeTextsCache: [BoardFreeText]?
@@ -1143,7 +1145,7 @@ public final class BoardModel {
     /// Apaga só os arquivos que a versão gravada (`persistedBoard`) já não cita em nenhum cartão.
     /// Uma exclusão feita enquanto a gravação acontecia continua adiada até a próxima,
     /// para que o disco nunca tenha um board apontando para um arquivo já apagado.
-    /// Um nome que o mural atual voltou a citar sai da fila sem ser apagado.
+    /// Um nome que o mural atual voltou a citar sai da fila sem ser apagado. Um nome segurado (`holdFiles`) espera na fila.
     public func finalizeDeferredDeletions(persistedBoard: Board) {
         guard persistence == .deferred, !deferredDeletions.isEmpty else { return }
         let persisted = citedFileNames(in: persistedBoard)
@@ -1151,13 +1153,27 @@ public final class BoardModel {
         var pending = Set<String>()
         for name in deferredDeletions {
             if current.contains(name) { continue }
-            if persisted.contains(name) {
+            if persisted.contains(name) || heldFileNames.contains(name) {
                 pending.insert(name)
             } else {
                 importer.removeFile(named: name)
             }
         }
         deferredDeletions = pending
+    }
+
+    /// Segura estes arquivos no disco enquanto houver um desfazer que pode devolver o cartão que os usa: sem isso, a gravação
+    /// seguinte a apagar um cartão levaria o arquivo, e desfazer devolveria um cartão sem a imagem ou o PDF.
+    /// Só a remoção adiada (`finalizeDeferredDeletions(persistedBoard:)`) respeita a retenção; o arquivo continua fora do mural
+    /// gravado, então exportação, espelho e iCloud não o veem.
+    public func holdFiles(_ names: some Sequence<String>) {
+        heldFileNames.formUnion(names)
+    }
+
+    /// Solta todos os arquivos segurados (a sessão fechou e o histórico de desfazer acabou). Os que nenhum cartão cita saem na
+    /// próxima finalização.
+    public func releaseHeldFiles() {
+        heldFileNames.removeAll()
     }
 
     /// Troca o mural pelo resultado de uma junção com o que chegou do iCloud (`BoardMerge.apply`).
@@ -1252,7 +1268,7 @@ public final class BoardModel {
     }
 
     /// Nomes de arquivo citados por algum cartão do mural.
-    private func citedFileNames(in board: Board) -> Set<String> {
+    func citedFileNames(in board: Board) -> Set<String> {
         var names = Set<String>()
         for item in board.items {
             names.formUnion(item.assetFileNames)
@@ -1298,7 +1314,7 @@ public final class BoardModel {
 
     /// Manda para a remoção os arquivos que saíram de uma nota: no modo imediato, apaga os que o mural
     /// gravado já não cita; no adiado, espera a gravação da sessão.
-    private func releaseFiles(named names: [String], saved: Bool) {
+    func releaseFiles(named names: [String], saved: Bool) {
         guard !names.isEmpty else { return }
         if persistence == .deferred {
             deferredDeletions.formUnion(names)

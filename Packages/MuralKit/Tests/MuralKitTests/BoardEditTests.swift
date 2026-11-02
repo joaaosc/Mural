@@ -1,0 +1,216 @@
+import Foundation
+import Testing
+
+@testable import MuralKit
+
+@Suite("Desfazer e refazer alterações de cartões")
+@MainActor
+struct BoardEditTests {
+    private let folder = BoardItem(kind: .folder, title: "Pasta", position: BoardPoint(x: 100, y: 100))
+    private let child: BoardItem
+    private let note = BoardItem(kind: .text, title: "Nota", position: BoardPoint(x: 100, y: 400))
+    private let sticky = BoardItem(kind: .sticky, title: "Post-it", position: BoardPoint(x: 300, y: 400))
+    private let freeText = BoardFreeText(text: "Livre", position: BoardPoint(x: 600, y: 600))
+
+    init() {
+        child = BoardItem(kind: .text, title: "Dentro", parentID: folder.id)
+    }
+
+    private func makeModel(_ directory: URL? = nil) -> BoardModel {
+        let directory =
+            directory
+            ?? FileManager.default.temporaryDirectory.appendingPathComponent("MuralEdit-\(UUID().uuidString)", isDirectory: true)
+        return BoardModel(
+            board: Board(items: [folder, child, note, sticky], freeTexts: [freeText]), store: BoardStore(directory: directory),
+            persistence: .deferred)
+    }
+
+    private func temporaryDirectory() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("MuralEdit-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    @Test("Mover e desfazer devolvem a posição e o lugar na lista; refazer leva de novo")
+    func moveRoundTrip() throws {
+        let model = makeModel()
+        let original = model.board
+        let before = model.snapshot(itemIDs: [note.id])
+        model.move(note.id, to: BoardPoint(x: 900, y: 900))
+        let moved = model.board
+        let edit = try #require(model.edit(since: before))
+        #expect(!edit.changesPresence)
+
+        let redo = try #require(model.revert(edit))
+        #expect(model.board == original)
+        #expect(model.revert(redo) != nil)
+        #expect(model.board == moved)
+    }
+
+    @Test("Nada mudou: não há o que desfazer")
+    func unchangedHasNoEdit() {
+        let model = makeModel()
+        let before = model.snapshot(itemIDs: [note.id])
+        _ = model.setColorTag(nil, for: note.id)
+        #expect(model.edit(since: before) == nil)
+    }
+
+    @Test("Desfazer volta só o que continua como a alteração deixou")
+    func revertKeepsLaterChanges() throws {
+        let model = makeModel()
+        let before = model.snapshot(itemIDs: [note.id, sticky.id])
+        _ = model.arrange([note.id: BoardPoint(x: 10, y: 10), sticky.id: BoardPoint(x: 20, y: 20)])
+        _ = model.setColorTag(.red, for: note.id)
+        let edit = try #require(model.edit(since: before))
+        // Depois da alteração: o post-it foi mexido de novo, e o nome da nota mudou (como uma mudança chegada do iCloud).
+        _ = model.arrange([sticky.id: BoardPoint(x: 500, y: 500)])
+        _ = model.renameItem(note.id, to: "Nome novo")
+
+        #expect(model.revert(edit) != nil)
+        #expect(model.item(id: note.id)?.position == note.position)
+        #expect(model.item(id: note.id)?.colorTag == nil)
+        #expect(model.item(id: note.id)?.title == "Nome novo")
+        #expect(model.item(id: sticky.id)?.position == BoardPoint(x: 500, y: 500))
+    }
+
+    @Test("Apagar uma pasta e desfazer devolve tudo com os mesmos ids e na mesma ordem")
+    func deleteFolderRoundTrip() throws {
+        let model = makeModel()
+        let original = model.board
+        let before = model.snapshot(itemIDs: [folder.id], includingContents: true)
+        #expect(before.itemIDs == [folder.id, child.id])
+        model.delete(folder.id)
+        let edit = try #require(model.edit(since: before))
+        #expect(edit.changesPresence)
+
+        let redo = try #require(model.revert(edit))
+        #expect(model.board == original)
+        #expect(model.revert(redo) != nil)
+        #expect(model.item(id: folder.id) == nil)
+        #expect(model.item(id: child.id) == nil)
+    }
+
+    @Test("Desfazer a criação apaga; refazer devolve o cartão com o que ele ganhou depois")
+    func createRoundTrip() throws {
+        let model = makeModel()
+        let created = model.createFolder(named: "Nova")
+        let edit = try #require(model.edit(since: .absent(itemIDs: [created.id])))
+        let inside = try #require(model.importText("Guardado", into: created.id))
+
+        let redo = try #require(model.revert(edit))
+        #expect(model.item(id: created.id) == nil)
+        #expect(model.item(id: inside.id) == nil, "a pasta leva o que há nela")
+        #expect(redo.before.itemIDs.contains(inside.id))
+
+        #expect(model.revert(redo) != nil)
+        #expect(model.item(id: created.id) != nil)
+        #expect(model.item(id: inside.id)?.parentID == created.id)
+    }
+
+    @Test("Guardar na pasta e tirar dela voltam a pasta, o lugar livre e a posição")
+    func folderMovesRoundTrip() throws {
+        let model = makeModel()
+        let original = model.board
+        let into = model.snapshot(itemIDs: [sticky.id])
+        model.moveIntoFolder(sticky.id, folderID: folder.id)
+        model.placeInFolder(sticky.id, at: BoardPoint(x: 40, y: 50))
+        let placed = model.board
+        let intoEdit = try #require(model.edit(since: into))
+
+        let out = model.snapshot(itemIDs: [sticky.id])
+        model.moveToBoard(sticky.id)
+        let outEdit = try #require(model.edit(since: out))
+
+        #expect(model.revert(outEdit) != nil)
+        #expect(model.board == placed)
+        #expect(model.revert(intoEdit) != nil)
+        #expect(model.board == original)
+    }
+
+    @Test("A pasta de antes sumiu: o cartão fica onde está, sem pai inexistente")
+    func missingParentIsRefused() throws {
+        let model = makeModel()
+        let out = model.snapshot(itemIDs: [child.id])
+        model.moveToBoard(child.id)
+        let edit = try #require(model.edit(since: out))
+        model.delete(folder.id)
+
+        _ = model.revert(edit)
+        #expect(model.item(id: child.id)?.parentID == nil)
+    }
+
+    @Test("Cartão apagado volta solto no mural se a pasta dele não existe mais")
+    func reinsertedOrphanGoesToBoard() throws {
+        let model = makeModel()
+        let before = model.snapshot(itemIDs: [child.id])
+        model.delete(child.id)
+        let edit = try #require(model.edit(since: before))
+        model.delete(folder.id)
+
+        #expect(model.revert(edit) != nil)
+        let restored = try #require(model.item(id: child.id))
+        #expect(restored.parentID == nil)
+    }
+
+    @Test("Texto livre: redimensionar, apagar e desfazer")
+    func freeTextRoundTrip() throws {
+        let model = makeModel()
+        let original = model.board
+        let resize = model.snapshot(itemIDs: [], freeTextIDs: [freeText.id])
+        _ = model.resizeFreeText(freeText.id, to: BoardSize(width: 320, height: 240))
+        let resizeEdit = try #require(model.edit(since: resize))
+        let delete = model.snapshot(itemIDs: [], freeTextIDs: [freeText.id])
+        _ = model.deleteFreeText(freeText.id)
+        let deleteEdit = try #require(model.edit(since: delete))
+
+        #expect(model.revert(deleteEdit) != nil)
+        #expect(model.freeText(id: freeText.id)?.size == BoardSize(width: 320, height: 240))
+        #expect(model.revert(resizeEdit) != nil)
+        #expect(model.board == original)
+    }
+
+    @Test("Mural só para ver: desfazer não muda nada e avisa")
+    func readOnlyRefuses() throws {
+        let model = makeModel()
+        let before = model.snapshot(itemIDs: [note.id])
+        model.move(note.id, to: BoardPoint(x: 900, y: 900))
+        let edit = try #require(model.edit(since: before))
+        let moved = model.board
+        model.isReadOnly = true
+
+        #expect(model.revert(edit) == nil)
+        #expect(model.board == moved)
+        #expect(model.lastError != nil)
+    }
+
+    @Test("Arquivo segurado fica no disco até ser solto, e desfazer devolve o cartão com ele")
+    func heldFilesSurviveFinalization() throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = BoardModel(board: Board(), store: BoardStore(directory: directory), persistence: .deferred)
+        let image = try #require(model.importData(Data([1]), fileExtension: "png", kind: .image, title: "Foto"))
+        let url = try #require(model.fileURL(for: image))
+        let before = model.snapshot(itemIDs: [image.id])
+        model.delete(image.id)
+        let edit = try #require(model.edit(since: before))
+        #expect(edit.fileNames == Set(image.assetFileNames))
+        model.holdFiles(edit.fileNames)
+
+        // A gravação sem o cartão não leva o arquivo segurado.
+        model.finalizeDeferredDeletions(persistedBoard: model.board)
+        #expect(FileManager.default.fileExists(atPath: url.path))
+
+        let redo = try #require(model.revert(edit))
+        #expect(model.item(id: image.id) == image)
+        model.finalizeDeferredDeletions(persistedBoard: model.board)
+        #expect(FileManager.default.fileExists(atPath: url.path))
+
+        // Refazer apaga de novo; solto, o arquivo sai na próxima finalização.
+        #expect(model.revert(redo) != nil)
+        model.finalizeDeferredDeletions(persistedBoard: model.board)
+        #expect(FileManager.default.fileExists(atPath: url.path))
+        model.releaseHeldFiles()
+        model.finalizeDeferredDeletions(persistedBoard: model.board)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+}
