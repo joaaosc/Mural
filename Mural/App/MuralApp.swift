@@ -1,3 +1,4 @@
+import MuralEditorKit
 import MuralKit
 import SwiftUI
 import os
@@ -72,6 +73,8 @@ struct MuralApp: App {
         let destination = PasteDestinationModel(
             library: library, covers: coverService, delivery: delivery, document: TextEditorSession.shared.document)
         _pasteDestination = State(initialValue: destination)
+        // O painel da barra de menus e o menu Janela abrem a janela do editor por aqui (`TextEditorSession.openBlank()`).
+        TextEditorSession.shared.openWindow = { TextEditorOpener.shared.open() }
         TextEditorSession.shared.onPasteRequested = {
             // Com a galeria já aberta, os jeitos de colar seguem o texto de agora; fechada, `load()` os recalcula ao abrir.
             destination.refreshKinds()
@@ -248,6 +251,10 @@ struct MuralApp: App {
         // (`TextEditorOpener`), e fecha com os controles padrão (com texto, pergunta antes).
         Window("Editor de texto", id: TextEditorWindow.sceneID) {
             TextEditorView(session: textEditor)
+                // A tira dos cartões, a busca de música e os lembretes do Mural.
+                .environment(\.editorServices, MuralEditorServices.shared)
+                // Negrito e itálico do menu Formatar, o mesmo das notas.
+                .focusedSceneValue(\.markdownFormatting, MarkdownFormattingAction(apply: textEditor.document.applyEmphasis))
         }
         .defaultSize(width: 720, height: 520)
         .windowResizability(.contentSize)

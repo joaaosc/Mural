@@ -2,6 +2,7 @@ import AppKit
 import CloudKit
 import Foundation
 import Observation
+import MuralEditorKit
 
 /// Janelas de mural abertas, para que sair do app (⌘Q, logout, reinício) espere a
 /// gravação de todas. Guarda referências fracas: uma janela fechada sai sozinha.

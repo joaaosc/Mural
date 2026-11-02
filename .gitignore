@@ -17,6 +17,7 @@ xcodemake_*.log
 /Mural.xcodeproj/-Xcc/
 /Mural.xcodeproj/xcshareddata/xcodecloud/
 /Packages/MuralKit/Package.resolved
+/Packages/MuralEditorKit/Package.resolved
 # Versão que o Xcode Cloud escreve no clone da build (ci_scripts/ci_pre_xcodebuild.sh)
 /Config/CloudVersion.xcconfig
 

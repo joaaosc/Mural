@@ -20,6 +20,9 @@
       "version": {
         "up-to-next-major-version": "1.0.2",
       },
+    }, {
+      "kind": "local",
+      "path": "Packages/MuralEditorKit",
     },
   ],
   "files": [
@@ -67,6 +70,10 @@
       ],
       "package-product-members": [
         {
+          "package": "MuralEditorKit",
+          "product-name": "MuralEditorKit",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "package": "MuralKit",
           "product-name": "MuralKit",
           "build-phase": { "build-phase": "frameworks" },
@@ -153,6 +160,10 @@
       ],
       "package-product-members": [
         {
+          "package": "MuralEditorKit",
+          "product-name": "MuralEditorKit",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "package": "MuralKit",
           "product-name": "MuralKit",
           "build-phase": { "build-phase": "frameworks" },
@@ -219,6 +230,17 @@
         "compile-sources",
         "frameworks",
         "resources",
+      ],
+      "package-product-members": [
+        {
+          "package": "MuralEditorKit",
+          "product-name": "MuralEditorKit",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "MuralKit",
+          "product-name": "MuralKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
       ],
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "EditorIcon",

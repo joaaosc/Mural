@@ -1,4 +1,5 @@
 import AppKit
+import MuralEditorKit
 import MuralKit
 import SwiftUI
 

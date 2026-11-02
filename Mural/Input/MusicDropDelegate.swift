@@ -1,4 +1,5 @@
 import AppKit
+import MuralKit
 import SwiftUI
 
 /// Lê os tipos privados que o app Música põe no pasteboard de arrasto e conserva o ponto real da soltura.

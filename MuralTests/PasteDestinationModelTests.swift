@@ -1,6 +1,7 @@
 import AppKit
 import CoreGraphics
 import Foundation
+import MuralEditorKit
 import MuralKit
 import Testing
 

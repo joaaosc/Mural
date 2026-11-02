@@ -1,4 +1,5 @@
 import AppKit
+import MuralEditorKit
 import MuralKit
 import SwiftUI
 
@@ -12,7 +13,6 @@ struct MuralCommands: Commands {
     @FocusedValue(DetailZoomController.self) private var detailZoom
     @FocusedValue(FocusedBoardActions.self) private var actions
     @FocusedValue(\.markdownFormatting) private var formatting
-    @FocusedValue(\.textEditorActions) private var textEditor
     /// `true` enquanto a janela principal (a que tem a barra de ferramentas) está em foco.
     @FocusedValue(\.customizableToolbarAvailable) private var toolbarAvailable
     @Environment(\.openWindow) private var openWindow
@@ -174,29 +174,9 @@ struct MuralCommands: Commands {
                     .disabled(!(actions?.canTileBoard ?? false))
             }
         }
-        CommandGroup(after: .textEditing) {
-            // As formatações e o Inserir do editor de texto, os mesmos botões da barra dele; valem com a janela dele em foco.
-            Section {
-                ForEach(TextEditorWording.formats) { format in
-                    Button(format.title, systemImage: format.symbolName) { textEditor?.applyFormat(format) }
-                        .keyboardShortcut(
-                            TextEditorWording.shortcut(for: format).map { KeyEquivalent($0) }.map {
-                                KeyboardShortcut($0, modifiers: [.command, .shift])
-                            })
-                }
-                Menu("Inserir", systemImage: "plus") {
-                    ForEach(TextEditorInsertion.allCases) { insertion in
-                        if insertion == .finder { Divider() }
-                        Button(insertion.title, systemImage: insertion.symbolName) { textEditor?.insert(insertion) }
-                            .labelStyle(.titleAndIcon)
-                    }
-                }
-            }
-            .disabled(textEditor == nil)
-            Button("Colar no Mural…", systemImage: "arrow.down.doc") { textEditor?.requestPaste() }
-                .keyboardShortcut(.return, modifiers: .command)
-                .disabled(!(textEditor?.canPaste ?? false))
-        }
+        // As formatações, o Inserir e o "Colar no Mural…" do editor de texto, os mesmos botões da barra dele; valem com a janela dele
+        // em foco.
+        TextEditorMenuCommands()
         CommandGroup(before: .windowArrangement) {
             Button("Mostrar Aba Seguinte") { tabs.selectNext() }
                 .keyboardShortcut(.tab, modifiers: .control)

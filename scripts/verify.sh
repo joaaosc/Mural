@@ -5,7 +5,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-SOURCES="Mural MuralTests MuralUITests Packages/MuralKit/Sources Packages/MuralKit/Tests"
+SOURCES="Mural Editor MuralTests MuralUITests Packages/MuralKit/Sources Packages/MuralKit/Tests Packages/MuralEditorKit/Sources Packages/MuralEditorKit/Tests"
 XCODEBUILD="xcodebuild -project Mural.xcodeproj -scheme Mural -destination platform=macOS -quiet"
 # Pasta de build só dos testes (a mesma de scripts/ui-tests.sh). O teste grava o pacote como framework e a build do Xcode
 # como biblioteca estática; na mesma pasta, o teste lê o módulo estático antigo e falha com "has no member".
@@ -18,8 +18,9 @@ swift format lint --strict -r $SOURCES
 echo "2/5 arquivo de projeto"
 scripts/check-xcproj.sh
 
-echo "3/5 domínio (MuralKit)"
+echo "3/5 domínio (MuralKit) e editor de texto (MuralEditorKit)"
 swift test --package-path Packages/MuralKit
+swift test --package-path Packages/MuralEditorKit
 
 echo "4/5 build e testes do app"
 scripts/check-tests-idle.sh

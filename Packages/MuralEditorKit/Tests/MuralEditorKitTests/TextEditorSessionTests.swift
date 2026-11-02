@@ -1,0 +1,56 @@
+import AppKit
+import MuralKit
+import Testing
+
+@testable import MuralEditorKit
+
+@MainActor
+@Suite("Sessão do editor de texto")
+struct TextEditorSessionTests {
+    @Test("Sair do app pergunta só com texto no documento")
+    func quitAsksOnlyWithText() {
+        let session = TextEditorSession()
+        #expect(!session.shouldAskBeforeQuit)
+        session.document.text = "  \n"
+        #expect(!session.shouldAskBeforeQuit, "só espaços não é texto")
+        session.document.text = "Rascunho"
+        #expect(session.shouldAskBeforeQuit)
+        session.document.clear()
+        #expect(!session.shouldAskBeforeQuit)
+    }
+
+    @Test("Colar no mural só vale com texto e com quem receba o pedido")
+    func pasteNeedsTextAndAReceiver() {
+        let session = TextEditorSession()
+        session.document.text = "Rascunho"
+        #expect(!session.canRequestPaste, "sem a galeria ligada o botão fica desligado")
+        session.onPasteRequested = {}
+        #expect(session.canRequestPaste)
+        session.document.clear()
+        #expect(!session.canRequestPaste)
+    }
+
+    @Test("O painel abre em branco com a janela fechada, mas não apaga o texto de uma janela aberta")
+    func openBlankKeepsTextOfAnOpenWindow() {
+        let session = TextEditorSession()
+        var opened = 0
+        session.openWindow = { opened += 1 }
+        session.document.text = "Sobrou"
+        session.openBlank()
+        #expect(session.document.isEmpty, "janela fechada: começa em branco")
+
+        session.document.text = "Da pessoa"
+        session.isOpen = true
+        session.openBlank()
+        #expect(session.document.text == "Da pessoa")
+        #expect(opened == 2, "nos dois casos a janela abre (ou volta para a frente)")
+    }
+
+    @Test("Sem quem abra a janela, abrir em branco só limpa o documento")
+    func openBlankWithoutOpener() {
+        let session = TextEditorSession()
+        session.document.text = "Sobrou"
+        session.openBlank()
+        #expect(session.document.isEmpty)
+    }
+}
