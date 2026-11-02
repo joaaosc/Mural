@@ -262,6 +262,14 @@ final class MuralTabs {
         }
     }
 
+    /// A sessão de uma aba nova. Quando uma gravação muda a data de atualização, a lista da barra lateral e da galeria é relida
+    /// (uma vez por gravação, não por tecla).
+    private func newSession(for route: BoardRoute) -> BoardWindowSession {
+        let session = makeSession(route)
+        session.onManifestUpdated = { [weak self] in self?.libraryDidChange() }
+        return session
+    }
+
     func tab(for boardID: BoardID) -> BoardTab? {
         tabs.first { $0.boardID == boardID }
     }
@@ -276,7 +284,7 @@ final class MuralTabs {
             select(existing.id)
             return existing
         }
-        let tab = BoardTab(id: UUID(), session: makeSession(route), placeholderTitle: title)
+        let tab = BoardTab(id: UUID(), session: newSession(for: route), placeholderTitle: title)
         let index = tabs.firstIndex { $0.id == selectedID }.map { $0 + 1 } ?? tabs.endIndex
         tabs.insert(tab, at: index)
         activate(tab)
@@ -342,7 +350,7 @@ final class MuralTabs {
     func replace(_ id: UUID, with route: BoardRoute) {
         guard let index = tabs.firstIndex(where: { $0.id == id }), Self.boardID(of: route) != nil else { return }
         let old = tabs[index]
-        let tab = BoardTab(id: UUID(), session: makeSession(route), placeholderTitle: old.title)
+        let tab = BoardTab(id: UUID(), session: newSession(for: route), placeholderTitle: old.title)
         tabs[index] = tab
         loadStarted.remove(old.id)
         if selectedID == old.id {
@@ -530,7 +538,7 @@ final class MuralTabs {
         var seen: Set<BoardID> = []
         for entry in snapshot.entries {
             guard let boardID = Self.boardID(of: entry.route), seen.insert(boardID).inserted else { continue }
-            tabs.append(BoardTab(id: UUID(), session: makeSession(entry.route), placeholderTitle: entry.title))
+            tabs.append(BoardTab(id: UUID(), session: newSession(for: entry.route), placeholderTitle: entry.title))
         }
         guard let first = tabs.first else { return }
         activate(tabs.first { $0.route == selectedRoute } ?? first)

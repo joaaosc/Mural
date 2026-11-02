@@ -205,19 +205,24 @@ public actor BoardRepository {
         return (try? decode(BoardWorkspaceState.self, from: data))?.themePalette
     }
 
-    public func save(_ snapshot: BoardRepositorySnapshot) async throws {
+    /// Grava o mural e devolve o manifesto que foi ao disco, com a `updatedAt` que a gravação decidiu (quem chama não a conhece
+    /// de antemão: ela só avança com conteúdo ou nome novos).
+    @discardableResult
+    public func save(_ snapshot: BoardRepositorySnapshot) async throws -> BoardManifest {
         try await save(snapshot, copyingItemsFrom: nil)
     }
 
-    public func save(_ snapshot: BoardRepositorySnapshot, copyingItemsFrom sourceItems: URL?) async throws {
+    @discardableResult
+    public func save(_ snapshot: BoardRepositorySnapshot, copyingItemsFrom sourceItems: URL?) async throws -> BoardManifest {
         try await save(snapshot, copyingItemsFrom: sourceItems, preservingWorkspaceDiagnostic: nil)
     }
 
+    @discardableResult
     func save(
         _ snapshot: BoardRepositorySnapshot,
         copyingItemsFrom sourceItems: URL?,
         preservingWorkspaceDiagnostic diagnostic: Data?
-    ) async throws {
+    ) async throws -> BoardManifest {
         let signpost = MuralSignposts.persistence.beginInterval("Salvar mural")
         defer { MuralSignposts.persistence.endInterval("Salvar mural", signpost) }
         let id = snapshot.manifest.id
@@ -260,7 +265,7 @@ public actor BoardRepository {
                     )
                 }
                 // Nome e iCloud mudam sem revisão nova (renomear, mudar a permissão de quem recebeu o mural).
-                if manifest.name == existingManifest.name, manifest.cloud == existingManifest.cloud { return }
+                if manifest.name == existingManifest.name, manifest.cloud == existingManifest.cloud { return existingManifest }
             }
             manifest.updatedAt = Self.updatedAt(for: manifest, replacing: existingManifest, now: .now)
         }
@@ -283,6 +288,7 @@ public actor BoardRepository {
                 sourceItems: sourceItems,
                 diagnostic: diagnostic)
         }
+        return manifest
     }
 
     /// A data de atualização que vai ao disco. A sessão guarda a data lida na abertura e nunca a mexe, por isso quem decide
@@ -295,13 +301,16 @@ public actor BoardRepository {
         return edited ? max(now, kept) : kept
     }
 
-    public func save(id: BoardID, board: Board, workspace: BoardWorkspaceState, manifest: BoardManifest? = nil) async throws {
+    @discardableResult
+    public func save(id: BoardID, board: Board, workspace: BoardWorkspaceState, manifest: BoardManifest? = nil) async throws
+        -> BoardManifest
+    {
         var resolved = manifest ?? BoardManifest(id: id)
         guard resolved.id == id else {
             throw BoardRepositoryError.identityMismatch(expected: id, actual: resolved.id)
         }
         resolved.id = id
-        try await save(BoardRepositorySnapshot(manifest: resolved, board: board, workspace: workspace))
+        return try await save(BoardRepositorySnapshot(manifest: resolved, board: board, workspace: workspace))
     }
 
     // MARK: Atualização no lugar

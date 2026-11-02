@@ -192,9 +192,28 @@ struct BoardRepositoryTests {
         #expect(afterEdit >= beforeEdit)
 
         // Renomear também conta como edição, mesmo sem revisão nova.
+        let beforeRename = Date.now
         manifest.name = "Casa nova"
-        try await repository.save(BoardRepositorySnapshot(manifest: manifest, board: edited, workspace: zoomed))
-        #expect(try #require(await repository.load(id)?.snapshot.manifest.updatedAt) >= afterEdit)
+        let saved = try await repository.save(BoardRepositorySnapshot(manifest: manifest, board: edited, workspace: zoomed))
+        let afterRename = try #require(await repository.load(id)?.snapshot.manifest.updatedAt)
+        #expect(afterRename >= beforeRename)
+        #expect(afterRename >= afterEdit)
+        // A gravação devolve o manifesto que foi ao disco, para a sessão mostrar a data nova sem reler o pacote.
+        #expect(saved.updatedAt == afterRename)
+    }
+
+    @Test("Renomear avança a data de atualização; só o iCloud mantém a do disco")
+    func updatedAtRenameAdvancesAndCloudKeeps() {
+        let disk = BoardManifest(
+            id: BoardID(), name: "Casa", createdAt: Date(timeIntervalSinceReferenceDate: 0),
+            updatedAt: Date(timeIntervalSinceReferenceDate: 1_000), contentRevision: 1)
+        let now = Date(timeIntervalSinceReferenceDate: 5_000)
+        var renamed = disk
+        renamed.name = "Casa nova"
+        #expect(BoardRepository.updatedAt(for: renamed, replacing: disk, now: now) == now)
+        var shared = disk
+        shared.cloud = BoardCloudInfo(database: .private, zoneName: "Mural-1", zoneOwnerName: "_dono", permission: .owner)
+        #expect(BoardRepository.updatedAt(for: shared, replacing: disk, now: now) == disk.updatedAt)
     }
 
     @Test("A data de atualização nunca volta para trás")

@@ -1498,4 +1498,29 @@ struct BoardWindowSessionTests {
         #expect(session.restoreTarget == expectedTarget)
         #expect(session.zoom.scrollRequest?.point == expectedTarget)
     }
+
+    @Test("Editar avança a data de atualização na sessão e avisa a lista uma vez por gravação")
+    func editAdvancesManifestUpdatedAt() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Datas")
+        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
+        try await makeReady(session)
+        let model = try #require(session.model)
+        let before = try #require(session.manifestUpdatedAt)
+        var notices = 0
+        session.onManifestUpdated = { notices += 1 }
+
+        _ = try #require(model.importText("Primeiro", as: .text))
+        await session.flushAndPrepareToLeave()
+        let after = try #require(session.manifestUpdatedAt)
+        #expect(after > before)
+        #expect(notices == 1)
+
+        // Sem edição nova, outra gravação não muda a data nem avisa.
+        await session.flushAndPrepareToLeave()
+        #expect(session.manifestUpdatedAt == after)
+        #expect(notices == 1)
+    }
 }

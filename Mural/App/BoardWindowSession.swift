@@ -202,6 +202,9 @@ final class BoardWindowSession {
     /// `applyRemote` sem edição local junto (regra 3): quem escuta não pede pendências, porque o coordenador as calcula com o estado
     /// novo já gravado. Com edição local na mesma gravação, `fromRemote` é `false`: há o que enviar.
     @ObservationIgnored var onPersisted: (@MainActor (_ board: Board, _ fromRemote: Bool) -> Void)?
+    /// Chamado quando uma gravação mudou a data de atualização do mural, para a barra lateral e a galeria relerem a lista (ordem
+    /// por "Recentes", datas). No máximo uma vez por gravação, e só quando a data de fato mudou: o autosave já agrupa as teclas.
+    @ObservationIgnored var onManifestUpdated: (@MainActor () -> Void)?
     @ObservationIgnored private var restoringReadingItems: [UUID: ReadingPresentationToken] = [:]
     @ObservationIgnored private var readingFinalizers: [ReadingPresentationToken: ReadingPresentationFinalizer] = [:]
     /// Esta janela é dona de uma referência no registry (`acquire`/`release`).
@@ -1582,6 +1585,7 @@ final class BoardWindowSession {
                 let wasDirty = await domainSession.isDirty
                 let persisted = try await domainSession.flush()
                 self.manifestName = name
+                self.adoptPersisted(persisted.manifest)
                 self.musicPlayback.renameSource(boardID: self.boardID, to: name)
                 // O nome também é do iCloud: esta gravação é local e avisa como qualquer outra.
                 if wasDirty {
@@ -2562,6 +2566,13 @@ final class BoardWindowSession {
     /// por vez. Depois de gravar guarda o mural em `lastPersistedBoard` e avisa `onPersisted`.
     /// - Returns: o erro, se a gravação falhou; o capturado volta para a próxima tentativa, a não ser que haja algo mais novo.
     @discardableResult
+    /// Adota a data de atualização que a gravação decidiu (Informações) e avisa quem mostra a lista quando ela mudou.
+    private func adoptPersisted(_ manifest: BoardManifest) {
+        guard manifestUpdatedAt != manifest.updatedAt else { return }
+        manifestUpdatedAt = manifest.updatedAt
+        onManifestUpdated?()
+    }
+
     private func write(_ pending: PendingWrite, on domainSession: BoardSession, fromRemote: Bool) async -> (any Error)? {
         let signpost = MuralSignposts.persistence.beginInterval("Autosave")
         defer { MuralSignposts.persistence.endInterval("Autosave", signpost) }
@@ -2583,6 +2594,7 @@ final class BoardWindowSession {
                 model?.finalizeDeferredDeletions(persistedBoard: persisted.board)
                 lastPersistedBoard = persisted.board
                 flushed = persisted.board
+                adoptPersisted(persisted.manifest)
             }
             generation = await domainSession.generation
             isDirty = await domainSession.isDirty

@@ -90,13 +90,15 @@ public actor BoardSession {
         let capturedGeneration = generation
         let snapshot = BoardRepositorySnapshot(manifest: manifest, board: board, workspace: workspace)
         do {
-            try await repository.save(snapshot)
+            let saved = try await repository.save(snapshot)
+            // A gravação decide a data de atualização; guardá-la evita que a sessão a devolva velha na próxima.
+            if saved.updatedAt > manifest.updatedAt { manifest.updatedAt = saved.updatedAt }
             if generation == capturedGeneration {
                 isDirty = false
             }
             isFlushInProgress = false
             lastFlushErrorDescription = nil
-            return snapshot
+            return BoardRepositorySnapshot(manifest: saved, board: snapshot.board, workspace: snapshot.workspace)
         } catch {
             isFlushInProgress = false
             isDirty = true
