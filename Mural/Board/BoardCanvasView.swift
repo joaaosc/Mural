@@ -50,6 +50,8 @@ struct BoardCanvasView: View {
     @State private var hoveredFolder: UUID?
     /// Pasta sob o ponteiro agora (o cartão dela ou a prévia), atualizada mesmo durante um arrasto; vira o foco ao soltar.
     @State private var pointerFolder: UUID?
+    /// Saída adiada da prévia de pasta: o ponteiro atravessa o vão entre a pasta e a prévia sem ela piscar. Voltar cancela.
+    @State private var peekExitTask: Task<Void, Never>?
     /// Última prévia de pasta calculada; só é refeita quando a pasta, os filhos, o zoom ou a região visível mudam.
     @State private var peekCache = FolderPeekCache()
     /// Cartão arrastado e quanto andou, em pontos do mural (sem zoom).
@@ -83,6 +85,8 @@ struct BoardCanvasView: View {
     private static let margin: CGFloat = 240
     /// Nome do espaço de coordenadas em que os arrastos são medidos.
     private static let space = "mural"
+    /// Quanto a prévia de pasta espera depois de o ponteiro sair da pasta e dela.
+    private static let peekExitGrace: Duration = .milliseconds(150)
     /// Bordas da janela, em pontos de tela, que a prévia de pasta evita: embaixo ficam a barra de criar cartões e o zoom.
     private static let peekScreenInsets = EdgeInsets(top: 12, leading: 12, bottom: 72, trailing: 12)
 
@@ -303,7 +307,9 @@ struct BoardCanvasView: View {
         // O menu Visualizar só age no mural quando ele está na frente.
         .focusedSceneValue(hero.presented.isEmpty ? zoom : nil)
         .onChange(of: isMarqueeActive) { _, active in
-            if active { hoveredFolder = nil }
+            guard active else { return }
+            peekExitTask?.cancel()
+            hoveredFolder = nil
         }
         .onChange(of: liveDrag) { _, drag in liveShare?.dragChanged(drag, in: boardID) }
         // Libera a pasta depois de `armingDelay` com o ponteiro em cima dela; o toque marca o momento.
@@ -539,6 +545,7 @@ struct BoardCanvasView: View {
     /// Abre um nível e desliga o destaque de pasta: a prévia sai na mesma animação em que
     /// a pasta entra, e os cartões dela viajam da prévia para a grade.
     private func open(_ destinations: [Destination]) {
+        peekExitTask?.cancel()
         hoveredFolder = nil
         pointerFolder = nil
         onOpen(destinations)
@@ -839,10 +846,24 @@ struct BoardCanvasView: View {
         BoardLayout.folderID(at: BoardPoint(x: point.x, y: point.y), among: candidates, excluding: id)
     }
 
-    /// Atualiza a pasta sob o ponteiro, pelo cartão dela ou pela prévia; fora de um arrasto, ela vira o foco na hora.
+    /// Atualiza a pasta sob o ponteiro, pelo cartão dela ou pela prévia. Fora de um arrasto, entrar vira o foco na hora; sair
+    /// espera `peekExitGrace`, para o ponteiro atravessar o vão até a prévia sem ela piscar. Voltar antes disso cancela a saída.
     private func pointerMoved(over folderID: UUID, inside: Bool) {
         pointerFolder = inside ? folderID : (pointerFolder == folderID ? nil : pointerFolder)
-        if drag == nil && !isDragging && !isMarqueeActive { hoveredFolder = pointerFolder }
+        guard drag == nil && !isDragging && !isMarqueeActive else { return }
+        peekExitTask?.cancel()
+        peekExitTask = nil
+        if let pointerFolder {
+            hoveredFolder = pointerFolder
+            return
+        }
+        guard hoveredFolder != nil else { return }
+        peekExitTask = Task {
+            try? await Task.sleep(for: Self.peekExitGrace)
+            guard !Task.isCancelled else { return }
+            // Um arrasto começado durante a espera não segura a prévia: a saída já tinha acontecido antes dele.
+            if pointerFolder == nil || drag != nil || isDragging { hoveredFolder = nil }
+        }
     }
 
     /// A prévia da pasta sob o ponteiro: os filhos mais novos, o lado e a forma. O motor roda uma vez por pasta e só de novo
