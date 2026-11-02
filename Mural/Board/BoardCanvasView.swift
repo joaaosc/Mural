@@ -226,7 +226,7 @@ struct BoardCanvasView: View {
             .frame(width: area.content.width, height: area.content.height, alignment: .topLeading)
             // A tinta fica por cima dos cartões e dos textos livres, em pontos do mural (o zoom do canvas a amplia junto).
             .overlay(alignment: .topLeading) {
-                InkLayerView(model: model, viewport: renderViewport, cache: inkCache, state: inkState)
+                InkLayerView(model: model, viewport: renderViewport, zoom: zoom.zoom, cache: inkCache, state: inkState)
             }
             // A camada que recebe o desenho cobre também a folga à esquerda e acima da origem: dá para desenhar ali.
             .overlay(alignment: .topLeading) {

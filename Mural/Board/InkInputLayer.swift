@@ -193,11 +193,15 @@ private struct InkLivePreview: View {
         let box = Self.bounds(of: points).insetBy(dx: -width - 2, dy: -width - 2)
         let path = InkStyle.path(through: points)
         let shading = InkStyle.color(color)
+        let zoom = max(zoom, 0.01)
+        // Em pontos da tela, como a camada da tinta (`inkScreenResolution`): um traço longo com o mural reduzido não vira uma
+        // imagem enorme.
         let canvas = Canvas { context, _ in
+            context.scaleBy(x: zoom, y: zoom)
             context.translateBy(x: -box.minX, y: -box.minY)
             InkStyle.draw(path, tool: tool, width: width, color: shading, in: context)
         }
-        .frame(width: box.width, height: box.height)
+        .inkScreenResolution(size: box.size, zoom: zoom)
         .offset(x: box.minX, y: box.minY)
         if tool == .highlighter {
             canvas.blendMode(.multiply)

@@ -168,20 +168,36 @@ final class InkRenderCache {
 /// ampliação como os cartões). Só desenha: o clique passa direto para o mural.
 ///
 /// Desenha só os traços cuja caixa cruza a região visível com folga (`InkRenderCache.region(around:)`), num `Canvas` do tamanho
-/// dessa região, nunca do mural inteiro. Os traços que o apagador está encostando (`InkCanvasState.erasing`) somem na hora.
+/// dessa região na tela, nunca do mural inteiro. Os traços que o apagador está encostando (`InkCanvasState.erasing`) somem na hora.
 struct InkLayerView: View {
     let model: BoardModel
     /// O recorte visível do mural (`renderViewport`), em pontos do mural.
     let viewport: CGRect
+    /// O zoom do canvas: a imagem da tinta é feita no tamanho da tela (`inkScreenResolution`).
+    let zoom: CGFloat
     let cache: InkRenderCache
     let state: InkCanvasState
 
     var body: some View {
         let ink = model.board.ink
         if !ink.isEmpty, let region = InkRenderCache.region(around: viewport) {
-            InkStrokesCanvas(visible: cache.visible(ink, in: region), hidden: state.erasing)
+            InkStrokesCanvas(visible: cache.visible(ink, in: region), zoom: zoom, hidden: state.erasing)
                 .equatable()
         }
+    }
+}
+
+extension View {
+    /// Faz o `Canvas` em pontos da tela, e não em pontos do mural, e o leva de volta ao tamanho de `size` (em pontos do mural)
+    /// dentro do zoom do canvas.
+    ///
+    /// O `Canvas` vira uma imagem do tamanho que tem antes do zoom do canvas: em pontos do mural, com o mural reduzido a 40 % a
+    /// região visível tem 2,5 vezes a largura e a altura da janela, e a imagem da tinta passava de 450 MB (medido). Em pontos da
+    /// tela ela fica sempre do tamanho da região na janela, em qualquer zoom, e o traço sai nítido no zoom de agora. Quem desenha
+    /// multiplica as contas por `zoom` (`GraphicsContext.scaleBy`).
+    func inkScreenResolution(size: CGSize, zoom: CGFloat) -> some View {
+        frame(width: size.width * zoom, height: size.height * zoom, alignment: .topLeading)
+            .scaleEffect(1 / zoom, anchor: .topLeading)
     }
 }
 
@@ -189,10 +205,12 @@ struct InkLayerView: View {
 /// rolagem ou um arrasto de cartão que não mudam nada disso não redesenham a tinta.
 private struct InkStrokesCanvas: View, Equatable {
     let visible: InkRenderCache.Visible
+    let zoom: CGFloat
     let hidden: Set<UUID>
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.visible.token == rhs.visible.token && lhs.visible.region == rhs.visible.region && lhs.hidden == rhs.hidden
+        lhs.visible.token == rhs.visible.token && lhs.visible.region == rhs.visible.region && lhs.zoom == rhs.zoom
+            && lhs.hidden == rhs.hidden
     }
 
     var body: some View {
@@ -206,18 +224,21 @@ private struct InkStrokesCanvas: View, Equatable {
                 canvas(highlighters: false)
             }
         }
-        .frame(width: region.width, height: region.height, alignment: .topLeading)
+        .inkScreenResolution(size: region.size, zoom: zoom)
         .offset(x: region.minX, y: region.minY)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
-    /// Um `Canvas` com o marca-texto ou com o resto; a origem dele é o canto da região, então o contexto volta para pontos do mural.
+    /// Um `Canvas` com o marca-texto ou com o resto. A origem dele é o canto da região e a unidade é o ponto da tela: o contexto
+    /// volta para pontos do mural com o zoom e o deslocamento.
     private func canvas(highlighters: Bool) -> some View {
         let entries = visible.entries
         let hidden = hidden
         let origin = visible.region.origin
+        let zoom = zoom
         return Canvas { context, _ in
+            context.scaleBy(x: zoom, y: zoom)
             context.translateBy(x: -origin.x, y: -origin.y)
             for entry in entries where (entry.stroke.tool == .highlighter) == highlighters && !hidden.contains(entry.stroke.id) {
                 InkStyle.draw(entry.path, tool: entry.stroke.tool, width: entry.stroke.width, color: entry.color, in: context)

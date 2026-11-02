@@ -164,6 +164,38 @@ final class MuralUITests: XCTestCase {
             drawn >= 30 * options.iterationCount && drawn.isMultiple(of: 30), "cada arrasto deveria virar um traço: \(value)")
     }
 
+    /// A memória com o mural reduzido ao zoom mínimo por cima da tinta (500 traços, ou `TEST_RUNNER_MURAL_PERF_STROKES`; 0 é o
+    /// controle). Com o mural reduzido, a região visível em pontos do mural cresce: é onde uma camada de tinta medida em pontos do
+    /// mural, e não da tela, pesava centenas de megabytes.
+    @MainActor
+    func testPerformanceFixtureZoomOutWithInk() throws {
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["MURAL_PERF"] == "1",
+            "medição de desempenho: rode com TEST_RUNNER_MURAL_PERF=1"
+        )
+        let strokes = Int(ProcessInfo.processInfo.environment["MURAL_PERF_STROKES"] ?? "") ?? 500
+        let app = launchPerformanceFixture(strokes: strokes)
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 5))
+        let folder = app.buttons["Fixture Folder 1"].firstMatch
+        XCTAssertTrue(folder.waitForExistence(timeout: 5))
+        panFixtureFolderIntoView(folder, in: window)
+        let options = XCTMeasureOptions()
+        options.iterationCount = 3
+        measure(
+            metrics: [XCTMemoryMetric(application: app), XCTClockMetric(), XCTHitchMetric(application: app)], options: options
+        ) {
+            // Seis passos de ⌘− chegam ao zoom mínimo (40 %); a rolagem passa pela tinta lá; seis de ⌘= voltam.
+            for _ in 0..<6 { app.typeKey("-", modifierFlags: .command) }
+            Thread.sleep(forTimeInterval: 1)
+            window.swipeUp()
+            window.swipeDown()
+            Thread.sleep(forTimeInterval: 1)
+            for _ in 0..<6 { app.typeKey("=", modifierFlags: .command) }
+            Thread.sleep(forTimeInterval: 1)
+        }
+    }
+
     /// Rola e muda o zoom do mural três vezes por iteração, medindo o processo do app. Cada iteração termina no mesmo nível de
     /// zoom e alterna as duas direções para reduzir deriva entre amostras.
     @MainActor
