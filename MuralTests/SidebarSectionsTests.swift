@@ -135,6 +135,31 @@ struct SidebarSectionsTests {
         #expect(names(sections[0]) == ["Casa da praia", "Casa nova"])
     }
 
+    @Test("Seção recolhida continua na lista, com os murais e a contagem, e só ela fica marcada")
+    func collapsedSectionsKeepTheirEntries() {
+        let casa = entry("Casa")
+        let viagem = entry("Viagem")
+        let folder = BoardFolder(name: "Pasta", color: .blue, boardIDs: [viagem.manifest.id])
+        let organization = LibraryOrganization(
+            favorites: [casa.manifest.id], folders: [folder],
+            collapsedSections: ["favorites", SidebarSections.folderID(folder.id)])
+        let sections = SidebarSections(
+            entries: [casa, viagem, entry("Ideias")], openRoutes: [], query: "", organization: organization
+        ).sections
+        #expect(sections.map(\.id) == ["favorites", SidebarSections.folderID(folder.id), "others"])
+        #expect(sections.map(\.isCollapsed) == [true, true, false])
+        #expect(names(sections[0]) == ["Casa"])
+        #expect(names(sections[1]) == ["Viagem"])
+    }
+
+    @Test("A busca não recolhe nada")
+    func searchIgnoresCollapsedSections() {
+        let organization = LibraryOrganization(collapsedSections: ["others", "results"])
+        let sections = SidebarSections(entries: [entry("Casa")], openRoutes: [], query: "casa", organization: organization).sections
+        #expect(sections.map(\.id) == ["results"])
+        #expect(sections[0].isCollapsed == false)
+    }
+
     @Test("Sem murais, nada")
     func empty() {
         #expect(SidebarSections(entries: [], openRoutes: [], query: "").sections.isEmpty)

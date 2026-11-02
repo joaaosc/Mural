@@ -1,0 +1,146 @@
+import XCTest
+
+/// Pastas de murais, favoritos e seções recolhidas na barra lateral, de ponta a ponta: o que a pessoa faz pela barra de
+/// ferramentas e pelos menus de contexto, e o que continua depois de fechar e reabrir o app.
+final class LibraryOrganizationUITests: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    /// Abre o app com a barra lateral à mostra e, se `opensDraft`, o mural de exemplo numa aba. Reaberto sem abrir o
+    /// rascunho, o app fica sem abas (a janela de teste não restaura as abas).
+    @MainActor
+    private func launch(_ argument: String = "-uiTesting", opensDraft: Bool = true) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.terminate()
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", argument]
+        app.launch()
+        app.activate()
+        app.assertDefaultWindowSize()
+        guard opensDraft else {
+            XCTAssertTrue(app.descendants(matching: .any)["sidebar-search"].firstMatch.waitForExistence(timeout: 10))
+            return app
+        }
+        let draft = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
+        XCTAssertTrue(draft.waitForExistence(timeout: 10), "sem abas, a barra lateral abre com o rascunho de exemplo")
+        draft.click()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10), "o rascunho abre no mural")
+        let sidebarButton = app.buttons["murals-sidebar-button"].firstMatch
+        if !app.descendants(matching: .any)["sidebar-search"].firstMatch.waitForExistence(timeout: 2) {
+            sidebarButton.click()
+        }
+        XCTAssertTrue(app.descendants(matching: .any)["sidebar-search"].firstMatch.waitForExistence(timeout: 5))
+        return app
+    }
+
+    /// Um mural novo pelo "+", que abre numa aba.
+    @MainActor
+    private func createBoard(_ name: String, in app: XCUIApplication) {
+        app.buttons["new-board-button"].firstMatch.click()
+        let field = app.textFields["Nome do mural"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.click()
+        field.typeText("\(name)\r")
+        let tab = app.buttons.matching(identifier: "board-tab").matching(NSPredicate(format: "label == %@", name)).firstMatch
+        XCTAssertTrue(tab.waitForExistence(timeout: 10), "o mural \(name) abre numa aba")
+    }
+
+    /// A linha do mural na barra lateral (e não a aba de mesmo nome).
+    @MainActor
+    private func sidebarRow(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'saved-board-entry-' AND label == %@", name)).firstMatch
+    }
+
+    @MainActor
+    private func wait(_ timeout: TimeInterval = 5, until condition: @escaping () -> Bool) -> Bool {
+        let predicate = NSPredicate { _, _ in condition() }
+        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: nil)], timeout: timeout) == .completed
+    }
+
+    @MainActor
+    private func capture(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// Cria uma pasta pela barra de ferramentas, move um mural para ela pelo menu de contexto, recolhe "Outros murais", e a
+    /// seção continua recolhida depois de reabrir o app.
+    @MainActor
+    func testFolderMoveAndCollapsedSectionSurviveRelaunch() throws {
+        let app = launch()
+        createBoard("Mural Alfa", in: app)
+        createBoard("Mural Beta", in: app)
+
+        let newFolder = app.buttons["sidebar-new-folder"].firstMatch
+        XCTAssertTrue(newFolder.waitForExistence(timeout: 5), "o botão de pasta nova fica na barra da janela")
+        XCTAssertTrue(wait { newFolder.isEnabled }, "o botão espera o índice de pastas carregar")
+        newFolder.click()
+        let folderName = app.textFields["Nome da pasta"].firstMatch
+        XCTAssertTrue(folderName.waitForExistence(timeout: 5), "a folha pede o nome da pasta")
+        folderName.click()
+        folderName.typeText("Projetos\r")
+        let folderHeader = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'sidebar-folder-' AND label CONTAINS 'Projetos'")).firstMatch
+        XCTAssertTrue(folderHeader.waitForExistence(timeout: 5), "a pasta aparece na barra lateral")
+        XCTAssertEqual(folderHeader.value as? String, "0 murais")
+
+        // Mover pelo menu de contexto da linha.
+        let alfa = sidebarRow("Mural Alfa", in: app)
+        XCTAssertTrue(alfa.waitForExistence(timeout: 5))
+        alfa.rightClick()
+        let move = app.menuItems["Mover para"].firstMatch
+        XCTAssertTrue(move.waitForExistence(timeout: 5), "o menu da linha tem Mover para")
+        move.hover()
+        app.menuItems["Projetos"].firstMatch.click()
+        XCTAssertTrue(wait { folderHeader.value as? String == "1 mural" }, "o mural entra na pasta")
+
+        // Fecha a aba de Beta: sem aba, ele vai para "Outros murais".
+        let betaTab = app.buttons.matching(identifier: "board-tab").matching(NSPredicate(format: "label == %@", "Mural Beta"))
+            .firstMatch
+        betaTab.click()
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(betaTab.waitForNonExistence(timeout: 5))
+        let othersToggle = app.buttons["sidebar-section-toggle-others"].firstMatch
+        XCTAssertTrue(othersToggle.waitForExistence(timeout: 5), "Outros murais tem o chevron")
+        XCTAssertTrue(sidebarRow("Mural Beta", in: app).waitForExistence(timeout: 5))
+        capture(app, "sidebar-pastas")
+
+        othersToggle.click()
+        XCTAssertTrue(sidebarRow("Mural Beta", in: app).waitForNonExistence(timeout: 5), "a seção recolhida só mostra o cabeçalho")
+        XCTAssertEqual(othersToggle.value as? String, "Recolhida")
+        capture(app, "sidebar-recolhido")
+
+        app.terminate()
+        // Sem abrir o rascunho: sem abas, ele estaria em "Outros murais", recolhida.
+        let reopened = launch("-uiTestingKeep", opensDraft: false)
+        let reopenedToggle = reopened.buttons["sidebar-section-toggle-others"].firstMatch
+        XCTAssertTrue(reopenedToggle.waitForExistence(timeout: 10))
+        XCTAssertTrue(wait { reopenedToggle.value as? String == "Recolhida" }, "o recolhimento continua depois de reabrir")
+        XCTAssertFalse(sidebarRow("Mural Beta", in: reopened).exists)
+        let reopenedFolder = reopened.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'sidebar-folder-' AND label CONTAINS 'Projetos'")).firstMatch
+        XCTAssertTrue(reopenedFolder.waitForExistence(timeout: 5), "a pasta continua depois de reabrir")
+        XCTAssertEqual(reopenedFolder.value as? String, "1 mural")
+
+        reopenedToggle.click()
+        XCTAssertTrue(sidebarRow("Mural Beta", in: reopened).waitForExistence(timeout: 5), "expandir mostra os murais de novo")
+    }
+
+    /// O coração da barra de ferramentas faz a seção "Favoritos" aparecer na barra lateral com o mural da aba.
+    @MainActor
+    func testFavoriteFromToolbarShowsFavoritesSection() throws {
+        let app = launch()
+        let favorites = app.descendants(matching: .any)["sidebar-section-favorites"].firstMatch
+        XCTAssertFalse(favorites.exists, "sem favoritos, a seção não aparece")
+        let heart = app.buttons["toolbar-favorite"].firstMatch
+        XCTAssertTrue(heart.waitForExistence(timeout: 5))
+        XCTAssertTrue(wait { heart.isEnabled })
+        heart.click()
+        XCTAssertTrue(favorites.waitForExistence(timeout: 5), "favoritar faz a seção aparecer")
+        XCTAssertEqual(favorites.value as? String, "1 mural")
+        heart.click()
+        XCTAssertTrue(favorites.waitForNonExistence(timeout: 5), "desfavoritar a tira de novo")
+    }
+}

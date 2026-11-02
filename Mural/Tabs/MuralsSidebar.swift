@@ -50,7 +50,8 @@ struct MuralsSidebar: View {
                 ForEach(sections) { section in
                     header(for: section)
                         .padding(.top, section.id == sections.first?.id ? 0 : 10)
-                    ForEach(section.entries, id: \.route) { entry in
+                    // Recolhida, só o cabeçalho; a busca nunca recolhe (`SidebarSections` não marca os resultados).
+                    ForEach(section.isCollapsed ? [] : section.entries, id: \.route) { entry in
                         SidebarMuralRow(
                             entry: entry, isSelected: tabs.selected?.route == entry.route, role: tabs.role(for: entry.manifest.cloud),
                             cover: tabs.covers?.images[entry.manifest.id],
@@ -127,6 +128,8 @@ struct MuralsSidebar: View {
     private func header(for section: SidebarSections.Section) -> some View {
         SidebarSectionHeader(
             section: section,
+            onToggleCollapsed: { toggleCollapsed(section) },
+            onSelect: { toggleCollapsed(section) },
             onRenameFolder: {
                 guard case .folder(let folder) = section.kind else { return }
                 folderNameDraft = folder.name
@@ -147,6 +150,12 @@ struct MuralsSidebar: View {
                 else { return }
                 Task { await organization.move(board: boardID, to: folder.id) }
             })
+    }
+
+    /// Grava o recolhimento no índice (ele volta ao reabrir o app). Com o índice só para leitura, nada muda.
+    private func toggleCollapsed(_ section: SidebarSections.Section) {
+        guard let organization = tabs.organization, organization.isLoaded, !organization.isReadOnly else { return }
+        Task { await organization.setSection(section.id, collapsed: !section.isCollapsed) }
     }
 
     /// A busca.

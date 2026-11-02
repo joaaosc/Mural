@@ -10,6 +10,9 @@ import MuralKit
 /// 4. "Recentes": os cinco atualizados há menos tempo, só quando ainda sobra algo para a lista geral.
 /// 5. "Outros murais": os demais sem pasta, em ordem alfabética. Ela se chama "Murais" quando é a única seção.
 ///
+/// Uma seção recolhida (`LibraryOrganization.collapsedSections`) continua na lista, com os murais e a contagem, mas a barra
+/// mostra só o cabeçalho. A busca não recolhe nada.
+///
 /// Abertos e favoritos são atalhos: um mural aberto ou favorito que está numa pasta aparece também na pasta, porque é lá que a
 /// pessoa o guardou. Fora dos atalhos, cada mural aparece uma vez só: na pasta dele, em "Recentes" ou em "Outros murais".
 ///
@@ -31,6 +34,8 @@ struct SidebarSections: Equatable {
         let kind: Kind
         let title: String
         let entries: [BoardLibraryEntry]
+        /// A barra mostra só o cabeçalho.
+        var isCollapsed = false
     }
 
     /// Quantos murais entram em "Recentes".
@@ -95,6 +100,9 @@ struct SidebarSections: Equatable {
             // "Outros" só faz sentido se já há outra seção acima; sozinha, a lista é simplesmente "Murais".
             let title = sections.isEmpty ? "Murais" : "Outros murais"
             sections.append(Section(id: Self.othersID, kind: .others, title: title, entries: Self.alphabetical(remaining)))
+        }
+        for index in sections.indices {
+            sections[index].isCollapsed = organization.isCollapsed(sections[index].id)
         }
         self.sections = sections
     }

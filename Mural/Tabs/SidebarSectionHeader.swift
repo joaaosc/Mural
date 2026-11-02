@@ -1,10 +1,18 @@
 import MuralKit
 import SwiftUI
 
-/// O cabeçalho de uma seção da barra lateral: o ícone (pastas e favoritos), o título e a contagem à direita. O cabeçalho de
-/// uma pasta de murais recebe murais arrastados da lista e tem o menu da pasta (renomear, cor, apagar).
+/// O cabeçalho de uma seção da barra lateral: o chevron que recolhe e expande, o ícone (pastas e favoritos), o título e a
+/// contagem à direita. O cabeçalho de uma pasta de murais recebe murais arrastados da lista e tem o menu da pasta (renomear,
+/// cor, apagar).
+///
+/// Dois botões, e não um: o chevron só recolhe; o resto da linha é a ação principal do cabeçalho (`onSelect`). Os dois ficam
+/// fora do teclado, como o resto da barra lateral, para o ⌘V continuar chegando ao mural.
 struct SidebarSectionHeader: View {
     let section: SidebarSections.Section
+    /// Recolhe ou expande a seção.
+    var onToggleCollapsed: () -> Void = {}
+    /// O clique no título.
+    var onSelect: () -> Void = {}
     /// Ações da pasta; só valem no cabeçalho de uma pasta.
     var onRenameFolder: () -> Void = {}
     var onRecolorFolder: (TagColor) -> Void = { _ in }
@@ -13,6 +21,7 @@ struct SidebarSectionHeader: View {
     var onDropBoard: (BoardID) -> Void = { _ in }
 
     @State private var isDropTargeted = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
@@ -24,30 +33,60 @@ struct SidebarSectionHeader: View {
                 row
             }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-        .accessibilityValue(section.entries.count == 1 ? "1 mural" : "\(section.entries.count) murais")
-        .accessibilityIdentifier(identifier)
+        .accessibilityElement(children: .contain)
     }
 
     private var row: some View {
-        HStack(spacing: 6) {
-            icon
-            Text(section.title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            Spacer(minLength: 4)
-            Text(section.entries.count, format: .number)
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
+        HStack(spacing: 2) {
+            if section.kind != .results {
+                chevron
+            }
+            Button(action: onSelect) {
+                HStack(spacing: 6) {
+                    icon
+                    Text(section.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text(section.entries.count, format: .number)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.tertiary)
+                }
+                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .focusable(false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(section.title)
+            .accessibilityValue(section.entries.count == 1 ? "1 mural" : "\(section.entries.count) murais")
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier(identifier)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(.rect)
+        .padding(.leading, 2)
+        .padding(.trailing, 8)
         .background(dropHighlight, in: .rect(cornerRadius: 8))
+    }
+
+    /// Aponta para a direita recolhida e gira para baixo ao expandir, como no Finder; com Reduzir Movimento, troca sem girar.
+    private var chevron: some View {
+        Button(action: onToggleCollapsed) {
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .rotationEffect(.degrees(section.isCollapsed ? 0 : 90))
+                .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: section.isCollapsed)
+                .frame(width: 18, height: 22)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .help(section.isCollapsed ? "Expandir \(section.title)" : "Recolher \(section.title)")
+        .accessibilityLabel(section.isCollapsed ? "Expandir \(section.title)" : "Recolher \(section.title)")
+        .accessibilityValue(section.isCollapsed ? "Recolhida" : "Expandida")
+        .accessibilityIdentifier("sidebar-section-toggle-\(section.id)")
     }
 
     private var identifier: String {
