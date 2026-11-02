@@ -62,7 +62,9 @@ struct MediaCard: View {
             // Vem depois da folha de trás de propósito: a forma vale para o conjunto e a folha não aumenta a área do cartão.
             .contentShape(.rect(cornerRadius: kind == .pdf ? Theme.cardCorner : Theme.mediaCorner))
             .onHover { inside in
-                if inside, previewEnabled, !isDimmed, let previewVideoURL {
+                // Foto e PDF sem vídeo junto não têm prévia: nada a começar nem a parar, e nenhum estado é escrito.
+                guard let previewVideoURL else { return }
+                if inside, previewEnabled, !isDimmed {
                     preview.pointerEntered(previewVideoURL)
                 } else {
                     stopPreview()
