@@ -53,10 +53,15 @@ struct MuralsSidebar: View {
                     // Recolhida, só o cabeçalho; a busca nunca recolhe (`SidebarSections` não marca os resultados).
                     ForEach(section.isCollapsed ? [] : section.entries.map { SidebarRow(section: section.id, entry: $0) }) { row in
                         let entry = row.entry
+                        let isExpanded = tabs.expandedSidebarRows.contains(entry.manifest.id)
                         SidebarMuralRow(
                             entry: entry, isSelected: tabs.selected?.route == entry.route, role: tabs.role(for: entry.manifest.cloud),
                             cover: tabs.covers?.images[entry.manifest.id],
                             organization: organization,
+                            isExpanded: isExpanded,
+                            liveSummary: isExpanded ? liveSummary(of: entry) : nil,
+                            loadSummary: { await tabs.summaries.summary(for: entry, tabs: tabs) },
+                            onToggleExpanded: { tabs.toggleSidebarRow(entry.manifest.id) },
                             action: { open(entry) },
                             onDelete: { Task { await tabs.requestDelete(entry.route, name: entry.manifest.name) } },
                             onRemoveFromICloud: { Task { await tabs.requestRemoveFromICloud(entry.route, name: entry.manifest.name) } })
@@ -161,6 +166,11 @@ struct MuralsSidebar: View {
                 else { return }
                 Task { await organization.move(board: boardID, to: folder.id) }
             })
+    }
+
+    /// O resumo do mural aberto numa aba, do modelo vivo: acompanha as edições sem esperar a gravação.
+    private func liveSummary(of entry: BoardLibraryEntry) -> BoardSummary? {
+        tabs.tab(for: entry.manifest.id)?.session.model.map { BoardSummary.make(from: $0.board) }
     }
 
     /// Grava o recolhimento no índice (ele volta ao reabrir o app). Com o índice só para leitura, nada muda.

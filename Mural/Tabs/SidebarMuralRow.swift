@@ -2,7 +2,8 @@ import MuralKit
 import SwiftUI
 
 /// Uma linha da barra lateral: a capa em miniatura, o nome do mural, quando foi atualizado e, se for do iCloud, um
-/// selo discreto. O fundo fica destacado quando ele é a aba ativa.
+/// selo discreto. O fundo fica destacado quando ele é a aba ativa. O chevron à direita (com o ponteiro em cima, ou sempre
+/// que expandida) abre o resumo do mural por tipo de cartão.
 struct SidebarMuralRow: View {
     let entry: BoardLibraryEntry
     let isSelected: Bool
@@ -12,6 +13,13 @@ struct SidebarMuralRow: View {
     var cover: CGImage?
     /// Favoritos e pastas, para o menu de contexto; `nil` nas prévias.
     var organization: LibraryOrganizationModel?
+    /// O resumo está aberto embaixo da linha.
+    var isExpanded = false
+    /// O resumo do modelo vivo, quando o mural está aberto numa aba.
+    var liveSummary: BoardSummary?
+    /// Lê o resumo do mural fechado (com cache por revisão).
+    var loadSummary: () async -> BoardSummary? = { nil }
+    var onToggleExpanded: () -> Void = {}
     var action: () -> Void
     var onDelete: () -> Void
     var onRemoveFromICloud: () -> Void
@@ -20,8 +28,53 @@ struct SidebarMuralRow: View {
     static let coverSize = CGSize(width: 40, height: 25)
 
     @State private var isHovering = false
+    @State private var loadedSummary: BoardSummary?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
+                mainButton
+                expandButton
+            }
+            if isExpanded, let summary = liveSummary ?? loadedSummary {
+                BoardSummaryView(summary: summary)
+                    .padding(.leading, 8 + Self.coverSize.width + 8)
+                    .padding(.trailing, 8)
+                    .padding(.bottom, 6)
+            }
+        }
+        .background(background, in: .rect(cornerRadius: 8))
+        .onHover { isHovering = $0 }
+        // Só lê o disco expandida, e de novo quando a revisão do conteúdo muda.
+        .task(id: isExpanded ? entry.manifest.contentRevision : nil) {
+            guard isExpanded, liveSummary == nil else { return }
+            loadedSummary = await loadSummary()
+        }
+    }
+
+    /// Aparece com o ponteiro na linha ou com ela expandida; o espaço fica sempre reservado, para o nome não pular.
+    private var expandButton: some View {
+        Button(action: onToggleExpanded) {
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: isExpanded)
+                .frame(width: 18, height: 28)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .opacity(isHovering || isExpanded ? 1 : 0)
+        .padding(.trailing, 4)
+        .help(isExpanded ? "Ocultar o resumo do mural" : "Mostrar o resumo do mural")
+        .accessibilityLabel(isExpanded ? "Ocultar resumo de \(entry.manifest.name)" : "Mostrar resumo de \(entry.manifest.name)")
+        .accessibilityValue(isExpanded ? "Expandido" : "Recolhido")
+        .accessibilityIdentifier("sidebar-row-expand-\(entry.manifest.id.rawValue.uuidString)")
+    }
+
+    private var mainButton: some View {
         Button(action: action) {
             HStack(spacing: 8) {
                 thumbnail
@@ -45,8 +98,6 @@ struct SidebarMuralRow: View {
         // O rótulo é só o nome (os testes de interface e o VoiceOver acham o mural por ele); a data vai no valor.
         .accessibilityLabel(entry.manifest.name)
         .accessibilityValue(Self.spokenValue(updatedAt: entry.manifest.updatedAt, role: role))
-        .background(background, in: .rect(cornerRadius: 8))
-        .onHover { isHovering = $0 }
         .contextMenu {
             BoardEntryMenu(
                 entry: entry, role: role, organization: organization, onOpen: action, onDelete: onDelete,

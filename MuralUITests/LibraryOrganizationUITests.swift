@@ -197,4 +197,23 @@ final class LibraryOrganizationUITests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(identifier: "board-tab").firstMatch.isHittable, "a faixa de abas à mostra")
         capture(app, "toolbar-1240")
     }
+
+    /// O chevron da linha abre o resumo do mural por tipo de cartão, com a contagem de cada um.
+    @MainActor
+    func testSidebarRowShowsBoardSummary() throws {
+        let app = launch()
+        let row = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.hover()
+        let expand = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'sidebar-row-expand-'")).firstMatch
+        XCTAssertTrue(expand.waitForExistence(timeout: 5), "a linha tem o chevron do resumo")
+        expand.click()
+        let notes = app.descendants(matching: .any)["sidebar-summary-text"].firstMatch
+        XCTAssertTrue(notes.waitForExistence(timeout: 5), "o resumo mostra a pílula das notas")
+        XCTAssertEqual(notes.label, "8 notas", "a pílula diz a contagem em frase, como a janela de informações")
+        XCTAssertEqual(expand.value as? String, "Expandido")
+        capture(app, "sidebar-resumo")
+        expand.click()
+        XCTAssertTrue(notes.waitForNonExistence(timeout: 5), "o chevron fecha o resumo")
+    }
 }

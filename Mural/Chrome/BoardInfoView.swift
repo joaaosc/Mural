@@ -176,8 +176,8 @@ struct BoardInfoView: View {
         ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
     }
 
-    /// Símbolo, cor e nome (no plural) de cada tipo de cartão.
-    private static func style(of kind: ItemKind) -> (symbol: String, color: Color, title: String, singular: String) {
+    /// Símbolo, cor e nome (no plural) de cada tipo de cartão; o resumo da barra lateral usa os mesmos.
+    static func style(of kind: ItemKind) -> (symbol: String, color: Color, title: String, singular: String) {
         switch kind {
         case .image: ("photo", .blue, "Fotos", "foto")
         case .video: ("film", .purple, "Vídeos", "vídeo")

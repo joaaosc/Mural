@@ -183,6 +183,10 @@ final class MuralTabs {
     var galleryFilter = GalleryFilter.all
     /// O texto da busca da barra lateral; filtra a barra e a galeria.
     var libraryQuery = ""
+    /// Murais com a linha expandida na barra lateral (o resumo por tipo). Vale enquanto o app está aberto.
+    private(set) var expandedSidebarRows: Set<BoardID> = []
+    /// Os resumos já lidos dos murais fechados.
+    @ObservationIgnored let summaries = BoardSummaryCache()
     /// Muda quando o mural da aba ativa deve ficar com o teclado (⌘V, Esc), por exemplo depois de um
     /// clique na barra lateral, que deixa o teclado na lista.
     private(set) var boardFocusRequest = 0
@@ -421,6 +425,14 @@ final class MuralTabs {
     func toggleGalleryFilter(_ filter: GalleryFilter) {
         galleryFilter = galleryFilter == filter && (showsGallery || tabs.isEmpty) ? .all : filter
         setGalleryShown(true)
+    }
+
+    func toggleSidebarRow(_ boardID: BoardID) {
+        if expandedSidebarRows.contains(boardID) {
+            expandedSidebarRows.remove(boardID)
+        } else {
+            expandedSidebarRows.insert(boardID)
+        }
     }
 
     func requestNewBoardFolder() {
