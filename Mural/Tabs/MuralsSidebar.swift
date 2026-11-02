@@ -278,7 +278,7 @@ struct MuralsSidebar: View {
             error = nil
             isLoaded = true
             // As capas em miniatura, na ordem da lista.
-            tabs.covers?.request(report.entries)
+            tabs.covers?.request(report.entries, from: .sidebar)
             // Só poda com a listagem completa: um pacote ilegível some da lista sem ter sido apagado, e seus favoritos
             // e pasta têm de sobreviver até ele voltar a abrir.
             if report.unreadable.isEmpty {

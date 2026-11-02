@@ -261,7 +261,7 @@ final class PasteDestinationModel {
         switch await delivery.deliver(built.content, textKind: built.textKind, to: entry) {
         case .delivered:
             preferences.set(entry.manifest.id.rawValue.uuidString, forKey: Self.lastDestinationKey)
-            covers.request([entry])
+            covers.request([entry], from: .pasteGallery)
             warning = delivery.lastWarning
             status = .pasted("Colado em \(entry.manifest.name)")
             return true
@@ -277,6 +277,6 @@ final class PasteDestinationModel {
     /// em vez da biblioteca inteira.
     private func requestCovers() {
         let order = CoverflowGeometry().priorityOrder(selection: selection, count: entries.count)
-        covers.request(order.map { entries[$0] })
+        covers.request(order.map { entries[$0] }, from: .pasteGallery)
     }
 }

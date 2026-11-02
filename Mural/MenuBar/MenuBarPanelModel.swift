@@ -189,6 +189,6 @@ final class MenuBarPanelModel {
     /// Pede as capas a partir do centro: o mural do centro primeiro, depois os vizinhos, para fora.
     private func requestCovers() {
         let order = CoverflowGeometry().priorityOrder(selection: selection, count: entries.count)
-        covers.request(order.map { entries[$0] })
+        covers.request(order.map { entries[$0] }, from: .panel)
     }
 }
