@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// O seletor de paleta: um botão de rádio por paleta, com três amostras (mural, página e papel) ao lado do nome. Serve aos
-/// Ajustes (paleta padrão) e ao popover da barra (tema do mural da frente); cada um passa a sua seleção e o prefixo dos
+/// O seletor de paleta: uma grade de amostras, cada uma com o mural, a página e o papel da paleta e o nome embaixo. Serve
+/// aos Ajustes (paleta padrão) e ao popover da barra (tema do mural da frente); cada um passa a sua seleção e o prefixo dos
 /// identificadores de acessibilidade.
 struct ThemePalettePicker: View {
     /// `nil` deixa nenhuma opção marcada: o popover do mural usa isso quando ele segue o padrão, e assim tocar na paleta
@@ -21,41 +21,116 @@ struct ThemePalettePicker: View {
         self.identifierPrefix = identifierPrefix
     }
 
+    /// As colunas se ajustam à largura: três no popover, cinco ou seis nos Ajustes.
+    private static let columns = [GridItem(.adaptive(minimum: 72, maximum: 96), spacing: 10, alignment: .top)]
+
     var body: some View {
-        Picker("Tema", selection: $selection) {
-            ForEach(ThemePalette.allCases) { palette in
-                HStack(spacing: 8) {
-                    swatches(for: palette)
-                    Text(palette.title)
-                }
-                .tag(Optional(palette))
-                .accessibilityIdentifier("\(identifierPrefix)-\(palette.rawValue)")
+        // Nos Ajustes a grade cabe inteira (o formulário já rola); num espaço baixo demais, como o popover numa tela
+        // pequena, ela rola sozinha.
+        ViewThatFits(in: .vertical) {
+            grid
+            ScrollView {
+                grid.padding(.vertical, 2)
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .pickerStyle(.radioGroup)
+        // Sem largura proposta (o popover se ajusta ao conteúdo), a grade pede a de quatro colunas.
+        .frame(idealWidth: 340)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Tema")
         .accessibilityIdentifier(identifierPrefix)
     }
 
-    private func swatches(for palette: ThemePalette) -> some View {
-        let colors = palette.colors
-        return HStack(spacing: 2) {
-            ForEach([colors.canvas, colors.page, colors.paper], id: \.self) { color in
-                Circle()
-                    .fill(color)
-                    .overlay(Circle().strokeBorder(.quaternary))
-                    .frame(width: 14, height: 14)
+    private var grid: some View {
+        LazyVGrid(columns: Self.columns, alignment: .leading, spacing: 12) {
+            ForEach(ThemePalette.allCases) { palette in
+                PaletteSwatchButton(palette: palette, isSelected: selection == palette) {
+                    selection = palette
+                }
+                .accessibilityIdentifier("\(identifierPrefix)-\(palette.rawValue)")
             }
         }
-        .accessibilityHidden(true)
     }
 }
 
-#Preview("Seletor de tema") {
+/// Uma amostra: miniatura da paleta (página à esquerda, mural com um cartão de papel) e o nome. A escolhida ganha borda e
+/// marca na cor de destaque; para o VoiceOver, é um botão com o nome da paleta e o traço "selecionado".
+private struct PaletteSwatchButton: View {
+    let palette: ThemePalette
+    let isSelected: Bool
+    let action: () -> Void
+
+    private static let corner: CGFloat = 8
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                thumbnail
+                Text(palette.title)
+                    .font(.caption)
+                    .foregroundStyle(isSelected ? .primary : .secondary)
+                    .lineLimit(1)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help(palette.title)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(palette.title)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var thumbnail: some View {
+        let colors = palette.colors
+        let shape = RoundedRectangle(cornerRadius: Self.corner, style: .continuous)
+        return HStack(spacing: 0) {
+            colors.page.frame(width: 18)
+            LinearGradient(colors: [colors.canvas, colors.canvasDeep], startPoint: .top, endPoint: .bottom)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .fill(colors.paper)
+                        .frame(width: 30, height: 22)
+                        .shadow(color: .black.opacity(0.12), radius: 1.5, y: 1)
+                }
+        }
+        .frame(height: 50)
+        .clipShape(shape)
+        .overlay {
+            shape.strokeBorder(
+                isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.separator), lineWidth: isSelected ? 2.5 : 1)
+        }
+        .overlay(alignment: .topTrailing) {
+            if isSelected {
+                Image(systemName: "checkmark.circle.fill")
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.white, .tint)
+                    .font(.system(size: 14))
+                    .padding(4)
+            }
+        }
+    }
+}
+
+#Preview("Seletor de tema nos Ajustes") {
+    @Previewable @State var selection = ThemePalette.warm
     Form {
         Section("Aparência") {
-            ThemePalettePicker(selection: .constant(.neutral))
+            ThemePalettePicker(selection: $selection)
         }
     }
     .formStyle(.grouped)
     .frame(width: 500)
+}
+
+#Preview("Seletor de tema no popover") {
+    @Previewable @State var selection: ThemePalette? = nil
+    VStack(alignment: .leading, spacing: 12) {
+        ThemePalettePicker(optionalSelection: $selection, identifierPrefix: "theme")
+        Divider()
+        Button("Usar o padrão do app") { selection = nil }
+    }
+    .padding(16)
+    .frame(minWidth: 220)
+    .fixedSize()
 }
