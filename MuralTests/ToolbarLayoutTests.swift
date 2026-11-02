@@ -47,4 +47,34 @@ struct ToolbarLayoutTests {
         let strip = ToolbarLayout.stripWidth(windowWidth: 1240, sidebarWidth: sidebar, hasICloudShare: true)
         #expect(strip >= 3 * BoardTabStrip.minimumTabWidth)
     }
+
+    // Valores absolutos medidos na janela de 1240 pt, com a barra lateral de 240 pt: a conta não pode derivar sem que estes
+    // testes percebam. faixa = janela - início dos itens - 245 (esquerda) - 320 (direita) - 40 (folgas); o início é 140 com
+    // a barra lateral fechada e 249 (240 + 1 + 8) com ela aberta.
+
+    @Test("A 1240 pt, barra lateral aberta, sem iCloud: 386 pt")
+    func absoluteOpenWithoutICloud() {
+        #expect(ToolbarLayout.stripWidth(windowWidth: 1240, sidebarWidth: 240, hasICloudShare: false) == 386)
+    }
+
+    @Test("A 1240 pt, barra lateral aberta, com iCloud: 341 pt")
+    func absoluteOpenWithICloud() {
+        #expect(ToolbarLayout.stripWidth(windowWidth: 1240, sidebarWidth: 240, hasICloudShare: true) == 341)
+    }
+
+    @Test("A 1240 pt, barra lateral fechada: 495 pt")
+    func absoluteClosed() {
+        #expect(ToolbarLayout.stripWidth(windowWidth: 1240, sidebarWidth: nil, hasICloudShare: false) == 495)
+    }
+
+    @Test("A 1024 pt: 279 pt com a barra lateral fechada, 170 pt com ela aberta")
+    func absoluteAt1024() {
+        #expect(ToolbarLayout.stripWidth(windowWidth: 1024, sidebarWidth: nil, hasICloudShare: false) == 279)
+        #expect(ToolbarLayout.stripWidth(windowWidth: 1024, sidebarWidth: 240, hasICloudShare: false) == 170)
+    }
+
+    @Test("A largura da barra lateral usada nas contas é a real")
+    func sidebarWidthMatches() {
+        #expect(MuralsSidebar.width == 240)
+    }
 }

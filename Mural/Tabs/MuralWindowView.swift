@@ -189,6 +189,12 @@ struct MuralWindowView: View {
     /// A barra da janela, personalizável pelo sistema (Visualizar › Personalizar Barra de Ferramentas…). Os itens são os
     /// padrão do sistema, sem vidro desenhado à mão: itens vizinhos no mesmo lugar formam um grupo só, e o espaço fixo
     /// separa um grupo do outro. O que não couber vai para o menu de transbordo, que o próprio sistema mantém.
+    ///
+    /// Os identificadores dos itens ("sidebar", "zoom", "undo", "redo", "theme", "favorite", "tabs", "panel", "export",
+    /// "info", "help", "icloud-share", "gallery-grid", "gallery-list", "new-board-folder", "new-board") são contrato
+    /// estável: o sistema grava a personalização da pessoa por eles, então renomear ou remover um id desfaz a escolha
+    /// dela. Item novo entra com id novo. Os `ToolbarSpacer` são personalizáveis: "Restaurar o conjunto padrão" na paleta
+    /// devolve a separação original entre os grupos.
     @ToolbarContentBuilder
     private var toolbarItems: some CustomizableToolbarContent {
         leadingItems
@@ -385,6 +391,9 @@ struct MuralWindowView: View {
                 return
             }
             role = .primary
+            // A largura real da janela, em vez do palpite de 1240 pt, vale já para a primeira conta da faixa.
+            if let width = window.contentView?.bounds.width, width > 0 { windowWidth = width }
+            configureToolbar(of: window)
             if tabs.tabs.isEmpty {
                 if let snapshot = MuralTabsSnapshot(storage: storedTabs), !snapshot.entries.isEmpty {
                     tabs.restore(snapshot)
@@ -395,6 +404,14 @@ struct MuralWindowView: View {
             }
             consumeRequest()
         }
+    }
+
+    /// A barra mostra só ícones, e a pessoa não troca isso: a conta da faixa de abas (`ToolbarLayout`) foi medida assim, e
+    /// com rótulos de texto os itens ocupariam mais largura.
+    private func configureToolbar(of window: NSWindow) {
+        guard let toolbar = window.toolbar else { return }
+        toolbar.displayMode = .iconOnly
+        toolbar.allowsDisplayModeCustomization = false
     }
 
     // MARK: Novo mural e importação

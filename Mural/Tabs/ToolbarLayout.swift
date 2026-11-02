@@ -10,8 +10,12 @@ import CoreGraphics
 /// da esquerda, o grupo da esquerda e o grupo da direita. A largura dos grupos é reservada para todos os itens padrão
 /// juntos, estejam ou não à mostra, para um item que volta do transbordo (ou da personalização) caber sem o sistema
 /// esconder a faixa.
+///
+/// Limite medido: a 1240 pt tudo cabe. A 1024 pt com a barra lateral aberta a conta dá 170 pt, mas o sistema já manda ajuda,
+/// grade, lista e pasta de murais ao menu de transbordo (»), e a faixa continuou com cerca de 170 pt mesmo pedindo menos;
+/// os itens continuam acessíveis pelo menu. Com a barra lateral fechada a conta dá 279 pt.
 enum ToolbarLayout {
-    /// Menor largura que a faixa de abas aceita. Abaixo disso ela some em vez de virar um traço.
+    /// Menor largura que a faixa de abas aceita. A conta nunca devolve menos que isto: em janela mais estreita a faixa fica neste mínimo e o sistema manda os itens de menor prioridade ao menu de transbordo.
     static let minimumStripWidth: CGFloat = 120
     /// Do canto da janela até o fim do botão da barra lateral (semáforos e botão), com a barra lateral fechada.
     static let leadingEdgeClosed: CGFloat = 140
