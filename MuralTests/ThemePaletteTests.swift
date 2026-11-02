@@ -192,6 +192,17 @@ struct ThemePaletteTests {
         }
     }
 
+    @Test("O gradiente só adianta a parada nas paletas geradas; as quatro desenhadas à mão ficam em 1")
+    func gradientStopOnlyMovesForGeneratedPalettes() {
+        for palette in [ThemePalette.neutral, .warm, .cool, .sage] {
+            #expect(palette.gradientDeepStop == 1, "\(palette)")
+        }
+        for palette in ThemePalette.allCases where palette.recipe != nil {
+            #expect((0.75...1).contains(palette.gradientDeepStop), "\(palette)")
+        }
+        #expect(ThemePalette.peach.gradientDeepStop == 0.75, "saturação 0,55 já conta como cheia")
+    }
+
     @Test("A cobertura do mural sobe com a cor da paleta, de 0,3 até 0,5, e as três de matiz manual ficam como antes")
     func boardTintFollowsColorfulness() {
         #expect(ThemePalette.neutral.boardTint == 0.3)

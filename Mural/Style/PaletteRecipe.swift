@@ -167,8 +167,8 @@ nonisolated struct PaletteRecipe: Equatable, Sendable {
     var depth: Double = 0
 
     /// As luminâncias relativas de cada cor. No claro, o papel é quase branco e o mural fica em 0,70 (0,64 com
-    /// profundidade máxima); no escuro, o mural fica perto de 0,02 e o papel em 0,052, o que dá ao menos 1,33:1 entre os
-    /// dois.
+    /// profundidade máxima); no escuro, o mural fica perto de 0,02 e o papel em 0,052, o que dá de 1,42 a 1,50:1 entre o
+    /// papel e o mural (a folha de trás da pasta é que fica perto de 1,33:1 do mural).
     enum Step {
         static let lightCanvas = 0.70
         static let lightDepth = 0.06

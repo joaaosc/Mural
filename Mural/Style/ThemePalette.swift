@@ -79,6 +79,12 @@ enum ThemePalette: String, CaseIterable, Identifiable, Sendable {
         0.3 + 0.2 * colorfulness
     }
 
+    /// Onde, de 0 (topo) a 1 (pé), o gradiente do mural chega ao tom fundo. Nas geradas, quanto mais coloridas, mais cedo
+    /// (até 0,75); as quatro desenhadas à mão ficam em 1, a parada de antes das paletas novas.
+    var gradientDeepStop: Double {
+        recipe == nil ? 1 : 1 - 0.25 * colorfulness
+    }
+
     /// As cores de uma paleta, já dinâmicas (claro, escuro e alto contraste).
     struct Colors: Sendable {
         /// Fundo do mural e das coleções.

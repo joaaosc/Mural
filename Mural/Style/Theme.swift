@@ -104,13 +104,14 @@ struct SurfaceFill: View {
             case .board:
                 // Um gradiente leve, de cima para baixo, dá profundidade ao mural; a cobertura do material
                 // (`boardTint`) é pouca, para o mural parecer vidro e se distinguir da barra lateral (mais encorpada);
-                // os cartões, opacos e com sombra, continuam se destacando. Nas paletas mais coloridas o tom fundo chega
-                // antes ao pé do mural, e o gradiente aparece um pouco mais.
+                // os cartões, opacos e com sombra, continuam se destacando. Nas paletas geradas, quanto mais coloridas, mais
+                // cedo o tom fundo chega ao pé do mural, e o gradiente aparece um pouco mais; as quatro desenhadas à
+                // mão ficam na parada de sempre (1), que já foi afinada para elas.
                 let palette = ThemeStore.shared.palette
                 LinearGradient(
                     stops: [
                         .init(color: Theme.canvas, location: 0),
-                        .init(color: Theme.canvasDeep, location: 1 - 0.25 * palette.colorfulness),
+                        .init(color: Theme.canvasDeep, location: palette.gradientDeepStop),
                     ],
                     startPoint: .top, endPoint: .bottom
                 )
