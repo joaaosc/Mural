@@ -93,18 +93,6 @@ extension InkColor {
     }
 }
 
-/// A galeria de murais na frente da aba ativa. Quando `MuralTabs` tem a galeria, a propriedade dele vale (um membro do próprio
-/// tipo tem precedência sobre o padrão do protocolo); sem ela, vale o padrão: a galeria nunca está na frente.
-protocol GalleryPresenting {
-    var showsGallery: Bool { get }
-}
-
-extension GalleryPresenting {
-    var showsGallery: Bool { false }
-}
-
-extension MuralTabs: GalleryPresenting {}
-
 /// O painel de desenho no rodapé da barra lateral: o mesmo que o menu Desenhar, à mão. A ferramenta, a cor e a espessura são
 /// as da `InkToolbox` da aba ativa; o painel não guarda nada além de estar recolhido ou não.
 ///
