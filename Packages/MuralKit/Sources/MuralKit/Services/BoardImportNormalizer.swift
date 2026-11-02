@@ -21,6 +21,12 @@ enum BoardImportNormalizer {
         for index in board.items.indices {
             try normalize(&board.items[index], itemsURL: itemsURL)
         }
+        let ink = normalizedInk(board.ink)
+        if ink != board.ink {
+            board.ink = ink
+            // Só a tinta mudou de forma: a versão volta a ser a do conteúdo (sem traço nenhum, a de antes da tinta).
+            board.formatVersion = board.requiredFormatVersion
+        }
         var seen = Set<UUID>()
         for index in board.freeTexts.indices {
             guard board.freeTexts[index].text.utf8.count <= maximumTextBytes else {
@@ -35,6 +41,29 @@ enum BoardImportNormalizer {
             board.freeTexts[index].position = clamped(board.freeTexts[index].position)
         }
         return board
+    }
+
+    /// Traços de fora: cada um normalizado como o mural guarda (`InkStroke.normalized()`: pontos inválidos saem, coordenadas
+    /// entre 0 e 1_000_000, no máximo `InkStroke.maximumPoints` pontos, largura dentro dos limites). Os que ficam sem pontos
+    /// saem, só os primeiros `Board.maximumInkStrokes` ficam e um id repetido ganha um novo. Um traço estranho nunca recusa o
+    /// pacote: a tinta é desenho, e o pior que um traço consertado faz é aparecer diferente.
+    private static func normalizedInk(_ strokes: [InkStroke]) -> [InkStroke] {
+        var seen = Set<UUID>()
+        var result: [InkStroke] = []
+        result.reserveCapacity(min(strokes.count, Board.maximumInkStrokes))
+        for stroke in strokes {
+            guard result.count < Board.maximumInkStrokes else { break }
+            var normalized = stroke.normalized()
+            guard !normalized.points.isEmpty else { continue }
+            // O primeiro traço com o id o mantém; o apagador tira traços pelo id, e dois iguais sairiam juntos.
+            if !seen.insert(normalized.id).inserted {
+                var fresh = UUID()
+                while !seen.insert(fresh).inserted { fresh = UUID() }
+                normalized.id = fresh
+            }
+            result.append(normalized)
+        }
+        return result
     }
 
     private static func normalize(_ item: inout BoardItem, itemsURL: URL) throws {

@@ -284,6 +284,56 @@ struct BoardImportHardeningTests {
         #expect(board.item(id: negative.id)?.link?.preview == .failed(at: date, attempts: 0))
     }
 
+    // MARK: Tinta
+
+    @Test("Traços de fora são normalizados sem recusar o pacote: vazios saem, pontos presos e ids repetidos ganham id novo")
+    func inkIsNormalizedOnImport() async throws {
+        let root = try root()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let duplicate = UUID()
+        let strokes = [
+            InkStroke(
+                id: duplicate, points: [BoardPoint(x: -5, y: 10.04), BoardPoint(x: 3, y: 2e7)], width: 500, color: .black, tool: .pen),
+            InkStroke(points: [], width: 2, color: .black, tool: .marker),
+            InkStroke(id: duplicate, points: [BoardPoint(x: 1, y: 1)], width: 2, color: .black, tool: .highlighter),
+        ]
+        let source = try package(at: root, board: Board(ink: strokes))
+        let board = try await imported(library(root), from: source).board
+        #expect(board.ink.count == 2)
+        #expect(board.ink.first?.id == duplicate)
+        #expect(board.ink.last?.id != duplicate)
+        #expect(board.ink.first?.points == [BoardPoint(x: 0, y: 10), BoardPoint(x: 3, y: 1_000_000)])
+        #expect(board.ink.first?.width == InkStroke.widthRange.upperBound)
+        #expect(board.ink.last?.tool == .highlighter)
+        #expect(board.formatVersion == 15)
+    }
+
+    @Test("Mais traços que o limite: ficam os primeiros, e o pacote entra")
+    func tooManyStrokesAreTrimmed() async throws {
+        let root = try root()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let strokes = (0...Board.maximumInkStrokes).map {
+            InkStroke(points: [BoardPoint(x: Double($0), y: 1)], width: 2, color: .black, tool: .pen)
+        }
+        let source = try package(at: root, board: Board(ink: strokes))
+        let board = try await imported(library(root), from: source).board
+        #expect(board.ink.map(\.id) == strokes.prefix(Board.maximumInkStrokes).map(\.id))
+    }
+
+    @Test("Pacote só com traços inválidos entra sem tinta e com a versão do resto do conteúdo")
+    func invalidInkOnlyDropsToContentVersion() async throws {
+        let root = try root()
+        defer { try? FileManager.default.removeItem(at: root) }
+        var declared = Board(items: [BoardItem(kind: .text, title: "Nota", text: "oi")])
+        declared.ink = [InkStroke(points: [], width: 2, color: .black, tool: .pen)]
+        declared.formatVersion = declared.requiredFormatVersion
+        #expect(declared.formatVersion == 15, "controle: o pacote declara a versão da tinta")
+        let source = try package(at: root, board: declared)
+        let board = try await imported(library(root), from: source).board
+        #expect(board.ink.isEmpty)
+        #expect(board.formatVersion == 1)
+    }
+
     // MARK: Mural interno (R1/R2)
 
     @Test("Exportar um mural interno com valores fora dos limites da importação continua funcionando")

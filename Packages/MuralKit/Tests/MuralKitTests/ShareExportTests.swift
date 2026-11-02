@@ -150,7 +150,7 @@ private struct Fixture {
 
 private func makeFixture(
     image: Bool = true, video: Bool = false, previewFiles: [String] = ["link-image.png", "link-icon.png", "capa.png"],
-    noteAttachments: [NoteAttachment]? = nil
+    noteAttachments: [NoteAttachment]? = nil, ink: [InkStroke] = []
 ) async throws -> Fixture {
     let root = try temporaryRoot()
     let library = BoardLibrary(rootDirectory: root, discardPackage: { try FileManager.default.removeItem(at: $0) })
@@ -193,7 +193,7 @@ private func makeFixture(
     if video {
         items.append(BoardItem(id: UUID(), kind: .video, title: "Filme", position: BoardPoint(x: 4, y: 4), fileName: "filme.mov"))
     }
-    let board = Board(items: items)
+    let board = Board(items: items, ink: ink)
     let workspace = BoardWorkspaceState(
         contentRevision: 1, canvas: CanvasWorkspaceState(confirmedZoom: 1.5, logicalCenter: BoardPoint(x: 40, y: 50)),
         path: [.collection(folder)], filter: .notes,
@@ -330,6 +330,21 @@ struct ShareExportTests {
         #expect(workspace.canvas.logicalCenter == BoardPoint(x: 40, y: 50))
         #expect(workspace.contentRevision == 1)
         #expect(workspace.path.isEmpty && workspace.filter == nil && workspace.readingPositions.isEmpty && workspace.openStretches.isEmpty)
+    }
+
+    @Test("A tinta é conteúdo: vai inteira na cópia para outras pessoas, com a versão que ela exige")
+    func inkTravelsInSharedCopy() async throws {
+        let stroke = InkStroke(
+            points: [BoardPoint(x: 12, y: 30.5), BoardPoint(x: 80, y: 44)], width: 6, color: InkColor(red: 200, green: 30, blue: 30),
+            tool: .marker, createdAt: Date(timeIntervalSince1970: 1_800_000_000.5))
+        let fixture = try await makeFixture(ink: [stroke])
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let package = try await fixture.library.exportPackage(
+            fixture.route, profile: .share(includeLocation: false), previewsDirectory: fixture.previews)
+
+        let board = try decodeJSON(Board.self, at: package.appendingPathComponent("board.json"))
+        #expect(board.ink == [stroke])
+        #expect(board.formatVersion == 15)
     }
 
     @Test("Cartões embutidos numa nota saem sem vínculo com o Lembretes, sem rastreamento no endereço e sem arquivos de prévia")

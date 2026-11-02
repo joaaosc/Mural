@@ -18,7 +18,8 @@ public struct Board: Codable, Equatable, Sendable {
     /// - 13: cartão embutido numa nota (`NoteAttachment.card`).
     /// - 14: cartão de contato (`ItemKind.contact`, `BoardItem.contact`, `EmbeddedCard.contact`); builds antigas recusam o mural como
     ///   ilegível, não como versão futura, porque leem o tipo do cartão antes de conferir a versão.
-    /// - 15: traços de tinta desenhados no mural (`Board.ink`).
+    /// - 15: traços de tinta desenhados no mural (`Board.ink`). A tinta fica neste Mac: o registro do mural no iCloud declara a
+    ///   versão sem ela (`syncFormatVersion`), e um Mac com uma build anterior continua sincronizando o resto.
     public static let currentFormatVersion = 15
 
     /// Quantos níveis de pasta podem ficar uns dentro dos outros. Uma pasta solta no mural é o nível 1;
@@ -76,6 +77,11 @@ public struct Board: Codable, Equatable, Sendable {
     /// A menor versão do formato que guarda este conteúdo sem perder nada: numa build anterior a ela, o mural
     /// não abriria ou perderia ao gravar o que ela não conhece. Cada versão nova do formato precisa de uma regra aqui.
     public var requiredFormatVersion: Int { Self.minimumFormatVersion(for: items, freeTexts: freeTexts, ink: ink) }
+
+    /// A versão que o conteúdo que vai ao iCloud exige: a de `requiredFormatVersion` sem contar a tinta, que não sincroniza.
+    /// É o que o registro do mural declara; com a versão da tinta, um Mac com uma build anterior veria o mural como "de um app
+    /// mais novo" e pararia de sincronizá-lo por causa de traços que nem chegam até ele.
+    public var syncFormatVersion: Int { Self.minimumFormatVersion(for: items, freeTexts: freeTexts) }
 
     /// Cartão de contato avulso, ou contato embutido numa nota.
     private static func usesContact(_ item: BoardItem) -> Bool {

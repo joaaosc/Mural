@@ -60,6 +60,12 @@ private func freeText(_ number: Int, _ text: String, at position: BoardPoint = B
     BoardFreeText(id: id(number), text: text, position: position, createdAt: date(Double(number)))
 }
 
+private func inkStroke(_ number: Int) -> InkStroke {
+    InkStroke(
+        id: id(number), points: [BoardPoint(x: 10, y: 10), BoardPoint(x: 60, y: 40)], width: 2, color: .black, tool: .pen,
+        createdAt: date(Double(number)))
+}
+
 private func shared(_ item: BoardItem) -> BoardItem {
     SharedFieldPolicy.shared(item)
 }
@@ -949,5 +955,35 @@ struct BoardMergeTests {
         let local = board([], freeTexts: [freeText(1, "mudado aqui"), freeText(2, "outro")])
         let result = apply(RemoteBoardChanges(deletedFreeTextIDs: [id(1)]), to: local, base: base)
         #expect(result.board.freeTexts.map(\.text) == ["outro"])
+    }
+
+    // MARK: Tinta
+
+    @Test("A tinta daqui sobrevive a uma mudança que chegou de outra pessoa")
+    func localInkSurvivesRemoteChange() {
+        let base = board([note(1, text: "a")])
+        let local = Board(items: [note(1, text: "a")], ink: [inkStroke(50), inkStroke(51)])
+        let remote = RemoteBoardChanges(savedItems: [note(1, text: "b"), note(2, text: "novo")], savedFreeTexts: [freeText(3, "chegou")])
+
+        let result = apply(remote, to: local, base: base)
+        #expect(result.board.ink == local.ink)
+        #expect(result.board.item(id: id(1))?.text == "b")
+        #expect(result.board.freeTexts.map(\.text) == ["chegou"])
+        #expect(result.board.formatVersion == 15, "a tinta continua exigindo a versão 15 aqui")
+    }
+
+    @Test("O mural que chegou sem tinta não apaga a daqui, nem com todo o resto apagado lá")
+    func remoteWithoutInkKeepsLocalInk() {
+        let base = board([note(1, text: "a")], freeTexts: [freeText(2, "x")])
+        let local = Board(items: [note(1, text: "a")], freeTexts: [freeText(2, "x")], ink: [inkStroke(50)])
+        let remote = RemoteBoardChanges(deletedItemIDs: [id(1)], deletedFreeTextIDs: [id(2)])
+
+        let result = apply(remote, to: local, base: base)
+        #expect(result.board.items.isEmpty && result.board.freeTexts.isEmpty)
+        #expect(result.board.ink == local.ink)
+        #expect(result.board.formatVersion == result.board.requiredFormatVersion)
+
+        // Sem nada chegando, o mural daqui volta idêntico, com a tinta e a versão que tinha.
+        #expect(apply(RemoteBoardChanges(), to: local, base: base).board == local)
     }
 }

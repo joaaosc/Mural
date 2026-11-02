@@ -156,6 +156,15 @@ struct BoardChangesTests {
 
     // MARK: Cartões
 
+    @Test("Só a tinta mudou: não há nada a enviar ao iCloud")
+    func inkIsNotAChange() {
+        let base = Board(items: [BoardItem(id: id(1), kind: .text, title: "Nota", createdAt: date(1))])
+        var drawn = base
+        #expect(drawn.addStroke(InkStroke(points: [BoardPoint(x: 1, y: 1)], width: 2, color: .black, tool: .pen)) == true)
+        #expect(BoardChanges.between(base, drawn).isEmpty)
+        #expect(BoardChanges.between(drawn, base).isEmpty)
+    }
+
     @Test("Murais iguais não têm mudança nenhuma")
     func equalBoardsHaveNoChanges() {
         #expect(BoardChanges.between(trip.board, trip.board).isEmpty)

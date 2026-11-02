@@ -114,7 +114,8 @@ public enum SyncCore {
         for id in changes.savedFreeTextIDs { save(id.uuidString) }
         for id in changes.deletedFreeTextIDs { delete(id.uuidString) }
 
-        if canWriteBoardRecord(state), state.baseName != name || state.baseBoardFormatVersion != local.requiredFormatVersion {
+        // A versão comparada é a sem tinta (`syncFormatVersion`), a mesma que o registro grava: desenhar não regrava o mural.
+        if canWriteBoardRecord(state), state.baseName != name || state.baseBoardFormatVersion != local.syncFormatVersion {
             save(CloudSchema.muralRecordName)
         }
 

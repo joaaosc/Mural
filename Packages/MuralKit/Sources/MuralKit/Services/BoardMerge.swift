@@ -138,6 +138,9 @@ public enum BoardMerge {
     /// Os textos livres seguem a mesma ideia, sem juntar por dentro: o apagado aqui continua apagado, o que mudou aqui fica como está
     /// e o resto vale o que chegou. Apagado por outra pessoa, sai.
     ///
+    /// A tinta (`Board.ink`) não vai ao iCloud: fica sempre a daqui, inteira, chegue o que chegar. Um mural de outra pessoa sem
+    /// tinta não apaga a deste Mac.
+    ///
     /// As cópias de conflito entram no fim da lista, por cima. Depois a lista segue a ordem dos números de empilhamento que
     /// chegaram (quem não tem número fica no fim, na ordem em que estava) e a estrutura é consertada (`Board.repairStructure`, que
     /// leva ao mural, por exemplo, o cartão que esta pessoa pôs numa pasta que outra apagou). Se o mural mudou de fato, a versão do
@@ -184,6 +187,7 @@ public enum BoardMerge {
         var items = local.items.filter { !removals.contains($0.id) }.map { replacements[$0.id] ?? $0 }
         items += arrivals + copies
 
+        // Parte do mural daqui: o que não sincroniza (a tinta) passa como está.
         var board = local
         board.items = stacked(items, layers: remote.layers)
         board.freeTexts = mergedFreeTexts(remote, local: local, base: base)

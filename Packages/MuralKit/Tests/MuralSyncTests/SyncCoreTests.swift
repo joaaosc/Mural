@@ -949,6 +949,39 @@ struct SyncCoreTests {
         }
     }
 
+    @Test("A tinta fica neste Mac: o registro do mural declara a versão sem ela, igual ao do mural sem tinta")
+    func boardRecordIgnoresInk() throws {
+        let plain = Self.board()
+        var inked = plain
+        #expect(inked.addStroke(InkStroke(points: [BoardPoint(x: 1, y: 1)], width: 2, color: .black, tool: .pen)) == true)
+        #expect(inked.requiredFormatVersion == 15, "controle: no disco, a tinta exige a versão 15")
+        #expect(inked.syncFormatVersion == 14)
+        #expect(CardRecordMapping.boardFields(name: "Casa", board: inked) == CardRecordMapping.boardFields(name: "Casa", board: plain))
+        let record = SyncFixtures.record(.mural, name: "mural", fields: CardRecordMapping.boardFields(name: "Casa", board: inked))
+        #expect(CardRecordMapping.boardFormatVersion(from: record) == 14)
+
+        // Só tinta num mural vazio: o registro continua dizendo que qualquer build lê o mural.
+        var onlyInk = Board()
+        #expect(onlyInk.addStroke(InkStroke(points: [BoardPoint(x: 1, y: 1)], width: 2, color: .black, tool: .pen)) == true)
+        #expect(onlyInk.syncFormatVersion == 1 && onlyInk.syncFormatVersion == Board().requiredFormatVersion)
+    }
+
+    @Test("Desenhar num mural já enviado não deixa nada pendente; renomear regrava o mural com a versão sem a tinta")
+    func drawingLeavesNothingPending() throws {
+        let scenario = try syncedScenario()
+        defer { cleanUp(scenario.items) }
+        var inked = scenario.local
+        #expect(inked.addStroke(InkStroke(points: [BoardPoint(x: 1, y: 1)], width: 2, color: .black, tool: .pen)) == true)
+        #expect(pending(scenario.state, inked, scenario.items).isEmpty, "a tinta não vira registro nem regrava o mural")
+
+        #expect(pending(scenario.state, inked, scenario.items, name: "Outro nome") == saves(["mural"]))
+        let record = try #require(
+            try SyncCore.record(
+                for: recordID("mural"), state: scenario.state, local: inked, name: "Outro nome", itemsDirectory: scenario.items))
+        #expect(CardRecordMapping.boardFormatVersion(from: record) == scenario.local.requiredFormatVersion)
+        #expect(CardRecordMapping.boardFormatVersion(from: record) != inked.requiredFormatVersion)
+    }
+
     @Test("Sem versão legível, ou em registro que não é do mural, não há versão do formato")
     func boardFormatVersionNeedsAMuralRecordWithAnInteger() {
         let newer = Int64(Board.currentFormatVersion) + 1

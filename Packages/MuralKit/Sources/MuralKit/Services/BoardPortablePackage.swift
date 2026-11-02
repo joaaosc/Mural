@@ -368,6 +368,9 @@ public actor BoardPortablePackageService {
 
     /// Em `forImport`, nomes citados pelo mural que começam com "." são inválidos (como já são para o mural interno) e as
     /// dimensões dos anexos não são conferidas aqui, porque a normalização as relê do arquivo.
+    ///
+    /// A tinta (`Board.ink`) não é conferida: um traço estranho (vazio, fora do mural, com pontos ou traços demais, com id
+    /// repetido) nunca recusa o pacote, e a importação o conserta (`BoardImportNormalizer`).
     func validateBoard(_ board: Board, itemsURL: URL, forImport: Bool = false) throws {
         guard board.items.count <= limits.maximumItems else { throw BoardPortablePackageError.tooManyItems(limit: limits.maximumItems) }
         var itemsByID: [UUID: BoardItem] = [:]

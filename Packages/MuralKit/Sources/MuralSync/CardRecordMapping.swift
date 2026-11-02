@@ -209,11 +209,12 @@ public enum CardRecordMapping {
 
     // MARK: Mural
 
-    /// Os campos do registro do mural: o nome e a versão do formato que o conteúdo exige (`Board.requiredFormatVersion`).
+    /// Os campos do registro do mural: o nome e a versão do formato que o conteúdo sincronizado exige (`Board.syncFormatVersion`).
+    /// A tinta não vai ao iCloud e por isso não conta: com ela, um Mac com uma build anterior recusaria o mural inteiro.
     public static func boardFields(name: String, board: Board) -> [String: CloudValue] {
         rawFields([
             .name: .string(name),
-            .formatVersion: .int(Int64(board.requiredFormatVersion)),
+            .formatVersion: .int(Int64(board.syncFormatVersion)),
         ])
     }
 
