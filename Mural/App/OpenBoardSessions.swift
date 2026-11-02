@@ -1,10 +1,15 @@
 import AppKit
 import CloudKit
 import Foundation
+import Observation
 
 /// Janelas de mural abertas, para que sair do app (⌘Q, logout, reinício) espere a
 /// gravação de todas. Guarda referências fracas: uma janela fechada sai sozinha.
+///
+/// É observável só no que importa a quem acompanha as janelas (as capas dos murais): abrir ou fechar uma sessão
+/// (`entries`, lido por `live`). O resto é estado interno.
 @MainActor
+@Observable
 final class OpenBoardSessions {
     static let shared = OpenBoardSessions()
 
@@ -14,11 +19,11 @@ final class OpenBoardSessions {
 
     private var entries: [ObjectIdentifier: Entry] = [:]
     // Uma janela fechada não pode ser a única dona de texto que não pôde ser gravado.
-    private var retainedDraftSessions: [ObjectIdentifier: BoardWindowSession] = [:]
+    @ObservationIgnored private var retainedDraftSessions: [ObjectIdentifier: BoardWindowSession] = [:]
 
     /// Chamado a cada sessão que se registra (toda sessão de janela se registra ao carregar, qualquer que seja quem a criou). A
     /// sincronização com o iCloud o usa para ouvir as gravações sem que a sessão a conheça. Um só ouvinte: o do controlador do app.
-    var onRegister: (@MainActor (BoardWindowSession) -> Void)?
+    @ObservationIgnored var onRegister: (@MainActor (BoardWindowSession) -> Void)?
 
     func register(_ session: BoardWindowSession) {
         entries[ObjectIdentifier(session)] = Entry(session: session)

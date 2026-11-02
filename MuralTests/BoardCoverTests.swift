@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import MuralKit
+import Observation
 import SwiftUI
 import Testing
 import UniformTypeIdentifiers
@@ -39,17 +40,26 @@ private final class CoverRenderProbe {
     }
 }
 
-/// A paleta padrão que o serviço consulta, trocável no meio do teste.
+/// A paleta padrão que o serviço consulta, trocável no meio do teste. Observável, como o `ThemeStore` de verdade.
 @MainActor
+@Observable
 private final class DefaultPaletteBox {
     var palette: ThemePalette
     init(_ palette: ThemePalette) { self.palette = palette }
 }
 
-/// O tema próprio de um mural aberto, trocável no meio do teste.
+/// O tema próprio de um mural aberto, trocável no meio do teste. Observável, como `BoardWindowSession.themePalette`.
 @MainActor
+@Observable
 private final class ThemeNameBox {
     var value: String?
+}
+
+/// Os murais abertos agora, para abrir e fechar no meio do teste. Observável, como `OpenBoardSessions`.
+@MainActor
+@Observable
+private final class LiveBoardsBox {
+    var boards: [LiveBoard] = []
 }
 
 /// A capa dos murais, conferida pelos pixels da imagem desenhada e pelo estado do serviço: o que aparece, que
@@ -523,6 +533,57 @@ struct BoardCoverTests {
         await service.waitUntilIdle()
 
         #expect(probe.drawnPalettes == [.neutral, .rose])
+    }
+
+    @Test("Mudar o padrão do app refaz a capa pedida sem novo pedido, e a observação se rearma para a mudança seguinte")
+    func observationRedrawsWithoutNewRequestAndRearms() async throws {
+        let fixture = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let entry = try await makeBoard("Obra", board: Board(items: [Self.sticky(.yellow)]), revision: 1, in: fixture)
+        let probe = CoverRenderProbe()
+        let current = DefaultPaletteBox(.neutral)
+        let service = BoardCoverService(
+            library: fixture.library, files: fixture.files, liveBoards: { [] }, linkPreviewFiles: { _ in nil },
+            defaultPalette: { current.palette }, render: probe.render)
+
+        service.request([entry])
+        await service.waitUntilIdle()
+        #expect(probe.drawnPalettes == [.neutral])
+
+        current.palette = .sage
+        try await waitUntil { probe.calls == 2 }
+        await service.waitUntilIdle()
+        #expect(probe.drawnPalettes == [.neutral, .sage], "a mudança do padrão refez a capa sem novo pedido")
+
+        current.palette = .rose
+        try await waitUntil { probe.calls == 3 }
+        await service.waitUntilIdle()
+        #expect(probe.drawnPalettes == [.neutral, .sage, .rose], "a segunda mudança também foi vista")
+    }
+
+    @Test("Abrir um mural depois de armada a observação e mudar o tema dele refaz a capa")
+    func boardOpenedAfterArmingIsObserved() async throws {
+        let fixture = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let entry = try await makeBoard("Obra", board: Board(items: [Self.sticky(.yellow)]), revision: 1, in: fixture)
+        let id = entry.manifest.id
+        let package = try await fixture.library.repository(for: entry.route).packageURL(for: id)
+        let model = BoardModel(
+            board: Board(items: [Self.sticky(.yellow)]), store: BoardStore(directory: package), persistence: .deferred)
+        let probe = CoverRenderProbe()
+        let open = LiveBoardsBox()
+        let service = BoardCoverService(
+            library: fixture.library, files: fixture.files, liveBoards: { open.boards }, linkPreviewFiles: { _ in nil },
+            defaultPalette: { .neutral }, render: probe.render)
+
+        service.request([entry])
+        await service.waitUntilIdle()
+        #expect(probe.drawnPalettes == [.neutral], "a observação foi armada com nenhum mural aberto")
+
+        open.boards = [LiveBoard(id: id, model: model, themePalette: "rose")]
+        try await waitUntil { probe.calls == 2 }
+        await service.waitUntilIdle()
+        #expect(probe.drawnPalettes == [.neutral, .rose], "abrir o mural com tema próprio refez a capa")
     }
 
     // MARK: Exemplo para ver
