@@ -66,9 +66,17 @@ enum ThemePalette: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Quanto da cor do mural cobre o material da janela: as paletas com matiz deixam a cor aparecer mais que o cinza.
+    /// O quanto a paleta é colorida, de 0 (cinza) a 1. Nas geradas, vem da saturação da receita (0,5 já conta como cheia);
+    /// nas desenhadas à mão, o neutro é 0 e as outras três, 0,6, o que mantém nelas a cobertura de antes (0,42).
+    var colorfulness: Double {
+        if let recipe { return min(1, recipe.saturation / 0.5) }
+        return self == .neutral ? 0 : 0.6
+    }
+
+    /// Quanto da cor do mural cobre o material da janela: sobe com a cor da paleta, de 0,3 no cinza até 0,5 na mais
+    /// saturada, para o matiz aparecer através do vidro. Continua abaixo da barra lateral, que é bem mais encorpada.
     var boardTint: Double {
-        self == .neutral ? 0.3 : 0.42
+        0.3 + 0.2 * colorfulness
     }
 
     /// As cores de uma paleta, já dinâmicas (claro, escuro e alto contraste).

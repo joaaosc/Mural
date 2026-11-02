@@ -19,6 +19,11 @@ enum Theme {
     /// guardada atrás dela não aparecer através da folha.
     @MainActor static var paperBack: Color { ThemeStore.shared.colors.paperBack }
 
+    /// A sombra dos cartões, já resolvida para a aparência (ver `PaletteTones.shadow`).
+    @MainActor static func cardShadow(for appearance: PaletteAppearance) -> Color {
+        ThemeStore.shared.palette.tones(appearance).shadow.color(opacity: PaletteTones.shadowOpacity)
+    }
+
     static let cardCorner: CGFloat = 8
     static let mediaCorner: CGFloat = 12
 
@@ -75,9 +80,17 @@ struct SurfaceFill: View {
             case .board:
                 // Um gradiente leve, de cima para baixo, dá profundidade ao mural; a cobertura do material
                 // (`boardTint`) é pouca, para o mural parecer vidro e se distinguir da barra lateral (mais encorpada);
-                // os cartões, opacos e com sombra, continuam se destacando.
-                LinearGradient(colors: [Theme.canvas, Theme.canvasDeep], startPoint: .top, endPoint: .bottom)
-                    .opacity(ThemeStore.shared.palette.boardTint)
+                // os cartões, opacos e com sombra, continuam se destacando. Nas paletas mais coloridas o tom fundo chega
+                // antes ao pé do mural, e o gradiente aparece um pouco mais.
+                let palette = ThemeStore.shared.palette
+                LinearGradient(
+                    stops: [
+                        .init(color: Theme.canvas, location: 0),
+                        .init(color: Theme.canvasDeep, location: 1 - 0.25 * palette.colorfulness),
+                    ],
+                    startPoint: .top, endPoint: .bottom
+                )
+                .opacity(palette.boardTint)
             case .collectionPage:
                 Rectangle().fill(.regularMaterial).overlay(Theme.canvas.opacity(Self.pageTint))
             case .itemPage:
@@ -92,9 +105,9 @@ struct SurfaceFill: View {
 }
 
 extension View {
-    /// Sombra suave dos cartões sobre o mural.
+    /// Sombra suave dos cartões sobre o mural, no matiz da paleta.
     func cardShadow() -> some View {
-        shadow(color: .black.opacity(0.10), radius: 6, y: 3)
+        modifier(CardShadow())
     }
 
     /// Folha de papel dos cartões de nota, lista e pasta. Com `tint`, a cor da tag cobre o papel
@@ -114,6 +127,19 @@ extension View {
                     }
             }
             .cardShadow()
+    }
+}
+
+/// A sombra dos cartões. Lê a aparência do ambiente e usa a cor já resolvida: há uma sombra por cartão, e uma cor
+/// dinâmica seria resolvida de novo em cada uma a cada quadro de animação (o preto fixo de antes não tinha esse custo).
+/// Ler a paleta no `body` faz a sombra mudar junto com o tema.
+private struct CardShadow: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        content.shadow(
+            color: Theme.cardShadow(for: PaletteAppearance(colorScheme: colorScheme, contrast: contrast)), radius: 6, y: 3)
     }
 }
 

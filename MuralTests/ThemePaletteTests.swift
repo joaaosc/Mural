@@ -192,6 +192,31 @@ struct ThemePaletteTests {
         }
     }
 
+    @Test("A cobertura do mural sobe com a cor da paleta, de 0,3 até 0,5, e as três de matiz manual ficam como antes")
+    func boardTintFollowsColorfulness() {
+        #expect(ThemePalette.neutral.boardTint == 0.3)
+        for palette in [ThemePalette.warm, .cool, .sage] {
+            #expect(abs(palette.boardTint - 0.42) < 0.0001, "\(palette)")
+        }
+        for palette in ThemePalette.allCases {
+            #expect((0.3...0.5).contains(palette.boardTint), "\(palette)")
+        }
+        #expect(ThemePalette.peach.boardTint > ThemePalette.lavender.boardTint, "mais saturada, mais cor")
+        #expect(ThemePalette.graphite.boardTint < ThemePalette.lavender.boardTint, "quase cinza, quase o neutro")
+    }
+
+    @Test("A sombra colorida escurece o mural quase como o preto a 10 % de antes", arguments: ThemePalette.allCases)
+    func coloredShadowKeepsTheIntensity(palette: ThemePalette) {
+        for appearance in PaletteAppearance.allCases {
+            let tones = palette.tones(appearance)
+            let canvas = tones.canvas.relativeLuminance
+            let withBlack = tones.canvas.mixed(with: .black, fraction: 0.10).relativeLuminance
+            let withShadow = tones.canvas.mixed(with: tones.shadow, fraction: PaletteTones.shadowOpacity).relativeLuminance
+            let ratio = (canvas - withShadow) / (canvas - withBlack)
+            #expect((0.8...1.2).contains(ratio), "\(palette) \(appearance): \(ratio)")
+        }
+    }
+
     /// O texto principal do sistema (`labelColor`, preto ou branco translúcido) já composto sobre o papel. Com Aumentar
     /// Contraste o sistema deixa o texto mais opaco; usar o comum ali é a conta mais exigente.
     private static func primaryText(over paper: PaletteRGB, dark: Bool) -> PaletteRGB {

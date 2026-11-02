@@ -24,6 +24,11 @@ nonisolated struct PaletteRGB: Equatable, Sendable {
             blue + (other.blue - blue) * fraction)
     }
 
+    /// Uma cor fixa do SwiftUI: já resolvida, não depende da aparência de quem desenha nem precisa ser reavaliada.
+    func color(opacity: Double = 1) -> Color {
+        Color(.sRGB, red: red, green: green, blue: blue, opacity: opacity)
+    }
+
     /// Multiplica os três canais: com `factor` abaixo de 1, escurece mantendo o matiz.
     func scaled(by factor: Double) -> PaletteRGB {
         PaletteRGB(red * factor, green * factor, blue * factor)
@@ -90,6 +95,16 @@ nonisolated struct PaletteTones: Equatable, Sendable {
 
     /// Quanto o alto contraste afasta fundo e papel um do outro.
     static let contrastStep = 0.08
+
+    /// A sombra dos cartões é o tom fundo do mural, escurecido, em vez de preto: fica com o matiz do fundo, como a sombra
+    /// de um papel sobre uma mesa colorida.
+    static let shadowDarkening = 0.35
+    /// Mais opaca que o preto a 10 % de antes porque a cor dela é mais clara: escurece o mural na mesma medida (cerca de
+    /// 10 % do tom), e os testes conferem isso em todas as paletas.
+    static let shadowOpacity = 0.15
+
+    /// A cor da sombra dos cartões (a opacidade vem à parte, em `shadowOpacity`).
+    var shadow: PaletteRGB { canvasDeep.scaled(by: Self.shadowDarkening) }
 
     /// Com Aumentar Contraste, os fundos escurecem nos dois modos, para o papel se destacar mais; o papel clareia no
     /// escuro (no claro ele já está no limite).
