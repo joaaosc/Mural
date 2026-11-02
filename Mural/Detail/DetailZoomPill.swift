@@ -27,6 +27,14 @@ struct DetailZoomPill: View {
                 .help("Tamanho padrão do texto (⌘0)")
                 .accessibilityLabel("Tamanho padrão do texto")
                 .accessibilityValue(Text(zoom.textScale, format: .percent.precision(.fractionLength(0))))
+                // Com o VoiceOver, o mesmo botão também ajusta o tamanho (gestos para cima e para baixo).
+                .accessibilityAdjustableAction { direction in
+                    switch direction {
+                    case .increment: zoom.zoomIn()
+                    case .decrement: zoom.zoomOut()
+                    @unknown default: break
+                    }
+                }
                 button("Aumentar o texto", symbol: "textformat.size.larger", shortcut: "⌘=", isEnabled: zoom.canZoomIn) {
                     zoom.zoomIn()
                 }

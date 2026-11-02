@@ -52,6 +52,16 @@ struct ImageZoomView: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(title)
                 .accessibilityIdentifier("detail-image")
+                // Com o VoiceOver: o zoom é lido como valor e muda com os gestos de ajuste (para cima e para baixo).
+                .accessibilityValue(Text(zoom.effectiveImageScale, format: .percent.precision(.fractionLength(0))))
+                .accessibilityAdjustableAction { direction in
+                    switch direction {
+                    case .increment: zoom.zoomIn()
+                    case .decrement: zoom.zoomOut()
+                    @unknown default: break
+                    }
+                }
+                .accessibilityAction(named: "Alternar entre ajustar e tamanho real") { zoom.toggleImageFitAndActualSize() }
                 // Menor que o quadro (100 % de uma foto pequena), fica no centro.
                 .frame(minWidth: fitSize.width, minHeight: fitSize.height)
         }
@@ -69,7 +79,6 @@ struct ImageZoomView: View {
             withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { zoom.toggleImageFitAndActualSize() }
         }
         .onChange(of: fitScale, initial: true) { _, scale in zoom.updateImageFitScale(scale) }
-        .accessibilityAction(named: "Alternar entre ajustar e tamanho real") { zoom.toggleImageFitAndActualSize() }
     }
 
     private var photo: some View {
