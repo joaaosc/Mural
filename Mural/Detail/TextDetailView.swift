@@ -48,8 +48,7 @@ struct TextDetailView: View {
                 NotePageContent(item: item, model: model, session: session)
                     .frame(maxWidth: layout.noteWidth, alignment: .leading)
                     // A coluna inteira, medida pelos testes de interface (a largura acompanha a janela).
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("note-page-column")
+                    .uiTestProbe("note-page-column")
                     .padding(.top, 110)
                     .padding(.bottom, 110)
                     .padding(.horizontal, 40)

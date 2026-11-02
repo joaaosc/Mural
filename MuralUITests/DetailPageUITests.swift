@@ -56,8 +56,8 @@ final class DetailPageUITests: XCTestCase {
         let grew = XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in window.frame.width > before + 1 }, object: nil)
         _ = XCTWaiter.wait(for: [grew], timeout: 5)
-        // O Preencher anima; a captura e as medidas esperam a janela parar.
-        Thread.sleep(forTimeInterval: 0.8)
+        // O Preencher anima; as medidas esperam a largura da janela parar de mudar.
+        _ = settledFrame(of: window)
         // Ponteiro num canto vazio: longe da pílula de ações (embaixo, no meio) e da de zoom (em cima, à direita).
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.6)).hover()
         return window.frame.width
@@ -100,20 +100,71 @@ final class DetailPageUITests: XCTestCase {
         app.typeText(paragraph + paragraph + "\n\n" + paragraph + paragraph + paragraph + "\n\n" + paragraph)
         app.typeKey(.return, modifierFlags: .command)
         XCTAssertTrue(app.buttons["Editar"].firstMatch.waitForExistence(timeout: 5), "a nota volta para a leitura")
-        Thread.sleep(forTimeInterval: 0.6)
-        attachScreenshot(of: app, named: "nota-1240")
-
-        let narrow = app.windows.firstMatch.frame.width
-        let width = widenWindow(app)
-        XCTContext.runActivity(named: "janela alargada de \(narrow) para \(width) pt") { _ in }
-        attachScreenshot(of: app, named: "nota-larga")
-        XCTAssertGreaterThan(width, narrow, "o Preencher alarga a janela")
-
         let column = app.descendants(matching: .any)["note-page-column"].firstMatch
         XCTAssertTrue(column.waitForExistence(timeout: 5), "a coluna de leitura da nota existe")
-        let frame = settledFrame(of: column)
-        XCTContext.runActivity(named: "coluna da nota: \(frame.width) pt") { _ in }
-        XCTAssertGreaterThan(frame.width, 600, "numa janela larga a coluna da nota passa de 600 pt: \(frame)")
+        // A janela padrão (1240 pt) já é larga: a coluna passa dos 600 pt de antes sem precisar alargar.
+        let initial = settledFrame(of: column).width
+        attachScreenshot(of: app, named: "nota-1240")
+        XCTAssertGreaterThan(initial, 600, "na janela padrão a coluna da nota já passa de 600 pt: \(initial)")
+
+        // Alargar mais é opcional (depende da tela): se a janela crescer, a coluna acompanha, até o teto de 1.100 pt.
+        let narrow = app.windows.firstMatch.frame.width
+        let width = widenWindow(app)
+        XCTContext.runActivity(named: "janela de \(narrow) para \(width) pt") { _ in }
+        attachScreenshot(of: app, named: "nota-larga")
+        let wide = settledFrame(of: column).width
+        XCTContext.runActivity(named: "coluna da nota: \(initial) → \(wide) pt") { _ in }
+        XCTAssertGreaterThan(wide, 600, "numa janela larga a coluna da nota passa de 600 pt: \(wide)")
+        if width > narrow + 80 {
+            XCTAssertGreaterThan(wide, initial, "com a janela mais larga a coluna cresce: \(initial) → \(wide)")
+        }
+    }
+
+    /// ⌘= para no teto da foto, a pílula desabilita "Aproximar" e ⌘− volta a afastar.
+    @MainActor
+    func testCommandPlusStopsAtTheCeilingAndMinusComesBack() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        // Foto pequena: o teto (800 %) chega em poucos passos e o quadro fica leve.
+        let url = try Self.makeStripedPNG(named: "foto-teto", width: 400, height: 300)
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.writeObjects([url as NSURL])
+        app.typeKey("v", modifierFlags: .command)
+        let card = app.buttons["foto-teto"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "⌘V com arquivo de imagem deveria criar um cartão")
+        card.click()
+        let image = app.descendants(matching: .any)["detail-image"].firstMatch
+        XCTAssertTrue(image.waitForExistence(timeout: 5), "a foto da página existe")
+        let pill = app.descendants(matching: .any)["detail-zoom-pill"].firstMatch
+        XCTAssertTrue(pill.waitForExistence(timeout: 5), "a pílula de zoom aparece na página da foto")
+        let zoomIn = pill.buttons["Aproximar"]
+        let zoomOut = pill.buttons["Afastar"]
+        XCTAssertTrue(zoomIn.isEnabled, "no ajuste ainda dá para aproximar")
+        XCTAssertFalse(zoomOut.isEnabled, "no ajuste não há para onde afastar")
+
+        var previous = settledFrame(of: image).width
+        var reachedCeiling = false
+        for _ in 0..<20 {
+            app.typeKey("=", modifierFlags: .command)
+            let current = settledFrame(of: image).width
+            if current <= previous + 1 {
+                reachedCeiling = true
+                break
+            }
+            previous = current
+        }
+        XCTAssertTrue(reachedCeiling, "⌘= deveria parar de ampliar em algum passo")
+        let ceiling = previous
+        XCTAssertFalse(zoomIn.isEnabled, "no teto a pílula desabilita Aproximar")
+        XCTAssertTrue(zoomOut.isEnabled, "no teto ainda dá para afastar")
+        app.typeKey("=", modifierFlags: .command)
+        XCTAssertEqual(settledFrame(of: image).width, ceiling, accuracy: 1, "além do teto nada muda")
+
+        app.typeKey("-", modifierFlags: .command)
+        let back = settledFrame(of: image).width
+        XCTAssertLessThan(back, ceiling - 1, "⌘− volta a afastar: \(ceiling) → \(back)")
+        XCTAssertTrue(zoomIn.isEnabled, "depois de afastar, Aproximar volta a ficar disponível")
     }
 
     /// ⌘= numa foto aberta aumenta o quadro da imagem; a pílula de zoom aparece no alto da página.
@@ -130,7 +181,6 @@ final class DetailPageUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 5), "⌘V com arquivo de imagem deveria criar um cartão")
         card.click()
         XCTAssertTrue(app.buttons["Voltar"].firstMatch.waitForExistence(timeout: 5), "a página da foto abre")
-        Thread.sleep(forTimeInterval: 0.8)
 
         let width = widenWindow(app)
         XCTContext.runActivity(named: "janela alargada para \(width) pt") { _ in }

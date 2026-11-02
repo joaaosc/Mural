@@ -40,6 +40,19 @@ public struct ReadingLayout: Equatable, Sendable {
         self.init(available: CGSize(width: pageSize.width - 2 * Self.sideMargin, height: pageSize.height))
     }
 
+    /// Passo, em pontos, com que a medida da página é arredondada (`steppedPageSize`).
+    public static let measureStep: CGFloat = 8
+
+    /// Arredonda a largura e a altura da página para baixo, em degraus de 8 pt. Ao arrastar a borda da janela chega uma
+    /// medida por quadro; com o degrau, as colunas (e o refluxo do texto) só mudam a cada 8 pt. Valores inválidos ou
+    /// zerados passam intactos: o `init` os trata.
+    public static func steppedPageSize(_ size: CGSize) -> CGSize {
+        func stepped(_ value: CGFloat) -> CGFloat {
+            value.isFinite && value > 0 ? (value / measureStep).rounded(.down) * measureStep : value
+        }
+        return CGSize(width: stepped(size.width), height: stepped(size.height))
+    }
+
     // MARK: Colunas
 
     /// Nota em leitura: 62 % da largura, entre 600 e 1.100 pt.

@@ -47,21 +47,27 @@ struct ImageZoomView: View {
         ScrollView([.horizontal, .vertical]) {
             photo
                 .frame(width: shown.width, height: shown.height)
-                // Contêiner com o nome da foto: a miniatura por dentro é decorativa, e o "Tentar novamente" de uma falha
-                // continua alcançável pela leitura de tela. O quadro dele é o da foto ampliada.
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel(title)
-                .accessibilityIdentifier("detail-image")
-                // Com o VoiceOver: o zoom é lido como valor e muda com os gestos de ajuste (para cima e para baixo).
-                .accessibilityValue(Text(zoom.effectiveImageScale, format: .percent.precision(.fractionLength(0))))
-                .accessibilityAdjustableAction { direction in
-                    switch direction {
-                    case .increment: zoom.zoomIn()
-                    case .decrement: zoom.zoomOut()
-                    @unknown default: break
-                    }
+                // O elemento de acessibilidade da foto é uma camada transparente do mesmo tamanho, não um grupo em volta dela:
+                // assim o VoiceOver lê um item só, com nome e valor, e aplica o ajuste (para cima e para baixo) nele mesmo.
+                // A prévia por baixo é decorativa e o "Tentar novamente" de uma falha segue alcançável por conta própria.
+                .overlay {
+                    Color.clear
+                        .accessibilityElement()
+                        .accessibilityLabel(title)
+                        .accessibilityIdentifier("detail-image")
+                        .accessibilityValue(Text(zoom.effectiveImageScale, format: .percent.precision(.fractionLength(0))))
+                        .accessibilityAdjustableAction { direction in
+                            switch direction {
+                            case .increment: zoom.zoomIn()
+                            case .decrement: zoom.zoomOut()
+                            @unknown default: break
+                            }
+                        }
+                        .accessibilityAction(named: "Alternar entre ajustar e tamanho real") {
+                            zoom.toggleImageFitAndActualSize()
+                        }
+                        .allowsHitTesting(false)
                 }
-                .accessibilityAction(named: "Alternar entre ajustar e tamanho real") { zoom.toggleImageFitAndActualSize() }
                 // Menor que o quadro (100 % de uma foto pequena), fica no centro.
                 .frame(minWidth: fitSize.width, minHeight: fitSize.height)
         }

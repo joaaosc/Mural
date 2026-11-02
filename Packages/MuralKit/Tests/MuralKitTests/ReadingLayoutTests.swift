@@ -22,6 +22,17 @@ struct ReadingLayoutTests {
         #expect(empty.imageSize(aspectRatio: 1.5) == .zero)
     }
 
+    @Test("A medida da página é arredondada para baixo em degraus de 8 pt")
+    func pageSizeIsStepped() {
+        #expect(ReadingLayout.steppedPageSize(CGSize(width: 1240, height: 800)) == CGSize(width: 1240, height: 800))
+        #expect(ReadingLayout.steppedPageSize(CGSize(width: 1247.9, height: 807)) == CGSize(width: 1240, height: 800))
+        #expect(ReadingLayout.steppedPageSize(CGSize(width: 7, height: 0)) == CGSize(width: 0, height: 0))
+        // Vários quadros do arrastar caem no mesmo degrau: a coluna não muda.
+        let widths: [CGFloat] = [1241, 1243.5, 1246, 1247.99]
+        let columns = Set(widths.map { ReadingLayout(pageSize: ReadingLayout.steppedPageSize(CGSize(width: $0, height: 800))).noteWidth })
+        #expect(columns.count == 1)
+    }
+
     @Test("Medida inválida vira zero em vez de quebrar o layout")
     func invalidMeasureIsSanitized() {
         let invalid = ReadingLayout(available: CGSize(width: -.infinity, height: .nan))

@@ -20,7 +20,8 @@ struct ReadingLayoutReader<Content: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .environment(\.readingLayout, layout)
             .onGeometryChange(for: ReadingLayout.self) { proxy in
-                ReadingLayout(pageSize: proxy.size)
+                // Em degraus de 8 pt: arrastar a borda da janela gera uma medida por quadro, e o texto não deve refluir em todas.
+                ReadingLayout(pageSize: ReadingLayout.steppedPageSize(proxy.size))
             } action: { newLayout in
                 layout = newLayout
             }
