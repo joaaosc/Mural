@@ -47,36 +47,50 @@ nonisolated enum MenuBarIconOwnership {
 /// a dona mostra o ícone e as outras o escondem. Quando a dona fecha, a que sobra reavalia e assume.
 @MainActor
 final class MenuBarIconCoordinator {
-    static let shared = MenuBarIconCoordinator()
+    /// Chave da preferência "Mostrar ícone na barra de menus" (guardada ao contrário: `true` esconde o ícone).
+    static let iconHiddenKey = "menuBarIconHidden"
+
+    static let shared = MenuBarIconCoordinator(
+        isIconHidden: { UserDefaults.standard.bool(forKey: iconHiddenKey) },
+        setOwner: { PanelHotKeyCenter.shared.setOwner($0) },
+        setIconVisible: { MenuBarController.shared.setStatusItemVisible($0) }
+    )
 
     private let bundleIdentifier: String
     private let processID: pid_t
     private let notificationCenter: NotificationCenter
     private let runningMurals: @MainActor () -> [RunningMural]
+    private let isIconHidden: @MainActor () -> Bool
+    private let setOwner: @MainActor (Bool) -> Void
     private let setIconVisible: @MainActor (Bool) -> Void
     private var observers: [any NSObjectProtocol] = []
+    private var preferenceObserver: (any NSObjectProtocol)?
+    /// A preferência na última avaliação: só uma mudança dela reavalia.
+    private var lastIconHidden = false
 
     /// - Parameters:
     ///   - bundleIdentifier: o identificador das cópias que disputam o ícone; só avisos dele reavaliam.
     ///   - processID: o processo desta cópia.
     ///   - notificationCenter: de onde vêm os avisos de aplicativo aberto e fechado.
     ///   - runningMurals: as cópias abertas agora; por padrão, o que o sistema diz (`systemMurals(bundleIdentifier:)`).
-    ///   - setIconVisible: mostra ou esconde o ícone desta cópia; por padrão, também dá ou tira dela o atalho global, que
-    ///     só a dona do ícone registra.
+    ///   - isIconHidden: se a pessoa pediu para esconder o ícone; esconder não tira a posse nem o atalho.
+    ///   - setOwner: dá ou tira desta cópia o atalho global, que só a dona registra, com o ícone à mostra ou não.
+    ///   - setIconVisible: mostra ou esconde o ícone desta cópia (só aparece se for a dona e a preferência permitir).
     init(
         bundleIdentifier: String = Bundle.main.bundleIdentifier ?? "com.joaocosta.Mural",
         processID: pid_t = getpid(),
         notificationCenter: NotificationCenter = NSWorkspace.shared.notificationCenter,
         runningMurals: (@MainActor () -> [RunningMural])? = nil,
-        setIconVisible: @escaping @MainActor (Bool) -> Void = { visible in
-            MenuBarController.shared.setStatusItemVisible(visible)
-            PanelHotKeyCenter.shared.setOwner(visible)
-        }
+        isIconHidden: @escaping @MainActor () -> Bool = { false },
+        setOwner: @escaping @MainActor (Bool) -> Void = { _ in },
+        setIconVisible: @escaping @MainActor (Bool) -> Void
     ) {
         self.bundleIdentifier = bundleIdentifier
         self.processID = processID
         self.notificationCenter = notificationCenter
         self.runningMurals = runningMurals ?? { Self.systemMurals(bundleIdentifier: bundleIdentifier) }
+        self.isIconHidden = isIconHidden
+        self.setOwner = setOwner
         self.setIconVisible = setIconVisible
     }
 
@@ -92,14 +106,30 @@ final class MenuBarIconCoordinator {
                 }
             }
         }
+        if preferenceObserver == nil {
+            // Mudar a preferência nos Ajustes vale na hora. O aviso vem a cada gravação de qualquer preferência: só uma
+            // mudança desta reavalia.
+            preferenceObserver = NotificationCenter.default.addObserver(
+                forName: UserDefaults.didChangeNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, self.isIconHidden() != self.lastIconHidden else { return }
+                    self.evaluate()
+                }
+            }
+        }
         evaluate()
     }
 
-    /// Mostra o ícone se esta cópia é a dona dele; senão, o esconde.
+    /// Define a dona e o atalho; o ícone só aparece se esta cópia é a dona e a pessoa não o escondeu.
     func evaluate(excluding ended: pid_t? = nil) {
         // O aviso de término pode chegar antes de a lista do sistema esquecer a cópia que fechou: ela não conta mais.
         let running = runningMurals().filter { $0.processID != ended }
-        setIconVisible(MenuBarIconOwnership.owner(among: running) == processID)
+        let isOwner = MenuBarIconOwnership.owner(among: running) == processID
+        let hidden = isIconHidden()
+        lastIconHidden = hidden
+        setOwner(isOwner)
+        setIconVisible(isOwner && !hidden)
     }
 
     /// Um aplicativo abriu ou fechou: reavalia se for uma cópia do Mural (outra ou esta).

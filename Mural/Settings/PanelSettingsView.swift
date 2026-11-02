@@ -4,10 +4,19 @@ import SwiftUI
 struct PanelSettingsView: View {
     let hotKeys: PanelHotKeyCenter
     let position: MenuBarPanelPosition
+    /// Guardada ao contrário (`true` esconde): o padrão, sem nada gravado, é mostrar. O coordenador do ícone a observa.
+    @AppStorage(MenuBarIconCoordinator.iconHiddenKey) private var iconHidden = false
 
     var body: some View {
         @Bindable var position = position
         Form {
+            Section {
+                Toggle("Mostrar ícone na barra de menus", isOn: Binding(get: { !iconHidden }, set: { iconHidden = !$0 }))
+                    .accessibilityIdentifier("settings-menu-bar-icon")
+            } footer: {
+                Text("Sem o ícone, o painel continua abrindo pelo atalho, pelo botão da janela e pelo menu Janela.")
+            }
+
             Section {
                 HotKeyRecorderView(center: hotKeys)
             } header: {

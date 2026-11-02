@@ -119,6 +119,8 @@ struct MenuBarIconCoordinatorTests {
     private final class Fixture {
         var running: [RunningMural]
         var visibility: [Bool] = []
+        var ownership: [Bool] = []
+        var iconHidden = false
 
         init(running: [RunningMural]) {
             self.running = running
@@ -136,6 +138,8 @@ struct MenuBarIconCoordinatorTests {
             processID: processID,
             notificationCenter: center,
             runningMurals: { fixture.running },
+            isIconHidden: { fixture.iconHidden },
+            setOwner: { fixture.ownership.append($0) },
             setIconVisible: { fixture.visibility.append($0) })
     }
 
@@ -164,6 +168,40 @@ struct MenuBarIconCoordinatorTests {
         coordinator(fixture, processID: 10).evaluate()
 
         #expect(fixture.visibility == [true])
+    }
+
+    @Test("Com o ícone escondido pela preferência, a dona continua dona (e com o atalho), só sem o ícone")
+    func hiddenIconKeepsOwnershipAndHotKey() {
+        let fixture = Fixture(running: [installed(10, launched: 1), copy(20, launched: 2)])
+        fixture.iconHidden = true
+
+        coordinator(fixture, processID: 10).evaluate()
+
+        #expect(fixture.ownership == [true])
+        #expect(fixture.visibility == [false])
+    }
+
+    @Test("Mostrar o ícone de novo o devolve na reavaliação seguinte")
+    func showingTheIconAgainRestoresIt() {
+        let fixture = Fixture(running: [installed(10, launched: 1)])
+        let owner = coordinator(fixture, processID: 10)
+
+        fixture.iconHidden = true
+        owner.evaluate()
+        fixture.iconHidden = false
+        owner.evaluate()
+
+        #expect(fixture.visibility == [false, true])
+        #expect(fixture.ownership == [true, true])
+    }
+
+    @Test("A cópia que não é dona não tem atalho, com ou sem a preferência")
+    func nonOwnerHasNoHotKey() {
+        let fixture = Fixture(running: [installed(10, launched: 1), copy(20, launched: 2)])
+
+        coordinator(fixture, processID: 20).evaluate()
+
+        #expect(fixture.ownership == [false])
     }
 
     @Test("A cópia que não é dona esconde o ícone")

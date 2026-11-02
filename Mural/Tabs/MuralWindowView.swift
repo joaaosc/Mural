@@ -69,7 +69,7 @@ struct MuralWindowView: View {
     }
 
     private static let leadingSlots: [ToolbarSlot] = [.sidebar, .zoom, .theme, .favorite, .history]
-    private static let trailingSlots: [ToolbarSlot] = [.share, .newBoard]
+    private static let trailingSlots: [ToolbarSlot] = [.panel, .share, .newBoard]
 
     /// Largura do item da faixa na barra da janela: tudo menos os semáforos, os itens fixos medidos à esquerda
     /// e à direita e o respiro. Um item da barra não estica sozinho; ele usa a largura pedida.
@@ -178,6 +178,16 @@ struct MuralWindowView: View {
             .sharedBackgroundVisibility(.hidden)
             // Em janela estreita, a faixa de abas cede lugar antes de "+" e Compartilhar.
             .visibilityPriority(.low)
+            ToolbarItem(placement: .primaryAction) {
+                Button("Painel de murais", systemImage: "rectangle.on.rectangle") {
+                    MenuBarController.shared.presentCentered()
+                }
+                .help("Abrir o painel de murais")
+                .accessibilityIdentifier("toolbar-panel")
+                .toolbarGlassCapsule()
+                .measuredToolbarWidth(.panel, into: $toolbarWidths)
+            }
+            .sharedBackgroundVisibility(.hidden)
             // O botão Compartilhar tem a cápsula de vidro própria: o espaço fixo o separa da cápsula do "+".
             if let target = tabs.shareTarget {
                 ToolbarItem(placement: .primaryAction) {

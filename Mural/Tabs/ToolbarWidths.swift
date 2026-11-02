@@ -8,6 +8,10 @@ enum ToolbarSlot: Hashable, CaseIterable {
     case theme
     case favorite
     case history
+    case panel
+    case export
+    case info
+    case help
     case share
     case newBoard
 
@@ -16,7 +20,7 @@ enum ToolbarSlot: Hashable, CaseIterable {
     var chrome: CGFloat {
         switch self {
         case .sidebar, .share, .newBoard: 18
-        case .zoom, .theme, .favorite, .history: 8
+        case .zoom, .theme, .favorite, .history, .panel, .export, .info, .help: 8
         }
     }
 }

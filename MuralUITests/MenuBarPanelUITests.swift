@@ -68,6 +68,22 @@ final class MenuBarPanelUITests: XCTestCase {
         app.menuItems["Abrir Painel de Murais"].click()
     }
 
+    /// O botão da barra da janela abre o mesmo painel, e Esc o fecha.
+    @MainActor
+    func testToolbarButtonOpensThePanel() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+
+        let button = app.buttons["toolbar-panel"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "o botão do painel fica na barra da janela")
+        button.click()
+        let coverflow = app.descendants(matching: .any)["menu-bar-coverflow"].firstMatch
+        XCTAssertTrue(coverflow.waitForExistence(timeout: 10), "o botão deveria abrir o painel com a vitrine de murais")
+
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(coverflow.waitForNonExistence(timeout: 10), "Esc fecha o painel")
+    }
+
     /// A linha "Abrir editor de texto…" está sempre à vista: um clique nela fecha o painel e abre a janela do editor, vazia.
     /// A janela fica com o menu da barra e a captura é só dela (nunca a tela inteira).
     @MainActor
