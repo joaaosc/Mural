@@ -33,9 +33,15 @@ struct FolderPeek: View {
                         CardButton(item: entry.item, model: model, hero: hero) { onOpenChild(entry.item.id) }
                             .frame(width: tile.frame.width, height: tile.frame.height)
                             // No leque os cartões se sobrepõem: a sombra separa um do outro. O vídeo fica sem ela, como no mural.
-                            // Nas outras formas não há sombra extra nenhuma (nem transparente): ela custaria uma passada de
-                            // desfoque por cartão a cada quadro da entrada.
-                            .modifier(FanShadow(isEnabled: isFan && entry.item.kind != .video))
+                            // Ela mora numa forma por trás do cartão, nunca no cartão: o cartão mantém a mesma árvore em
+                            // qualquer forma, e fora do leque não há desfoque nenhum a cada quadro da entrada.
+                            .background {
+                                if isFan && entry.item.kind != .video {
+                                    RoundedRectangle(cornerRadius: Theme.cardCorner)
+                                        .fill(.background)
+                                        .shadow(color: .black.opacity(0.14), radius: 8, y: 4)
+                                }
+                            }
                             .rotationEffect(.degrees(tile.rotation))
                             .position(x: tile.frame.x + tile.frame.width / 2, y: tile.frame.y + tile.frame.height / 2)
                             // O mais novo fica por cima, perto da pasta.
@@ -49,21 +55,8 @@ struct FolderPeek: View {
         .onDisappear { onHover(false) }
         // O contêiner agrupa os cartões sem escondê-los: cada um continua um botão com o título como rótulo.
         .accessibilityElement(children: .contain)
+        .accessibilityLabel("Conteúdo da pasta \(model.item(id: content.folderID)?.title ?? "")")
         .accessibilityIdentifier("folder-peek")
-    }
-}
-
-/// Sombra dos cartões do leque. A forma só muda quando a prévia é refeita (a pasta mudou de lugar ou a janela mudou), então o
-/// ramo não troca enquanto o ponteiro entra e sai.
-private struct FanShadow: ViewModifier {
-    let isEnabled: Bool
-
-    func body(content: Content) -> some View {
-        if isEnabled {
-            content.shadow(color: .black.opacity(0.14), radius: 8, y: 4)
-        } else {
-            content
-        }
     }
 }
 
@@ -120,6 +113,8 @@ final class FolderPeekCache {
         var revision: UInt64
         var zoom: CGFloat
         var viewport: CGRect
+        /// A parte útil da janela, em múltiplos de 8 pt: rolar um pouco não refaz a conta, rolar de verdade sim.
+        var usable: CGRect
     }
 
     private var key: Key?
@@ -131,6 +126,14 @@ final class FolderPeekCache {
         self.key = key
         content = made
         return made
+    }
+}
+
+extension CGRect {
+    /// Cada componente arredondado ao múltiplo de `step` mais próximo.
+    func snapped(to step: CGFloat) -> CGRect {
+        func snap(_ value: CGFloat) -> CGFloat { (value / step).rounded() * step }
+        return CGRect(x: snap(origin.x), y: snap(origin.y), width: snap(width), height: snap(height))
     }
 }
 

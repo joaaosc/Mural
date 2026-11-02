@@ -78,6 +78,8 @@ struct BoardCanvasView: View {
     @GestureState private var isDragging = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityEnabled) private var accessibilityEnabled
+    /// Altura da barra da janela sobre o mural; a prévia de pasta não abre por baixo dela.
+    @Environment(\.canvasIndicatorTopInset) private var toolbarTopInset
     /// O Live Share do app; `nil` fora dele (nas prévias, por exemplo).
     @Environment(LiveShareController.self) private var liveShare: LiveShareController?
 
@@ -88,6 +90,7 @@ struct BoardCanvasView: View {
     /// Quanto a prévia de pasta espera depois de o ponteiro sair da pasta e dela.
     private static let peekExitGrace: Duration = .milliseconds(150)
     /// Bordas da janela, em pontos de tela, que a prévia de pasta evita: embaixo ficam a barra de criar cartões e o zoom.
+    /// O topo soma a barra da janela, por baixo da qual o mural passa (`canvasIndicatorTopInset`).
     private static let peekScreenInsets = EdgeInsets(top: 12, leading: 12, bottom: 72, trailing: 12)
 
     /// O que está em destaque agora: pasta em foco, cartão arrastado, pasta de destino e filtro.
@@ -879,8 +882,19 @@ struct BoardCanvasView: View {
         else { return nil }
         let size = displayedSize(for: folder, cachedSizes: sizes, override: override)
         let frame = CGRect(x: folder.position.x, y: folder.position.y, width: size.width, height: size.height)
+        // A região visível de agora, sem a folga de pré-carregamento do recorte e sem as bordas da janela onde ficam os
+        // controles flutuantes (a barra da janela em cima; a barra de criar cartões e o zoom, embaixo). `visibleRect` não é
+        // observado: a conta não roda durante a rolagem, só quando a pasta volta a ser pedida.
+        let insets = Self.peekScreenInsets
+        let top = insets.top + toolbarTopInset
+        let screen = zoom.visibleRect.offsetBy(dx: -zoom.canvasOrigin.x, dy: -zoom.canvasOrigin.y)
+        let usable = CGRect(
+            x: screen.minX + insets.leading, y: screen.minY + top,
+            width: max(0, screen.width - insets.leading - insets.trailing),
+            height: max(0, screen.height - top - insets.bottom))
         let key = FolderPeekCache.Key(
-            folderID: folderID, folder: frame, revision: model.boardRevision, zoom: zoom.zoom, viewport: renderViewport)
+            folderID: folderID, folder: frame, revision: model.boardRevision, zoom: zoom.zoom, viewport: renderViewport,
+            usable: usable.snapped(to: 8))
         return peekCache.content(for: key) {
             let children = FolderPeekContent.children(of: folderID, in: model)
             let cards = renderedItems.lazy
@@ -895,14 +909,6 @@ struct BoardCanvasView: View {
                 return CGRect(x: text.position.x, y: text.position.y, width: size.width, height: size.height)
             }
             let obstacles = Array(cards) + Array(texts)
-            // A região visível de agora, sem a folga de pré-carregamento do recorte e sem as bordas da janela onde ficam os
-            // controles flutuantes (a barra de criar cartões e o zoom, embaixo).
-            let insets = Self.peekScreenInsets
-            let screen = zoom.visibleRect.offsetBy(dx: -zoom.canvasOrigin.x, dy: -zoom.canvasOrigin.y)
-            let usable = CGRect(
-                x: screen.minX + insets.leading, y: screen.minY + insets.top,
-                width: max(0, screen.width - insets.leading - insets.trailing),
-                height: max(0, screen.height - insets.top - insets.bottom))
             let visible = CanvasRenderCulling.logicalVisibleRect(usable, zoom: zoom.zoom)
             return FolderPeekContent.make(
                 folderID: folderID, folder: frame, children: children, visible: visible, obstacles: obstacles)
