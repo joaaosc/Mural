@@ -204,6 +204,52 @@ struct AppTerminationTests {
         #expect(replies == [false])
     }
 
+    @Test("Saída cancelada mantém o desfazer e o arquivo; a confirmada acaba o histórico e apaga o arquivo sem cartão")
+    func quitEndsUndoOnlyWhenConfirmed() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Mural")
+        let open = OpenBoardSessions()
+        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library), openSessions: open)
+        await makeReady(session)
+        let model = try #require(session.model)
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        session.undoManager = undo
+        let image = try #require(model.importData(Data([1, 2, 3]), fileExtension: "png", kind: .image, title: "Foto"))
+        let url = try #require(model.fileURL(for: image))
+        session.captureBoardIfNeeded()
+        undo.beginUndoGrouping()
+        session.delete(image.id)
+        undo.endUndoGrouping()
+        // Um rascunho que não grava faz a saída perguntar, e a pessoa responde.
+        let note = try #require(model.importText("Original", as: .text))
+        session.setNoteDraft(NoteDraft(text: "Rascunho"), for: note.id)
+        model.isReadOnly = true
+
+        let delegate = MuralAppDelegate()
+        delegate.openSessions = open
+        var replies: [Bool] = []
+        delegate.reply = { replies.append($0) }
+        delegate.confirmQuitWithDrafts = { _ in false }
+
+        #expect(delegate.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
+        for _ in 0..<100 where replies.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(replies == [false])
+        #expect(undo.canUndo, "a saída cancelada mantém o desfazer")
+        #expect(FileManager.default.fileExists(atPath: url.path))
+
+        delegate.confirmQuitWithDrafts = { _ in true }
+        delegate.confirmQuitWithUnsavedBoards = { _ in true }
+        #expect(delegate.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
+        for _ in 0..<100 where replies.count < 2 { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(replies == [false, true])
+        #expect(!undo.canUndo)
+        #expect(!FileManager.default.fileExists(atPath: url.path), "o arquivo do cartão apagado sai do pacote")
+        open.discardRetainedDrafts(open.closedDraftSnapshot)
+    }
+
     @Test("Descarte não remove rascunho alterado depois da confirmação")
     func discardRechecksDraft() async throws {
         let directory = try root()
