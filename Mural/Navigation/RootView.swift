@@ -286,6 +286,9 @@ private struct LoadedRootView: View {
         }
         // Live Share: o cartão que esta pessoa abriu, para as outras verem o selo dela nele.
         .onChange(of: liveFocus, initial: true) { _, focus in liveShare?.focusChanged(focus, in: session.boardID) }
+        // Desfazer e refazer do menu Editar agem pela sessão: ela registra cada alteração no desfazer desta janela.
+        .onChange(of: undoManager, initial: true) { _, manager in connectUndo(manager) }
+        .onChange(of: reduceMotion) { _, _ in connectUndo(undoManager) }
         .task {
             setupPreviewCoordinators()
         }
@@ -928,6 +931,17 @@ private struct LoadedRootView: View {
     private func cancelPaste() {
         pendingPaste = nil
         isCanvasFocused = true
+    }
+
+    /// Entrega à sessão o desfazer da janela e o jeito de trazer a aba dela para a frente: a entrada de desfazer de uma aba que
+    /// está no fundo age no mural dela, então a aba aparece antes, para a pessoa ver o que mudou.
+    private func connectUndo(_ manager: UndoManager?) {
+        session.undoManager = manager
+        session.undoAnimation = reduceMotion ? nil : .smooth
+        session.revealForUndo = { [weak session, weak tabs] in
+            guard let session, let tabs, let tabID = tabs.tabID(of: session), tabs.selected?.id != tabID else { return }
+            tabs.select(tabID)
+        }
     }
 
     /// Organizar Mural: mosaico no formato da janela, com desfazer, e depois "Ajustar à janela".

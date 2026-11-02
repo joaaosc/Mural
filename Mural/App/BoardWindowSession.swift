@@ -675,6 +675,8 @@ final class BoardWindowSession {
         keySentences?.cancelAll()
         contactThumbnails?.cancelAll()
         finishEditing()
+        // Depois de concluir a edição (que ainda pode registrar uma criação) e antes da última gravação.
+        endUndoHistory()
         await flushAndPrepareToLeave()
     }
 
@@ -1155,25 +1157,30 @@ final class BoardWindowSession {
     }
 
     func moveFreeText(_ freeTextID: UUID, to position: BoardPoint) {
-        guard !isClosed, model?.moveFreeText(freeTextID, to: position) == true else { return }
+        guard !isClosed, recordUndo("Mover", freeTexts: [freeTextID], { model?.moveFreeText(freeTextID, to: position) == true })
+        else { return }
         captureBoardIfNeeded()
     }
 
     /// Grava o tamanho de um texto livre; `nil` devolve o quadrado padrão.
     func resizeFreeText(_ freeTextID: UUID, to size: BoardSize?) {
-        guard !isClosed, model?.resizeFreeText(freeTextID, to: size) == true else { return }
+        guard !isClosed,
+            recordUndo("Mudar Tamanho", freeTexts: [freeTextID], { model?.resizeFreeText(freeTextID, to: size) == true })
+        else { return }
         captureBoardIfNeeded()
     }
 
     /// Grava posição e tamanho de um texto livre numa só alteração, quando a pessoa arrasta um canto que não é o de baixo à direita.
     func resizeFreeText(_ freeTextID: UUID, to size: BoardSize?, at origin: BoardPoint) {
-        guard !isClosed, model?.resizeFreeText(freeTextID, to: size, at: origin) == true else { return }
+        guard !isClosed,
+            recordUndo("Mudar Tamanho", freeTexts: [freeTextID], { model?.resizeFreeText(freeTextID, to: size, at: origin) == true })
+        else { return }
         captureBoardIfNeeded()
     }
 
     func placeInFolder(_ itemID: UUID, at position: BoardPoint) {
         guard !isClosed, let model else { return }
-        model.placeInFolder(itemID, at: position)
+        recordUndo("Mover", items: [itemID]) { model.placeInFolder(itemID, at: position) }
         captureBoardIfNeeded()
     }
 
@@ -1902,6 +1909,82 @@ final class BoardWindowSession {
         undoManager.setActionName("Organizar Mural")
     }
 
+    // MARK: Desfazer
+
+    /// Quantas ações o desfazer da janela guarda. Sem limite, um mural aberto o dia inteiro seguraria os arquivos de tudo que
+    /// foi apagado até a aba fechar.
+    static let undoLevels = 50
+
+    /// O desfazer da janela, entregue pelo `RootView` quando o mural aparece. É um por janela, compartilhado por todas as abas;
+    /// cada entrada age na sessão que a registrou (o alvo), mesmo com outra aba na frente.
+    @ObservationIgnored weak var undoManager: UndoManager? {
+        didSet {
+            guard let undoManager, undoManager.levelsOfUndo == 0 || undoManager.levelsOfUndo > Self.undoLevels else { return }
+            undoManager.levelsOfUndo = Self.undoLevels
+        }
+    }
+
+    /// A animação de desfazer e refazer; o `RootView` a desliga com Reduzir Movimento.
+    @ObservationIgnored var undoAnimation: Animation?
+
+    /// Traz a aba desta sessão para a frente antes de desfazer nela; quem liga é o `RootView`, que conhece as abas.
+    @ObservationIgnored var revealForUndo: (@MainActor () -> Void)?
+
+    /// Faz `change` e, se ele mudou os cartões ou textos citados, põe a mudança na pilha de desfazer da janela com o nome que o
+    /// menu Editar mostra ("Desfazer Mover"). Uma pasta citada com `includingContents` leva junto o que há nela.
+    @discardableResult
+    private func recordUndo<Result>(
+        _ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = [], includingContents: Bool = false,
+        _ change: () -> Result
+    ) -> Result {
+        guard let model, undoManager != nil else { return change() }
+        let before = model.snapshot(itemIDs: items, freeTextIDs: freeTexts, includingContents: includingContents)
+        let result = change()
+        if let edit = model.edit(since: before) { registerUndo(edit, named: name) }
+        return result
+    }
+
+    /// Põe a alteração na pilha de desfazer. Desfazer registra o refazer com o mesmo nome, e assim por diante.
+    ///
+    /// A entrada segura a sessão (a closure a captura) até sair da pilha: o `UndoManager` não retém o alvo, e uma entrada de uma
+    /// sessão já liberada chamaria um objeto que não existe. Ao fechar, `endUndoHistory()` tira as entradas dela da pilha.
+    private func registerUndo(_ edit: BoardEdit, named name: String) {
+        guard let undoManager, !isClosed, let model else { return }
+        if edit.changesPresence { model.holdFiles(edit.fileNames) }
+        undoManager.registerUndo(withTarget: self) { [self] _ in
+            applyUndo(edit, named: name)
+        }
+        undoManager.setActionName(name)
+    }
+
+    /// Desfaz (ou refaz) a alteração no mural desta sessão e registra o caminho de volta.
+    private func applyUndo(_ edit: BoardEdit, named name: String) {
+        guard !isClosed, let model else { return }
+        revealForUndo?()
+        var inverse: BoardEdit?
+        withAnimation(undoAnimation) { inverse = model.revert(edit) }
+        guard let inverse else { return }
+        // O que saiu do mural sai também do que a janela guardava dele; a legenda em rascunho acompanha a que voltou.
+        for id in inverse.before.itemIDs {
+            if model.item(id: id) == nil {
+                forgetSessionState(of: id)
+            } else if captionDrafts[id] != nil {
+                captionDrafts[id] = model.item(id: id)?.caption ?? ""
+            }
+        }
+        musicPlayback.stopIfMissing(in: model, boardID: boardID)
+        canonicalizeWorkspaceAfterContentMutation()
+        captureBoardIfNeeded()
+        registerUndo(inverse, named: name)
+    }
+
+    /// Fim do histórico de desfazer desta sessão (aba fechando ou app saindo): tira da pilha da janela tudo que age nela e solta os
+    /// arquivos que esperavam um desfazer, para a próxima finalização apagá-los.
+    func endUndoHistory() {
+        undoManager?.removeAllActions(withTarget: self)
+        model?.releaseHeldFiles()
+    }
+
     // MARK: Seleção
 
     /// Cartões do nível aberto, os únicos que entram na seleção; a página de um item não tem.
@@ -1975,7 +2058,7 @@ final class BoardWindowSession {
 
     func move(_ itemID: UUID, to position: BoardPoint) {
         guard !isClosed else { return }
-        model?.move(itemID, to: position)
+        recordUndo("Mover", items: [itemID]) { model?.move(itemID, to: position) }
         captureBoardIfNeeded()
     }
 
@@ -1998,39 +2081,42 @@ final class BoardWindowSession {
         guard canEdit, path.isEmpty, let model, !origins.isEmpty, Set(origins.keys) == Set(positions.keys),
             origins.allSatisfy({ id, position in model.item(id: id)?.parentID == nil && model.item(id: id)?.position == position })
         else { return }
-        guard !model.arrange(positions).isEmpty else { return }
+        guard recordUndo("Mover", items: Set(origins.keys), { !model.arrange(positions).isEmpty }) else { return }
         captureBoardIfNeeded()
     }
 
     func moveGroupIntoFolder(from origins: [UUID: BoardPoint], folderID: UUID) {
-        guard canEdit, path.isEmpty, model?.moveGroupIntoFolder(origins, folderID: folderID) == true else { return }
+        guard canEdit, path.isEmpty,
+            recordUndo("Mover para a Pasta", items: Set(origins.keys), { model?.moveGroupIntoFolder(origins, folderID: folderID) == true })
+        else { return }
         canonicalizeWorkspaceAfterContentMutation()
         captureBoardIfNeeded()
     }
 
     /// Grava o tamanho de um post-it solto no mural; `nil` devolve o tamanho padrão.
     func resize(_ itemID: UUID, to size: BoardSize?) {
-        guard !isClosed, model?.resize(itemID, to: size) == true else { return }
+        guard !isClosed, recordUndo("Mudar Tamanho", items: [itemID], { model?.resize(itemID, to: size) == true }) else { return }
         captureBoardIfNeeded()
     }
 
     /// Grava posição e tamanho de um cartão solto numa só alteração, quando a pessoa arrasta um canto que não é o de baixo à
     /// direita. Não leva o cartão para cima dos outros.
     func resize(_ itemID: UUID, to size: BoardSize?, at origin: BoardPoint) {
-        guard !isClosed, model?.resize(itemID, to: size, at: origin) == true else { return }
+        guard !isClosed, recordUndo("Mudar Tamanho", items: [itemID], { model?.resize(itemID, to: size, at: origin) == true })
+        else { return }
         captureBoardIfNeeded()
     }
 
     func moveIntoFolder(_ itemID: UUID, folderID: UUID) {
         guard !isClosed else { return }
-        model?.moveIntoFolder(itemID, folderID: folderID)
+        recordUndo("Mover para a Pasta", items: [itemID]) { model?.moveIntoFolder(itemID, folderID: folderID) }
         canonicalizeWorkspaceAfterContentMutation()
         captureBoardIfNeeded()
     }
 
     func moveToBoard(_ itemID: UUID) {
         guard !isClosed else { return }
-        model?.moveToBoard(itemID)
+        recordUndo("Mover para o Mural", items: [itemID]) { model?.moveToBoard(itemID) }
         canonicalizeWorkspaceAfterContentMutation()
         captureBoardIfNeeded()
     }
@@ -2038,7 +2124,9 @@ final class BoardWindowSession {
     /// Sobe o cartão para a pasta que contém a pasta dele (ou para o mural, se não houver).
     func moveUp(_ itemID: UUID) {
         guard !isClosed else { return }
-        model?.moveUp(itemID)
+        let parentID = model?.item(id: itemID)?.parentID
+        let name = parentID.flatMap { model?.item(id: $0)?.parentID } == nil ? "Mover para o Mural" : "Mover para a Pasta de Cima"
+        recordUndo(name, items: [itemID]) { model?.moveUp(itemID) }
         canonicalizeWorkspaceAfterContentMutation()
         captureBoardIfNeeded()
     }
@@ -2046,19 +2134,26 @@ final class BoardWindowSession {
     /// Define a cor do cartão (`nil` tira a cor) e agenda a gravação; escolher a cor que o cartão já tem não faz nada.
     func setColorTag(_ color: TagColor?, for itemID: UUID) {
         guard !isClosed else { return }
-        guard model?.setColorTag(color, for: itemID) == true else { return }
+        guard recordUndo(Self.colorActionName(color), items: [itemID], { model?.setColorTag(color, for: itemID) == true }) else {
+            return
+        }
         captureBoardIfNeeded()
+    }
+
+    /// O nome da ação de cor no menu Editar.
+    private static func colorActionName(_ color: TagColor?) -> String {
+        color == nil ? "Remover Cor" : "Mudar Cor"
     }
 
     /// Renomeia a pasta e agenda a gravação; nome vazio ou igual ao atual não muda nada.
     func renameFolder(_ itemID: UUID, to name: String) {
-        guard !isClosed, model?.renameFolder(itemID, to: name) == true else { return }
+        guard !isClosed, recordUndo("Renomear", items: [itemID], { model?.renameFolder(itemID, to: name) == true }) else { return }
         captureBoardIfNeeded()
     }
 
     /// Renomeia qualquer cartão, preservando corpo, legenda e metadados.
     func renameItem(_ itemID: UUID, to name: String) {
-        guard !isClosed, model?.renameItem(itemID, to: name) == true else { return }
+        guard !isClosed, recordUndo("Renomear", items: [itemID], { model?.renameItem(itemID, to: name) == true }) else { return }
         captureBoardIfNeeded()
     }
 
@@ -2066,7 +2161,7 @@ final class BoardWindowSession {
     func setCaption(_ text: String, for itemID: UUID) {
         guard !isClosed, let model, model.item(id: itemID) != nil else { return }
         let previous = model.item(id: itemID)?.caption
-        model.setCaption(text, for: itemID)
+        recordUndo("Editar Legenda", items: [itemID]) { model.setCaption(text, for: itemID) }
         let updated = model.item(id: itemID)?.caption
         captionDrafts[itemID] = updated ?? ""
         guard previous != updated else { return }
@@ -2077,9 +2172,13 @@ final class BoardWindowSession {
     /// para a pessoa poder fazer mais alguma coisa com os mesmos cartões.
     func colorSelection(_ color: TagColor?) {
         guard !isClosed, let model else { return }
-        var changed = false
-        for itemID in currentSelection where model.setColorTag(color, for: itemID) {
-            changed = true
+        let selection = currentSelection
+        let changed = recordUndo(Self.colorActionName(color), items: selection) {
+            var changed = false
+            for itemID in selection where model.setColorTag(color, for: itemID) {
+                changed = true
+            }
+            return changed
         }
         if changed { captureBoardIfNeeded() }
     }
