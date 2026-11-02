@@ -10,6 +10,8 @@ struct SidebarMuralRow: View {
     let role: BoardCloudInfo.Database?
     /// A capa já desenhada; `nil` enquanto não há.
     var cover: CGImage?
+    /// Favoritos e pastas, para o menu de contexto; `nil` nas prévias.
+    var organization: LibraryOrganizationModel?
     var action: () -> Void
     var onDelete: () -> Void
     var onRemoveFromICloud: () -> Void
@@ -46,13 +48,14 @@ struct SidebarMuralRow: View {
         .background(background, in: .rect(cornerRadius: 8))
         .onHover { isHovering = $0 }
         .contextMenu {
-            Button("Abrir", action: action)
-            Divider()
-            if role == .private {
-                Button("Tirar do iCloud…", action: onRemoveFromICloud)
-            }
-            Button(deleteTitle, role: .destructive, action: onDelete)
-                .accessibilityIdentifier("sidebar-delete-board")
+            BoardEntryMenu(
+                entry: entry, role: role, organization: organization, onOpen: action, onDelete: onDelete,
+                onRemoveFromICloud: onRemoveFromICloud)
+        }
+        // Arrastar a linha até o cabeçalho de uma pasta de murais a guarda lá.
+        .draggable(BoardDragToken(boardID: entry.manifest.id)) {
+            Label(entry.manifest.name, systemImage: "rectangle.on.rectangle")
+                .padding(6)
         }
         .accessibilityIdentifier(
             entry.route.isDraft
@@ -111,10 +114,6 @@ struct SidebarMuralRow: View {
         case .private: return "\(date), No iCloud"
         case nil: return date
         }
-    }
-
-    private var deleteTitle: String {
-        entry.route.isDraft ? "Descartar Rascunho…" : BoardDeletionRequest.menuTitle(role: role)
     }
 
     private var background: AnyShapeStyle {

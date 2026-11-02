@@ -23,6 +23,11 @@ struct MuralsSidebar: View {
     @State private var isLoaded = false
     @State private var isShowingUnreadable = false
     @State private var query = ""
+    /// A pasta de murais sendo renomeada e o nome em edição.
+    @State private var renamingFolder: BoardFolder?
+    @State private var folderNameDraft = ""
+    /// A pasta à espera da confirmação para ser apagada.
+    @State private var deletingFolder: BoardFolder?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openSettings) private var openSettings
 
@@ -33,23 +38,23 @@ struct MuralsSidebar: View {
     }
 
     var body: some View {
-        let sections = SidebarSections(entries: entries, openRoutes: tabs.tabs.map(\.route), query: query).sections
+        let organization = tabs.organization
+        let sections = SidebarSections(
+            entries: entries, openRoutes: tabs.tabs.map(\.route), query: query,
+            organization: organization?.organization ?? .empty
+        ).sections
         // Botões, e não uma `List` com seleção: a lista ficaria com o teclado a cada clique e o ⌘V
         // deixaria de chegar ao mural aberto.
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 2) {
                 ForEach(sections) { section in
-                    Text(section.title)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 8)
-                        .padding(.top, section.id == sections.first?.id ? 0 : 12)
-                        .padding(.bottom, 2)
-                        .accessibilityAddTraits(.isHeader)
+                    header(for: section)
+                        .padding(.top, section.id == sections.first?.id ? 0 : 10)
                     ForEach(section.entries, id: \.route) { entry in
                         SidebarMuralRow(
                             entry: entry, isSelected: tabs.selected?.route == entry.route, role: tabs.role(for: entry.manifest.cloud),
                             cover: tabs.covers?.images[entry.manifest.id],
+                            organization: organization,
                             action: { open(entry) },
                             onDelete: { Task { await tabs.requestDelete(entry.route, name: entry.manifest.name) } },
                             onRemoveFromICloud: { Task { await tabs.requestRemoveFromICloud(entry.route, name: entry.manifest.name) } })
@@ -75,7 +80,7 @@ struct MuralsSidebar: View {
             .padding(.top, 4)
         }
         .overlay { emptyState(sections: sections) }
-        .safeAreaBar(edge: .top, spacing: 0) { header }
+        .safeAreaBar(edge: .top, spacing: 0) { searchField }
         // Uma barra, e não um recuo: com muitos murais a lista passa por baixo, e a seção de música precisa continuar legível.
         .safeAreaBar(edge: .bottom, spacing: 0) { footer }
         .frame(width: Self.width)
@@ -88,6 +93,29 @@ struct MuralsSidebar: View {
         } message: {
             Text(unreadable.map { "\($0.packageName): \($0.reason)" }.joined(separator: "\n"))
         }
+        .sheet(item: $renamingFolder) { folder in
+            NameSheet(
+                title: "Renomear pasta de murais", placeholder: "Nome da pasta", text: $folderNameDraft,
+                actionTitle: "Renomear", onCancel: { renamingFolder = nil },
+                onConfirm: {
+                    renamingFolder = nil
+                    let name = folderNameDraft
+                    Task { await tabs.organization?.renameFolder(folder.id, to: name) }
+                })
+        }
+        .confirmationDialog(
+            deletingFolder.map { "Apagar a pasta “\($0.name)”?" } ?? "",
+            isPresented: Binding(get: { deletingFolder != nil }, set: { if !$0 { deletingFolder = nil } }),
+            titleVisibility: .visible,
+            presenting: deletingFolder
+        ) { folder in
+            Button("Apagar Pasta", role: .destructive) {
+                Task { await tabs.organization?.deleteFolder(folder.id) }
+            }
+            Button("Cancelar", role: .cancel) {}
+        } message: { _ in
+            Text("Os murais da pasta não são apagados: voltam para “Outros murais”.")
+        }
         .task(id: tabs.libraryRevision) { await refresh() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
@@ -95,8 +123,34 @@ struct MuralsSidebar: View {
         }
     }
 
+    /// O cabeçalho da seção, com as ações de pasta quando ela é uma pasta de murais.
+    private func header(for section: SidebarSections.Section) -> some View {
+        SidebarSectionHeader(
+            section: section,
+            onRenameFolder: {
+                guard case .folder(let folder) = section.kind else { return }
+                folderNameDraft = folder.name
+                renamingFolder = folder
+            },
+            onRecolorFolder: { color in
+                guard case .folder(let folder) = section.kind else { return }
+                Task { await tabs.organization?.recolorFolder(folder.id, to: color) }
+            },
+            onDeleteFolder: {
+                guard case .folder(let folder) = section.kind else { return }
+                deletingFolder = folder
+            },
+            onDropBoard: { boardID in
+                guard case .folder(let folder) = section.kind,
+                    entries.contains(where: { $0.manifest.id == boardID }),
+                    let organization = tabs.organization, organization.isLoaded, !organization.isReadOnly
+                else { return }
+                Task { await organization.move(board: boardID, to: folder.id) }
+            })
+    }
+
     /// A busca.
-    private var header: some View {
+    private var searchField: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")

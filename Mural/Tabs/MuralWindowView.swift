@@ -25,6 +25,8 @@ struct MuralWindowView: View {
     @State private var windowWidth: CGFloat = 1240
     @State private var isNewBoardPresented = false
     @State private var boardNameDraft = ""
+    @State private var isNewFolderPresented = false
+    @State private var folderNameDraft = ""
     @State private var isPackageImporterPresented = false
     /// O popover do botão Compartilhar está aberto (pelo botão ou por Arquivo › Compartilhar…).
     @State private var isSharePresented = false
@@ -109,6 +111,12 @@ struct MuralWindowView: View {
             NameSheet(
                 title: "Novo mural", text: $boardNameDraft, actionTitle: "Criar", validate: BoardName.issue(in:),
                 onCancel: { isNewBoardPresented = false }, onConfirm: createBoard)
+        }
+        .sheet(isPresented: $isNewFolderPresented) {
+            // Sem regra de nome: a pasta não vira arquivo, e sem texto ela se chama "Pasta sem nome".
+            NameSheet(
+                title: "Nova pasta de murais", placeholder: "Nome da pasta", text: $folderNameDraft, actionTitle: "Criar",
+                onCancel: { isNewFolderPresented = false }, onConfirm: createBoardFolder)
         }
         .sheet(isPresented: $isTutorialPresented) {
             TutorialView { isTutorialPresented = false }
@@ -280,6 +288,14 @@ struct MuralWindowView: View {
             .visibilityPriority(.high)
             ToolbarSpacer(.fixed, placement: .primaryAction)
         }
+        // Criar: pasta de murais e mural novo lado a lado, no mesmo grupo.
+        ToolbarItem(id: "new-board-folder", placement: .primaryAction) {
+            Button("Nova pasta de murais", systemImage: "folder.badge.plus", action: tabs.requestNewBoardFolder)
+                .disabled(!canEditOrganization)
+                .help("Nova pasta de murais na barra lateral")
+                .accessibilityIdentifier("sidebar-new-folder")
+        }
+        .visibilityPriority(.low)
         ToolbarItem(id: "new-board", placement: .primaryAction) {
             Button("Novo mural", systemImage: "plus", action: tabs.requestNewBoard)
                 .help("Novo mural (⌘N)")
@@ -287,6 +303,11 @@ struct MuralWindowView: View {
         }
         .customizationBehavior(.disabled)
         .visibilityPriority(.high)
+    }
+
+    /// O índice de favoritos e pastas já foi lido e pode ser gravado.
+    private var canEditOrganization: Bool {
+        tabs.organization.map { $0.isLoaded && !$0.isReadOnly } ?? false
     }
 
     private var detail: some View {
@@ -347,6 +368,9 @@ struct MuralWindowView: View {
         case .newBoard:
             boardNameDraft = ""
             isNewBoardPresented = true
+        case .newBoardFolder:
+            folderNameDraft = ""
+            isNewFolderPresented = true
         case .openPackage:
             isPackageImporterPresented = true
         case .tutorial:
@@ -374,6 +398,18 @@ struct MuralWindowView: View {
                 alert = WindowAlert(
                     title: "Não foi possível criar o mural", message: error.localizedDescription)
             }
+        }
+    }
+
+    /// Cria a pasta com a próxima cor da paleta e a deixa aberta, para os murais arrastados aparecerem nela.
+    private func createBoardFolder() {
+        isNewFolderPresented = false
+        let name = folderNameDraft
+        guard let organization = tabs.organization else { return }
+        Task {
+            let color = LibraryOrganizationModel.nextFolderColor(after: organization.organization.folders)
+            let folder = await organization.createFolder(named: name, color: color)
+            await organization.setSection(SidebarSections.folderID(folder.id), collapsed: false)
         }
     }
 

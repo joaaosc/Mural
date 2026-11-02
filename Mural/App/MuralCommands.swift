@@ -62,6 +62,9 @@ struct MuralCommands: Commands {
         CommandGroup(replacing: .newItem) {
             Button("Novo Mural…") { tabs.requestNewBoard() }
                 .keyboardShortcut("n", modifiers: .command)
+            // Sem atalho: ⇧⌘N, ⌥⌘N e ⌃⌘N já criam card, sticker e pasta de cartões dentro do mural.
+            Button("Nova Pasta de Murais…") { tabs.requestNewBoardFolder() }
+                .disabled(!(tabs.organization.map { $0.isLoaded && !$0.isReadOnly } ?? false))
         }
         CommandGroup(after: .newItem) {
             Section {

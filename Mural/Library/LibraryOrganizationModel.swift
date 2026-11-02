@@ -53,6 +53,13 @@ final class LibraryOrganizationModel {
         return organization.folder(withID: id)
     }
 
+    /// A cor de uma pasta nova: a paleta em sequência, começando pelo azul, para pastas vizinhas não ficarem iguais. O
+    /// vermelho fica por último porque é a cor do coração dos favoritos.
+    static func nextFolderColor(after folders: [BoardFolder]) -> TagColor {
+        let order: [TagColor] = [.blue, .green, .orange, .purple, .yellow, .gray, .red]
+        return order[folders.count % order.count]
+    }
+
     // MARK: Operações
 
     func setFavorite(_ board: BoardID, _ isFavorite: Bool) async {

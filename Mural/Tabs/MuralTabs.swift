@@ -23,6 +23,8 @@ struct BoardTab: Identifiable {
 /// Pedidos que a janela atende com uma folha ou um painel do sistema.
 enum MuralWindowRequest: Equatable, Sendable {
     case newBoard
+    /// Pede o nome de uma pasta de murais nova (barra de ferramentas e Arquivo › Nova Pasta de Murais…).
+    case newBoardFolder
     case openPackage
     /// Abre o popover do botão Compartilhar para o mural da aba (Arquivo › Compartilhar…).
     case share(BoardRoute)
@@ -386,6 +388,13 @@ final class MuralTabs {
 
     func requestNewBoard() {
         request = .newBoard
+        showWindow()
+    }
+
+    func requestNewBoardFolder() {
+        request = .newBoardFolder
+        // A pasta nova aparece na barra lateral: ela se abre para a pessoa ver onde a pasta ficou.
+        isSidebarVisible = true
         showWindow()
     }
 
