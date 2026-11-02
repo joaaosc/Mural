@@ -41,6 +41,24 @@ struct PDFLoadStatePublication: Sendable {
     }
 }
 
+/// Como reabrir a escala de um PDF: no ajuste automático (acompanha a janela) ou numa escala fixa.
+enum PDFScaleRestoration: Equatable {
+    case autoFit
+    case fixed(CGFloat)
+
+    /// `isAutoFit` ausente (posição gravada antes do campo): a escala salva só conta como ajuste se coincide com a do
+    /// ajuste atual (±1 %).
+    static func resolve(
+        savedScale: Double, isAutoFit: Bool?, fitScale: CGFloat, range: ClosedRange<CGFloat>
+    ) -> PDFScaleRestoration {
+        if ReadingPosition.pdfWasAutoFit(isAutoFit: isAutoFit, savedScale: savedScale, currentFitScale: Double(fitScale)) {
+            return .autoFit
+        }
+        let value = savedScale.isFinite ? CGFloat(savedScale) : fitScale
+        return .fixed(min(max(value, range.lowerBound), range.upperBound))
+    }
+}
+
 /// Ponte para o `PDFView` do PDFKit, que não tem equivalente em SwiftUI.
 struct PDFKitView: NSViewRepresentable {
     let itemID: UUID
@@ -97,6 +115,7 @@ struct PDFKitView: NSViewRepresentable {
         private var expectedScale: CGFloat?
         private var expectedPoint: CGPoint?
         private var hasFrameObserver = false
+        private var lastNotifiedScale: CGFloat?
         private var didFinalizePresentation = false
         private(set) var restoreCallbackCount = 0
         /// Quantas vezes o destino salvo foi reaplicado nesta apresentação.
@@ -241,7 +260,7 @@ struct PDFKitView: NSViewRepresentable {
             guard view.bounds.width > 0, view.bounds.height > 0,
                 view.visibleRect.width > 0, view.visibleRect.height > 0
             else { return }
-            guard case .pdf(_, let pageIndex, let scale, let point) = savedPosition else {
+            guard case .pdf(_, let pageIndex, let scale, let point, let isAutoFit) = savedPosition else {
                 expectedPageIndex = nil
                 expectedScale = nil
                 expectedPoint = nil
@@ -261,14 +280,23 @@ struct PDFKitView: NSViewRepresentable {
             restoreAttempts += 1
             startRestoreDeadline()
             let bounds = page.bounds(for: .mediaBox)
-            let boundedScale = min(max(scale.isFinite ? scale : view.scaleFactorForSizeToFit, view.minScaleFactor), view.maxScaleFactor)
-            view.autoScales = false
-            view.scaleFactor = boundedScale
+            let restoration = PDFScaleRestoration.resolve(
+                savedScale: Double(scale), isAutoFit: isAutoFit, fitScale: view.scaleFactorForSizeToFit,
+                range: view.minScaleFactor...max(view.minScaleFactor, view.maxScaleFactor))
+            switch restoration {
+            case .autoFit:
+                // Volta ao ajuste: o PDF acompanha a janela, mesmo que ela tenha mudado de tamanho desde a última vez.
+                view.autoScales = true
+                expectedScale = nil
+            case .fixed(let fixedScale):
+                view.autoScales = false
+                view.scaleFactor = fixedScale
+                expectedScale = fixedScale
+            }
             let boundedPoint = CGPoint(
                 x: min(max(point.x, bounds.minX), bounds.maxX),
                 y: min(max(point.y, bounds.minY), bounds.maxY))
             expectedPageIndex = document.index(for: page)
-            expectedScale = boundedScale
             expectedPoint = boundedPoint
             view.go(to: PDFDestination(page: page, at: boundedPoint))
             restoreApplied = true
@@ -277,6 +305,10 @@ struct PDFKitView: NSViewRepresentable {
 
         func restoreDidChange(in view: PDFView) {
             restoreCallbackCount += 1
+            if lastNotifiedScale != view.scaleFactor {
+                lastNotifiedScale = view.scaleFactor
+                zoom?.pdfScaleDidChange()
+            }
             guard isRestoring else {
                 scheduleCapture(in: view)
                 return
@@ -290,9 +322,10 @@ struct PDFKitView: NSViewRepresentable {
                 let destination = view.currentDestination,
                 let page = destination.page
             else { return }
-            if let expectedPageIndex, let expectedScale, let expectedPoint {
+            // Sem `expectedScale` (ajuste automático), só a página e o ponto contam: a escala é a que a janela der.
+            if let expectedPageIndex, let expectedPoint {
                 guard document.index(for: page) == expectedPageIndex,
-                    abs(view.scaleFactor - expectedScale) <= 0.01,
+                    expectedScale.map({ abs(view.scaleFactor - $0) <= 0.01 }) ?? true,
                     abs(destination.point.x - expectedPoint.x) <= 1,
                     abs(destination.point.y - expectedPoint.y) <= 1
                 else { return }
@@ -397,7 +430,8 @@ struct PDFKitView: NSViewRepresentable {
                     scale: Double(view.scaleFactor),
                     scaleRange: Double(view.minScaleFactor)...Double(view.maxScaleFactor),
                     pointInPage: BoardPoint(x: destination.point.x, y: destination.point.y),
-                    pageBounds: bounds)
+                    pageBounds: bounds,
+                    isAutoFit: view.autoScales)
                 self.session?.recordReadingPosition(position, token: token)
             }
         }
@@ -425,7 +459,8 @@ struct PDFKitView: NSViewRepresentable {
                 scale: Double(view.scaleFactor),
                 scaleRange: Double(view.minScaleFactor)...Double(view.maxScaleFactor),
                 pointInPage: BoardPoint(x: destination.point.x, y: destination.point.y),
-                pageBounds: bounds)
+                pageBounds: bounds,
+                isAutoFit: view.autoScales)
             session.recordReadingPosition(position, token: token)
         }
 
@@ -480,6 +515,8 @@ extension PDFZoomCommands {
             actualSize: { [weak view] in
                 view?.autoScales = false
                 view?.scaleFactor = 1
-            })
+            },
+            canZoomIn: { [weak view] in view?.canZoomIn ?? false },
+            canZoomOut: { [weak view] in view?.canZoomOut ?? false })
     }
 }

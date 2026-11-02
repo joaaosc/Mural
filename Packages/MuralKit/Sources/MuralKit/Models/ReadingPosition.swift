@@ -9,13 +9,16 @@ public enum ReadingPosition: Codable, Equatable, Sendable {
         relativeOffset: Double,
         fallbackContentY: Double
     )
-    case item(itemID: UUID, visibleContentY: Double)
-    case pdf(itemID: UUID, pageIndex: Int, scale: Double, pointInPage: BoardPoint)
+    /// `fraction` (0 a 1) é o ponto do texto que estava no alto, em proporção da altura do conteúdo: sobrevive a mudanças
+    /// de largura e de escala. Ausente nas posições gravadas antes dele; aí vale só o Y absoluto.
+    case item(itemID: UUID, visibleContentY: Double, fraction: Double? = nil)
+    /// `isAutoFit` diz se o PDF estava no ajuste automático à janela. Ausente nas posições antigas.
+    case pdf(itemID: UUID, pageIndex: Int, scale: Double, pointInPage: BoardPoint, isAutoFit: Bool? = nil)
 
     public var targetItemID: UUID {
         switch self {
         case .collection(let folderID, _, _, _): folderID
-        case .item(let itemID, _), .pdf(let itemID, _, _, _): itemID
+        case .item(let itemID, _, _), .pdf(let itemID, _, _, _, _): itemID
         }
     }
 
@@ -63,10 +66,31 @@ public enum ReadingPosition: Codable, Equatable, Sendable {
         contentInsetsTop: CGFloat = 0,
         contentInsetsBottom: CGFloat = 0
     ) -> CGFloat? {
-        guard case .item(_, let visibleContentY) = position else { return nil }
+        guard case .item(_, let visibleContentY, let fraction) = position else { return nil }
         let minimum = -contentInsetsTop
         let maximum = max(minimum, contentHeight - viewportHeight + contentInsetsBottom)
-        return min(max(minimum, visibleContentY), maximum)
+        // Com a fração, o mesmo trecho do texto volta ao alto mesmo que a altura tenha mudado (outra largura ou escala).
+        // Com a altura igual, fração × altura é o próprio Y gravado.
+        var proposed = visibleContentY
+        if let fraction, fraction.isFinite, contentHeight > 0 {
+            proposed = min(max(0, fraction), 1) * contentHeight
+        }
+        return min(max(minimum, proposed), maximum)
+    }
+
+    /// Posição de leitura de uma nota ou lista: o Y visível e a fração do texto que ele representa.
+    public static func itemSnapshot(itemID: UUID, visibleContentY: Double, contentHeight: Double) -> ReadingPosition {
+        let y = max(0, visibleContentY.isFinite ? visibleContentY : 0)
+        let fraction: Double? = contentHeight.isFinite && contentHeight > 0 ? min(y / contentHeight, 1) : nil
+        return .item(itemID: itemID, visibleContentY: y, fraction: fraction)
+    }
+
+    /// Decide se um PDF estava no ajuste automático. Posições antigas não gravaram o campo: a escala salva conta como
+    /// ajuste quando coincide com a do ajuste atual dentro de 1 %.
+    public static func pdfWasAutoFit(isAutoFit: Bool?, savedScale: Double, currentFitScale: Double) -> Bool {
+        if let isAutoFit { return isAutoFit }
+        guard savedScale.isFinite, currentFitScale.isFinite, currentFitScale > 0 else { return false }
+        return abs(savedScale - currentFitScale) <= currentFitScale * 0.01
     }
 
     /// Faz o clamp defensivo dos valores recebidos do PDFKit antes da criação
@@ -78,7 +102,8 @@ public enum ReadingPosition: Codable, Equatable, Sendable {
         scale: Double,
         scaleRange: ClosedRange<Double>,
         pointInPage: BoardPoint,
-        pageBounds: CGRect
+        pageBounds: CGRect,
+        isAutoFit: Bool? = nil
     ) -> ReadingPosition {
         let maxPage = max(0, pageCount - 1)
         let page = min(max(0, pageIndex), maxPage)
@@ -86,6 +111,6 @@ public enum ReadingPosition: Codable, Equatable, Sendable {
         let point = BoardPoint(
             x: min(max(pointInPage.x, pageBounds.minX), pageBounds.maxX),
             y: min(max(pointInPage.y, pageBounds.minY), pageBounds.maxY))
-        return .pdf(itemID: itemID, pageIndex: page, scale: boundedScale, pointInPage: point)
+        return .pdf(itemID: itemID, pageIndex: page, scale: boundedScale, pointInPage: point, isAutoFit: isAutoFit)
     }
 }

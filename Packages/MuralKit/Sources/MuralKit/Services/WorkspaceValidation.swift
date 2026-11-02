@@ -136,11 +136,12 @@ extension BoardWorkspaceState {
             if let firstVisibleItemID {
                 guard let item = items[firstVisibleItemID], item.parentID == folderID else { return false }
             }
-        case .item(let itemID, let visibleContentY):
+        case .item(let itemID, let visibleContentY, let fraction):
             guard let item = items[itemID], item.kind != .folder,
-                visibleContentY.isFinite, visibleContentY >= 0
+                visibleContentY.isFinite, visibleContentY >= 0,
+                fraction.map({ $0.isFinite && $0 >= 0 && $0 <= 1 }) ?? true
             else { return false }
-        case .pdf(let itemID, let pageIndex, let scale, let pointInPage):
+        case .pdf(let itemID, let pageIndex, let scale, let pointInPage, _):
             guard let item = items[itemID], item.kind == .pdf,
                 pageIndex >= 0, scale.isFinite, scale > 0,
                 pointInPage.x.isFinite, pointInPage.y.isFinite,

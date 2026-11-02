@@ -201,4 +201,39 @@ final class DetailZoomControllerTests {
         // Sem conteúdo medido, não há âncora.
         #expect(anchor.update(scale: 1.3, oldVisibleMinY: 100, oldContentHeight: 0, newContentHeight: 900) == nil)
     }
+
+    @Test("PDF: os limites do zoom seguem os do PDFView e reavaliam a cada mudança de escala")
+    func pdfLimitsFollowTheView() {
+        let zoom = controller(.pdf)
+        #expect(!zoom.canZoomIn, "sem PDF montado")
+        var allowIn = true
+        var allowOut = false
+        let owner = NSObject()
+        zoom.attachPDF(
+            PDFZoomCommands(
+                zoomIn: {}, zoomOut: {}, fit: {}, actualSize: {},
+                canZoomIn: { allowIn }, canZoomOut: { allowOut }),
+            owner: owner)
+        #expect(zoom.canZoomIn)
+        #expect(!zoom.canZoomOut)
+        allowIn = false
+        allowOut = true
+        zoom.pdfScaleDidChange()
+        #expect(!zoom.canZoomIn)
+        #expect(zoom.canZoomOut)
+    }
+
+    @Test("PDF reaberto: ajuste automático volta ao ajuste; escala fixa continua fixa")
+    func pdfRestorationRespectsAutoFit() {
+        let range: ClosedRange<CGFloat> = 0.25...5
+        // Gravado no ajuste (mesmo com a janela de outro tamanho): volta ao ajuste.
+        #expect(PDFScaleRestoration.resolve(savedScale: 0.8, isAutoFit: true, fitScale: 1.4, range: range) == .autoFit)
+        // Gravado com zoom do usuário: fica fixo, limitado ao intervalo.
+        #expect(PDFScaleRestoration.resolve(savedScale: 2, isAutoFit: false, fitScale: 2, range: range) == .fixed(2))
+        #expect(PDFScaleRestoration.resolve(savedScale: 9, isAutoFit: false, fitScale: 1, range: range) == .fixed(5))
+        // Formato antigo: só é ajuste se coincide com o ajuste atual.
+        #expect(PDFScaleRestoration.resolve(savedScale: 1.003, isAutoFit: nil, fitScale: 1, range: range) == .autoFit)
+        #expect(PDFScaleRestoration.resolve(savedScale: 1.5, isAutoFit: nil, fitScale: 1, range: range) == .fixed(1.5))
+        #expect(PDFScaleRestoration.resolve(savedScale: .nan, isAutoFit: false, fitScale: 1.2, range: range) == .fixed(1.2))
+    }
 }

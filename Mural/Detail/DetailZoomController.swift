@@ -27,6 +27,9 @@ struct PDFZoomCommands {
     var zoomOut: () -> Void
     var fit: () -> Void
     var actualSize: () -> Void
+    /// Limites do próprio `PDFView` (`canZoomIn` e `canZoomOut`).
+    var canZoomIn: () -> Bool = { true }
+    var canZoomOut: () -> Bool = { true }
 }
 
 /// Zoom da página do cartão: ⌘= ⌘− ⌘0 e a pílula do alto da página agem aqui enquanto uma página está aberta.
@@ -57,6 +60,9 @@ final class DetailZoomController {
     /// Escala da foto ajustada à página, informada pela própria foto a cada mudança de tamanho (`updateImageFitScale`).
     private(set) var imageFitScale: CGFloat = 1
 
+    /// Sobe a cada mudança de escala do PDF, só para a pílula e o menu reavaliarem `canZoomIn` e `canZoomOut`.
+    private(set) var pdfRevision = 0
+
     @ObservationIgnored private var pdf: PDFZoomCommands?
     @ObservationIgnored private var pdfOwner: ObjectIdentifier?
     @ObservationIgnored private let defaults: UserDefaults
@@ -78,8 +84,8 @@ final class DetailZoomController {
         case .none: false
         case .text: textScale < Self.textScaleRange.upperBound - 0.001
         case .image: effectiveImageScale < maxImageScale - 0.001
-        // O `PDFView` decide os próprios limites; sem documento, o comando não faz nada.
-        case .pdf: true
+        // O `PDFView` decide os próprios limites (`min/maxScaleFactor`); `pdfRevision` refaz a conta a cada mudança de escala.
+        case .pdf: pdfCanZoomIn
         }
     }
 
@@ -88,8 +94,18 @@ final class DetailZoomController {
         case .none: false
         case .text: textScale > Self.textScaleRange.lowerBound + 0.001
         case .image: imageScale != nil
-        case .pdf: true
+        case .pdf: pdfCanZoomOut
         }
+    }
+
+    private var pdfCanZoomIn: Bool {
+        _ = pdfRevision
+        return pdf?.canZoomIn() ?? false
+    }
+
+    private var pdfCanZoomOut: Bool {
+        _ = pdfRevision
+        return pdf?.canZoomOut() ?? false
     }
 
     // MARK: Comandos (menu Visualizar e pílula)
@@ -200,6 +216,11 @@ final class DetailZoomController {
     func attachPDF(_ commands: PDFZoomCommands, owner: AnyObject) {
         pdf = commands
         pdfOwner = ObjectIdentifier(owner)
+    }
+
+    func pdfScaleDidChange() {
+        pdfRevision &+= 1
+        if pdfRevision < 0 { pdfRevision = 0 }
     }
 
     func detachPDF(owner: AnyObject) {
