@@ -4,6 +4,7 @@ import Testing
 @testable import Mural
 
 /// Âncora de leitura da nota e da lista: o mesmo trecho fica no alto quando a escala ou a largura da coluna mudam.
+@MainActor
 @Suite("Âncora de leitura ao mudar largura e escala")
 struct TextScaleAnchorTests {
     @Test("Mudar a largura da coluna mantém a mesma fração do texto no alto")
