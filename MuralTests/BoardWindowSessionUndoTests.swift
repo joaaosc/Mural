@@ -72,6 +72,22 @@ struct BoardWindowSessionUndoTests {
         fixture.undo.beginUndoGrouping()
         action()
         fixture.undo.endUndoGrouping()
+        expectUndoRedo(fixture, from: before, named: name, sourceLocation: sourceLocation)
+    }
+
+    /// O mesmo de `expectRoundTrip` para uma ação que espera (importações).
+    private func expectAsyncRoundTrip(
+        _ fixture: Fixture, named name: String, sourceLocation: SourceLocation = #_sourceLocation, _ action: () async -> Void
+    ) async {
+        let before = fixture.model.board
+        fixture.undo.beginUndoGrouping()
+        await action()
+        fixture.undo.endUndoGrouping()
+        expectUndoRedo(fixture, from: before, named: name, sourceLocation: sourceLocation)
+    }
+
+    /// Depois de uma ação já feita num grupo: desfazer volta ao mural `before`, refazer volta ao de depois.
+    private func expectUndoRedo(_ fixture: Fixture, from before: Board, named name: String, sourceLocation: SourceLocation) {
         let after = fixture.model.board
         #expect(after != before, "a ação mudou o mural", sourceLocation: sourceLocation)
         #expect(fixture.undo.canUndo, sourceLocation: sourceLocation)
@@ -236,6 +252,58 @@ struct BoardWindowSessionUndoTests {
         }
         fixture.undo.undo()
         #expect(fixture.session.path.isEmpty, "a pasta desfeita sai do caminho aberto")
+    }
+
+    @Test("Texto e links colados: uma entrada por importação, desfazer apaga e refazer devolve")
+    func pastedImportsRoundTrip() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        await expectAsyncRoundTrip(fixture, named: "Importar Texto") {
+            await fixture.session.importPasted(.text("Um texto colado"), into: nil, animation: nil)
+        }
+        let links = [
+            LinkDraft(url: try #require(URL(string: "https://example.com/um"))),
+            LinkDraft(url: try #require(URL(string: "https://example.com/dois"))),
+        ]
+        let count = fixture.model.board.items.count
+        await expectAsyncRoundTrip(fixture, named: "Importar Links") {
+            await fixture.session.importPasted(.links(links), into: nil, animation: nil)
+        }
+        #expect(fixture.model.board.items.count == count + 2, "os dois links entraram numa entrada só")
+    }
+
+    @Test("Importar arquivos é uma entrada; o arquivo fica segurado para refazer e sai quando o refazer é descartado")
+    func fileImportHoldsFilesForRedo() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let source = fixture.directory.appendingPathComponent("Fonte", isDirectory: true)
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        let picked = [source.appendingPathComponent("um.png"), source.appendingPathComponent("dois.png")]
+        for (index, url) in picked.enumerated() { try Data([UInt8(index), 1, 2]).write(to: url) }
+        let existing = Set(fixture.model.board.items.map(\.id))
+
+        fixture.session.beginFileImport()
+        await expectAsyncRoundTrip(fixture, named: "Importar Arquivos") {
+            await fixture.session.importFiles(from: picked)
+        }
+        let imported = fixture.model.board.items.filter { !existing.contains($0.id) }
+        #expect(imported.count == 2)
+        let urls = try imported.map { try #require(fixture.model.fileURL(for: $0)) }
+        fixture.session.captureBoardIfNeeded()
+        await fixture.session.flushAndPrepareToLeave()
+
+        // Desfeita, a importação sai do mural gravado, mas os arquivos ficam para refazer.
+        fixture.undo.undo()
+        await fixture.session.flushAndPrepareToLeave()
+        #expect(urls.allSatisfy { FileManager.default.fileExists(atPath: $0.path) })
+
+        // Uma ação nova descarta o refazer: os arquivos ficam sem entrada que os devolva e saem.
+        fixture.undo.beginUndoGrouping()
+        fixture.session.move(fixture.note.id, to: BoardPoint(x: 2_000, y: 1_500))
+        fixture.undo.endUndoGrouping()
+        #expect(!fixture.undo.canRedo)
+        await fixture.session.flushAndPrepareToLeave()
+        #expect(urls.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) })
     }
 
     @Test("Card e texto livre novos entram no desfazer com o que foi escrito; vazios ou cancelados não deixam entrada")

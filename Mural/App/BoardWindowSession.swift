@@ -738,6 +738,7 @@ final class BoardWindowSession {
         }
     }
 
+    /// Importa os arquivos escolhidos no painel; a importação inteira é uma entrada do desfazer ("Importar Arquivos").
     func importFiles(from urls: [URL]) async {
         guard let destination = importDestination else { return }
         importDestination = nil
@@ -765,7 +766,8 @@ final class BoardWindowSession {
             error = "A importação foi descartada porque o mural mudou enquanto o painel estava aberto."
             return
         }
-        model.commit(prepared, into: destination.folderID, at: destination.anchor)
+        let created = model.commit(prepared, into: destination.folderID, at: destination.anchor)
+        recordCreation("Importar Arquivos", items: Set(created.map(\.id)))
         captureBoardIfNeeded()
     }
 
@@ -899,9 +901,10 @@ final class BoardWindowSession {
             model.discard(prepared)
             return
         }
-        _ = withAnimation(animation) {
+        let created = withAnimation(animation) {
             model.commit(prepared, into: destination.folderID, at: destination.anchor)
         }
+        recordCreation("Importar Fotos", items: Set(created.map(\.id)))
         let allFailures = failures + prepared.failures
         if !allFailures.isEmpty {
             // As falhas anteriores já trazem o motivo no próprio texto.
@@ -913,6 +916,8 @@ final class BoardWindowSession {
 
     /// Colar ou soltar: o conteúdo já foi lido; a cópia e a conversão rodam fora do Main
     /// Actor e o cartão entra depois, se a janela ainda for a mesma.
+    /// Cada importação é uma entrada só do desfazer, mesmo com vários cartões: desfazer tira todos, e o arquivo deles fica
+    /// segurado para refazer devolvê-los.
     func importPasted(
         _ content: PasteboardImporter.Content,
         into folderID: UUID?,
@@ -936,18 +941,19 @@ final class BoardWindowSession {
             prepared = await model.prepareData(
                 png, fileExtension: "png", kind: .image, title: "Imagem colada", parentID: folderID)
         case .links(let drafts):
-            withAnimation(animation) {
-                if model.importLinks(drafts, into: folderID, at: anchor).isEmpty {
-                    model.lastError = "Nenhum dos endereços copiados pôde virar um cartão."
-                }
+            let created = withAnimation(animation) { model.importLinks(drafts, into: folderID, at: anchor) }
+            if created.isEmpty {
+                model.lastError = "Nenhum dos endereços copiados pôde virar um cartão."
             }
+            recordCreation("Importar Links", items: Set(created.map(\.id)))
             captureBoardIfNeeded()
             return
         case .text(let text):
-            withAnimation(animation) {
-                if model.importText(text, into: folderID, at: anchor) == nil {
-                    model.lastError = "O texto copiado não tem conteúdo para virar um cartão."
-                }
+            let created = withAnimation(animation) { model.importText(text, into: folderID, at: anchor) }
+            if let created {
+                recordCreation("Importar Texto", items: [created.id])
+            } else {
+                model.lastError = "O texto copiado não tem conteúdo para virar um cartão."
             }
             captureBoardIfNeeded()
             return
@@ -962,9 +968,10 @@ final class BoardWindowSession {
             model.discard(prepared)
             return
         }
-        withAnimation(animation) {
-            _ = model.commit(prepared, into: folderID, at: anchor)
+        let created = withAnimation(animation) {
+            model.commit(prepared, into: folderID, at: anchor)
         }
+        recordCreation("Importar Arquivos", items: Set(created.map(\.id)))
         captureBoardIfNeeded()
     }
 
@@ -981,6 +988,9 @@ final class BoardWindowSession {
 
     /// Grava as imagens coladas e as liga à nota. Se a janela fechou ou a apresentação mudou no
     /// meio, descarta tudo e devolve `nil` para cada imagem.
+    ///
+    /// O anexo não entra no desfazer do mural: ele acompanha o texto da nota, que tem o desfazer do próprio editor. Tirar a
+    /// marcação da imagem do texto faz a nota soltar o anexo ao gravar, e o arquivo vai para a fila de remoção.
     func prepareNoteImages(_ sources: [NoteImagePaste.Source], for itemID: UUID) async -> [NoteAttachment?] {
         guard let model, !isClosed else { return sources.map { _ in nil } }
         let epoch = presentationEpoch
