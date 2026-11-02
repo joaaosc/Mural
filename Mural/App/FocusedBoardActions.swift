@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import MuralKit
 import Observation
@@ -28,6 +29,17 @@ final class FocusedBoardActions {
 
     func saveCopy() {
         session?.presentSaveCopyOptions()
+    }
+
+    /// Desenha o mural inteiro e abre o painel de salvar o PNG.
+    func exportImage() {
+        // O menu não tem o ambiente de uma view: a aparência vem do app.
+        let isDark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        session?.exportImage(colorScheme: isDark ? .dark : .light)
+    }
+
+    var canExportImage: Bool {
+        session?.canExportImage ?? false
     }
 
     func rename() {

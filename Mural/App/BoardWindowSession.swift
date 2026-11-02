@@ -132,6 +132,8 @@ final class BoardWindowSession {
     var isExporterPresented = false
     /// A folha que pergunta sobre a localização antes do painel de salvar a cópia.
     var isSaveCopyOptionsPresented = false
+    /// O "Exportar como Imagem…" desta janela.
+    let imageExport = BoardImageExportController()
     var notice: SessionNotice?
     /// Escolha das frases curtas pelo modelo do aparelho; `nil` quando desligada.
     private(set) var keySentences: KeySentenceCoordinator?

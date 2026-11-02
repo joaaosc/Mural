@@ -113,7 +113,7 @@ enum BoardCoverRenderer {
 
     /// Carrega as miniaturas no cache compartilhado, no máximo `maximumConcurrentThumbnails` por vez. Uma que não
     /// carrega (arquivo ausente ou ilegível) é só ignorada: o cartão sai com o quadro cinza de carregamento.
-    private static func warm(_ requests: [ThumbnailRequest]) async {
+    static func warm(_ requests: [ThumbnailRequest]) async {
         guard !requests.isEmpty else { return }
         await withTaskGroup(of: Void.self) { group in
             var remaining = requests.makeIterator()

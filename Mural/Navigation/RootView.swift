@@ -122,6 +122,7 @@ private struct LoadedRootView: View {
                     itemID: session.musicPlayback.offer?.catalogID.map { MusicItemID($0) })
             )
             .background { SaveCopyExporter(session: session) }
+            .background { ImageExporter(controller: session.imageExport) }
     }
 
     /// O mural livre, com tudo o que os cartões chamam.
@@ -1096,5 +1097,26 @@ private struct SaveCopyExporter: View {
     private func finish(_ result: Result<URL, any Error>?) {
         guard let operationID = session.exportTransfer?.operationID else { return }
         Task { await session.finishSaveCopy(result, operationID: operationID) }
+    }
+}
+
+/// O painel de salvar do "Exportar como Imagem…". Isolado como `SaveCopyExporter`, para não pesar o type-checker da cadeia da janela.
+private struct ImageExporter: View {
+    @Bindable var controller: BoardImageExportController
+
+    var body: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .fileExporter(
+                isPresented: $controller.isExporterPresented,
+                document: controller.document,
+                contentType: .png,
+                defaultFilename: controller.document?.suggestedName
+            ) { _ in
+                controller.finish()
+            } onCancellation: {
+                controller.finish()
+            }
     }
 }

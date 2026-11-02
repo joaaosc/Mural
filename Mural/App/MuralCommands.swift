@@ -97,6 +97,8 @@ struct MuralCommands: Commands {
             Button("Salvar uma Cópia…", action: { actions?.saveCopy() })
                 .keyboardShortcut("s", modifiers: [.command, .shift])
                 .disabled(!(actions?.canSaveCopy ?? false))
+            Button("Exportar como Imagem…", action: { actions?.exportImage() })
+                .disabled(!(actions?.canExportImage ?? false))
             Button("Tentar Gravar Novamente", action: { actions?.retryFlush() })
                 .disabled(!(actions?.canRetryFlush ?? false))
             Button("Renomear Mural…", action: { actions?.rename() })

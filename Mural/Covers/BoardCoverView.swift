@@ -48,7 +48,7 @@ struct BoardCoverView: View {
 
 /// Texto livre na capa: a mesma caixa (no tamanho do mural) e o mesmo texto do mural (`BoardFreeTextView`), com um branco
 /// translúcido no lugar do vidro.
-private struct CoverFreeText: View {
+struct CoverFreeText: View {
     let text: String
     /// Tamanho do texto no mural, em pontos do mural.
     let size: BoardSize

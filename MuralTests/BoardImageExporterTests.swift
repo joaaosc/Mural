@@ -1,0 +1,105 @@
+import CoreGraphics
+import ImageIO
+import MuralKit
+import SwiftUI
+import Testing
+
+@testable import Mural
+
+/// A imagem do mural inteiro: o tamanho vem da caixa do conteúdo mais a margem, e os pixels mostram o que foi desenhado.
+@Suite("Exportar o mural como imagem")
+@MainActor
+struct BoardImageExporterTests {
+    private func makeModel(_ board: Board, in directory: URL) -> BoardModel {
+        BoardModel(
+            board: board, store: BoardStore(directory: directory.appendingPathComponent("Pacote", isDirectory: true)),
+            persistence: .deferred)
+    }
+
+    private func makeDirectory() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("MuralExport-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    private static func sticky(at x: Double, _ y: Double) -> BoardItem {
+        BoardItem(kind: .sticky, title: "Oi", position: BoardPoint(x: x, y: y), text: "Oi", stickyColor: .yellow)
+    }
+
+    /// RGBA do pixel (x, y), em sRGB, de 0 a 255.
+    private static func pixel(of image: CGImage, x: Int, y: Int) throws -> [UInt8] {
+        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        var bytes = [UInt8](repeating: 0, count: 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard
+                let context = CGContext(
+                    data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            // O contexto conta de baixo para cima: a imagem é deslocada para o pixel pedido cair em (0, 0).
+            context.draw(image, in: CGRect(x: -x, y: -(image.height - 1 - y), width: image.width, height: image.height))
+            return true
+        }
+        #expect(drawn)
+        return bytes
+    }
+
+    @Test("Um post-it vira a imagem de 2x da caixa dele mais a margem, com a cor dele no centro e o fundo nos cantos")
+    func smallBoardHasExpectedSizeAndPixels() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = makeModel(Board(items: [Self.sticky(at: 400, 300)]), in: directory)
+
+        let image = try #require(
+            await BoardImageExporter.render(board: model.board, model: model, linkPreviewFiles: nil, colorScheme: .light))
+
+        // O post-it tem 110 × 110 pontos: (110 + 2 × 80) × 2 = 540 pixels de lado.
+        #expect(image.width == 540 && image.height == 540, "\(image.width) × \(image.height)")
+        let center = try Self.pixel(of: image, x: 270, y: 270)
+        #expect(abs(Int(center[0]) - 255) < 6 && abs(Int(center[1]) - 237) < 8 && abs(Int(center[2]) - 158) < 10, "centro: \(center)")
+        let corner = try Self.pixel(of: image, x: 4, y: 4)
+        #expect(corner != center && corner[3] == 255, "canto: \(corner)")
+    }
+
+    @Test("Mural vazio vira uma imagem mínima, só com o fundo, sem travar")
+    func emptyBoardGivesMinimumImage() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = makeModel(Board(), in: directory)
+
+        let image = try #require(
+            await BoardImageExporter.render(board: model.board, model: model, linkPreviewFiles: nil, colorScheme: .light))
+
+        #expect(image.width == 640 && image.height == 400, "\(image.width) × \(image.height)")
+    }
+
+    @Test("Mural muito largo reduz a escala para o maior lado não passar de 8192 pixels")
+    func hugeBoardIsCapped() {
+        let board = Board(items: [Self.sticky(at: 0, 0), Self.sticky(at: 9_000, 0)])
+        let layout = BoardCoverLayout.make(for: board, coverWidth: 1, coverHeight: 1, maximumItems: Int.max)
+
+        let geometry = BoardImageExporter.geometry(for: layout)
+
+        // 9.110 + 160 = 9.270 pontos de largura.
+        #expect(geometry.size.width == 9_270)
+        #expect(geometry.scale < 2)
+        #expect(geometry.size.width * geometry.scale <= 8_192.001)
+    }
+
+    @Test("O PNG gravado tem as dimensões da imagem e o nome pedido")
+    func writesPNGWithTheRequestedName() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = makeModel(Board(items: [Self.sticky(at: 0, 0)]), in: directory)
+
+        let url = try await BoardImageExporter.writePNG(
+            board: model.board, model: model, linkPreviewFiles: nil, colorScheme: .dark, name: "Meu Mural")
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+
+        #expect(url.lastPathComponent == "Meu Mural.png")
+        let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
+        let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+        #expect(properties[kCGImagePropertyPixelWidth] as? Int == 540)
+        #expect(properties[kCGImagePropertyPixelHeight] as? Int == 540)
+    }
+}

@@ -407,6 +407,21 @@ final class MuralUITests: XCTestCase {
         XCTAssertEqual(after.y, expected.y, accuracy: 6)
     }
 
+    /// O botão de compartilhar da barra abre o menu com as quatro opções (não conclui nenhuma).
+    @MainActor
+    func testExportMenuListsTheOptions() throws {
+        let app = launch()
+        let button = app.descendants(matching: .any)["toolbar-share"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "o botão de compartilhar fica na barra")
+        button.click()
+
+        for title in ["Exportar como Imagem…", "Salvar uma Cópia…", "Enviar Imagem…", "Enviar Cópia do Mural…"] {
+            XCTAssertTrue(app.menuItems[title].firstMatch.waitForExistence(timeout: 5), "falta \(title) no menu")
+        }
+        // Fecha o menu sem escolher nada.
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
     /// O slider da barra muda o zoom, a porcentagem ao lado acompanha, e ⌘0 volta a 100%.
     @MainActor
     func testZoomSliderChangesTheZoomValue() throws {
