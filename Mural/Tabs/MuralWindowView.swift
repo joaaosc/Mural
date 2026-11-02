@@ -20,8 +20,8 @@ struct MuralWindowView: View {
     @SceneStorage("mural.sidebar") private var storedSidebar = false
     @State private var role = WindowRole.pending
     @State private var windowWidth: CGFloat = 1240
-    /// Onde o item da faixa começa na janela, medido: o item central da barra não fica no centro exato.
-    @State private var stripOriginX: CGFloat = 0
+    /// Larguras medidas dos itens fixos da barra; a faixa de abas ocupa o que sobra.
+    @State private var toolbarWidths = ToolbarWidths()
     @State private var isNewBoardPresented = false
     @State private var boardNameDraft = ""
     @State private var isPackageImporterPresented = false
@@ -46,11 +46,34 @@ struct MuralWindowView: View {
         case pending, primary, extra
     }
 
-    /// Largura do item da faixa na barra da janela: tudo menos os semáforos e o botão da barra lateral à
-    /// esquerda, o botão Compartilhar (quando o mural da aba pode ser compartilhado) e o "+" à direita. Um item
-    /// da barra não estica sozinho; ele usa a largura pedida.
+    /// Largura dos semáforos com a margem da janela, à esquerda dos itens da barra.
+    private static let windowControlsWidth: CGFloat = 82
+    /// Cápsula de vidro e espaço que o sistema soma em volta de cada item da barra (medido: o botão tem 36 pt e ocupa 54).
+    private static let toolbarItemChrome: CGFloat = 18
+    /// Respiro entre o último item à direita e a borda da janela.
+    private static let trailingMargin: CGFloat = 28
+
+    /// Largura que os itens medidos ocupam na barra, com a cápsula de cada um.
+    private func occupiedWidth(of slots: [ToolbarSlot]) -> CGFloat {
+        slots.reduce(0) { sum, slot in
+            let width = toolbarWidths[slot]
+            return width > 0 ? sum + width + Self.toolbarItemChrome : sum
+        }
+    }
+
+    /// Onde o item da faixa começa na janela: depois dos semáforos e dos itens à esquerda. Calculado, e não lido da
+    /// geometria, porque a posição lida oscila enquanto a barra reorganiza os itens e trava a faixa larga demais.
+    private var stripOriginX: CGFloat {
+        Self.windowControlsWidth + occupiedWidth(of: Self.leadingSlots)
+    }
+
+    private static let leadingSlots: [ToolbarSlot] = [.sidebar]
+    private static let trailingSlots: [ToolbarSlot] = [.share, .newBoard]
+
+    /// Largura do item da faixa na barra da janela: tudo menos os semáforos, os itens fixos medidos à esquerda
+    /// e à direita e o respiro. Um item da barra não estica sozinho; ele usa a largura pedida.
     private var stripItemWidth: CGFloat {
-        max(0, windowWidth - 150 - 70 - (tabs.shareTarget == nil ? 0 : ShareToolbarControl.toolbarWidth))
+        max(0, windowWidth - stripOriginX - occupiedWidth(of: Self.trailingSlots) - Self.trailingMargin)
     }
 
     /// Com a barra lateral aberta, as abas começam depois dela (e da linha divisória), como no Safari. A conta
@@ -103,7 +126,8 @@ struct MuralWindowView: View {
         .onChange(of: sidebarFits, initial: true) { _, fits in tabs.windowFitsSidebar = fits }
         .toolbar(removing: .title)
         .toolbar {
-            ToolbarItem(placement: .navigation) {
+            // Lado esquerdo: cada grupo tem o próprio vidro e os espaços fixos os separam dos vizinhos.
+            ToolbarItemGroup(placement: .navigation) {
                 Button("Murais", systemImage: "sidebar.left") { tabs.isSidebarVisible.toggle() }
                     .disabled(!tabs.canToggleSidebar)
                     .help(
@@ -112,15 +136,11 @@ struct MuralWindowView: View {
                             : tabs.isSidebarVisible ? "Ocultar os murais (⌃⌘S)" : "Mostrar todos os murais (⌃⌘S)"
                     )
                     .accessibilityIdentifier("murals-sidebar-button")
+                    .measuredToolbarWidth(.sidebar, into: $toolbarWidths)
             }
             ToolbarItem(placement: .principal) {
                 BoardTabStrip(tabs: tabs, width: stripItemWidth - stripLeadingInset)
                     .padding(.leading, stripLeadingInset)
-                    .onGeometryChange(for: CGFloat.self) {
-                        $0.frame(in: .global).minX
-                    } action: {
-                        stripOriginX = $0
-                    }
             }
             // O vidro do sistema cobriria também o recuo sobre a barra lateral: a faixa desenha o próprio vidro.
             .sharedBackgroundVisibility(.hidden)
@@ -130,6 +150,7 @@ struct MuralWindowView: View {
             if let target = tabs.shareTarget {
                 ToolbarItem(placement: .primaryAction) {
                     ShareToolbarControl(tab: target.tab, tabs: tabs, sync: target.sync, isPresented: $isSharePresented)
+                        .measuredToolbarWidth(.share, into: $toolbarWidths)
                 }
                 .visibilityPriority(.high)
                 ToolbarSpacer(.fixed, placement: .primaryAction)
@@ -138,6 +159,7 @@ struct MuralWindowView: View {
                 Button("Novo mural", systemImage: "plus", action: tabs.requestNewBoard)
                     .help("Novo mural (⌘N)")
                     .accessibilityIdentifier("new-board-button")
+                    .measuredToolbarWidth(.newBoard, into: $toolbarWidths)
             }
             .visibilityPriority(.high)
         }

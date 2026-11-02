@@ -6,11 +6,6 @@ import SwiftUI
 /// O botão Compartilhar da barra da janela, no lugar do antigo ícone do iCloud: abre o popover com o estado da sincronização, quem
 /// tem acesso e as ações do papel da pessoa no mural. Fica numa cápsula própria, separada do "+" por um espaço fixo da barra.
 struct ShareToolbarControl: View {
-    /// A largura que o botão e o espaço fixo depois dele ocupam na barra da janela, para a faixa de abas ceder o lugar. Estimada (a
-    /// cápsula de vidro e o espaço fixo da barra não têm medida pública), com folga: faixa larga demais empurraria o "+" para o menu
-    /// de excesso da barra; larga de menos só deixa um vão. Conferir na janela.
-    static let toolbarWidth: CGFloat = 60
-
     let tab: BoardTab
     let tabs: MuralTabs
     let sync: CloudSyncController
