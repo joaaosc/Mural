@@ -74,6 +74,10 @@ struct BoardCanvasView: View {
     @State private var renderViewport = CGRect.zero
     /// Cache local que evita repetir o culling enquanto seus determinantes não mudam.
     @State private var cullingCache = CanvasRenderCulling.Cache()
+    /// Os caminhos prontos dos traços de tinta e quais cruzam a região visível.
+    @State private var inkCache = InkRenderCache()
+    /// O traço em andamento e a passada do apagador, lidos só pelas camadas de tinta.
+    @State private var inkState = InkCanvasState()
     /// Volta sozinho a falso, inclusive quando o gesto é cancelado sem `onEnded`.
     @GestureState private var isDragging = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -210,6 +214,10 @@ struct BoardCanvasView: View {
                 }
             }
             .frame(width: area.content.width, height: area.content.height, alignment: .topLeading)
+            // A tinta fica por cima dos cartões e dos textos livres, em pontos do mural (o zoom do canvas a amplia junto).
+            .overlay(alignment: .topLeading) {
+                InkLayerView(model: model, viewport: renderViewport, cache: inkCache, state: inkState)
+            }
             // Live Share: o que as outras pessoas fazem neste mural (cursores, arrastos, cartões abertos), em pontos do mural, e o
             // ponteiro daqui para elas. Fora de um Live Share nada é desenhado nem enviado.
             .overlay(alignment: .topLeading) {
