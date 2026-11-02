@@ -22,12 +22,16 @@ struct BoardWindowSessionUndoTests {
         let freeText: BoardFreeText
     }
 
-    private func makeFixture() async throws -> Fixture {
+    /// - Parameter draft: abre o rascunho de boas-vindas em vez de um mural salvo.
+    private func makeFixture(draft: Bool = false) async throws -> Fixture {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("MuralUndo-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let library = BoardLibrary(rootDirectory: directory)
-        let route = try await library.createNamedBoard("Desfazer")
+        let route =
+            draft
+            ? BoardRoute.welcomeDraft(try await library.bootstrap().stableWelcomeID)
+            : try await library.createNamedBoard("Desfazer")
         let session = BoardWindowSession(
             route: route, registry: BoardSessionRegistry(library: library), usesOnDeviceModel: false)
         await session.load()
@@ -329,5 +333,51 @@ struct BoardWindowSessionUndoTests {
         #expect(!state.canUndo, "a barra sabe que as entradas da aba fechada saíram")
         fixture.undo.undo()
         #expect(fixture.model.item(id: fixture.note.id)?.position == BoardPoint(x: 2_000, y: 1_500))
+    }
+
+    /// Importa uma imagem, grava, apaga pelo desfazer e grava de novo: o arquivo fica no disco, segurado pelo desfazer.
+    private func deleteHeldImage(_ fixture: Fixture) async throws -> (item: BoardItem, url: URL) {
+        let image = try #require(
+            fixture.model.importData(Data([1, 2, 3]), fileExtension: "png", kind: .image, title: "Foto"))
+        let url = try #require(fixture.model.fileURL(for: image))
+        fixture.session.captureBoardIfNeeded()
+        await fixture.session.flushAndPrepareToLeave()
+        fixture.undo.beginUndoGrouping()
+        fixture.session.delete(image.id)
+        fixture.undo.endUndoGrouping()
+        await fixture.session.flushAndPrepareToLeave()
+        #expect(FileManager.default.fileExists(atPath: url.path), "segurado pelo desfazer")
+        return (image, url)
+    }
+
+    @Test("Acabar o histórico apaga o arquivo segurado sem esperar outra gravação")
+    func endingHistoryCleansWithoutNewWrite() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let (_, url) = try await deleteHeldImage(fixture)
+
+        await fixture.session.endUndoHistory()?.value
+        #expect(!fixture.undo.canUndo)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+
+    @Test("Salvar o rascunho não leva ao mural salvo o arquivo de um cartão apagado nele")
+    func promotedDraftDropsDeletedFile() async throws {
+        let fixture = try await makeFixture(draft: true)
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let (image, _) = try await deleteHeldImage(fixture)
+        let fileName = try #require(image.fileName)
+
+        let promoted = try #require(await fixture.session.promoteDraft(named: "Promovido"))
+        guard case .saved(let id) = promoted else {
+            Issue.record("a promoção devolve um mural salvo")
+            return
+        }
+        let library = BoardLibrary(rootDirectory: fixture.directory)
+        let repository = try await library.repository(for: promoted)
+        let package = await repository.packageURL(for: id)
+        let copied = package.appendingPathComponent("Items", isDirectory: true).appendingPathComponent(fileName)
+        #expect(!FileManager.default.fileExists(atPath: copied.path), "o mural salvo não tem arquivo sem cartão")
+        #expect(try #require(try await library.open(promoted)).board.item(id: image.id) == nil)
     }
 }

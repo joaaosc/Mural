@@ -142,15 +142,25 @@ final class OpenBoardSessions {
         let flush = Task { @MainActor in
             // Uma tarefa por janela: as gravações avançam juntas, cada uma na sua fila.
             let flushes = sessions.map { session in
-                // O app vai sair: o histórico de desfazer acaba e os arquivos dos cartões apagados saem na última gravação, em
-                // vez de ficarem no pacote sem cartão que os cite. Se a saída for cancelada, só o desfazer se perde.
-                session.endUndoHistory()
-                return Task { @MainActor in await session.flushAndPrepareToLeave() }
+                Task { @MainActor in await session.flushAndPrepareToLeave() }
             }
             for flush in flushes { await flush.value }
         }
         let finished = await Self.wait(for: flush, timeout: timeout)
         return sessions.filter { !finished || $0.isDirty || !$0.noteDrafts.isEmpty }.map(\.title)
+    }
+
+    /// A saída do app foi confirmada: acaba o histórico de desfazer de cada janela e espera, até o prazo, a limpeza dos arquivos
+    /// dos cartões apagados que ele segurava. Fica depois da confirmação, e não na gravação (`flushAll`), para uma saída cancelada
+    /// manter o desfazer e os arquivos. Uma gravação presa segura a limpeza dela além do prazo: o arquivo fica no pacote e sai na
+    /// varredura da próxima abertura do mural.
+    func endUndoHistories(timeout: Duration) async {
+        let cleanups = live.compactMap { $0.endUndoHistory() }
+        guard !cleanups.isEmpty else { return }
+        let all = Task { @MainActor in
+            for cleanup in cleanups { await cleanup.value }
+        }
+        _ = await Self.wait(for: all, timeout: timeout)
     }
 
     /// Espera a tarefa ou o prazo, o que vier primeiro, sem esperar a tarefa depois do prazo.
@@ -209,6 +219,8 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
     var openSessions = OpenBoardSessions.shared
     var windowOpener = MainWindowOpener.shared
     var flushTimeout: Duration = .seconds(10)
+    /// Quanto a saída espera a limpeza dos arquivos que o desfazer segurava, depois de confirmada. É curta: só apaga arquivos.
+    var undoCleanupTimeout: Duration = .seconds(2)
     /// Espera a restauração de janelas do macOS antes de conferir se alguma abriu.
     var launchWindowCheckDelay: Duration = .milliseconds(800)
     /// O evento de Apple que abriu o app; trocado nos testes para simular o início de sessão.
@@ -312,6 +324,8 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
                     return
                 }
                 if snapshot == openSessions.draftSnapshot {
+                    // Só agora a saída é certa: o desfazer acaba e os arquivos dos cartões apagados saem do pacote.
+                    await openSessions.endUndoHistories(timeout: undoCleanupTimeout)
                     reply(true)
                     return
                 }

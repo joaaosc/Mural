@@ -1471,6 +1471,10 @@ final class BoardWindowSession {
         guard case .welcomeDraft = route else { return nil }
         // O nome vem do rascunho, sem campo para corrigir: o que o macOS não aceita num nome de arquivo vira traço.
         let name = BoardName.sanitized(Self.normalizedName(requestedName))
+        // A janela fecha logo depois da promoção (`markClosed`), sem outra gravação de saída: o histórico de desfazer acaba antes da
+        // última gravação, para os arquivos dos cartões apagados saírem do rascunho em vez de seguirem para o mural salvo. Se a
+        // promoção falhar, perde-se só o desfazer.
+        endUndoHistory()
         guard await flushAndPrepareToLeaveSuccessfully() else { return nil }
         do {
             let promoted = try await registry.promoteWelcomeDraft(name: name)
@@ -2023,14 +2027,30 @@ final class BoardWindowSession {
         registerUndo(inverse, named: name)
     }
 
-    /// Fim do histórico de desfazer desta sessão (aba fechando ou app saindo): tira da pilha da janela tudo que age nela e solta os
-    /// arquivos que esperavam um desfazer, para a próxima finalização apagá-los.
-    func endUndoHistory() {
+    /// Fim do histórico de desfazer desta sessão (aba fechando, rascunho salvo ou app saindo): tira da pilha da janela tudo que age
+    /// nela, solta os arquivos que esperavam um desfazer e já apaga os que a versão gravada e o mural atual não citam.
+    ///
+    /// A limpeza não espera outra gravação: sem nada novo a gravar, os arquivos ficariam no pacote até a próxima abertura. Ela entra
+    /// na mesma fila das gravações (`sessionPipeline`), depois da que estiver em andamento, para conferir com a versão que de fato
+    /// ficou no disco (`lastPersistedBoard`). Sem versão gravada conhecida (a sessão abriu suja), os arquivos esperam a próxima
+    /// gravação, que finaliza a fila.
+    /// - Returns: a limpeza na fila, para quem precisa esperá-la (saída do app, testes); `nil` sem mural carregado.
+    @discardableResult
+    func endUndoHistory() -> Task<Void, Never>? {
         if let undoManager {
             undoManager.removeAllActions(withTarget: self)
             NotificationCenter.default.post(UndoHistoryDidChangeMessage(), subject: undoManager)
         }
-        model?.releaseHeldFiles()
+        guard let model else { return nil }
+        model.releaseHeldFiles()
+        let previous = sessionPipeline
+        let cleanup = Task { @MainActor [weak self] in
+            await previous?.value
+            guard let self, let persisted = self.lastPersistedBoard else { return }
+            self.model?.finalizeDeferredDeletions(persistedBoard: persisted)
+        }
+        sessionPipeline = cleanup
+        return cleanup
     }
 
     // MARK: Seleção
