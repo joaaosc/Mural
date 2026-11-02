@@ -143,19 +143,20 @@ final class MuralUITests: XCTestCase {
         let peek = app.descendants(matching: .any).matching(identifier: "folder-peek").firstMatch
         folderSpot.hover()
         XCTAssertTrue(peek.waitForExistence(timeout: 5), "a prévia da pasta deveria abrir com o ponteiro em cima")
-        // O vazio fica fora da prévia, que escolhe a forma e o lado conforme o espaço: abaixo e à direita da pasta, antes da
-        // coluna seguinte de cartões soltos da fixture (a 760 pt da primeira); se a prévia ocupar esse ponto, mais à direita,
-        // ainda antes daquela coluna (com a janela larga o bastante); senão, à esquerda da pasta, na margem do mural.
-        let peekArea = peek.frame.insetBy(dx: -20, dy: -20)
-        let emptyOffsets = [
-            CGVector(dx: folderCenter.dx + 380, dy: folderCenter.dy + 320), CGVector(dx: folderCenter.dx + 560, dy: folderCenter.dy + 320),
-            CGVector(dx: folderCenter.dx - 130, dy: folderCenter.dy + 320),
-        ].filter { $0.dx < window.frame.width - 20 }
-        let emptyOffset =
-            emptyOffsets.first { offset in
-                !peekArea.contains(CGPoint(x: window.frame.minX + offset.dx, y: window.frame.minY + offset.dy))
-            } ?? CGVector(dx: folderCenter.dx - 130, dy: folderCenter.dy + 320)
-        let emptySpot = corner.withOffset(emptyOffset)
+        // O vazio é derivado do quadro da prévia, que escolhe a forma e o lado conforme o espaço: 40 pt além da borda dela
+        // que está longe da pasta, na altura de uma linha de baixo da pasta (320 pt abaixo do centro, onde a fixture não tem
+        // cartões); se não couber na janela desse lado, 40 pt além da outra borda.
+        let peekFrame = settledFrame(of: peek)
+        let peekArea = peekFrame.insetBy(dx: -20, dy: -20)
+        let emptyY = window.frame.minY + folderCenter.dy + 320
+        let candidates = [CGPoint(x: peekFrame.maxX + 40, y: emptyY), CGPoint(x: peekFrame.minX - 40, y: emptyY)]
+        let inside = window.frame.insetBy(dx: 20, dy: 20)
+        let emptyPoint = try XCTUnwrap(
+            candidates.first { inside.contains($0) && !peekArea.contains($0) },
+            "nenhum ponto vazio dentro da janela \(window.frame) fora da prévia \(peekFrame)")
+        XCTAssertFalse(peekArea.contains(emptyPoint), "o ponto vazio está fora da prévia: \(emptyPoint), prévia \(peekFrame)")
+        XCTAssertTrue(window.frame.contains(emptyPoint), "e dentro da janela: \(emptyPoint), janela \(window.frame)")
+        let emptySpot = corner.withOffset(CGVector(dx: emptyPoint.x - window.frame.minX, dy: emptyPoint.y - window.frame.minY))
         emptySpot.hover()
         XCTAssertTrue(peek.waitForNonExistence(timeout: 5), "a prévia da pasta deveria fechar com o ponteiro fora")
 
@@ -462,22 +463,32 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(folder.waitForExistence(timeout: 10))
         let peek = app.descendants(matching: .any).matching(identifier: "folder-peek").firstMatch
 
+        // O quadro da pasta é lido antes de abrir a prévia: com ela aberta há dois botões "The Cottage" (a pasta e o cartão
+        // filho de mesmo nome) e o `folder` apontaria para qualquer um dos dois.
+        let startFrame = folder.frame
+        // A grade 3 × 3 tem ~308 pt e o vão à direita da pasta (leque de 43 pt + 14 pt), 57 pt: sem essa largura livre à
+        // direita da pasta, a prévia já nasceria à esquerda e o começo do teste não valeria.
+        try XCTSkipUnless(
+            window.frame.maxX - startFrame.maxX >= 57 + 308 + 12,
+            "janela estreita demais: faltam \(Int(57 + 308 + 12 - (window.frame.maxX - startFrame.maxX))) pt à direita da pasta para a prévia abrir desse lado"
+        )
+
         folder.hover()
         XCTAssertTrue(peek.waitForExistence(timeout: 5), "a prévia deveria abrir com o ponteiro sobre a pasta")
-        Thread.sleep(forTimeInterval: 0.6)
-        XCTAssertGreaterThanOrEqual(peek.frame.minX, folder.frame.maxX, "com espaço, a prévia abre à direita: \(peek.frame)")
+        let openPeek = settledFrame(of: peek)
+        XCTAssertGreaterThanOrEqual(openPeek.minX, startFrame.maxX, "com espaço, a prévia abre à direita: \(openPeek)")
 
         // Leva a pasta para perto da borda direita da janela (o cartão tem 120 pt): à direita a prévia não cabe mais.
-        drag(folder, dx: window.frame.maxX - 150 - folder.frame.minX, dy: 0)
+        drag(folder, dx: window.frame.maxX - 150 - startFrame.minX, dy: 0)
         app.buttons["Today"].firstMatch.hover()
         XCTAssertTrue(peek.waitForNonExistence(timeout: 5), "a prévia fecha com o ponteiro fora da pasta")
+        // De novo sem prévia aberta: só há um botão "The Cottage".
+        let folderFrame = folder.frame
 
         folder.hover()
         XCTAssertTrue(peek.waitForExistence(timeout: 5))
-        Thread.sleep(forTimeInterval: 0.6)
+        let peekFrame = settledFrame(of: peek)
         attachScreenshot(of: app, named: "Prévia à esquerda da pasta perto da borda direita")
-        let folderFrame = folder.frame
-        let peekFrame = peek.frame
         XCTAssertLessThanOrEqual(peekFrame.maxX, folderFrame.minX, "a prévia abre à esquerda: pasta \(folderFrame), prévia \(peekFrame)")
         XCTAssertGreaterThanOrEqual(peekFrame.minX, window.frame.minX, "e cabe na janela: \(peekFrame)")
     }
@@ -756,6 +767,19 @@ final class MuralUITests: XCTestCase {
         let corner = card.coordinate(withNormalizedOffset: start)
         corner.hover()
         corner.click(forDuration: 0.3, thenDragTo: corner.withOffset(offset))
+    }
+
+    /// O quadro do elemento depois que parou de mudar (duas leituras iguais seguidas, até 2 s): a entrada da prévia anima.
+    @MainActor
+    private func settledFrame(of element: XCUIElement) -> CGRect {
+        var last = element.frame
+        for _ in 0..<20 {
+            Thread.sleep(forTimeInterval: 0.1)
+            let current = element.frame
+            if current == last { return current }
+            last = current
+        }
+        return last
     }
 
     @MainActor
