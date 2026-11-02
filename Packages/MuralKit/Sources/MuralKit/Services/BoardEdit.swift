@@ -1,6 +1,7 @@
 import Foundation
 
-/// Uma alteração de cartões e textos livres, guardada como o antes e o depois só do que ela tocou, para desfazer e refazer.
+/// Uma alteração de cartões, textos livres e traços de tinta, guardada como o antes e o depois só do que ela tocou, para desfazer e
+/// refazer.
 ///
 /// Não é uma cópia do mural inteiro: desfazer (`BoardModel.revert(_:)`) volta só os campos que a alteração mudou e que continuam
 /// como ela os deixou. Uma mudança chegada do iCloud, ou feita depois, em outro cartão ou em outro campo do mesmo cartão continua
@@ -12,16 +13,19 @@ public struct BoardEdit: Equatable, Sendable {
         var index: Int
     }
 
-    /// Os cartões e textos citados num instante: os presentes, com o lugar na lista; os ausentes ficam só nos ids.
+    /// Os cartões, textos e traços citados num instante: os presentes, com o lugar na lista; os ausentes ficam só nos ids.
     public struct Snapshot: Equatable, Sendable {
         public let itemIDs: Set<UUID>
         public let freeTextIDs: Set<UUID>
+        public let strokeIDs: Set<UUID>
         var items: [UUID: Placed<BoardItem>]
         var freeTexts: [UUID: Placed<BoardFreeText>]
+        var strokes: [UUID: Placed<InkStroke>]
 
-        init(board: Board, itemIDs: Set<UUID>, freeTextIDs: Set<UUID>) {
+        init(board: Board, itemIDs: Set<UUID>, freeTextIDs: Set<UUID>, strokeIDs: Set<UUID> = []) {
             self.itemIDs = itemIDs
             self.freeTextIDs = freeTextIDs
+            self.strokeIDs = strokeIDs
             var items: [UUID: Placed<BoardItem>] = [:]
             if !itemIDs.isEmpty {
                 for (index, item) in board.items.enumerated() where itemIDs.contains(item.id) {
@@ -34,13 +38,20 @@ public struct BoardEdit: Equatable, Sendable {
                     freeTexts[freeText.id] = Placed(value: freeText, index: index)
                 }
             }
+            var strokes: [UUID: Placed<InkStroke>] = [:]
+            if !strokeIDs.isEmpty {
+                for (index, stroke) in board.ink.enumerated() where strokeIDs.contains(stroke.id) {
+                    strokes[stroke.id] = Placed(value: stroke, index: index)
+                }
+            }
             self.items = items
             self.freeTexts = freeTexts
+            self.strokes = strokes
         }
 
-        /// Cartões e textos que ainda não existem: o "antes" de uma criação.
-        public static func absent(itemIDs: Set<UUID> = [], freeTextIDs: Set<UUID> = []) -> Snapshot {
-            Snapshot(board: Board(), itemIDs: itemIDs, freeTextIDs: freeTextIDs)
+        /// Cartões, textos e traços que ainda não existem: o "antes" de uma criação (um traço desenhado, por exemplo).
+        public static func absent(itemIDs: Set<UUID> = [], freeTextIDs: Set<UUID> = [], strokeIDs: Set<UUID> = []) -> Snapshot {
+            Snapshot(board: Board(), itemIDs: itemIDs, freeTextIDs: freeTextIDs, strokeIDs: strokeIDs)
         }
 
         /// O cartão como estava neste instante; `nil` se não existia.
@@ -48,6 +59,9 @@ public struct BoardEdit: Equatable, Sendable {
 
         /// O texto livre como estava neste instante; `nil` se não existia.
         public func freeText(id: UUID) -> BoardFreeText? { freeTexts[id]?.value }
+
+        /// O traço como estava neste instante; `nil` se não existia.
+        public func stroke(id: UUID) -> InkStroke? { strokes[id]?.value }
     }
 
     public let before: Snapshot
@@ -58,9 +72,10 @@ public struct BoardEdit: Equatable, Sendable {
         self.after = after
     }
 
-    /// A alteração criou ou apagou algum cartão ou texto, em vez de só mudar campos.
+    /// A alteração criou ou apagou algum cartão, texto ou traço, em vez de só mudar campos.
     public var changesPresence: Bool {
         Set(before.items.keys) != Set(after.items.keys) || Set(before.freeTexts.keys) != Set(after.freeTexts.keys)
+            || Set(before.strokes.keys) != Set(after.strokes.keys)
     }
 
     /// Os arquivos dos cartões citados, antes e depois: o que precisa ficar no disco enquanto der para desfazer.
@@ -78,10 +93,11 @@ public struct BoardEdit: Equatable, Sendable {
 }
 
 extension BoardModel {
-    /// O estado atual destes cartões e textos livres, para comparar depois de uma alteração (`edit(since:)`).
+    /// O estado atual destes cartões, textos livres e traços, para comparar depois de uma alteração (`edit(since:)`).
     /// Com `includingContents`, uma pasta leva junto tudo que há nela, em qualquer nível: é o que apagar uma pasta remove.
+    /// Para limpar a tinta, cite todos os traços (`board.ink`): desfazer devolve cada um ao seu lugar.
     public func snapshot(
-        itemIDs: Set<UUID>, freeTextIDs: Set<UUID> = [], includingContents: Bool = false
+        itemIDs: Set<UUID> = [], freeTextIDs: Set<UUID> = [], strokeIDs: Set<UUID> = [], includingContents: Bool = false
     ) -> BoardEdit.Snapshot {
         var ids = itemIDs
         if includingContents {
@@ -89,13 +105,14 @@ extension BoardModel {
                 ids.formUnion(board.descendants(of: id).map(\.id))
             }
         }
-        return BoardEdit.Snapshot(board: board, itemIDs: ids, freeTextIDs: freeTextIDs)
+        return BoardEdit.Snapshot(board: board, itemIDs: ids, freeTextIDs: freeTextIDs, strokeIDs: strokeIDs)
     }
 
-    /// O que mudou nos cartões e textos de `before` desde aquele instante.
+    /// O que mudou nos cartões, textos e traços de `before` desde aquele instante.
     /// - Returns: `nil` se nada mudou neles.
     public func edit(since before: BoardEdit.Snapshot) -> BoardEdit? {
-        let after = BoardEdit.Snapshot(board: board, itemIDs: before.itemIDs, freeTextIDs: before.freeTextIDs)
+        let after = BoardEdit.Snapshot(
+            board: board, itemIDs: before.itemIDs, freeTextIDs: before.freeTextIDs, strokeIDs: before.strokeIDs)
         guard after != before else { return nil }
         return BoardEdit(before: before, after: after)
     }
@@ -109,6 +126,8 @@ extension BoardModel {
     ///   alteração o deixou, e volta ao lugar antigo da lista se ela o levou para cima e ele continua no lugar em que ela o deixou.
     ///   Trocar de pasta só vale se a pasta ainda aceita o cartão (as mesmas regras de `Board.moveIntoFolder`).
     /// - Textos livres seguem as mesmas regras, com posição, tamanho e texto.
+    /// - Traços: o desenhado sai e o apagado volta ao lugar que tinha na lista (quem fica por cima). Um traço não muda depois de
+    ///   desenhado, então não há campo para voltar.
     ///
     /// O desfazer de cartões com arquivo exige `persistence: .deferred`: só a remoção adiada espera os arquivos segurados
     /// (`setHeldFiles`); no modo imediato, apagar remove o arquivo na hora e desfazer devolveria o cartão sem ele.
@@ -123,13 +142,16 @@ extension BoardModel {
         var candidate = board
         let removed = Self.revertItems(edit, in: &candidate)
         Self.revertFreeTexts(edit, in: &candidate)
+        Self.revertStrokes(edit, in: &candidate)
         candidate.formatVersion = candidate.requiredFormatVersion
         guard candidate != original else { return nil }
 
         let itemIDs = edit.before.itemIDs.union(removed.map(\.id))
+        let freeTextIDs = edit.before.freeTextIDs
+        let strokeIDs = edit.before.strokeIDs
         let inverse = BoardEdit(
-            before: BoardEdit.Snapshot(board: original, itemIDs: itemIDs, freeTextIDs: edit.before.freeTextIDs),
-            after: BoardEdit.Snapshot(board: candidate, itemIDs: itemIDs, freeTextIDs: edit.before.freeTextIDs))
+            before: BoardEdit.Snapshot(board: original, itemIDs: itemIDs, freeTextIDs: freeTextIDs, strokeIDs: strokeIDs),
+            after: BoardEdit.Snapshot(board: candidate, itemIDs: itemIDs, freeTextIDs: freeTextIDs, strokeIDs: strokeIDs))
         board = candidate
         let saved = persist()
         var names = Set<String>()
@@ -275,6 +297,32 @@ extension BoardModel {
         board.freeTexts.removeAll { removing.contains($0.id) }
         for entry in placing.sorted(by: { $0.index < $1.index }) {
             board.freeTexts.insert(entry.freeText, at: min(entry.index, board.freeTexts.count))
+        }
+    }
+
+    /// Traços: tira os desenhados e devolve os apagados, cada um no lugar que tinha na lista (ou no fim, se a lista encurtou).
+    /// Um traço que já voltou, ou que já saiu por outro caminho, fica como está. A volta não olha o limite de traços do mural:
+    /// desfazer devolve o que a pessoa tinha.
+    private static func revertStrokes(_ edit: BoardEdit, in board: inout Board) {
+        guard !edit.before.strokeIDs.isEmpty else { return }
+        var present = Set<UUID>()
+        for stroke in board.ink where edit.before.strokeIDs.contains(stroke.id) { present.insert(stroke.id) }
+        var removing = Set<UUID>()
+        var placing: [(stroke: InkStroke, index: Int)] = []
+        for id in edit.before.strokeIDs {
+            switch (edit.before.strokes[id], edit.after.strokes[id], present.contains(id)) {
+            case (nil, .some, true):
+                removing.insert(id)
+            case (.some(let target), nil, false):
+                placing.append((target.value, target.index))
+            default:
+                continue
+            }
+        }
+        board.ink.removeAll { removing.contains($0.id) }
+        // Em ordem crescente de lugar: cada um entra na posição de antes, contando os que já voltaram na frente dele.
+        for entry in placing.sorted(by: { $0.index < $1.index }) {
+            board.ink.insert(entry.stroke, at: min(entry.index, board.ink.count))
         }
     }
 }

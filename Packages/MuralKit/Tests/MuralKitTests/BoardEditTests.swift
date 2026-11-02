@@ -186,6 +186,90 @@ struct BoardEditTests {
         #expect(model.board == original)
     }
 
+    // MARK: Tinta
+
+    private func inkStroke(_ x: Double = 10) -> InkStroke {
+        InkStroke(points: [BoardPoint(x: x, y: 10), BoardPoint(x: x + 30, y: 60)], width: 2, color: .black, tool: .pen)
+    }
+
+    @Test("Desenhar e desfazer tira o traço; refazer o devolve")
+    func drawnStrokeRoundTrip() throws {
+        let model = makeModel()
+        let original = model.board
+        let stroke = inkStroke()
+        #expect(model.addStroke(stroke))
+        let drawn = model.board
+        let edit = try #require(model.edit(since: .absent(strokeIDs: [stroke.id])))
+        #expect(edit.changesPresence)
+        #expect(edit.after.stroke(id: stroke.id) == stroke)
+        #expect(edit.fileNames.isEmpty, "traço não tem arquivo para segurar")
+
+        let redo = try #require(model.revert(edit))
+        #expect(model.board == original)
+        #expect(model.board.formatVersion == original.formatVersion, "sem tinta, a versão volta")
+        #expect(model.revert(redo) != nil)
+        #expect(model.board == drawn)
+    }
+
+    @Test("Apagar traços e desfazer devolve cada um ao lugar que tinha na lista")
+    func erasedStrokesReturnInPlace() throws {
+        let model = makeModel()
+        let strokes = (0..<4).map { inkStroke(Double($0) * 50) }
+        for stroke in strokes { #expect(model.addStroke(stroke)) }
+        let before = model.snapshot(strokeIDs: [strokes[1].id, strokes[3].id])
+        #expect(model.removeStrokes(ids: [strokes[1].id, strokes[3].id]))
+        let edit = try #require(model.edit(since: before))
+        #expect(edit.changesPresence)
+
+        let redo = try #require(model.revert(edit))
+        #expect(model.board.ink.map(\.id) == strokes.map(\.id))
+        #expect(model.revert(redo) != nil)
+        #expect(model.board.ink.map(\.id) == [strokes[0].id, strokes[2].id])
+    }
+
+    @Test("Limpar a tinta e desfazer devolve tudo, e o traço desenhado depois continua")
+    func clearInkUndoKeepsLaterStroke() throws {
+        let model = makeModel()
+        let first = inkStroke(10)
+        let second = inkStroke(80)
+        #expect(model.addStroke(first))
+        #expect(model.addStroke(second))
+        let before = model.snapshot(strokeIDs: Set(model.board.ink.map(\.id)))
+        #expect(model.clearInk())
+        let edit = try #require(model.edit(since: before))
+        let later = inkStroke(200)
+        #expect(model.addStroke(later))
+
+        #expect(model.revert(edit) != nil)
+        #expect(model.board.ink.map(\.id) == [first.id, second.id, later.id])
+    }
+
+    @Test("Traço que já saiu por outro caminho não tem o que desfazer")
+    func strokeAlreadyGoneHasNothingToRevert() throws {
+        let model = makeModel()
+        let stroke = inkStroke()
+        #expect(model.addStroke(stroke))
+        let edit = try #require(model.edit(since: .absent(strokeIDs: [stroke.id])))
+        #expect(model.removeStrokes(ids: [stroke.id]))
+        let current = model.board
+
+        #expect(model.revert(edit) == nil)
+        #expect(model.board == current)
+    }
+
+    @Test("Mover um cartão não registra traço nenhum, e citar só cartões continua como antes")
+    func itemSnapshotsIgnoreInk() throws {
+        let model = makeModel()
+        #expect(model.addStroke(inkStroke()))
+        let before = model.snapshot(itemIDs: [note.id], freeTextIDs: [freeText.id])
+        #expect(before.strokeIDs.isEmpty)
+        model.move(note.id, to: BoardPoint(x: 900, y: 900))
+        let edit = try #require(model.edit(since: before))
+        #expect(edit.changesPresence == false)
+        #expect(model.revert(edit) != nil)
+        #expect(model.board.ink.count == 1, "desfazer o movimento não mexe na tinta")
+    }
+
     @Test("Mural só para ver: desfazer não muda nada e avisa")
     func readOnlyRefuses() throws {
         let model = makeModel()
