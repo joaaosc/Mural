@@ -586,6 +586,45 @@ struct BoardCoverTests {
         #expect(probe.drawnPalettes == [.neutral, .rose], "abrir o mural com tema próprio refez a capa")
     }
 
+    @Test("Dois requisitantes: o pedido do segundo não derruba as capas do primeiro, nem na memória nem na fila")
+    func requestersAddUpInsteadOfReplacing() async throws {
+        let fixture = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        var entries: [BoardLibraryEntry] = []
+        for name in ["A", "B", "C", "D"] {
+            entries.append(try await makeBoard(name, board: Board(items: [Self.sticky(.yellow)]), revision: 1, in: fixture))
+        }
+
+        // Memória: limite 2, pedidos somando 3 capas; nenhuma é descartada.
+        let probe = CoverRenderProbe()
+        let service = makeService(fixture, probe: probe, memoryLimit: 2)
+        service.request([entries[0], entries[1]], from: .sidebar)
+        await service.waitUntilIdle()
+        service.request([entries[2]], from: .gallery)
+        await service.waitUntilIdle()
+        #expect(Set(service.images.keys) == Set(entries[0...2].map(\.manifest.id)), "a união dos pedidos fica na memória")
+        #expect(probe.calls == 3)
+
+        // Quando um requisitante troca o pedido, o que só ele queria pode sair.
+        service.request([entries[3]], from: .sidebar)
+        await service.waitUntilIdle()
+        #expect(service.images[entries[2].manifest.id] != nil, "a galeria ainda pede a terceira")
+        #expect(service.images[entries[3].manifest.id] != nil)
+        #expect(service.images[entries[0].manifest.id] == nil, "a primeira só era pedida pela barra lateral e saiu")
+
+        // Fila: o pedido da galeria não tira da fila o que a barra lateral esperava.
+        let queueProbe = CoverRenderProbe()
+        queueProbe.holdsRenders = true
+        let queued = makeService(fixture, probe: queueProbe)
+        queued.request(Array(entries[0...2]), from: .sidebar)
+        try await waitUntil { queueProbe.isWaiting }
+        queued.request([entries[3]], from: .gallery)
+        queueProbe.release()
+        await queued.waitUntilIdle()
+        #expect(queueProbe.calls == 4, "as três da barra lateral e a da galeria")
+        #expect(queued.images.count == 4)
+    }
+
     // MARK: Exemplo para ver
 
     @Test("Desenha a capa de um mural com foto, post-its, nota, lista, link, música, lembrete, pasta e texto livre, para ser vista")

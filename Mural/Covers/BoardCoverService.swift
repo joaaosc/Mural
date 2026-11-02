@@ -13,6 +13,17 @@ struct LiveBoard {
     var themePalette: String? = nil
 }
 
+/// Quem pede capas. Cada um tem o próprio pedido; o serviço atende a união deles, e um pedido novo de um deles
+/// substitui só o dele.
+enum CoverRequester: Hashable {
+    case sidebar
+    case gallery
+    case panel
+    case pasteGallery
+    /// Pedidos sem identificação: dividem um único pedido entre si.
+    case other
+}
+
 /// Mantém prontas as capas dos murais para a vitrine.
 ///
 /// A capa de um mural fechado vem do disco (`BoardCoverFiles`) quando a revisão confere; senão é desenhada a partir
@@ -67,9 +78,14 @@ final class BoardCoverService {
 
     @ObservationIgnored private var memory: [BoardID: Shown] = [:]
     @ObservationIgnored private var clock = 0
-    /// Os murais do último pedido, na ordem de prioridade, menos os que já foram atendidos.
+    /// Os murais dos pedidos, na ordem de prioridade, menos os que já foram atendidos.
     @ObservationIgnored private var pending: [BoardLibraryEntry] = []
-    @ObservationIgnored private var requestedIDs: Set<BoardID> = []
+    /// O pedido vivo de cada requisitante.
+    @ObservationIgnored private var requests: [CoverRequester: [BoardLibraryEntry]] = [:]
+    /// A união dos pedidos vivos: o que o serviço mantém pronto e protege do descarte da memória.
+    private var requestedIDs: Set<BoardID> {
+        requests.values.reduce(into: Set<BoardID>()) { ids, entries in ids.formUnion(entries.map(\.manifest.id)) }
+    }
     /// Os murais dos pedidos, para refazer a capa de um deles quando o tema muda sem novo pedido.
     @ObservationIgnored private var knownEntries: [BoardID: BoardLibraryEntry] = [:]
     @ObservationIgnored private var isObservingThemes = false
@@ -87,8 +103,8 @@ final class BoardCoverService {
     ///   - defaultPalette: a paleta padrão do app, a das capas de murais sem tema próprio; é observada, e mudar refaz
     ///     essas capas.
     ///   - render: quem desenha a capa; os testes trocam por um que conta as chamadas.
-    ///   - memoryLimit: quantas imagens ficam na memória; passando disso, saem as menos recentes que o pedido atual
-    ///     não inclui.
+    ///   - memoryLimit: quantas imagens ficam na memória; passando disso, saem as menos recentes que nenhum pedido vivo
+    ///     inclui (a união dos pedidos de todos os requisitantes nunca é descartada, mesmo acima do limite).
     init(
         library: BoardLibrary,
         files: BoardCoverFiles,
@@ -112,11 +128,15 @@ final class BoardCoverService {
     // MARK: Pedidos
 
     /// Pede as capas de `entries`. A ordem é a prioridade: a primeira é a mais urgente (a do centro da vitrine).
-    /// Um pedido novo substitui o que ainda esperava na fila; a capa que já está sendo feita termina.
-    func request(_ entries: [BoardLibraryEntry]) {
+    /// Um pedido novo de `requester` substitui só o pedido anterior dele: o que esperava na fila por causa dele sai, e o
+    /// que outros requisitantes pediram continua. A capa que já está sendo feita termina.
+    func request(_ entries: [BoardLibraryEntry], from requester: CoverRequester = .other) {
         var seen = Set<BoardID>()
-        pending = entries.filter { seen.insert($0.manifest.id).inserted }
-        requestedIDs = seen
+        let mine = entries.filter { seen.insert($0.manifest.id).inserted }
+        requests[requester] = mine.isEmpty ? nil : mine
+        // Fica na fila o que outro requisitante ainda pede e este não repetiu.
+        let wanted = requestedIDs
+        pending = mine + pending.filter { !seen.contains($0.manifest.id) && wanted.contains($0.manifest.id) }
         for entry in entries { knownEntries[entry.manifest.id] = entry }
         observeThemesIfNeeded()
         for id in seen { touch(id) }
@@ -145,7 +165,10 @@ final class BoardCoverService {
     /// que já está em andamento.
     func sweep(keeping boardIDs: Set<BoardID>) {
         pending.removeAll { !boardIDs.contains($0.manifest.id) }
-        requestedIDs.formIntersection(boardIDs)
+        for (requester, entries) in requests {
+            let kept = entries.filter { boardIDs.contains($0.manifest.id) }
+            requests[requester] = kept.isEmpty ? nil : kept
+        }
         knownEntries = knownEntries.filter { boardIDs.contains($0.key) }
         for id in Array(images.keys) where !boardIDs.contains(id) { forget(id) }
         enqueue { [files] in await Self.sweepCovers(files: files, keeping: boardIDs) }
@@ -383,7 +406,7 @@ final class BoardCoverService {
         memory[id] = nil
     }
 
-    /// Passando de `memoryLimit` imagens, descarta as menos recentes que o pedido atual não inclui.
+    /// Passando de `memoryLimit` imagens, descarta as menos recentes que nenhum pedido vivo inclui.
     private func trimMemory() {
         guard images.count > memoryLimit else { return }
         let leastRecentFirst = images.keys
