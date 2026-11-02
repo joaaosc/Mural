@@ -206,11 +206,13 @@ struct MuralsSidebar: View {
         .padding(.bottom, 8)
     }
 
-    /// A música, se o miniplayer foi levado para cá, a contagem e os botões de Ajustes e de Sair. Sair fica aqui pelo mesmo
-    /// motivo de `GeneralSettingsView`: sem janela aberta o Mural some do Dock, e o ícone da barra de menus é o único outro caminho.
+    /// A música, se o miniplayer foi levado para cá, o painel de desenho (`InkToolsPanel`), a contagem e os botões de Ajustes e
+    /// de Sair. Sair fica aqui pelo mesmo motivo de `GeneralSettingsView`: sem janela aberta o Mural some do Dock, e o ícone da
+    /// barra de menus é o único outro caminho.
     private var footer: some View {
         VStack(spacing: 0) {
             SidebarNowPlaying(tabs: tabs, playback: playback, store: sidebarStore)
+            InkToolsPanel(tabs: tabs)
             HStack(spacing: 14) {
                 Text(summary)
                     .font(.caption)
