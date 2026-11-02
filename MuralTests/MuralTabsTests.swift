@@ -71,6 +71,24 @@ struct MuralTabsTests {
         #expect(tabs.isSidebarVisible, "a janela reaberta mostra os murais")
     }
 
+    /// O estado de visualização só aceita gravação depois que o canvas restaurou a posição; sem tela, a restauração é
+    /// concluída à mão, com as medidas que o canvas informaria.
+    private static func finishRestoration(of session: BoardWindowSession) {
+        let metrics = CanvasScrollMetrics(
+            contentOffset: CanvasZoom.origin,
+            containerSize: CGSize(width: 900, height: 700),
+            contentSize: CGSize(width: 12_000, height: 12_000))
+        session.restoreCanvas(boardID: session.boardID, generation: session.presentationGeneration, metrics: metrics)
+        let reached = CanvasScrollMetrics(
+            contentOffset: session.restoreTarget ?? .zero,
+            containerSize: metrics.containerSize,
+            contentSize: metrics.contentSize,
+            contentInsets: metrics.contentInsets)
+        for _ in 0..<3 where session.restorationPhase != .ready {
+            session.restoreCanvas(boardID: session.boardID, generation: session.presentationGeneration, metrics: reached)
+        }
+    }
+
     @Test("O tema da aba ativa acompanha a troca de aba e entra na paleta ativa")
     func selectedThemeFollowsTheActiveTab() async throws {
         let (library, directory) = try makeLibrary()
@@ -88,6 +106,7 @@ struct MuralTabsTests {
 
         let tabA = try #require(tabs.open(a, title: "A"))
         await waitUntil("o mural A carregar") { tabA.session.model != nil }
+        Self.finishRestoration(of: tabA.session)
         tabA.session.setThemePalette("warm")
         #expect(tabs.selectedThemeName == "warm")
         store.activate(boardTheme: tabs.selectedThemeName)
@@ -103,6 +122,8 @@ struct MuralTabsTests {
         store.activate(boardTheme: tabs.selectedThemeName)
         #expect(store.palette == .warm, "voltar ao A traz o tema dele")
 
+        // Ao voltar para a frente, o canvas restaura a posição de novo antes de aceitar gravação.
+        Self.finishRestoration(of: tabA.session)
         tabA.session.setThemePalette(nil)
         store.activate(boardTheme: tabs.selectedThemeName)
         #expect(store.palette == .cool)

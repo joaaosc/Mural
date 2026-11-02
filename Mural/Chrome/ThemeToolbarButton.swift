@@ -18,8 +18,8 @@ struct ThemeToolbarButton: View {
     var body: some View {
         let session = tabs.selected?.session
         Button("Tema", systemImage: "paintpalette") { isPresented.toggle() }
-            // O estado do mural só aceita gravação depois de carregado.
-            .disabled(session?.model == nil)
+            // O estado de visualização só aceita gravação depois que o mural terminou de restaurar a posição.
+            .disabled(session?.restorationPhase != .ready)
             .help("Tema do mural: \(currentTheme)")
             .accessibilityValue(currentTheme)
             .accessibilityIdentifier("toolbar-theme")
