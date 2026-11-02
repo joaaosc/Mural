@@ -941,7 +941,10 @@ final class MuralUITests: XCTestCase {
 
         let card = app.buttons["video-teste"]
         XCTAssertTrue(card.waitForExistence(timeout: 10), "⌘V com arquivo de vídeo deveria criar um cartão")
-        let preview = app.descendants(matching: .any)["hover-video-preview"]
+        // O botão do cartão junta os ids dos filhos (o selo "video-badge" e a prévia): por isso "contém", não "é igual".
+        let preview = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier CONTAINS %@", "hover-video-preview")
+        ).firstMatch
         XCTAssertFalse(preview.exists, "sem o ponteiro, o cartão mostra só a miniatura")
 
         card.hover()
@@ -952,6 +955,33 @@ final class MuralUITests: XCTestCase {
 
         app.buttons["Today"].firstMatch.hover()
         XCTAssertTrue(preview.waitForNonExistence(timeout: 5), "ao sair, a prévia para")
+    }
+
+    /// O cartão de vídeo em repouso leva um selo de play permanente: o ícone central é branco e some sobre um quadro claro.
+    @MainActor
+    func testVideoCardShowsPlayBadge() async throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+
+        let url = try await Self.makeVideo(named: "video-teste")
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.writeObjects([url as NSURL])
+        app.typeKey("v", modifierFlags: .command)
+
+        let card = app.buttons["video-teste"]
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "⌘V com arquivo de vídeo deveria criar um cartão")
+        app.buttons["Today"].firstMatch.hover()
+        // O botão do cartão junta os ids dos filhos: o selo aparece como "video-badge" (ou junto de outros) no id do cartão.
+        let badge = app.descendants(matching: .any).matching(NSPredicate(format: "identifier CONTAINS %@", "video-badge"))
+            .firstMatch
+        XCTAssertTrue(badge.waitForExistence(timeout: 5), "o cartão de vídeo em repouso deveria mostrar o selo de play")
+        XCTAssertEqual(badge.label, "video-teste", "o selo faz parte do cartão de vídeo, não de outro elemento")
+
+        let shot = XCTAttachment(screenshot: card.screenshot())
+        shot.name = "cartao-de-video"
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     /// Colar com uma pasta aberta põe o conteúdo dentro dela; com notas e imagem

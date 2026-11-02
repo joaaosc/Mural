@@ -40,6 +40,9 @@ struct MediaCard: View {
                         .accessibilityValue(isPreviewReady ? "pronta" : "carregando")
                 }
             }
+            .overlay(alignment: .bottomLeading) {
+                if kind == .video { VideoBadge() }
+            }
             .background(kind == .pdf ? Theme.paper : .clear)
             .clipShape(.rect(cornerRadius: kind == .pdf ? Theme.cardCorner : Theme.mediaCorner))
             .cardShadow()
@@ -68,6 +71,22 @@ struct MediaCard: View {
     private func stopPreview() {
         preview.stop()
         isPreviewReady = false
+    }
+}
+
+/// O selo permanente de vídeo no canto do cartão. Fundo escuro e opaco, sem material: o ícone central é branco e some sobre
+/// um quadro claro, e o material depende de filtro. Só desenho; o tipo é dito pelo valor de acessibilidade do cartão.
+private struct VideoBadge: View {
+    var body: some View {
+        Image(systemName: "play.fill")
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 30, height: 22)
+            .background(Color.black.opacity(0.55), in: .capsule)
+            .padding(8)
+            .allowsHitTesting(false)
+            .accessibilityLabel("Vídeo")
+            .accessibilityIdentifier("video-badge")
     }
 }
 
