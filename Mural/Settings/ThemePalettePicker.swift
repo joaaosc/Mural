@@ -21,24 +21,19 @@ struct ThemePalettePicker: View {
         self.identifierPrefix = identifierPrefix
     }
 
-    /// As colunas se ajustam à largura: três no popover, cinco ou seis nos Ajustes.
+    /// As colunas se ajustam à largura: quatro no popover (largura ideal de 340), cinco ou seis nos Ajustes.
     private static let columns = [GridItem(.adaptive(minimum: 72, maximum: 96), spacing: 10, alignment: .top)]
 
     var body: some View {
-        // Nos Ajustes a grade cabe inteira (o formulário já rola); num espaço baixo demais, como o popover numa tela
-        // pequena, ela rola sozinha.
-        ViewThatFits(in: .vertical) {
-            grid
-            ScrollView {
-                grid.padding(.vertical, 2)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-        }
-        // Sem largura proposta (o popover se ajusta ao conteúdo), a grade pede a de quatro colunas.
-        .frame(idealWidth: 340)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Tema")
-        .accessibilityIdentifier(identifierPrefix)
+        // A grade nunca rola: nos Ajustes o formulário já rola, e o popover se ajusta ao conteúdo (o `ThemeToolbarButton`
+        // não limita a altura), então um `ScrollView` de reserva nunca seria escolhido. Com 14 amostras em quatro colunas
+        // são quatro fileiras, bem abaixo de qualquer tela.
+        grid
+            // Sem largura proposta (o popover se ajusta ao conteúdo), a grade pede a de quatro colunas.
+            .frame(idealWidth: 340)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Tema")
+            .accessibilityIdentifier(identifierPrefix)
     }
 
     private var grid: some View {
@@ -68,13 +63,14 @@ private struct PaletteSwatchButton: View {
                 thumbnail
                 Text(palette.title)
                     .font(.caption)
-                    .foregroundStyle(isSelected ? .primary : .secondary)
+                    // Texto principal em todas: o secundário ficaria abaixo de 4,5:1 sobre o fundo do popover, e a
+                    // escolhida já se distingue pela borda e pela marca.
+                    .foregroundStyle(.primary)
                     .lineLimit(1)
             }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .help(palette.title)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(palette.title)
         .accessibilityAddTraits(.isButton)
