@@ -139,15 +139,25 @@ final class MuralUITests: XCTestCase {
         let corner = window.coordinate(withNormalizedOffset: .zero)
         let folderCenter = CGVector(dx: folder.frame.midX - window.frame.minX, dy: folder.frame.midY - window.frame.minY)
         let folderSpot = corner.withOffset(folderCenter)
-        // Abaixo e à direita da pasta, fora da prévia (que abre à direita dela, na mesma altura) e antes da coluna seguinte de
-        // cartões soltos da fixture, que fica a 760 pt da primeira.
-        let emptySpot = corner.withOffset(CGVector(dx: folderCenter.dx + 380, dy: folderCenter.dy + 320))
-        // Os pontos acertam a pasta e o vazio: a prévia mostra a subpasta mais antiga e some ao sair.
-        let peekedChild = app.buttons["Fixture Folder 2"].firstMatch
+        // Os pontos acertam a pasta e o vazio: a prévia (o contêiner dela, com os nove filhos mais novos) abre e some ao sair.
+        let peek = app.descendants(matching: .any).matching(identifier: "folder-peek").firstMatch
         folderSpot.hover()
-        XCTAssertTrue(peekedChild.waitForExistence(timeout: 5), "a prévia da pasta deveria abrir com o ponteiro em cima")
+        XCTAssertTrue(peek.waitForExistence(timeout: 5), "a prévia da pasta deveria abrir com o ponteiro em cima")
+        // O vazio fica fora da prévia, que escolhe a forma e o lado conforme o espaço: abaixo e à direita da pasta, antes da
+        // coluna seguinte de cartões soltos da fixture (a 760 pt da primeira); se a prévia ocupar esse ponto, mais à direita,
+        // ainda antes daquela coluna (com a janela larga o bastante); senão, à esquerda da pasta, na margem do mural.
+        let peekArea = peek.frame.insetBy(dx: -20, dy: -20)
+        let emptyOffsets = [
+            CGVector(dx: folderCenter.dx + 380, dy: folderCenter.dy + 320), CGVector(dx: folderCenter.dx + 560, dy: folderCenter.dy + 320),
+            CGVector(dx: folderCenter.dx - 130, dy: folderCenter.dy + 320),
+        ].filter { $0.dx < window.frame.width - 20 }
+        let emptyOffset =
+            emptyOffsets.first { offset in
+                !peekArea.contains(CGPoint(x: window.frame.minX + offset.dx, y: window.frame.minY + offset.dy))
+            } ?? CGVector(dx: folderCenter.dx - 130, dy: folderCenter.dy + 320)
+        let emptySpot = corner.withOffset(emptyOffset)
         emptySpot.hover()
-        XCTAssertTrue(peekedChild.waitForNonExistence(timeout: 5), "a prévia da pasta deveria fechar com o ponteiro fora")
+        XCTAssertTrue(peek.waitForNonExistence(timeout: 5), "a prévia da pasta deveria fechar com o ponteiro fora")
 
         let options = XCTMeasureOptions()
         options.iterationCount = 5
@@ -170,7 +180,7 @@ final class MuralUITests: XCTestCase {
 
         // O `measure` não confere cada ciclo; um ciclo extra garante que a prévia continuava abrindo ao fim da medição.
         folderSpot.hover()
-        XCTAssertTrue(peekedChild.waitForExistence(timeout: 5), "a prévia da pasta deveria continuar abrindo depois da medição")
+        XCTAssertTrue(peek.waitForExistence(timeout: 5), "a prévia da pasta deveria continuar abrindo depois da medição")
         emptySpot.hover()
     }
 
@@ -440,6 +450,78 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(peekCard.exists, "a prévia deveria continuar aberta")
         XCTAssertEqual(folder.frame.minX - folderBefore.minX, 160, accuracy: 4)
         XCTAssertEqual(peekCard.frame.minX - peekBefore.minX, 160, accuracy: 4)
+    }
+
+    /// A prévia abre do lado que cabe: com espaço, à direita da pasta; com a pasta encostada na borda direita da janela, à
+    /// esquerda dela, sem cobrir a pasta.
+    @MainActor
+    func testFolderPeekFlipsLeftNearRightEdge() throws {
+        let app = launch()
+        let window = app.windows.firstMatch
+        let folder = app.buttons["The Cottage"].firstMatch
+        XCTAssertTrue(folder.waitForExistence(timeout: 10))
+        let peek = app.descendants(matching: .any).matching(identifier: "folder-peek").firstMatch
+
+        folder.hover()
+        XCTAssertTrue(peek.waitForExistence(timeout: 5), "a prévia deveria abrir com o ponteiro sobre a pasta")
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertGreaterThanOrEqual(peek.frame.minX, folder.frame.maxX, "com espaço, a prévia abre à direita: \(peek.frame)")
+
+        // Leva a pasta para perto da borda direita da janela (o cartão tem 120 pt): à direita a prévia não cabe mais.
+        drag(folder, dx: window.frame.maxX - 150 - folder.frame.minX, dy: 0)
+        app.buttons["Today"].firstMatch.hover()
+        XCTAssertTrue(peek.waitForNonExistence(timeout: 5), "a prévia fecha com o ponteiro fora da pasta")
+
+        folder.hover()
+        XCTAssertTrue(peek.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+        attachScreenshot(of: app, named: "Prévia à esquerda da pasta perto da borda direita")
+        let folderFrame = folder.frame
+        let peekFrame = peek.frame
+        XCTAssertLessThanOrEqual(peekFrame.maxX, folderFrame.minX, "a prévia abre à esquerda: pasta \(folderFrame), prévia \(peekFrame)")
+        XCTAssertGreaterThanOrEqual(peekFrame.minX, window.frame.minX, "e cabe na janela: \(peekFrame)")
+    }
+
+    /// Sete fotos numa pasta aparecem na prévia em grade (3 × 3), e não numa fileira de sete que sairia da janela.
+    @MainActor
+    func testFolderPeekShowsManyPhotosAsGrid() throws {
+        let app = launch()
+        let photos = try (0..<7).map { try Self.makePNG(named: "grade-\($0 + 1)", width: 30, height: 40) }
+        paste(photos, intoFolder: "44th Street", in: app)
+
+        let folder = app.buttons["44th Street"].firstMatch
+        let peek = app.descendants(matching: .any).matching(identifier: "folder-peek").firstMatch
+        folder.hover()
+        XCTAssertTrue(peek.waitForExistence(timeout: 5), "a prévia deveria abrir com o ponteiro sobre a pasta")
+        Thread.sleep(forTimeInterval: 0.6)
+        attachScreenshot(of: app, named: "Prévia em grade com sete fotos")
+        let frame = peek.frame
+        let photo = app.buttons["grade-1"].firstMatch.frame
+        // Uma fileira de sete teria mais de sete fotos de largura; a grade tem três colunas e três linhas.
+        XCTAssertLessThan(frame.width, photo.width * 4, "a grade tem três colunas: \(frame), foto \(photo)")
+        XCTAssertGreaterThan(frame.height, photo.height * 2.5, "e três linhas: \(frame), foto \(photo)")
+        XCTAssertTrue(app.buttons["grade-7"].firstMatch.exists, "a foto mais nova aparece na prévia")
+    }
+
+    /// Abre a pasta, cola cada arquivo dentro dela (esperando o cartão aparecer) e volta ao mural.
+    @MainActor
+    private func paste(_ files: [URL], intoFolder folderName: String, in app: XCUIApplication) {
+        let folder = app.buttons[folderName].firstMatch
+        XCTAssertTrue(folder.waitForExistence(timeout: 10))
+        clickAfterHover(folder)
+        let back = app.buttons["Voltar"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        for url in files {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.writeObjects([url as NSURL])
+            app.typeKey("v", modifierFlags: .command)
+            let name = url.deletingPathExtension().lastPathComponent
+            XCTAssertTrue(app.buttons[name].firstMatch.waitForExistence(timeout: 10), "⌘V deveria criar o cartão \(name) na pasta")
+        }
+        back.click()
+        XCTAssertTrue(back.waitForNonExistence(timeout: 5))
+        // O ponteiro fica onde estava o Voltar: começa embaixo, no vazio, como em `launch()`.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).hover()
     }
 
     /// Com zoom, o cartão acompanha o ponteiro: o arrasto é medido em pontos do mural, sem o zoom.
