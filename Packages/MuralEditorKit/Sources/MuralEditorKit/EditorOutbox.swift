@@ -1,0 +1,126 @@
+import Foundation
+
+/// A caixa de saída do Editor do Mural na pasta do grupo de apps (`<grupo>/Outbox`), o caminho do texto até o Mural.
+///
+/// O auxiliar grava o rascunho em `Outbox/<id>/` (`send(_:)`) e abre `mural://paste?draft=<id>` no Mural que o contém. O Mural lê o
+/// rascunho (`TextEditorDraft.read(from:)`), mostra a galeria "Colar no Mural" e, ao colar, grava `done.json` na mesma pasta
+/// (`markDone(_:boardName:)`). O auxiliar vê o recibo, diz onde o texto foi parar e apaga a pasta (`remove(_:)`). O que sobrar
+/// (o Mural recusou, a galeria fechou sem colar, um dos dois saiu antes) é varrido depois de um dia (`sweep(olderThan:now:)`).
+nonisolated public struct EditorOutbox: Sendable {
+    /// O grupo de apps do Mural e do Editor do Mural, do mesmo time.
+    public static let groupIdentifier = "33FPG9442W.com.joaocosta.Mural"
+    /// O esquema do endereço que o Mural registra (`CFBundleURLTypes`).
+    public static let urlScheme = "mural"
+    /// O nome do recibo do colar.
+    public static let receiptFileName = "done.json"
+    /// Quanto um rascunho esquecido fica na pasta antes da varredura.
+    public static let maximumAge: TimeInterval = 24 * 60 * 60
+
+    /// O recibo que o Mural grava depois de colar.
+    nonisolated public struct Receipt: Codable, Equatable, Sendable {
+        /// O nome do mural que recebeu o texto.
+        public var boardName: String
+        public var pastedAt: Date
+
+        public init(boardName: String, pastedAt: Date) {
+            self.boardName = boardName
+            self.pastedAt = pastedAt
+        }
+    }
+
+    /// A pasta `Outbox`.
+    public let root: URL
+
+    public init(root: URL) {
+        self.root = root
+    }
+
+    /// A caixa de saída na pasta do grupo; `nil` quando o sistema não dá a pasta (app sem o grupo nos entitlements).
+    public static func shared(fileManager: FileManager = .default) -> EditorOutbox? {
+        guard let container = fileManager.containerURL(forSecurityApplicationGroupIdentifier: groupIdentifier) else { return nil }
+        return EditorOutbox(root: container.appending(path: "Outbox", directoryHint: .isDirectory))
+    }
+
+    /// A pasta de um rascunho.
+    public func folder(for id: UUID) -> URL {
+        root.appending(path: id.uuidString, directoryHint: .isDirectory)
+    }
+
+    // MARK: Endereço
+
+    /// `mural://paste?draft=<id>`.
+    public static func pasteURL(for id: UUID) -> URL {
+        var components = URLComponents()
+        components.scheme = urlScheme
+        components.host = "paste"
+        components.queryItems = [URLQueryItem(name: "draft", value: id.uuidString)]
+        return components.url!
+    }
+
+    /// O rascunho que o endereço pede; `nil` para qualquer outro endereço (outro esquema, outro pedido, sem `draft` ou com um
+    /// valor que não é UUID).
+    public static func draftID(from url: URL) -> UUID? {
+        guard url.scheme?.lowercased() == urlScheme, url.host()?.lowercased() == "paste",
+            let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+            let value = components.queryItems?.first(where: { $0.name == "draft" })?.value
+        else { return nil }
+        return UUID(uuidString: value)
+    }
+
+    // MARK: Auxiliar
+
+    /// Grava o documento num rascunho novo e devolve o id dele. Se algo falha, a pasta pela metade é apagada.
+    @MainActor
+    public func send(_ document: TextEditorDocument) throws -> UUID {
+        let id = UUID()
+        let folder = folder(for: id)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        do {
+            try TextEditorDraft.write(document, to: folder)
+        } catch {
+            remove(id)
+            throw error
+        }
+        return id
+    }
+
+    /// O recibo do colar, quando o Mural já o gravou.
+    public func receipt(for id: UUID) -> Receipt? {
+        let url = folder(for: id).appending(path: Self.receiptFileName)
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(Receipt.self, from: data)
+    }
+
+    /// Apaga a pasta do rascunho (sem erro se ela já não existe).
+    public func remove(_ id: UUID) {
+        try? FileManager.default.removeItem(at: folder(for: id))
+    }
+
+    // MARK: Mural
+
+    /// Grava o recibo do colar na pasta do rascunho.
+    public func markDone(_ id: UUID, boardName: String, at date: Date = .now) throws {
+        let folder = folder(for: id)
+        guard FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) else { return }
+        let data = try JSONEncoder().encode(Receipt(boardName: boardName, pastedAt: date))
+        try data.write(to: folder.appending(path: Self.receiptFileName), options: .atomic)
+    }
+
+    // MARK: Limpeza
+
+    /// Apaga os rascunhos com mais de `maximumAge` (pela data de criação da pasta). Só pastas com nome de UUID: o que mais houver na
+    /// caixa não é do editor e fica.
+    /// - Returns: quantos rascunhos saíram.
+    @discardableResult
+    public func sweep(olderThan age: TimeInterval = maximumAge, now: Date = .now) -> Int {
+        let keys: [URLResourceKey] = [.creationDateKey, .isDirectoryKey]
+        guard let entries = try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: keys) else { return 0 }
+        var removed = 0
+        for entry in entries where UUID(uuidString: entry.lastPathComponent) != nil {
+            let values = try? entry.resourceValues(forKeys: Set(keys))
+            guard values?.isDirectory == true, let created = values?.creationDate, now.timeIntervalSince(created) > age else { continue }
+            if (try? FileManager.default.removeItem(at: entry)) != nil { removed += 1 }
+        }
+        return removed
+    }
+}

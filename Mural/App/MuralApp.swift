@@ -76,10 +76,15 @@ struct MuralApp: App {
         // O painel da barra de menus e o menu Janela abrem a janela do editor por aqui (`TextEditorSession.openBlank()`).
         TextEditorSession.shared.openWindow = { TextEditorOpener.shared.open() }
         TextEditorSession.shared.onPasteRequested = {
+            // A galeria pode estar com o texto que veio do Editor do Mural: volta ao do editor daqui.
+            destination.useEditorDocument(TextEditorSession.shared.document)
             // Com a galeria já aberta, os jeitos de colar seguem o texto de agora; fechada, `load()` os recalcula ao abrir.
             destination.refreshKinds()
             PasteDestinationOpener.shared.open()
         }
+        // O texto do Editor do Mural (`mural://paste?draft=<id>`) também vai para a galeria. Os rascunhos com mais de um dia saem.
+        EditorDraftInbox.shared.destination = destination
+        Task.detached(priority: .utility) { EditorOutbox.shared()?.sweep() }
         let tabs = MuralTabs(
             registry: registry,
             makeSession: { route in

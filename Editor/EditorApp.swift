@@ -4,7 +4,8 @@ import SwiftUI
 
 /// Editor do Mural: app auxiliar que vai dentro do pacote do Mural (`Contents/Helpers`), com ícone, nome e menus próprios, e o
 /// próprio contêiner da sandbox. Hospeda o editor de texto do pacote `MuralEditorKit`, com os serviços que cabem nele
-/// (`HelperEditorServices`).
+/// (`HelperEditorServices`). "Colar no Mural…" grava o texto na caixa de saída do grupo e abre `mural://paste?draft=<id>` no Mural
+/// que contém o auxiliar (`EditorDraftSender`); a etiqueta do canto diz onde o texto foi colado.
 ///
 /// Uma `Window` só: fechar a janela encerra o auxiliar (com texto, a janela pergunta antes), sem mexer no Mural.
 @main
@@ -12,11 +13,25 @@ struct EditorApp: App {
     @NSApplicationDelegateAdaptor(EditorAppDelegate.self) private var appDelegate
     @State private var session = TextEditorSession.shared
     @State private var services = HelperEditorServices()
+    @State private var sender: EditorDraftSender
+
+    init() {
+        let sender = EditorDraftSender(outbox: EditorOutbox.shared(), openURL: MuralLink.open)
+        _sender = State(initialValue: sender)
+        let session = TextEditorSession.shared
+        session.onPasteRequested = { sender.send(session.document) }
+        // Rascunhos esquecidos (o Mural não colou, um dos dois saiu antes) saem depois de um dia.
+        Task.detached(priority: .utility) { EditorOutbox.shared()?.sweep() }
+    }
 
     var body: some Scene {
         Window("Editor do Mural", id: TextEditorWindow.sceneID) {
             TextEditorView(session: session, title: "Editor do Mural")
                 .environment(\.editorServices, services)
+                .overlay(alignment: .bottomLeading) {
+                    DraftStatusLabel(status: sender.status)
+                }
+                .onChange(of: session.document.text) { sender.textDidChange() }
         }
         .defaultSize(width: 720, height: 520)
         .windowResizability(.contentSize)

@@ -1,0 +1,82 @@
+import Foundation
+import MuralKit
+import Testing
+
+@testable import MuralEditorKit
+
+/// O envio do Editor do Mural: o endereço aberto, o recibo do colar, a limpeza da caixa de saída e as falhas.
+@MainActor
+@Suite("Envio do editor ao Mural")
+struct EditorDraftSenderTests {
+    private final class Recorder {
+        var urls: [URL] = []
+    }
+
+    private struct Unavailable: Error {}
+
+    private func outbox() throws -> EditorOutbox {
+        let root = FileManager.default.temporaryDirectory.appending(path: "Envio-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        return EditorOutbox(root: root)
+    }
+
+    private func document(_ text: String) -> TextEditorDocument {
+        let document = TextEditorDocument()
+        document.text = text
+        return document
+    }
+
+    @Test("Com o recibo do Mural, o auxiliar diz onde o texto foi colado e a caixa de saída fica limpa")
+    func receiptCleansTheOutbox() async throws {
+        let box = try outbox()
+        defer { try? FileManager.default.removeItem(at: box.root) }
+        let recorder = Recorder()
+        let sender = EditorDraftSender(outbox: box, pollInterval: .milliseconds(10)) { url in
+            recorder.urls.append(url)
+            // O Mural lê o rascunho, cola e grava o recibo.
+            guard let id = EditorOutbox.draftID(from: url) else { throw Unavailable() }
+            _ = try TextEditorDraft.read(from: box.folder(for: id))
+            try box.markDone(id, boardName: "Casa")
+        }
+        sender.send(document("Comprar pão"))
+        #expect(sender.status == .waiting)
+        await sender.waitUntilSettled()
+        #expect(sender.status == .pasted("Casa"))
+        #expect(sender.status.message == "Colado em Casa")
+        #expect(recorder.urls.count == 1 && recorder.urls.first?.scheme == "mural")
+        let left = try FileManager.default.contentsOfDirectory(atPath: box.root.path(percentEncoded: false))
+        #expect(left.isEmpty, "a pasta do rascunho saiu")
+
+        sender.textDidChange()
+        #expect(sender.status == .idle, "voltar a escrever tira a etiqueta")
+    }
+
+    @Test("Sem o Mural para abrir, o envio falha e não deixa o rascunho")
+    func openingFailureRemovesTheDraft() async throws {
+        let box = try outbox()
+        defer { try? FileManager.default.removeItem(at: box.root) }
+        let sender = EditorDraftSender(outbox: box, pollInterval: .milliseconds(10)) { _ in throw Unavailable() }
+        sender.send(document("Oi"))
+        await sender.waitUntilSettled()
+        #expect(sender.status == .failed("Não foi possível abrir o Mural."))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: box.root.path(percentEncoded: false)).isEmpty)
+    }
+
+    @Test("Sem recibo no prazo, a espera acaba sem mensagem e o rascunho fica para a varredura")
+    func waitingEndsAtTheLimit() async throws {
+        let box = try outbox()
+        defer { try? FileManager.default.removeItem(at: box.root) }
+        let sender = EditorDraftSender(outbox: box, pollInterval: .milliseconds(5), watchLimit: .milliseconds(40)) { _ in }
+        sender.send(document("Oi"))
+        await sender.waitUntilSettled()
+        #expect(sender.status == .idle)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: box.root.path(percentEncoded: false)).count == 1)
+    }
+
+    @Test("Sem a pasta do grupo, o envio diz por quê")
+    func noOutbox() {
+        let sender = EditorDraftSender(outbox: nil) { _ in Issue.record("não deveria abrir nada") }
+        sender.send(document("Oi"))
+        #expect(sender.status == .failed("A pasta compartilhada com o Mural não está disponível."))
+    }
+}

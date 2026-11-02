@@ -43,7 +43,7 @@ struct TextEditorDraftTests {
         #expect(written.text == document.deliverableText, "sem as quebras do fim")
         #expect(written.embeds.count == 1, "\(written.text)")
         #expect(written.images.count == 2, "\(written.text)")
-        let files = try FileManager.default.contentsOfDirectory(atPath: place.path()).sorted()
+        let files = try FileManager.default.contentsOfDirectory(atPath: place.path(percentEncoded: false)).sorted()
         #expect(files.count == 3 && files.contains(TextEditorDraft.fileName), "\(files)")
 
         let read = try TextEditorDraft.read(from: place)
@@ -88,7 +88,7 @@ struct TextEditorDraftTests {
         let draft = try TextEditorDraft.write(document, to: place)
         let image = try #require(draft.images.values.first)
         #expect(image.fileName.hasSuffix(".jpg") && !image.needsPNGConversion)
-        #expect(FileManager.default.fileExists(atPath: place.appending(path: image.fileName).path()))
+        #expect(FileManager.default.fileExists(atPath: place.appending(path: image.fileName).path(percentEncoded: false)))
     }
 
     @Test("Um arquivo de imagem que sumiu impede o rascunho, em vez de ir sem ele")

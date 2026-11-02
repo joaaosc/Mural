@@ -9,6 +9,9 @@ import Observation
 /// Sem SwiftUI, para ser testado sem desenhar nada. A lista de murais é da biblioteca; as capas, de `BoardCoverService`; a
 /// entrega, de `BoardDelivery`; os jeitos de colar, de `PasteKindDetector`. Colar nunca limpa o documento: o editor continua
 /// aberto com o texto.
+///
+/// O documento é o do editor do Mural ou o que chegou do Editor do Mural (`receive(_:onPasted:)`), e quem pediu o colar é avisado
+/// com o nome do mural.
 @MainActor
 @Observable
 final class PasteDestinationModel {
@@ -39,8 +42,11 @@ final class PasteDestinationModel {
     private let library: BoardLibrary
     private let delivery: BoardDelivery
     private let preferences: UserDefaults
-    private let document: TextEditorDocument
+    /// O texto a colar: o do editor do Mural ou o que chegou do Editor do Mural.
+    private(set) var document: TextEditorDocument
     private let now: () -> Date
+    /// Chamado com o nome do mural depois de colar o documento atual.
+    @ObservationIgnored private var onPasted: (@MainActor (String) -> Void)?
 
     /// A entrega em andamento. É do modelo, e não da janela: fechar a galeria não a cancela.
     @ObservationIgnored private var pasteTask: Task<Bool, Never>?
@@ -85,6 +91,24 @@ final class PasteDestinationModel {
     /// Os jeitos que se pode escolher: os oferecidos que valem.
     var selectableKinds: [PasteKind] {
         suggestion.options.filter { suggestion.unavailable[$0] == nil }
+    }
+
+    // MARK: Documento
+
+    /// O texto chegou do Editor do Mural: a galeria passa a colar este documento, e `onPasted` recebe o nome do mural escolhido.
+    func receive(_ document: TextEditorDocument, onPasted: @escaping @MainActor (String) -> Void) {
+        self.document = document
+        self.onPasted = onPasted
+        status = .idle
+        refreshKinds(resettingSelection: true)
+    }
+
+    /// Volta ao documento do editor do próprio Mural ("Colar no Mural…" da janela do editor), sem aviso a ninguém.
+    func useEditorDocument(_ document: TextEditorDocument) {
+        guard self.document !== document || onPasted != nil else { return }
+        self.document = document
+        onPasted = nil
+        status = .idle
     }
 
     // MARK: Carregar
@@ -257,6 +281,8 @@ final class PasteDestinationModel {
         }
         // O editor pode ter ganhado cartões ou imagens depois de a galeria abrir: os jeitos valem para o texto de agora.
         refreshKinds()
+        // Quem pediu este colar, guardado antes da entrega: outro pedido pode trocar o documento enquanto ela roda.
+        let notify = onPasted
         let built = Self.content(
             for: selectedKind, text: document.deliverableText, embeds: document.embeds, images: document.images, title: title)
         switch await delivery.deliver(built.content, textKind: built.textKind, to: entry) {
@@ -265,6 +291,7 @@ final class PasteDestinationModel {
             covers.request([entry], from: .pasteGallery)
             warning = delivery.lastWarning
             status = .pasted("Colado em \(entry.manifest.name)")
+            notify?(entry.manifest.name)
             return true
         case .failed(let message):
             status = .failed(message)

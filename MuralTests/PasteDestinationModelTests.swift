@@ -425,4 +425,69 @@ struct PasteDestinationModelTests {
         #expect(PasteKindWording.summary(unavailable: nil, board: "Obra") == "em Obra")
         #expect(PasteKindWording.summary(unavailable: "Motivo", board: "Obra") == "Motivo")
     }
+
+    // MARK: Texto do Editor do Mural
+
+    /// Uma caixa de saída na pasta temporária da biblioteca, com um rascunho já enviado.
+    private func sentDraft(_ text: String, in workspace: DestinationWorkspace) throws -> (EditorOutbox, UUID) {
+        let box = EditorOutbox(root: workspace.directory.appendingPathComponent("Outbox", isDirectory: true))
+        try FileManager.default.createDirectory(at: box.root, withIntermediateDirectories: true)
+        let sent = TextEditorDocument()
+        sent.text = text
+        return (box, try box.send(sent))
+    }
+
+    @Test("O endereço do Editor do Mural traz o rascunho à galeria, que cola o texto dele e grava o recibo")
+    func helperDraftIsPastedAndAcknowledged() async throws {
+        let workspace = try await DestinationWorkspace(boards: ["Casa"])
+        workspace.document.text = "Do editor do Mural"
+        let model = workspace.makeModel()
+        let (box, id) = try sentDraft("Comprar pão", in: workspace)
+        let inbox = EditorDraftInbox()
+        inbox.outbox = box
+        var opened = 0
+        inbox.openGallery = {
+            opened += 1
+            return true
+        }
+        inbox.reportFailure = { Issue.record("não deveria falhar: \($0)") }
+
+        #expect(inbox.receive(EditorOutbox.pasteURL(for: id)))
+        #expect(opened == 0, "sem a galeria ligada, o pedido espera")
+        inbox.destination = model
+        #expect(opened == 1, "com a galeria ligada, o pedido chega")
+        await model.load()
+        #expect(model.document.text == "Comprar pão")
+        #expect(await model.paste())
+        #expect(box.receipt(for: id)?.boardName == "Casa", "o recibo diz onde o texto foi colado")
+        let board = try await workspace.board("Casa")
+        #expect(board.items.contains { $0.kind == .sticky && $0.text == "Comprar pão" }, "o cartão está no mural")
+
+        // "Colar no Mural…" do editor daqui volta ao documento dele, sem recibo para o auxiliar.
+        model.useEditorDocument(workspace.document)
+        #expect(model.document === workspace.document)
+        await workspace.finish()
+    }
+
+    @Test("Endereço que não é do editor fica sem efeito; rascunho ilegível é avisado e não abre a galeria")
+    func badHelperRequests() async throws {
+        let workspace = try await DestinationWorkspace(boards: ["Casa"])
+        let model = workspace.makeModel()
+        let box = EditorOutbox(root: workspace.directory.appendingPathComponent("Outbox", isDirectory: true))
+        let inbox = EditorDraftInbox()
+        inbox.outbox = box
+        inbox.destination = model
+        var opened = 0
+        var failures: [String] = []
+        inbox.openGallery = {
+            opened += 1
+            return true
+        }
+        inbox.reportFailure = { failures.append($0) }
+
+        #expect(!inbox.receive(try #require(URL(string: "mural://abrir?draft=\(UUID().uuidString)"))))
+        #expect(inbox.receive(EditorOutbox.pasteURL(for: UUID())), "o pedido é do editor, mas o rascunho não existe")
+        #expect(opened == 0 && failures.count == 1)
+        await workspace.finish()
+    }
 }
