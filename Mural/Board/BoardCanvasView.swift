@@ -153,7 +153,7 @@ struct BoardCanvasView: View {
                         for: item, size: itemSize, focus: currentFocus,
                         rendersContent: rendered.visualItemIDs.contains(item.id)
                     )
-                    .cardEmphasis(itemEmphasis)
+                    .cardEmphasis(itemEmphasis, usesShader: CardEmphasisEffect.usesShader(for: item.kind))
                     // Sobre uma pasta: encolhe em direção ao ponteiro para a pasta continuar visível. O vídeo só encolhe, sem o
                     // shader, para a prévia ao passar o ponteiro continuar funcionando.
                     .modifier(
