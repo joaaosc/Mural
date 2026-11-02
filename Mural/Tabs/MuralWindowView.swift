@@ -207,7 +207,7 @@ struct MuralWindowView: View {
         .customizationBehavior(.disabled)
         ToolbarSpacer(.fixed, placement: .secondaryAction)
         ToolbarItem(id: "zoom", placement: .secondaryAction) {
-            CanvasZoomSlider(tabs: tabs)
+            ZoomToolbarMenu(tabs: tabs)
         }
         .visibilityPriority(.low)
         ToolbarSpacer(.fixed, placement: .secondaryAction)

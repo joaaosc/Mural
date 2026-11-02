@@ -1,0 +1,59 @@
+import SwiftUI
+
+/// Zoom da barra da janela, como no Keynote, no Pages e no Freeform: um botão com a porcentagem atual que abre um menu
+/// com os comandos de zoom e alguns valores prontos. Lê o controlador da aba ativa (a barra da janela fica fora do caminho
+/// do foco, e o valor de foco da cena não chega até ela); sem mural na frente, ou com uma página ou pasta aberta por
+/// cima, fica desabilitado e continua mostrando o zoom real.
+struct ZoomToolbarMenu: View {
+    /// Valores prontos do menu, em porcentagem.
+    static let presets = [50, 75, 100, 125, 150, 200]
+
+    let tabs: MuralTabs
+
+    /// O controlador do mural da aba ativa, mesmo com o menu desabilitado: o número mostrado é sempre o zoom real.
+    private var controller: CanvasZoomController? { tabs.selected?.session.zoom }
+
+    /// O zoom só pode mudar com o mural pronto e na frente: sem aba, ainda restaurando a posição, ou com uma página ou
+    /// pasta aberta por cima, o menu mostra o zoom e não responde.
+    private var isEnabled: Bool {
+        guard let session = tabs.selected?.session else { return false }
+        return session.restorationPhase == .ready && session.zoom.isInteractive
+    }
+
+    private var percent: Int { Int(((controller?.displayedZoom ?? 1) * 100).rounded()) }
+
+    var body: some View {
+        Menu {
+            Button("Aproximar") { controller?.zoomIn() }
+                .accessibilityIdentifier("zoom-in")
+            Button("Afastar") { controller?.zoomOut() }
+                .accessibilityIdentifier("zoom-out")
+            Button("Tamanho Real") { controller?.actualSize() }
+                .accessibilityIdentifier("zoom-actual")
+            Button("Ajustar à Janela") { controller?.fitToWindow() }
+                .accessibilityIdentifier("zoom-fit")
+            Divider()
+            ForEach(Self.presets, id: \.self) { preset in
+                Button("\(preset) %") { controller?.setZoom(CGFloat(preset) / 100) }
+                    // Abaixo do mínimo do mural o zoom não chega: o item fica desabilitado em vez de parar em outro valor.
+                    .disabled(Self.isBelowMinimum(preset, minimum: controller?.minimumZoom))
+                    .accessibilityIdentifier("zoom-\(preset)")
+            }
+        } label: {
+            Text("\(percent)%")
+                .monospacedDigit()
+        }
+        .disabled(!isEnabled)
+        .help("Zoom do mural")
+        .accessibilityLabel("Zoom")
+        .accessibilityValue("\(percent)%")
+        .accessibilityIdentifier("toolbar-zoom")
+    }
+
+    /// `true` se o valor pronto (em porcentagem) fica abaixo do menor zoom que o mural aceita agora. A comparação é em
+    /// porcentagem inteira, como o número mostrado, para 100 % não ficar desabilitado por um resto de ponto flutuante.
+    static func isBelowMinimum(_ preset: Int, minimum: CGFloat?) -> Bool {
+        guard let minimum else { return false }
+        return preset < Int((minimum * 100).rounded(.up))
+    }
+}

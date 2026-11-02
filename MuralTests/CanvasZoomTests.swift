@@ -301,7 +301,7 @@ struct CanvasZoomTests {
         #expect(CanvasZoom.minimumZoom(geometry: huge, viewport: viewport) == CanvasZoom.range.lowerBound)
     }
 
-    @Test("Afastar, a pinça e o slider param no mínimo do conteúdo")
+    @Test("Afastar, a pinça e o menu param no mínimo do conteúdo")
     @MainActor
     func commandsRespectMinimumZoom() {
         let controller = CanvasZoomController { changes, completion in
@@ -344,7 +344,7 @@ struct CanvasZoomTests {
         return controller
     }
 
-    @Test("Um zoom já abaixo do mínimo não sobe sozinho em afastar, aproximar nem no slider")
+    @Test("Um zoom já abaixo do mínimo não sobe sozinho em afastar, aproximar nem no menu")
     @MainActor
     func zoomBelowMinimumDoesNotRiseByItself() {
         let controller = controllerBelowMinimum()
@@ -385,40 +385,15 @@ struct CanvasZoomTests {
         #expect(controller.zoom == minimum)
     }
 
-    @Test("O arrasto do slider só grava o estado ao soltar")
+    @Test("O menu de zoom mostra o zoom real, mesmo abaixo do mínimo do mural")
     @MainActor
-    func sliderDragPublishesOnlyOnRelease() {
-        var published: [CanvasWorkspaceState] = []
-        let controller = CanvasZoomController { changes, completion in
-            changes()
-            completion()
-        }
-        controller.viewport = CGSize(width: 1000, height: 800)
-        controller.scrollOffset = controller.canvasOrigin
-        controller.onWorkspaceChange = { published.append($0) }
-
-        controller.setZoom(1.2, publishes: false)
-        controller.setZoom(1.6, publishes: false)
-        #expect(controller.zoom == 1.6)
-        #expect(published.isEmpty)
-
-        controller.endZoomAdjustment()
-        #expect(published.count == 1)
-        #expect(published.first?.confirmedZoom == 1.6)
-
-        // O comando comum (⌘0, por exemplo) continua gravando na hora.
-        controller.setZoom(1.0)
-        #expect(published.count == 2)
-    }
-
-    @Test("O piso do slider é o mínimo do mural, mesmo com o zoom salvo abaixo dele")
-    @MainActor
-    func sliderLowerBoundIsTheMinimumZoom() {
+    func zoomMenuShowsTheRealZoomBelowTheMinimum() {
         let controller = controllerBelowMinimum()
         #expect(controller.minimumZoom == 1)
         #expect(controller.displayedZoom == 0.6, "o número continua mostrando o zoom real")
-        // O botão fica preso na ponta esquerda.
-        #expect(controller.sliderZoom == controller.minimumZoom)
+        // O valor pronto de 50 % fica abaixo do mínimo (100 %) e o menu o desabilita; o de 100 % continua valendo.
+        #expect(ZoomToolbarMenu.isBelowMinimum(50, minimum: controller.minimumZoom))
+        #expect(!ZoomToolbarMenu.isBelowMinimum(100, minimum: controller.minimumZoom))
     }
 
     @Test("Preparar saída persiste o alvo aceito, nunca a escala visual")

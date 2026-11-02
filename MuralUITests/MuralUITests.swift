@@ -563,24 +563,24 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(panel.waitForNonExistence(timeout: 10), "Esc cancela o painel")
     }
 
-    /// O slider da barra muda o zoom, a porcentagem ao lado acompanha, e ⌘0 volta a 100%.
+    /// O menu de zoom da barra muda o zoom, o rótulo acompanha a porcentagem, e ⌘0 volta a 100%.
     @MainActor
-    func testZoomSliderChangesTheZoomValue() throws {
+    func testZoomMenuChangesTheZoomValue() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["Running list of stuff"].firstMatch.waitForExistence(timeout: 10))
-        let slider = app.sliders["toolbar-zoom-slider"].firstMatch
-        XCTAssertTrue(slider.waitForExistence(timeout: 5), "o slider de zoom deveria estar na barra")
-        // O número ao lado fica escondido da acessibilidade: o valor do próprio slider diz a porcentagem.
-        func zoomText() -> String { slider.value as? String ?? "" }
+        let menu = app.menuButtons["toolbar-zoom"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "o menu de zoom deveria estar na barra")
+        func zoomText() -> String { menu.value as? String ?? "" }
         XCTAssertEqual(zoomText(), "100%")
 
-        // O ajuste por posição normalizada não é aceito pelo slider da barra: um clique na faixa leva o botão até lá.
-        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).click()
-        let changed = NSPredicate { _, _ in zoomText() != "100%" }
+        menu.click()
+        let preset = app.menuItems["zoom-150"].firstMatch
+        XCTAssertTrue(preset.waitForExistence(timeout: 5), "o menu deveria listar 150 %")
+        preset.click()
+        let changed = NSPredicate { _, _ in zoomText() == "150%" }
         XCTAssertEqual(
             XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: changed, object: nil)], timeout: 5), .completed,
-            "o valor ao lado do slider deveria mudar")
-        XCTAssertGreaterThan(Int(zoomText().dropLast()) ?? 0, 100)
+            "o rótulo do menu deveria mostrar 150%")
 
         app.typeKey("0", modifierFlags: .command)
         let reset = NSPredicate { _, _ in zoomText() == "100%" }
