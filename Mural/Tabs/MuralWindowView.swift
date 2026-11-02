@@ -51,7 +51,9 @@ struct MuralWindowView: View {
 
     /// Largura que a faixa de abas pede à barra (ver `ToolbarLayout`).
     private var stripWidth: CGFloat {
-        ToolbarLayout.stripWidth(windowWidth: windowWidth, hasICloudShare: tabs.shareTarget != nil)
+        ToolbarLayout.stripWidth(
+            windowWidth: windowWidth, sidebarWidth: showsSidebar ? MuralsSidebar.width : nil,
+            hasICloudShare: tabs.shareTarget != nil)
     }
 
     var body: some View {
@@ -229,11 +231,13 @@ struct MuralWindowView: View {
             FavoriteToolbarButton(tabs: tabs)
         }
         .visibilityPriority(.low)
+        // Sem este espaço o sistema funde o grupo do documento com a faixa de abas numa cápsula só.
+        ToolbarSpacer(.fixed, placement: .secondaryAction)
     }
 
     @ToolbarContentBuilder
     private var tabsItem: some CustomizableToolbarContent {
-        // Centro: a faixa de abas. A faixa desenha a própria cápsula e se estica no espaço que sobra.
+        // Centro: a faixa de abas. O vidro é o do sistema, igual ao dos outros itens; a largura vem de `ToolbarLayout`.
         ToolbarItem(id: "tabs", placement: .principal) {
             BoardTabStrip(tabs: tabs, width: stripWidth)
         }

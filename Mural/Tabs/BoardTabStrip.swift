@@ -47,7 +47,6 @@ struct BoardTabStrip: View {
         .clipShape(.capsule)
         .padding(Self.glassInset)
         .frame(width: width)
-        .glassEffect(.regular, in: .capsule)
         .onChange(of: tabs.selectedID, initial: true) { _, selectedID in
             reveal(selectedID)
         }
