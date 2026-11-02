@@ -126,8 +126,10 @@ enum ThemePalette: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// A paleta escolhida pela pessoa, lida das preferências ao criar e gravada a cada mudança. Como `Theme` lê daqui, toda
-/// view que usa as cores do tema no `body` passa a depender desta paleta e é redesenhada quando ela muda.
+/// As paletas do app: a padrão, escolhida nos Ajustes e gravada nas preferências, e a ativa, a que as cores seguem. A
+/// ativa é a padrão, a não ser que o mural da frente tenha tema próprio (guardado no estado de visualização dele, e não
+/// aqui). Como `Theme` lê daqui, toda view que usa as cores do tema no `body` passa a depender da paleta ativa e é
+/// redesenhada quando ela muda.
 ///
 /// Nos testes, de interface ou de unidade, as preferências são as de um conjunto próprio: não mexem nas do app, e a paleta
 /// escolhida neste Mac não muda o resultado deles.
@@ -139,11 +141,31 @@ final class ThemeStore {
     /// A chave das preferências.
     static let key = "themePalette"
 
-    var palette: ThemePalette {
+    /// A paleta padrão do app (Ajustes). Vale para todo mural sem tema próprio.
+    var defaultPalette: ThemePalette {
         didSet {
-            guard palette != oldValue else { return }
-            preferences.set(palette.rawValue, forKey: Self.key)
+            guard defaultPalette != oldValue else { return }
+            preferences.set(defaultPalette.rawValue, forKey: Self.key)
+            refreshActivePalette()
         }
+    }
+
+    /// A paleta em uso agora: a do mural da frente, se ele tiver uma, ou a padrão. Não é gravada nas preferências.
+    private(set) var palette: ThemePalette
+
+    /// Tema próprio do mural da frente, já validado; `nil` quando ele segue o padrão ou não há mural.
+    private var boardPalette: ThemePalette?
+
+    /// Aplica o tema do mural que passou à frente. Um nome que o app não conhece (arquivo de outra versão) vale como
+    /// "sem tema próprio"; sem mural na frente, passe `nil`.
+    func activate(boardTheme name: String?) {
+        boardPalette = name.flatMap(ThemePalette.init(rawValue:))
+        refreshActivePalette()
+    }
+
+    private func refreshActivePalette() {
+        let next = boardPalette ?? defaultPalette
+        if palette != next { palette = next }
     }
 
     /// As cores da paleta atual.
@@ -153,7 +175,9 @@ final class ThemeStore {
 
     init(preferences: UserDefaults = ThemeStore.defaultPreferences()) {
         self.preferences = preferences
-        palette = preferences.string(forKey: Self.key).flatMap(ThemePalette.init(rawValue:)) ?? .neutral
+        let stored = preferences.string(forKey: Self.key).flatMap(ThemePalette.init(rawValue:)) ?? .neutral
+        defaultPalette = stored
+        palette = stored
     }
 
     static func defaultPreferences() -> UserDefaults {

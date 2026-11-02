@@ -30,16 +30,59 @@ struct ThemePaletteTests {
     func savesAndReads() {
         let defaults = makeDefaults()
         let store = ThemeStore(preferences: defaults)
-        store.palette = .warm
+        store.defaultPalette = .warm
         #expect(defaults.string(forKey: ThemeStore.key) == "warm")
-        #expect(ThemeStore(preferences: defaults).palette == .warm)
+        #expect(ThemeStore(preferences: defaults).defaultPalette == .warm)
+    }
+
+    @Test("Mural com tema próprio usa o dele; sem tema, a paleta padrão")
+    func boardThemeOverridesTheDefault() {
+        let store = ThemeStore(preferences: makeDefaults())
+        store.defaultPalette = .cool
+        #expect(store.palette == .cool)
+
+        store.activate(boardTheme: "warm")
+        #expect(store.palette == .warm)
+
+        // Outra aba, sem tema próprio: volta ao padrão.
+        store.activate(boardTheme: nil)
+        #expect(store.palette == .cool)
+
+        // Sem aba nenhuma, também.
+        store.activate(boardTheme: "sage")
+        store.activate(boardTheme: nil)
+        #expect(store.palette == .cool)
+    }
+
+    @Test("Mudar o padrão nos Ajustes muda a ativa só se o mural da frente não tem tema próprio")
+    func changingTheDefaultFollowsTheFrontBoard() {
+        let defaults = makeDefaults()
+        let store = ThemeStore(preferences: defaults)
+        store.defaultPalette = .sage
+        #expect(store.palette == .sage)
+
+        store.activate(boardTheme: "warm")
+        store.defaultPalette = .cool
+        #expect(store.palette == .warm)
+        // A paleta ativa não vai para as preferências, só a padrão.
+        #expect(defaults.string(forKey: ThemeStore.key) == "cool")
+
+        store.activate(boardTheme: nil)
+        #expect(store.palette == .cool)
+    }
+
+    @Test("Nome de tema que o app não conhece vale como sem tema próprio")
+    func unknownBoardThemeFallsBack() {
+        let store = ThemeStore(preferences: makeDefaults())
+        store.activate(boardTheme: "roxo")
+        #expect(store.palette == store.defaultPalette)
     }
 
     @Test("Valor desconhecido vale como neutro")
     func invalidValueFallsBack() {
         let defaults = makeDefaults()
         defaults.set("roxo", forKey: ThemeStore.key)
-        #expect(ThemeStore(preferences: defaults).palette == .neutral)
+        #expect(ThemeStore(preferences: defaults).defaultPalette == .neutral)
     }
 
     /// As aparências de alto contraste só existem como aparência efetiva com a opção do sistema ligada

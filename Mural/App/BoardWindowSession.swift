@@ -653,6 +653,11 @@ final class BoardWindowSession {
         }
     }
 
+    /// Grava o tema próprio deste mural no estado de visualização; `nil` volta a seguir o padrão do app.
+    func setThemePalette(_ name: String?) {
+        updateWorkspace { $0.themePalette = name }
+    }
+
     func recordCanvas(_ canvas: CanvasWorkspaceState) {
         guard restoration.acceptsPersistence, !isClosed else { return }
         updateWorkspace { $0.canvas = canvas }

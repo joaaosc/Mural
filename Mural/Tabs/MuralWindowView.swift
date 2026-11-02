@@ -67,7 +67,7 @@ struct MuralWindowView: View {
         Self.windowControlsWidth + occupiedWidth(of: Self.leadingSlots)
     }
 
-    private static let leadingSlots: [ToolbarSlot] = [.sidebar, .zoom]
+    private static let leadingSlots: [ToolbarSlot] = [.sidebar, .zoom, .theme]
     private static let trailingSlots: [ToolbarSlot] = [.share, .newBoard]
 
     /// Largura do item da faixa na barra da janela: tudo menos os semáforos, os itens fixos medidos à esquerda
@@ -123,6 +123,8 @@ struct MuralWindowView: View {
             windowWidth = $0
         }
         // Os comandos de menu e o miniplayer precisam saber se a barra cabe.
+        // O mural da frente pode ter tema próprio; sem aba, vale o padrão do app.
+        .onChange(of: tabs.selectedThemeName, initial: true) { _, name in ThemeStore.shared.activate(boardTheme: name) }
         .onChange(of: sidebarFits, initial: true) { _, fits in tabs.windowFitsSidebar = fits }
         .toolbar(removing: .title)
         .toolbar {
@@ -147,6 +149,12 @@ struct MuralWindowView: View {
             // desenha o próprio vidro, como a faixa de abas.
             .sharedBackgroundVisibility(.hidden)
             // Em janela estreita, o zoom cede lugar antes da faixa de abas e do "+".
+            .visibilityPriority(.low)
+            ToolbarSpacer(.fixed)
+            ToolbarItem(placement: .navigation) {
+                ThemeToolbarButton(tabs: tabs)
+                    .measuredToolbarWidth(.theme, into: $toolbarWidths)
+            }
             .visibilityPriority(.low)
             ToolbarItem(placement: .principal) {
                 BoardTabStrip(tabs: tabs, width: stripItemWidth - stripLeadingInset)

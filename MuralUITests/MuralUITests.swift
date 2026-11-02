@@ -1180,6 +1180,59 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(tabB.isSelected, "a aba que sobrou fica ativa")
     }
 
+    /// O tema é de cada mural: escolhido no popover da barra, fica com a aba, não vaza para outro mural e sobrevive a
+    /// fechar e reabrir o app.
+    @MainActor
+    func testBoardThemeFollowsTheTab() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        let tabs = app.buttons.matching(identifier: "board-tab")
+        let theme = app.buttons["toolbar-theme"].firstMatch
+        XCTAssertTrue(theme.waitForExistence(timeout: 5), "o botão de tema fica na barra da janela")
+        func currentTheme(_ button: XCUIElement = theme) -> String { button.value as? String ?? "" }
+        XCTAssertEqual(currentTheme(), "Padrão (Neutro)")
+
+        theme.click()
+        let warm = app.descendants(matching: .any)["theme-warm"].firstMatch
+        XCTAssertTrue(warm.waitForExistence(timeout: 5), "o popover lista as paletas")
+        warm.click()
+        let becameWarm = NSPredicate { _, _ in currentTheme() == "Quente" }
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: becameWarm, object: nil)], timeout: 5), .completed,
+            "o botão deveria dizer o tema escolhido")
+        app.typeKey(.escape, modifierFlags: [])
+
+        // Outro mural começa com o padrão do app.
+        app.buttons["new-board-button"].firstMatch.click()
+        let name = app.textFields["Nome do mural"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.click()
+        name.typeText("Mural B\r")
+        let tabB = tabs.matching(NSPredicate(format: "label == %@", "Mural B")).firstMatch
+        XCTAssertTrue(tabB.waitForExistence(timeout: 10))
+        let backToDefault = NSPredicate { _, _ in currentTheme() == "Padrão (Neutro)" }
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: backToDefault, object: nil)], timeout: 5), .completed,
+            "o mural B não herda o tema do outro")
+
+        // Voltar ao primeiro traz o tema dele.
+        tabs.matching(NSPredicate(format: "label == %@", "Rascunho de exemplo")).firstMatch.click()
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: becameWarm, object: nil)], timeout: 5), .completed,
+            "voltar à aba traz o tema do mural")
+
+        // Dá tempo de a gravação automática terminar antes de fechar o app.
+        Thread.sleep(forTimeInterval: 3)
+        app.terminate()
+        let reopened = launch("-uiTestingKeep")
+        let reopenedTheme = reopened.buttons["toolbar-theme"].firstMatch
+        XCTAssertTrue(reopenedTheme.waitForExistence(timeout: 10))
+        let stillWarm = NSPredicate { _, _ in currentTheme(reopenedTheme) == "Quente" }
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: stillWarm, object: nil)], timeout: 10), .completed,
+            "o tema continua depois de reabrir o app")
+    }
+
     /// Folha de nome: Esc fecha sem criar nada, e nome + Return cria exatamente um mural (Return não dispara a ação duas vezes).
     @MainActor
     func testNameSheetEscapeCancelsAndReturnCreatesOneBoard() throws {

@@ -1,23 +1,25 @@
 import SwiftUI
 
-/// O seletor de paleta dos Ajustes: um botão de rádio por paleta, com três amostras (mural, página e papel) ao lado do nome.
+/// O seletor de paleta: um botão de rádio por paleta, com três amostras (mural, página e papel) ao lado do nome. Serve aos
+/// Ajustes (paleta padrão) e ao popover da barra (tema do mural da frente); cada um passa a sua seleção e o prefixo dos
+/// identificadores de acessibilidade.
 struct ThemePalettePicker: View {
-    let store: ThemeStore
+    @Binding var selection: ThemePalette
+    var identifierPrefix = "settings-theme"
 
     var body: some View {
-        @Bindable var store = store
-        Picker("Tema", selection: $store.palette) {
+        Picker("Tema", selection: $selection) {
             ForEach(ThemePalette.allCases) { palette in
                 HStack(spacing: 8) {
                     swatches(for: palette)
                     Text(palette.title)
                 }
                 .tag(palette)
-                .accessibilityIdentifier("settings-theme-\(palette.rawValue)")
+                .accessibilityIdentifier("\(identifierPrefix)-\(palette.rawValue)")
             }
         }
         .pickerStyle(.radioGroup)
-        .accessibilityIdentifier("settings-theme")
+        .accessibilityIdentifier(identifierPrefix)
     }
 
     private func swatches(for palette: ThemePalette) -> some View {
@@ -37,7 +39,7 @@ struct ThemePalettePicker: View {
 #Preview("Seletor de tema") {
     Form {
         Section("Aparência") {
-            ThemePalettePicker(store: ThemeStore(preferences: UserDefaults(suiteName: "preview-theme")!))
+            ThemePalettePicker(selection: .constant(.neutral))
         }
     }
     .formStyle(.grouped)

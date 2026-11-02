@@ -71,6 +71,44 @@ struct MuralTabsTests {
         #expect(tabs.isSidebarVisible, "a janela reaberta mostra os murais")
     }
 
+    @Test("O tema da aba ativa acompanha a troca de aba e entra na paleta ativa")
+    func selectedThemeFollowsTheActiveTab() async throws {
+        let (library, directory) = try makeLibrary()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (tabs, _) = makeTabs(library)
+        let store = ThemeStore(
+            preferences: UserDefaults(suiteName: "MuralTabsTests-\(UUID().uuidString)")!)
+        store.defaultPalette = .cool
+        let a = try await library.createNamedBoard("A")
+        let b = try await library.createNamedBoard("B")
+
+        #expect(tabs.selectedThemeName == nil, "sem aba, vale o padrão")
+        store.activate(boardTheme: tabs.selectedThemeName)
+        #expect(store.palette == .cool)
+
+        let tabA = try #require(tabs.open(a, title: "A"))
+        await waitUntil("o mural A carregar") { tabA.session.model != nil }
+        tabA.session.setThemePalette("warm")
+        #expect(tabs.selectedThemeName == "warm")
+        store.activate(boardTheme: tabs.selectedThemeName)
+        #expect(store.palette == .warm)
+
+        let tabB = try #require(tabs.open(b, title: "B"))
+        await waitUntil("o mural B carregar") { tabB.session.model != nil }
+        #expect(tabs.selectedThemeName == nil, "o mural B segue o padrão")
+        store.activate(boardTheme: tabs.selectedThemeName)
+        #expect(store.palette == .cool)
+
+        tabs.select(tabA.id)
+        store.activate(boardTheme: tabs.selectedThemeName)
+        #expect(store.palette == .warm, "voltar ao A traz o tema dele")
+
+        tabA.session.setThemePalette(nil)
+        store.activate(boardTheme: tabs.selectedThemeName)
+        #expect(store.palette == .cool)
+        await tabs.closeAll()
+    }
+
     @Test("Fechar uma aba grava o mural dela e o solta no registro")
     func closingTabFlushesAndReleases() async throws {
         let (library, directory) = try makeLibrary()

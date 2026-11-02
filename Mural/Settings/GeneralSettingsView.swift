@@ -45,7 +45,7 @@ struct GeneralSettingsView: View {
             }
 
             Section {
-                ThemePalettePicker(store: ThemeStore.shared)
+                ThemePalettePicker(selection: Bindable(ThemeStore.shared).defaultPalette)
             } header: {
                 Text("Aparência")
             } footer: {
