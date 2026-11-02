@@ -57,11 +57,11 @@ struct ChecklistDetailView: View {
         } action: { oldMetrics, newMetrics in
             metrics = newMetrics
             if let targetY = scaleAnchor.update(
-                scale: textScale, oldVisibleMinY: oldMetrics.visibleRect.minY,
+                scale: textScale, columnWidth: layout.formWidth, oldVisibleMinY: oldMetrics.visibleRect.minY,
                 oldContentHeight: oldMetrics.contentSize.height, newContentHeight: newMetrics.contentSize.height)
             {
                 scrollPosition.scrollTo(y: targetY)
-                capturePosition(visibleContentY: targetY)
+                capturePosition(visibleContentY: targetY, contentHeight: newMetrics.contentSize.height)
             }
             confirmRestoreIfPossible()
         }
@@ -112,13 +112,16 @@ struct ChecklistDetailView: View {
         _ = session.finishReadingRestore(token: token)
     }
 
-    /// Grava a posição de leitura; `visibleContentY` vem da escala nova do texto, antes de a rolagem chegar lá.
-    private func capturePosition(visibleContentY: CGFloat? = nil) {
+    /// Grava a posição de leitura com a fração do texto; `visibleContentY` e `contentHeight` vêm da escala ou da largura
+    /// novas, antes de a rolagem chegar lá.
+    private func capturePosition(visibleContentY: CGFloat? = nil, contentHeight: CGFloat? = nil) {
         guard !restoring, let session, let token = presentationToken,
             session.acceptsReadingPresentation(token),
             session.restorationPhase == .ready
         else { return }
         let y = visibleContentY ?? metrics.visibleRect.minY
-        session.recordReadingPosition(.item(itemID: item.id, visibleContentY: max(0, y)), token: token)
+        let position = ReadingPosition.itemSnapshot(
+            itemID: item.id, visibleContentY: y, contentHeight: contentHeight ?? metrics.contentSize.height)
+        session.recordReadingPosition(position, token: token)
     }
 }

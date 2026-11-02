@@ -71,25 +71,34 @@ extension View {
     }
 }
 
-/// Mantém o mesmo trecho no alto da página quando a escala do texto muda.
+/// Mantém o mesmo trecho no alto da página quando a escala do texto ou a largura da coluna mudam.
 ///
-/// A posição de leitura guardada (`ReadingPosition.item`) é um Y absoluto: com letras maiores, o mesmo Y cairia noutro
-/// parágrafo. A cada mudança de geometria da rolagem, compara a escala de agora com a da última medida: se mudou e a altura
-/// nova do conteúdo já chegou, devolve o Y que mostra a mesma fração do texto, que a página rola e grava como posição nova.
+/// A posição de leitura guardada (`ReadingPosition.item`) é um Y absoluto: com letras maiores, ou com a coluna mais
+/// estreita, o mesmo Y cairia noutro parágrafo. A cada mudança de geometria da rolagem, compara a escala e a largura da
+/// coluna de agora com as da última medida: se alguma mudou e a altura nova do conteúdo já chegou, devolve o Y que mostra
+/// a mesma fração do texto, que a página rola e grava como posição nova. Mudança de altura com a mesma escala e a mesma
+/// largura (imagem que carrega, item marcado) não move nada: o texto acima do alto não foi refeito.
 /// Tudo sai da medida anterior e da nova, na mesma chamada: não depende da ordem entre o `onChange` e a rolagem.
 struct TextScaleAnchor {
     private var measuredScale: Double?
+    private var measuredWidth: CGFloat?
 
     mutating func update(
-        scale: Double, oldVisibleMinY: CGFloat, oldContentHeight: CGFloat, newContentHeight: CGFloat
+        scale: Double, columnWidth: CGFloat = 0, oldVisibleMinY: CGFloat, oldContentHeight: CGFloat,
+        newContentHeight: CGFloat
     ) -> CGFloat? {
-        guard let measured = measuredScale, measured != scale, oldContentHeight > 0 else {
+        guard let measuredScale, let measuredWidth,
+            measuredScale != scale || abs(measuredWidth - columnWidth) > 0.5,
+            oldContentHeight > 0
+        else {
             measuredScale = scale
+            measuredWidth = columnWidth
             return nil
         }
-        // A escala mudou, mas o texto ainda não foi refeito: espera a próxima medida.
+        // A escala ou a largura mudou, mas o texto ainda não foi refeito: espera a próxima medida.
         guard newContentHeight > 0, abs(newContentHeight - oldContentHeight) > 0.5 else { return nil }
-        measuredScale = scale
+        self.measuredScale = scale
+        self.measuredWidth = columnWidth
         return max(0, oldVisibleMinY) / oldContentHeight * newContentHeight
     }
 }
