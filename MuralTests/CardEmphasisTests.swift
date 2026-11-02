@@ -149,6 +149,7 @@ struct CardEmphasisTests {
         // O último quadro da volta ao destaque: de esmaecido para 1.
         state.emphasis = 1
         try await settle(host)
+        #expect(log.dimmedValues.contains(false), "a sonda não viu o quadro de destaque 1: \(log.dimmedValues)")
         state.emphasis = 0.3
         try await settle(host)
         #expect(log.tokens.count == 1, "o cartão foi recriado ao cruzar o destaque 1: \(log.tokens)")
@@ -170,13 +171,18 @@ struct CardEmphasisTests {
     /// Guarda o identificador de cada aparição do cartão: um cartão recriado aparece de novo, com estado novo.
     private final class AppearanceLog {
         var tokens: [UUID] = []
+        /// Cada valor de `cardIsDimmed` que a sonda viu, na ordem: prova que a volta ao destaque 1 chegou à árvore.
+        var dimmedValues: [Bool] = []
     }
 
     private struct IdentityProbe: View {
         let log: AppearanceLog
+        @Environment(\.cardIsDimmed) private var isDimmed
         @State private var token = UUID()
         var body: some View {
-            Color.gray.frame(width: 40, height: 40).onAppear { log.tokens.append(token) }
+            Color.gray.frame(width: 40, height: 40)
+                .onAppear { log.tokens.append(token) }
+                .onChange(of: isDimmed, initial: true) { _, dimmed in log.dimmedValues.append(dimmed) }
         }
     }
 
