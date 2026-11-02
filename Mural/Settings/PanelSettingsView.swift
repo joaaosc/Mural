@@ -14,7 +14,18 @@ struct PanelSettingsView: View {
                 Toggle("Mostrar ícone na barra de menus", isOn: Binding(get: { !iconHidden }, set: { iconHidden = !$0 }))
                     .accessibilityIdentifier("settings-menu-bar-icon")
             } footer: {
-                Text("Sem o ícone, o painel continua abrindo pelo atalho, pelo botão da janela e pelo menu Janela.")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(
+                        "O painel continua abrindo pelo atalho, pelo botão da barra da janela, pelo menu Janela e pelo ícone na Dock.")
+                    if iconHidden, hotKeys.hotKey == nil || hotKeys.failure != nil {
+                        Label(
+                            "Sem o ícone e sem um atalho valendo, restam o botão da janela, o menu Janela e a Dock.",
+                            systemImage: "exclamationmark.triangle"
+                        )
+                        .foregroundStyle(.orange)
+                        .accessibilityIdentifier("settings-no-hotkey-warning")
+                    }
+                }
             }
 
             Section {

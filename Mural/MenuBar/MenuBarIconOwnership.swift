@@ -53,7 +53,8 @@ final class MenuBarIconCoordinator {
     static let shared = MenuBarIconCoordinator(
         isIconHidden: { UserDefaults.standard.bool(forKey: iconHiddenKey) },
         setOwner: { PanelHotKeyCenter.shared.setOwner($0) },
-        setIconVisible: { MenuBarController.shared.setStatusItemVisible($0) }
+        setIconVisible: { MenuBarController.shared.setStatusItemVisible($0) },
+        iconHiddenChanged: { DockPresence.menuBarIconHiddenDidChange($0) }
     )
 
     private let bundleIdentifier: String
@@ -63,6 +64,7 @@ final class MenuBarIconCoordinator {
     private let isIconHidden: @MainActor () -> Bool
     private let setOwner: @MainActor (Bool) -> Void
     private let setIconVisible: @MainActor (Bool) -> Void
+    private let iconHiddenChanged: @MainActor (Bool) -> Void
     private var observers: [any NSObjectProtocol] = []
     private var preferenceObserver: (any NSObjectProtocol)?
     /// A preferência na última avaliação: só uma mudança dela reavalia.
@@ -76,6 +78,7 @@ final class MenuBarIconCoordinator {
     ///   - isIconHidden: se a pessoa pediu para esconder o ícone; esconder não tira a posse nem o atalho.
     ///   - setOwner: dá ou tira desta cópia o atalho global, que só a dona registra, com o ícone à mostra ou não.
     ///   - setIconVisible: mostra ou esconde o ícone desta cópia (só aparece se for a dona e a preferência permitir).
+    ///   - iconHiddenChanged: a preferência de esconder mudou desde a última avaliação; o Dock usa para não deixar o app invisível.
     init(
         bundleIdentifier: String = Bundle.main.bundleIdentifier ?? "com.joaocosta.Mural",
         processID: pid_t = getpid(),
@@ -83,7 +86,8 @@ final class MenuBarIconCoordinator {
         runningMurals: (@MainActor () -> [RunningMural])? = nil,
         isIconHidden: @escaping @MainActor () -> Bool = { false },
         setOwner: @escaping @MainActor (Bool) -> Void = { _ in },
-        setIconVisible: @escaping @MainActor (Bool) -> Void
+        setIconVisible: @escaping @MainActor (Bool) -> Void,
+        iconHiddenChanged: @escaping @MainActor (Bool) -> Void = { _ in }
     ) {
         self.bundleIdentifier = bundleIdentifier
         self.processID = processID
@@ -92,6 +96,7 @@ final class MenuBarIconCoordinator {
         self.isIconHidden = isIconHidden
         self.setOwner = setOwner
         self.setIconVisible = setIconVisible
+        self.iconHiddenChanged = iconHiddenChanged
     }
 
     /// Decide agora e passa a reavaliar sempre que uma cópia do Mural abre ou fecha. Uma segunda chamada só reavalia.
@@ -127,6 +132,7 @@ final class MenuBarIconCoordinator {
         let running = runningMurals().filter { $0.processID != ended }
         let isOwner = MenuBarIconOwnership.owner(among: running) == processID
         let hidden = isIconHidden()
+        if hidden != lastIconHidden { iconHiddenChanged(hidden) }
         lastIconHidden = hidden
         setOwner(isOwner)
         setIconVisible(isOwner && !hidden)

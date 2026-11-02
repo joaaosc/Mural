@@ -21,7 +21,7 @@ enum PanelHotKeyFailure: Equatable, Sendable {
 /// O atalho de teclado que abre o painel da barra de menus de qualquer app: qual é, se está valendo e por quê não.
 ///
 /// Começa em ⌘` (``PanelHotKey/standard``) até a pessoa escolher outro nos Ajustes; tirar o atalho também fica guardado,
-/// para ele não voltar sozinho. Só a cópia do Mural que mostra o ícone da barra de menus registra o atalho
+/// para ele não voltar sozinho. Só a cópia do Mural que é dona do ícone da barra de menus (mesmo com o ícone escondido) registra o atalho
 /// (``setOwner(_:)``, chamado por `MenuBarIconCoordinator`): com duas cópias abertas, as duas abririam um painel.
 ///
 /// Nos testes (os do app e os de interface) o atalho de verdade nunca é registrado: ele tiraria a combinação de todos os
@@ -50,7 +50,7 @@ final class PanelHotKeyCenter {
     @ObservationIgnored private let preferences: UserDefaults
     @ObservationIgnored private let isEnabled: Bool
     @ObservationIgnored private var registrar: (any HotKeyRegistrar)?
-    /// Esta cópia do Mural é a que mostra o ícone e responde ao atalho.
+    /// Esta cópia do Mural é a dona do ícone e responde ao atalho.
     @ObservationIgnored private var isOwner = false
     /// Os Ajustes estão gravando uma combinação nova: o atalho fica solto, para apertá-lo gravar em vez de abrir o painel.
     @ObservationIgnored private var isRecording = false
@@ -82,7 +82,7 @@ final class PanelHotKeyCenter {
         apply()
     }
 
-    /// Esta cópia passou a mostrar o ícone (`true`) ou deixou de mostrar (`false`): só a dona registra o atalho.
+    /// Esta cópia passou a ser a dona do ícone (`true`) ou deixou de ser (`false`): só a dona registra o atalho.
     func setOwner(_ owner: Bool) {
         guard owner != isOwner else { return }
         isOwner = owner

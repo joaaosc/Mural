@@ -121,6 +121,7 @@ struct MenuBarIconCoordinatorTests {
         var visibility: [Bool] = []
         var ownership: [Bool] = []
         var iconHidden = false
+        var hiddenChanges: [Bool] = []
 
         init(running: [RunningMural]) {
             self.running = running
@@ -140,7 +141,8 @@ struct MenuBarIconCoordinatorTests {
             runningMurals: { fixture.running },
             isIconHidden: { fixture.iconHidden },
             setOwner: { fixture.ownership.append($0) },
-            setIconVisible: { fixture.visibility.append($0) })
+            setIconVisible: { fixture.visibility.append($0) },
+            iconHiddenChanged: { fixture.hiddenChanges.append($0) })
     }
 
     private func installed(_ processID: pid_t, launched seconds: TimeInterval) -> RunningMural {
@@ -159,6 +161,32 @@ struct MenuBarIconCoordinatorTests {
         Notification(
             name: NSWorkspace.didLaunchApplicationNotification, object: nil,
             userInfo: [NSWorkspace.applicationUserInfoKey: application])
+    }
+
+    @Test("start() decide na hora, e mudar a preferência no UserDefaults reavalia sem nova abertura de app")
+    func startEvaluatesAndReactsToPreferenceChange() async throws {
+        let suiteName = "MenuBarIconCoordinatorTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let fixture = Fixture(running: [installed(10, launched: 1)])
+        let coordinator = MenuBarIconCoordinator(
+            bundleIdentifier: Self.defaultBundleIdentifier, processID: 10, notificationCenter: NotificationCenter(),
+            runningMurals: { fixture.running },
+            isIconHidden: { defaults.bool(forKey: MenuBarIconCoordinator.iconHiddenKey) },
+            setOwner: { fixture.ownership.append($0) },
+            setIconVisible: { fixture.visibility.append($0) },
+            iconHiddenChanged: { fixture.hiddenChanges.append($0) })
+
+        coordinator.start()
+        #expect(fixture.visibility == [true])
+
+        defaults.set(true, forKey: MenuBarIconCoordinator.iconHiddenKey)
+        // O aviso do UserDefaults chega na fila principal: espera o ícone esconder.
+        for _ in 0..<100 where fixture.visibility.last != false { try await Task.sleep(for: .milliseconds(20)) }
+
+        #expect(fixture.visibility.last == false)
+        #expect(fixture.ownership.last == true, "esconder não tira a posse nem o atalho")
+        #expect(fixture.hiddenChanges == [true])
     }
 
     @Test("A cópia dona do ícone o mostra")
@@ -300,5 +328,17 @@ struct MenuBarIconCoordinatorTests {
         let bundleIdentifier = try #require(NSRunningApplication.current.bundleIdentifier)
         let own = MenuBarIconCoordinator.systemMurals(bundleIdentifier: bundleIdentifier)
         #expect(own.filter { $0.processID == getpid() }.count == 1)
+    }
+}
+
+/// A política de ativação do app: ícone escondido sem janela mantém o Dock.
+@Suite("Presença no Dock")
+struct DockPresenceTests {
+    @Test("Sem janela, o app sai do Dock só se o ícone da barra de menus está à mostra")
+    func policyFollowsWindowAndIcon() {
+        #expect(DockPresence.policy(hasWindow: true, iconHidden: false) == .regular)
+        #expect(DockPresence.policy(hasWindow: false, iconHidden: false) == .accessory)
+        #expect(DockPresence.policy(hasWindow: false, iconHidden: true) == .regular)
+        #expect(DockPresence.policy(hasWindow: true, iconHidden: true) == .regular)
     }
 }
