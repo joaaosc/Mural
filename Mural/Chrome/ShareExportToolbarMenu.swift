@@ -29,7 +29,7 @@ struct ShareExportToolbarMenu: View {
                 )
                 .disabled(!session.canExportImage)
                 ShareLink(
-                    "Enviar Cópia do Mural…",
+                    "Enviar Cópia…",
                     item: BoardCopyShare { try await session.copyFileForSharing() },
                     preview: preview
                 )

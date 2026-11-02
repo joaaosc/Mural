@@ -70,13 +70,28 @@ struct MuralWindowView: View {
         Self.windowControlsWidth + occupiedWidth(of: Self.leadingSlots)
     }
 
+    /// Os itens da direita que a barra deveria mostrar agora, à mostra ou não: a faixa conta com todos eles.
+    private var trailingSlots: [ToolbarSlot] {
+        var slots: [ToolbarSlot] = [.panel, .export, .info]
+        if showsTutorialButton { slots.append(.help) }
+        if tabs.shareTarget != nil { slots.append(.share) }
+        slots.append(.newBoard)
+        return slots
+    }
+
+    private func reservedWidth(of slots: [ToolbarSlot]) -> CGFloat {
+        slots.reduce(0) { sum, slot in
+            let width = toolbarWidths.lastShownWidth(of: slot)
+            return width > 0 ? sum + width + slot.chrome : sum
+        }
+    }
+
     private static let leadingSlots: [ToolbarSlot] = [.sidebar, .zoom, .theme, .favorite, .history]
-    private static let trailingSlots: [ToolbarSlot] = [.panel, .export, .info, .help, .share, .newBoard]
 
     /// Largura do item da faixa na barra da janela: tudo menos os semáforos, os itens fixos medidos à esquerda
     /// e à direita e o respiro. Um item da barra não estica sozinho; ele usa a largura pedida.
     private var stripItemWidth: CGFloat {
-        max(0, windowWidth - stripOriginX - occupiedWidth(of: Self.trailingSlots) - Self.trailingMargin)
+        max(0, windowWidth - stripOriginX - reservedWidth(of: trailingSlots) - Self.trailingMargin)
     }
 
     /// Com a barra lateral aberta, as abas começam depois dela (e da linha divisória), como no Safari. A conta

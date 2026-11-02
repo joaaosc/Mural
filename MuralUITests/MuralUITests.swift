@@ -415,7 +415,7 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(button.waitForExistence(timeout: 10), "o botão de compartilhar fica na barra")
         button.click()
 
-        for title in ["Exportar como Imagem…", "Salvar uma Cópia…", "Enviar Imagem…", "Enviar Cópia do Mural…"] {
+        for title in ["Exportar como Imagem…", "Salvar uma Cópia…", "Enviar Imagem…", "Enviar Cópia…"] {
             XCTAssertTrue(app.menuItems[title].firstMatch.waitForExistence(timeout: 5), "falta \(title) no menu")
         }
         // Fecha o menu sem escolher nada.

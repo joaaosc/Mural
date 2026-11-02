@@ -20,7 +20,8 @@ enum ToolbarSlot: Hashable, CaseIterable {
     var chrome: CGFloat {
         switch self {
         case .sidebar, .share, .newBoard: 18
-        case .zoom, .theme, .favorite, .history, .panel, .export, .info, .help: 8
+        case .zoom, .theme, .favorite, .history: 8
+        case .panel, .export, .info, .help: 16
         }
     }
 }
@@ -29,10 +30,21 @@ enum ToolbarSlot: Hashable, CaseIterable {
 /// e zera a própria medida, então a soma só conta o que está à mostra.
 struct ToolbarWidths: Equatable {
     private var values: [ToolbarSlot: CGFloat] = [:]
+    private var lastShown: [ToolbarSlot: CGFloat] = [:]
 
     subscript(slot: ToolbarSlot) -> CGFloat {
         get { values[slot] ?? 0 }
-        set { values[slot] = newValue }
+        set {
+            values[slot] = newValue
+            if newValue > 0 { lastShown[slot] = newValue }
+        }
+    }
+
+    /// A última largura com o item à mostra, mesmo que ele esteja no menu de transbordo agora. A faixa de abas usa esta para os
+    /// itens da direita: se ela crescesse quando um deles sai da barra, o espaço que ele deixou voltaria a faltar e a barra
+    /// o esconderia de novo (e à própria faixa).
+    func lastShownWidth(of slot: ToolbarSlot) -> CGFloat {
+        lastShown[slot] ?? 0
     }
 }
 
