@@ -1,0 +1,55 @@
+import Foundation
+
+/// Guarda o `LibraryOrganization` em `Organization.json`, na raiz da biblioteca. A leitura é tolerante: um índice de
+/// favoritos e pastas nunca pode impedir o app de abrir os murais.
+public actor LibraryOrganizationStore {
+    public static let fileName = "Organization.json"
+
+    private let fileURL: URL
+    private let directory: URL
+    /// `true` quando o arquivo é de uma versão futura: o store não grava por cima dele.
+    public private(set) var isReadOnly = false
+
+    public init(rootDirectory: URL) {
+        directory = rootDirectory
+        fileURL = rootDirectory.appendingPathComponent(Self.fileName, isDirectory: false)
+    }
+
+    private struct Header: Decodable { var schemaVersion: Int }
+
+    /// Arquivo ausente vale como vazio. Ilegível: vazio, e o arquivo quebrado vai para `Organization.corrupt-<uuid>.json`
+    /// ao lado, para diagnóstico. Versão maior que a suportada: vazio e somente leitura.
+    public func load() -> LibraryOrganization {
+        isReadOnly = false
+        guard let data = try? Data(contentsOf: fileURL) else { return .empty }
+        let decoder = JSONDecoder()
+        if let header = try? decoder.decode(Header.self, from: data) {
+            if header.schemaVersion > LibraryOrganization.currentSchemaVersion {
+                isReadOnly = true
+                return .empty
+            }
+            if let organization = try? decoder.decode(LibraryOrganization.self, from: data) { return organization }
+        }
+        let aside = directory.appendingPathComponent("Organization.corrupt-\(UUID().uuidString).json")
+        try? FileManager.default.moveItem(at: fileURL, to: aside)
+        return .empty
+    }
+
+    /// Grava de forma atômica (temporário e troca), com chaves ordenadas: o mesmo valor dá os mesmos bytes. Sem efeito em
+    /// modo somente leitura.
+    public func save(_ organization: LibraryOrganization) throws {
+        guard !isReadOnly else { return }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let data = try encoder.encode(organization)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let temporary = fileURL.appendingPathExtension("tmp-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: temporary) }
+        try data.write(to: temporary, options: .atomic)
+        if FileManager.default.fileExists(atPath: fileURL.path) {
+            _ = try FileManager.default.replaceItemAt(fileURL, withItemAt: temporary)
+        } else {
+            try FileManager.default.moveItem(at: temporary, to: fileURL)
+        }
+    }
+}
