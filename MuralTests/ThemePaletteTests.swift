@@ -228,6 +228,59 @@ struct ThemePaletteTests {
         }
     }
 
+    // MARK: Aparências, extremos da receita e sombra
+
+    @Test("A aparência sai do esquema de cores e do contraste, nas quatro combinações")
+    func appearanceFollowsSchemeAndContrast() {
+        #expect(PaletteAppearance(colorScheme: .light, contrast: .standard) == .light)
+        #expect(PaletteAppearance(colorScheme: .dark, contrast: .standard) == .dark)
+        #expect(PaletteAppearance(colorScheme: .light, contrast: .increased) == .lightHighContrast)
+        #expect(PaletteAppearance(colorScheme: .dark, contrast: .increased) == .darkHighContrast)
+    }
+
+    @Test("tone nos extremos: saturação 0 dá cinza, 1 dá cor viva, luminância 0 e 1 dão preto e branco")
+    func toneAtTheExtremes() {
+        let gray = PaletteRGB.tone(hue: 200, saturation: 0, luminance: 0.5)
+        #expect(abs(gray.red - gray.green) < 0.0001 && abs(gray.green - gray.blue) < 0.0001, "\(gray)")
+        #expect(abs(gray.relativeLuminance - 0.5) < 0.001)
+
+        let vivid = PaletteRGB.tone(hue: 120, saturation: 1, luminance: 0.3)
+        #expect(vivid.green > vivid.red && vivid.green > vivid.blue, "\(vivid)")
+        #expect(abs(vivid.relativeLuminance - 0.3) < 0.001)
+
+        #expect(PaletteRGB.tone(hue: 30, saturation: 0.5, luminance: 0).relativeLuminance < 0.001)
+        #expect(PaletteRGB.tone(hue: 30, saturation: 0.5, luminance: 1).relativeLuminance > 0.999)
+    }
+
+    @Test("O matiz 360 é o mesmo que 0, e matiz negativo ou acima de 360 dá a volta")
+    func hueWrapsAround() {
+        #expect(PaletteRGB.tone(hue: 360, saturation: 0.6, luminance: 0.4) == PaletteRGB.tone(hue: 0, saturation: 0.6, luminance: 0.4))
+        #expect(PaletteRGB.tone(hue: -60, saturation: 0.6, luminance: 0.4) == PaletteRGB.tone(hue: 300, saturation: 0.6, luminance: 0.4))
+        #expect(PaletteRGB.tone(hue: 420, saturation: 0.6, luminance: 0.4) == PaletteRGB.tone(hue: 60, saturation: 0.6, luminance: 0.4))
+    }
+
+    @Test("Theme.canvas(for:in:) devolve o fundo da paleta dada, e não o do neutro, em cada aparência")
+    func canvasFollowsTheGivenPalette() {
+        for appearance in PaletteAppearance.allCases {
+            let expected = ThemePalette.lavender.tones(appearance).canvas
+            let got = Self.resolved(Theme.canvas(for: appearance, in: .lavender), in: .aqua)
+            #expect(abs(got.redComponent - expected.red) < 0.002, "\(appearance)")
+            #expect(abs(got.blueComponent - expected.blue) < 0.002, "\(appearance)")
+            #expect(Theme.canvas(for: appearance, in: .lavender) != Theme.canvas(for: appearance, in: .neutral))
+        }
+    }
+
+    @Test("A sombra do cartão, desenhada de verdade, escurece o fundo logo abaixo dele e não longe dele")
+    func cardShadowDarkensTheBackground() throws {
+        let content = Color.white.frame(width: 100, height: 100)
+            .overlay { Rectangle().fill(.white).frame(width: 40, height: 40).cardShadow() }
+        // O cartão vai de 30 a 70; a sombra desce 3 pontos e se espalha por 6.
+        let below = try RenderedPixel.read(content, size: CGSize(width: 100, height: 100), at: CGPoint(x: 50, y: 74))
+        let far = try RenderedPixel.read(content, size: CGSize(width: 100, height: 100), at: CGPoint(x: 5, y: 5))
+        #expect(far.red > 0.99, "o fundo longe do cartão fica branco: \(far)")
+        #expect(below.red < far.red - 0.01, "abaixo do cartão: \(below); longe: \(far)")
+    }
+
     /// O texto principal do sistema (`labelColor`, preto ou branco translúcido) já composto sobre o papel. Com Aumentar
     /// Contraste o sistema deixa o texto mais opaco; usar o comum ali é a conta mais exigente.
     private static func primaryText(over paper: PaletteRGB, dark: Bool) -> PaletteRGB {

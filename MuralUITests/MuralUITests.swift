@@ -1408,8 +1408,20 @@ final class MuralUITests: XCTestCase {
         let lavender = app.buttons["settings-theme-lavender"].firstMatch
         let neutral = app.buttons["settings-theme-neutral"].firstMatch
         XCTAssertTrue(lavender.waitForExistence(timeout: 5), "a grade lista as paletas novas")
+        // A aba Geral é alta: em tela pequena a grade pode ficar fora da tela. Rola o formulário até a amostra aparecer
+        // antes de decidir pular o teste.
+        func reveal(_ swatch: XCUIElement) {
+            let form = app.scrollViews.containing(.button, identifier: swatch.identifier).firstMatch
+            for _ in 0..<8 where !swatch.isHittable {
+                (form.exists ? form : app.windows.firstMatch).scroll(byDeltaX: 0, deltaY: -200)
+            }
+        }
+        // As preferências dos testes ficam gravadas entre execuções: grava o Neutro antes de conferir o início.
+        reveal(neutral)
+        try XCTSkipUnless(neutral.isHittable, "o neutro está fora da tela: \(neutral.frame)")
+        if !neutral.isSelected { neutral.click() }
         XCTAssertTrue(neutral.isSelected, "o neutro é o padrão dos testes")
-        // A aba Geral é alta: em tela pequena a grade pode ficar fora da tela, onde o clique não chega.
+        reveal(lavender)
         try XCTSkipUnless(lavender.isHittable, "a amostra está fora da tela: \(lavender.frame)")
 
         lavender.click()
