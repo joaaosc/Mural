@@ -174,7 +174,10 @@ private struct LoadedRootView: View {
             onRename: beginRenameCard,
             onEditCaption: beginEditingCaption,
             selection: canvasSelection,
-            backgroundMenu: backgroundMenu
+            backgroundMenu: backgroundMenu,
+            inkTools: session.canDraw ? session.ink : nil,
+            onAddStroke: session.addStroke,
+            onRemoveStrokes: session.removeStrokes
         )
     }
 
@@ -253,6 +256,7 @@ private struct LoadedRootView: View {
             Task { @MainActor in isCanvasFocused = true }
         }
         .onKeyPress(.escape) { handleEscape() }
+        .inkDialogs(session)
         .onPasteCommand(of: PasteboardImporter.acceptedTypes + MusicPasteboardReader.pasteTypes + ContactVCardReader.pasteTypes) { _ in
             handlePaste()
         }
@@ -568,6 +572,12 @@ private struct LoadedRootView: View {
     }
 
     private func handleEscape() -> KeyPress.Result {
+        // A ferramenta de desenho só existe no mural, sem marcação, edição ou pasta aberta: desligá-la vem primeiro e não
+        // muda a ordem do resto.
+        if session.ink.isActive {
+            session.ink.deactivate()
+            return .handled
+        }
         if session.isMarkingMode || !session.currentSelection.isEmpty {
             session.clearSelection()
             return .handled

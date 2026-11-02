@@ -142,4 +142,51 @@ final class FocusedBoardActions {
     var canRename: Bool {
         session?.model != nil
     }
+
+    // MARK: Desenhar
+
+    /// As ferramentas de desenho da janela, para o menu mostrar a escolhida, a cor e a espessura.
+    var ink: InkToolbox? {
+        session?.ink
+    }
+
+    /// Desenhar vale no mural, fora das pastas e das páginas, com permissão de edição.
+    var canDraw: Bool {
+        session?.canDraw ?? false
+    }
+
+    var canClearInk: Bool {
+        session?.canClearInk ?? false
+    }
+
+    func selectInkTool(_ tool: InkTool) {
+        session?.selectInkTool(tool)
+    }
+
+    func selectEraser() {
+        session?.selectEraser()
+    }
+
+    func deactivateInk() {
+        session?.ink.deactivate()
+    }
+
+    func chooseInkColor(_ color: InkColor) {
+        session?.ink.choose(color)
+    }
+
+    func setInkWidth(_ level: InkWidthLevel) {
+        session?.ink.setWidthLevel(level)
+    }
+
+    /// A folha de "Outra Cor…" é da janela focada.
+    func requestCustomInkColor() {
+        session?.ink.isPickingColor = true
+    }
+
+    /// A confirmação de "Limpar Desenhos…" é da janela focada.
+    func requestClearInk() {
+        guard canClearInk else { return }
+        session?.ink.isConfirmingClear = true
+    }
 }

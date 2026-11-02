@@ -524,4 +524,77 @@ struct BoardWindowSessionUndoTests {
         #expect(!FileManager.default.fileExists(atPath: copied.path), "o mural salvo não tem arquivo sem cartão")
         #expect(try #require(try await library.open(promoted)).board.item(id: image.id) == nil)
     }
+
+    // MARK: Tinta
+
+    private static func stroke(at x: Double, tool: InkTool = .pen) -> InkStroke {
+        InkStroke(
+            points: [BoardPoint(x: x, y: 40), BoardPoint(x: x + 60, y: 70), BoardPoint(x: x + 120, y: 50)],
+            width: tool.defaultWidth, color: .black, tool: tool)
+    }
+
+    @Test("Desenhar, apagar uma passada e limpar a tinta entram no desfazer com os nomes do menu, devolvendo a ordem")
+    func inkUndo() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let first = Self.stroke(at: 0)
+        let second = Self.stroke(at: 300, tool: .highlighter)
+        let third = Self.stroke(at: 600, tool: .marker)
+        #expect(fixture.session.canDraw)
+
+        expectRoundTrip(fixture, named: "Desenhar") { fixture.session.addStroke(first) }
+        for stroke in [second, third] {
+            fixture.undo.beginUndoGrouping()
+            fixture.session.addStroke(stroke)
+            fixture.undo.endUndoGrouping()
+        }
+        #expect(fixture.model.board.ink.map(\.id) == [first.id, second.id, third.id])
+        // Uma passada do apagador que leva o do meio e o de cima é uma entrada só; desfazer devolve cada um no lugar.
+        expectRoundTrip(fixture, named: "Apagar Traços") { fixture.session.removeStrokes([second.id, third.id]) }
+        fixture.undo.undo()
+        #expect(fixture.model.board.ink.map(\.id) == [first.id, second.id, third.id])
+        fixture.undo.redo()
+        expectRoundTrip(fixture, named: "Limpar Desenhos") { fixture.session.clearInk() }
+        #expect(fixture.model.board.ink.isEmpty)
+        #expect(!fixture.session.canClearInk, "sem tinta não há o que limpar")
+    }
+
+    @Test("Abrir uma pasta desliga a ferramenta e dentro dela não se desenha; marcar cartões e desenhar se excluem")
+    func inkToolOnlyOnTheBoard() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        session.selectInkTool(.pen)
+        #expect(session.ink.tool == .pen)
+
+        session.setNavigation(path: [.collection(fixture.folder.id)], filter: nil)
+        #expect(!session.ink.isActive, "abrir a pasta desliga a ferramenta")
+        #expect(!session.canDraw)
+        session.selectInkTool(.marker)
+        #expect(!session.ink.isActive, "dentro da pasta a ferramenta não liga")
+        let count = fixture.model.board.ink.count
+        session.addStroke(Self.stroke(at: 0))
+        #expect(fixture.model.board.ink.count == count, "nem grava traço")
+
+        session.setNavigation(path: [], filter: nil)
+        session.selectEraser()
+        #expect(session.ink.isErasing)
+        session.toggleMarkingMode()
+        #expect(session.isMarkingMode && !session.ink.isActive, "marcar cartões desliga o apagador")
+        session.selectInkTool(.pen)
+        #expect(!session.isMarkingMode && session.ink.tool == .pen, "e escolher uma ferramenta desliga a marcação")
+    }
+
+    @Test("Num mural só para ver não se desenha: a ferramenta não liga e nada é gravado")
+    func inkReadOnly() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        fixture.model.isReadOnly = true
+        #expect(!fixture.session.canDraw)
+        fixture.session.selectInkTool(.pen)
+        #expect(!fixture.session.ink.isActive)
+        fixture.session.addStroke(Self.stroke(at: 0))
+        #expect(fixture.model.board.ink.isEmpty)
+        #expect(!fixture.undo.canUndo)
+    }
 }

@@ -236,11 +236,15 @@ final class InkCanvasState {
     var erasing: Set<UUID> = []
     /// O ponteiro com o apagador escolhido, em pontos do mural, para o círculo que mostra o alcance.
     var eraserPointer: CGPoint?
+    /// O último ponto onde o apagador encostou no arrasto atual: o próximo trecho parte dele. Nenhuma view o mostra, então não
+    /// é observado.
+    @ObservationIgnored var lastEraserPoint: CGPoint?
 
     /// Esquece o desenho e a passada do apagador sem gravar nada: gesto cancelado ou ferramenta desligada no meio.
     func reset() {
         if !livePoints.isEmpty { livePoints = [] }
         if !erasing.isEmpty { erasing = [] }
         if eraserPointer != nil { eraserPointer = nil }
+        lastEraserPoint = nil
     }
 }

@@ -230,6 +230,9 @@ struct MuralCommands: Commands {
             }
             .disabled(!(actions?.hasMarkedCards ?? false) || !(actions?.canCreateContent ?? false))
         }
+        CommandMenu("Desenhar") {
+            DrawMenuContent(actions: actions)
+        }
         CommandMenu("Formatar") {
             Section {
                 Button("Negrito") { formatting?.apply(.bold) }

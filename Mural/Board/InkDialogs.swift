@@ -1,0 +1,76 @@
+import MuralKit
+import SwiftUI
+
+extension View {
+    /// O que o menu Desenhar abre na janela (a folha de "Outra Cor…" e a confirmação de "Limpar Desenhos…") e as teclas das
+    /// ferramentas com o mural em foco.
+    func inkDialogs(_ session: BoardWindowSession) -> some View {
+        modifier(InkDialogs(session: session))
+    }
+}
+
+private struct InkDialogs: ViewModifier {
+    let session: BoardWindowSession
+
+    func body(content: Content) -> some View {
+        @Bindable var ink = session.ink
+        content
+            // As mesmas teclas do menu Desenhar. Com o mural em foco a tecla chega aqui antes do menu; num campo de texto, nem aqui
+            // nem no menu: quem digita recebe a letra.
+            .onKeyPress(characters: Self.toolKeys, phases: .down) { press in
+                guard press.modifiers.isEmpty, session.canDraw, let key = press.characters.first else { return .ignored }
+                if key == "e" {
+                    session.selectEraser()
+                } else if let tool = InkTool.allCases.first(where: { $0.shortcutKey == key }) {
+                    session.selectInkTool(tool)
+                } else {
+                    return .ignored
+                }
+                return .handled
+            }
+            .sheet(isPresented: $ink.isPickingColor) {
+                InkColorSheet(initial: session.ink.color) { session.ink.choose($0) }
+            }
+            .confirmationDialog("Limpar todos os desenhos deste mural?", isPresented: $ink.isConfirmingClear) {
+                Button("Limpar Desenhos", role: .destructive) { session.clearInk() }
+                Button("Cancelar", role: .cancel) {}
+            } message: {
+                Text("Os traços saem do mural. Dá para trazê-los de volta com Editar › Desfazer.")
+            }
+    }
+
+    private static let toolKeys = CharacterSet(charactersIn: "pmhe")
+}
+
+/// "Outra Cor…": o seletor de cores do sistema numa folha pequena. A cor só vale ao confirmar.
+private struct InkColorSheet: View {
+    let onChoose: (InkColor) -> Void
+
+    @State private var color: Color
+    @Environment(\.dismiss) private var dismiss
+
+    init(initial: InkColor, onChoose: @escaping (InkColor) -> Void) {
+        self.onChoose = onChoose
+        _color = State(initialValue: InkStyle.color(initial))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Outra Cor")
+                .font(.headline)
+            ColorPicker("Cor do traço", selection: $color, supportsOpacity: false)
+            HStack {
+                Spacer()
+                Button("Cancelar", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Usar Cor") {
+                    if let chosen = InkColor(color) { onChoose(chosen) }
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 320)
+    }
+}

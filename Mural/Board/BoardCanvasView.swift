@@ -46,6 +46,13 @@ struct BoardCanvasView: View {
     var selection: CardSelection? = nil
     /// Menu de contexto do fundo vazio do mural; `nil` sem permissão de edição.
     var backgroundMenu: BoardBackgroundMenu? = nil
+    /// As ferramentas de desenho da janela; `nil` onde não se desenha (prévias, mural só para ver). Com uma ferramenta ativa, o
+    /// ponteiro desenha ou apaga em vez de mexer nos cartões.
+    var inkTools: InkToolbox? = nil
+    /// Grava um traço novo, com desfazer; `nil` fala direto com o modelo, como `onMove`.
+    var onAddStroke: ((InkStroke) -> Void)? = nil
+    /// Apaga os traços de uma passada do apagador, com desfazer; `nil` fala direto com o modelo.
+    var onRemoveStrokes: ((Set<UUID>) -> Void)? = nil
 
     @State private var hoveredFolder: UUID?
     /// Pasta sob o ponteiro agora (o cartão dela ou a prévia), atualizada mesmo durante um arrasto; vira o foco ao soltar.
@@ -157,6 +164,7 @@ struct BoardCanvasView: View {
             freeTextSizeOverride: freeTextSizeOverride)
         let renderedItems = rendered.items
         let renderedFreeTexts = rendered.freeTexts
+        let inkMode = inkTools?.mode
         let peek = hoveredFolder.flatMap { folderID in
             folderPeek(
                 for: folderID, among: renderedItems, visualIDs: rendered.visualItemIDs, sizes: itemSizes, override: itemSizeOverride,
@@ -213,10 +221,18 @@ struct BoardCanvasView: View {
                     .highPriorityGesture(freeTextMoveGesture(for: freeText))
                 }
             }
+            // Com uma ferramenta de desenho ativa, nenhum cartão recebe clique, arrasto ou ponteiro: tudo é da camada de desenho.
+            .allowsHitTesting(inkMode == nil)
             .frame(width: area.content.width, height: area.content.height, alignment: .topLeading)
             // A tinta fica por cima dos cartões e dos textos livres, em pontos do mural (o zoom do canvas a amplia junto).
             .overlay(alignment: .topLeading) {
                 InkLayerView(model: model, viewport: renderViewport, cache: inkCache, state: inkState)
+            }
+            // A camada que recebe o desenho cobre também a folga à esquerda e acima da origem: dá para desenhar ali.
+            .overlay(alignment: .topLeading) {
+                if let inkMode, let inkTools {
+                    inkInputLayer(mode: inkMode, tools: inkTools, area: area)
+                }
             }
             // Live Share: o que as outras pessoas fazem neste mural (cursores, arrastos, cartões abertos), em pontos do mural, e o
             // ponteiro daqui para elas. Fora de um Live Share nada é desenhado nem enviado.
@@ -249,6 +265,9 @@ struct BoardCanvasView: View {
             .modifier(LiveZoomEffect(zoom: zoom, layoutSize: area.layout))
         }
         .scrollPosition($scrollPosition)
+        // O VoiceOver (e os testes) leem quantos traços de tinta o mural tem: a tinta não tem elementos próprios.
+        .accessibilityIdentifier("board-canvas")
+        .accessibilityValue(InkWording.strokeCount(model.board.ink.count))
         .discreetScrollIndicators([.horizontal, .vertical])
         .canvasIndicatorInset()
         .background { SurfaceFill(.board) }
@@ -319,6 +338,14 @@ struct BoardCanvasView: View {
             peekExitTask?.cancel()
             hoveredFolder = nil
         }
+        // A ferramenta de desenho fecha a prévia de pasta e a alça de redimensionar que o ponteiro tinha aberto.
+        .onChange(of: inkMode != nil) { _, drawing in
+            guard drawing else { return }
+            peekExitTask?.cancel()
+            hoveredFolder = nil
+            pointerFolder = nil
+            hoveredResizable = nil
+        }
         .onChange(of: liveDrag) { _, drag in liveShare?.dragChanged(drag, in: boardID) }
         // Libera a pasta depois de `armingDelay` com o ponteiro em cima dela; o toque marca o momento.
         .task(id: drag?.tracker?.candidate) { await armCandidateFolder() }
@@ -328,6 +355,22 @@ struct BoardCanvasView: View {
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: hoveredFolder)
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: filter)
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: colorFilter)
+    }
+
+    // MARK: Desenhar
+
+    /// A camada que recebe o desenho com a ferramenta ativa; grava pela sessão ou, sem ela, direto no modelo.
+    private func inkInputLayer(mode: InkToolbox.Mode, tools: InkToolbox, area: CanvasZoom.Area) -> some View {
+        InkInputLayer(
+            mode: mode, color: tools.color, width: tools.width, eraserReach: tools.eraserReach, zoom: zoom.zoom, model: model,
+            viewport: renderViewport, slack: area.slack, contentSize: area.content, cache: inkCache, state: inkState,
+            coordinateSpace: Self.space,
+            onAddStroke: { stroke in
+                if let onAddStroke { onAddStroke(stroke) } else { _ = model.addStroke(stroke) }
+            },
+            onRemoveStrokes: { ids in
+                if let onRemoveStrokes { onRemoveStrokes(ids) } else { _ = model.removeStrokes(ids: ids) }
+            })
     }
 
     // MARK: Cartões

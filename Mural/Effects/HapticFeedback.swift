@@ -30,6 +30,13 @@ enum HapticFeedback {
         }
     }
 
+    /// Uma batida leve, sem a segunda: para o que acontece várias vezes seguidas, como o apagador encostando em traços. O toque
+    /// duplo de `play` a cada traço ficaria pesado.
+    static func playLight(isEnabled: () -> Bool = { HapticFeedback.isEnabled() }) {
+        guard isEnabled() else { return }
+        NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)
+    }
+
     /// Uma batida no trackpad do sistema.
     static func systemTap() {
         NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)

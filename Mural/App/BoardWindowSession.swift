@@ -150,6 +150,9 @@ final class BoardWindowSession {
     private(set) var selectedItemIDs: Set<UUID> = []
     /// Modo de marcar ligado pelo menu Cartão: o seletor fica aberto, e o clique marca, sem precisar segurar ⌘. Esc e Cancelar desligam.
     private(set) var isMarkingMode = false
+    /// As ferramentas de desenho desta janela (menu Desenhar). Abrir uma pasta ou uma página desliga a ferramenta: só se desenha
+    /// no mural (`canDraw`).
+    let ink = InkToolbox()
     /// ⌘ segurado por um instante: os cartões mostram o seletor mesmo sem nada marcado.
     var isCommandSelecting = false
     /// Nota ou post-it aberto no modo de edição.
@@ -644,6 +647,7 @@ final class BoardWindowSession {
             isMarkingMode = false
             selectedItemIDs = []
             colorFilter = nil
+            ink.deactivate()
         }
         self.filter = Self.filter(from: newFilter, path: self.path, board: model.board)
         let retainedItemIDs = Set(
@@ -2038,24 +2042,26 @@ final class BoardWindowSession {
     /// Traz a aba desta sessão para a frente antes de desfazer nela; quem liga é o `RootView`, que conhece as abas.
     @ObservationIgnored var revealForUndo: (@MainActor () -> Void)?
 
-    /// Faz `change` e, se ele mudou os cartões ou textos citados, põe a mudança na pilha de desfazer da janela com o nome que o
-    /// menu Editar mostra ("Desfazer Mover"). Uma pasta citada com `includingContents` leva junto o que há nela.
+    /// Faz `change` e, se ele mudou os cartões, textos ou traços citados, põe a mudança na pilha de desfazer da janela com o nome
+    /// que o menu Editar mostra ("Desfazer Mover"). Uma pasta citada com `includingContents` leva junto o que há nela.
     @discardableResult
-    private func recordUndo<Result>(
-        _ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = [], includingContents: Bool = false,
-        _ change: () -> Result
+    func recordUndo<Result>(
+        _ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = [], strokes: Set<UUID> = [],
+        includingContents: Bool = false, _ change: () -> Result
     ) -> Result {
         guard let model, undoManager != nil else { return change() }
-        let before = model.snapshot(itemIDs: items, freeTextIDs: freeTexts, includingContents: includingContents)
+        let before = model.snapshot(
+            itemIDs: items, freeTextIDs: freeTexts, strokeIDs: strokes, includingContents: includingContents)
         let result = change()
         if let edit = model.edit(since: before) { registerUndo(edit, named: name) }
         return result
     }
 
-    /// Põe na pilha de desfazer a criação destes cartões ou textos, que já estão no mural: desfazer os apaga, refazer os devolve.
-    private func recordCreation(_ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = []) {
-        guard let model, undoManager != nil, !items.isEmpty || !freeTexts.isEmpty,
-            let edit = model.edit(since: .absent(itemIDs: items, freeTextIDs: freeTexts))
+    /// Põe na pilha de desfazer a criação destes cartões, textos ou traços, que já estão no mural: desfazer os apaga, refazer os
+    /// devolve.
+    func recordCreation(_ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = [], strokes: Set<UUID> = []) {
+        guard let model, undoManager != nil, !items.isEmpty || !freeTexts.isEmpty || !strokes.isEmpty,
+            let edit = model.edit(since: .absent(itemIDs: items, freeTextIDs: freeTexts, strokeIDs: strokes))
         else { return }
         registerUndo(edit, named: name)
     }
@@ -2190,6 +2196,8 @@ final class BoardWindowSession {
             clearSelection()
         } else if !isItemPage {
             isMarkingMode = true
+            // Marcar e desenhar disputariam o mesmo clique: a ferramenta de desenho sai.
+            ink.deactivate()
         }
     }
 
