@@ -1392,6 +1392,43 @@ final class MuralUITests: XCTestCase {
             "o tema continua depois de reabrir o app")
     }
 
+    /// A grade de temas dos Ajustes muda o padrão do app: a amostra escolhida fica marcada (traço "selecionado") e o mural
+    /// sem tema próprio passa a segui-la. As preferências dos testes ficam gravadas entre execuções, então o neutro volta
+    /// antes de qualquer conferência: uma falha no meio não deixa o padrão trocado para os outros testes.
+    @MainActor
+    func testSettingsThemeGridChangesTheDefault() throws {
+        let app = launch()
+        let theme = app.buttons["toolbar-theme"].firstMatch
+        XCTAssertTrue(theme.waitForExistence(timeout: 10))
+        app.typeKey(",", modifierFlags: .command)
+        let general = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR title == %@", "Geral", "Geral"))
+            .matching(NSPredicate(format: "elementType != %d", XCUIElement.ElementType.staticText.rawValue)).firstMatch
+        XCTAssertTrue(general.waitForExistence(timeout: 10), "a aba Geral dos Ajustes deveria existir")
+        general.click()
+        let lavender = app.buttons["settings-theme-lavender"].firstMatch
+        let neutral = app.buttons["settings-theme-neutral"].firstMatch
+        XCTAssertTrue(lavender.waitForExistence(timeout: 5), "a grade lista as paletas novas")
+        XCTAssertTrue(neutral.isSelected, "o neutro é o padrão dos testes")
+        // A aba Geral é alta: em tela pequena a grade pode ficar fora da tela, onde o clique não chega.
+        try XCTSkipUnless(lavender.isHittable, "a amostra está fora da tela: \(lavender.frame)")
+
+        lavender.click()
+        let followed = NSPredicate { _, _ in (theme.value as? String) == "Padrão (Lavanda)" }
+        let mural = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: followed, object: nil)], timeout: 5)
+        let lavenderSelected = lavender.isSelected
+        let neutralDeselected = !neutral.isSelected
+
+        neutral.click()
+        let restored = NSPredicate { _, _ in neutral.isSelected }
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: restored, object: nil)], timeout: 5), .completed,
+            "o neutro deveria voltar a ser o padrão")
+        XCTAssertTrue(lavenderSelected, "a amostra escolhida fica marcada")
+        XCTAssertTrue(neutralDeselected, "só uma amostra fica marcada")
+        XCTAssertEqual(mural, .completed, "o mural sem tema próprio segue o padrão novo")
+        app.typeKey("w", modifierFlags: .command)
+    }
+
     /// O coração da barra favorita o mural da aba, e o favorito continua depois de fechar e reabrir o app.
     @MainActor
     func testFavoriteButtonPersistsAcrossRelaunch() throws {
