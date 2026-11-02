@@ -615,7 +615,10 @@ struct BoardCoverTests {
         // Fila: o pedido da galeria não tira da fila o que a barra lateral esperava.
         let queueProbe = CoverRenderProbe()
         queueProbe.holdsRenders = true
-        let queued = makeService(fixture, probe: queueProbe)
+        // Pasta de capas nova: as da primeira parte já estão em disco e dispensariam o desenho.
+        let queued = BoardCoverService(
+            library: fixture.library, files: BoardCoverFiles(directory: fixture.root.appendingPathComponent("Capas2")),
+            liveBoards: { [] }, linkPreviewFiles: { _ in nil }, defaultPalette: { .neutral }, render: queueProbe.render)
         queued.request(Array(entries[0...2]), from: .sidebar)
         try await waitUntil { queueProbe.isWaiting }
         queued.request([entries[3]], from: .gallery)
