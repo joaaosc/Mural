@@ -230,6 +230,19 @@ public actor BoardLibrary {
             unreadable: saved.unreadable)
     }
 
+    /// O tema próprio de um mural sem abri-lo (ver `BoardRepository.readThemePalette(_:)`); `nil` para `.library` e
+    /// quando o mural segue o padrão.
+    public func readThemePalette(_ route: BoardRoute) async -> String? {
+        switch route {
+        case .library:
+            return nil
+        case .welcomeDraft(let id):
+            return await draftRepository.readThemePalette(id)
+        case .saved(let id):
+            return await savedRepository.readThemePalette(id)
+        }
+    }
+
     /// - Throws: `BoardLibraryError.invalidName` se o nome tiver o que o macOS não aceita num nome de arquivo; nada é criado.
     public func createNamedBoard(_ name: String) async throws -> BoardRoute {
         if let issue = BoardName.issue(in: name) { throw BoardLibraryError.invalidName(issue) }

@@ -195,6 +195,16 @@ public actor BoardRepository {
         return try decodeBoard(at: boardURL)
     }
 
+    /// Lê só o tema próprio do mural (`themePalette`) no `view-state.json`, sem abrir o mural: não mexe no pacote nem
+    /// põe um arquivo ilegível em quarentena.
+    /// - Returns: o nome gravado, ou `nil` quando o mural segue o padrão, o arquivo não existe ou não pode ser lido
+    ///   (a capa então usa a paleta padrão).
+    public func readThemePalette(_ id: BoardID) -> String? {
+        let url = packageURL(for: id).appendingPathComponent("view-state.json")
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return (try? decode(BoardWorkspaceState.self, from: data))?.themePalette
+    }
+
     public func save(_ snapshot: BoardRepositorySnapshot) async throws {
         try await save(snapshot, copyingItemsFrom: nil)
     }

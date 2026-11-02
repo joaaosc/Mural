@@ -59,7 +59,7 @@ struct MuralApp: App {
             liveBoards: {
                 OpenBoardSessions.shared.live.compactMap { session in
                     guard !session.isClosed, let model = session.model else { return nil }
-                    return LiveBoard(id: session.boardID, model: model)
+                    return LiveBoard(id: session.boardID, model: model, themePalette: session.themePalette)
                 }
             },
             linkPreviewFiles: { LinkPreviewFiles(directory: LaunchConfiguration.linkPreviewsDirectory(for: $0)) }

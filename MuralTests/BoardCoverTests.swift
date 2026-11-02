@@ -13,21 +13,23 @@ import UniformTypeIdentifiers
 private final class CoverRenderProbe {
     private(set) var calls = 0
     private(set) var drawnBoards: [Board] = []
+    private(set) var drawnPalettes: [ThemePalette] = []
     /// Verdadeiro enquanto um desenho está parado esperando `release()`.
     private(set) var isWaiting = false
     /// Com isto ligado, o próximo desenho para até `release()`.
     var holdsRenders = false
     private var gate: CheckedContinuation<Void, Never>?
 
-    func render(_ board: Board, _ model: BoardModel, _ files: LinkPreviewFiles?) async -> CGImage? {
+    func render(_ board: Board, _ model: BoardModel, _ files: LinkPreviewFiles?, _ palette: ThemePalette) async -> CGImage? {
         calls += 1
+        drawnPalettes.append(palette)
         drawnBoards.append(board)
         if holdsRenders {
             isWaiting = true
             await withCheckedContinuation { gate = $0 }
             isWaiting = false
         }
-        return await BoardCoverRenderer.render(board: board, model: model, linkPreviewFiles: files)
+        return await BoardCoverRenderer.render(board: board, model: model, linkPreviewFiles: files, palette: palette)
     }
 
     func release() {
@@ -37,14 +39,27 @@ private final class CoverRenderProbe {
     }
 }
 
+/// A paleta padrão que o serviço consulta, trocável no meio do teste.
+@MainActor
+private final class DefaultPaletteBox {
+    var palette: ThemePalette
+    init(_ palette: ThemePalette) { self.palette = palette }
+}
+
+/// O tema próprio de um mural aberto, trocável no meio do teste.
+@MainActor
+private final class ThemeNameBox {
+    var value: String?
+}
+
 /// A capa dos murais, conferida pelos pixels da imagem desenhada e pelo estado do serviço: o que aparece, que
 /// miniaturas são aquecidas, quando a capa é desenhada de novo e o que vai para o disco.
 @Suite("Capas dos murais")
 @MainActor
 struct BoardCoverTests {
     private static let photoColor = RenderedPixel(red: 0.85, green: 0.12, blue: 0.10, alpha: 1)
-    /// `Theme.canvas` no claro.
-    private static let canvasLight = RenderedPixel(red: 0.895, green: 0.902, blue: 0.914, alpha: 1)
+    /// O fundo do mural claro na paleta neutra, vindo da própria paleta.
+    private static let canvasLight = Self.rendered(ThemePalette.neutral.tones(.light).canvas)
     /// `Theme.sticky(.yellow)` e `Theme.sticky(.pink)`.
     private static let yellow = RenderedPixel(red: 1.00, green: 0.93, blue: 0.62, alpha: 1)
     private static let pink = RenderedPixel(red: 0.99, green: 0.84, blue: 0.88, alpha: 1)
@@ -58,7 +73,8 @@ struct BoardCoverTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let model = makeModel(Board(items: [Self.sticky(.yellow)]), in: directory)
 
-        let image = try #require(await BoardCoverRenderer.render(board: model.board, model: model, linkPreviewFiles: nil))
+        let image = try #require(
+            await BoardCoverRenderer.render(board: model.board, model: model, linkPreviewFiles: nil, palette: .neutral))
 
         // 2 pixels por ponto: a capa de 320 × 200 pontos tem 640 × 400 pixels.
         #expect(image.width == 640 && image.height == 400, "\(image.width) × \(image.height)")
@@ -79,7 +95,8 @@ struct BoardCoverTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let model = makeModel(Board(items: [Self.sticky(.yellow)]), in: directory)
         let layout = BoardCoverLayout.make(for: model.board, coverWidth: 320, coverHeight: 200)
-        let renderer = ImageRenderer(content: BoardCoverView(layout: layout, model: model).environment(\.colorScheme, .dark))
+        let renderer = ImageRenderer(
+            content: BoardCoverView(layout: layout, model: model, palette: .neutral).environment(\.colorScheme, .dark))
         renderer.scale = 2
 
         let image = try #require(renderer.cgImage)
@@ -94,7 +111,8 @@ struct BoardCoverTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let model = try makePhotoModel(in: directory.appendingPathComponent("Com", isDirectory: true))
 
-        let image = try #require(await BoardCoverRenderer.render(board: model.board, model: model, linkPreviewFiles: nil))
+        let image = try #require(
+            await BoardCoverRenderer.render(board: model.board, model: model, linkPreviewFiles: nil, palette: .neutral))
 
         // A foto (150 × 190) vai a 0,6 e fica no meio da capa.
         let center = try Self.pixel(of: image, x: 320, y: 200)
@@ -103,7 +121,7 @@ struct BoardCoverTests {
         // Controle: sem aquecer o cache, o `ImageRenderer` desenha o quadro cinza e a comparação acima distingue os casos.
         let cold = try makePhotoModel(in: directory.appendingPathComponent("Sem", isDirectory: true))
         let layout = BoardCoverLayout.make(for: cold.board, coverWidth: 320, coverHeight: 200)
-        let renderer = ImageRenderer(content: BoardCoverView(layout: layout, model: cold))
+        let renderer = ImageRenderer(content: BoardCoverView(layout: layout, model: cold, palette: .neutral))
         renderer.scale = 2
         let coldImage = try #require(renderer.cgImage)
         let coldCenter = try Self.pixel(of: coldImage, x: 320, y: 200)
@@ -278,7 +296,8 @@ struct BoardCoverTests {
         defer { try? FileManager.default.removeItem(at: fixture.root) }
         let entry = try await makeBoard("Obra", board: Board(items: [Self.sticky(.yellow)]), revision: 2, in: fixture)
         let id = entry.manifest.id
-        try fixture.files.store(try Self.solidImage(width: 640, height: 400, color: Self.red), for: id, revision: 1)
+        try fixture.files.store(
+            try Self.solidImage(width: 640, height: 400, color: Self.red), for: id, revision: 1, variant: ThemePalette.neutral.rawValue)
         let probe = CoverRenderProbe()
         probe.holdsRenders = true
         let service = makeService(fixture, probe: probe)
@@ -393,7 +412,7 @@ struct BoardCoverTests {
 
         for (id, revision) in [(stays, 4), (leaves, 9)] {
             let model = makeModel(Board(items: [Self.sticky(.yellow)]), in: directory.appendingPathComponent(id.description))
-            await service.refresh(board: model.board, model: model, boardID: id, revision: revision)
+            await service.refresh(board: model.board, model: model, boardID: id, revision: revision, themePalette: nil)
         }
 
         #expect(service.images.count == 2)
@@ -410,6 +429,102 @@ struct BoardCoverTests {
         #expect(fixture.files.latest(for: stays)?.revision == 4)
     }
 
+    // MARK: Tema
+
+    @Test("A capa usa o fundo claro da paleta do mural, e não o da paleta ativa")
+    func coverUsesTheBoardPaletteCanvas() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = makeModel(Board(items: [Self.sticky(.yellow)]), in: directory)
+        let expected = Self.rendered(ThemePalette.lavender.tones(.light).canvas)
+        #expect(!expected.isClose(to: Self.canvasLight), "a amostra precisa diferir do neutro")
+
+        let image = try #require(
+            await BoardCoverRenderer.render(board: model.board, model: model, linkPreviewFiles: nil, palette: .lavender))
+
+        for (x, y) in [(2, 2), (637, 2), (2, 397), (637, 397)] {
+            let corner = try Self.pixel(of: image, x: x, y: y)
+            #expect(corner.isClose(to: expected), "canto \(x), \(y): \(corner); esperado \(expected)")
+        }
+    }
+
+    @Test("Mural fechado com tema próprio: a capa leva o tema, o arquivo leva a variante e a mudança do padrão não a refaz")
+    func closedBoardUsesItsOwnTheme() async throws {
+        let fixture = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let entry = try await makeBoard(
+            "Obra", board: Board(items: [Self.sticky(.yellow)]), revision: 2, themePalette: "lavender", in: fixture)
+        let id = entry.manifest.id
+        let probe = CoverRenderProbe()
+        let service = makeService(fixture, probe: probe, defaultPalette: .warm)
+
+        service.request([entry])
+        await service.waitUntilIdle()
+
+        #expect(probe.drawnPalettes == [.lavender])
+        #expect(fixture.files.latest(for: id)?.variant == "lavender")
+        let corner = try Self.pixel(of: try #require(service.images[id]), x: 2, y: 2)
+        #expect(corner.isClose(to: Self.rendered(ThemePalette.lavender.tones(.light).canvas)), "\(corner)")
+    }
+
+    @Test("Mural sem tema próprio segue o padrão: mudar o padrão refaz a capa, e uma capa gravada com outra paleta não vale")
+    func defaultPaletteChangeRedrawsTheCover() async throws {
+        let fixture = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let entry = try await makeBoard("Obra", board: Board(items: [Self.sticky(.yellow)]), revision: 1, in: fixture)
+        let id = entry.manifest.id
+        // Capa em disco desenhada com outro tema (e uma gravada antes de existirem variantes): não confere.
+        try fixture.files.store(
+            try Self.solidImage(width: 640, height: 400, color: Self.red), for: id, revision: 1, variant: "warm")
+        let probe = CoverRenderProbe()
+        let current = DefaultPaletteBox(.neutral)
+        let service = BoardCoverService(
+            library: fixture.library, files: fixture.files, liveBoards: { [] }, linkPreviewFiles: { _ in nil },
+            defaultPalette: { current.palette }, render: probe.render)
+
+        service.request([entry])
+        await service.waitUntilIdle()
+        #expect(probe.drawnPalettes == [.neutral], "a capa em disco era de outro tema")
+        #expect(fixture.files.latest(for: id)?.variant == "neutral")
+
+        service.request([entry])
+        await service.waitUntilIdle()
+        #expect(probe.calls == 1, "mesmo tema e mesma revisão: não desenha de novo")
+
+        current.palette = .sage
+        service.request([entry])
+        await service.waitUntilIdle()
+        #expect(probe.drawnPalettes == [.neutral, .sage], "o padrão mudou: a capa é refeita")
+        #expect(fixture.files.latest(for: id)?.variant == "sage")
+    }
+
+    @Test("Mural aberto: mudar o tema próprio refaz a capa")
+    func liveBoardRedrawsWhenItsThemeChanges() async throws {
+        let fixture = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let entry = try await makeBoard("Obra", board: Board(items: [Self.sticky(.yellow)]), revision: 1, in: fixture)
+        let id = entry.manifest.id
+        let package = try await fixture.library.repository(for: entry.route).packageURL(for: id)
+        let model = BoardModel(
+            board: Board(items: [Self.sticky(.yellow)]),
+            store: BoardStore(directory: package), persistence: .deferred)
+        let probe = CoverRenderProbe()
+        let theme = DefaultPaletteBox(.neutral)
+        let name = ThemeNameBox()
+        let service = BoardCoverService(
+            library: fixture.library, files: fixture.files,
+            liveBoards: { [LiveBoard(id: id, model: model, themePalette: name.value)] }, linkPreviewFiles: { _ in nil },
+            defaultPalette: { theme.palette }, render: probe.render)
+
+        service.request([entry])
+        await service.waitUntilIdle()
+        name.value = "rose"
+        service.request([entry])
+        await service.waitUntilIdle()
+
+        #expect(probe.drawnPalettes == [.neutral, .rose])
+    }
+
     // MARK: Exemplo para ver
 
     @Test("Desenha a capa de um mural com foto, post-its, nota, lista, link, música, lembrete, pasta e texto livre, para ser vista")
@@ -419,7 +534,7 @@ struct BoardCoverTests {
         let (model, previews) = try makeShowcase(in: directory)
 
         let image = try #require(
-            await BoardCoverRenderer.render(board: model.board, model: model, linkPreviewFiles: previews))
+            await BoardCoverRenderer.render(board: model.board, model: model, linkPreviewFiles: previews, palette: .neutral))
 
         #expect(image.width == 640 && image.height == 400)
         let png = try Self.pngData(of: image)
@@ -451,11 +566,12 @@ struct BoardCoverTests {
     }
 
     private func makeService(
-        _ fixture: Fixture, probe: CoverRenderProbe, live: [LiveBoard] = [], memoryLimit: Int = 30
+        _ fixture: Fixture, probe: CoverRenderProbe, live: [LiveBoard] = [], defaultPalette: ThemePalette = .neutral,
+        memoryLimit: Int = 30
     ) -> BoardCoverService {
         BoardCoverService(
             library: fixture.library, files: fixture.files, liveBoards: { live }, linkPreviewFiles: { _ in nil },
-            render: probe.render, memoryLimit: memoryLimit)
+            defaultPalette: { defaultPalette }, render: probe.render, memoryLimit: memoryLimit)
     }
 
     /// Um modelo sobre uma pasta de pacote, sem gravar nada.
@@ -478,13 +594,17 @@ struct BoardCoverTests {
     }
 
     /// Cria o mural na biblioteca, grava `board` na revisão dada e devolve a entrada que a listagem mostra.
-    private func makeBoard(_ name: String, board: Board = Board(), revision: Int, in fixture: Fixture) async throws -> BoardLibraryEntry {
+    private func makeBoard(
+        _ name: String, board: Board = Board(), revision: Int, themePalette: String? = nil, in fixture: Fixture
+    ) async throws -> BoardLibraryEntry {
         let route = try await fixture.library.createNamedBoard(name)
         let snapshot = try #require(try await fixture.library.open(route))
         var manifest = snapshot.manifest
         manifest.contentRevision = revision
         let repository = try await fixture.library.repository(for: route)
-        try await repository.save(BoardRepositorySnapshot(manifest: manifest, board: board, workspace: snapshot.workspace))
+        var workspace = snapshot.workspace
+        workspace.themePalette = themePalette
+        try await repository.save(BoardRepositorySnapshot(manifest: manifest, board: board, workspace: workspace))
         let entries = try await fixture.library.listSaved()
         return try #require(entries.first { $0.route == route })
     }
@@ -526,6 +646,11 @@ struct BoardCoverTests {
         try #require(drawn)
         return RenderedPixel(
             red: Double(bytes[0]) / 255, green: Double(bytes[1]) / 255, blue: Double(bytes[2]) / 255, alpha: Double(bytes[3]) / 255)
+    }
+
+    /// A cor opaca de um tom de paleta, no formato dos pixels lidos.
+    private static func rendered(_ rgb: PaletteRGB) -> RenderedPixel {
+        RenderedPixel(red: rgb.red, green: rgb.green, blue: rgb.blue, alpha: 1)
     }
 
     private static func solidImage(width: Int, height: Int, color: RenderedPixel) throws -> CGImage {

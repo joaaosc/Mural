@@ -235,7 +235,8 @@ final class BoardDelivery {
     private func refreshCover(of session: BoardWindowSession, model: BoardModel, boardID: BoardID) async {
         guard let covers, let domainSession = session.domainSession else { return }
         let revision = await domainSession.manifest.contentRevision
-        await covers.refresh(board: model.board, model: model, boardID: boardID, revision: revision)
+        await covers.refresh(
+            board: model.board, model: model, boardID: boardID, revision: revision, themePalette: session.themePalette)
     }
 
     /// Uma sessão aberta do mural que não está numa aba nem é a avulsa desta entrega: é uma aba que está fechando.

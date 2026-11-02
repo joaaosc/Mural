@@ -91,8 +91,12 @@ enum BoardCoverRenderer {
     ///   - board: o conteúdo a desenhar (o do disco ou o do modelo vivo).
     ///   - model: o modelo que os cartões consultam (arquivos de `Items/` e conteúdo das pastas). Nada é gravado nele.
     ///   - linkPreviewFiles: a pasta das prévias dos links e das capas de música do mural.
+    ///   - palette: o tema do mural (o próprio ou o padrão do app): a capa usa o tom claro dele no fundo e no papel dos
+    ///     cartões, qualquer que seja a paleta ativa da janela.
     /// - Returns: a imagem opaca, ou `nil` se o `ImageRenderer` não gerou nenhuma.
-    static func render(board: Board, model: BoardModel, linkPreviewFiles: LinkPreviewFiles?) async -> CGImage? {
+    static func render(
+        board: Board, model: BoardModel, linkPreviewFiles: LinkPreviewFiles?, palette: ThemePalette
+    ) async -> CGImage? {
         let layout = BoardCoverLayout.make(
             for: board, coverWidth: BoardCoverView.size.width, coverHeight: BoardCoverView.size.height,
             maximumItems: maximumItems)
@@ -105,10 +109,12 @@ enum BoardCoverRenderer {
         let drawing = signposter.beginInterval("Desenhar capa")
         defer { signposter.endInterval("Desenhar capa", drawing) }
         let renderer = ImageRenderer(
-            content: BoardCoverView(layout: layout, model: model).environment(\.linkPreviewFiles, linkPreviewFiles))
+            content: BoardCoverView(layout: layout, model: model, palette: palette)
+                .environment(\.linkPreviewFiles, linkPreviewFiles))
         renderer.scale = scale
         renderer.isOpaque = true
-        return renderer.cgImage
+        // Os cartões leem o papel de `Theme`; a paleta da capa vale só enquanto o `ImageRenderer` avalia as views.
+        return Theme.withCoverPalette(palette) { renderer.cgImage }
     }
 
     /// Carrega as miniaturas no cache compartilhado, no máximo `maximumConcurrentThumbnails` por vez. Uma que não

@@ -305,7 +305,7 @@ private final class DeliveryWorkspace {
         let coverFiles = BoardCoverFiles(directory: directory.appendingPathComponent("Capas", isDirectory: true))
         let covers = BoardCoverService(
             library: library, files: coverFiles, liveBoards: { [] }, linkPreviewFiles: { _ in nil },
-            render: { _, _, _ in tinyCoverImage() })
+            render: { _, _, _, _ in tinyCoverImage() })
         let delivery = BoardDelivery(registry: registry, covers: covers)
         let tabs = MuralTabs(
             registry: registry,

@@ -12,11 +12,14 @@ struct BoardCoverView: View {
 
     let layout: BoardCoverLayout
     let model: BoardModel
+    /// O tema do mural (o próprio ou o padrão do app). A capa é sempre clara, então só o tom claro dele entra.
+    let palette: ThemePalette
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            // Na janela o mural é vidro e mostra o que há atrás; a capa não tem nada atrás, então leva o cinza sólido.
-            Theme.canvas
+            // Na janela o mural é vidro e mostra o que há atrás; a capa não tem nada atrás, então leva a cor sólida do
+            // mural no tema dele, e não a da paleta que está ativa na janela.
+            palette.tones(.light).canvas.color()
             ForEach(layout.items.indices, id: \.self) { index in
                 let item = layout.items[index]
                 let size = layout.itemSizes[index]

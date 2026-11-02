@@ -260,6 +260,47 @@ struct BoardCoverFilesTests {
         #expect(BoardCoverFiles.parse(fileName) == nil, "\(fileName.debugDescription)")
     }
 
+    @Test("A variante entra no nome, volta no parse e o nome sem variante continua válido")
+    func variantRoundTrips() throws {
+        let fileName = BoardCoverFiles.fileName(for: boardID, revision: 7, variant: "lavender")
+        #expect(fileName == "\(boardID.rawValue.uuidString)-r7-lavender.jpg")
+        let parsed = try #require(BoardCoverFiles.parse(fileName))
+        #expect(parsed.boardID == boardID && parsed.revision == 7 && parsed.variant == "lavender")
+        #expect(BoardCoverFiles.parse(name(boardID, 7))?.variant == nil)
+    }
+
+    @Test(
+        "parse recusa variantes que não são só letras minúsculas",
+        arguments: ["\(fixedUUID)-r1-.jpg", "\(fixedUUID)-r1-Warm.jpg", "\(fixedUUID)-r1-w4.jpg", "\(fixedUUID)-r1-a-b.jpg"])
+    func parseRefusesBadVariants(fileName: String) {
+        #expect(BoardCoverFiles.parse(fileName) == nil, "\(fileName)")
+    }
+
+    @Test("store com variante grava com ela, apaga as capas anteriores (inclusive as sem variante) e latest informa a variante")
+    func storeWithVariantReplacesOlderCovers() throws {
+        let files = makeFiles()
+        defer { try? FileManager.default.removeItem(at: files.directory) }
+        try put(files, name(boardID, 3))
+        try files.store(try solidImage(), for: boardID, revision: 3, variant: "warm")
+
+        let latest = try #require(files.latest(for: boardID))
+        #expect(latest.revision == 3 && latest.variant == "warm")
+        #expect(contents(of: files) == [BoardCoverFiles.fileName(for: boardID, revision: 3, variant: "warm")])
+
+        try files.store(try solidImage(), for: boardID, revision: 3, variant: "cool")
+        #expect(files.latest(for: boardID)?.variant == "cool")
+        #expect(contents(of: files).count == 1)
+    }
+
+    @Test("store recusa variante inválida sem criar a pasta")
+    func storeRefusesInvalidVariant() throws {
+        let files = makeFiles()
+        #expect(throws: BoardCoverFilesError.invalidVariant) {
+            try files.store(try solidImage(), for: boardID, revision: 1, variant: "Warm")
+        }
+        #expect(!FileManager.default.fileExists(atPath: files.directory.path))
+    }
+
     // MARK: remove e sweep
 
     @Test("remove apaga todas as revisões do mural e deixa as dos outros")

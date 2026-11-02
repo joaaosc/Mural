@@ -7,17 +7,34 @@ import SwiftUI
 /// Os fundos e o papel vêm da paleta escolhida nos Ajustes (`ThemeStore`); como são lidos no `body` das views, a
 /// Observação redesenha tudo quando a paleta muda. Post-its e medidas não variam com a paleta.
 enum Theme {
+    /// Paleta que vale só durante o desenho de uma capa (ver `withCoverPalette`); fora disso é `nil` e as cores seguem a
+    /// paleta ativa do app. Uma capa mostra o mural no tema dele, que pode não ser o da janela da frente.
+    @MainActor private static var coverPalette: ThemePalette?
+
+    /// As cores em uso: as da capa em desenho ou, fora dela, as da paleta ativa (lidas do `ThemeStore`, que a
+    /// Observação acompanha).
+    @MainActor private static var colors: ThemePalette.Colors { coverPalette?.colors ?? ThemeStore.shared.colors }
+
+    /// Executa `draw` com os cartões lendo `palette` em vez da paleta ativa. É síncrono de propósito: nenhuma outra view
+    /// é avaliada enquanto a troca vale, então a janela do app não vê a paleta da capa.
+    @MainActor static func withCoverPalette<Result>(_ palette: ThemePalette, _ draw: () -> Result) -> Result {
+        let previous = coverPalette
+        coverPalette = palette
+        defer { coverPalette = previous }
+        return draw()
+    }
+
     /// Fundo do mural e das coleções.
-    @MainActor static var canvas: Color { ThemeStore.shared.colors.canvas }
+    @MainActor static var canvas: Color { colors.canvas }
     /// Tom mais fundo do mural, para o gradiente do fundo.
-    @MainActor static var canvasDeep: Color { ThemeStore.shared.colors.canvasDeep }
+    @MainActor static var canvasDeep: Color { colors.canvasDeep }
     /// Fundo das telas de detalhe.
-    @MainActor static var page: Color { ThemeStore.shared.colors.page }
+    @MainActor static var page: Color { colors.page }
     /// Papel dos cartões de texto.
-    @MainActor static var paper: Color { ThemeStore.shared.colors.paper }
+    @MainActor static var paper: Color { colors.paper }
     /// Folha de trás da pasta: um tom entre o papel e o mural, mas opaco, para a mídia
     /// guardada atrás dela não aparecer através da folha.
-    @MainActor static var paperBack: Color { ThemeStore.shared.colors.paperBack }
+    @MainActor static var paperBack: Color { colors.paperBack }
 
     /// A cor do mural já resolvida para uma aparência: uma cor fixa, que o desenho usa como está. Serve onde a cor é
     /// desenhada muitas vezes por quadro (o filtro de esmaecer de cada cartão); a cor dinâmica de `canvas` seria resolvida

@@ -31,7 +31,7 @@ private final class DestinationWorkspace {
         preferences = try #require(UserDefaults(suiteName: suiteName))
         covers = BoardCoverService(
             library: library, files: BoardCoverFiles(directory: directory.appendingPathComponent("Capas", isDirectory: true)),
-            liveBoards: { [] }, linkPreviewFiles: { _ in nil }, render: { _, _, _ in nil })
+            liveBoards: { [] }, linkPreviewFiles: { _ in nil }, render: { _, _, _, _ in nil })
         delivery = BoardDelivery(registry: BoardSessionRegistry(library: library), covers: covers)
     }
 

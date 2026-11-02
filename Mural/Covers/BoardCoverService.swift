@@ -9,6 +9,8 @@ import os
 struct LiveBoard {
     let id: BoardID
     let model: BoardModel
+    /// O tema próprio do mural na janela (`rawValue` da paleta); `nil` segue o padrão do app.
+    var themePalette: String? = nil
 }
 
 /// Mantém prontas as capas dos murais para a vitrine.
@@ -17,6 +19,10 @@ struct LiveBoard {
 /// do mural salvo, gravada com a revisão e mostrada. A capa de um mural aberto numa janela é desenhada do modelo
 /// vivo, que pode ter mudanças ainda não gravadas, e por isso não vai para o disco: a revisão em disco não
 /// corresponde a ele.
+///
+/// A capa é desenhada no tema do próprio mural (o dele ou, sem tema, o padrão do app) e só vale enquanto o tema confere:
+/// o nome da paleta vai na chave da capa, na memória e no arquivo (variante do nome). Mudar o tema de um mural aberto,
+/// ou o padrão do app, refaz as capas afetadas na mesma fila.
 ///
 /// O trabalho corre numa fila serial, uma capa por vez. Cada desenho ocupa a thread principal só durante o
 /// `ImageRenderer`; ler, decodificar, codificar e apagar arquivos acontece fora dela.
@@ -34,6 +40,10 @@ final class BoardCoverService {
         var revision: Int?
         /// O conteúdo do último desenho de um mural vivo, para só redesenhar se ele mudou.
         var liveBoard: Board?
+        /// A paleta com que a imagem foi desenhada.
+        var palette: ThemePalette
+        /// O tema próprio do mural na hora do desenho; `nil` quando seguia o padrão (então uma mudança do padrão a refaz).
+        var ownPalette: ThemePalette?
         /// Ordem de uso: quanto maior, mais recente.
         var lastUse: Int
     }
@@ -41,6 +51,8 @@ final class BoardCoverService {
     /// A capa mais recente que o disco tem, já decodificada.
     private nonisolated struct StoredCover: Sendable {
         let revision: Int
+        /// A paleta com que foi desenhada (a variante do arquivo).
+        let variant: String?
         let image: CGImage
     }
 
@@ -48,7 +60,8 @@ final class BoardCoverService {
     private let files: BoardCoverFiles
     private let liveBoards: @MainActor () -> [LiveBoard]
     private let linkPreviewFiles: @MainActor (BoardID) -> LinkPreviewFiles?
-    private let render: @MainActor (Board, BoardModel, LinkPreviewFiles?) async -> CGImage?
+    private let render: @MainActor (Board, BoardModel, LinkPreviewFiles?, ThemePalette) async -> CGImage?
+    private let defaultPalette: @MainActor () -> ThemePalette
     private let memoryLimit: Int
 
     @ObservationIgnored private var memory: [BoardID: Shown] = [:]
@@ -56,6 +69,9 @@ final class BoardCoverService {
     /// Os murais do último pedido, na ordem de prioridade, menos os que já foram atendidos.
     @ObservationIgnored private var pending: [BoardLibraryEntry] = []
     @ObservationIgnored private var requestedIDs: Set<BoardID> = []
+    /// Os murais dos pedidos, para refazer a capa de um deles quando o tema muda sem novo pedido.
+    @ObservationIgnored private var knownEntries: [BoardID: BoardLibraryEntry] = [:]
+    @ObservationIgnored private var isObservingThemes = false
     @ObservationIgnored private var isDrainScheduled = false
     /// Fim da fila serial: o último trabalho entregue, que o próximo espera terminar.
     @ObservationIgnored private var lane: Task<Void, Never>?
@@ -67,6 +83,8 @@ final class BoardCoverService {
     ///   - files: a pasta das capas gravadas.
     ///   - liveBoards: os murais abertos em janelas agora; consultada a cada capa.
     ///   - linkPreviewFiles: a pasta das prévias dos links e das capas de música de um mural.
+    ///   - defaultPalette: a paleta padrão do app, a das capas de murais sem tema próprio; é observada, e mudar refaz
+    ///     essas capas.
     ///   - render: quem desenha a capa; os testes trocam por um que conta as chamadas.
     ///   - memoryLimit: quantas imagens ficam na memória; passando disso, saem as menos recentes que o pedido atual
     ///     não inclui.
@@ -75,13 +93,17 @@ final class BoardCoverService {
         files: BoardCoverFiles,
         liveBoards: @escaping @MainActor () -> [LiveBoard],
         linkPreviewFiles: @escaping @MainActor (BoardID) -> LinkPreviewFiles?,
-        render: @escaping @MainActor (Board, BoardModel, LinkPreviewFiles?) async -> CGImage? = BoardCoverRenderer.render,
+        defaultPalette: @escaping @MainActor () -> ThemePalette = { ThemeStore.shared.defaultPalette },
+        render: @escaping @MainActor (Board, BoardModel, LinkPreviewFiles?, ThemePalette) async -> CGImage? = {
+            await BoardCoverRenderer.render(board: $0, model: $1, linkPreviewFiles: $2, palette: $3)
+        },
         memoryLimit: Int = 30
     ) {
         self.library = library
         self.files = files
         self.liveBoards = liveBoards
         self.linkPreviewFiles = linkPreviewFiles
+        self.defaultPalette = defaultPalette
         self.render = render
         self.memoryLimit = memoryLimit
     }
@@ -94,6 +116,8 @@ final class BoardCoverService {
         var seen = Set<BoardID>()
         pending = entries.filter { seen.insert($0.manifest.id).inserted }
         requestedIDs = seen
+        for entry in entries { knownEntries[entry.manifest.id] = entry }
+        observeThemesIfNeeded()
         for id in seen { touch(id) }
         trimMemory()
         if !pending.isEmpty { scheduleDrain() }
@@ -107,9 +131,11 @@ final class BoardCoverService {
 
     /// Faz a capa de `board` de novo depois de um envio: desenha, grava com a revisão dada e mostra. Não lê o disco
     /// e entra na fila serial, atrás do que já está em andamento.
-    func refresh(board: Board, model: BoardModel, boardID: BoardID, revision: Int) async {
+    /// - Parameter themePalette: o tema próprio do mural (`rawValue`); `nil` ou desconhecido segue o padrão do app.
+    func refresh(board: Board, model: BoardModel, boardID: BoardID, revision: Int, themePalette: String?) async {
+        let own = themePalette.flatMap(ThemePalette.init(rawValue:))
         let job = enqueue { [self] in
-            await drawAndShow(board: board, model: model, boardID: boardID, revision: revision)
+            await drawAndShow(board: board, model: model, boardID: boardID, revision: revision, ownPalette: own)
         }
         await job.value
     }
@@ -119,6 +145,7 @@ final class BoardCoverService {
     func sweep(keeping boardIDs: Set<BoardID>) {
         pending.removeAll { !boardIDs.contains($0.manifest.id) }
         requestedIDs.formIntersection(boardIDs)
+        knownEntries = knownEntries.filter { boardIDs.contains($0.key) }
         for id in Array(images.keys) where !boardIDs.contains(id) { forget(id) }
         enqueue { [files] in await Self.sweepCovers(files: files, keeping: boardIDs) }
     }
@@ -164,6 +191,46 @@ final class BoardCoverService {
         if !pending.isEmpty { scheduleDrain() }
     }
 
+    // MARK: Tema
+
+    /// Fica de olho no padrão do app e no tema próprio dos murais abertos; quando algum muda, refaz as capas afetadas.
+    /// A observação dura uma mudança: depois de tratá-la, é armada de novo.
+    private func observeThemesIfNeeded() {
+        guard !isObservingThemes else { return }
+        isObservingThemes = true
+        observeThemes()
+    }
+
+    private func observeThemes() {
+        withObservationTracking {
+            _ = defaultPalette()
+            // Ler o tema de cada mural aberto, dentro do bloco, é o que registra a dependência.
+            for live in liveBoards() { _ = live.themePalette }
+        } onChange: { [weak self] in
+            // O aviso vem antes da mudança valer: o desvio para a thread principal espera ela terminar.
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                themesChanged()
+                observeThemes()
+            }
+        }
+    }
+
+    /// Põe à frente da fila os murais com capa cujo tema de agora difere do da imagem mostrada.
+    private func themesChanged() {
+        let live = Dictionary(liveBoards().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var stale: [BoardLibraryEntry] = []
+        for (id, shown) in memory {
+            guard images[id] != nil, let entry = knownEntries[id] else { continue }
+            let own = live[id].map { $0.themePalette.flatMap(ThemePalette.init(rawValue:)) } ?? shown.ownPalette
+            if (own ?? defaultPalette()) != shown.palette { stale.append(entry) }
+        }
+        guard !stale.isEmpty else { return }
+        let ids = Set(stale.map(\.manifest.id))
+        pending = stale + pending.filter { !ids.contains($0.manifest.id) }
+        scheduleDrain()
+    }
+
     // MARK: Uma capa
 
     private func process(_ entry: BoardLibraryEntry) async {
@@ -174,44 +241,57 @@ final class BoardCoverService {
         }
     }
 
-    /// Mural aberto: desenha do modelo vivo, só se o conteúdo mudou desde a última capa (ou se não há imagem). Não grava.
+    /// Mural aberto: desenha do modelo vivo, só se o conteúdo ou o tema mudou desde a última capa (ou se não há imagem).
+    /// Não grava.
     private func drawLive(_ live: LiveBoard) async {
         let board = live.model.board
-        if images[live.id] != nil, memory[live.id]?.liveBoard == board {
+        let own = live.themePalette.flatMap(ThemePalette.init(rawValue:))
+        let palette = own ?? defaultPalette()
+        if images[live.id] != nil, let shown = memory[live.id], shown.liveBoard == board, shown.palette == palette {
             touch(live.id)
             return
         }
-        guard let image = await render(board, live.model, linkPreviewFiles(live.id)) else {
+        guard let image = await render(board, live.model, linkPreviewFiles(live.id), palette) else {
             Self.log.error("A capa do mural aberto \(live.id.description, privacy: .public) não foi desenhada")
             return
         }
-        show(image, for: live.id, revision: nil, liveBoard: board)
+        show(image, for: live.id, revision: nil, liveBoard: board, palette: palette, ownPalette: own)
     }
 
-    /// Mural fechado: usa a imagem da memória ou a capa do disco se a revisão confere; senão desenha de novo.
+    /// Mural fechado: usa a imagem da memória ou a capa do disco se a revisão e o tema conferem; senão desenha de novo.
     private func loadOrDraw(_ entry: BoardLibraryEntry) async {
         let id = entry.manifest.id
-        let revision = entry.manifest.contentRevision
+        // O pedido pode ser mais velho que a imagem mostrada (um `refresh` depois dele): vale a revisão mais nova.
+        let revision = max(entry.manifest.contentRevision, memory[id]?.revision ?? 0)
 
-        // Uma imagem de revisão igual ou mais nova serve: o pedido pode ter sido feito antes de um `refresh`.
-        if let known = memory[id]?.revision, known >= revision, images[id] != nil {
+        // Uma imagem dessa revisão serve, desde que o tema também confira
+        // (o próprio, guardado com a imagem, ou o padrão de agora).
+        if let shown = memory[id], let known = shown.revision, known >= revision, images[id] != nil,
+            shown.palette == (shown.ownPalette ?? defaultPalette())
+        {
             touch(id)
             return
         }
 
+        // O tema de um mural fechado está no view-state dele; lido sem abrir o mural.
+        let own = await library.readThemePalette(entry.route).flatMap(ThemePalette.init(rawValue:))
+        let palette = own ?? defaultPalette()
+
         let stored = await Self.readStoredCover(files: files, boardID: id)
-        if let stored, stored.revision == revision {
-            show(stored.image, for: id, revision: revision)
+        if let stored, stored.revision == revision, stored.variant == palette.rawValue {
+            show(stored.image, for: id, revision: revision, palette: palette, ownPalette: own)
             return
         }
-        // Só há capa velha: aparece já, no lugar do vazio, enquanto a nova é desenhada.
+        // Só há capa velha (de outra revisão ou outro tema): aparece já, no lugar do vazio, enquanto a nova é desenhada.
         if let stored, images[id] == nil {
-            show(stored.image, for: id, revision: stored.revision)
+            show(
+                stored.image, for: id, revision: stored.revision,
+                palette: stored.variant.flatMap(ThemePalette.init(rawValue:)) ?? palette, ownPalette: own)
         }
 
         guard let (board, package) = await readBoard(of: entry) else { return }
         let model = BoardModel(board: board, store: BoardStore(directory: package), persistence: .deferred)
-        await drawAndShow(board: board, model: model, boardID: id, revision: revision)
+        await drawAndShow(board: board, model: model, boardID: id, revision: revision, ownPalette: own)
     }
 
     /// O conteúdo salvo do mural e o pacote onde ele está. Falha de leitura é registrada e deixa o mural sem capa nova.
@@ -232,27 +312,34 @@ final class BoardCoverService {
     }
 
     /// Desenha, grava com a revisão (fora da thread principal) e mostra.
-    private func drawAndShow(board: Board, model: BoardModel, boardID: BoardID, revision: Int) async {
-        guard let image = await render(board, model, linkPreviewFiles(boardID)) else {
+    private func drawAndShow(
+        board: Board, model: BoardModel, boardID: BoardID, revision: Int, ownPalette: ThemePalette?
+    ) async {
+        let palette = ownPalette ?? defaultPalette()
+        guard let image = await render(board, model, linkPreviewFiles(boardID), palette) else {
             Self.log.error("A capa do mural \(boardID.description, privacy: .public) não foi desenhada")
             return
         }
         do {
-            try await Self.storeCover(image, files: files, boardID: boardID, revision: revision)
+            try await Self.storeCover(image, files: files, boardID: boardID, revision: revision, variant: palette.rawValue)
         } catch {
             Self.log.error(
                 "Não foi possível gravar a capa de \(boardID.description, privacy: .public): \(error.localizedDescription, privacy: .public)"
             )
         }
         // A imagem vale mesmo que a gravação tenha falhado: só a próxima abertura do app a desenha de novo.
-        show(image, for: boardID, revision: revision)
+        show(image, for: boardID, revision: revision, palette: palette, ownPalette: ownPalette)
     }
 
     // MARK: Memória
 
-    private func show(_ image: CGImage, for id: BoardID, revision: Int?, liveBoard: Board? = nil) {
+    private func show(
+        _ image: CGImage, for id: BoardID, revision: Int?, liveBoard: Board? = nil, palette: ThemePalette,
+        ownPalette: ThemePalette?
+    ) {
         images[id] = image
-        memory[id] = Shown(revision: revision, liveBoard: liveBoard, lastUse: nextTick())
+        memory[id] = Shown(
+            revision: revision, liveBoard: liveBoard, palette: palette, ownPalette: ownPalette, lastUse: nextTick())
         trimMemory()
     }
 
@@ -292,12 +379,14 @@ final class BoardCoverService {
             let source = CGImageSourceCreateWithURL(cover.url as CFURL, nil),
             let image = CGImageSourceCreateImageAtIndex(source, 0, options as CFDictionary)
         else { return nil }
-        return StoredCover(revision: cover.revision, image: image)
+        return StoredCover(revision: cover.revision, variant: cover.variant, image: image)
     }
 
     @concurrent
-    private nonisolated static func storeCover(_ image: CGImage, files: BoardCoverFiles, boardID: BoardID, revision: Int) async throws {
-        try files.store(image, for: boardID, revision: revision)
+    private nonisolated static func storeCover(
+        _ image: CGImage, files: BoardCoverFiles, boardID: BoardID, revision: Int, variant: String
+    ) async throws {
+        try files.store(image, for: boardID, revision: revision, variant: variant)
     }
 
     @concurrent

@@ -84,7 +84,7 @@ private final class PanelWorkspace {
                 self?.coverOrder.append(id)
                 return nil
             },
-            render: { _, _, _ in nil })
+            render: { _, _, _, _ in nil })
         services.append(covers)
         return MenuBarPanelModel(
             library: library, covers: covers, activeBoard: { activeBoard }, preferences: preferences, now: now)
