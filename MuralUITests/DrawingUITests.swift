@@ -165,6 +165,107 @@ final class DrawingUITests: XCTestCase {
         XCTAssertTrue(back.waitForNonExistence(timeout: 5))
     }
 
+    // MARK: Teclas das ferramentas x campos de texto
+
+    /// Abre o rascunho de exemplo e deixa a barra lateral aberta: nela ficam a busca e o painel de desenho, que mostra qual
+    /// ferramenta está ligada.
+    @MainActor
+    private func launchWithSidebar() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.terminate()
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-inkPanelCollapsed", "NO", "-uiTesting"]
+        app.launch()
+        app.activate()
+        let draftEntry = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
+        XCTAssertTrue(draftEntry.waitForExistence(timeout: 10), "o rascunho de exemplo deveria aparecer na barra lateral")
+        draftEntry.click()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10), "o rascunho deveria abrir no mural")
+        app.assertDefaultWindowSize()
+        XCTAssertTrue(element("ink-panel", in: app).waitForExistence(timeout: 5), "o painel de desenho mostra a ferramenta")
+        return app
+    }
+
+    @MainActor
+    private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)[identifier].firstMatch
+    }
+
+    /// Espera uma condição sobre o elemento, sem pausa fixa.
+    @MainActor
+    private func wait(
+        for element: XCUIElement, timeout: TimeInterval = 5, _ predicate: @escaping (XCUIElement) -> Bool
+    ) -> Bool {
+        let condition = NSPredicate { _, _ in predicate(element) }
+        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: condition, object: nil)], timeout: timeout) == .completed
+    }
+
+    /// Confere no painel que só a ferramenta pedida está escolhida.
+    @MainActor
+    private func expectTool(
+        _ identifier: String, in app: XCUIApplication, _ message: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let expected = element(identifier, in: app)
+        XCTAssertTrue(wait(for: expected) { $0.isSelected }, "\(message): \(identifier) escolhido", file: file, line: line)
+        for other in ["ink-tool-none", "ink-tool-pen", "ink-tool-marker", "ink-tool-highlighter", "ink-tool-eraser"]
+        where other != identifier {
+            XCTAssertFalse(element(other, in: app).isSelected, "\(message): \(other) não", file: file, line: line)
+        }
+    }
+
+    /// P, M, H e E digitados num campo de texto chegam ao campo e não ligam ferramenta nenhuma: na busca da barra lateral e na
+    /// folha de legenda de um cartão.
+    @MainActor
+    func testToolKeysTypeIntoTextFields() throws {
+        let app = launchWithSidebar()
+        expectTool("ink-tool-none", in: app, "o mural abre sem ferramenta")
+
+        let search = element("sidebar-search", in: app)
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.click()
+        search.typeText("pmhe")
+        XCTAssertTrue(wait(for: search) { $0.value as? String == "pmhe" }, "a busca recebe as letras: \(search.value ?? "")")
+        expectTool("ink-tool-none", in: app, "digitar na busca não liga ferramenta")
+        search.typeKey("a", modifierFlags: .command)
+        search.typeKey(.delete, modifierFlags: [])
+
+        let card = app.buttons["Running list of stuff"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        card.rightClick()
+        app.menuItems["Adicionar legenda…"].firstMatch.click()
+        let caption = app.textFields["Legenda"].firstMatch
+        XCTAssertTrue(caption.waitForExistence(timeout: 5), "adicionar legenda abre a folha")
+        caption.click()
+        caption.typeText("pmhe")
+        XCTAssertTrue(wait(for: caption) { $0.value as? String == "pmhe" }, "a legenda recebe as letras: \(caption.value ?? "")")
+        app.buttons["Cancelar"].firstMatch.click()
+        XCTAssertTrue(caption.waitForNonExistence(timeout: 5))
+        expectTool("ink-tool-none", in: app, "digitar na legenda não liga ferramenta")
+    }
+
+    /// Com uma ferramenta ligada, as letras digitadas na busca não trocam a ferramenta, e Esc numa folha fecha a folha sem
+    /// desligá-la.
+    @MainActor
+    func testToolStaysWhileTypingAndEscapeClosesSheet() throws {
+        let app = launchWithSidebar()
+        element("ink-tool-pen", in: app).click()
+        expectTool("ink-tool-pen", in: app, "o lápis liga pelo painel")
+
+        let search = element("sidebar-search", in: app)
+        search.click()
+        search.typeText("mhe")
+        XCTAssertTrue(wait(for: search) { $0.value as? String == "mhe" }, "a busca recebe as letras: \(search.value ?? "")")
+        expectTool("ink-tool-pen", in: app, "digitar na busca não troca a ferramenta")
+        search.typeKey("a", modifierFlags: .command)
+        search.typeKey(.delete, modifierFlags: [])
+
+        element("ink-color-other", in: app).click()
+        let useColor = app.buttons["Usar Cor"].firstMatch
+        XCTAssertTrue(useColor.waitForExistence(timeout: 5), "Outra Cor… abre a folha")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(useColor.waitForNonExistence(timeout: 5), "Esc fecha a folha")
+        expectTool("ink-tool-pen", in: app, "Esc na folha não desliga a ferramenta")
+    }
+
     /// Capturas para conferir o desenho: três cores e o marca-texto sobre um cartão; o apagador no meio de um traço.
     @MainActor
     func testDrawingCaptures() throws {
