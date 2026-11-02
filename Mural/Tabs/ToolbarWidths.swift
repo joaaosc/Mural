@@ -10,6 +10,15 @@ enum ToolbarSlot: Hashable, CaseIterable {
     case history
     case share
     case newBoard
+
+    /// Espaço que a barra soma em volta do item, fora da largura medida: a cápsula de vidro do sistema (medido: um botão
+    /// de 36 pt ocupa 54) ou, nos itens que desenham o próprio vidro, só o vão entre vizinhos.
+    var chrome: CGFloat {
+        switch self {
+        case .sidebar, .share, .newBoard: 18
+        case .zoom, .theme, .favorite, .history: 8
+        }
+    }
 }
 
 /// Larguras medidas dos itens da barra. Um item que sai da barra (menu de transbordo) é removido da hierarquia
@@ -32,5 +41,17 @@ extension View {
             widths.wrappedValue[slot] = $0
         }
         .onDisappear { widths.wrappedValue[slot] = 0 }
+    }
+}
+
+extension View {
+    /// Cápsula de vidro própria para um item da barra que esconde o fundo compartilhado do sistema. Os botões de dentro
+    /// ficam sem vidro (o estilo da barra é o sem borda), então não há vidro sobre vidro.
+    func toolbarGlassCapsule() -> some View {
+        buttonStyle(.borderless)
+            .labelStyle(.iconOnly)
+            .padding(.horizontal, 4)
+            .frame(minWidth: 36, minHeight: 36)
+            .glassEffect(.regular, in: .capsule)
     }
 }

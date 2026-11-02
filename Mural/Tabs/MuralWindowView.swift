@@ -51,8 +51,6 @@ struct MuralWindowView: View {
 
     /// Largura dos semáforos com a margem da janela, à esquerda dos itens da barra.
     private static let windowControlsWidth: CGFloat = 82
-    /// Cápsula de vidro e espaço que o sistema soma em volta de cada item da barra (medido: o botão tem 36 pt e ocupa 54).
-    private static let toolbarItemChrome: CGFloat = 18
     /// Respiro entre o último item à direita e a borda da janela.
     private static let trailingMargin: CGFloat = 28
 
@@ -60,7 +58,7 @@ struct MuralWindowView: View {
     private func occupiedWidth(of slots: [ToolbarSlot]) -> CGFloat {
         slots.reduce(0) { sum, slot in
             let width = toolbarWidths[slot]
-            return width > 0 ? sum + width + Self.toolbarItemChrome : sum
+            return width > 0 ? sum + width + slot.chrome : sum
         }
     }
 
@@ -144,32 +142,34 @@ struct MuralWindowView: View {
                     .accessibilityIdentifier("murals-sidebar-button")
                     .measuredToolbarWidth(.sidebar, into: $toolbarWidths)
             }
-            ToolbarSpacer(.fixed)
             ToolbarItem(placement: .navigation) {
                 CanvasZoomSlider(tabs: tabs)
                     .measuredToolbarWidth(.zoom, into: $toolbarWidths)
             }
-            // O sistema funde os itens vizinhos da esquerda numa cápsula só e o espaço fixo não os separa: o slider
-            // desenha o próprio vidro, como a faixa de abas.
+            // O sistema funde os itens vizinhos da esquerda numa cápsula só e o espaço fixo não os separa: os itens
+            // novos desenham o próprio vidro, como a faixa de abas.
             .sharedBackgroundVisibility(.hidden)
             // Em janela estreita, o zoom cede lugar antes da faixa de abas e do "+".
             .visibilityPriority(.low)
-            ToolbarSpacer(.fixed)
             ToolbarItem(placement: .navigation) {
                 ThemeToolbarButton(tabs: tabs)
+                    .toolbarGlassCapsule()
                     .measuredToolbarWidth(.theme, into: $toolbarWidths)
             }
+            .sharedBackgroundVisibility(.hidden)
             .visibilityPriority(.low)
-            ToolbarSpacer(.fixed)
             ToolbarItem(placement: .navigation) {
                 FavoriteToolbarButton(tabs: tabs)
+                    .toolbarGlassCapsule()
                     .measuredToolbarWidth(.favorite, into: $toolbarWidths)
             }
-            ToolbarSpacer(.fixed)
-            ToolbarItemGroup(placement: .navigation) {
+            .sharedBackgroundVisibility(.hidden)
+            ToolbarItem(placement: .navigation) {
                 UndoRedoToolbarButtons(state: undoState)
+                    .toolbarGlassCapsule()
                     .measuredToolbarWidth(.history, into: $toolbarWidths)
             }
+            .sharedBackgroundVisibility(.hidden)
             ToolbarItem(placement: .principal) {
                 BoardTabStrip(tabs: tabs, width: stripItemWidth - stripLeadingInset)
                     .padding(.leading, stripLeadingInset)
