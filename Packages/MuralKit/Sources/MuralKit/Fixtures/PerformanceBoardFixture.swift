@@ -29,9 +29,13 @@ public enum PerformanceBoardFixture {
     /// A proporção é calculada sobre `Board.items.count`, sem arredondamento para os
     /// tamanhos públicos disponíveis. Como os três tamanhos são múltiplos de 10, a
     /// quantidade de mídia é sempre exata para as três densidades públicas.
+    ///
+    /// `strokes` acrescenta essa quantidade de traços de tinta sintéticos (`pointsPerStroke` pontos cada), para medir o
+    /// desenho e a gravação da tinta; sem ele (0), o mural é exatamente o de antes, sem tinta e na mesma versão do formato.
     public static func make(
         size: PerformanceFixtureSize,
-        mediaDensity: PerformanceFixtureMediaDensity
+        mediaDensity: PerformanceFixtureMediaDensity,
+        strokes: Int = 0
     ) -> Board {
         let itemCount = size.rawValue
         let mediaCount = itemCount * mediaDensity.rawValue / 100
@@ -48,7 +52,47 @@ public enum PerformanceBoardFixture {
                 )
             )
         }
-        return Board(items: items)
+        return Board(items: items, ink: makeStrokes(count: strokes, itemCount: itemCount))
+    }
+
+    /// Quantos pontos cada traço sintético tem: a ordem de grandeza de um gesto de alguns segundos já suavizado e simplificado.
+    public static let pointsPerStroke = 200
+
+    /// Traços sintéticos para medir a tinta: ondas de `pointsPerStroke` pontos a cada 2 pontos do mural (o espaçamento da
+    /// suavização), espalhadas pela área dos cartões em 9 colunas e linhas que dão a volta na altura do mural. A ferramenta e a
+    /// cor se alternam, e cada traço já está na forma que o mural guarda (`InkStroke.normalized()`).
+    private static func makeStrokes(count: Int, itemCount: Int) -> [InkStroke] {
+        guard count > 0 else { return [] }
+        let colors = [
+            InkColor.black, InkColor(red: 0x1E, green: 0x5A, blue: 0xC8), InkColor(red: 0xD0, green: 0x30, blue: 0x30),
+            InkColor(red: 0xFF, green: 0xD6, blue: 0x0A, alpha: 0x80),
+        ]
+        // A mesma altura que as linhas de cartões ocupam (`position(for:)`), com um mínimo para murais pequenos.
+        let height = max(Double(itemCount / 25 + 1) * 136, 400)
+        var strokes: [InkStroke] = []
+        strokes.reserveCapacity(count)
+        for index in 0..<count {
+            let originX = 24 + Double(index % 9) * 420
+            let originY = 64 + (Double(index / 9) * 37).truncatingRemainder(dividingBy: height)
+            let phase = Double(index)
+            var points: [BoardPoint] = []
+            points.reserveCapacity(pointsPerStroke)
+            for step in 0..<pointsPerStroke {
+                let x = originX + Double(step) * 2
+                points.append(BoardPoint(x: x, y: originY + 30 * sin(Double(step) / 12 + phase)))
+            }
+            let tool = InkTool.allCases[index % InkTool.allCases.count]
+            let stroke = InkStroke(
+                id: id(for: 2_000_000 + index),
+                points: points,
+                width: tool.defaultWidth,
+                color: colors[index % colors.count],
+                tool: tool,
+                createdAt: baseDate.addingTimeInterval(10_000 + TimeInterval(index))
+            )
+            strokes.append(stroke.normalized())
+        }
+        return strokes
     }
 
     private static func makeItem(
