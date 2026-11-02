@@ -21,8 +21,11 @@ struct FolderPeek: View {
                 Text("Pasta vazia — arraste um cartão até ela ou abra e cole links, imagens ou texto com ⌘V")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .frame(width: 240, alignment: .leading)
-                    .padding(.top, 8)
+                    // O motor reserva o tamanho nominal do aviso e escolhe o lado; à esquerda o texto encosta na pasta.
+                    .multilineTextAlignment(placement.side == .leading ? .trailing : .leading)
+                    .frame(
+                        width: placement.frame.width, height: placement.frame.height,
+                        alignment: placement.side == .leading ? .topTrailing : .topLeading)
             } else {
                 ZStack(alignment: .topLeading) {
                     ForEach(content.entries) { entry in

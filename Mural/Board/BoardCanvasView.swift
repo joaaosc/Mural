@@ -152,7 +152,8 @@ struct BoardCanvasView: View {
         let renderedFreeTexts = rendered.freeTexts
         let peek = hoveredFolder.flatMap { folderID in
             folderPeek(
-                for: folderID, among: renderedItems, visualIDs: rendered.visualItemIDs, sizes: itemSizes, override: itemSizeOverride)
+                for: folderID, among: renderedItems, visualIDs: rendered.visualItemIDs, sizes: itemSizes, override: itemSizeOverride,
+                freeTexts: renderedFreeTexts, freeTextSizes: freeTextSizes, freeTextOverride: freeTextSizeOverride)
         }
 
         ScrollView([.horizontal, .vertical]) {
@@ -870,7 +871,8 @@ struct BoardCanvasView: View {
     /// quando a pasta, o mural, o zoom ou a região visível mudam. Os vizinhos são só os cartões visíveis.
     private func folderPeek(
         for folderID: UUID, among renderedItems: [BoardItem], visualIDs: Set<UUID>, sizes: [UUID: BoardSize],
-        override: CanvasRenderCulling.SizeOverride?
+        override: CanvasRenderCulling.SizeOverride?, freeTexts: [BoardFreeText], freeTextSizes: [UUID: BoardSize],
+        freeTextOverride: CanvasRenderCulling.SizeOverride?
     ) -> FolderPeekContent? {
         guard !hero.presented.contains(folderID), let folder = model.item(id: folderID), folder.kind == .folder,
             folder.parentID == nil
@@ -881,12 +883,18 @@ struct BoardCanvasView: View {
             folderID: folderID, folder: frame, revision: model.boardRevision, zoom: zoom.zoom, viewport: renderViewport)
         return peekCache.content(for: key) {
             let children = FolderPeekContent.children(of: folderID, in: model)
-            let obstacles = renderedItems.lazy
+            let cards = renderedItems.lazy
                 .filter { $0.id != folderID && visualIDs.contains($0.id) }
                 .map { item in
                     let size = displayedSize(for: item, cachedSizes: sizes, override: override)
                     return CGRect(x: item.position.x, y: item.position.y, width: size.width, height: size.height)
                 }
+            // Os textos livres do mural também cobrem o que está atrás: contam como cartões vizinhos.
+            let texts = freeTexts.lazy.map { text in
+                let size = displayedSize(for: text, cachedSizes: freeTextSizes, override: freeTextOverride)
+                return CGRect(x: text.position.x, y: text.position.y, width: size.width, height: size.height)
+            }
+            let obstacles = Array(cards) + Array(texts)
             // A região visível de agora, sem a folga de pré-carregamento do recorte e sem as bordas da janela onde ficam os
             // controles flutuantes (a barra de criar cartões e o zoom, embaixo).
             let insets = Self.peekScreenInsets
@@ -897,7 +905,7 @@ struct BoardCanvasView: View {
                 height: max(0, screen.height - insets.top - insets.bottom))
             let visible = CanvasRenderCulling.logicalVisibleRect(usable, zoom: zoom.zoom)
             return FolderPeekContent.make(
-                folderID: folderID, folder: frame, children: children, visible: visible, obstacles: Array(obstacles))
+                folderID: folderID, folder: frame, children: children, visible: visible, obstacles: obstacles)
         }
     }
 

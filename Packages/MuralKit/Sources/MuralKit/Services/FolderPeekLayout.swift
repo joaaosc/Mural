@@ -61,8 +61,8 @@ public struct FolderPeekPlacement: Hashable, Sendable {
 /// - o resto: fileira (a forma natural), coluna ou grade.
 ///
 /// Cada par (lado, forma) ganha uma nota: a fração da prévia dentro do visível, menos metade da fração que cobre outros
-/// cartões, menos 0,05 fora do lado direito e menos 0,02 fora da forma natural. Ganha a maior nota; no empate, a ordem fixa
-/// (direita, esquerda, embaixo, em cima; fileira, coluna, grade, leque). A prévia nunca cobre a pasta e, quando nada cabe
+/// cartões, menos 0,03 à esquerda, menos 0,05 em cima ou embaixo e menos 0,02 fora da forma natural. Ganha a maior nota; no empate, a
+/// ordem fixa (direita, esquerda, embaixo, em cima; fileira, coluna, grade, leque). A prévia nunca cobre a pasta e, quando nada cabe
 /// inteiro, fica a que mais cabe.
 public enum FolderPeekLayout {
     /// Um filho da pasta e o tamanho com que aparece na prévia.
@@ -84,6 +84,8 @@ public enum FolderPeekLayout {
     public static let sideGap = 14.0
     /// Vão entre os cartões da prévia.
     public static let spacing = 10.0
+    /// Tamanho nominal do aviso de pasta vazia, para ele também virar ou deslizar quando falta espaço.
+    public static let emptySize = BoardSize(width: 240, height: 72)
 
     /// Quanto cada passo do leque desce (ou sobe), em fração da altura do cartão: os cartões se sobrepõem um pouco, como uma
     /// pilha aberta.
@@ -95,8 +97,10 @@ public enum FolderPeekLayout {
 
     /// Peso da sobreposição com outros cartões na nota.
     static let obstacleWeight = 0.5
-    /// Desconto de quem não abre à direita, o lado de sempre.
-    static let sidePenalty = 0.05
+    /// Desconto de quem abre à esquerda da pasta.
+    static let leadingPenalty = 0.03
+    /// Desconto de quem abre embaixo ou em cima da pasta.
+    static let verticalPenalty = 0.05
     /// Desconto da forma que não é a natural para os filhos.
     static let shapePenalty = 0.02
 
@@ -116,23 +120,22 @@ public enum FolderPeekLayout {
         sideGap: Double = FolderPeekLayout.sideGap,
         spacing: Double = FolderPeekLayout.spacing
     ) -> FolderPeekPlacement {
-        guard !children.isEmpty else {
-            return FolderPeekPlacement(
-                side: .trailing, arrangement: .row,
-                frame: BoardRect(x: folder.width + trailingGap, y: 0, width: 0, height: 0), tiles: [])
-        }
-        let shapes = arrangements(for: children, visible: visible, spacing: spacing)
+        // Pasta vazia: a prévia é só o aviso, que ocupa um tamanho nominal e escolhe o lado como qualquer outra.
+        let isEmpty = children.isEmpty
+        let shapes: (candidates: [FolderPeekPlacement.Arrangement], natural: FolderPeekPlacement.Arrangement) =
+            isEmpty ? ([.row], .row) : arrangements(for: children, visible: visible, spacing: spacing)
         var best: (score: Double, placement: FolderPeekPlacement)?
         for side in FolderPeekPlacement.Side.allCases {
             for arrangement in shapes.candidates {
-                let laid = layout(children, as: arrangement, side: side, spacing: spacing)
+                let laid: (size: BoardSize, tiles: [FolderPeekPlacement.Tile]) =
+                    isEmpty ? (emptySize, []) : layout(children, as: arrangement, side: side, spacing: spacing)
                 let start = origin(
                     for: side, size: laid.size, folder: folder, visible: visible, trailingGap: trailingGap, sideGap: sideGap)
                 let frame = BoardRect(x: start.x, y: start.y, width: laid.size.width, height: laid.size.height)
                 // Garantia contra vão negativo: a prévia nunca cobre a pasta.
                 guard frame.overlapArea(with: folder) == 0 else { continue }
                 var grade = score(of: frame, visible: visible, obstacles: obstacles)
-                if side != .trailing { grade -= sidePenalty }
+                grade -= penalty(for: side)
                 if arrangement != shapes.natural { grade -= shapePenalty }
                 // Só uma nota maior troca a escolha: no empate fica a primeira da ordem fixa.
                 if let current = best, grade <= current.score + 1e-9 { continue }
@@ -145,10 +148,24 @@ public enum FolderPeekLayout {
             }
         }
         // Com vão não negativo há sempre um candidato; a fileira à direita é a resposta de sempre.
-        return best?.placement
-            ?? FolderPeekPlacement(
-                side: .trailing, arrangement: .row,
-                frame: BoardRect(x: folder.width + trailingGap, y: 0, width: 0, height: 0), tiles: [])
+        return best?.placement ?? fallback(folder: folder, trailingGap: trailingGap)
+    }
+
+    /// A fileira à direita, sem área: só existe para o caso que não acontece (vão negativo).
+    private static func fallback(folder: BoardRect, trailingGap: Double) -> FolderPeekPlacement {
+        FolderPeekPlacement(
+            side: .trailing, arrangement: .row, frame: BoardRect(x: folder.width + trailingGap, y: 0, width: 0, height: 0),
+            tiles: [])
+    }
+
+    /// Desconto do lado: a direita é o de sempre; a esquerda é a continuação natural do comportamento horizontal, então
+    /// perde menos que embaixo e em cima, o que desfaz o empate entre elas.
+    static func penalty(for side: FolderPeekPlacement.Side) -> Double {
+        switch side {
+        case .trailing: 0
+        case .leading: leadingPenalty
+        case .below, .above: verticalPenalty
+        }
     }
 
     // MARK: Formas
@@ -168,7 +185,8 @@ public enum FolderPeekLayout {
         }
         if count >= 2 && sameSize { return ([.row, .fan], .fan) }
         if count == 1 { return ([.row], .row) }
-        return ([.row, .column, grid], .row)
+        // Com dois filhos a grade de duas colunas é a própria fileira: ficaria só a repetida, que nunca vence.
+        return (count == 2 ? [.row, .column] : [.row, .column, grid], .row)
     }
 
     /// Colunas da grade: o lado do menor quadrado que cabe os filhos.

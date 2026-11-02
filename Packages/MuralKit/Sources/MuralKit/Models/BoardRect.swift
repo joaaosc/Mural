@@ -1,7 +1,7 @@
 import Foundation
 
 /// Retângulo no mural, em pontos do mural, independente de SwiftUI: canto de cima à esquerda e tamanho.
-public struct BoardRect: Codable, Hashable, Sendable {
+public struct BoardRect: Hashable, Sendable {
     public var x: Double
     public var y: Double
     public var width: Double

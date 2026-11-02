@@ -38,6 +38,16 @@ struct FolderPeekLayoutTests {
         placement.frame.offsetBy(dx: folder.x, dy: folder.y)
     }
 
+    /// Caixa que contém o cartão já inclinado, relativa ao canto de cima à esquerda da prévia.
+    private func rotatedBounds(of tile: FolderPeekPlacement.Tile) -> BoardRect {
+        let radians = tile.rotation * .pi / 180
+        let halfWidth = (tile.frame.width * abs(cos(radians)) + tile.frame.height * abs(sin(radians))) / 2
+        let halfHeight = (tile.frame.width * abs(sin(radians)) + tile.frame.height * abs(cos(radians))) / 2
+        let centerX = tile.frame.x + tile.frame.width / 2
+        let centerY = tile.frame.y + tile.frame.height / 2
+        return BoardRect(x: centerX - halfWidth, y: centerY - halfHeight, width: 2 * halfWidth, height: 2 * halfHeight)
+    }
+
     @Test("Com espaço, a prévia abre à direita em fileira, alinhada ao topo da pasta, como antes")
     func trailingRowWithRoom() {
         let children = mixed()
@@ -70,7 +80,7 @@ struct FolderPeekLayoutTests {
         #expect(frame.minX >= tight.minX && frame.maxX <= tight.maxX, "a prévia cabe inteira na largura visível")
     }
 
-    @Test("Perto do topo da janela, a prévia abre em cima só se embaixo não couber")
+    @Test("Perto do pé da janela, a prévia abre em cima só se embaixo não couber")
     func goesAboveWhenBelowIsCut() {
         let tight = BoardRect(x: 250, y: 0, width: 200, height: 700)
         let box = folder(x: 290, y: 500)
@@ -126,6 +136,30 @@ struct FolderPeekLayoutTests {
         #expect(tiles.allSatisfy { $0.frame.x >= 0 && $0.frame.maxX <= placement.frame.width })
     }
 
+    @Test("Nos quatro lados, os quatro cantos girados de cada cartão do leque ficam dentro do quadro da prévia")
+    func fanCornersStayInsideFrame() {
+        for count in 2...4 {
+            let children = (0..<count).map { _ in child(.image) }
+            for side in FolderPeekPlacement.Side.allCases {
+                let laid = FolderPeekLayout.layout(children, as: .fan, side: side, spacing: FolderPeekLayout.spacing)
+                #expect(laid.tiles.count == count)
+                for tile in laid.tiles {
+                    let radians = tile.rotation * .pi / 180
+                    let centerX = tile.frame.x + tile.frame.width / 2
+                    let centerY = tile.frame.y + tile.frame.height / 2
+                    for (dx, dy) in [(-1.0, -1.0), (1, -1), (1, 1), (-1, 1)] {
+                        let px = dx * tile.frame.width / 2
+                        let py = dy * tile.frame.height / 2
+                        let x = centerX + px * cos(radians) - py * sin(radians)
+                        let y = centerY + px * sin(radians) + py * cos(radians)
+                        #expect(x >= -1e-9 && x <= laid.size.width + 1e-9, "x do canto em \(side), \(count) cartões")
+                        #expect(y >= -1e-9 && y <= laid.size.height + 1e-9, "y do canto em \(side), \(count) cartões")
+                    }
+                }
+            }
+        }
+    }
+
     @Test("A prévia nunca cobre a pasta, em nenhuma posição da janela")
     func neverCoversFolder() {
         let sets: [[FolderPeekLayout.Child]] = [
@@ -140,7 +174,14 @@ struct FolderPeekLayoutTests {
                     for gap in [0.0, trailingGap] {
                         let placement = FolderPeekLayout.placement(
                             folder: box, children: children, visible: visible, obstacles: [], trailingGap: gap)
-                        #expect(absolute(placement, folder: box).overlapArea(with: box) == 0, "pasta em (\(x), \(y))")
+                        #expect(absolute(placement, folder: box).overlapArea(with: box) < 1e-6, "pasta em (\(x), \(y))")
+                        #expect(placement.tiles.count == children.count, "pasta em (\(x), \(y))")
+                        // A pasta, relativa a si mesma, começa em (0, 0): cada cartão (já inclinado) fica fora dela.
+                        let own = BoardRect(x: 0, y: 0, width: box.width, height: box.height)
+                        for tile in placement.tiles {
+                            let bounds = rotatedBounds(of: tile).offsetBy(dx: placement.frame.x, dy: placement.frame.y)
+                            #expect(bounds.overlapArea(with: own) < 1e-6, "cartão da pasta em (\(x), \(y))")
+                        }
                     }
                 }
             }
@@ -170,12 +211,35 @@ struct FolderPeekLayoutTests {
         #expect(frame.maxY >= box.maxY, "continua de frente para a pasta")
     }
 
-    @Test("Pasta vazia devolve prévia vazia")
+    @Test("Pasta vazia não tem cartões, mas o aviso ocupa um tamanho nominal e abre à direita com espaço")
     func emptyChildren() {
         let placement = place([], folder: folder(x: 400, y: 300), visible: roomy)
         #expect(placement.tiles.isEmpty)
-        #expect(placement.frame.isEmpty)
+        #expect(placement.frame.width == FolderPeekLayout.emptySize.width)
+        #expect(placement.frame.height == FolderPeekLayout.emptySize.height)
         #expect(placement.side == .trailing)
+    }
+
+    @Test("O aviso de pasta vazia vira para a esquerda perto da borda direita e desliza perto do pé")
+    func emptyFolderFlipsAndSlides() {
+        let box = folder(x: 400, y: 300)
+        let nearRight = place([], folder: box, visible: BoardRect(x: 0, y: 0, width: 520 + trailingGap + 100, height: 1_500))
+        #expect(nearRight.side == .leading)
+        #expect(nearRight.frame.maxX == -FolderPeekLayout.sideGap)
+        let bottom = place([], folder: folder(x: 400, y: 500), visible: BoardRect(x: 0, y: 0, width: 2_000, height: 600))
+        let frame = absolute(bottom, folder: folder(x: 400, y: 500))
+        #expect(bottom.side == .trailing)
+        #expect(frame.maxY <= 600)
+        #expect(frame.maxY >= 660 - 160 + FolderPeekLayout.emptySize.height, "continua de frente para a pasta")
+    }
+
+    @Test("Esquerda perde menos que embaixo: levemente cortada ainda ganha de uma prévia inteira embaixo")
+    func leadingBeatsVerticalWhenBarelyCut() {
+        let box = folder(x: 400, y: 300)
+        // À direita só cabem 50 pt; a fileira de 324 pt abre à esquerda em x de 62 a 386, 1,5 % fora do visível.
+        let placement = place(mixed(), folder: box, visible: BoardRect(x: 67, y: 0, width: 527 - 67, height: 1_500))
+        // 0,985 - 0,03 supera 1 - 0,05 de embaixo (com o desconto antigo de 0,05 para os dois, embaixo ganharia).
+        #expect(placement.side == .leading && placement.arrangement == .row)
     }
 
     @Test("A mesma entrada dá sempre a mesma saída, e o empate fica com a direita")
