@@ -327,7 +327,8 @@ private struct LoadedRootView: View {
     /// Dica do mural sem nada. Só desenha: não intercepta colar, soltar, o menu do fundo nem o arrasto do mural.
     @ViewBuilder
     private var emptyBoardHint: some View {
-        if session.restorationPhase == .ready, model.board.items.isEmpty, model.freeTexts.isEmpty {
+        // Um mural só com tinta não é vazio: a dica cobriria o desenho.
+        if session.restorationPhase == .ready, model.board.items.isEmpty, model.freeTexts.isEmpty, model.board.ink.isEmpty {
             ContentUnavailableView {
                 Label("Mural vazio", systemImage: "photo.on.rectangle.angled")
             } description: {

@@ -3,7 +3,7 @@ import Foundation
 /// Enquadramento da capa de um mural: o mural inteiro, reduzido e centralizado na capa.
 ///
 /// Não desenha nada. Diz o que entra na capa e como levar um ponto do mural para ela, para quem desenha e para os
-/// testes usarem a mesma conta. Só os cartões soltos e os textos livres contam; o que está dentro de pastas não entra.
+/// testes usarem a mesma conta. Contam os cartões soltos, os textos livres e a tinta; o que está dentro de pastas não entra.
 public struct BoardCoverLayout: Equatable, Sendable {
     /// Cartões soltos desenhados, na ordem do mural.
     public let items: [BoardItem]
@@ -12,21 +12,26 @@ public struct BoardCoverLayout: Equatable, Sendable {
     public let freeTexts: [BoardFreeText]
     /// Tamanho desenhado de cada texto livre, alinhado por índice com `freeTexts`.
     public let freeTextSizes: [BoardSize]
+    /// Os traços de tinta, na ordem do mural (o último fica por cima). A tinta não fica em pastas: entra inteira.
+    public let strokes: [InkStroke]
+    /// A caixa da tinta, com a largura dos traços (`InkGeometry.boundingRect`), em pontos do mural; `nil` sem traços.
+    public let inkBounds: BoardRect?
     /// Pontos da capa por ponto do mural.
     public let scale: Double
-    /// Canto superior esquerdo do conteúdo (menor x e menor y entre cartões e textos), em pontos do mural.
+    /// Canto superior esquerdo do conteúdo (menor x e menor y entre cartões, textos e tinta), em pontos do mural.
     public let contentOrigin: BoardPoint
     /// Onde `contentOrigin` cai na capa; é o que deixa o conteúdo centralizado.
     public let coverOrigin: BoardPoint
 
-    public var isEmpty: Bool { items.isEmpty && freeTexts.isEmpty }
+    public var isEmpty: Bool { items.isEmpty && freeTexts.isEmpty && strokes.isEmpty }
 
     /// Calcula o enquadramento de `board` numa capa de `coverWidth` × `coverHeight` pontos.
     ///
     /// O retângulo de cada cartão e de cada texto livre é a posição mais o tamanho de `BoardLayout.size(of:)`: o padrão do
     /// tipo (para o texto livre, o quadrado de `BoardLayout.freeTextSide`) ou o que a pessoa escolheu. A escala cabe o conteúdo
     /// na capa menos `padding` em cada lado (no mínimo 1 ponto de área útil) e nunca passa de `maximumScale`, para um mural
-    /// pequeno não ser ampliado. Um mural vazio fica com `maximumScale` e as duas origens em zero.
+    /// pequeno não ser ampliado. A tinta entra pela caixa dela, com a largura dos traços: um mural só com tinta tem capa. Um
+    /// mural vazio fica com `maximumScale` e as duas origens em zero.
     /// - Parameter maximumItems: com mais cartões soltos que isto, ficam os mais recentes (`createdAt`); em empate vale
     ///   a ordem do mural, e os que ficam mantêm a ordem em que estavam. Os textos livres não têm limite.
     public static func make(
@@ -35,9 +40,11 @@ public struct BoardCoverLayout: Equatable, Sendable {
     ) -> BoardCoverLayout {
         let items = mostRecent(board.rootItems, limit: maximumItems)
         let freeTexts = board.freeTexts
-        guard !items.isEmpty || !freeTexts.isEmpty else {
+        let inkBounds = InkGeometry.boundingRect(of: board.ink)
+        let strokes = inkBounds == nil ? [] : board.ink
+        guard !items.isEmpty || !freeTexts.isEmpty || !strokes.isEmpty else {
             return BoardCoverLayout(
-                items: [], itemSizes: [], freeTexts: [], freeTextSizes: [], scale: maximumScale,
+                items: [], itemSizes: [], freeTexts: [], freeTextSizes: [], strokes: [], inkBounds: nil, scale: maximumScale,
                 contentOrigin: .zero, coverOrigin: .zero)
         }
 
@@ -67,6 +74,12 @@ public struct BoardCoverLayout: Equatable, Sendable {
             maxX = max(maxX, text.position.x + size.width)
             maxY = max(maxY, text.position.y + size.height)
         }
+        if let inkBounds {
+            minX = min(minX, inkBounds.minX)
+            minY = min(minY, inkBounds.minY)
+            maxX = max(maxX, inkBounds.maxX)
+            maxY = max(maxY, inkBounds.maxY)
+        }
 
         let contentWidth = maxX - minX
         let contentHeight = maxY - minY
@@ -78,6 +91,8 @@ public struct BoardCoverLayout: Equatable, Sendable {
             itemSizes: itemSizes,
             freeTexts: freeTexts,
             freeTextSizes: freeTextSizes,
+            strokes: strokes,
+            inkBounds: inkBounds,
             scale: scale,
             contentOrigin: BoardPoint(x: minX, y: minY),
             coverOrigin: BoardPoint(x: (coverWidth - contentWidth * scale) / 2, y: (coverHeight - contentHeight * scale) / 2))

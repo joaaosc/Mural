@@ -189,6 +189,47 @@ struct BoardImageExporterTests {
         #expect(rendering.isThumbnailsIncomplete)
     }
 
+    // MARK: Tinta
+
+    @Test("A imagem inclui a tinta: a caixa cresce até o traço e o pixel do traço tem a cor dele")
+    func exportIncludesInk() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let blue = InkColor(red: 0x00, green: 0x7A, blue: 0xFF)
+        // Post-it de 110 × 110 em (0, 0) e um traço de marcador que vai além dele, para a direita.
+        let line = InkStroke(
+            points: [BoardPoint(x: 200, y: 50), BoardPoint(x: 400, y: 50)], width: 10, color: blue, tool: .marker
+        ).normalized()
+        let model = makeModel(Board(items: [Self.sticky(at: 0, 0)], ink: [line]), in: directory)
+
+        let layout = BoardCoverLayout.make(for: model.board, coverWidth: 1, coverHeight: 1, maximumItems: Int.max)
+        let geometry = BoardImageExporter.geometry(for: layout)
+        // Do canto do post-it (0) até a ponta redonda do traço (405), mais a margem dos dois lados.
+        #expect(geometry.size.width == 405 + 2 * BoardImageExporter.margin, "\(geometry.size)")
+
+        let image = try #require(
+            await BoardImageExporter.render(board: model.board, model: model, linkPreviewFiles: nil, colorScheme: .light))
+        let onStroke = try Self.pixel(of: image, x: (300 + 80) * 2, y: (50 + 80) * 2)
+        #expect(
+            Int(onStroke[0]) < 30 && abs(Int(onStroke[1]) - 0x7A) < 14 && Int(onStroke[2]) > 230, "no traço: \(onStroke)")
+        let below = try Self.pixel(of: image, x: (300 + 80) * 2, y: (50 + 80 + 20) * 2)
+        #expect(Int(below[0]) > 150, "abaixo do traço fica o fundo claro, sem o azul: \(below)")
+    }
+
+    @Test("Mural só com tinta exporta a caixa dos traços, não a imagem mínima de mural vazio")
+    func inkOnlyBoardIsNotEmptyImage() throws {
+        let line = InkStroke(
+            points: [BoardPoint(x: 0, y: 0), BoardPoint(x: 600, y: 300)], width: 4, color: .black, tool: .pen
+        ).normalized()
+        let layout = BoardCoverLayout.make(
+            for: Board(ink: [line]), coverWidth: 1, coverHeight: 1, maximumItems: Int.max)
+
+        let geometry = BoardImageExporter.geometry(for: layout)
+
+        #expect(geometry.size.width == 604 + 2 * BoardImageExporter.margin, "\(geometry.size)")
+        #expect(geometry.size.height == 304 + 2 * BoardImageExporter.margin, "\(geometry.size)")
+    }
+
     private static func solidPNG(width: Int, height: Int, red: UInt8, green: UInt8, blue: UInt8) throws -> Data {
         let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
         let context = try #require(

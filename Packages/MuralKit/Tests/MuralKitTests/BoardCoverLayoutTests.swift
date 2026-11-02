@@ -347,4 +347,38 @@ struct BoardCoverLayoutTests {
 
         #expect(layout(board) == layout(board))
     }
+
+    // MARK: Tinta
+
+    private func stroke(from start: BoardPoint, to end: BoardPoint, width: Double = 4) -> InkStroke {
+        InkStroke(points: [start, end], width: width, color: .black, tool: .pen)
+    }
+
+    @Test("Mural só com tinta não é vazio: a caixa é a dos traços, com a largura, e os traços vão inteiros para a capa")
+    func inkOnlyBoardIsNotEmpty() {
+        let line = stroke(from: BoardPoint(x: 100, y: 50), to: BoardPoint(x: 300, y: 50), width: 10)
+        let result = layout(Board(ink: [line]))
+
+        #expect(!result.isEmpty)
+        #expect(result.items.isEmpty && result.freeTexts.isEmpty)
+        #expect(result.strokes == [line])
+        #expect(result.inkBounds == BoardRect(x: 95, y: 45, width: 210, height: 10))
+        #expect(result.contentOrigin == BoardPoint(x: 95, y: 45))
+        // 210 × 10 cabe a 0,6 (o limite): centralizado na capa de 320 × 200.
+        #expect(result.scale == 0.6)
+        #expect(isClose(result.coverOrigin, BoardPoint(x: (320 - 210 * 0.6) / 2, y: (200 - 10 * 0.6) / 2)))
+    }
+
+    @Test("A tinta à esquerda e acima dos cartões (na folga negativa do mural) estende a caixa do conteúdo")
+    func inkExtendsTheContentBox() {
+        let sticky = card(.sticky, x: 0, y: 0)
+        let line = stroke(from: BoardPoint(x: -400, y: -100), to: BoardPoint(x: 900, y: 200))
+        let result = layout(Board(items: [sticky], ink: [line]))
+
+        #expect(result.contentOrigin == BoardPoint(x: -402, y: -102))
+        // Largura do conteúdo: de −402 a 902 = 1.304 pontos; a capa útil de 296 pontos dá a escala.
+        #expect(isClose(result.scale, min(296 / 1_304, 176 / 304, 0.6)))
+        #expect(result.items == [sticky])
+        #expect(result.strokes == [line])
+    }
 }

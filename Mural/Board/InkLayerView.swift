@@ -226,6 +226,39 @@ private struct InkStrokesCanvas: View, Equatable {
     }
 }
 
+/// A tinta numa imagem fora do mural (a capa, a imagem exportada): todos os traços de uma vez, levados para o lugar e a escala
+/// da imagem, com os mesmos estilos do mural. Ocupa o tamanho que recebe.
+struct InkPictureLayer: View {
+    let strokes: [InkStroke]
+    /// Pontos da imagem por ponto do mural.
+    let scale: CGFloat
+    /// Onde a origem do mural, (0, 0), cai na imagem.
+    let origin: CGPoint
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if strokes.contains(where: { $0.tool == .highlighter }) {
+                canvas(highlighters: true)
+                    .blendMode(.multiply)
+            }
+            canvas(highlighters: false)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func canvas(highlighters: Bool) -> some View {
+        let strokes = strokes
+        let scale = scale
+        let origin = origin
+        return Canvas { context, _ in
+            context.translateBy(x: origin.x, y: origin.y)
+            context.scaleBy(x: scale, y: scale)
+            InkStyle.draw(strokes.lazy.filter { ($0.tool == .highlighter) == highlighters }, in: context)
+        }
+    }
+}
+
 /// O que o desenho em andamento tem de vivo, dividido entre a camada de captura (que escreve) e as camadas de tinta (que
 /// leem). Fica fora das views para cada movimento do ponteiro redesenhar só o traço novo, e não o canvas inteiro.
 @Observable

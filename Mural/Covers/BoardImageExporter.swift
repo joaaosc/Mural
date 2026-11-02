@@ -4,7 +4,7 @@ import MuralKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// O mural inteiro em tamanho real: a caixa que envolve os cartões soltos e os textos livres, mais uma margem.
+/// O mural inteiro em tamanho real: a caixa que envolve os cartões soltos, os textos livres e a tinta, mais uma margem.
 ///
 /// Parecido com `BoardCoverView`, mas sem reduzir nada: cada cartão é o `CardView` do mural, na posição que tem nele.
 /// O tema e a aparência (clara ou escura) são os de quem pediu a imagem. Fica de fora o que o `ImageRenderer` não desenha
@@ -34,6 +34,10 @@ struct BoardExportView: View {
                 let origin = origin(of: freeText.position)
                 ExportFreeText(text: freeText.text, size: layout.freeTextSizes[index])
                     .offset(x: origin.x, y: origin.y)
+            }
+            // A tinta por cima de tudo, como no mural, em tamanho real.
+            if !layout.strokes.isEmpty {
+                InkPictureLayer(strokes: layout.strokes, scale: 1, origin: origin(of: .zero))
             }
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
@@ -125,6 +129,10 @@ enum BoardImageExporter {
         for (text, size) in zip(layout.freeTexts, layout.freeTextSizes) {
             maxX = max(maxX, text.position.x + size.width)
             maxY = max(maxY, text.position.y + size.height)
+        }
+        if let ink = layout.inkBounds {
+            maxX = max(maxX, ink.maxX)
+            maxY = max(maxY, ink.maxY)
         }
         let size = CGSize(
             width: (maxX - layout.contentOrigin.x).rounded(.up) + 2 * margin,

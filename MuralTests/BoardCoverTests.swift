@@ -138,6 +138,49 @@ struct BoardCoverTests {
         #expect(!coldCenter.isClose(to: Self.photoColor, tolerance: 0.2), "a foto apareceu sem o aquecimento: \(coldCenter)")
     }
 
+    // MARK: Tinta
+
+    @Test("Um mural só com tinta tem capa: o traço aparece no meio dela, com a cor dele")
+    func inkAppearsOnTheCover() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let red = InkColor(red: 0xE5, green: 0x39, blue: 0x35)
+        let line = InkStroke(
+            points: [BoardPoint(x: 0, y: 0), BoardPoint(x: 400, y: 0)], width: 20, color: red, tool: .marker
+        ).normalized()
+        let model = makeModel(Board(ink: [line]), in: directory)
+
+        let image = try #require(await BoardCoverRenderer.render(board: model.board, model: model, linkPreviewFiles: nil))
+
+        // A linha, de 420 × 20 pontos com as pontas, vai a 0,6 e fica no meio da capa: 24 pixels de altura em volta de y = 200.
+        let center = try Self.pixel(of: image, x: 320, y: 200)
+        let expected = RenderedPixel(red: 0xE5 / 255.0, green: 0x39 / 255.0, blue: 0x35 / 255.0, alpha: 1)
+        #expect(center.isClose(to: expected, tolerance: 0.05), "centro: \(center); esperado \(expected)")
+        let above = try Self.pixel(of: image, x: 320, y: 180)
+        #expect(above.isClose(to: Self.canvasLight), "acima da linha fica o fundo: \(above)")
+    }
+
+    @Test("O marca-texto multiplica a cor do post-it embaixo: fica mais escuro que o post-it, sem cobri-lo")
+    func highlighterMultipliesOverASticky() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let blue = InkColor(red: 0x00, green: 0x7A, blue: 0xFF)
+        // Um post-it de 110 × 110 em (100, 100) e um marca-texto horizontal perto da borda de baixo dele, longe do texto.
+        let line = InkStroke(
+            points: [BoardPoint(x: 120, y: 195), BoardPoint(x: 190, y: 195)], width: 16, color: blue, tool: .highlighter
+        ).normalized()
+        let model = makeModel(Board(items: [Self.sticky(.yellow)], ink: [line]), in: directory)
+
+        let image = try #require(await BoardCoverRenderer.render(board: model.board, model: model, linkPreviewFiles: nil))
+
+        // O conteúdo é o post-it (a tinta cabe nele): escala 0,6 e canto em (127, 67); (155, 195) cai em (160, 124) pontos.
+        let marked = try Self.pixel(of: image, x: 320, y: 248)
+        // Amarelo × azul a 35 %: o vermelho do post-it cai, e o azul fica o do amarelo (por cima, sem multiplicar, subiria
+        // para ~0,75).
+        #expect(marked.red < Self.yellow.red - 0.2, "o marca-texto escureceu o vermelho do amarelo: \(marked)")
+        #expect(abs(marked.blue - Self.yellow.blue) < 0.06, "multiplicado, o azul do amarelo não sobe: \(marked)")
+    }
+
     // MARK: Pedidos de miniatura
 
     @Test("Os pedidos de miniatura são os que os cartões fariam: foto 640, link 480 e 64, música 480, pasta 240; sem repetidos")

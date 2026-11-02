@@ -41,6 +41,11 @@ struct BoardCoverView: View {
                     .scaleEffect(layout.scale, anchor: .topLeading)
                     .offset(x: origin.x, y: origin.y)
             }
+            // A tinta fica por cima de tudo, como no mural, na escala da capa.
+            if !layout.strokes.isEmpty {
+                let origin = layout.coverPoint(for: .zero)
+                InkPictureLayer(strokes: layout.strokes, scale: layout.scale, origin: CGPoint(x: origin.x, y: origin.y))
+            }
         }
         .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)
         .clipped()
