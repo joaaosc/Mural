@@ -472,10 +472,9 @@ final class MuralUITests: XCTestCase {
         let app = launch()
         XCTAssertTrue(app.buttons["Running list of stuff"].firstMatch.waitForExistence(timeout: 10))
         let slider = app.sliders["toolbar-zoom-slider"].firstMatch
-        let value = app.staticTexts["toolbar-zoom-value"].firstMatch
         XCTAssertTrue(slider.waitForExistence(timeout: 5), "o slider de zoom deveria estar na barra")
-        XCTAssertTrue(value.exists)
-        func zoomText() -> String { value.value as? String ?? "" }
+        // O número ao lado fica escondido da acessibilidade: o valor do próprio slider diz a porcentagem.
+        func zoomText() -> String { slider.value as? String ?? "" }
         XCTAssertEqual(zoomText(), "100%")
 
         // O ajuste por posição normalizada não é aceito pelo slider da barra: um clique na faixa leva o botão até lá.

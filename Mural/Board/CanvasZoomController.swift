@@ -9,7 +9,7 @@ struct CanvasScrollRequest: Equatable {
     let point: CGPoint
 }
 
-/// Estado do zoom do mural, compartilhado entre a tela, os controles do canto e o
+/// Estado do zoom do mural, compartilhado entre a tela, o slider da barra da janela e o
 /// menu Visualizar (via `focusedSceneValue`).
 ///
 /// Durante a pinça só muda `liveScale`, uma escala visual ancorada no ponto entre os
@@ -28,7 +28,7 @@ final class CanvasZoomController {
     /// Ponto que fica parado durante a escala visual, em coordenadas do conteúdo ampliado.
     private(set) var liveAnchor: CGPoint = .zero
     private(set) var scrollRequest: CanvasScrollRequest?
-    /// Falso enquanto uma página ou pasta está aberta por cima do mural: os controles da barra ficam desabilitados.
+    /// Falso enquanto uma página ou pasta está aberta por cima do mural: o slider da barra fica desabilitado.
     var isInteractive = true
     /// Tamanho visível do mural.
     var viewport: CGSize = .zero
@@ -75,6 +75,10 @@ final class CanvasZoomController {
     /// Menor zoom que a pessoa pode escolher agora. Acompanha o conteúdo e a janela (lê `contentGeometry` e `viewport`,
     /// ambos observados), então muda sozinho quando um deles muda.
     var minimumZoom: CGFloat { CanvasZoom.minimumZoom(geometry: contentGeometry, viewport: viewport) }
+
+    /// O valor que o slider da barra mostra: o zoom atual limitado à faixa dele. Com o zoom salvo abaixo do mínimo, o botão
+    /// fica preso na ponta esquerda (o número ao lado continua mostrando `displayedZoom`).
+    var sliderZoom: CGFloat { min(max(displayedZoom, minimumZoom), CanvasZoom.range.upperBound) }
 
     /// Mantém o alvo entre o mínimo e o máximo. Um zoom já abaixo do mínimo (mural que acabou de ganhar cartões, janela
     /// que cresceu) não sobe sozinho: o piso nunca fica acima do zoom atual, só impede afastar mais.
@@ -179,13 +183,21 @@ final class CanvasZoomController {
 
     /// Aplica um zoom escolhido no slider da barra, parado no centro da janela como o `actualSize`. Sem animação: o
     /// slider já chega por pequenos passos, e animar cada um deixaria o mural atrás do polegar.
-    func setZoom(_ target: CGFloat) {
+    ///
+    /// - Parameter publishes: com `false`, o zoom vai ao canvas mas nada é gravado no estado do mural (o arrasto do slider
+    ///   chama isso dezenas de vezes); quem passa `false` termina com `endZoomAdjustment()`, como a pinça só grava ao soltar.
+    func setZoom(_ target: CGFloat, publishes: Bool = true) {
         if pendingTargetZoom != nil { _ = prepareToLeave() }
         let clamped = clampedZoom(target)
         guard abs(clamped - zoom) > 0.0005 else { return }
         liveAnchor = visibleCenter
         invalidatePendingSettle()
-        commit(targetZoom: clamped, baseZoom: zoom, anchor: liveAnchor, generation: settleGeneration)
+        commit(targetZoom: clamped, baseZoom: zoom, anchor: liveAnchor, generation: settleGeneration, publishes: publishes)
+    }
+
+    /// Fim do arrasto do slider: grava o zoom e a posição que ficaram.
+    func endZoomAdjustment() {
+        onWorkspaceChange?(confirmedWorkspace())
     }
 
     /// Mostra todos os cartões, a partir do canto superior esquerdo.
@@ -263,7 +275,9 @@ final class CanvasZoomController {
 
     /// Troca a escala visual pelo zoom real e compensa a rolagem, sem animação: o
     /// resultado na tela é idêntico ao último quadro da escala visual.
-    private func commit(targetZoom: CGFloat, baseZoom: CGFloat, anchor: CGPoint, generation: Int) {
+    private func commit(
+        targetZoom: CGFloat, baseZoom: CGFloat, anchor: CGPoint, generation: Int, publishes: Bool = true
+    ) {
         guard settleGeneration == generation else { return }
         let targetZoom = clampedZoom(targetZoom)
         let scale = targetZoom / baseZoom
@@ -282,7 +296,7 @@ final class CanvasZoomController {
             visibleRect = CGRect(origin: offset, size: viewport)
             requestScroll(to: offset)
         }
-        onWorkspaceChange?(confirmedWorkspace())
+        if publishes { onWorkspaceChange?(confirmedWorkspace()) }
     }
 
     func pan(_ translation: CGSize?) {

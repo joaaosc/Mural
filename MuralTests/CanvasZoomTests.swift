@@ -327,6 +327,100 @@ struct CanvasZoomTests {
         #expect(controller.zoom == CanvasZoom.range.upperBound)
     }
 
+    /// Um controlador cujo zoom salvo (0,6) está abaixo do mínimo atual (1), como um mural que acabou de ganhar cartões.
+    @MainActor
+    private func controllerBelowMinimum(published: @escaping (CanvasWorkspaceState) -> Void = { _ in })
+        -> CanvasZoomController
+    {
+        let controller = CanvasZoomController { changes, completion in
+            changes()
+            completion()
+        }
+        controller.viewport = CGSize(width: 1000, height: 800)
+        controller.scrollOffset = controller.canvasOrigin
+        controller.configure(workspace: CanvasWorkspaceState(confirmedZoom: 0.6, anchor: .origin))
+        controller.contentGeometry = CanvasZoom.ContentGeometry(frames: [CGRect(x: 0, y: 0, width: 200, height: 200)])
+        controller.onWorkspaceChange = published
+        return controller
+    }
+
+    @Test("Um zoom já abaixo do mínimo não sobe sozinho em afastar, aproximar nem no slider")
+    @MainActor
+    func zoomBelowMinimumDoesNotRiseByItself() {
+        let controller = controllerBelowMinimum()
+        #expect(controller.minimumZoom == 1)
+        #expect(controller.zoom == 0.6)
+
+        controller.zoomOut()
+        #expect(controller.zoom == 0.6)
+        controller.setZoom(0.3)
+        #expect(controller.zoom == 0.6)
+        controller.setZoom(0.6)
+        #expect(controller.zoom == 0.6)
+        controller.pinchChanged(magnification: 0.5, startLocation: .zero)
+        controller.pinchEnded(magnification: 0.5)
+        #expect(controller.zoom == 0.6)
+
+        // Aproximar é pedido explícito de zoom maior: parte do zoom atual, sem pular para o mínimo.
+        controller.zoomIn()
+        #expect(abs(controller.zoom - 0.75) < 0.0001)
+    }
+
+    @Test("A pinça abaixo de um mínimo intermediário assenta no mínimo")
+    @MainActor
+    func pinchBelowIntermediateMinimumSettlesAtMinimum() throws {
+        let controller = CanvasZoomController { changes, completion in
+            changes()
+            completion()
+        }
+        controller.viewport = CGSize(width: 1000, height: 800)
+        controller.scrollOffset = controller.canvasOrigin
+        let medium = try #require(CanvasZoom.ContentGeometry(frames: [CGRect(x: 0, y: 0, width: 1920, height: 920)]))
+        controller.contentGeometry = medium
+        let minimum = controller.minimumZoom
+        #expect(minimum > CanvasZoom.range.lowerBound && minimum < 1)
+
+        controller.pinchChanged(magnification: 0.1, startLocation: .zero)
+        controller.pinchEnded(magnification: 0.1)
+        #expect(controller.zoom == minimum)
+    }
+
+    @Test("O arrasto do slider só grava o estado ao soltar")
+    @MainActor
+    func sliderDragPublishesOnlyOnRelease() {
+        var published: [CanvasWorkspaceState] = []
+        let controller = CanvasZoomController { changes, completion in
+            changes()
+            completion()
+        }
+        controller.viewport = CGSize(width: 1000, height: 800)
+        controller.scrollOffset = controller.canvasOrigin
+        controller.onWorkspaceChange = { published.append($0) }
+
+        controller.setZoom(1.2, publishes: false)
+        controller.setZoom(1.6, publishes: false)
+        #expect(controller.zoom == 1.6)
+        #expect(published.isEmpty)
+
+        controller.endZoomAdjustment()
+        #expect(published.count == 1)
+        #expect(published.first?.confirmedZoom == 1.6)
+
+        // O comando comum (⌘0, por exemplo) continua gravando na hora.
+        controller.setZoom(1.0)
+        #expect(published.count == 2)
+    }
+
+    @Test("O piso do slider é o mínimo do mural, mesmo com o zoom salvo abaixo dele")
+    @MainActor
+    func sliderLowerBoundIsTheMinimumZoom() {
+        let controller = controllerBelowMinimum()
+        #expect(controller.minimumZoom == 1)
+        #expect(controller.displayedZoom == 0.6, "o número continua mostrando o zoom real")
+        // O botão fica preso na ponta esquerda.
+        #expect(controller.sliderZoom == controller.minimumZoom)
+    }
+
     @Test("Preparar saída persiste o alvo aceito, nunca a escala visual")
     @MainActor
     func prepareToLeaveConsolidatesTarget() {
