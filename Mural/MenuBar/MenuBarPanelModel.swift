@@ -136,23 +136,24 @@ final class MenuBarPanelModel {
         selectedEntry != nil ? [.boards, .editor] : [.boards]
     }
 
-    /// Tab: vai para a etapa seguinte e para na última.
-    /// - Returns: `false`, sem mudar nada, na última etapa (ou quando a vitrine é a única).
+    /// Tab: vai para a etapa seguinte e, na última, dá a volta para a primeira. Com a vitrine e a linha do editor, o Tab
+    /// alterna entre as duas: o realce nunca fica preso na linha.
+    /// - Returns: `false`, sem mudar nada, quando a vitrine é a única etapa.
     @discardableResult
     func advanceStage() -> Bool {
         let available = stages
-        guard let index = available.firstIndex(of: stage), index + 1 < available.count else { return false }
-        stage = available[index + 1]
+        guard available.count > 1, let index = available.firstIndex(of: stage) else { return false }
+        stage = available[(index + 1) % available.count]
         return true
     }
 
-    /// ⇧Tab: volta uma etapa, parando na vitrine.
-    /// - Returns: `false`, sem mudar nada, já na vitrine.
+    /// ⇧Tab: volta uma etapa e, na vitrine, dá a volta para a última.
+    /// - Returns: `false`, sem mudar nada, quando a vitrine é a única etapa.
     @discardableResult
     func retreatStage() -> Bool {
         let available = stages
-        guard let index = available.firstIndex(of: stage), index > 0 else { return false }
-        stage = available[index - 1]
+        guard available.count > 1, let index = available.firstIndex(of: stage) else { return false }
+        stage = available[(index + available.count - 1) % available.count]
         return true
     }
 

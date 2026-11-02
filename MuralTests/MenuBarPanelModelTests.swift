@@ -358,8 +358,8 @@ struct MenuBarPanelModelTests {
 
     // MARK: Etapas
 
-    @Test("O painel abre na vitrine; Tab realça a linha do editor e para ali")
-    func tabStopsAtTheEditorStage() async throws {
+    @Test("O painel abre na vitrine; Tab alterna entre a vitrine e a linha do editor, sem prender o realce na linha")
+    func tabAlternatesBetweenTheStages() async throws {
         let workspace = try await PanelWorkspace.make(boards: ["Notas"])
         let model = workspace.makeModel()
 
@@ -369,21 +369,23 @@ struct MenuBarPanelModelTests {
         #expect(model.stages == [.boards, .editor])
         #expect(model.advanceStage())
         #expect(model.stage == .editor)
-        #expect(!model.advanceStage(), "na última etapa, o Tab não faz nada")
+        #expect(model.advanceStage(), "na última etapa, o Tab dá a volta")
+        #expect(model.stage == .boards)
+        #expect(model.advanceStage())
         #expect(model.stage == .editor)
 
         await workspace.finish()
     }
 
-    @Test("⇧Tab volta uma etapa e para na vitrine; Esc volta direto à vitrine")
+    @Test("⇧Tab volta uma etapa, dando a volta na vitrine; Esc volta direto à vitrine")
     func shiftTabAndEscapeGoBack() async throws {
         let workspace = try await PanelWorkspace.make(boards: ["Notas"])
         let model = workspace.makeModel()
         await model.load()
 
-        #expect(!model.retreatStage(), "na vitrine não há para onde voltar")
         #expect(!model.returnToBoards(), "na vitrine o Esc fecha o painel")
-        model.advanceStage()
+        #expect(model.retreatStage(), "na vitrine, ⇧Tab dá a volta para a linha do editor")
+        #expect(model.stage == .editor)
         #expect(model.retreatStage())
         #expect(model.stage == .boards)
         model.advanceStage()
@@ -399,6 +401,7 @@ struct MenuBarPanelModelTests {
         let unloaded = workspace.makeModel()
         #expect(unloaded.stages == [.boards])
         #expect(!unloaded.advanceStage())
+        #expect(!unloaded.retreatStage())
 
         try workspace.replaceBoardsFolderWithAFile()
         let failed = workspace.makeModel()
@@ -406,6 +409,8 @@ struct MenuBarPanelModelTests {
         #expect(failed.loadError != nil)
         #expect(failed.stages == [.boards])
         #expect(!failed.advanceStage())
+        #expect(!failed.retreatStage())
+        #expect(failed.stage == .boards)
 
         await workspace.finish()
     }

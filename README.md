@@ -173,7 +173,7 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 - **Arrastar o painel** pelo fundo o muda de lugar, e ele reabre ali; nos Ajustes dá para desligar
   isso ou voltar o painel para junto do ícone.
 - **Editor de texto a um Tab**: sob a vitrine fica sempre a linha "Abrir editor de texto…". **Tab** a realça
-  e Return (ou um clique nela) abre o editor; ⇧Tab e Esc voltam à vitrine (nela, Esc fecha o painel).
+  e Return (ou um clique nela) abre o editor; Tab de novo, ⇧Tab ou Esc voltam à vitrine (nela, Esc fecha o painel).
   Return na vitrine, um clique na capa do centro ou ⌘↩ abrem o mural no app. Quando há música tocando,
   a capa do mural de onde ela vem ganha um selo animado (parado se estiver pausada). As capas ficam em
   `BoardCovers/`, ao lado dos murais, e são refeitas quando o mural muda.

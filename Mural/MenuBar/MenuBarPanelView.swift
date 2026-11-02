@@ -7,8 +7,8 @@ import SwiftUI
 ///
 /// O teclado é do conteúdo (a vitrine e a linha do editor) e anda por etapas (``PanelStage``). Em todas, ←/→ trocam de
 /// mural, letras procuram pelo nome e ⌘↩ abre o mural. Na vitrine, onde o painel abre, Return abre o mural do centro. Tab
-/// realça a linha do editor, e nela Return abre o editor de texto. ⇧Tab e Esc voltam à vitrine, e Esc, já nela, fecha o
-/// painel. Tab e ⇧Tab só andam entre as etapas: na última, Tab não faz nada, e na primeira, ⇧Tab também não. A linha do
+/// realça a linha do editor, e nela Return abre o editor de texto. Tab e ⇧Tab alternam entre a vitrine e a linha, dando a
+/// volta nas pontas (o realce nunca fica preso na linha); Esc volta à vitrine e, já nela, fecha o painel. A linha do
 /// editor também abre com um clique, sem o Tab. Os botões do rodapé são só para o mouse.
 struct MenuBarPanelView: View {
     let tabs: MuralTabs
@@ -170,8 +170,8 @@ struct MenuBarPanelView: View {
         return .handled
     }
 
-    /// Tab e ⇧Tab andam só entre as etapas do conteúdo (a regra de parar nas pontas é do modelo). A tecla é sempre tratada,
-    /// para o foco nunca chegar aos botões do rodapé.
+    /// Tab e ⇧Tab andam só entre as etapas do conteúdo (a volta nas pontas é do modelo). A tecla é sempre tratada, para o
+    /// foco nunca chegar aos botões do rodapé.
     private func tab(_ press: KeyPress) -> KeyPress.Result {
         if press.key == Self.backTab || press.modifiers.contains(.shift) {
             model.retreatStage()

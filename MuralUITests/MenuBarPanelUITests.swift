@@ -128,6 +128,41 @@ final class MenuBarPanelUITests: XCTestCase {
         app.windows["Editor de texto"].firstMatch.buttons[XCUIIdentifierCloseWindow].click()
     }
 
+    /// Espera a linha ficar (ou deixar de ficar) realçada; devolve se chegou lá no prazo.
+    @MainActor
+    private func waitUntil(_ row: XCUIElement, isSelected: Bool, timeout: TimeInterval = 5) -> Bool {
+        let predicate = NSPredicate(format: "isSelected == %@", NSNumber(value: isSelected))
+        return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: row)], timeout: timeout) == .completed
+    }
+
+    /// Tab alterna: realça a linha do editor e, de novo, devolve o realce à vitrine; ⇧Tab dá a volta no sentido contrário.
+    /// O realce nunca fica preso na linha.
+    @MainActor
+    func testTabAlternatesBetweenTheCoverflowAndTheEditorRow() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+
+        openPanelFromMenu(in: app)
+        let coverflow = app.descendants(matching: .any)["menu-bar-coverflow"].firstMatch
+        XCTAssertTrue(coverflow.waitForExistence(timeout: 10), "o painel deveria abrir com a vitrine de murais")
+        let row = app.descendants(matching: .any)["menu-bar-open-editor"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertFalse(row.isSelected, "o painel abre com o realce na vitrine")
+
+        app.typeKey(.tab, modifierFlags: [])
+        XCTAssertTrue(waitUntil(row, isSelected: true), "Tab deveria realçar a linha do editor")
+        app.typeKey(.tab, modifierFlags: [])
+        XCTAssertTrue(waitUntil(row, isSelected: false), "o segundo Tab deveria devolver o realce à vitrine")
+        app.typeKey(.tab, modifierFlags: .shift)
+        XCTAssertTrue(waitUntil(row, isSelected: true), "⇧Tab na vitrine deveria dar a volta para a linha do editor")
+        app.typeKey(.tab, modifierFlags: .shift)
+        XCTAssertTrue(waitUntil(row, isSelected: false), "⇧Tab na linha deveria voltar à vitrine")
+        XCTAssertTrue(coverflow.exists, "andar entre as etapas não fecha o painel")
+
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(coverflow.waitForNonExistence(timeout: 5), "Esc na vitrine fecha o painel")
+    }
+
     /// Esc anda em duas etapas: primeiro tira o realce da linha do editor; só na vitrine ele fecha o painel.
     @MainActor
     func testEscapeLeavesTheEditorRowBeforeClosingThePanel() throws {
