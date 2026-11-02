@@ -1,27 +1,165 @@
 import MuralKit
 import SwiftUI
 
-/// Prévia de uma pasta ao passar o ponteiro: até seis cartões de dentro, lado a lado.
+/// Prévia de uma pasta ao passar o ponteiro: até nove cartões de dentro, os mais novos primeiro, na forma e no lado que
+/// `FolderPeekLayout` escolheu (fileira, coluna, grade ou leque).
+///
+/// A view ocupa exatamente `placement.frame` e põe cada cartão no quadro dele; quem chama a posiciona em volta da pasta.
 struct FolderPeek: View {
-    let folder: BoardItem
+    let content: FolderPeekContent
     let model: BoardModel
     let hero: HeroContext
     var onOpenChild: (UUID) -> Void
+    /// Ponteiro entrando ou saindo da prévia; também avisa a saída quando a prévia some com o ponteiro em cima.
+    var onHover: (Bool) -> Void
 
     var body: some View {
-        let children = Array(model.children(of: folder.id).prefix(6))
-        HStack(alignment: .top, spacing: 10) {
-            ForEach(children) { child in
-                let size = BoardLayout.cardSize(for: child.kind)
-                CardButton(item: child, model: model, hero: hero) { onOpenChild(child.id) }
-                    .frame(width: size.width * 0.8, height: size.height * 0.8)
-            }
-            if children.isEmpty {
+        let placement = content.placement
+        let isFan = placement.arrangement == .fan
+        Group {
+            if content.entries.isEmpty {
                 Text("Pasta vazia — arraste um cartão até ela ou abra e cole links, imagens ou texto com ⌘V")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .frame(width: 240, alignment: .leading)
                     .padding(.top, 8)
+            } else {
+                ZStack(alignment: .topLeading) {
+                    ForEach(content.entries) { entry in
+                        let tile = entry.tile
+                        CardButton(item: entry.item, model: model, hero: hero) { onOpenChild(entry.item.id) }
+                            .frame(width: tile.frame.width, height: tile.frame.height)
+                            // No leque os cartões se sobrepõem: a sombra separa um do outro. O vídeo fica sem ela, como no mural.
+                            // Nas outras formas não há sombra extra nenhuma (nem transparente): ela custaria uma passada de
+                            // desfoque por cartão a cada quadro da entrada.
+                            .modifier(FanShadow(isEnabled: isFan && entry.item.kind != .video))
+                            .rotationEffect(.degrees(tile.rotation))
+                            .position(x: tile.frame.x + tile.frame.width / 2, y: tile.frame.y + tile.frame.height / 2)
+                            // O mais novo fica por cima, perto da pasta.
+                            .zIndex(Double(content.entries.count - entry.index))
+                    }
+                }
+                .frame(width: placement.frame.width, height: placement.frame.height, alignment: .topLeading)
+            }
+        }
+        .onHover(perform: onHover)
+        .onDisappear { onHover(false) }
+        // O contêiner agrupa os cartões sem escondê-los: cada um continua um botão com o título como rótulo.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("folder-peek")
+    }
+}
+
+/// Sombra dos cartões do leque. A forma só muda quando a prévia é refeita (a pasta mudou de lugar ou a janela mudou), então o
+/// ramo não troca enquanto o ponteiro entra e sai.
+private struct FanShadow: ViewModifier {
+    let isEnabled: Bool
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.shadow(color: .black.opacity(0.14), radius: 8, y: 4)
+        } else {
+            content
+        }
+    }
+}
+
+/// O que a prévia de uma pasta mostra: os filhos (os mais novos primeiro) e onde cada um fica.
+struct FolderPeekContent: Equatable {
+    struct Entry: Identifiable, Equatable {
+        let index: Int
+        let item: BoardItem
+        let tile: FolderPeekPlacement.Tile
+        var id: UUID { item.id }
+    }
+
+    let folderID: UUID
+    let placement: FolderPeekPlacement
+    let entries: [Entry]
+
+    /// Quantos filhos a prévia mostra, os mais novos primeiro.
+    static func children(of folderID: UUID, in model: BoardModel) -> [BoardItem] {
+        Array(model.children(of: folderID).reversed().prefix(FolderPeekLayout.maximumChildren))
+    }
+
+    /// Calcula o lugar e a forma da prévia, em pontos do mural.
+    /// - Parameters:
+    ///   - folder: quadro do cartão da pasta.
+    ///   - visible: a parte do mural visível na janela.
+    ///   - obstacles: quadros dos outros cartões soltos visíveis.
+    static func make(
+        folderID: UUID, folder: CGRect, children: [BoardItem], visible: CGRect, obstacles: [CGRect]
+    ) -> FolderPeekContent {
+        let scale = FolderPeekLayout.tileScale
+        let sized = children.map { child in
+            let size = BoardLayout.cardSize(for: child.kind)
+            return FolderPeekLayout.Child(id: child.id, size: BoardSize(width: size.width * scale, height: size.height * scale))
+        }
+        let placement = FolderPeekLayout.placement(
+            folder: BoardRect(folder), children: sized, visible: BoardRect(visible), obstacles: obstacles.map(BoardRect.init),
+            trailingGap: FolderCard.fanReach + FolderPeekLayout.sideGap)
+        let byID = Dictionary(children.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let entries = placement.tiles.enumerated().compactMap { index, tile in
+            byID[tile.id].map { Entry(index: index, item: $0, tile: tile) }
+        }
+        return FolderPeekContent(folderID: folderID, placement: placement, entries: entries)
+    }
+}
+
+/// Guarda a última prévia calculada: o mural pede a prévia a cada avaliação, mas a conta só roda de novo quando a pasta, os
+/// filhos, o zoom ou a região visível mudam.
+@MainActor
+final class FolderPeekCache {
+    struct Key: Equatable {
+        var folderID: UUID
+        var folder: CGRect
+        /// A versão do mural: muda com os filhos, os títulos e os vizinhos.
+        var revision: UInt64
+        var zoom: CGFloat
+        var viewport: CGRect
+    }
+
+    private var key: Key?
+    private var content: FolderPeekContent?
+
+    func content(for key: Key, make: () -> FolderPeekContent) -> FolderPeekContent {
+        if let content, self.key == key { return content }
+        let made = make()
+        self.key = key
+        content = made
+        return made
+    }
+}
+
+extension BoardRect {
+    init(_ rect: CGRect) {
+        self.init(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height)
+    }
+}
+
+#Preview("Prévia de pasta: fileira, grade e leque", traits: .fixedLayout(width: 560, height: 980)) {
+    @Previewable @Namespace var namespace
+    let model = BoardModel.preview()
+    let hero = HeroContext(namespace: namespace, isEnabled: false, presented: [])
+    // Tipos explícitos: a busca com fechamento sem tipo pesa na checagem das prévias.
+    let folder: BoardItem = model.rootItems.first { (item: BoardItem) -> Bool in item.title == "The Cottage" }!
+    let children: [BoardItem] = FolderPeekContent.children(of: folder.id, in: model)
+    let notes: [BoardItem] = Array(children.filter { (item: BoardItem) -> Bool in item.kind == .text }.prefix(3))
+    let shapes: [(title: String, items: [BoardItem])] = [
+        ("Fileira", Array(children.prefix(2))), ("Leque", notes), ("Grade", children),
+    ]
+    VStack(alignment: .leading, spacing: 32) {
+        ForEach(shapes, id: \.title) { shape in
+            let content = FolderPeekContent.make(
+                folderID: folder.id, folder: CGRect(x: 0, y: 0, width: 120, height: 160), children: shape.items, visible: .zero,
+                obstacles: [])
+            VStack(alignment: .leading, spacing: 8) {
+                Text(shape.title).font(.headline)
+                FolderPeek(content: content, model: model, hero: hero, onOpenChild: { _ in }, onHover: { _ in })
             }
         }
     }
+    .padding(32)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .background(Theme.canvas)
 }

@@ -48,8 +48,10 @@ struct BoardCanvasView: View {
     var backgroundMenu: BoardBackgroundMenu? = nil
 
     @State private var hoveredFolder: UUID?
-    /// Pasta sob o ponteiro agora, atualizada mesmo durante um arrasto; vira o foco ao soltar.
+    /// Pasta sob o ponteiro agora (o cartão dela ou a prévia), atualizada mesmo durante um arrasto; vira o foco ao soltar.
     @State private var pointerFolder: UUID?
+    /// Última prévia de pasta calculada; só é refeita quando a pasta, os filhos, o zoom ou a região visível mudam.
+    @State private var peekCache = FolderPeekCache()
     /// Cartão arrastado e quanto andou, em pontos do mural (sem zoom).
     @State private var drag: CardDrag?
     /// Texto livre arrastado e quanto andou, em pontos do mural (sem zoom).
@@ -81,6 +83,8 @@ struct BoardCanvasView: View {
     private static let margin: CGFloat = 240
     /// Nome do espaço de coordenadas em que os arrastos são medidos.
     private static let space = "mural"
+    /// Bordas da janela, em pontos de tela, que a prévia de pasta evita: embaixo ficam a barra de criar cartões e o zoom.
+    private static let peekScreenInsets = EdgeInsets(top: 12, leading: 12, bottom: 72, trailing: 12)
 
     /// O que está em destaque agora: pasta em foco, cartão arrastado, pasta de destino e filtro.
     private var focus: BoardFocus {
@@ -142,6 +146,10 @@ struct BoardCanvasView: View {
             freeTextSizeOverride: freeTextSizeOverride)
         let renderedItems = rendered.items
         let renderedFreeTexts = rendered.freeTexts
+        let peek = hoveredFolder.flatMap { folderID in
+            folderPeek(
+                for: folderID, among: renderedItems, visualIDs: rendered.visualItemIDs, sizes: itemSizes, override: itemSizeOverride)
+        }
 
         ScrollView([.horizontal, .vertical]) {
             ZStack(alignment: .topLeading) {
@@ -151,7 +159,7 @@ struct BoardCanvasView: View {
                     let shrink = hoverShrinkState(for: item, size: itemSize)
                     cardGroup(
                         for: item, size: itemSize, focus: currentFocus,
-                        rendersContent: rendered.visualItemIDs.contains(item.id)
+                        rendersContent: rendered.visualItemIDs.contains(item.id), peek: peek
                     )
                     .cardEmphasis(itemEmphasis, usesShader: CardEmphasisEffect.usesShader(for: item.kind))
                     // Sobre uma pasta: encolhe em direção ao ponteiro para a pasta continuar visível. O vídeo só encolhe, sem o
@@ -312,37 +320,37 @@ struct BoardCanvasView: View {
 
     @ViewBuilder
     private func cardGroup(
-        for item: BoardItem, size cachedSize: BoardSize? = nil, focus: BoardFocus, rendersContent: Bool = true
+        for item: BoardItem, size cachedSize: BoardSize? = nil, focus: BoardFocus, rendersContent: Bool = true,
+        peek: FolderPeekContent? = nil
     ) -> some View {
         let size = cachedSize ?? displayedSize(of: item)
         if item.kind == .folder {
-            // O leque da pasta sai pela borda direita: a prévia começa depois dele, com a folga de 14 pt de sempre.
-            HStack(alignment: .top, spacing: FolderCard.fanReach + 14) {
-                cardButton(item, open: [.collection(item.id)], size: size, rendersContent: rendersContent)
-                    .frame(width: size.width, height: size.height)
-                    .dropTargetHighlight(highlightState(of: item, focus: focus))
-                    .highPriorityGesture(moveGesture(for: item))
-                // Nunca junto com a pasta aberta: os dois desenhariam os mesmos cartões
-                // com o mesmo id de transição, e o SwiftUI não saberia qual é a origem.
-                if hoveredFolder == item.id && !hero.presented.contains(item.id) {
-                    FolderPeek(folder: item, model: model, hero: hero) { child in
-                        // Subpasta abre como outro nível de pasta; o resto, como página de item.
-                        let isFolder = model.item(id: child)?.kind == .folder
-                        open([.collection(item.id), isFolder ? .collection(child) : .item(child)])
+            cardButton(item, open: [.collection(item.id)], size: size, rendersContent: rendersContent)
+                .frame(width: size.width, height: size.height)
+                .dropTargetHighlight(highlightState(of: item, focus: focus))
+                .highPriorityGesture(moveGesture(for: item))
+                .onHover { inside in pointerMoved(over: item.id, inside: inside) }
+                // A prévia fica por cima, fora do quadro da pasta: a pasta não se mexe quando ela aparece. O deslocamento vem
+                // depois da transição, para a âncora dela continuar sendo a borda da prévia que fica de frente para a pasta.
+                .overlay(alignment: .topLeading) {
+                    // `peek` só existe fora da pasta aberta: os dois desenhariam os mesmos cartões com o mesmo id de
+                    // transição, e o SwiftUI não saberia qual é a origem.
+                    if let peek, peek.folderID == item.id {
+                        FolderPeek(
+                            content: peek, model: model, hero: hero,
+                            onOpenChild: { child in
+                                // Subpasta abre como outro nível de pasta; o resto, como página de item.
+                                let isFolder = model.item(id: child)?.kind == .folder
+                                open([.collection(item.id), isFolder ? .collection(child) : .item(child)])
+                            },
+                            onHover: { inside in pointerMoved(over: item.id, inside: inside) }
+                        )
+                        // A prévia sai de dentro da pasta: cresce a partir da borda dela enquanto uma borda suave (Metal)
+                        // revela os cartões no sentido em que ela se afasta da pasta.
+                        .transition(peekTransition(for: peek.placement.side))
+                        .offset(x: peek.placement.frame.x, y: peek.placement.frame.y)
                     }
-                    // A prévia sai de dentro da pasta: cresce a partir da borda dela enquanto
-                    // uma borda suave (Metal) revela os cartões da esquerda para a direita.
-                    .transition(
-                        reduceMotion
-                            ? .opacity
-                            : .asymmetric(
-                                insertion: AnyTransition(PeekReveal()).combined(with: .scale(scale: 0.85, anchor: .leading)),
-                                removal: .opacity
-                            )
-                    )
                 }
-            }
-            .onHover { inside in pointerMoved(over: item.id, inside: inside) }
         } else if BoardLayout.isResizable(item.kind) {
             cardButton(item, open: [.item(item.id)], size: size, rendersContent: rendersContent)
                 .frame(width: size.width, height: size.height)
@@ -831,10 +839,55 @@ struct BoardCanvasView: View {
         BoardLayout.folderID(at: BoardPoint(x: point.x, y: point.y), among: candidates, excluding: id)
     }
 
-    /// Atualiza a pasta sob o ponteiro; fora de um arrasto, ela vira o foco na hora.
+    /// Atualiza a pasta sob o ponteiro, pelo cartão dela ou pela prévia; fora de um arrasto, ela vira o foco na hora.
     private func pointerMoved(over folderID: UUID, inside: Bool) {
         pointerFolder = inside ? folderID : (pointerFolder == folderID ? nil : pointerFolder)
         if drag == nil && !isDragging && !isMarqueeActive { hoveredFolder = pointerFolder }
+    }
+
+    /// A prévia da pasta sob o ponteiro: os filhos mais novos, o lado e a forma. O motor roda uma vez por pasta e só de novo
+    /// quando a pasta, o mural, o zoom ou a região visível mudam. Os vizinhos são só os cartões visíveis.
+    private func folderPeek(
+        for folderID: UUID, among renderedItems: [BoardItem], visualIDs: Set<UUID>, sizes: [UUID: BoardSize],
+        override: CanvasRenderCulling.SizeOverride?
+    ) -> FolderPeekContent? {
+        guard !hero.presented.contains(folderID), let folder = model.item(id: folderID), folder.kind == .folder,
+            folder.parentID == nil
+        else { return nil }
+        let size = displayedSize(for: folder, cachedSizes: sizes, override: override)
+        let frame = CGRect(x: folder.position.x, y: folder.position.y, width: size.width, height: size.height)
+        let key = FolderPeekCache.Key(
+            folderID: folderID, folder: frame, revision: model.boardRevision, zoom: zoom.zoom, viewport: renderViewport)
+        return peekCache.content(for: key) {
+            let children = FolderPeekContent.children(of: folderID, in: model)
+            let obstacles = renderedItems.lazy
+                .filter { $0.id != folderID && visualIDs.contains($0.id) }
+                .map { item in
+                    let size = displayedSize(for: item, cachedSizes: sizes, override: override)
+                    return CGRect(x: item.position.x, y: item.position.y, width: size.width, height: size.height)
+                }
+            // A região visível de agora, sem a folga de pré-carregamento do recorte e sem as bordas da janela onde ficam os
+            // controles flutuantes (a barra de criar cartões e o zoom, embaixo).
+            let insets = Self.peekScreenInsets
+            let screen = zoom.visibleRect.offsetBy(dx: -zoom.canvasOrigin.x, dy: -zoom.canvasOrigin.y)
+            let usable = CGRect(
+                x: screen.minX + insets.leading, y: screen.minY + insets.top,
+                width: max(0, screen.width - insets.leading - insets.trailing),
+                height: max(0, screen.height - insets.top - insets.bottom))
+            let visible = CanvasRenderCulling.logicalVisibleRect(usable, zoom: zoom.zoom)
+            return FolderPeekContent.make(
+                folderID: folderID, folder: frame, children: children, visible: visible, obstacles: Array(obstacles))
+        }
+    }
+
+    /// Entrada da prévia a partir da borda da pasta; com Reduzir Movimento, só aparece.
+    private func peekTransition(for side: FolderPeekPlacement.Side) -> AnyTransition {
+        reduceMotion
+            ? .opacity
+            : .asymmetric(
+                insertion: AnyTransition(PeekReveal(side: side)).combined(with: .scale(scale: 0.85, anchor: PeekReveal.anchor(for: side))),
+                removal: .opacity
+            )
     }
 
     /// Quadro de cada cartão solto, em pontos do mural, no tamanho mostrado; a pasta conta só o cartão, sem o leque.
