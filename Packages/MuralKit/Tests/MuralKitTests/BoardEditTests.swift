@@ -194,7 +194,7 @@ struct BoardEditTests {
         model.delete(image.id)
         let edit = try #require(model.edit(since: before))
         #expect(edit.fileNames == Set(image.assetFileNames))
-        model.holdFiles(edit.fileNames)
+        model.setHeldFiles(edit.fileNames)
 
         // A gravação sem o cartão não leva o arquivo segurado.
         model.finalizeDeferredDeletions(persistedBoard: model.board)
@@ -212,5 +212,28 @@ struct BoardEditTests {
         model.releaseHeldFiles()
         model.finalizeDeferredDeletions(persistedBoard: model.board)
         #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+
+    @Test("Trocar o conjunto segurado solta o que saiu dele e mantém o resto")
+    func replacingHeldFilesReleasesDropped() throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = BoardModel(board: Board(), store: BoardStore(directory: directory), persistence: .deferred)
+        let first = try #require(model.importData(Data([1]), fileExtension: "png", kind: .image, title: "Um"))
+        let second = try #require(model.importData(Data([2]), fileExtension: "png", kind: .image, title: "Dois"))
+        let firstURL = try #require(model.fileURL(for: first))
+        let secondURL = try #require(model.fileURL(for: second))
+        model.setHeldFiles(Set(first.assetFileNames + second.assetFileNames))
+        model.delete(first.id)
+        model.delete(second.id)
+        model.finalizeDeferredDeletions(persistedBoard: model.board)
+        #expect(FileManager.default.fileExists(atPath: firstURL.path))
+        #expect(FileManager.default.fileExists(atPath: secondURL.path))
+
+        // Só a entrada do segundo continua no desfazer.
+        model.setHeldFiles(Set(second.assetFileNames))
+        model.finalizeDeferredDeletions(persistedBoard: model.board)
+        #expect(!FileManager.default.fileExists(atPath: firstURL.path))
+        #expect(FileManager.default.fileExists(atPath: secondURL.path))
     }
 }

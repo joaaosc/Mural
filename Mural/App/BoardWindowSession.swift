@@ -1998,12 +1998,36 @@ final class BoardWindowSession {
     /// A entrada segura a sessão (a closure a captura) até sair da pilha: o `UndoManager` não retém o alvo, e uma entrada de uma
     /// sessão já liberada chamaria um objeto que não existe. Ao fechar, `endUndoHistory()` tira as entradas dela da pilha.
     private func registerUndo(_ edit: BoardEdit, named name: String) {
-        guard let undoManager, !isClosed, let model else { return }
-        if edit.changesPresence { model.holdFiles(edit.fileNames) }
+        guard let undoManager, !isClosed, model != nil else { return }
+        let hold = edit.changesPresence ? holdFiles(edit.fileNames) : nil
         undoManager.registerUndo(withTarget: self) { [self] _ in
-            applyUndo(edit, named: name)
+            // A closure guarda a retenção: os arquivos ficam segurados enquanto esta entrada existir na pilha.
+            withExtendedLifetime(hold) { applyUndo(edit, named: name) }
         }
         undoManager.setActionName(name)
+    }
+
+    /// Os arquivos de cada entrada desta sessão que ainda está na pilha de desfazer ou de refazer, pela retenção da entrada.
+    @ObservationIgnored private var undoFileHolds: [ObjectIdentifier: Set<String>] = [:]
+
+    /// Segura os arquivos de uma entrada nova e devolve a retenção que a entrada guarda; `nil` sem arquivos.
+    private func holdFiles(_ names: Set<String>) -> UndoFileHold? {
+        guard !names.isEmpty else { return nil }
+        let hold = UndoFileHold { [weak self] id in self?.releaseUndoFileHold(id) }
+        undoFileHolds[ObjectIdentifier(hold)] = names
+        refreshHeldFiles()
+        return hold
+    }
+
+    /// A entrada saiu da pilha: os arquivos que só ela segurava voltam à fila de remoção normal.
+    private func releaseUndoFileHold(_ id: ObjectIdentifier) {
+        guard undoFileHolds.removeValue(forKey: id) != nil else { return }
+        refreshHeldFiles()
+    }
+
+    /// O modelo segura a união dos arquivos das entradas vivas, e só ela.
+    private func refreshHeldFiles() {
+        model?.setHeldFiles(undoFileHolds.values.reduce(into: Set<String>()) { $0.formUnion($1) })
     }
 
     /// Desfaz (ou refaz) a alteração no mural desta sessão e registra o caminho de volta.
@@ -2042,6 +2066,7 @@ final class BoardWindowSession {
             NotificationCenter.default.post(UndoHistoryDidChangeMessage(), subject: undoManager)
         }
         guard let model else { return nil }
+        undoFileHolds.removeAll()
         model.releaseHeldFiles()
         let previous = sessionPipeline
         let cleanup = Task { @MainActor [weak self] in
@@ -2525,5 +2550,22 @@ final class BoardWindowSession {
     private static func workspaceFilter(from value: BoardFilter, path: [Destination], board: Board) -> WorkspaceFilter? {
         guard BoardFilter.available(at: NavigationLevel(path: path)).contains(value) else { return nil }
         return WorkspaceFilter(rawValue: value.rawValue)
+    }
+}
+
+/// A retenção dos arquivos de uma entrada do desfazer. A closure da entrada a guarda, então ela vive o mesmo que a entrada: o
+/// `UndoManager` solta a closure quando a entrada é usada (desfazer ou refazer), passa do limite de níveis (`undoLevels`, contado
+/// em grupos da janela inteira), é descartada por uma ação nova (a pilha de refazer) ou sai ao fechar a aba. Ao sair, avisa a
+/// sessão. Seguir a vida da entrada, em vez de contar entradas numa fila à parte, acerta mesmo quando um grupo junta várias
+/// entradas ou quando outra aba da mesma janela registra as suas.
+private final class UndoFileHold {
+    private let onRelease: @MainActor (ObjectIdentifier) -> Void
+
+    init(onRelease: @escaping @MainActor (ObjectIdentifier) -> Void) {
+        self.onRelease = onRelease
+    }
+
+    isolated deinit {
+        onRelease(ObjectIdentifier(self))
     }
 }

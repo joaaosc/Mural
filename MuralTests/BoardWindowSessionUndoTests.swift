@@ -350,6 +350,35 @@ struct BoardWindowSessionUndoTests {
         return (image, url)
     }
 
+    @Test("Com mais apagares que o limite do desfazer, só os arquivos das últimas entradas ficam segurados")
+    func heldFilesFollowUndoLimit() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        #expect(fixture.undo.levelsOfUndo == BoardWindowSession.undoLevels)
+        var images: [(item: BoardItem, url: URL)] = []
+        for index in 0...BoardWindowSession.undoLevels {
+            let image = try #require(
+                fixture.model.importData(Data([UInt8(index)]), fileExtension: "png", kind: .image, title: "Foto \(index)"))
+            images.append((image, try #require(fixture.model.fileURL(for: image))))
+        }
+        fixture.session.captureBoardIfNeeded()
+        await fixture.session.flushAndPrepareToLeave()
+
+        for image in images {
+            fixture.undo.beginUndoGrouping()
+            fixture.session.delete(image.item.id)
+            fixture.undo.endUndoGrouping()
+        }
+        await fixture.session.flushAndPrepareToLeave()
+        #expect(!FileManager.default.fileExists(atPath: images[0].url.path), "a entrada mais antiga saiu da pilha")
+        for image in images.dropFirst() {
+            #expect(FileManager.default.fileExists(atPath: image.url.path))
+        }
+        // As que ficaram ainda devolvem o cartão com o arquivo.
+        fixture.undo.undo()
+        #expect(fixture.model.item(id: images[BoardWindowSession.undoLevels].item.id) != nil)
+    }
+
     @Test("Acabar o histórico apaga o arquivo segurado sem esperar outra gravação")
     func endingHistoryCleansWithoutNewWrite() async throws {
         let fixture = try await makeFixture()
