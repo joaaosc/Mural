@@ -207,6 +207,8 @@ final class BoardWindowSession {
     @ObservationIgnored private let usesOnDeviceModel: Bool
     /// Cartões criados pelo botão nesta sessão: se ficarem vazios, são descartados.
     @ObservationIgnored private var newItemIDs: Set<UUID> = []
+    /// Textos livres criados pelo botão que ainda esperam o primeiro texto: cancelar os apaga sem deixar entrada no desfazer.
+    @ObservationIgnored private var newFreeTextIDs: Set<UUID> = []
     @ObservationIgnored private var folderVisibleCenters: [UUID: BoardPoint] = [:]
 
     init(
@@ -1066,6 +1068,7 @@ final class BoardWindowSession {
     func addReminders(_ snapshots: [ReminderSnapshot]) -> [UUID] {
         guard acceptsNewContent, let model, !snapshots.isEmpty else { return [] }
         let created = model.addReminders(snapshots, into: currentFolderID)
+        recordCreation("Adicionar Lembretes", items: Set(created.map(\.id)))
         captureBoardIfNeeded()
         return created.map(\.id)
     }
@@ -1147,12 +1150,17 @@ final class BoardWindowSession {
     func createFreeText() -> UUID? {
         guard acceptsNewContent, path.isEmpty, let model else { return nil }
         let freeText = model.createFreeText()
+        newFreeTextIDs.insert(freeText.id)
         captureBoardIfNeeded()
         return freeText.id
     }
 
+    /// Grava o texto. O primeiro texto de um texto livre novo é o que põe a criação no desfazer, já com ele.
     func updateFreeText(_ freeTextID: UUID, text: String) {
         guard !isClosed, model?.updateFreeText(freeTextID, text: text) == true else { return }
+        if newFreeTextIDs.remove(freeTextID) != nil {
+            recordCreation("Novo Texto", freeTexts: [freeTextID])
+        }
         captureBoardIfNeeded()
     }
 
@@ -1184,8 +1192,14 @@ final class BoardWindowSession {
         captureBoardIfNeeded()
     }
 
+    /// Apaga o texto livre, com desfazer. O texto novo cancelado (ou deixado vazio) sai sem deixar entrada.
     func deleteFreeText(_ freeTextID: UUID) {
-        guard !isClosed, model?.deleteFreeText(freeTextID) == true else { return }
+        guard !isClosed else { return }
+        let deleted =
+            newFreeTextIDs.remove(freeTextID) != nil
+            ? model?.deleteFreeText(freeTextID) == true
+            : recordUndo("Apagar Texto", freeTexts: [freeTextID]) { model?.deleteFreeText(freeTextID) == true }
+        guard deleted else { return }
         captureBoardIfNeeded()
     }
 
@@ -1201,6 +1215,7 @@ final class BoardWindowSession {
         } else {
             folder = model.createFolder(named: name)
         }
+        recordCreation("Nova Pasta", items: [folder.id])
         captureBoardIfNeeded()
         setNavigation(path: path + [.collection(folder.id)], filter: nil)
         return folder.id
@@ -1209,7 +1224,9 @@ final class BoardWindowSession {
     /// Texto colado, no tipo escolhido no popup.
     func importPastedText(_ paste: PendingPaste, as kind: ItemKind) {
         guard canEdit, let model else { return }
-        if model.importText(paste.text, as: kind, into: paste.folderID, at: paste.anchor) == nil {
+        if let item = model.importText(paste.text, as: kind, into: paste.folderID, at: paste.anchor) {
+            recordCreation("Colar no Mural", items: [item.id])
+        } else {
             model.lastError = "O texto colado não tem conteúdo para virar um cartão."
         }
         captureBoardIfNeeded()
@@ -1283,8 +1300,13 @@ final class BoardWindowSession {
         }
         editingItemID = nil
         draftNeedingCopyItemIDs.remove(itemID)
-        if newItemIDs.remove(itemID) != nil, model?.item(id: itemID)?.isBlank == true {
-            delete(itemID)
+        // A criação pelo botão entra no desfazer só agora, com o que foi escrito: o cartão que ficou vazio sai sem deixar entrada.
+        if newItemIDs.remove(itemID) != nil, let item = model?.item(id: itemID) {
+            if item.isBlank {
+                removeItem(itemID)
+            } else {
+                recordCreation(item.kind == .sticky ? "Novo Sticker" : "Novo Card de Texto", items: [itemID])
+            }
         }
         return true
     }
@@ -1840,7 +1862,22 @@ final class BoardWindowSession {
         }
     }
 
+    /// Apaga o cartão (uma pasta leva o que há nela), com desfazer: o cartão volta com o mesmo id e o arquivo dele, que fica no
+    /// disco enquanto der para desfazer.
     func delete(_ itemID: UUID) {
+        guard let model, !isClosed, model.item(id: itemID) != nil else { return }
+        recordUndo(deleteActionName(for: itemID), items: [itemID], includingContents: true) {
+            removeItem(itemID)
+        }
+    }
+
+    /// O nome de apagar um cartão no menu Editar.
+    private func deleteActionName(for itemID: UUID) -> String {
+        model?.item(id: itemID)?.kind == .folder ? "Apagar Pasta" : "Apagar Cartão"
+    }
+
+    /// Apaga sem passar pelo desfazer: o cartão novo que ficou vazio some como se não tivesse sido criado.
+    private func removeItem(_ itemID: UUID) {
         guard let model, !isClosed, model.item(id: itemID) != nil else { return }
         model.delete(itemID)
         guard model.item(id: itemID) == nil else { return }
@@ -1942,6 +1979,14 @@ final class BoardWindowSession {
         let result = change()
         if let edit = model.edit(since: before) { registerUndo(edit, named: name) }
         return result
+    }
+
+    /// Põe na pilha de desfazer a criação destes cartões ou textos, que já estão no mural: desfazer os apaga, refazer os devolve.
+    private func recordCreation(_ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = []) {
+        guard let model, undoManager != nil, !items.isEmpty || !freeTexts.isEmpty,
+            let edit = model.edit(since: .absent(itemIDs: items, freeTextIDs: freeTexts))
+        else { return }
+        registerUndo(edit, named: name)
     }
 
     /// Põe a alteração na pilha de desfazer. Desfazer registra o refazer com o mesmo nome, e assim por diante.
@@ -2048,11 +2093,16 @@ final class BoardWindowSession {
     }
 
     /// Apaga de uma vez os cartões marcados; uma pasta leva o conteúdo junto, como ao apagar um só.
+    /// Desfazer devolve todos de uma vez.
     func deleteSelection() {
         let itemIDs = currentSelection
         selectedItemIDs = []
-        for itemID in itemIDs {
-            delete(itemID)
+        guard let first = itemIDs.first else { return }
+        let name = itemIDs.count == 1 ? deleteActionName(for: first) : "Apagar Cartões"
+        recordUndo(name, items: itemIDs, includingContents: true) {
+            for itemID in itemIDs {
+                removeItem(itemID)
+            }
         }
     }
 
@@ -2267,6 +2317,11 @@ final class BoardWindowSession {
             return
         }
         isDirty = await domainSession.isDirty
+        // Sem nada a gravar, a fila não passou pela finalização: os arquivos soltos por `endUndoHistory()` saem aqui, conferidos
+        // com a versão gravada, como depois de uma gravação.
+        if !isDirty, let lastPersistedBoard {
+            model?.finalizeDeferredDeletions(persistedBoard: lastPersistedBoard)
+        }
     }
 
     /// A limpeza de uma cópia já salva falhou e espera ser repetida (o mesmo caminho de `retryFlush`).

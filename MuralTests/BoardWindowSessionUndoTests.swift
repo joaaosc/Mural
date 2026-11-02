@@ -217,6 +217,102 @@ struct BoardWindowSessionUndoTests {
         #expect(revealed == 1)
     }
 
+    @Test("Criar pasta, lembretes e texto colado: desfazer apaga, refazer devolve")
+    func createRoundTrip() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        expectRoundTrip(fixture, named: "Colar no Mural") {
+            fixture.session.importPastedText(PendingPaste(text: "Texto colado", folderID: nil), as: .text)
+        }
+        expectRoundTrip(fixture, named: "Adicionar Lembretes") {
+            fixture.session.addReminders([ReminderSnapshot(identifier: "um", title: "Comprar pão")])
+        }
+        expectRoundTrip(fixture, named: "Nova Pasta") {
+            _ = fixture.session.createFolder(named: "Projetos")
+        }
+        fixture.undo.undo()
+        #expect(fixture.session.path.isEmpty, "a pasta desfeita sai do caminho aberto")
+    }
+
+    @Test("Card e texto livre novos entram no desfazer com o que foi escrito; vazios ou cancelados não deixam entrada")
+    func createWithContent() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let empty = try #require(fixture.session.createCard(.sticky))
+        fixture.session.finishEditing()
+        #expect(fixture.model.item(id: empty) == nil)
+        fixture.session.setNavigation(path: [], filter: nil)
+        let cancelled = try #require(fixture.session.createFreeText())
+        fixture.session.deleteFreeText(cancelled)
+        #expect(!fixture.undo.canUndo, "nada foi criado de fato")
+
+        fixture.session.setNavigation(path: [], filter: nil)
+        expectRoundTrip(fixture, named: "Novo Sticker") {
+            guard let id = fixture.session.createCard(.sticky) else { return }
+            fixture.session.setNoteDraft(NoteDraft(text: "Escrito"), for: id)
+            fixture.session.finishEditing()
+        }
+        fixture.session.setNavigation(path: [], filter: nil)
+        expectRoundTrip(fixture, named: "Novo Texto") {
+            guard let id = fixture.session.createFreeText() else { return }
+            fixture.session.updateFreeText(id, text: "Olá")
+        }
+    }
+
+    @Test("Apagar a seleção e um texto livre devolve tudo de uma vez, com os mesmos ids e na mesma ordem")
+    func deleteRoundTrip() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        fixture.session.select([fixture.note.id, fixture.folder.id])
+        expectRoundTrip(fixture, named: "Apagar Cartões") {
+            fixture.session.deleteSelection()
+        }
+        #expect(fixture.model.item(id: fixture.inner.id) == nil, "a pasta apagada leva o que há nela")
+        fixture.undo.undo()
+        #expect(fixture.model.item(id: fixture.inner.id)?.parentID == fixture.folder.id)
+
+        expectRoundTrip(fixture, named: "Apagar Pasta") {
+            fixture.session.delete(fixture.folder.id)
+        }
+        expectRoundTrip(fixture, named: "Apagar Texto") {
+            fixture.session.deleteFreeText(fixture.freeText.id)
+        }
+    }
+
+    @Test("O arquivo do cartão apagado fica no disco enquanto der para desfazer e sai quando a sessão fecha")
+    func deletedFileSurvivesUntilClose() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let image = try #require(
+            fixture.model.importData(Data([1, 2, 3]), fileExtension: "png", kind: .image, title: "Foto"))
+        let url = try #require(fixture.model.fileURL(for: image))
+        fixture.session.captureBoardIfNeeded()
+        await fixture.session.flushAndPrepareToLeave()
+
+        fixture.undo.beginUndoGrouping()
+        fixture.session.delete(image.id)
+        fixture.undo.endUndoGrouping()
+        #expect(fixture.undo.undoActionName == "Apagar Cartão")
+        // A gravação sem o cartão não leva o arquivo: ainda dá para desfazer.
+        await fixture.session.flushAndPrepareToLeave()
+        #expect(FileManager.default.fileExists(atPath: url.path))
+
+        fixture.undo.undo()
+        #expect(fixture.model.item(id: image.id) == image)
+        await fixture.session.flushAndPrepareToLeave()
+        #expect(FileManager.default.fileExists(atPath: url.path))
+
+        fixture.undo.redo()
+        #expect(fixture.model.item(id: image.id) == nil)
+        await fixture.session.flushAndPrepareToLeave()
+        #expect(FileManager.default.fileExists(atPath: url.path))
+
+        // Fechada a sessão, o histórico acaba e o arquivo sem cartão sai do pacote.
+        await fixture.session.handleWindowWillClose()
+        #expect(!fixture.undo.canUndo)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+
     @Test("Fechar a sessão tira as entradas dela do desfazer da janela")
     func closingEndsHistory() async throws {
         let fixture = try await makeFixture()

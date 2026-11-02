@@ -142,7 +142,10 @@ final class OpenBoardSessions {
         let flush = Task { @MainActor in
             // Uma tarefa por janela: as gravações avançam juntas, cada uma na sua fila.
             let flushes = sessions.map { session in
-                Task { @MainActor in await session.flushAndPrepareToLeave() }
+                // O app vai sair: o histórico de desfazer acaba e os arquivos dos cartões apagados saem na última gravação, em
+                // vez de ficarem no pacote sem cartão que os cite. Se a saída for cancelada, só o desfazer se perde.
+                session.endUndoHistory()
+                return Task { @MainActor in await session.flushAndPrepareToLeave() }
             }
             for flush in flushes { await flush.value }
         }
