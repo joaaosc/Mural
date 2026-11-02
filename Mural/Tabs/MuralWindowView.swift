@@ -30,6 +30,8 @@ struct MuralWindowView: View {
     @State private var isPackageImporterPresented = false
     /// O popover do botão Compartilhar está aberto (pelo botão ou por Arquivo › Compartilhar…).
     @State private var isSharePresented = false
+    @State private var isTutorialPresented = false
+    @AppStorage(TutorialPreference.showsButtonKey) private var showsTutorialButton = true
     @State private var alert: WindowAlert?
     /// Quais murais importados de arquivo ainda não podem buscar na internet; `nil` fora do app.
     @Environment(RemoteContentConsent.self) private var remoteContent: RemoteContentConsent?
@@ -69,7 +71,7 @@ struct MuralWindowView: View {
     }
 
     private static let leadingSlots: [ToolbarSlot] = [.sidebar, .zoom, .theme, .favorite, .history]
-    private static let trailingSlots: [ToolbarSlot] = [.panel, .export, .info, .share, .newBoard]
+    private static let trailingSlots: [ToolbarSlot] = [.panel, .export, .info, .help, .share, .newBoard]
 
     /// Largura do item da faixa na barra da janela: tudo menos os semáforos, os itens fixos medidos à esquerda
     /// e à direita e o respiro. Um item da barra não estica sozinho; ele usa a largura pedida.
@@ -201,6 +203,15 @@ struct MuralWindowView: View {
             }
             .sharedBackgroundVisibility(.hidden)
             .visibilityPriority(.low)
+            if showsTutorialButton {
+                ToolbarItem(placement: .primaryAction) {
+                    TutorialToolbarButton(isPresented: $isTutorialPresented)
+                        .toolbarGlassCapsule()
+                        .measuredToolbarWidth(.help, into: $toolbarWidths)
+                }
+                .sharedBackgroundVisibility(.hidden)
+                .visibilityPriority(.low)
+            }
             // O botão Compartilhar tem a cápsula de vidro própria: o espaço fixo o separa da cápsula do "+".
             if let target = tabs.shareTarget {
                 ToolbarItem(placement: .primaryAction) {
@@ -223,6 +234,9 @@ struct MuralWindowView: View {
             NameSheet(
                 title: "Novo mural", text: $boardNameDraft, actionTitle: "Criar", validate: BoardName.issue(in:),
                 onCancel: { isNewBoardPresented = false }, onConfirm: createBoard)
+        }
+        .sheet(isPresented: $isTutorialPresented) {
+            TutorialView { isTutorialPresented = false }
         }
         .fileImporter(
             isPresented: $isPackageImporterPresented,
@@ -346,6 +360,8 @@ struct MuralWindowView: View {
             isNewBoardPresented = true
         case .openPackage:
             isPackageImporterPresented = true
+        case .tutorial:
+            isTutorialPresented = true
         case .share(let route):
             // O pedido vale para a aba que estava ativa ao pedir; quem trocou de aba nesse meio-tempo não vê o popover de outro mural.
             isSharePresented = tabs.selected?.route == route && tabs.canShareSelected

@@ -10,6 +10,7 @@ struct GeneralSettingsView: View {
     /// As cópias no iCloud Drive; `nil` sem iCloud Drive (nos testes, ou sem o entitlement): a opção não aparece.
     var driveMirror: DriveMirrorController?
     @AppStorage(HapticFeedback.enabledKey) private var hapticFeedback = true
+    @AppStorage(TutorialPreference.showsButtonKey) private var showsTutorialButton = true
 
     var body: some View {
         @Bindable var loginItem = loginItem
@@ -57,6 +58,13 @@ struct GeneralSettingsView: View {
                     .accessibilityIdentifier("settings-haptic-feedback")
             } footer: {
                 Text("Toque no trackpad Force Touch ao encaixar proporções e liberar a pasta.")
+            }
+
+            Section {
+                Toggle("Mostrar o botão de ajuda na barra", isOn: $showsTutorialButton)
+                    .accessibilityIdentifier("settings-tutorial-button")
+            } footer: {
+                Text("O tutorial continua em Ajuda › Tutorial do Mural.")
             }
 
             Section {

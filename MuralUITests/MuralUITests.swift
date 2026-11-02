@@ -442,6 +442,30 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(popover.waitForNonExistence(timeout: 5), "Esc fecha o popover")
     }
 
+    /// O botão de ajuda abre o tutorial; as setas passam pelas seis páginas, e Fechar o dispensa.
+    @MainActor
+    func testTutorialSheetPagesThrough() throws {
+        let app = launch()
+        let help = app.buttons["toolbar-help"].firstMatch
+        XCTAssertTrue(help.waitForExistence(timeout: 10), "o botão de ajuda fica na barra")
+        help.click()
+
+        let sheet = app.descendants(matching: .any)["tutorial-sheet"].firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5), "a folha do tutorial deveria abrir")
+        let next = app.buttons["tutorial-next"].firstMatch
+        let previous = app.buttons["tutorial-previous"].firstMatch
+        XCTAssertFalse(previous.isEnabled, "na primeira página não há para onde voltar")
+        for _ in 0..<5 {
+            XCTAssertTrue(next.isEnabled)
+            next.click()
+        }
+        XCTAssertFalse(next.isEnabled, "a sexta página é a última")
+        XCTAssertTrue(previous.isEnabled)
+
+        app.buttons["tutorial-close"].firstMatch.click()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "Fechar dispensa a folha")
+    }
+
     /// O slider da barra muda o zoom, a porcentagem ao lado acompanha, e ⌘0 volta a 100%.
     @MainActor
     func testZoomSliderChangesTheZoomValue() throws {

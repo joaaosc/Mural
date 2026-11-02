@@ -26,6 +26,8 @@ enum MuralWindowRequest: Equatable, Sendable {
     case openPackage
     /// Abre o popover do botão Compartilhar para o mural da aba (Arquivo › Compartilhar…).
     case share(BoardRoute)
+    /// Abre a folha do tutorial (menu Ajuda).
+    case tutorial
 }
 
 /// Pedido de excluir um mural, à espera da confirmação na janela.
@@ -384,6 +386,11 @@ final class MuralTabs {
 
     func requestNewBoard() {
         request = .newBoard
+        showWindow()
+    }
+
+    func requestTutorial() {
+        request = .tutorial
         showWindow()
     }
 

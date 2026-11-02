@@ -188,6 +188,9 @@ struct MuralCommands: Commands {
             Button("Abrir Editor de Texto") { TextEditorOpener.shared.open() }
             Divider()
         }
+        CommandGroup(after: .help) {
+            Button("Tutorial do Mural") { tabs.requestTutorial() }
+        }
         CommandMenu("Cartão") {
             Toggle(
                 "Marcar Cartões",
