@@ -2072,6 +2072,13 @@ final class BoardWindowSession {
     @discardableResult
     func endUndoHistory() -> Task<Void, Never>? {
         if let undoManager {
+            // O grupo automático do evento (`groupsByEvent`) ainda aberto guarda as entradas novas fora do alcance de
+            // `removeAllActions(withTarget:)`: ao fechar no fim do evento, elas voltariam à pilha segurando a sessão. Fecha-o antes,
+            // como o próprio `undo()` faz com o grupo de nível 1. Um grupo aninhado aberto por outro código (nível maior) não é
+            // fechado aqui, para não quebrar o `endUndoGrouping` de quem o abriu.
+            if undoManager.groupsByEvent, undoManager.groupingLevel == 1 {
+                undoManager.endUndoGrouping()
+            }
             undoManager.removeAllActions(withTarget: self)
             NotificationCenter.default.post(UndoHistoryDidChangeMessage(), subject: undoManager)
         }

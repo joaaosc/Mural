@@ -447,6 +447,23 @@ struct BoardWindowSessionUndoTests {
         #expect(fixture.model.item(id: images[BoardWindowSession.undoLevels].item.id) != nil)
     }
 
+    @Test("Com o agrupamento por evento da janela, acabar o histórico no mesmo evento da ação não deixa entrada para trás")
+    func endingHistoryWithEventGroupOpen() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        // Como na janela de verdade: o grupo abre sozinho na primeira entrada e fecha no fim do evento.
+        fixture.undo.groupsByEvent = true
+        fixture.session.move(fixture.note.id, to: BoardPoint(x: 2_000, y: 1_500))
+        fixture.session.delete(fixture.sticky.id)
+        #expect(fixture.undo.groupingLevel > 0, "o grupo do evento ainda está aberto")
+
+        fixture.session.endUndoHistory()
+        // O fim do evento fecha o grupo automático; aqui, à mão, porque o teste não passa pelo laço de eventos do app.
+        if fixture.undo.groupingLevel > 0 { fixture.undo.endUndoGrouping() }
+        #expect(!fixture.undo.canUndo, "o grupo fechado não traz de volta entradas da sessão")
+        #expect(!fixture.undo.canRedo)
+    }
+
     @Test("Acabar o histórico apaga o arquivo segurado sem esperar outra gravação")
     func endingHistoryCleansWithoutNewWrite() async throws {
         let fixture = try await makeFixture()
