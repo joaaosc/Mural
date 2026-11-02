@@ -143,6 +143,7 @@ extension BoardRect {
     }
 }
 
+#if DEBUG
 #Preview("Prévia de pasta: fileira, grade e leque", traits: .fixedLayout(width: 560, height: 980)) {
     @Previewable @Namespace var namespace
     let model = BoardModel.preview()
@@ -169,3 +170,4 @@ extension BoardRect {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .background(Theme.canvas)
 }
+#endif
