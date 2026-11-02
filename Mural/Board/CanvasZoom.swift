@@ -36,14 +36,22 @@ nonisolated enum CanvasZoom {
         min(max(value, range.lowerBound), range.upperBound)
     }
 
+    /// Menor zoom permitido a quem usa o mural: o que ainda mostra todos os cartões na janela (com a margem de
+    /// `fitting`), sem passar de 100 %. Assim um mural pequeno nunca fica preso numa visão ampliada demais, e um mural
+    /// enorme mantém o piso absoluto de `range`. Sem cartões ou sem janela medida, vale o piso absoluto.
+    static func minimumZoom(geometry: ContentGeometry?, viewport: CGSize) -> CGFloat {
+        guard let geometry, viewport.width > 0, viewport.height > 0 else { return range.lowerBound }
+        return clamped(min(1, geometry.fitting(in: viewport)))
+    }
+
     /// Zoom durante a pinça: livre dentro dos limites; fora deles, resiste como um
     /// elástico em vez de parar seco. Ao soltar, assenta no limite.
-    static func rubberBanded(_ value: CGFloat) -> CGFloat {
+    static func rubberBanded(_ value: CGFloat, lowerBound: CGFloat = range.lowerBound) -> CGFloat {
         if value > range.upperBound {
             return range.upperBound * pow(value / range.upperBound, resistance)
         }
-        if value < range.lowerBound {
-            return range.lowerBound * pow(value / range.lowerBound, resistance)
+        if value < lowerBound {
+            return lowerBound * pow(value / lowerBound, resistance)
         }
         return value
     }

@@ -131,10 +131,11 @@ struct CanvasZoomTests {
         let origin = controller.canvasOrigin
         controller.viewport = CGSize(width: 800, height: 600)
         controller.scrollOffset = origin
-        controller.contentGeometry = CanvasZoom.ContentGeometry(frames: [CGRect(x: 0, y: 0, width: 100, height: 100)])
+        // Largo o bastante para o mínimo de zoom (ajuste à janela) ficar abaixo de 0,8.
+        controller.contentGeometry = CanvasZoom.ContentGeometry(frames: [CGRect(x: 0, y: 0, width: 1100, height: 100)])
         controller.zoomOut()
-        #expect(controller.scrollOffset == CGPoint(x: origin.x - 360, y: origin.y - 260))
-        #expect(controller.confirmedWorkspace().logicalCenter == BoardPoint(x: 50, y: 50))
+        #expect(controller.scrollOffset == CGPoint(x: origin.x + 40, y: origin.y - 260))
+        #expect(controller.confirmedWorkspace().logicalCenter == BoardPoint(x: 550, y: 50))
     }
 
     @Test("Reduzir por pinça centraliza o conteúdo")
@@ -147,11 +148,12 @@ struct CanvasZoomTests {
         let origin = controller.canvasOrigin
         controller.viewport = CGSize(width: 800, height: 600)
         controller.scrollOffset = origin
-        controller.contentGeometry = CanvasZoom.ContentGeometry(frames: [CGRect(x: 0, y: 0, width: 100, height: 100)])
-        controller.pinchChanged(magnification: 0.5, startLocation: CGPoint(x: 150, y: 100))
-        controller.pinchEnded(magnification: 0.5)
-        #expect(controller.scrollOffset == CGPoint(x: origin.x - 375, y: origin.y - 275))
-        #expect(controller.confirmedWorkspace().logicalCenter == BoardPoint(x: 50, y: 50))
+        // Largo o bastante para o mínimo de zoom (ajuste à janela) ficar abaixo de 0,8.
+        controller.contentGeometry = CanvasZoom.ContentGeometry(frames: [CGRect(x: 0, y: 0, width: 1100, height: 100)])
+        controller.pinchChanged(magnification: 0.8, startLocation: CGPoint(x: 150, y: 100))
+        controller.pinchEnded(magnification: 0.8)
+        #expect(controller.scrollOffset == CGPoint(x: origin.x + 40, y: origin.y - 260))
+        #expect(controller.confirmedWorkspace().logicalCenter == BoardPoint(x: 550, y: 50))
     }
 
     @Test("Redimensionar a janela não mexe na rolagem")
@@ -282,6 +284,47 @@ struct CanvasZoomTests {
         #expect(
             CanvasZoom.fitting(extent: CGSize(width: 10, height: 10), in: CGSize(width: 1000, height: 800)) == CanvasZoom.range.upperBound)
         #expect(CanvasZoom.fitting(extent: .zero, in: .zero) == 1)
+    }
+
+    @Test("O mínimo de zoom acompanha o conteúdo: pequeno 100 %, médio o ajuste, enorme o piso")
+    func minimumZoomFollowsContent() throws {
+        let viewport = CGSize(width: 1000, height: 800)
+        let small = try #require(CanvasZoom.ContentGeometry(frames: [CGRect(x: 0, y: 0, width: 200, height: 200)]))
+        #expect(CanvasZoom.minimumZoom(geometry: small, viewport: viewport) == 1)
+
+        let medium = try #require(CanvasZoom.ContentGeometry(frames: [CGRect(x: 0, y: 0, width: 1920, height: 920)]))
+        let expected = medium.fitting(in: viewport)
+        #expect(expected > CanvasZoom.range.lowerBound && expected < 1)
+        #expect(CanvasZoom.minimumZoom(geometry: medium, viewport: viewport) == expected)
+
+        let huge = try #require(CanvasZoom.ContentGeometry(frames: [CGRect(x: 0, y: 0, width: 20_000, height: 15_000)]))
+        #expect(CanvasZoom.minimumZoom(geometry: huge, viewport: viewport) == CanvasZoom.range.lowerBound)
+    }
+
+    @Test("Afastar, a pinça e o slider param no mínimo do conteúdo")
+    @MainActor
+    func commandsRespectMinimumZoom() {
+        let controller = CanvasZoomController { changes, completion in
+            changes()
+            completion()
+        }
+        controller.viewport = CGSize(width: 1000, height: 800)
+        controller.scrollOffset = controller.canvasOrigin
+        controller.contentGeometry = CanvasZoom.ContentGeometry(frames: [CGRect(x: 0, y: 0, width: 200, height: 200)])
+        #expect(controller.minimumZoom == 1)
+
+        controller.zoomOut()
+        #expect(controller.zoom == 1)
+        controller.setZoom(0.5)
+        #expect(controller.zoom == 1)
+        controller.pinchChanged(magnification: 0.5, startLocation: .zero)
+        controller.pinchEnded(magnification: 0.5)
+        #expect(controller.zoom == 1)
+
+        controller.setZoom(1.5)
+        #expect(controller.zoom == 1.5)
+        controller.setZoom(10)
+        #expect(controller.zoom == CanvasZoom.range.upperBound)
     }
 
     @Test("Preparar saída persiste o alvo aceito, nunca a escala visual")

@@ -303,13 +303,9 @@ struct BoardCanvasView: View {
                 .onChanged { zoom.pinchChanged(magnification: $0.magnification, startLocation: $0.startLocation) }
                 .onEnded { zoom.pinchEnded(magnification: $0.magnification) }
         )
-        .overlay(alignment: .bottomTrailing) {
-            CanvasControls(zoom: zoom)
-                .nowPlayingObstacle()
-                .padding(18)
-        }
         // O menu Visualizar só age no mural quando ele está na frente.
         .focusedSceneValue(hero.presented.isEmpty ? zoom : nil)
+        .onChange(of: hero.presented.isEmpty, initial: true) { _, isEmpty in zoom.isInteractive = isEmpty }
         .onChange(of: isMarqueeActive) { _, active in
             guard active else { return }
             peekExitTask?.cancel()

@@ -67,7 +67,7 @@ struct MuralWindowView: View {
         Self.windowControlsWidth + occupiedWidth(of: Self.leadingSlots)
     }
 
-    private static let leadingSlots: [ToolbarSlot] = [.sidebar]
+    private static let leadingSlots: [ToolbarSlot] = [.sidebar, .zoom]
     private static let trailingSlots: [ToolbarSlot] = [.share, .newBoard]
 
     /// Largura do item da faixa na barra da janela: tudo menos os semáforos, os itens fixos medidos à esquerda
@@ -138,6 +138,16 @@ struct MuralWindowView: View {
                     .accessibilityIdentifier("murals-sidebar-button")
                     .measuredToolbarWidth(.sidebar, into: $toolbarWidths)
             }
+            ToolbarSpacer(.fixed)
+            ToolbarItem(placement: .navigation) {
+                CanvasZoomSlider(tabs: tabs)
+                    .measuredToolbarWidth(.zoom, into: $toolbarWidths)
+            }
+            // O sistema funde os itens vizinhos da esquerda numa cápsula só e o espaço fixo não os separa: o slider
+            // desenha o próprio vidro, como a faixa de abas.
+            .sharedBackgroundVisibility(.hidden)
+            // Em janela estreita, o zoom cede lugar antes da faixa de abas e do "+".
+            .visibilityPriority(.low)
             ToolbarItem(placement: .principal) {
                 BoardTabStrip(tabs: tabs, width: stripItemWidth - stripLeadingInset)
                     .padding(.leading, stripLeadingInset)

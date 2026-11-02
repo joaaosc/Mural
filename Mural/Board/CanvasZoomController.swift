@@ -28,6 +28,8 @@ final class CanvasZoomController {
     /// Ponto que fica parado durante a escala visual, em coordenadas do conteúdo ampliado.
     private(set) var liveAnchor: CGPoint = .zero
     private(set) var scrollRequest: CanvasScrollRequest?
+    /// Falso enquanto uma página ou pasta está aberta por cima do mural: os controles da barra ficam desabilitados.
+    var isInteractive = true
     /// Tamanho visível do mural.
     var viewport: CGSize = .zero
     /// Área ocupada pelos cartões, sem zoom.
@@ -69,6 +71,16 @@ final class CanvasZoomController {
 
     /// Zoom que o usuário vê agora, incluindo a pinça em andamento.
     var displayedZoom: CGFloat { zoom * liveScale }
+
+    /// Menor zoom que a pessoa pode escolher agora. Acompanha o conteúdo e a janela (lê `contentGeometry` e `viewport`,
+    /// ambos observados), então muda sozinho quando um deles muda.
+    var minimumZoom: CGFloat { CanvasZoom.minimumZoom(geometry: contentGeometry, viewport: viewport) }
+
+    /// Mantém o alvo entre o mínimo e o máximo. Um zoom já abaixo do mínimo (mural que acabou de ganhar cartões, janela
+    /// que cresceu) não sobe sozinho: o piso nunca fica acima do zoom atual, só impede afastar mais.
+    private func clampedZoom(_ value: CGFloat) -> CGFloat {
+        min(max(value, min(minimumZoom, zoom)), CanvasZoom.range.upperBound)
+    }
 
     /// Copia a geometria real do ScrollView. Chamado a cada quadro de rolagem: o tamanho
     /// do viewport (observado pelo canvas) só é atribuído quando muda de fato.
@@ -151,12 +163,12 @@ final class CanvasZoomController {
             let origin = visibleRect.isEmpty ? scrollOffset : visibleRect.origin
             liveAnchor = CGPoint(x: origin.x + startLocation.x, y: origin.y + startLocation.y)
         }
-        liveScale = CanvasZoom.rubberBanded(zoom * magnification) / zoom
+        liveScale = CanvasZoom.rubberBanded(zoom * magnification, lowerBound: min(minimumZoom, zoom)) / zoom
     }
 
     func pinchEnded(magnification: CGFloat) {
         isPinching = false
-        settle(to: CanvasZoom.clamped(zoom * magnification), centerContent: magnification < 1)
+        settle(to: zoom * magnification, centerContent: magnification < 1)
     }
 
     // MARK: Comandos
@@ -164,6 +176,17 @@ final class CanvasZoomController {
     func zoomIn() { zoom(to: (pendingTargetZoom ?? zoom) * CanvasZoom.step) }
     func zoomOut() { zoom(to: (pendingTargetZoom ?? zoom) / CanvasZoom.step, centerContent: true) }
     func actualSize() { zoom(to: 1) }
+
+    /// Aplica um zoom escolhido no slider da barra, parado no centro da janela como o `actualSize`. Sem animação: o
+    /// slider já chega por pequenos passos, e animar cada um deixaria o mural atrás do polegar.
+    func setZoom(_ target: CGFloat) {
+        if pendingTargetZoom != nil { _ = prepareToLeave() }
+        let clamped = clampedZoom(target)
+        guard abs(clamped - zoom) > 0.0005 else { return }
+        liveAnchor = visibleCenter
+        invalidatePendingSettle()
+        commit(targetZoom: clamped, baseZoom: zoom, anchor: liveAnchor, generation: settleGeneration)
+    }
 
     /// Mostra todos os cartões, a partir do canto superior esquerdo.
     func fitToWindow() {
@@ -190,17 +213,21 @@ final class CanvasZoomController {
     /// Aproxima ou afasta mantendo parado o centro da janela.
     private func zoom(to target: CGFloat, centerContent: Bool = false) {
         if pendingTargetZoom != nil { _ = prepareToLeave() }
+        liveAnchor = visibleCenter
+        settle(to: target, centerContent: centerContent)
+    }
+
+    /// Centro do que a janela mostra, em coordenadas do conteúdo ampliado.
+    private var visibleCenter: CGPoint {
         if visibleRect.isEmpty {
-            liveAnchor = CGPoint(x: scrollOffset.x + viewport.width / 2, y: scrollOffset.y + viewport.height / 2)
-        } else {
-            liveAnchor = CGPoint(x: visibleRect.midX, y: visibleRect.midY)
+            return CGPoint(x: scrollOffset.x + viewport.width / 2, y: scrollOffset.y + viewport.height / 2)
         }
-        settle(to: CanvasZoom.clamped(target), centerContent: centerContent)
+        return CGPoint(x: visibleRect.midX, y: visibleRect.midY)
     }
 
     /// Anima a escala visual até o alvo absoluto e depois aplica o zoom real de uma vez.
     private func settle(to targetZoom: CGFloat, centerContent: Bool = false) {
-        let targetZoom = CanvasZoom.clamped(targetZoom)
+        let targetZoom = clampedZoom(targetZoom)
         let generation = settleGeneration &+ 1
         settleGeneration = generation
         pendingTargetZoom = targetZoom
@@ -238,7 +265,7 @@ final class CanvasZoomController {
     /// resultado na tela é idêntico ao último quadro da escala visual.
     private func commit(targetZoom: CGFloat, baseZoom: CGFloat, anchor: CGPoint, generation: Int) {
         guard settleGeneration == generation else { return }
-        let targetZoom = CanvasZoom.clamped(targetZoom)
+        let targetZoom = clampedZoom(targetZoom)
         let scale = targetZoom / baseZoom
         let adjustedAnchor = CGPoint(x: anchor.x - canvasOrigin.x, y: anchor.y - canvasOrigin.y)
         let offset = pendingTargetOffset ?? CanvasZoom.offset(keeping: adjustedAnchor, from: scrollOffset, scale: scale)

@@ -403,6 +403,33 @@ final class MuralUITests: XCTestCase {
         XCTAssertEqual(after.y, expected.y, accuracy: 6)
     }
 
+    /// O slider da barra muda o zoom, a porcentagem ao lado acompanha, e ⌘0 volta a 100%.
+    @MainActor
+    func testZoomSliderChangesTheZoomValue() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["Running list of stuff"].firstMatch.waitForExistence(timeout: 10))
+        let slider = app.sliders["toolbar-zoom-slider"].firstMatch
+        let value = app.staticTexts["toolbar-zoom-value"].firstMatch
+        XCTAssertTrue(slider.waitForExistence(timeout: 5), "o slider de zoom deveria estar na barra")
+        XCTAssertTrue(value.exists)
+        func zoomText() -> String { value.value as? String ?? "" }
+        XCTAssertEqual(zoomText(), "100%")
+
+        // O ajuste por posição normalizada não é aceito pelo slider da barra: um clique na faixa leva o botão até lá.
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).click()
+        let changed = NSPredicate { _, _ in zoomText() != "100%" }
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: changed, object: nil)], timeout: 5), .completed,
+            "o valor ao lado do slider deveria mudar")
+        XCTAssertGreaterThan(Int(zoomText().dropLast()) ?? 0, 100)
+
+        app.typeKey("0", modifierFlags: .command)
+        let reset = NSPredicate { _, _ in zoomText() == "100%" }
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: reset, object: nil)], timeout: 5), .completed,
+            "⌘0 deveria voltar o zoom a 100%")
+    }
+
     /// Arrastar um cartão solto o move sem abri-lo, e a nova posição sobrevive a fechar e reabrir o app.
     @MainActor
     func testDraggingCardMovesItAndKeepsPosition() throws {
