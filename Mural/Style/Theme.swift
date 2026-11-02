@@ -40,7 +40,7 @@ enum Theme {
     /// desenhada muitas vezes por quadro (o filtro de esmaecer de cada cartão); a cor dinâmica de `canvas` seria resolvida
     /// de novo em cada uma.
     @MainActor static func canvas(for appearance: PaletteAppearance) -> Color {
-        canvas(for: appearance, in: ThemeStore.shared.palette)
+        canvas(for: appearance, in: coverPalette ?? ThemeStore.shared.palette)
     }
 
     /// O mesmo, numa paleta dada em vez da ativa.
@@ -50,7 +50,7 @@ enum Theme {
 
     /// A sombra dos cartões, já resolvida para a aparência (ver `PaletteTones.shadow`).
     @MainActor static func cardShadow(for appearance: PaletteAppearance) -> Color {
-        ThemeStore.shared.palette.tones(appearance).shadow.color(opacity: PaletteTones.shadowOpacity)
+        (coverPalette ?? ThemeStore.shared.palette).tones(appearance).shadow.color(opacity: PaletteTones.shadowOpacity)
     }
 
     static let cardCorner: CGFloat = 8

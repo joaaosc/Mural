@@ -625,6 +625,31 @@ struct BoardCoverTests {
         #expect(queued.images.count == 4)
     }
 
+    @Test("Todas as paletas servem de variante do arquivo da capa: a gravação não recusa nenhuma")
+    func everyPaletteIsAValidCoverVariant() throws {
+        let fixture = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let id = BoardID()
+        let image = try Self.solidImage(width: 64, height: 40, color: Self.red)
+        for palette in ThemePalette.allCases {
+            try fixture.files.store(image, for: id, revision: 1, variant: palette.rawValue)
+            #expect(fixture.files.latest(for: id)?.variant == palette.rawValue, "\(palette.rawValue)")
+        }
+    }
+
+    @Test("Durante o desenho de uma capa, o fundo resolvido e a sombra usam a paleta da capa, não a ativa do app")
+    func canvasAndShadowFollowTheCoverPalette() throws {
+        let active = ThemeStore.shared.palette
+        let cover: ThemePalette = active == .lavender ? .rose : .lavender
+        for appearance in [PaletteAppearance.light, .dark] {
+            let canvas = Theme.withCoverPalette(cover) { Theme.canvas(for: appearance) }
+            let shadow = Theme.withCoverPalette(cover) { Theme.cardShadow(for: appearance) }
+            #expect(canvas == Theme.canvas(for: appearance, in: cover))
+            #expect(shadow == cover.tones(appearance).shadow.color(opacity: PaletteTones.shadowOpacity))
+            #expect(Theme.canvas(for: appearance) == Theme.canvas(for: appearance, in: active), "fora da capa volta à ativa")
+        }
+    }
+
     // MARK: Exemplo para ver
 
     @Test("Desenha a capa de um mural com foto, post-its, nota, lista, link, música, lembrete, pasta e texto livre, para ser vista")
