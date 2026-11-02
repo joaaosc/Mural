@@ -42,24 +42,10 @@ struct MediaCard: View {
             }
             .background(kind == .pdf ? Theme.paper : .clear)
             .clipShape(.rect(cornerRadius: kind == .pdf ? Theme.cardCorner : Theme.mediaCorner))
-            // Na foto a sombra da frente fica de fora: a folha de trás a escondia à direita e sobrava só a do lado esquerdo, que
-            // parecia uma sombra torta. A folha de trás leva a sombra do conjunto.
-            .modifier(FrontShadow(isEnabled: kind != .image))
-            // A folha de trás da foto, como a da pasta.
-            .background {
-                if kind == .image {
-                    RoundedRectangle(cornerRadius: Theme.mediaCorner)
-                        .fill(Theme.paperBack)
-                        .offset(x: 6)
-                        .cardShadow()
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-            }
+            .cardShadow()
             // O recorte esconde a sobra da miniatura que preenche, mas não a tira do clique, do ponteiro nem da acessibilidade:
             // sem esta forma, uma foto deitada num cartão em pé recebe cliques e arrastos fora do cartão, e o quadro dele na
             // acessibilidade fica do tamanho da foto inteira.
-            // Vem depois da folha de trás de propósito: a forma vale para o conjunto e a folha não aumenta a área do cartão.
             .contentShape(.rect(cornerRadius: kind == .pdf ? Theme.cardCorner : Theme.mediaCorner))
             .onHover { inside in
                 // Foto e PDF sem vídeo junto não têm prévia: nada a começar nem a parar, e nenhum estado é escrito.
@@ -86,7 +72,7 @@ struct MediaCard: View {
 }
 
 #if DEBUG
-#Preview("Foto com folha atrás", traits: .fixedLayout(width: 320, height: 260)) {
+#Preview("Foto com a sombra do cartão", traits: .fixedLayout(width: 320, height: 260)) {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("MuralMediaCard-preview.png")
     let colors = [Color(red: 0.93, green: 0.42, blue: 0.33), Color(red: 0.45, green: 0.22, blue: 0.16)]
     if let data = PreviewImages.png(colors: colors, size: CGSize(width: 600, height: 450)) {
@@ -101,17 +87,3 @@ struct MediaCard: View {
     .padding(30)
 }
 #endif
-
-/// A sombra do cartão, ligada ou não. `isEnabled` é constante por cartão (vem do tipo), então a identidade da view não muda.
-private struct FrontShadow: ViewModifier {
-    let isEnabled: Bool
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if isEnabled {
-            content.cardShadow()
-        } else {
-            content
-        }
-    }
-}
