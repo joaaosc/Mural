@@ -1,0 +1,222 @@
+import AppKit
+import XCTest
+
+/// Desenhar à mão livre no mural: escolher a ferramenta pelo menu Desenhar ou pela tecla, desenhar, apagar, limpar e desfazer.
+/// A contagem de traços é lida no valor de acessibilidade do mural ("1 traço", "0 traços").
+final class DrawingUITests: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    private func launch() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.terminate()
+        // O par vem antes de "-uiTesting": depois dele, o macOS o leria como valor daquele argumento.
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"]
+        app.launch()
+        app.activate()
+        openExampleBoardIfNeeded(in: app)
+        app.assertDefaultWindowSize()
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).hover()
+        return app
+    }
+
+    /// Sem abas, a janela abre com a barra lateral de murais: abre o rascunho de exemplo e fecha a barra, como em `MuralUITests`.
+    @MainActor
+    private func openExampleBoardIfNeeded(in app: XCUIApplication) {
+        let exampleCard = app.buttons["The Cottage"].firstMatch
+        let back = app.buttons["Voltar"].firstMatch
+        if exampleCard.waitForExistence(timeout: 2) || back.exists { return }
+        let draftEntry = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
+        XCTAssertTrue(draftEntry.waitForExistence(timeout: 10), "o rascunho de exemplo deveria aparecer na barra lateral")
+        draftEntry.click()
+        XCTAssertTrue(exampleCard.waitForExistence(timeout: 10), "o rascunho de exemplo deveria abrir no mural")
+        let sidebarButton = app.buttons["murals-sidebar-button"].firstMatch
+        XCTAssertTrue(sidebarButton.waitForExistence(timeout: 5), "o botão da barra lateral fica ao lado dos semáforos")
+        sidebarButton.click()
+        XCTAssertTrue(draftEntry.waitForNonExistence(timeout: 5), "o botão fecha a barra lateral")
+    }
+
+    /// O mural, com a contagem de traços no valor.
+    @MainActor
+    private func board(_ app: XCUIApplication) -> XCUIElement {
+        app.scrollViews["board-canvas"].firstMatch
+    }
+
+    /// Espera o valor do mural chegar ao texto pedido ("1 traço").
+    @MainActor
+    private func expectStrokes(
+        _ expected: String, in app: XCUIApplication, _ message: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let canvas = board(app)
+        let reached = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in canvas.value as? String == expected }, object: nil)
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [reached], timeout: 5), .completed,
+            "\(message): esperado \(expected), veio \(String(describing: canvas.value))", file: file, line: line)
+    }
+
+    /// Escolhe um item do menu Desenhar, abrindo o menu pela barra (oculta até o ponteiro chegar ao topo da tela).
+    @MainActor
+    private func chooseDrawMenu(_ title: String, in app: XCUIApplication) {
+        app.activate()
+        let menuBar = app.menuBars.firstMatch
+        XCTAssertTrue(menuBar.waitForExistence(timeout: 5), "a barra de menus do app deveria existir")
+        menuBar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).hover()
+        let menu = app.menuBars.menuBarItems["Desenhar"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "o menu Desenhar deveria estar na barra")
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: menu)
+        XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 5), .completed, "o menu deveria aparecer no topo da tela")
+        menu.click()
+        let item = menu.menuItems[title].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "o item \(title) deveria estar no menu Desenhar")
+        item.click()
+    }
+
+    /// Um ponto da janela, em proporção da largura e da altura.
+    @MainActor
+    private func spot(_ app: XCUIApplication, _ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+    }
+
+    /// Arrasta de um ponto a outro devagar, para o traço juntar vários pontos.
+    @MainActor
+    private func stroke(from start: XCUICoordinate, by offset: CGVector) {
+        start.click(
+            forDuration: 0.1, thenDragTo: start.withOffset(offset), withVelocity: XCUIGestureVelocity(300), thenHoldForDuration: 0.1)
+    }
+
+    /// Um ponto vazio do mural de exemplo: abaixo dos cartões, à direita da barra de criar cartões.
+    @MainActor
+    private func emptySpot(_ app: XCUIApplication) -> XCUICoordinate {
+        spot(app, 0.62, 0.78)
+    }
+
+    @MainActor
+    func testDrawingWithPencilUndoesAndRedoes() throws {
+        let app = launch()
+        expectStrokes("0 traços", in: app, "o mural de exemplo não tem tinta")
+
+        chooseDrawMenu("Lápis", in: app)
+        stroke(from: emptySpot(app), by: CGVector(dx: 180, dy: -40))
+        expectStrokes("1 traço", in: app, "arrastar com o lápis desenha um traço")
+
+        app.typeKey("z", modifierFlags: .command)
+        expectStrokes("0 traços", in: app, "⌘Z tira o traço")
+        app.typeKey("z", modifierFlags: [.command, .shift])
+        expectStrokes("1 traço", in: app, "⇧⌘Z devolve o traço")
+    }
+
+    @MainActor
+    func testEraserRemovesTheStrokeItCrosses() throws {
+        let app = launch()
+        let start = emptySpot(app)
+        app.typeKey("p", modifierFlags: [])
+        stroke(from: start, by: CGVector(dx: 200, dy: 0))
+        expectStrokes("1 traço", in: app, "a tecla P escolhe o lápis")
+
+        app.typeKey("e", modifierFlags: [])
+        // Cruza o traço de cima para baixo, no meio dele.
+        stroke(from: start.withOffset(CGVector(dx: 100, dy: -40)), by: CGVector(dx: 0, dy: 80))
+        expectStrokes("0 traços", in: app, "o apagador tira o traço que cruzou")
+
+        app.typeKey("z", modifierFlags: .command)
+        expectStrokes("1 traço", in: app, "⌘Z devolve o traço apagado")
+    }
+
+    @MainActor
+    func testClearDrawingsAsksAndUndoes() throws {
+        let app = launch()
+        let start = emptySpot(app)
+        app.typeKey("m", modifierFlags: [])
+        stroke(from: start, by: CGVector(dx: 160, dy: 30))
+        stroke(from: start.withOffset(CGVector(dx: 0, dy: 50)), by: CGVector(dx: 160, dy: -20))
+        expectStrokes("2 traços", in: app, "dois traços de marcador")
+
+        chooseDrawMenu("Limpar Desenhos…", in: app)
+        let confirm = app.buttons["Limpar Desenhos"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "limpar pede confirmação")
+        confirm.click()
+        expectStrokes("0 traços", in: app, "confirmado, a tinta sai")
+
+        app.typeKey("z", modifierFlags: .command)
+        expectStrokes("2 traços", in: app, "⌘Z devolve todos os traços")
+    }
+
+    /// Com a ferramenta ativa, o clique numa pasta desenha em vez de abrir; Esc desliga a ferramenta e o clique volta a abrir.
+    @MainActor
+    func testEscapeLeavesToolAndCardsOpenAgain() throws {
+        let app = launch()
+        let folder = app.buttons["The Cottage"].firstMatch
+        XCTAssertTrue(folder.waitForExistence(timeout: 10))
+        app.typeKey("p", modifierFlags: [])
+        folder.click()
+        expectStrokes("1 traço", in: app, "com o lápis, o clique na pasta vira um pingo de tinta")
+        XCTAssertFalse(app.buttons["Voltar"].waitForExistence(timeout: 1), "e a pasta não abre")
+
+        app.typeKey(.escape, modifierFlags: [])
+        folder.hover()
+        Thread.sleep(forTimeInterval: 0.3)
+        folder.click()
+        let back = app.buttons["Voltar"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "sem ferramenta, o clique abre a pasta")
+        back.click()
+        XCTAssertTrue(back.waitForNonExistence(timeout: 5))
+    }
+
+    /// Capturas para conferir o desenho: três cores e o marca-texto sobre um cartão; o apagador no meio de um traço.
+    @MainActor
+    func testDrawingCaptures() throws {
+        let app = launch()
+        let sticky = app.buttons["The idea is this"].firstMatch
+        XCTAssertTrue(sticky.waitForExistence(timeout: 10))
+        let start = emptySpot(app)
+
+        for (index, color) in ["Vermelho", "Azul", "Verde"].enumerated() {
+            chooseColor(color, in: app)
+            app.typeKey(index == 1 ? "m" : "p", modifierFlags: [])
+            stroke(from: start.withOffset(CGVector(dx: 0, dy: CGFloat(index) * 36)), by: CGVector(dx: 220, dy: 18))
+        }
+        chooseColor("Amarelo", in: app)
+        app.typeKey("h", modifierFlags: [])
+        let over = sticky.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.45))
+        stroke(from: over, by: CGVector(dx: sticky.frame.width * 0.8, dy: 0))
+        expectStrokes("4 traços", in: app, "três cores e o marca-texto")
+        app.typeKey(.escape, modifierFlags: [])
+        spot(app, 0.5, 0.97).hover()
+        attach(app, "desenho-cores")
+
+        // O apagador parado no meio de um traço: o botão segura enquanto a captura é feita.
+        app.typeKey("e", modifierFlags: [])
+        let middle = start.withOffset(CGVector(dx: 110, dy: 9))
+        middle.hover()
+        Thread.sleep(forTimeInterval: 0.3)
+        attach(app, "apagador")
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
+    @MainActor
+    private func chooseColor(_ name: String, in app: XCUIApplication) {
+        app.activate()
+        let menuBar = app.menuBars.firstMatch
+        menuBar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).hover()
+        let menu = app.menuBars.menuBarItems["Desenhar"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        menu.click()
+        let colors = menu.menuItems["Cor"].firstMatch
+        XCTAssertTrue(colors.waitForExistence(timeout: 5), "o menu Desenhar tem o submenu Cor")
+        colors.hover()
+        let item = colors.menuItems[name].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "a cor \(name) deveria estar no submenu")
+        item.click()
+    }
+
+    @MainActor
+    private func attach(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}
