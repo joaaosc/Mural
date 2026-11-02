@@ -422,6 +422,26 @@ final class MuralUITests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
     }
 
+    /// O botão de informações abre o popover com o total de itens e as contagens por tipo.
+    @MainActor
+    func testInfoPopoverShowsCounts() throws {
+        let app = launch()
+        let button = app.buttons["toolbar-info"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "o botão de informações fica na barra")
+        button.click()
+
+        let popover = app.descendants(matching: .any)["board-info-popover"].firstMatch
+        XCTAssertTrue(popover.waitForExistence(timeout: 5), "o popover de informações deveria abrir")
+        let total = app.staticTexts["board-info-total"].firstMatch
+        XCTAssertTrue(total.waitForExistence(timeout: 5))
+        let text = total.value as? String ?? ""
+        XCTAssertNotNil(text.wholeMatch(of: /\d+ itens?( em \d+ pastas?)?/), "total inesperado: \(text)")
+        XCTAssertTrue(app.staticTexts["Tamanho"].firstMatch.exists)
+
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(popover.waitForNonExistence(timeout: 5), "Esc fecha o popover")
+    }
+
     /// O slider da barra muda o zoom, a porcentagem ao lado acompanha, e ⌘0 volta a 100%.
     @MainActor
     func testZoomSliderChangesTheZoomValue() throws {

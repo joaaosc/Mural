@@ -293,6 +293,9 @@ final class BoardWindowSession {
     }
 
     private(set) var manifestName = "Mural"
+    /// Datas do manifesto, lidas ao abrir o mural (a janela de informações as mostra).
+    private(set) var manifestCreatedAt: Date?
+    private(set) var manifestUpdatedAt: Date?
 
     /// O `cloud` do manifesto: `nil` num mural só deste Mac. Muda com o carregamento e com `setCloud`.
     private(set) var cloud: BoardCloudInfo?
@@ -354,6 +357,8 @@ final class BoardWindowSession {
             readingPositions = loadedWorkspace.readingPositions
             generation = loadedGeneration
             manifestName = manifest.name
+            manifestCreatedAt = manifest.createdAt
+            manifestUpdatedAt = manifest.updatedAt
             cloud = manifest.cloud
             let store = BoardStore(directory: packageURL)
             let loadedModel = BoardModel(board: board, store: store, persistence: .deferred)
