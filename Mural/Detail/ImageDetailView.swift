@@ -64,8 +64,11 @@ struct ImageDetailView: View {
                         .frame(width: ReadingLayout.paletteWidth)
                     photo
                         .clipShape(.rect(cornerRadius: 4))
-                    MetadataColumn(rows: rows)
-                        .frame(width: ReadingLayout.metadataWidth, alignment: .leading)
+                    // Em página estreita a foto ganha o lugar dos metadados (`ReadingLayout.showsMetadataColumn`).
+                    if layout.showsMetadataColumn {
+                        MetadataColumn(rows: rows)
+                            .frame(width: ReadingLayout.metadataWidth, alignment: .leading)
+                    }
                 }
                 TextField("Adicionar legenda…", text: $caption, axis: .vertical)
                     .textFieldStyle(.plain)

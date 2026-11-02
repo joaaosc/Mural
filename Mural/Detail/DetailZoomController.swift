@@ -34,7 +34,8 @@ struct PDFZoomCommands {
 
 /// Zoom da página do cartão: ⌘= ⌘− ⌘0 e a pílula do alto da página agem aqui enquanto uma página está aberta.
 ///
-/// Uma instância por janela. A escala do texto vale para todas as páginas e fica gravada (`detailTextScale`); o zoom da foto é
+/// Uma instância por aba selecionada: só a aba aberta fica montada (com `.id(tab.id)`), então o controlador é recriado a cada
+/// troca de aba. A escala do texto vale para todas as páginas e fica gravada (`detailTextScale`); o zoom da foto é
 /// da página aberta e volta a "ajustar" ao trocar de página; o do PDF é do próprio `PDFView`, que já grava a escala na posição
 /// de leitura.
 @MainActor
@@ -47,6 +48,9 @@ final class DetailZoomController {
     static let imageStep: CGFloat = 1.25
     /// Teto da foto: 800 % do tamanho real, ou quatro vezes o ajuste numa foto pequena ampliada.
     static let imageMaxScale: CGFloat = 8
+    /// Teto da foto em pontos: o lado da foto ampliada não passa de 20 vezes o do quadro (a área visível). Sem isso, uma
+    /// foto enorme ajustada a 15 % chegaria a 800 % e pediria um quadro de dezenas de milhares de pontos.
+    static let imageMaxFrameFactor: CGFloat = 20
 
     /// Muda com a página aberta (`RootView`).
     var target: DetailZoomTarget = .none
@@ -77,7 +81,10 @@ final class DetailZoomController {
     /// Escala em uso na foto: a escolhida ou a do ajuste.
     var effectiveImageScale: CGFloat { imageScale ?? imageFitScale }
 
-    var maxImageScale: CGFloat { max(Self.imageMaxScale, imageFitScale * 4) }
+    /// O menor entre o teto da escala (800 % ou 4 × o ajuste) e o teto em pontos (20 × o ajuste), nunca abaixo do tamanho real.
+    var maxImageScale: CGFloat {
+        max(1, min(max(Self.imageMaxScale, imageFitScale * 4), imageFitScale * Self.imageMaxFrameFactor))
+    }
 
     var canZoomIn: Bool {
         switch target {
@@ -93,7 +100,8 @@ final class DetailZoomController {
         switch target {
         case .none: false
         case .text: textScale > Self.textScaleRange.lowerBound + 0.001
-        case .image: imageScale != nil
+        // Só afasta quem está acima do ajuste: abaixo dele (100 % de uma foto pequena) afastar ampliaria a foto.
+        case .image: effectiveImageScale > imageFitScale * 1.001
         case .pdf: pdfCanZoomOut
         }
     }
@@ -123,7 +131,9 @@ final class DetailZoomController {
         switch target {
         case .none: break
         case .text: setTextScale(textScale - Self.textScaleStep)
-        case .image: imageScale = Self.normalized(nextImageScale(up: false), fit: imageFitScale)
+        case .image:
+            guard canZoomOut else { break }
+            imageScale = Self.normalized(max(nextImageScale(up: false), imageFitScale), fit: imageFitScale)
         case .pdf: pdf?.zoomOut()
         }
     }
@@ -133,7 +143,7 @@ final class DetailZoomController {
         switch target {
         case .none: break
         case .text: setTextScale(1)
-        case .image: imageScale = 1
+        case .image: imageScale = Self.normalized(1, fit: imageFitScale)
         case .pdf: pdf?.actualSize()
         }
     }
@@ -175,13 +185,22 @@ final class DetailZoomController {
 
     /// Clique duplo na foto: alterna entre o ajuste e o tamanho real.
     func toggleImageFitAndActualSize() {
-        imageScale = imageScale == nil ? 1 : nil
+        imageScale = imageScale == nil ? Self.normalized(1, fit: imageFitScale) : nil
     }
 
-    /// Fim da pinça: a escala de antes vezes a ampliação do gesto, entre o ajuste e o teto.
+    /// Escala da foto durante e ao fim da pinça: a de antes vezes a ampliação do gesto, entre o ajuste e o teto. Quem já está
+    /// abaixo do ajuste (100 % de uma foto pequena) não encolhe mais; quem já passou do teto (janela diminuiu) não é puxado.
+    func imageScale(forMagnification magnification: CGFloat) -> CGFloat {
+        let base = effectiveImageScale
+        guard magnification.isFinite, magnification > 0 else { return base }
+        return min(max(base * magnification, min(base, imageFitScale)), max(maxImageScale, base))
+    }
+
+    /// Fim da pinça: grava a escala já limitada.
     func commitImageMagnification(_ magnification: CGFloat) {
         guard magnification.isFinite, magnification > 0 else { return }
-        let scaled = min(max(effectiveImageScale * magnification, imageFitScale), maxImageScale)
+        let scaled = imageScale(forMagnification: magnification)
+        guard abs(scaled - effectiveImageScale) > 0.0001 else { return }
         imageScale = Self.normalized(scaled, fit: imageFitScale)
     }
 
@@ -205,9 +224,9 @@ final class DetailZoomController {
         return min(next, maxImageScale)
     }
 
-    /// Menor ou igual ao ajuste vira o próprio ajuste (`nil`): a foto nunca fica menor que a página oferece pelo zoom.
+    /// Escala igual ao ajuste (com folga de 0,1 %) vira `nil`, o próprio ajuste. Abaixo dele só fica o 100 % de uma foto pequena.
     private static func normalized(_ scale: CGFloat, fit: CGFloat) -> CGFloat? {
-        scale <= fit * 1.001 ? nil : scale
+        abs(scale - fit) <= fit * 0.001 ? nil : scale
     }
 
     // MARK: PDF

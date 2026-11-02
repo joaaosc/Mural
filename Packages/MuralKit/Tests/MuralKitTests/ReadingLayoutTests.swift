@@ -97,10 +97,35 @@ struct ReadingLayoutTests {
     func imageWidth() {
         // 1.160 − 220 de metadados − 30 de paleta − 2 × 22 de espaço.
         #expect(abs(layout(1160).imageMaxWidth - 866) < 0.001)
-        #expect(layout(200).imageMaxWidth == 0)
+        #expect(layout(0).imageMaxWidth == 0, "sem medida")
         let column = layout(1160, 800).column(for: .image)
         #expect(column.width == layout(1160).imageMaxWidth)
         #expect(column.maxHeight == layout(1160, 800).imageMaxHeight)
+    }
+
+    @Test("Página estreita: a foto nunca fica menor que 120 pt e os metadados saem de cena")
+    func narrowPageKeepsPhotoReadable() {
+        // 414 = 294 de colunas e espaços + 120 da foto: é o limite.
+        #expect(layout(414).showsMetadataColumn)
+        #expect(layout(414).imageMaxWidth == 120)
+        #expect(!layout(413).showsMetadataColumn)
+        #expect(layout(200).imageMaxWidth == 148, "só a paleta e um espaço ao lado da foto")
+        #expect(layout(100).imageMaxWidth == 120)
+        #expect(layout(100).imageSize(aspectRatio: 1).width == 120)
+        #expect(layout(0).showsMetadataColumn, "ainda sem medida")
+    }
+
+    @Test("Fotos muito largas e muito altas cabem no espaço, na proporção")
+    func extremeAspectRatios() {
+        let page = layout(1160, 800)
+        let wide = page.imageSize(aspectRatio: 10)
+        #expect(wide.width == page.imageMaxWidth)
+        #expect(abs(wide.width / wide.height - 10) < 0.001)
+        let tall = page.imageSize(aspectRatio: 0.1)
+        #expect(abs(tall.height - page.imageMaxHeight) < 0.001)
+        #expect(abs(tall.width / tall.height - 0.1) < 0.001)
+        // Em página estreita a foto 10:1 respeita o piso de 120 pt.
+        #expect(layout(100).imageSize(aspectRatio: 10).width == 120)
     }
 
     @Test("Foto ajustada mantém a proporção e respeita os dois limites")

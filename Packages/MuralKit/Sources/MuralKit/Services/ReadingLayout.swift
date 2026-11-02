@@ -69,9 +69,26 @@ public struct ReadingLayout: Equatable, Sendable {
         max(0.62 * available.height, 0.85 * max(0, available.height - Self.imageVerticalChrome))
     }
 
-    /// Maior largura da foto: o que sobra ao lado da paleta e dos metadados.
+    /// Menor largura da foto: abaixo disso a página é estreita demais e a coluna de metadados sai de cena.
+    public static let minImageWidth: CGFloat = 120
+
+    /// Largura que sobra à foto com a coluna de metadados ao lado (pode ser pequena ou negativa em página estreita).
+    private var imageWidthBesideMetadata: CGFloat {
+        available.width - Self.metadataWidth - Self.paletteWidth - 2 * Self.imageColumnSpacing
+    }
+
+    /// A coluna de metadados só aparece quando a foto ainda fica com pelo menos 120 pt ao lado dela. Sem medida (zero), aparece:
+    /// a página ainda não foi desenhada.
+    public var showsMetadataColumn: Bool {
+        available.width <= 0 || imageWidthBesideMetadata >= Self.minImageWidth
+    }
+
+    /// Maior largura da foto: o que sobra ao lado da paleta e dos metadados (ou, em página estreita, só da paleta), nunca
+    /// menos que 120 pt. Zero enquanto a página não foi medida.
     public var imageMaxWidth: CGFloat {
-        max(0, available.width - Self.metadataWidth - Self.paletteWidth - 2 * Self.imageColumnSpacing)
+        guard available.width > 0 else { return 0 }
+        if showsMetadataColumn { return imageWidthBesideMetadata }
+        return max(Self.minImageWidth, available.width - Self.paletteWidth - Self.imageColumnSpacing)
     }
 
     /// Tamanho da foto ajustada à página, mantendo a proporção (largura ÷ altura). Pode ampliar uma foto pequena, como antes.

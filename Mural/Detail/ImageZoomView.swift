@@ -31,7 +31,7 @@ struct ImageZoomView: View {
 
     /// Tamanho mostrado agora, com a pinça em andamento.
     private var displayedSize: CGSize {
-        let scale = (zoom.imageScale ?? fitScale) * pinch
+        let scale = zoom.imageScale(forMagnification: pinch)
         return CGSize(width: pixelSize.width * scale, height: pixelSize.height * scale)
     }
 

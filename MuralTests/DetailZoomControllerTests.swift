@@ -236,4 +236,75 @@ final class DetailZoomControllerTests {
         #expect(PDFScaleRestoration.resolve(savedScale: 1.5, isAutoFit: nil, fitScale: 1, range: range) == .fixed(1.5))
         #expect(PDFScaleRestoration.resolve(savedScale: .nan, isAutoFit: false, fitScale: 1.2, range: range) == .fixed(1.2))
     }
+
+    /// Escala de ajuste que a página dá a uma foto de `pixels` numa janela de `window` pontos.
+    private func fitScale(pixels: CGSize, window: CGSize) -> CGFloat {
+        let layout = ReadingLayout(pageSize: window)
+        return layout.imageSize(aspectRatio: pixels.width / pixels.height).width / pixels.width
+    }
+
+    @Test("Foto pequena (400×300 em 1240×800): 100 % fica abaixo do ajuste e afastar nunca amplia")
+    func smallPhotoZoomOutNeverEnlarges() {
+        let fit = fitScale(pixels: CGSize(width: 400, height: 300), window: CGSize(width: 1240, height: 800))
+        #expect(fit > 1.5, "a foto é ampliada para caber na página")
+        let zoom = controller(.image)
+        zoom.updateImageFitScale(fit)
+        #expect(!zoom.canZoomOut, "no ajuste não há para onde afastar")
+        zoom.actualSize()
+        #expect(zoom.imageScale == 1, "100 % fica abaixo do ajuste")
+        #expect(zoom.effectiveImageScale < zoom.imageFitScale)
+        #expect(!zoom.canZoomOut)
+        zoom.zoomOut()
+        #expect(zoom.imageScale == 1, "afastar abaixo do ajuste não faz nada, em vez de ampliar até o ajuste")
+        zoom.fit()
+        zoom.zoomIn()
+        #expect(isClose(zoom.imageScale, fit * 1.25))
+        zoom.zoomOut()
+        #expect(zoom.imageScale == nil)
+    }
+
+    @Test("Foto: a pinça é limitada durante o gesto, não só ao soltar")
+    func pinchIsClampedWhileDragging() {
+        let zoom = controller(.image)
+        zoom.updateImageFitScale(0.5)
+        #expect(isClose(zoom.imageScale(forMagnification: 0.1), 0.5), "não passa do ajuste para baixo")
+        #expect(isClose(zoom.imageScale(forMagnification: 1000), zoom.maxImageScale), "nem do teto para cima")
+        #expect(isClose(zoom.imageScale(forMagnification: .nan), 0.5), "valor inválido não muda nada")
+        // Foto pequena em 100 %: abaixo do ajuste, a pinça para dentro não encolhe mais.
+        zoom.updateImageFitScale(1.7)
+        zoom.actualSize()
+        #expect(isClose(zoom.imageScale(forMagnification: 0.5), 1))
+        zoom.commitImageMagnification(0.5)
+        #expect(zoom.imageScale == 1)
+    }
+
+    @Test("Foto: o teto também é limitado em pontos (20 × o quadro)")
+    func ceilingIsLimitedInPoints() {
+        let zoom = controller(.image)
+        // Foto enorme ajustada a 5 %: 800 % pediria um quadro 160 vezes maior que a área visível.
+        zoom.updateImageFitScale(0.05)
+        #expect(zoom.maxImageScale == 1, "o tamanho real continua alcançável")
+        zoom.updateImageFitScale(0.2)
+        #expect(isClose(zoom.maxImageScale, 4))
+        // Proporções 10:1 e 1:10 numa janela comum chegam a um teto finito e coerente.
+        for pixels in [CGSize(width: 8000, height: 800), CGSize(width: 800, height: 8000)] {
+            let fit = fitScale(pixels: pixels, window: CGSize(width: 1240, height: 800))
+            zoom.updateImageFitScale(fit)
+            #expect(zoom.maxImageScale >= 1)
+            #expect(zoom.maxImageScale <= max(1, fit * DetailZoomController.imageMaxFrameFactor) + 0.0001)
+        }
+    }
+
+    @Test("Foto: janela mínima não deixa a foto sem tamanho")
+    func minimumPageKeepsPhotoVisible() {
+        let layout = ReadingLayout(pageSize: CGSize(width: 300, height: 400))
+        let size = layout.imageSize(aspectRatio: 1.5)
+        #expect(size.width >= ReadingLayout.minImageWidth)
+        #expect(!layout.showsMetadataColumn)
+        let fit = size.width / 600
+        let zoom = controller(.image)
+        zoom.updateImageFitScale(fit)
+        zoom.zoomIn()
+        #expect(zoom.imageScale != nil)
+    }
 }
