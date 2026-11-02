@@ -63,10 +63,20 @@ enum LaunchConfiguration {
                 try FileManager.default.removeItem(at: root)
             }
             try BoardStore(directory: root).save(
-                PerformanceBoardFixture.make(size: .items2000, mediaDensity: .percent50))
+                PerformanceBoardFixture.make(
+                    size: .items2000, mediaDensity: .percent50, strokes: performanceStrokes(arguments: arguments)))
         } catch {
             preconditionFailure("Não foi possível preparar a fixture de performance: \(error)")
         }
+    }
+
+    /// Quantos traços de tinta sintéticos a fixture de desempenho leva: `-performanceStrokes <n>`, de 0 até o teto do mural
+    /// (`Board.maximumInkStrokes`). Sem o argumento, ou com um valor que não é número, nenhum: a fixture fica a de antes.
+    static func performanceStrokes(arguments: [String] = ProcessInfo.processInfo.arguments) -> Int {
+        guard let index = arguments.firstIndex(of: "-performanceStrokes"), arguments.indices.contains(index + 1),
+            let count = Int(arguments[index + 1])
+        else { return 0 }
+        return min(max(count, 0), Board.maximumInkStrokes)
     }
 
     /// Pasta das imagens e dos ícones de prévia dos links de um mural: `<raiz>/LinkPreviews/<uuid do mural>`.

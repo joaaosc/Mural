@@ -48,14 +48,16 @@ final class MuralUITests: XCTestCase {
     /// Abre o corpus estrutural de 2.000 cartões na biblioteca isolada de performance.
     /// Diferentemente de `launch()`, não passa `-uiTesting`: esse argumento recriaria a
     /// biblioteca pequena dos testes funcionais e deixaria a medição sem carga representativa.
+    /// - Parameter strokes: traços de tinta sintéticos na fixture (`-performanceStrokes`); sem eles, a fixture de antes.
     @MainActor
-    private func launchPerformanceFixture() -> XCUIApplication {
+    private func launchPerformanceFixture(strokes: Int = 0) -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
-        app.launchArguments = [
-            "-ApplePersistenceIgnoreState", "YES",
-            "-manualTesting", "-performanceFixture", "-disableOnDeviceModel",
-        ]
+        app.launchArguments =
+            [
+                "-ApplePersistenceIgnoreState", "YES",
+                "-manualTesting", "-performanceFixture", "-disableOnDeviceModel",
+            ] + (strokes > 0 ? ["-performanceStrokes", "\(strokes)"] : [])
         app.launch()
         app.activate()
         let folder = app.buttons["Fixture Folder 1"].firstMatch
@@ -91,7 +93,81 @@ final class MuralUITests: XCTestCase {
         let app = launchPerformanceFixture()
         let window = app.windows.firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 5))
+        measureScrollAndZoom(app: app, window: window)
+    }
 
+    /// O mesmo perfil de `testPerformanceFixtureScrollAndZoom`, com traços de tinta sintéticos (500, ou
+    /// `TEST_RUNNER_MURAL_PERF_STROKES`; 0 serve de controle no mesmo lugar do mural). A tinta da fixture fica no alto do mural,
+    /// perto da pasta solta: o mural é arrastado até lá antes de medir, e a rolagem e o zoom passam por cima dos traços.
+    @MainActor
+    func testPerformanceFixtureScrollAndZoomWithInk() throws {
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["MURAL_PERF"] == "1",
+            "medição de desempenho: rode com TEST_RUNNER_MURAL_PERF=1"
+        )
+        let strokes = Int(ProcessInfo.processInfo.environment["MURAL_PERF_STROKES"] ?? "") ?? 500
+        let app = launchPerformanceFixture(strokes: strokes)
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 5))
+        let folder = app.buttons["Fixture Folder 1"].firstMatch
+        XCTAssertTrue(folder.waitForExistence(timeout: 5))
+        panFixtureFolderIntoView(folder, in: window)
+        XCTAssertEqual(
+            app.scrollViews["board-canvas"].firstMatch.value as? String, strokes == 1 ? "1 traço" : "\(strokes) traços",
+            "a fixture deveria abrir com a tinta pedida")
+        measureScrollAndZoom(app: app, window: window)
+    }
+
+    /// Desenha 30 traços de cerca de 60 pontos com o lápis sobre o mural de 2.000 cartões com 500 traços, e mede o relógio, a
+    /// CPU, a memória e os engasgos do app. Cada arrasto leva ~1 s (a velocidade do XCTest é em pixels por segundo: 240 numa
+    /// tela Retina são 120 pontos por segundo).
+    @MainActor
+    func testDrawingStrokesPerformance() throws {
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["MURAL_PERF"] == "1",
+            "medição de desempenho: rode com TEST_RUNNER_MURAL_PERF=1"
+        )
+        let app = launchPerformanceFixture(strokes: 500)
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 5))
+        let folder = app.buttons["Fixture Folder 1"].firstMatch
+        XCTAssertTrue(folder.waitForExistence(timeout: 5))
+        panFixtureFolderIntoView(folder, in: window)
+        app.typeKey("p", modifierFlags: [])
+
+        let options = XCTMeasureOptions()
+        options.iterationCount = 3
+        measure(
+            metrics: [
+                XCTClockMetric(),
+                XCTCPUMetric(application: app),
+                XCTMemoryMetric(application: app),
+                XCTHitchMetric(application: app),
+            ],
+            options: options
+        ) {
+            for index in 0..<30 {
+                // Seis colunas e cinco linhas espalhadas pela janela, longe das bordas e da barra de baixo.
+                let start = window.coordinate(
+                    withNormalizedOffset: CGVector(
+                        dx: 0.08 + Double(index % 6) * 0.13, dy: 0.2 + Double(index / 6) * 0.12))
+                start.click(
+                    forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 110, dy: 50)), withVelocity: XCUIGestureVelocity(240),
+                    thenHoldForDuration: 0.05)
+            }
+        }
+
+        // O `measure` pode rodar o bloco uma vez a mais que as iterações medidas: cada rodada soma 30 traços, um por arrasto.
+        let value = app.scrollViews["board-canvas"].firstMatch.value as? String ?? ""
+        let drawn = (Int(value.split(separator: " ").first ?? "") ?? 0) - 500
+        XCTAssertTrue(
+            drawn >= 30 * options.iterationCount && drawn.isMultiple(of: 30), "cada arrasto deveria virar um traço: \(value)")
+    }
+
+    /// Rola e muda o zoom do mural três vezes por iteração, medindo o processo do app. Cada iteração termina no mesmo nível de
+    /// zoom e alterna as duas direções para reduzir deriva entre amostras.
+    @MainActor
+    private func measureScrollAndZoom(app: XCUIApplication, window: XCUIElement) {
         let options = XCTMeasureOptions()
         options.iterationCount = 5
         measure(

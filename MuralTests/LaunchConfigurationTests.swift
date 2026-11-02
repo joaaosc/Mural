@@ -76,4 +76,14 @@ struct LaunchConfigurationTests {
         #expect(performance.path != manual.path)
         #expect(performance.deletingLastPathComponent().path == manual.deletingLastPathComponent().path)
     }
+
+    @Test("-performanceStrokes escolhe quantos traços a fixture de desempenho leva, de 0 até o teto do mural")
+    func performanceStrokesFollowTheArgument() {
+        #expect(LaunchConfiguration.performanceStrokes(arguments: []) == 0)
+        #expect(LaunchConfiguration.performanceStrokes(arguments: ["-performanceStrokes", "500"]) == 500)
+        #expect(LaunchConfiguration.performanceStrokes(arguments: ["-performanceStrokes", "-3"]) == 0)
+        #expect(LaunchConfiguration.performanceStrokes(arguments: ["-performanceStrokes", "999999"]) == Board.maximumInkStrokes)
+        #expect(LaunchConfiguration.performanceStrokes(arguments: ["-performanceStrokes"]) == 0, "sem o valor")
+        #expect(LaunchConfiguration.performanceStrokes(arguments: ["-performanceStrokes", "muitos"]) == 0)
+    }
 }
