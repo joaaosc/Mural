@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Os itens fixos da barra da janela, em ordem de aparecimento. Cada um mede a própria largura e a faixa de
-/// abas usa a soma para saber quanto espaço sobra.
+/// Os itens da barra da janela, em ordem de aparecimento. Cada um mede a própria largura e a faixa de abas reserva a de
+/// todos os presentes (ver `ToolbarLayout`).
 enum ToolbarSlot: Hashable, CaseIterable {
     case sidebar
     case zoom
@@ -26,8 +26,8 @@ enum ToolbarSlot: Hashable, CaseIterable {
     }
 }
 
-/// Larguras medidas dos itens da barra. Um item que sai da barra (menu de transbordo) é removido da hierarquia
-/// e zera a própria medida, então a soma só conta o que está à mostra.
+/// Larguras medidas dos itens da barra. Um item que sai da barra (por código, ou pelo menu de transbordo) é removido da
+/// hierarquia e zera a medida atual; a última medida com o item à mostra fica guardada para a reserva da faixa.
 struct ToolbarWidths: Equatable {
     private var values: [ToolbarSlot: CGFloat] = [:]
     private var lastShown: [ToolbarSlot: CGFloat] = [:]

@@ -51,54 +51,42 @@ struct MuralWindowView: View {
         case pending, primary, extra
     }
 
-    /// Largura dos semáforos com a margem da janela, à esquerda dos itens da barra.
-    private static let windowControlsWidth: CGFloat = 82
-    /// Respiro entre o último item à direita e a borda da janela.
-    private static let trailingMargin: CGFloat = 28
+    /// Os itens opcionais que a barra mostra na largura atual da janela (zoom, tema, info e ajuda). A presença é decidida por
+    /// código, e não pelo transbordo do sistema, que não traz de volta o que escondeu.
+    @State private var shownOptionals = Set(ToolbarSlot.allCases)
 
-    /// Largura que os itens medidos ocupam na barra, com a cápsula de cada um.
-    private func occupiedWidth(of slots: [ToolbarSlot]) -> CGFloat {
-        slots.reduce(0) { sum, slot in
-            let width = toolbarWidths[slot]
-            return width > 0 ? sum + width + slot.chrome : sum
-        }
+    /// Os itens que a barra deve ter agora, à esquerda e à direita da faixa, na ordem em que aparecem.
+    private var leadingSlots: [ToolbarSlot] {
+        var slots: [ToolbarSlot] = [.sidebar]
+        if shownOptionals.contains(.zoom) { slots.append(.zoom) }
+        if shownOptionals.contains(.theme) { slots.append(.theme) }
+        return slots + [.favorite, .history]
     }
 
-    /// Onde o item da faixa começa na janela: depois dos semáforos e dos itens à esquerda. Calculado, e não lido da
-    /// geometria, porque a posição lida oscila enquanto a barra reorganiza os itens e trava a faixa larga demais.
-    private var stripOriginX: CGFloat {
-        Self.windowControlsWidth + occupiedWidth(of: Self.leadingSlots)
-    }
-
-    /// Os itens da direita que a barra deveria mostrar agora, à mostra ou não: a faixa conta com todos eles.
     private var trailingSlots: [ToolbarSlot] {
-        var slots: [ToolbarSlot] = [.panel, .export, .info]
-        if showsTutorialButton { slots.append(.help) }
+        var slots: [ToolbarSlot] = [.panel, .export]
+        if shownOptionals.contains(.info) { slots.append(.info) }
+        if showsTutorialButton && shownOptionals.contains(.help) { slots.append(.help) }
         if tabs.shareTarget != nil { slots.append(.share) }
         slots.append(.newBoard)
         return slots
     }
 
-    private func reservedWidth(of slots: [ToolbarSlot]) -> CGFloat {
-        slots.reduce(0) { sum, slot in
-            let width = toolbarWidths.lastShownWidth(of: slot)
-            return width > 0 ? sum + width + slot.chrome : sum
-        }
+    /// Larguras reservadas dos itens presentes: a última medida (mesmo que o item esteja no transbordo agora, para a faixa não
+    /// crescer sobre o lugar dele) ou a nominal, antes da primeira medida.
+    private func reservedWidths(of slots: [ToolbarSlot]) -> [CGFloat] {
+        slots.map { ToolbarLayout.reservedWidth(of: $0, measured: toolbarWidths.lastShownWidth(of: $0)) }
     }
 
-    private static let leadingSlots: [ToolbarSlot] = [.sidebar, .zoom, .theme, .favorite, .history]
-
-    /// Largura do item da faixa na barra da janela: tudo menos os semáforos, os itens fixos medidos à esquerda
-    /// e à direita e o respiro. Um item da barra não estica sozinho; ele usa a largura pedida.
-    private var stripItemWidth: CGFloat {
-        max(0, windowWidth - stripOriginX - reservedWidth(of: trailingSlots) - Self.trailingMargin)
-    }
-
-    /// Com a barra lateral aberta, as abas começam depois dela (e da linha divisória), como no Safari. A conta
-    /// usa a posição medida do item, e não uma estimativa dos botões à esquerda.
-    private var stripLeadingInset: CGFloat {
-        guard showsSidebar else { return 0 }
-        return max(0, MuralsSidebar.width + 1 + BoardTabStrip.sidebarGap - stripOriginX)
+    /// Posição e largura da faixa de abas. Calculadas, e não lidas da geometria, porque a posição lida oscila enquanto a barra
+    /// reorganiza os itens e trava a faixa larga demais. Com a barra lateral aberta, as abas começam depois dela (e da linha
+    /// divisória), como no Safari.
+    private var stripFrame: ToolbarLayout.StripFrame {
+        ToolbarLayout.stripFrame(
+            windowWidth: windowWidth,
+            leading: reservedWidths(of: leadingSlots),
+            trailing: reservedWidths(of: trailingSlots),
+            sidebarEdge: showsSidebar ? MuralsSidebar.width + 1 + BoardTabStrip.sidebarGap : nil)
     }
 
     var body: some View {
@@ -140,6 +128,10 @@ struct MuralWindowView: View {
         } action: {
             windowWidth = $0
         }
+        .onChange(of: windowWidth, initial: true) { _, width in
+            let updated = ToolbarLayout.optionalSlots(windowWidth: width, current: shownOptionals)
+            if updated != shownOptionals { shownOptionals = updated }
+        }
         // Os comandos de menu e o miniplayer precisam saber se a barra cabe.
         // O mural da frente pode ter tema próprio; sem aba, vale o padrão do app.
         .onChange(of: tabs.selectedThemeName, initial: true) { _, name in ThemeStore.shared.activate(boardTheme: name) }
@@ -159,22 +151,26 @@ struct MuralWindowView: View {
                     .accessibilityIdentifier("murals-sidebar-button")
                     .measuredToolbarWidth(.sidebar, into: $toolbarWidths)
             }
-            ToolbarItem(placement: .navigation) {
-                CanvasZoomSlider(tabs: tabs)
-                    .measuredToolbarWidth(.zoom, into: $toolbarWidths)
-            }
             // O sistema funde os itens vizinhos da esquerda numa cápsula só e o espaço fixo não os separa: os itens
-            // novos desenham o próprio vidro, como a faixa de abas.
-            .sharedBackgroundVisibility(.hidden)
-            // Em janela estreita, o zoom cede lugar antes da faixa de abas e do "+".
-            .visibilityPriority(.low)
-            ToolbarItem(placement: .navigation) {
-                ThemeToolbarButton(tabs: tabs)
-                    .toolbarGlassCapsule()
-                    .measuredToolbarWidth(.theme, into: $toolbarWidths)
+            // novos desenham o próprio vidro, como a faixa de abas. Zoom e tema saem da barra em janela estreita
+            // (ver `ToolbarLayout`); a prioridade baixa só vale como reserva.
+            if shownOptionals.contains(.zoom) {
+                ToolbarItem(placement: .navigation) {
+                    CanvasZoomSlider(tabs: tabs)
+                        .measuredToolbarWidth(.zoom, into: $toolbarWidths)
+                }
+                .sharedBackgroundVisibility(.hidden)
+                .visibilityPriority(.low)
             }
-            .sharedBackgroundVisibility(.hidden)
-            .visibilityPriority(.low)
+            if shownOptionals.contains(.theme) {
+                ToolbarItem(placement: .navigation) {
+                    ThemeToolbarButton(tabs: tabs)
+                        .toolbarGlassCapsule()
+                        .measuredToolbarWidth(.theme, into: $toolbarWidths)
+                }
+                .sharedBackgroundVisibility(.hidden)
+                .visibilityPriority(.low)
+            }
             ToolbarItem(placement: .navigation) {
                 FavoriteToolbarButton(tabs: tabs)
                     .toolbarGlassCapsule()
@@ -188,13 +184,13 @@ struct MuralWindowView: View {
             }
             .sharedBackgroundVisibility(.hidden)
             ToolbarItem(placement: .principal) {
-                BoardTabStrip(tabs: tabs, width: stripItemWidth - stripLeadingInset)
-                    .padding(.leading, stripLeadingInset)
+                BoardTabStrip(tabs: tabs, width: stripFrame.stripWidth)
+                    .padding(.leading, stripFrame.leadingInset)
             }
             // O vidro do sistema cobriria também o recuo sobre a barra lateral: a faixa desenha o próprio vidro.
             .sharedBackgroundVisibility(.hidden)
-            // Em janela estreita, a faixa de abas cede lugar antes de "+" e Compartilhar.
-            .visibilityPriority(.low)
+            // A faixa tem prioridade acima dos opcionais (baixa) e abaixo de "+" e Compartilhar (alta).
+            .visibilityPriority(.automatic)
             ToolbarItem(placement: .primaryAction) {
                 Button("Painel de murais", systemImage: "rectangle.on.rectangle") {
                     MenuBarController.shared.presentCentered()
@@ -211,14 +207,16 @@ struct MuralWindowView: View {
                     .measuredToolbarWidth(.export, into: $toolbarWidths)
             }
             .sharedBackgroundVisibility(.hidden)
-            ToolbarItem(placement: .primaryAction) {
-                BoardInfoToolbarButton(tabs: tabs)
-                    .toolbarGlassCapsule()
-                    .measuredToolbarWidth(.info, into: $toolbarWidths)
+            if shownOptionals.contains(.info) {
+                ToolbarItem(placement: .primaryAction) {
+                    BoardInfoToolbarButton(tabs: tabs)
+                        .toolbarGlassCapsule()
+                        .measuredToolbarWidth(.info, into: $toolbarWidths)
+                }
+                .sharedBackgroundVisibility(.hidden)
+                .visibilityPriority(.low)
             }
-            .sharedBackgroundVisibility(.hidden)
-            .visibilityPriority(.low)
-            if showsTutorialButton {
+            if showsTutorialButton && shownOptionals.contains(.help) {
                 ToolbarItem(placement: .primaryAction) {
                     TutorialToolbarButton(isPresented: $isTutorialPresented)
                         .toolbarGlassCapsule()
