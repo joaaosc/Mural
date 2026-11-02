@@ -941,23 +941,23 @@ final class MuralUITests: XCTestCase {
 
         let card = app.buttons["video-teste"]
         XCTAssertTrue(card.waitForExistence(timeout: 10), "⌘V com arquivo de vídeo deveria criar um cartão")
-        // O botão do cartão junta os ids dos filhos (o selo "video-badge" e a prévia): por isso "contém", não "é igual".
-        let preview = app.descendants(matching: .any).matching(
-            NSPredicate(format: "identifier CONTAINS %@", "hover-video-preview")
-        ).firstMatch
-        XCTAssertFalse(preview.exists, "sem o ponteiro, o cartão mostra só a miniatura")
+        // O estado da prévia sai no valor de acessibilidade do próprio cartão.
+        let value = { card.value as? String ?? "" }
+        XCTAssertTrue(value().contains("Vídeo"), "o cartão diz que é vídeo: \(value())")
+        XCTAssertFalse(value().contains("prévia"), "sem o ponteiro, o cartão mostra só a miniatura: \(value())")
 
         card.hover()
-        XCTAssertTrue(preview.waitForExistence(timeout: 8), "ponteiro parado sobre o vídeo toca a prévia")
-        // "pronta" = o primeiro quadro já pode ser desenhado; antes disso a miniatura continua à vista.
-        let isReady = expectation(for: NSPredicate(format: "value == %@", "pronta"), evaluatedWith: preview)
-        await fulfillment(of: [isReady], timeout: 8)
+        // "prévia pronta" = o primeiro quadro já pode ser desenhado; antes disso a miniatura continua à vista.
+        let isReady = expectation(for: NSPredicate(format: "value CONTAINS %@", "prévia pronta"), evaluatedWith: card)
+        await fulfillment(of: [isReady], timeout: 15)
 
         app.buttons["Today"].firstMatch.hover()
-        XCTAssertTrue(preview.waitForNonExistence(timeout: 5), "ao sair, a prévia para")
+        let stopped = expectation(for: NSPredicate(format: "NOT (value CONTAINS %@)", "prévia"), evaluatedWith: card)
+        await fulfillment(of: [stopped], timeout: 5)
     }
 
-    /// O cartão de vídeo em repouso leva um selo de play permanente: o ícone central é branco e some sobre um quadro claro.
+    /// O cartão de vídeo em repouso leva um selo de play permanente (o ícone central é branco e some sobre um quadro claro) e
+    /// diz "Vídeo" à acessibilidade.
     @MainActor
     func testVideoCardShowsPlayBadge() async throws {
         let app = launch()
@@ -972,11 +972,10 @@ final class MuralUITests: XCTestCase {
         let card = app.buttons["video-teste"]
         XCTAssertTrue(card.waitForExistence(timeout: 10), "⌘V com arquivo de vídeo deveria criar um cartão")
         app.buttons["Today"].firstMatch.hover()
-        // O botão do cartão junta os ids dos filhos: o selo aparece como "video-badge" (ou junto de outros) no id do cartão.
-        let badge = app.descendants(matching: .any).matching(NSPredicate(format: "identifier CONTAINS %@", "video-badge"))
-            .firstMatch
-        XCTAssertTrue(badge.waitForExistence(timeout: 5), "o cartão de vídeo em repouso deveria mostrar o selo de play")
-        XCTAssertEqual(badge.label, "video-teste", "o selo faz parte do cartão de vídeo, não de outro elemento")
+        // O selo é só desenho (a prova de pixels está em VideoBadgeTests); o cartão diz o tipo, sem prévia em repouso.
+        let spoken = card.value as? String ?? ""
+        XCTAssertTrue(spoken.contains("Vídeo"), "o valor do cartão deveria dizer vídeo: \(spoken)")
+        XCTAssertFalse(spoken.contains("prévia"), "em repouso não há prévia: \(spoken)")
 
         let shot = XCTAttachment(screenshot: card.screenshot())
         shot.name = "cartao-de-video"

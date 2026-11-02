@@ -20,12 +20,26 @@ extension ContactSnapshot {
     }
 }
 
+/// Em que ponto está a prévia de vídeo ao passar o ponteiro: parada, abrindo ou já tocando.
+enum VideoPreviewPhase: Equatable {
+    case idle, loading, ready
+
+    /// O que a voz diz da prévia; nada quando ela está parada.
+    var spokenText: String? {
+        switch self {
+        case .idle: nil
+        case .loading: "prévia carregando"
+        case .ready: "prévia pronta"
+        }
+    }
+}
+
 /// O valor de acessibilidade de um cartão: o que o desenho mostra e o rótulo (o título) não diz. Sem o valor, a voz
 /// leria só o título, sem a contagem da pasta, o prazo do lembrete ou o artista.
 enum CardAccessibilityValue {
     /// Partes separadas por vírgula; vazio quando o cartão não tem nada além do título. `childCount` só vale para pasta.
     static func text(
-        for item: BoardItem, childCount: Int = 0, now: Date = .now, calendar: Calendar = .current
+        for item: BoardItem, childCount: Int = 0, videoPreview: VideoPreviewPhase = .idle, now: Date = .now, calendar: Calendar = .current
     ) -> String {
         var parts: [String] = []
         if let caption = item.caption, !caption.isEmpty { parts.append(caption) }
@@ -42,6 +56,9 @@ enum CardAccessibilityValue {
             parts += item.music?.spokenDetails ?? []
         case .contact:
             parts += item.contact?.spokenDetails ?? []
+        case .video:
+            parts.append("Vídeo")
+            if let preview = videoPreview.spokenText { parts.append(preview) }
         default:
             break
         }

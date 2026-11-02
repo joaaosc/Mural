@@ -41,6 +41,7 @@ struct CardButton: View {
     @State private var isConfirmingDelete = false
     @State private var isHovering = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var videoPreview = VideoPreviewPhase.idle
     @Environment(\.linkPreviewCoordinator) private var linkPreviewCoordinator
 
     private var isSelected: Bool { selection?.selected.contains(item.id) ?? false }
@@ -73,6 +74,7 @@ struct CardButton: View {
                 }
             }
             .overlay { CardFocusRing() }
+            .onPreferenceChange(VideoPreviewPhaseKey.self) { videoPreview = $0 }
         }
         .buttonStyle(.plain)
         // Só no botão do cartão: aplicado depois das sobreposições, o rótulo cobriria também o da bolinha.
@@ -154,7 +156,8 @@ struct CardButton: View {
 
     /// Legenda, detalhes do tipo (site, contagem, prazo, artista) e cor, separados por vírgula; vazio sem nenhum deles.
     private var accessibilityDetail: String {
-        CardAccessibilityValue.text(for: item, childCount: item.kind == .folder ? model.children(of: item.id).count : 0)
+        CardAccessibilityValue.text(
+            for: item, childCount: item.kind == .folder ? model.children(of: item.id).count : 0, videoPreview: videoPreview)
     }
 
     /// Com o seletor aberto (ou ⌘ segurado no clique), o clique marca o cartão em vez de abrir.

@@ -22,6 +22,20 @@ struct CardAccessibilityValueTests {
         #expect(CardAccessibilityValue.text(for: item) == "Cor: Verde")
     }
 
+    @Test("Vídeo diz o tipo e, com a prévia aberta, o estado dela")
+    func videoSaysKindAndPreview() {
+        let item = BoardItem(kind: .video, title: "Clipe", caption: "Festa", colorTag: .green)
+        #expect(CardAccessibilityValue.text(for: BoardItem(kind: .video, title: "Clipe")) == "Vídeo")
+        #expect(CardAccessibilityValue.text(for: item) == "Festa, Vídeo, Cor: Verde")
+        #expect(CardAccessibilityValue.text(for: item, videoPreview: .loading) == "Festa, Vídeo, prévia carregando, Cor: Verde")
+        #expect(CardAccessibilityValue.text(for: BoardItem(kind: .video, title: "Clipe"), videoPreview: .ready) == "Vídeo, prévia pronta")
+    }
+
+    @Test("Cartão que não é vídeo nunca menciona prévia")
+    func nonVideoIgnoresPreview() {
+        #expect(CardAccessibilityValue.text(for: BoardItem(kind: .image, title: "Foto"), videoPreview: .ready) == "")
+    }
+
     @Test("Pasta diz a contagem no singular e no plural, antes da cor")
     func folderCount() {
         let folder = BoardItem(kind: .folder, title: "Casa", colorTag: .red)

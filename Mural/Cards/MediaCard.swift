@@ -17,6 +17,10 @@ struct MediaCard: View {
 
     private var isShowingPreview: Bool { preview.player != nil && isPreviewReady }
 
+    private var previewPhase: VideoPreviewPhase {
+        preview.player == nil ? .idle : (isPreviewReady ? .ready : .loading)
+    }
+
     var body: some View {
         // O Color.clear define o tamanho; a miniatura preenche e é recortada.
         Color.clear
@@ -36,13 +40,14 @@ struct MediaCard: View {
                         .opacity(isPreviewReady ? 1 : 0)
                         .animation(.easeOut(duration: 0.15), value: isPreviewReady)
                         .allowsHitTesting(false)
-                        .accessibilityIdentifier("hover-video-preview")
-                        .accessibilityValue(isPreviewReady ? "pronta" : "carregando")
+                        .accessibilityHidden(true)
                 }
             }
             .overlay(alignment: .bottomLeading) {
                 if kind == .video { VideoBadge() }
             }
+            // O estado da prévia sobe até o cartão, que o diz no valor de acessibilidade; só o vídeo informa.
+            .preference(key: VideoPreviewPhaseKey.self, value: kind == .video ? previewPhase : .idle)
             .background(kind == .pdf ? Theme.paper : .clear)
             .clipShape(.rect(cornerRadius: kind == .pdf ? Theme.cardCorner : Theme.mediaCorner))
             .cardShadow()
@@ -74,8 +79,18 @@ struct MediaCard: View {
     }
 }
 
-/// O selo permanente de vídeo no canto do cartão. Fundo escuro e opaco, sem material: o ícone central é branco e some sobre
-/// um quadro claro, e o material depende de filtro. Só desenho; o tipo é dito pelo valor de acessibilidade do cartão.
+/// A fase da prévia de vídeo de um cartão de mídia, lida pelo `CardButton`.
+struct VideoPreviewPhaseKey: PreferenceKey {
+    static let defaultValue = VideoPreviewPhase.idle
+    static func reduce(value: inout VideoPreviewPhase, nextValue: () -> VideoPreviewPhase) {
+        let next = nextValue()
+        if next != .idle { value = next }
+    }
+}
+
+/// O selo permanente de vídeo no canto do cartão. Fundo escuro e translúcido, sem material: o ícone central é branco e some
+/// sobre um quadro claro, e o material depende de filtro. Só desenho: escondido da acessibilidade, que recebe o tipo
+/// ("Vídeo") pelo valor do cartão (`CardAccessibilityValue`).
 private struct VideoBadge: View {
     var body: some View {
         Image(systemName: "play.fill")
@@ -85,8 +100,7 @@ private struct VideoBadge: View {
             .background(Color.black.opacity(0.55), in: .capsule)
             .padding(8)
             .allowsHitTesting(false)
-            .accessibilityLabel("Vídeo")
-            .accessibilityIdentifier("video-badge")
+            .accessibilityHidden(true)
     }
 }
 
