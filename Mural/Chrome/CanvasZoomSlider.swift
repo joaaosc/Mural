@@ -46,7 +46,7 @@ struct CanvasZoomSlider: View {
 
             Text("\(percent)%")
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary.opacity(0.75))
                 .frame(minWidth: 40, alignment: .trailing)
                 .contentShape(.rect)
                 // Clique duplo no número volta ao tamanho real, como o ⌘0 do menu Visualizar.

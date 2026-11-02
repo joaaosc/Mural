@@ -134,10 +134,10 @@ struct MuralWindowView: View {
             let updated = ToolbarLayout.optionalSlots(windowWidth: width, current: shownOptionals)
             if updated != shownOptionals { shownOptionals = updated }
         }
-        // Os comandos de menu e o miniplayer precisam saber se a barra cabe.
         // O mural da frente pode ter tema próprio; sem aba, vale o padrão do app.
         .onChange(of: tabs.selectedThemeName, initial: true) { _, name in ThemeStore.shared.activate(boardTheme: name) }
         .onChange(of: undoManager.map(ObjectIdentifier.init), initial: true) { _, _ in undoState.attach(undoManager) }
+        // Os comandos de menu e o miniplayer precisam saber se a barra lateral cabe.
         .onChange(of: sidebarFits, initial: true) { _, fits in tabs.windowFitsSidebar = fits }
         .toolbar(removing: .title)
         .toolbar {

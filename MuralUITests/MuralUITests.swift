@@ -1307,12 +1307,12 @@ final class MuralUITests: XCTestCase {
             let predicate = NSPredicate { _, _ in state(button) == expected }
             return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: nil)], timeout: timeout) == .completed
         }
-        XCTAssertEqual(state(), "Não favorito")
-        XCTAssertEqual(favorite.label, "Favoritar")
+        XCTAssertTrue(wait("Não", for: favorite), "o coração começa desmarcado")
+        XCTAssertEqual(favorite.label, "Favorito")
 
         favorite.click()
-        XCTAssertTrue(wait("Favorito", for: favorite), "o coração deveria marcar o mural como favorito")
-        XCTAssertEqual(favorite.label, "Desfavoritar")
+        XCTAssertTrue(wait("Sim", for: favorite), "o coração deveria marcar o mural como favorito")
+        XCTAssertEqual(favorite.label, "Favorito", "o rótulo não muda com o estado")
 
         // Dá tempo de o índice de favoritos ser gravado antes de fechar o app.
         Thread.sleep(forTimeInterval: 2)
@@ -1320,11 +1320,11 @@ final class MuralUITests: XCTestCase {
         let reopened = launch("-uiTestingKeep")
         let reopenedFavorite = reopened.buttons["toolbar-favorite"].firstMatch
         XCTAssertTrue(reopenedFavorite.waitForExistence(timeout: 10))
-        XCTAssertTrue(wait("Favorito", for: reopenedFavorite, timeout: 10), "o favorito continua depois de reabrir o app")
+        XCTAssertTrue(wait("Sim", for: reopenedFavorite, timeout: 10), "o favorito continua depois de reabrir o app")
 
         // Desfavorita para não deixar o estado para os outros testes.
         reopenedFavorite.click()
-        XCTAssertTrue(wait("Não favorito", for: reopenedFavorite), "clicar de novo tira dos favoritos")
+        XCTAssertTrue(wait("Não", for: reopenedFavorite), "clicar de novo tira dos favoritos")
     }
 
     /// O botão desfazer da barra devolve o cartão movido, e o refazer fica habilitado depois.
