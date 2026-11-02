@@ -10,7 +10,7 @@ struct BoardInfoToolbarButton: View {
     var body: some View {
         let session = tabs.selected?.session
         Button("Informações do mural", systemImage: "info.circle") { isPresented.toggle() }
-            .disabled(session?.model == nil)
+            .disabled(session?.model == nil || !tabs.hasVisibleBoard)
             .help("Informações do mural")
             .accessibilityIdentifier("toolbar-info")
             .popover(isPresented: $isPresented, arrowEdge: .bottom) {

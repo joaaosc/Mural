@@ -184,6 +184,32 @@ final class LibraryOrganizationUITests: XCTestCase {
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10), "desligar volta ao mural da aba")
     }
 
+    /// Com a galeria na frente o mural da aba está escondido: favorito, informações, compartilhar e desfazer ficam
+    /// desabilitados, e ⌘W fecha a galeria (volta ao mural) em vez de fechar a aba escondida.
+    @MainActor
+    func testGalleryDisablesBoardCommands() throws {
+        let app = launch()
+        let favorite = app.descendants(matching: .any)["toolbar-favorite"].firstMatch
+        let info = app.descendants(matching: .any)["toolbar-info"].firstMatch
+        let share = app.descendants(matching: .any)["toolbar-share"].firstMatch
+        XCTAssertTrue(wait { favorite.isEnabled }, "com o mural à vista, o favorito está habilitado")
+        XCTAssertTrue(wait { info.isEnabled }, "com o mural à vista, as informações estão habilitadas")
+
+        let gallery = app.descendants(matching: .any)["board-gallery"].firstMatch
+        app.descendants(matching: .any)["gallery-grid"].firstMatch.click()
+        XCTAssertTrue(gallery.waitForExistence(timeout: 5))
+        XCTAssertTrue(wait { !favorite.isEnabled }, "com a galeria na frente, o favorito fica desabilitado")
+        XCTAssertFalse(info.isEnabled, "e as informações também")
+        if share.exists { XCTAssertFalse(share.isEnabled, "e o compartilhar/exportar também") }
+        let undo = app.descendants(matching: .any)["toolbar-undo"].firstMatch
+        if undo.exists { XCTAssertFalse(undo.isEnabled, "e o desfazer também") }
+
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(gallery.waitForNonExistence(timeout: 5), "⌘W fecha a galeria")
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10), "e volta ao mural, que continua aberto")
+        XCTAssertTrue(wait { favorite.isEnabled }, "de volta ao mural, o favorito está habilitado")
+    }
+
     /// A barra com os botões novos (galeria e pasta de murais) cabe na janela padrão de 1240 pt sem mandar a faixa de abas,
     /// o "+" nem o coração ao transbordo. A captura fica anexada para conferir o espaço entre a faixa e os grupos.
     @MainActor

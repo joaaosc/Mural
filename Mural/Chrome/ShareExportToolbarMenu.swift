@@ -39,7 +39,7 @@ struct ShareExportToolbarMenu: View {
             Label("Compartilhar ou exportar", systemImage: "square.and.arrow.up")
         }
         .menuIndicator(.hidden)
-        .disabled(session?.model == nil)
+        .disabled(session?.model == nil || !tabs.hasVisibleBoard)
         .help("Compartilhar ou exportar o mural")
         .accessibilityIdentifier("toolbar-share")
     }

@@ -5,7 +5,8 @@ struct FavoriteToolbarButton: View {
     let tabs: MuralTabs
 
     var body: some View {
-        let boardID = tabs.selected?.boardID
+        // Com a galeria na frente o mural da aba está escondido: o coração não age nele.
+        let boardID = tabs.hasVisibleBoard ? tabs.selected?.boardID : nil
         let organization = tabs.organization
         let isFavorite = boardID.map { organization?.isFavorite($0) ?? false } ?? false
         // Antes de o índice carregar, ou com ele só para leitura, o coração mostraria "não favorito" e a gravação seria perdida.

@@ -246,6 +246,22 @@ final class MuralTabs {
         selected?.session.themePalette
     }
 
+    /// Há um mural à vista: a aba ativa existe e a galeria não está na frente dele. Com a galeria ligada o mural fica escondido
+    /// (suspenso), e os comandos que agem "no mural da aba" (excluir, compartilhar, favorito, informações, desfazer) não podem
+    /// valer para algo que a pessoa não está vendo.
+    var hasVisibleBoard: Bool {
+        selected != nil && !showsGallery
+    }
+
+    /// ⌘W: com a galeria na frente de uma aba, fecha a galeria (volta ao mural); senão, fecha a aba ativa.
+    func closeGalleryOrSelected() {
+        if showsGallery, selected != nil {
+            setGalleryShown(false)
+        } else {
+            closeSelected()
+        }
+    }
+
     func tab(for boardID: BoardID) -> BoardTab? {
         tabs.first { $0.boardID == boardID }
     }
@@ -461,7 +477,7 @@ final class MuralTabs {
 
     /// O botão Compartilhar da aba ativa está habilitado: o mural já carregou, e só então se sabe se está no iCloud e com quem.
     var canShareSelected: Bool {
-        shareTarget?.tab.session.model != nil
+        hasVisibleBoard && shareTarget?.tab.session.model != nil
     }
 
     /// Arquivo › Compartilhar…: abre o popover de compartilhamento do mural da aba ativa.

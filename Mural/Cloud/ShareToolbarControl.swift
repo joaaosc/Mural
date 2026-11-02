@@ -25,7 +25,7 @@ struct ShareToolbarControl: View {
         } label: {
             ShareButtonLabel(symbolName: symbolName, hasWarning: isLoaded && display.status.isWarning)
         }
-        .disabled(!isLoaded)
+        .disabled(!isLoaded || !tabs.hasVisibleBoard)
         .help("Compartilhar")
         .accessibilityLabel(isLoaded ? display.accessibilityLabel + (isLive ? ", ao vivo" : "") : "Compartilhar \(tab.title)")
         .accessibilityIdentifier("share-button")

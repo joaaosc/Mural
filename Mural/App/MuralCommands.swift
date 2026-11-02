@@ -21,7 +21,7 @@ struct MuralCommands: Commands {
         if let key = NSApp.keyWindow, key !== tabs.window {
             key.performClose(nil)
         } else {
-            tabs.closeSelected()
+            tabs.closeGalleryOrSelected()
         }
     }
 
@@ -121,7 +121,7 @@ struct MuralCommands: Commands {
             Button(BoardDeletionRequest.menuTitle(role: tabs.role(for: tabs.selected?.session.cloud))) {
                 Task { await tabs.requestDeleteSelected() }
             }
-            .disabled(tabs.selected == nil)
+            .disabled(!tabs.hasVisibleBoard)
             Button("Retomar Rascunho de Exemplo") { Task { await tabs.resumeDraft() } }
                 .disabled(!tabs.resumeDraftAvailable)
             Button("Revisar Rascunhos de Janelas Fechadas…") {
