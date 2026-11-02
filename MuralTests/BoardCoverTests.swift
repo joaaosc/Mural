@@ -150,7 +150,8 @@ struct BoardCoverTests {
         ).normalized()
         let model = makeModel(Board(ink: [line]), in: directory)
 
-        let image = try #require(await BoardCoverRenderer.render(board: model.board, model: model, linkPreviewFiles: nil))
+        let image = try #require(
+            await BoardCoverRenderer.render(board: model.board, model: model, linkPreviewFiles: nil, palette: .neutral))
 
         // A linha, de 420 × 20 pontos com as pontas, vai a 0,6 e fica no meio da capa: 24 pixels de altura em volta de y = 200.
         let center = try Self.pixel(of: image, x: 320, y: 200)
@@ -171,7 +172,8 @@ struct BoardCoverTests {
         ).normalized()
         let model = makeModel(Board(items: [Self.sticky(.yellow)], ink: [line]), in: directory)
 
-        let image = try #require(await BoardCoverRenderer.render(board: model.board, model: model, linkPreviewFiles: nil))
+        let image = try #require(
+            await BoardCoverRenderer.render(board: model.board, model: model, linkPreviewFiles: nil, palette: .neutral))
 
         // O conteúdo é o post-it (a tinta cabe nele): escala 0,6 e canto em (127, 67); (155, 195) cai em (160, 124) pontos.
         let marked = try Self.pixel(of: image, x: 320, y: 248)
