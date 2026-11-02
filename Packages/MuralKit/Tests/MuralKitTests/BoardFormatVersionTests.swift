@@ -11,6 +11,7 @@ struct BoardFormatVersionTests {
     let otherFolder = BoardItem(kind: .folder, title: "Outra pasta", position: BoardPoint(x: 400, y: 100))
     let note = BoardItem(kind: .text, title: "Nota", position: BoardPoint(x: 100, y: 400))
     let freeText = BoardFreeText(text: "Anotação", position: BoardPoint(x: 600, y: 300))
+    let stroke = InkStroke(points: [BoardPoint(x: 10, y: 10), BoardPoint(x: 50, y: 80)], width: 2, color: .black, tool: .pen)
     let items: [BoardItem]
 
     init() {
@@ -24,9 +25,9 @@ struct BoardFormatVersionTests {
         return url
     }
 
-    /// O mural como uma build antiga o gravou: lido de um JSON com `formatVersion` 0.
-    private func olderBoard() throws -> Board {
-        let encoded = try JSONEncoder().encode(Board(items: items, freeTexts: [freeText]))
+    /// O mural como uma build antiga o gravou: lido de um JSON com `formatVersion` 0. `ink` entra para os casos da tinta.
+    private func olderBoard(ink: [InkStroke] = []) throws -> Board {
+        let encoded = try JSONEncoder().encode(Board(items: items, freeTexts: [freeText], ink: ink))
         var object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         object["formatVersion"] = 0
         let board = try JSONDecoder().decode(Board.self, from: JSONSerialization.data(withJSONObject: object))
@@ -79,6 +80,21 @@ struct BoardFormatVersionTests {
             #expect(board.items != older.items || board.freeTexts != older.freeTexts, "\(mutation.name) não alterou o mural")
             #expect(board.formatVersion == board.requiredFormatVersion, "\(mutation.name) não gravou a versão exigida")
             #expect(board.formatVersion >= 1, "\(mutation.name) deixou a versão antiga")
+        }
+
+        // A tinta segue a mesma regra: pôr um traço sobe para 15; tirar o último volta à versão do resto do conteúdo.
+        let inkMutations: [(name: String, start: [InkStroke], apply: (inout Board) -> Void, version: Int)] = [
+            ("addStroke", [], { $0.addStroke(stroke) }, 15),
+            ("removeStrokes do último", [stroke], { $0.removeStrokes(ids: [stroke.id]) }, 7),
+            ("clearInk", [stroke], { $0.clearInk() }, 7),
+        ]
+        for mutation in inkMutations {
+            let older = try olderBoard(ink: mutation.start)
+            var board = older
+            mutation.apply(&board)
+            #expect(board.ink != older.ink, "\(mutation.name) não alterou a tinta")
+            #expect(board.formatVersion == board.requiredFormatVersion, "\(mutation.name) não gravou a versão exigida")
+            #expect(board.formatVersion == mutation.version, "\(mutation.name): o texto livre exige 7, a tinta 15")
         }
     }
 
@@ -146,6 +162,24 @@ struct BoardFormatVersionTests {
             #expect(board == older, "\(call.name) alterou o mural")
             #expect(board.formatVersion == 0, "\(call.name) mexeu na versão")
         }
+
+        let inkCalls: [(name: String, apply: (inout Board) -> Void)] = [
+            ("addStroke com id que já está no mural", { $0.addStroke(stroke) }),
+            ("addStroke sem pontos", { $0.addStroke(InkStroke(points: [], width: 2, color: .black, tool: .pen)) }),
+            ("removeStrokes de id desconhecido", { $0.removeStrokes(ids: [UUID()]) }),
+            ("removeStrokes vazio", { $0.removeStrokes(ids: []) }),
+        ]
+        for call in inkCalls {
+            let older = try olderBoard(ink: [stroke])
+            var board = older
+            call.apply(&board)
+            #expect(board == older, "\(call.name) alterou o mural")
+            #expect(board.formatVersion == 0, "\(call.name) mexeu na versão")
+        }
+        let olderWithoutInk = try olderBoard()
+        var withoutInk = olderWithoutInk
+        withoutInk.clearInk()
+        #expect(withoutInk == olderWithoutInk, "clearInk sem tinta não muda nada")
     }
 
     // MARK: Repositório

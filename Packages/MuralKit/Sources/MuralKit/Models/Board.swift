@@ -18,11 +18,16 @@ public struct Board: Codable, Equatable, Sendable {
     /// - 13: cartão embutido numa nota (`NoteAttachment.card`).
     /// - 14: cartão de contato (`ItemKind.contact`, `BoardItem.contact`, `EmbeddedCard.contact`); builds antigas recusam o mural como
     ///   ilegível, não como versão futura, porque leem o tipo do cartão antes de conferir a versão.
-    public static let currentFormatVersion = 14
+    /// - 15: traços de tinta desenhados no mural (`Board.ink`).
+    public static let currentFormatVersion = 15
 
     /// Quantos níveis de pasta podem ficar uns dentro dos outros. Uma pasta solta no mural é o nível 1;
     /// uma pasta nunca fica abaixo do nível 8. Cartões que não são pasta cabem em qualquer pasta.
     public static let maximumFolderDepth = 8
+
+    /// Quantos traços de tinta um mural guarda. O limite é o mesmo na importação: um mural daqui sempre volta inteiro de uma
+    /// exportação, e um pacote de fora não consegue encher o arquivo de traços.
+    public static let maximumInkStrokes = 5_000
 
     /// Versão do formato que o conteúdo exigia quando o mural foi gravado. Toda alteração de fato grava
     /// `requiredFormatVersion`: um mural antigo só muda de versão junto com uma mudança real (e, portanto,
@@ -31,15 +36,19 @@ public struct Board: Codable, Equatable, Sendable {
     public var items: [BoardItem]
     /// Textos livres diretamente no mural. Ausente em murais antigos.
     public var freeTexts: [BoardFreeText]
+    /// Traços de tinta desenhados por cima do fundo do mural, na ordem em que foram desenhados: o último fica por cima. Ausente
+    /// em murais antigos e nos que nunca tiveram tinta.
+    public var ink: [InkStroke]
 
     private enum CodingKeys: String, CodingKey {
-        case formatVersion, items, freeTexts
+        case formatVersion, items, freeTexts, ink
     }
 
-    public init(items: [BoardItem] = [], freeTexts: [BoardFreeText] = []) {
+    public init(items: [BoardItem] = [], freeTexts: [BoardFreeText] = [], ink: [InkStroke] = []) {
         self.items = items
         self.freeTexts = freeTexts
-        self.formatVersion = Self.minimumFormatVersion(for: items, freeTexts: freeTexts)
+        self.ink = ink
+        self.formatVersion = Self.minimumFormatVersion(for: items, freeTexts: freeTexts, ink: ink)
     }
 
     public init(from decoder: any Decoder) throws {
@@ -47,22 +56,26 @@ public struct Board: Codable, Equatable, Sendable {
         self.formatVersion = try container.decode(Int.self, forKey: .formatVersion)
         self.items = try container.decode([BoardItem].self, forKey: .items)
         self.freeTexts = try container.decodeIfPresent([BoardFreeText].self, forKey: .freeTexts) ?? []
+        self.ink = try container.decodeIfPresent([InkStroke].self, forKey: .ink) ?? []
     }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(formatVersion, forKey: .formatVersion)
         try container.encode(items, forKey: .items)
-        // An empty collection carries no new content and is omitted so old-format
-        // boards keep their previous shape and required version.
+        // Uma coleção vazia não traz conteúdo novo e fica de fora: o mural sem textos livres ou sem tinta grava os mesmos
+        // bytes de antes, e uma build anterior continua lendo o arquivo.
         if !freeTexts.isEmpty {
             try container.encode(freeTexts, forKey: .freeTexts)
+        }
+        if !ink.isEmpty {
+            try container.encode(ink, forKey: .ink)
         }
     }
 
     /// A menor versão do formato que guarda este conteúdo sem perder nada: numa build anterior a ela, o mural
     /// não abriria ou perderia ao gravar o que ela não conhece. Cada versão nova do formato precisa de uma regra aqui.
-    public var requiredFormatVersion: Int { Self.minimumFormatVersion(for: items, freeTexts: freeTexts) }
+    public var requiredFormatVersion: Int { Self.minimumFormatVersion(for: items, freeTexts: freeTexts, ink: ink) }
 
     /// Cartão de contato avulso, ou contato embutido numa nota.
     private static func usesContact(_ item: BoardItem) -> Bool {
@@ -89,10 +102,11 @@ public struct Board: Codable, Equatable, Sendable {
         return version
     }
 
-    static func minimumFormatVersion(for items: [BoardItem], freeTexts: [BoardFreeText]) -> Int {
+    static func minimumFormatVersion(for items: [BoardItem], freeTexts: [BoardFreeText], ink: [InkStroke] = []) -> Int {
         var version = minimumFormatVersion(for: items)
         if !freeTexts.isEmpty { version = max(version, 7) }
         if freeTexts.contains(where: { $0.size != nil }) { version = max(version, 11) }
+        if !ink.isEmpty { version = max(version, 15) }
         return version
     }
 
@@ -124,6 +138,10 @@ public struct Board: Codable, Equatable, Sendable {
 
     public func freeText(id: UUID) -> BoardFreeText? {
         freeTexts.first { $0.id == id }
+    }
+
+    public func stroke(id: UUID) -> InkStroke? {
+        ink.first { $0.id == id }
     }
 
     // MARK: Hierarquia
@@ -316,6 +334,41 @@ public struct Board: Codable, Equatable, Sendable {
         freeTexts[index].size = normalized
         formatVersion = requiredFormatVersion
         return true
+    }
+
+    /// Põe um traço de tinta por cima dos outros, no fim da lista. O traço é guardado normalizado (`InkStroke.normalized()`).
+    /// - Returns: `false`, sem alterar nada, se o mural já tem `maximumInkStrokes` traços, se o id já está no mural (o apagador
+    ///   tira traços pelo id) ou se o traço fica sem nenhum ponto válido.
+    @discardableResult
+    public mutating func addStroke(_ stroke: InkStroke) -> Bool {
+        guard ink.count < Self.maximumInkStrokes, !ink.contains(where: { $0.id == stroke.id }) else { return false }
+        let normalized = stroke.normalized()
+        guard !normalized.points.isEmpty else { return false }
+        ink.append(normalized)
+        formatVersion = requiredFormatVersion
+        return true
+    }
+
+    /// Apaga os traços com estes ids, de uma vez (uma passada do apagador). Ids desconhecidos são ignorados.
+    /// - Returns: quantos traços saíram; 0 sem alterar nada.
+    @discardableResult
+    public mutating func removeStrokes(ids: Set<UUID>) -> Int {
+        guard !ids.isEmpty, ink.contains(where: { ids.contains($0.id) }) else { return 0 }
+        let before = ink.count
+        ink.removeAll { ids.contains($0.id) }
+        formatVersion = requiredFormatVersion
+        return before - ink.count
+    }
+
+    /// Apaga toda a tinta do mural. Sem traço nenhum, o mural volta à versão que o resto do conteúdo exige.
+    /// - Returns: quantos traços saíram; 0 sem alterar nada.
+    @discardableResult
+    public mutating func clearInk() -> Int {
+        let removed = ink.count
+        guard removed > 0 else { return 0 }
+        ink.removeAll()
+        formatVersion = requiredFormatVersion
+        return removed
     }
 
     public mutating func update(_ item: BoardItem) {

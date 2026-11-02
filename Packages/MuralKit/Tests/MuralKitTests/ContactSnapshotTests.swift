@@ -86,7 +86,7 @@ struct ContactSnapshotTests {
 
     @Test("A versão 14 só aparece com um contato, solto ou embutido")
     func formatVersion() {
-        #expect(Board.currentFormatVersion == 14)
+        #expect(Board.currentFormatVersion >= 14)
         #expect(Board(items: [BoardItem(kind: .music, title: "m")]).requiredFormatVersion == 8)
         #expect(Board(items: [BoardItem(kind: .contact, title: "c", contact: fullContact())]).requiredFormatVersion == 14)
         let embedded = NoteAttachment(

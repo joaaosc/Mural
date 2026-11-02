@@ -208,7 +208,12 @@ public final class BoardModel {
             }
             fullExtent = uncachedFullExtent
         }
-        let result = BoardSize(width: fullExtent.width, height: fullExtent.height)
+        var result = BoardSize(width: fullExtent.width, height: fullExtent.height)
+        // A tinta também ocupa o mural: sem ela, um traço longe dos cartões ficaria fora da área que dá para rolar.
+        if let inkRect = InkGeometry.boundingRect(of: board.ink) {
+            result.width = max(result.width, inkRect.maxX)
+            result.height = max(result.height, inkRect.maxY)
+        }
         rootExtentCache = result
         return result
     }
