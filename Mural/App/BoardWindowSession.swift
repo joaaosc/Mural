@@ -2026,7 +2026,10 @@ final class BoardWindowSession {
     /// Fim do histórico de desfazer desta sessão (aba fechando ou app saindo): tira da pilha da janela tudo que age nela e solta os
     /// arquivos que esperavam um desfazer, para a próxima finalização apagá-los.
     func endUndoHistory() {
-        undoManager?.removeAllActions(withTarget: self)
+        if let undoManager {
+            undoManager.removeAllActions(withTarget: self)
+            NotificationCenter.default.post(UndoHistoryDidChangeMessage(), subject: undoManager)
+        }
         model?.releaseHeldFiles()
     }
 

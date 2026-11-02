@@ -317,14 +317,16 @@ struct BoardWindowSessionUndoTests {
     func closingEndsHistory() async throws {
         let fixture = try await makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let state = UndoState(undoManager: fixture.undo)
         fixture.undo.beginUndoGrouping()
         fixture.session.move(fixture.note.id, to: BoardPoint(x: 2_000, y: 1_500))
         fixture.undo.endUndoGrouping()
-        #expect(fixture.undo.canUndo)
+        #expect(state.canUndo && state.undoActionName == "Mover")
 
         await fixture.session.handleWindowWillClose()
         #expect(fixture.session.isClosed)
         #expect(!fixture.undo.canUndo)
+        #expect(!state.canUndo, "a barra sabe que as entradas da aba fechada saíram")
         fixture.undo.undo()
         #expect(fixture.model.item(id: fixture.note.id)?.position == BoardPoint(x: 2_000, y: 1_500))
     }
