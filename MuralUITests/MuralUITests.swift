@@ -119,6 +119,17 @@ final class MuralUITests: XCTestCase {
             "medição de desempenho: rode com TEST_RUNNER_MURAL_PERF=1"
         )
         let app = launchPerformanceFixture()
+        // Geometria mínima: a pasta para a ~160 pt da borda esquerda e o ponto vazio fica 380 pt à direita do centro dela
+        // (largura de pasta ~200 pt): 160 + 100 + 380 + folga = 700 pt. O fundo rola (altura − ~270) pt por arrasto, em até
+        // 20 arrastos, e a fixture abre a ~5,4 mil pt da pasta (metade do mural de ~10,8 mil pt): (altura − 270) × 20 ≥ 5.400
+        // pede 540 pt de altura; com o ponto vazio 320 pt abaixo do centro da pasta (a ~200 pt do topo), 600 pt.
+        let minimumWindowSize = CGSize(width: 700, height: 600)
+        let windowSize = app.windows.firstMatch.frame.size
+        if windowSize.width < minimumWindowSize.width || windowSize.height < minimumWindowSize.height {
+            let found = "\(Int(windowSize.width))×\(Int(windowSize.height))"
+            let needed = "\(Int(minimumWindowSize.width))×\(Int(minimumWindowSize.height))"
+            throw XCTSkip("janela de \(found) pt menor que o mínimo de \(needed) pt que os pontos fixos da medição exigem")
+        }
         let folder = app.buttons["Fixture Folder 1"].firstMatch
         XCTAssertTrue(folder.waitForExistence(timeout: 5))
         panFixtureFolderIntoView(folder, in: app.windows.firstMatch)
@@ -156,6 +167,11 @@ final class MuralUITests: XCTestCase {
                 Thread.sleep(forTimeInterval: 0.4)
             }
         }
+
+        // O `measure` não confere cada ciclo; um ciclo extra garante que a prévia continuava abrindo ao fim da medição.
+        folderSpot.hover()
+        XCTAssertTrue(peekedChild.waitForExistence(timeout: 5), "a prévia da pasta deveria continuar abrindo depois da medição")
+        emptySpot.hover()
     }
 
     /// Arrasta o fundo do mural até a pasta solta da fixture ficar perto do canto de cima à esquerda da janela. A fixture
