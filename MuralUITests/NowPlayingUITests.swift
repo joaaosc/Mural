@@ -17,6 +17,7 @@ final class NowPlayingUITests: XCTestCase {
         app.launch()
         app.activate()
         openExampleBoardIfNeeded(in: app)
+        app.assertDefaultWindowSize()
         return app
     }
 

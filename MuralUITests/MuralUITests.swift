@@ -12,19 +12,18 @@ final class MuralUITests: XCTestCase {
     private static let folderHold: TimeInterval = 1.9
 
     @MainActor
-    private func launch(_ argument: String = "-uiTesting") -> XCUIApplication {
+    private func launch(_ argument: String = "-uiTesting", preferences: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
         // Ignora o estado salvo de execuções anteriores (janelas de testes antigos). O par vem
         // primeiro: depois de "-uiTesting", o macOS o leria como valor daquele argumento.
-        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", argument]
+        // `preferences` são pares "-chave", "valor" que valem como preferências só nesta execução.
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", argument] + preferences
         app.launch()
         app.activate()
         openExampleBoardIfNeeded(in: app)
-        // A janela de teste abre sempre grande (1240×800, ou a área visível em tela menor). Se vier menor, o mural fica
-        // com a barra lateral recolhida e cartões fora de alcance; o aviso mostra o quadro em vez de um "Not hittable" solto.
-        let frame = app.windows.firstMatch.frame
-        XCTAssertGreaterThanOrEqual(frame.width, 1000, "janela de teste menor que o esperado: \(frame)")
+        // A janela de teste abre sempre grande; se vier menor, o aviso mostra o quadro (ver `assertDefaultWindowSize`).
+        app.assertDefaultWindowSize()
         // O ponteiro herdado do teste anterior pode passar por uma pasta a caminho do próximo
         // clique e abrir a prévia por cima dos cartões vizinhos: começa sempre embaixo, no vazio.
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).hover()
@@ -464,6 +463,104 @@ final class MuralUITests: XCTestCase {
 
         app.buttons["tutorial-close"].firstMatch.click()
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "Fechar dispensa a folha")
+    }
+
+    /// Escolhe um comando da barra de menus, achando o menu pelo comando (que vale em qualquer idioma do sistema). A barra fica
+    /// oculta até o ponteiro chegar ao topo da tela.
+    @MainActor
+    private func chooseMenuCommand(_ title: String, in app: XCUIApplication) {
+        app.activate()
+        let menuBar = app.menuBars.firstMatch
+        XCTAssertTrue(menuBar.waitForExistence(timeout: 5), "a barra de menus do app deveria existir")
+        menuBar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).hover()
+        let menu = app.menuBars.menuBarItems.containing(.menuItem, identifier: title).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "o comando \(title) deveria estar em um menu da barra")
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: menu)
+        XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 5), .completed, "o menu deveria aparecer no topo da tela")
+        menu.click()
+        app.menuItems[title].firstMatch.click()
+    }
+
+    /// Abre os Ajustes (⌘,) na aba pedida e devolve o elemento com o identificador dado.
+    @MainActor
+    private func openSettings(tab: String, element identifier: String, in app: XCUIApplication) -> XCUIElement {
+        app.typeKey(",", modifierFlags: .command)
+        let tabButton = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR title == %@", tab, tab))
+            .matching(NSPredicate(format: "elementType != %d", XCUIElement.ElementType.staticText.rawValue)).firstMatch
+        XCTAssertTrue(tabButton.waitForExistence(timeout: 10), "a aba \(tab) dos Ajustes deveria existir")
+        tabButton.click()
+        // Um interruptor de formulário aparece como "switch" ou como caixa de seleção, conforme o estilo; o que tem valor é um deles.
+        let element = app.descendants(matching: .any).matching(identifier: identifier)
+            .matching(
+                NSPredicate(
+                    format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.checkBox.rawValue,
+                    XCUIElement.ElementType.switch.rawValue)
+            )
+            .firstMatch
+        XCTAssertTrue(element.waitForExistence(timeout: 5), "falta \(identifier) na aba \(tab)")
+        return element
+    }
+
+    /// O ajuste do ícone da barra de menus alterna e volta. O ícone em si (`NSStatusItem`) não aparece na árvore de acessibilidade
+    /// do app, então a evidência é o valor do controle; a regra que esconde o ícone é coberta no teste de unidade do coordenador.
+    @MainActor
+    func testMenuBarIconSettingToggles() throws {
+        let app = launch()
+        let toggle = openSettings(tab: "Painel", element: "settings-menu-bar-icon", in: app)
+        let initial = String(describing: toggle.value)
+        toggle.click()
+        XCTAssertNotEqual(String(describing: toggle.value), initial, "clicar deveria alternar o ajuste")
+        toggle.click()
+        XCTAssertEqual(String(describing: toggle.value), initial, "clicar de novo volta ao valor inicial")
+        app.typeKey("w", modifierFlags: .command)
+    }
+
+    /// Desligar "Mostrar o botão de ajuda na barra" some com o `toolbar-help`; ligar de novo o traz de volta.
+    @MainActor
+    func testTutorialButtonSettingHidesTheToolbarHelp() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["toolbar-help"].firstMatch.waitForExistence(timeout: 10))
+        let toggle = openSettings(tab: "Geral", element: "settings-tutorial-button", in: app)
+        // A aba Geral é alta: em tela pequena a janela de Ajustes passa da borda e o interruptor fica fora da tela, onde o clique
+        // não chega (e o teclado não tem como achá-lo na árvore). O efeito do ajuste é coberto por
+        // `testHiddenTutorialButtonPreferenceRemovesTheToolbarHelp`.
+        try XCTSkipUnless(toggle.isHittable, "o interruptor está fora da tela: \(toggle.frame)")
+        toggle.click()
+        XCTAssertTrue(app.buttons["toolbar-help"].firstMatch.waitForNonExistence(timeout: 5), "o botão de ajuda deveria sumir da barra")
+        toggle.click()
+        XCTAssertTrue(app.buttons["toolbar-help"].firstMatch.waitForExistence(timeout: 5), "o botão de ajuda deveria voltar")
+        app.typeKey("w", modifierFlags: .command)
+    }
+
+    /// Com a preferência do botão de ajuda desligada, a barra não mostra o `toolbar-help` (e o menu Ajuda continua com o tutorial).
+    @MainActor
+    func testHiddenTutorialButtonPreferenceRemovesTheToolbarHelp() throws {
+        let app = launch(preferences: ["-showsTutorialButton", "NO"])
+        XCTAssertTrue(
+            app.descendants(matching: .any)["toolbar-share"].firstMatch.waitForExistence(timeout: 10), "a barra deveria estar à vista")
+        XCTAssertFalse(app.buttons["toolbar-help"].firstMatch.exists, "o botão de ajuda deveria estar escondido")
+    }
+
+    /// Ajuda › Tutorial do Mural abre a mesma folha do botão.
+    @MainActor
+    func testHelpMenuOpensTheTutorial() throws {
+        let app = launch()
+        chooseMenuCommand("Tutorial do Mural", in: app)
+        let sheet = app.descendants(matching: .any)["tutorial-sheet"].firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5), "a folha do tutorial deveria abrir")
+        app.buttons["tutorial-close"].firstMatch.click()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+    }
+
+    /// Arquivo › Exportar como Imagem… desenha o mural e abre o painel de salvar; Esc o cancela.
+    @MainActor
+    func testFileMenuExportImageOpensTheSavePanel() throws {
+        let app = launch()
+        chooseMenuCommand("Exportar como Imagem…", in: app)
+        let panel = app.sheets.firstMatch
+        XCTAssertTrue(panel.waitForExistence(timeout: 30), "o painel de salvar a imagem deveria abrir")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 10), "Esc cancela o painel")
     }
 
     /// O slider da barra muda o zoom, a porcentagem ao lado acompanha, e ⌘0 volta a 100%.
