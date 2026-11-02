@@ -127,7 +127,7 @@ struct MuralsSidebar: View {
     private var footer: some View {
         VStack(spacing: 0) {
             SidebarNowPlaying(tabs: tabs, playback: playback, store: sidebarStore)
-            HStack {
+            HStack(spacing: 14) {
                 Text(summary)
                     .font(.caption)
                     .foregroundStyle(.secondary)
