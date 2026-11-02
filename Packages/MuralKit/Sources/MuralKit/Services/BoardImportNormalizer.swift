@@ -43,17 +43,24 @@ enum BoardImportNormalizer {
     }
 
     /// Traços de fora: cada um normalizado como o mural guarda (`InkStroke.normalized()`: pontos inválidos ou fora de
-    /// ±`BoardLayout.maximumCoordinate` saem, no máximo `InkStroke.maximumPoints` pontos, largura dentro dos limites). Os que ficam sem pontos
-    /// saem, só os primeiros `Board.maximumInkStrokes` ficam e um id repetido ganha um novo. Um traço estranho nunca recusa o
-    /// pacote: a tinta é desenho, e o pior que um traço consertado faz é aparecer diferente.
-    private static func normalizedInk(_ strokes: [InkStroke]) -> [InkStroke] {
+    /// ±`BoardLayout.maximumCoordinate` saem, no máximo `InkStroke.maximumPoints` pontos, largura dentro dos limites). Os que
+    /// ficam sem pontos saem e um id repetido ganha um novo. Ficam os primeiros traços, até `Board.maximumInkStrokes` traços e
+    /// `Board.maximumInkPoints` pontos: os do fim que passam saem.
+    ///
+    /// O conteúdo de um traço não recusa o pacote: a tinta é desenho, e o pior que um traço consertado faz é aparecer
+    /// diferente. O pacote só é recusado antes, se o `board.json` não decodifica (cor inválida, coordenadas sem par, ferramenta
+    /// desconhecida) ou passa do tamanho máximo.
+    static func normalizedInk(_ strokes: [InkStroke]) -> [InkStroke] {
         var seen = Set<UUID>()
         var result: [InkStroke] = []
         result.reserveCapacity(min(strokes.count, Board.maximumInkStrokes))
+        var pointCount = 0
         for stroke in strokes {
             guard result.count < Board.maximumInkStrokes else { break }
             var normalized = stroke.normalized()
             guard !normalized.points.isEmpty else { continue }
+            guard pointCount + normalized.points.count <= Board.maximumInkPoints else { break }
+            pointCount += normalized.points.count
             // O primeiro traço com o id o mantém; o apagador tira traços pelo id, e dois iguais sairiam juntos.
             if !seen.insert(normalized.id).inserted {
                 var fresh = UUID()

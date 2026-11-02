@@ -320,6 +320,18 @@ struct BoardImportHardeningTests {
         #expect(board.ink.map(\.id) == strokes.prefix(Board.maximumInkStrokes).map(\.id))
     }
 
+    @Test("Na importação, os traços do fim que passam do teto de pontos saem, mesmo os pequenos")
+    func strokesBeyondPointBudgetAreCut() {
+        let points = Array(repeating: BoardPoint(x: 1, y: 1), count: InkStroke.maximumPoints)
+        let full = (0..<(Board.maximumInkPoints / InkStroke.maximumPoints + 1)).map { _ in
+            InkStroke(points: points, width: 2, color: .black, tool: .pen)
+        }
+        let small = InkStroke(points: [BoardPoint(x: 2, y: 2)], width: 2, color: .black, tool: .pen)
+        let kept = BoardImportNormalizer.normalizedInk(full + [small])
+        #expect(kept.map(\.id) == full.dropLast().map(\.id), "fica o maior começo que cabe; o resto sai")
+        #expect(kept.reduce(0) { $0 + $1.points.count } == Board.maximumInkPoints)
+    }
+
     @Test("Pacote só com traços inválidos entra sem tinta e com a versão do resto do conteúdo")
     func invalidInkOnlyDropsToContentVersion() async throws {
         let root = try root()

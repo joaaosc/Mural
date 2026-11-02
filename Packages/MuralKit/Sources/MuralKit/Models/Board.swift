@@ -26,9 +26,17 @@ public struct Board: Codable, Equatable, Sendable {
     /// uma pasta nunca fica abaixo do nível 8. Cartões que não são pasta cabem em qualquer pasta.
     public static let maximumFolderDepth = 8
 
-    /// Quantos traços de tinta um mural guarda. O limite é o mesmo na importação: um mural daqui sempre volta inteiro de uma
-    /// exportação, e um pacote de fora não consegue encher o arquivo de traços.
+    /// Quantos traços de tinta um mural guarda. A importação aplica o mesmo limite, junto com o de pontos (`maximumInkPoints`):
+    /// um pacote de fora não consegue encher o arquivo de traços. Um mural daqui volta inteiro de uma exportação, a não ser
+    /// que um desfazer o tenha levado além de um dos limites (desfazer devolve o que a pessoa tinha); nesse caso, a importação
+    /// corta os traços do fim que passam.
     public static let maximumInkStrokes = 5_000
+
+    /// Quantos pontos de tinta, somando todos os traços, um mural guarda. No pior caso (coordenadas de 7 dígitos, negativas e
+    /// com um décimo) são uns 20 bytes por ponto, cerca de 40 MB de `board.json`: fica abaixo do teto de 64 MiB que a
+    /// importação de um pacote aceita (`BoardPackageLimits.defaultBoardBytes`), e o app consegue importar o que exportou. Para
+    /// comparar, os 500 traços de 200 pontos da fixture de desempenho (100 mil pontos) ocupam 1,16 MB.
+    public static let maximumInkPoints = 2_000_000
 
     /// Versão do formato que o conteúdo exigia quando o mural foi gravado. Toda alteração de fato grava
     /// `requiredFormatVersion`: um mural antigo só muda de versão junto com uma mudança real (e, portanto,
@@ -148,6 +156,11 @@ public struct Board: Codable, Equatable, Sendable {
 
     public func stroke(id: UUID) -> InkStroke? {
         ink.first { $0.id == id }
+    }
+
+    /// Quantos pontos a tinta tem, somando todos os traços (o que conta para `maximumInkPoints`).
+    public var inkPointCount: Int {
+        ink.reduce(0) { $0 + $1.points.count }
     }
 
     // MARK: Hierarquia
@@ -344,12 +357,12 @@ public struct Board: Codable, Equatable, Sendable {
 
     /// Põe um traço de tinta por cima dos outros, no fim da lista. O traço é guardado normalizado (`InkStroke.normalized()`).
     /// - Returns: `false`, sem alterar nada, se o mural já tem `maximumInkStrokes` traços, se o id já está no mural (o apagador
-    ///   tira traços pelo id) ou se o traço fica sem nenhum ponto válido.
+    ///   tira traços pelo id), se o traço fica sem nenhum ponto válido ou se os pontos da tinta passariam de `maximumInkPoints`.
     @discardableResult
     public mutating func addStroke(_ stroke: InkStroke) -> Bool {
         guard ink.count < Self.maximumInkStrokes, !ink.contains(where: { $0.id == stroke.id }) else { return false }
         let normalized = stroke.normalized()
-        guard !normalized.points.isEmpty else { return false }
+        guard !normalized.points.isEmpty, inkPointCount + normalized.points.count <= Self.maximumInkPoints else { return false }
         ink.append(normalized)
         formatVersion = requiredFormatVersion
         return true

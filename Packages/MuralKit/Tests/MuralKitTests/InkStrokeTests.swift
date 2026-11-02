@@ -239,6 +239,27 @@ struct InkStrokeTests {
         #expect(full == fullBefore)
     }
 
+    /// Um mural com a tinta no teto de pontos: traços cheios que dividem a mesma lista de pontos, sem gastar memória à toa.
+    static func boardAtPointLimit() -> Board {
+        let points = Array(repeating: BoardPoint(x: 1, y: 1), count: InkStroke.maximumPoints)
+        var board = Board()
+        board.ink = (0..<(Board.maximumInkPoints / InkStroke.maximumPoints)).map { stroke(2_000 + $0, points: points) }
+        return board
+    }
+
+    @Test("A tinta tem teto de pontos somando os traços: o traço que passaria fica de fora")
+    func addStrokeRespectsPointBudget() {
+        var board = Self.boardAtPointLimit()
+        #expect(board.inkPointCount == Board.maximumInkPoints)
+        let before = board
+        #expect(board.addStroke(Self.stroke(100, points: [BoardPoint(x: 5, y: 5)])) == false)
+        #expect(board == before)
+
+        #expect(board.removeStrokes(ids: [Self.id(2_000)]) == 1)
+        #expect(board.addStroke(Self.stroke(100, points: [BoardPoint(x: 5, y: 5)])) == true, "com espaço, entra de novo")
+        #expect(board.inkPointCount == Board.maximumInkPoints - InkStroke.maximumPoints + 1)
+    }
+
     @Test("Apagar traços ignora ids desconhecidos e não mexe na versão quando nada sai")
     func removeStrokesIgnoresUnknownIDs() {
         var board = Board(ink: [Self.stroke(100), Self.stroke(101), Self.stroke(102)])
@@ -305,6 +326,16 @@ struct InkStrokeModelTests {
         #expect(model.addStroke(stroke()) == false)
         #expect(model.board.ink.count == Board.maximumInkStrokes)
         #expect(model.lastError != nil)
+    }
+
+    @Test("A tinta no teto de pontos recusa o traço novo e explica")
+    func pointBudgetRefusesWithMessage() {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = BoardModel(board: InkStrokeTests.boardAtPointLimit(), store: store, persistence: .deferred)
+        #expect(model.addStroke(stroke([BoardPoint(x: 5, y: 5)])) == false)
+        #expect(model.board.inkPointCount == Board.maximumInkPoints)
+        #expect(model.lastError?.contains("pontos") == true)
     }
 
     @Test("A extensão do mural inclui a caixa dos traços, com metade da largura")

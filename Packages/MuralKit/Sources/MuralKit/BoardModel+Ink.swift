@@ -5,7 +5,8 @@ import Foundation
 extension BoardModel {
     /// Põe um traço novo por cima dos outros (regras em `Board.addStroke`: o traço é normalizado, e um traço sem pontos válidos
     /// ou com um id que já está no mural não entra).
-    /// - Returns: `false` quando o traço não entrou; num mural só para ver ou cheio (`Board.maximumInkStrokes`), `lastError` explica.
+    /// - Returns: `false` quando o traço não entrou; num mural só para ver ou cheio (`Board.maximumInkStrokes` traços ou
+    ///   `Board.maximumInkPoints` pontos), `lastError` explica.
     @discardableResult
     public func addStroke(_ stroke: InkStroke) -> Bool {
         guard !isReadOnly else { return refuseEdit(false) }
@@ -14,9 +15,16 @@ extension BoardModel {
                 "Este mural já tem o máximo de \(Board.maximumInkStrokes.formatted()) traços de tinta. Apague alguns para desenhar mais."
             return false
         }
+        // Normalizado aqui para saber quantos pontos o traço soma; normalizar de novo em `Board.addStroke` não muda nada.
+        let normalized = stroke.normalized()
+        guard board.inkPointCount + normalized.points.count <= Board.maximumInkPoints else {
+            lastError =
+                "A tinta deste mural chegou ao limite de \(Board.maximumInkPoints.formatted()) pontos. Apague alguns traços para desenhar mais."
+            return false
+        }
         // Numa cópia: chamar o mutador direto em `board` dispararia o `didSet` (revisão nova e caches limpos) mesmo sem mudança.
         var candidate = board
-        guard candidate.addStroke(stroke) else { return false }
+        guard candidate.addStroke(normalized) else { return false }
         board = candidate
         persist()
         return true
