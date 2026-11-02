@@ -44,6 +44,16 @@
 		<dict>
 			<key>UTTypeConformsTo</key>
 			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Mural Board Reference</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.joaocosta.mural.board-reference</string>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
 				<string>com.apple.package</string>
 				<string>public.composite-content</string>
 			</array>

@@ -121,7 +121,7 @@ struct MuralsSidebar: View {
             }
             Button("Cancelar", role: .cancel) {}
         } message: { _ in
-            Text("Os murais da pasta não são apagados: voltam para “Outros murais”.")
+            Text("Os murais da pasta não são apagados: voltam para a lista geral.")
         }
         .task(id: tabs.libraryRevision) { await refresh() }
         .onChange(of: scenePhase) { _, phase in
@@ -142,9 +142,11 @@ struct MuralsSidebar: View {
                 // Abertos, favoritos e pastas filtram a galeria; as outras seções só recolhem.
                 if let filter = GalleryFilter(section: section.kind) {
                     tabs.toggleGalleryFilter(filter)
-                } else {
+                } else if section.kind != .results {
                     toggleCollapsed(section)
                 }
+                // "Resultados" da busca não recolhe: gravaria "results" em `collapsedSections` e esconderia os resultados da
+                // próxima busca.
             },
             onRenameFolder: {
                 guard case .folder(let folder) = section.kind else { return }

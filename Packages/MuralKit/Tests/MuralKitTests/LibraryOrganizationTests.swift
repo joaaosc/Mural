@@ -49,6 +49,21 @@ struct LibraryOrganizationTests {
         #expect(result.favorites == [a])
     }
 
+    @Test("Apagar a pasta também limpa o recolhimento da seção dela")
+    func deletingFolderClearsItsCollapsedSection() {
+        let (made, folder) = LibraryOrganization.empty.addingFolder(named: "X", color: .gray)
+        let (withOther, other) = made.addingFolder(named: "Y", color: .blue)
+        let collapsed =
+            withOther
+            .settingSection(LibraryOrganization.sectionID(forFolder: folder.id), collapsed: true)
+            .settingSection(LibraryOrganization.sectionID(forFolder: other.id), collapsed: true)
+            .settingSection("favorites", collapsed: true)
+        let result = collapsed.deletingFolder(folder.id)
+        #expect(!result.collapsedSections.contains(LibraryOrganization.sectionID(forFolder: folder.id)))
+        #expect(result.isCollapsed(LibraryOrganization.sectionID(forFolder: other.id)))
+        #expect(result.isCollapsed("favorites"))
+    }
+
     @Test("Nome da pasta: apara espaços e vazio vira o padrão; renomear e recolorir")
     func folderNames() {
         let (made, folder) = LibraryOrganization.empty.addingFolder(named: "  Casa  ", color: .orange)

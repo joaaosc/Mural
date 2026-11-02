@@ -26,6 +26,8 @@ struct BoardGalleryView: View {
     /// Os murais mostrados agora, na ordem da galeria; os pedidos de capa com atraso leem daqui, não de uma cópia velha.
     @State private var latestShown = ShownBoards()
     @State private var gridWidth: CGFloat = 0
+    /// O mural cuja folha "Nova Pasta…" (menu "Mover para") está aberta.
+    @State private var folderSheetBoard: BoardID?
     @FocusState private var isFocused: Bool
 
     /// Grade adaptável: colunas de pelo menos 220 pt, quantas couberem.
@@ -153,8 +155,13 @@ struct BoardGalleryView: View {
                 entry: entry, role: tabs.role(for: entry.manifest.cloud), organization: tabs.organization,
                 onOpen: { open(entry) },
                 onDelete: { Task { await tabs.requestDelete(entry.route, name: entry.manifest.name) } },
-                onRemoveFromICloud: { Task { await tabs.requestRemoveFromICloud(entry.route, name: entry.manifest.name) } })
+                onRemoveFromICloud: { Task { await tabs.requestRemoveFromICloud(entry.route, name: entry.manifest.name) } },
+                onNewFolder: { folderSheetBoard = id })
         }
+        .newFolderSheet(
+            isPresented: Binding(get: { folderSheetBoard == id }, set: { if !$0 { folderSheetBoard = nil } }),
+            boardID: id, organization: tabs.organization
+        )
         .onAppear {
             cells.appeared(id)
             cells.schedule { requestCovers() }

@@ -47,7 +47,7 @@ struct SidebarSections: Equatable {
     static let othersID = "others"
     static let resultsID = "results"
 
-    static func folderID(_ folder: UUID) -> String { "folder:\(folder.uuidString)" }
+    static func folderID(_ folder: UUID) -> String { LibraryOrganization.sectionID(forFolder: folder) }
 
     let sections: [Section]
 

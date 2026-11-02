@@ -109,4 +109,17 @@ struct LibraryOrganizationModelTests {
         await second.load()
         #expect(second.isFavorite(board))
     }
+
+    @Test("A cor da pasta nova é a primeira da sequência que nenhuma pasta usa, mesmo depois de apagar uma do meio")
+    func nextFolderColorSkipsUsedColors() {
+        func folders(_ colors: [TagColor]) -> [BoardFolder] { colors.map { BoardFolder(name: "P", color: $0) } }
+        #expect(LibraryOrganizationModel.nextFolderColor(after: []) == .blue)
+        #expect(LibraryOrganizationModel.nextFolderColor(after: folders([.blue])) == .green)
+        // Sobraram azul e laranja (a verde foi apagada): a próxima é a verde, e não a roxa, que repetiria a laranja.
+        #expect(LibraryOrganizationModel.nextFolderColor(after: folders([.blue, .orange])) == .green)
+        #expect(LibraryOrganizationModel.nextFolderColor(after: folders([.blue, .green, .purple])) == .orange)
+        // Todas em uso: recomeça a sequência.
+        let all: [TagColor] = [.blue, .green, .orange, .purple, .yellow, .gray, .red]
+        #expect(LibraryOrganizationModel.nextFolderColor(after: folders(all)) == .blue)
+    }
 }

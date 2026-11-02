@@ -154,15 +154,12 @@ private struct FolderDropTarget: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .dropDestination(for: BoardDragToken.self) { tokens, _ in
-                isTargeted = false
-                for token in tokens { onDropBoard(token.boardID) }
-            }
-            .onDropSessionUpdated { session in
-                switch session.phase {
-                case .entering, .active: isTargeted = true
-                default: isTargeted = false
-                }
+            // O realce vem do próprio destino, que só reage ao tipo do mural: texto solto arrastado para cá não o acende.
+            .dropDestination(for: BoardReference.self) { references, _ in
+                for reference in references { onDropBoard(reference.boardID) }
+                return !references.isEmpty
+            } isTargeted: {
+                isTargeted = $0
             }
     }
 }

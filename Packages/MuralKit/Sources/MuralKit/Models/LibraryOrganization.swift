@@ -95,10 +95,16 @@ public struct LibraryOrganization: Codable, Equatable, Sendable {
         updatingFolder(id) { $0.color = color }
     }
 
-    /// Os murais da pasta voltam a "sem pasta"; os favoritos não mudam.
+    /// O identificador da seção de uma pasta em `collapsedSections`.
+    public static func sectionID(forFolder id: UUID) -> String { "folder:\(id.uuidString)" }
+
+    /// Os murais da pasta voltam a "sem pasta"; os favoritos não mudam. O recolhimento da seção da pasta também sai da lista, para
+    /// ela não ficar guardada para sempre.
     public func deletingFolder(_ id: UUID) -> LibraryOrganization {
         var copy = self
         copy.folders.removeAll { $0.id == id }
+        let section = Self.sectionID(forFolder: id)
+        copy.collapsedSections.removeAll { $0 == section }
         return copy
     }
 

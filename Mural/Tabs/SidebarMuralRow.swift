@@ -28,6 +28,7 @@ struct SidebarMuralRow: View {
     static let coverSize = CGSize(width: 40, height: 25)
 
     @State private var isHovering = false
+    @State private var isNamingFolder = false
     @State private var loadedSummary: BoardSummary?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -46,8 +47,9 @@ struct SidebarMuralRow: View {
         }
         .background(background, in: .rect(cornerRadius: 8))
         .onHover { isHovering = $0 }
-        // Só lê o disco expandida, e de novo quando a revisão do conteúdo muda.
-        .task(id: isExpanded ? entry.manifest.contentRevision : nil) {
+        // Só lê o disco expandida, e de novo quando a revisão do conteúdo muda ou quando o resumo ao vivo some (o mural fechou:
+        // sem isto, o resumo ficaria com o do disco de antes das últimas edições).
+        .task(id: isExpanded ? SummaryTaskKey(revision: entry.manifest.contentRevision, hasLive: liveSummary != nil) : nil) {
             guard isExpanded, liveSummary == nil else { return }
             loadedSummary = await loadSummary()
         }
@@ -101,10 +103,11 @@ struct SidebarMuralRow: View {
         .contextMenu {
             BoardEntryMenu(
                 entry: entry, role: role, organization: organization, onOpen: action, onDelete: onDelete,
-                onRemoveFromICloud: onRemoveFromICloud)
+                onRemoveFromICloud: onRemoveFromICloud, onNewFolder: { isNamingFolder = true })
         }
+        .newFolderSheet(isPresented: $isNamingFolder, boardID: entry.manifest.id, organization: organization)
         // Arrastar a linha até o cabeçalho de uma pasta de murais a guarda lá.
-        .draggable(BoardDragToken(boardID: entry.manifest.id)) {
+        .draggable(BoardReference(boardID: entry.manifest.id)) {
             Label(entry.manifest.name, systemImage: "rectangle.on.rectangle")
                 .padding(6)
         }
@@ -202,3 +205,9 @@ struct SidebarMuralRow: View {
     .background { SidebarFill() }
 }
 #endif
+
+/// Quando o resumo do disco precisa ser lido de novo.
+private struct SummaryTaskKey: Hashable {
+    let revision: Int
+    let hasLive: Bool
+}
