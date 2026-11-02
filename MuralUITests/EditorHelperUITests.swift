@@ -2,8 +2,8 @@ import AppKit
 import XCTest
 
 /// O editor como app auxiliar embutido: o item de teste do menu Janela abre o Editor do Mural, que aparece como app próprio
-/// (Dock, ⌘-Tab, menus, janela), grava e lê a pasta compartilhada com o Mural sem aviso do sistema e continua aberto quando o
-/// Mural fecha. O item só existe nas compilações de desenvolvimento.
+/// (Dock, ⌘-Tab, menus, janela) com o editor de texto completo e continua aberto quando o Mural fecha. O item só existe nas
+/// compilações de desenvolvimento.
 final class EditorHelperUITests: XCTestCase {
     private let helperIdentifier = "com.joaocosta.Mural.Editor"
     private let helperName = "Editor do Mural"
@@ -57,7 +57,7 @@ final class EditorHelperUITests: XCTestCase {
     }
 
     @MainActor
-    func testHelperOpensAsItsOwnAppSharesTheGroupFolderAndOutlivesTheMural() throws {
+    func testHelperOpensAsItsOwnAppWithTheFullEditorAndOutlivesTheMural() throws {
         let mural = launch()
         // O auxiliar pelo caminho, dentro do Mural em teste: pelo identificador, o XCTest pode achar outra cópia construída.
         let muralURL = try XCTUnwrap(
@@ -84,27 +84,26 @@ final class EditorHelperUITests: XCTestCase {
         let helperInDock = dockItems.matching(NSPredicate(format: "label == %@ OR title == %@", helperName, helperName))
         XCTAssertTrue(helperInDock.firstMatch.waitForExistence(timeout: 5), "o Dock deveria ter o item do auxiliar")
 
-        // Menus próprios do auxiliar (o primeiro é o menu do app, com o nome dele).
+        // Menus próprios do auxiliar: o do app com o nome dele, e Formatar com o negrito e o itálico do editor.
         let menuTitles = editor.menuBars.menuBarItems.allElementsBoundByIndex.map(\.title)
         attachText(menuTitles.joined(separator: "\n"), "Menus do auxiliar")
         XCTAssertTrue(menuTitles.contains(helperName), "o menu do app deveria ter o nome do auxiliar: \(menuTitles)")
+        XCTAssertTrue(menuTitles.contains("Formatar"), "o auxiliar deveria ter o menu Formatar: \(menuTitles)")
 
-        // Pasta do grupo: o auxiliar leu o recado que o Mural gravou antes de abri-lo e gravou o dele.
-        // O texto do SwiftUI chega à acessibilidade como valor.
-        let probe = window.staticTexts["editor-group-probe"].firstMatch
-        XCTAssertTrue(probe.waitForExistence(timeout: 5))
-        let probeRead = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "value CONTAINS %@", "leu do Mural “Mural "), object: probe)
-        let probeText = { probe.value as? String ?? "" }
-        XCTAssertEqual(XCTWaiter.wait(for: [probeRead], timeout: 5), .completed, "prova do grupo: \(probeText())")
-        attachText(probeText(), "Pasta do grupo no auxiliar")
-        attachScreen("Dock com o Mural e o auxiliar")
+        // O editor completo: o campo, a contagem de palavras e a barra com "Colar no mural…".
+        XCTAssertTrue(window.descendants(matching: .any)["text-editor-window"].firstMatch.waitForExistence(timeout: 5))
+        let field = window.textViews.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "o campo de texto do editor")
+        field.click()
+        field.typeText("Visita à obra")
+        let count = window.descendants(matching: .any)["text-editor-word-count"].firstMatch
+        let threeWords = NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", "3 palavras", "3 palavras")
+        let counted = XCTNSPredicateExpectation(predicate: threeWords, object: count)
+        XCTAssertEqual(XCTWaiter.wait(for: [counted], timeout: 5), .completed, "a contagem acompanha o texto")
+        XCTAssertTrue(window.buttons["Colar no mural…"].firstMatch.exists, "o botão Colar no mural… está na barra")
+        attachScreen("Editor do Mural com o editor completo")
 
-        // De volta ao Mural: o item de teste de novo faz o Mural ler o que o auxiliar gravou (registro "EditorAuxiliar").
-        openHelperFromMenu(in: mural)
-        XCTAssertTrue(editor.wait(for: .runningForeground, timeout: 10), "o auxiliar já aberto volta para a frente")
-
-        // ⌘Q no Mural: o auxiliar continua aberto.
+        // ⌘Q no Mural: o auxiliar continua aberto, com o texto.
         mural.activate()
         mural.typeKey("q", modifierFlags: .command)
         if !mural.wait(for: .notRunning, timeout: 15) {
@@ -116,8 +115,13 @@ final class EditorHelperUITests: XCTestCase {
             editor.state == .runningForeground || editor.state == .runningBackground,
             "o auxiliar deveria continuar aberto depois que o Mural fecha")
         XCTAssertTrue(window.exists, "a janela do auxiliar continua")
+        XCTAssertEqual(field.value as? String, "Visita à obra", "com o texto")
         attachScreen("Auxiliar depois do Mural fechar")
 
+        // Sem texto, sair não pergunta nada.
+        field.click()
+        editor.typeKey("a", modifierFlags: .command)
+        editor.typeKey(.delete, modifierFlags: [])
         editor.terminate()
     }
 }
