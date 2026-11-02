@@ -13,6 +13,8 @@ struct MuralApp: App {
     @State private var driveMirror: DriveMirrorController?
     /// Murais importados de arquivo que ainda não podem buscar prévias e capas na internet.
     @State private var remoteContent: RemoteContentConsent
+    /// Favoritos e pastas de murais da barra lateral.
+    @State private var organization: LibraryOrganizationModel
     /// O editor de texto: o documento e a janela dele valem para o app inteiro.
     @State private var textEditor = TextEditorSession.shared
     /// A galeria "Colar no mural" do editor de texto.
@@ -83,10 +85,14 @@ struct MuralApp: App {
 
         // A permissão fica na raiz da biblioteca, fora dos pacotes: não vai na exportação nem no iCloud. Ao apagar o mural, some junto.
         let remoteContent = RemoteContentConsent(directory: LaunchConfiguration.libraryRoot())
+        let organization = LibraryOrganizationModel(directory: LaunchConfiguration.libraryRoot())
+        tabs.organization = organization
+        _organization = State(initialValue: organization)
         let clearBoardCaches = tabs.removeBoardCaches
         tabs.removeBoardCaches = { boardID in
             clearBoardCaches(boardID)
             remoteContent.forget(boardID)
+            Task { await organization.forget(boardID) }
             // As cópias de segurança do mural excluído vão para o Lixo junto: a pessoa pode desfazer por lá.
             BackupRetention.discardAll(
                 of: boardID, in: LaunchConfiguration.libraryRoot().appendingPathComponent("Backups", isDirectory: true),
@@ -211,6 +217,7 @@ struct MuralApp: App {
         WindowGroup(id: MuralWindowView.sceneID) {
             MuralWindowView(tabs: tabs)
                 .environment(remoteContent)
+                .environment(organization)
                 // O Live Share para as telas que o leem; `nil` sem ele.
                 .environment(liveShare)
                 // Material fino do sistema atrás de tudo: o mural deixa ver o que está atrás da janela, como

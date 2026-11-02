@@ -193,6 +193,8 @@ final class MuralTabs {
     @ObservationIgnored var dockPresence: @MainActor (Bool) -> Void = {
         $0 ? DockPresence.windowDidAppear() : DockPresence.noWindow()
     }
+    /// Favoritos e pastas de murais; as telas da barra lateral e da barra de ferramentas o usam.
+    @ObservationIgnored var organization: LibraryOrganizationModel?
     /// Apaga o que o app guarda de um mural fora do pacote dele (as prévias de link).
     @ObservationIgnored var removeBoardCaches: @MainActor (BoardID) -> Void = { boardID in
         try? FileManager.default.removeItem(at: LaunchConfiguration.linkPreviewsDirectory(for: boardID))

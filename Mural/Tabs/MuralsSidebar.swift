@@ -195,6 +195,18 @@ struct MuralsSidebar: View {
             isLoaded = true
             // As capas em miniatura, na ordem da lista.
             tabs.covers?.request(report.entries)
+            // Só poda com a listagem completa: um pacote ilegível some da lista sem ter sido apagado, e seus favoritos
+            // e pasta têm de sobreviver até ele voltar a abrir.
+            if report.unreadable.isEmpty {
+                let alive = Set(
+                    report.entries.compactMap { entry -> BoardID? in
+                        switch entry.route {
+                        case .saved(let id), .welcomeDraft(let id): id
+                        case .library: nil
+                        }
+                    })
+                await tabs.organization?.prune(keeping: alive)
+            }
         } catch let loadError {
             error = loadError.localizedDescription
             isLoaded = true
