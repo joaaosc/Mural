@@ -623,9 +623,10 @@ final class MuralUITests: XCTestCase {
         app.typeKey("w", modifierFlags: .command)
     }
 
-    /// Desligar "Mostrar o botão de ajuda na barra" some com o `toolbar-help`; ligar de novo o traz de volta.
+    /// Desligar "Mostrar o botão de ajuda na barra" some com o `toolbar-help`; ligar de novo o traz de volta. O item continua
+    /// declarado na barra (só escondido), e a escolha sobrevive a fechar e reabrir o app.
     @MainActor
-    func testTutorialButtonSettingHidesTheToolbarHelp() throws {
+    func testTutorialButtonToggleHidesAndShowsToolbarHelp() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["toolbar-help"].firstMatch.waitForExistence(timeout: 10))
         let toggle = openSettings(tab: "Geral", element: "settings-tutorial-button", in: app)
@@ -635,9 +636,18 @@ final class MuralUITests: XCTestCase {
         try XCTSkipUnless(toggle.isHittable, "o interruptor está fora da tela: \(toggle.frame)")
         toggle.click()
         XCTAssertTrue(app.buttons["toolbar-help"].firstMatch.waitForNonExistence(timeout: 5), "o botão de ajuda deveria sumir da barra")
-        toggle.click()
-        XCTAssertTrue(app.buttons["toolbar-help"].firstMatch.waitForExistence(timeout: 5), "o botão de ajuda deveria voltar")
         app.typeKey("w", modifierFlags: .command)
+
+        // Reabre o app sem apagar nada: a barra continua sem o botão.
+        let reopened = launch("-uiTestingKeep")
+        XCTAssertTrue(
+            reopened.descendants(matching: .any)["toolbar-share"].firstMatch.waitForExistence(timeout: 10), "a barra deveria estar à vista")
+        XCTAssertFalse(reopened.buttons["toolbar-help"].firstMatch.exists, "o botão de ajuda continua escondido depois de reabrir")
+
+        let reopenedToggle = openSettings(tab: "Geral", element: "settings-tutorial-button", in: reopened)
+        reopenedToggle.click()
+        XCTAssertTrue(reopened.buttons["toolbar-help"].firstMatch.waitForExistence(timeout: 5), "o botão de ajuda deveria voltar")
+        reopened.typeKey("w", modifierFlags: .command)
     }
 
     /// Com a preferência do botão de ajuda desligada, a barra não mostra o `toolbar-help` (e o menu Ajuda continua com o tutorial).

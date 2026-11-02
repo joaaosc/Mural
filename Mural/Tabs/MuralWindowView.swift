@@ -274,22 +274,25 @@ struct MuralWindowView: View {
             BoardInfoToolbarButton(tabs: tabs)
         }
         .visibilityPriority(.low)
-        // Quem desligou o botão nos Ajustes não o vê na barra, nem na lista de personalização.
-        if showsTutorialButton {
-            ToolbarItem(id: "help", placement: .primaryAction) {
-                TutorialToolbarButton(isPresented: $isTutorialPresented)
-            }
-            .visibilityPriority(.low)
+        // Itens opcionais ficam sempre declarados e se escondem com `hidden`: a lista de itens do `toolbar(id:)` não muda, então
+        // a personalização gravada (ordem e itens) não se perde quando a condição liga e desliga. Quem desligou o botão nos
+        // Ajustes não o vê na barra.
+        ToolbarItem(id: "help", placement: .primaryAction) {
+            TutorialToolbarButton(isPresented: $isTutorialPresented)
         }
+        .visibilityPriority(.low)
+        .hidden(!showsTutorialButton)
         ToolbarSpacer(.fixed, placement: .primaryAction)
-        // Só existe com mural salvo e sincronização ligada.
-        if let target = tabs.shareTarget {
-            ToolbarItem(id: "icloud-share", placement: .primaryAction) {
+        // Só aparece com mural salvo e sincronização ligada.
+        ToolbarItem(id: "icloud-share", placement: .primaryAction) {
+            if let target = tabs.shareTarget {
                 ShareToolbarControl(tab: target.tab, tabs: tabs, sync: target.sync, isPresented: $isSharePresented)
             }
-            .visibilityPriority(.high)
-            ToolbarSpacer(.fixed, placement: .primaryAction)
         }
+        .visibilityPriority(.high)
+        .hidden(tabs.shareTarget == nil)
+        ToolbarSpacer(.fixed, placement: .primaryAction)
+            .hidden(tabs.shareTarget == nil)
     }
 
     @ToolbarContentBuilder
