@@ -1283,8 +1283,8 @@ final class MuralUITests: XCTestCase {
             XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: becameWarm, object: nil)], timeout: 5), .completed,
             "voltar à aba traz o tema do mural")
 
-        // Dá tempo de a gravação automática terminar antes de fechar o app.
-        Thread.sleep(forTimeInterval: 3)
+        // Sem espera fixa: o app grava o estado pendente ao encerrar, e o que se espera abaixo é o valor reaparecer depois de
+        // reabrir (com a espera de até 10 s do relançamento).
         app.terminate()
         let reopened = launch("-uiTestingKeep")
         let reopenedTheme = reopened.buttons["toolbar-theme"].firstMatch
@@ -1314,8 +1314,7 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(wait("Sim", for: favorite), "o coração deveria marcar o mural como favorito")
         XCTAssertEqual(favorite.label, "Favorito", "o rótulo não muda com o estado")
 
-        // Dá tempo de o índice de favoritos ser gravado antes de fechar o app.
-        Thread.sleep(forTimeInterval: 2)
+        // Sem espera fixa: o índice é gravado ao encerrar, e o valor que reaparece depois de reabrir prova a gravação.
         app.terminate()
         let reopened = launch("-uiTestingKeep")
         let reopenedFavorite = reopened.buttons["toolbar-favorite"].firstMatch
