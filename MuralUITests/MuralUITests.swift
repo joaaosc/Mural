@@ -1265,6 +1265,42 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(wait("Não favorito", for: reopenedFavorite), "clicar de novo tira dos favoritos")
     }
 
+    /// O botão desfazer da barra devolve o cartão movido, e o refazer fica habilitado depois.
+    @MainActor
+    func testUndoButtonUndoesAMove() throws {
+        let app = launch()
+        let card = app.buttons["Things I need"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        let undo = app.buttons["toolbar-undo"].firstMatch
+        let redo = app.buttons["toolbar-redo"].firstMatch
+        XCTAssertTrue(undo.waitForExistence(timeout: 5), "o desfazer fica na barra da janela")
+        XCTAssertTrue(redo.exists)
+        XCTAssertFalse(undo.isEnabled, "sem nada para desfazer, o botão fica desabilitado")
+        XCTAssertFalse(redo.isEnabled)
+        let before = card.frame
+
+        drag(card, dx: 40, dy: 200)
+        let moved = card.frame
+        XCTAssertEqual(moved.minX - before.minX, 40, accuracy: 4)
+        let enabled = NSPredicate { _, _ in undo.isEnabled }
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: nil)], timeout: 5), .completed,
+            "depois de mover, o desfazer deveria ficar habilitado")
+        XCTAssertFalse(redo.isEnabled)
+
+        undo.click()
+        let returned = NSPredicate { _, _ in
+            abs(card.frame.minX - before.minX) < 4 && abs(card.frame.minY - before.minY) < 4
+        }
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: returned, object: nil)], timeout: 5), .completed,
+            "o botão deveria devolver o cartão ao lugar")
+        let redoEnabled = NSPredicate { _, _ in redo.isEnabled }
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: redoEnabled, object: nil)], timeout: 5), .completed,
+            "depois de desfazer, o refazer deveria ficar habilitado")
+    }
+
     /// Folha de nome: Esc fecha sem criar nada, e nome + Return cria exatamente um mural (Return não dispara a ação duas vezes).
     @MainActor
     func testNameSheetEscapeCancelsAndReturnCreatesOneBoard() throws {

@@ -14,6 +14,9 @@ struct MuralWindowView: View {
     let tabs: MuralTabs
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// O desfazer da janela: os botões da barra o acompanham.
+    @Environment(\.undoManager) private var undoManager
+    @State private var undoState = UndoState()
 
     /// Abas abertas e aba ativa, para reabrir junto com a janela (segue a preferência do sistema).
     @SceneStorage("mural.tabs") private var storedTabs = ""
@@ -67,7 +70,7 @@ struct MuralWindowView: View {
         Self.windowControlsWidth + occupiedWidth(of: Self.leadingSlots)
     }
 
-    private static let leadingSlots: [ToolbarSlot] = [.sidebar, .zoom, .theme, .favorite]
+    private static let leadingSlots: [ToolbarSlot] = [.sidebar, .zoom, .theme, .favorite, .history]
     private static let trailingSlots: [ToolbarSlot] = [.share, .newBoard]
 
     /// Largura do item da faixa na barra da janela: tudo menos os semáforos, os itens fixos medidos à esquerda
@@ -125,6 +128,7 @@ struct MuralWindowView: View {
         // Os comandos de menu e o miniplayer precisam saber se a barra cabe.
         // O mural da frente pode ter tema próprio; sem aba, vale o padrão do app.
         .onChange(of: tabs.selectedThemeName, initial: true) { _, name in ThemeStore.shared.activate(boardTheme: name) }
+        .onChange(of: undoManager.map(ObjectIdentifier.init), initial: true) { _, _ in undoState.attach(undoManager) }
         .onChange(of: sidebarFits, initial: true) { _, fits in tabs.windowFitsSidebar = fits }
         .toolbar(removing: .title)
         .toolbar {
@@ -160,6 +164,11 @@ struct MuralWindowView: View {
             ToolbarItem(placement: .navigation) {
                 FavoriteToolbarButton(tabs: tabs)
                     .measuredToolbarWidth(.favorite, into: $toolbarWidths)
+            }
+            ToolbarSpacer(.fixed)
+            ToolbarItemGroup(placement: .navigation) {
+                UndoRedoToolbarButtons(state: undoState)
+                    .measuredToolbarWidth(.history, into: $toolbarWidths)
             }
             ToolbarItem(placement: .principal) {
                 BoardTabStrip(tabs: tabs, width: stripItemWidth - stripLeadingInset)
