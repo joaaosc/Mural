@@ -11,6 +11,8 @@ struct SidebarSectionHeader: View {
     let section: SidebarSections.Section
     /// Recolhe ou expande a seção.
     var onToggleCollapsed: () -> Void = {}
+    /// A galeria mostra o filtro deste cabeçalho: o título fica destacado.
+    var isFilterSelected = false
     /// O clique no título.
     var onSelect: () -> Void = {}
     /// Ações da pasta; só valem no cabeçalho de uma pasta.
@@ -62,12 +64,12 @@ struct SidebarSectionHeader: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(section.title)
             .accessibilityValue(section.entries.count == 1 ? "1 mural" : "\(section.entries.count) murais")
-            .accessibilityAddTraits(.isHeader)
+            .accessibilityAddTraits(isFilterSelected ? [.isHeader, .isSelected] : .isHeader)
             .accessibilityIdentifier(identifier)
         }
         .padding(.leading, 2)
         .padding(.trailing, 8)
-        .background(dropHighlight, in: .rect(cornerRadius: 8))
+        .background(rowBackground, in: .rect(cornerRadius: 8))
     }
 
     /// Aponta para a direita recolhida e gira para baixo ao expandir, como no Finder; com Reduzir Movimento, troca sem girar.
@@ -123,8 +125,10 @@ struct SidebarSectionHeader: View {
             .accessibilityIdentifier("sidebar-delete-folder")
     }
 
-    private var dropHighlight: AnyShapeStyle {
-        isDropTargeted ? AnyShapeStyle(.tint.opacity(0.2)) : AnyShapeStyle(.clear)
+    private var rowBackground: AnyShapeStyle {
+        if isDropTargeted { return AnyShapeStyle(.tint.opacity(0.2)) }
+        if isFilterSelected { return AnyShapeStyle(.fill.tertiary) }
+        return AnyShapeStyle(.clear)
     }
 }
 

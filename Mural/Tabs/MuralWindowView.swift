@@ -32,6 +32,7 @@ struct MuralWindowView: View {
     @State private var isSharePresented = false
     @State private var isTutorialPresented = false
     @AppStorage(TutorialPreference.showsButtonKey) private var showsTutorialButton = true
+    @AppStorage(BoardGalleryLayout.storageKey) private var galleryLayout = BoardGalleryLayout.grid
     @State private var alert: WindowAlert?
     /// Quais murais importados de arquivo ainda não podem buscar na internet; `nil` fora do app.
     @Environment(RemoteContentConsent.self) private var remoteContent: RemoteContentConsent?
@@ -193,9 +194,10 @@ struct MuralWindowView: View {
         leadingItems
         tabsItem
         trailingItems
+        creationItems
     }
 
-    // O construtor de itens aceita no máximo dez por bloco: por isso a barra é montada em três partes.
+    // O construtor de itens aceita no máximo dez por bloco: por isso a barra é montada em quatro partes.
     @ToolbarContentBuilder
     private var leadingItems: some CustomizableToolbarContent {
         // Esquerda: barra lateral | zoom | histórico | documento (tema, favorito).
@@ -255,7 +257,7 @@ struct MuralWindowView: View {
 
     @ToolbarContentBuilder
     private var trailingItems: some CustomizableToolbarContent {
-        // Direita: ações do mural | iCloud | novo mural.
+        // Direita: ações do mural | iCloud | galeria | criar (em `creationItems`).
         ToolbarItem(id: "panel", placement: .primaryAction) {
             Button("Painel de murais", systemImage: "rectangle.on.rectangle") {
                 MenuBarController.shared.presentCentered()
@@ -288,6 +290,26 @@ struct MuralWindowView: View {
             .visibilityPriority(.high)
             ToolbarSpacer(.fixed, placement: .primaryAction)
         }
+    }
+
+    @ToolbarContentBuilder
+    private var creationItems: some CustomizableToolbarContent {
+        // Galeria: grade e lista lado a lado; cada botão liga a galeria naquele formato, e o que está ligado a desliga.
+        ToolbarItem(id: "gallery-grid", placement: .primaryAction) {
+            Toggle("Galeria em grade", systemImage: "square.grid.2x2", isOn: galleryBinding(.grid))
+                .toggleStyle(.button)
+                .help("Mostrar os murais em grade")
+                .accessibilityIdentifier("gallery-grid")
+        }
+        .visibilityPriority(.low)
+        ToolbarItem(id: "gallery-list", placement: .primaryAction) {
+            Toggle("Galeria em lista", systemImage: "list.bullet", isOn: galleryBinding(.list))
+                .toggleStyle(.button)
+                .help("Mostrar os murais em lista")
+                .accessibilityIdentifier("gallery-list")
+        }
+        .visibilityPriority(.low)
+        ToolbarSpacer(.fixed, placement: .primaryAction)
         // Criar: pasta de murais e mural novo lado a lado, no mesmo grupo.
         ToolbarItem(id: "new-board-folder", placement: .primaryAction) {
             Button("Nova pasta de murais", systemImage: "folder.badge.plus", action: tabs.requestNewBoardFolder)
@@ -305,6 +327,24 @@ struct MuralWindowView: View {
         .visibilityPriority(.high)
     }
 
+    /// A galeria aparece: sem abas, sempre; com abas, quando a pessoa a liga.
+    private var showsGallery: Bool { tabs.tabs.isEmpty || tabs.showsGallery }
+
+    /// Ligado quando a galeria está à mostra naquele formato. Ligar troca o formato e mostra a galeria; desligar volta ao mural
+    /// da aba (sem abas não há para onde voltar, e a galeria fica).
+    private func galleryBinding(_ layout: BoardGalleryLayout) -> Binding<Bool> {
+        Binding(
+            get: { showsGallery && galleryLayout == layout },
+            set: { isOn in
+                if isOn {
+                    galleryLayout = layout
+                    tabs.setGalleryShown(true)
+                } else {
+                    tabs.setGalleryShown(false)
+                }
+            })
+    }
+
     /// O índice de favoritos e pastas já foi lido e pode ser gravado.
     private var canEditOrganization: Bool {
         tabs.organization.map { $0.isLoaded && !$0.isReadOnly } ?? false
@@ -312,17 +352,12 @@ struct MuralWindowView: View {
 
     private var detail: some View {
         Group {
-            if let tab = tabs.selected {
+            // A galeria entra no lugar do conteúdo da aba, que sai da tela como numa troca de aba.
+            if showsGallery {
+                BoardGalleryView(tabs: tabs)
+            } else if let tab = tabs.selected {
                 BoardTabContent(tab: tab, tabs: tabs)
                     .id(tab.id)
-            } else {
-                ContentUnavailableView {
-                    Label("Nenhum mural aberto", systemImage: "rectangle.on.rectangle")
-                } description: {
-                    Text("Escolha um mural na barra lateral ou crie um novo.")
-                } actions: {
-                    Button("Novo mural") { tabs.requestNewBoard() }
-                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

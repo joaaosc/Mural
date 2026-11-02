@@ -147,4 +147,54 @@ final class LibraryOrganizationUITests: XCTestCase {
         heart.click()
         XCTAssertTrue(favorites.waitForNonExistence(timeout: 5), "desfavoritar a tira de novo")
     }
+
+    /// A galeria liga pelo botão de grade da barra, troca para lista, abre um mural por clique e volta com o mural aberto.
+    @MainActor
+    func testGalleryOpensBoardsAndComesBack() throws {
+        let app = launch()
+        let gallery = app.descendants(matching: .any)["board-gallery"].firstMatch
+        XCTAssertFalse(gallery.exists, "com uma aba aberta, o mural ocupa a área principal")
+        let grid = app.descendants(matching: .any)["gallery-grid"].firstMatch
+        let list = app.descendants(matching: .any)["gallery-list"].firstMatch
+        XCTAssertTrue(grid.waitForExistence(timeout: 5), "o botão de grade fica na barra da janela")
+
+        grid.click()
+        XCTAssertTrue(gallery.waitForExistence(timeout: 5), "o botão de grade mostra a galeria")
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForNonExistence(timeout: 5), "a galeria entra no lugar do mural")
+        let title = app.descendants(matching: .any)["gallery-title"].firstMatch
+        XCTAssertEqual(title.label, "Todos os murais")
+        let draftCell = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH 'gallery-board-' AND label == %@", "Rascunho de exemplo")
+        ).firstMatch
+        XCTAssertTrue(draftCell.waitForExistence(timeout: 5), "o rascunho aparece na galeria")
+        capture(app, "galeria-grade")
+
+        list.click()
+        XCTAssertTrue(wait { (list.value as? Int) == 1 || (list.value as? String) == "1" }, "o botão de lista fica ligado")
+        XCTAssertTrue(gallery.exists, "trocar o formato mantém a galeria")
+        capture(app, "galeria-lista")
+
+        draftCell.click()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10), "o clique abre o mural")
+        XCTAssertFalse(gallery.exists)
+
+        list.click()
+        XCTAssertTrue(gallery.waitForExistence(timeout: 5), "a galeria volta com o mural aberto numa aba")
+        list.click()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10), "desligar volta ao mural da aba")
+    }
+
+    /// A barra com os botões novos (galeria e pasta de murais) cabe na janela padrão de 1240 pt sem mandar a faixa de abas,
+    /// o "+" nem o coração ao transbordo. A captura fica anexada para conferir o espaço entre a faixa e os grupos.
+    @MainActor
+    func testToolbarFitsAtDefaultWidth() throws {
+        let app = launch()
+        let window = app.windows.firstMatch
+        let ids = ["new-board-button", "sidebar-new-folder", "gallery-grid", "gallery-list", "toolbar-favorite"]
+        for id in ids {
+            XCTAssertTrue(app.descendants(matching: .any)[id].firstMatch.isHittable, "\(id) à mostra a \(window.frame.width) pt")
+        }
+        XCTAssertTrue(app.buttons.matching(identifier: "board-tab").firstMatch.isHittable, "a faixa de abas à mostra")
+        capture(app, "toolbar-1240")
+    }
 }

@@ -176,6 +176,13 @@ final class MuralTabs {
     private(set) var resumeDraftAvailable = false
     /// Muda quando a lista de murais pode ter mudado: a barra lateral relê.
     private(set) var libraryRevision = 0
+    /// A galeria de murais ocupa o lugar do mural da aba ativa (botões de grade e lista da barra de ferramentas). Sem abas, a
+    /// galeria aparece de qualquer jeito. Ir para uma aba a desliga.
+    private(set) var showsGallery = false
+    /// Quais murais a galeria mostra: escolhido ao clicar nos cabeçalhos da barra lateral.
+    var galleryFilter = GalleryFilter.all
+    /// O texto da busca da barra lateral; filtra a barra e a galeria.
+    var libraryQuery = ""
     /// Muda quando o mural da aba ativa deve ficar com o teclado (⌘V, Esc), por exemplo depois de um
     /// clique na barra lateral, que deixa o teclado na lista.
     private(set) var boardFocusRequest = 0
@@ -260,7 +267,11 @@ final class MuralTabs {
     /// Vai para outra aba. Recusado com uma folha aberta: o painel perderia a resposta.
     @discardableResult
     func select(_ id: UUID) -> Bool {
-        guard id != selectedID else { return true }
+        guard id != selectedID else {
+            // Clicar na aba ativa com a galeria na frente volta ao mural dela.
+            if showsGallery { setGalleryShown(false) }
+            return true
+        }
         guard let tab = tabs.first(where: { $0.id == id }), !isShowingSheet() else { return false }
         activate(tab)
         return true
@@ -389,6 +400,27 @@ final class MuralTabs {
     func requestNewBoard() {
         request = .newBoard
         showWindow()
+    }
+
+    /// Liga ou desliga a galeria. Ligada, o mural da aba ativa sai da tela como numa troca de aba (a posição do canvas fica
+    /// guardada); desligada, ele volta.
+    func setGalleryShown(_ shown: Bool) {
+        guard shown != showsGallery else { return }
+        showsGallery = shown
+        guard let selected else { return }
+        if shown {
+            selected.session.suspendPresentation()
+        } else {
+            selected.session.resumePresentation()
+            focusBoard()
+        }
+    }
+
+    /// O clique no cabeçalho de uma seção da barra lateral: mostra a galeria com aquele filtro; clicar de novo no mesmo volta a
+    /// "Todos os murais".
+    func toggleGalleryFilter(_ filter: GalleryFilter) {
+        galleryFilter = galleryFilter == filter && (showsGallery || tabs.isEmpty) ? .all : filter
+        setGalleryShown(true)
     }
 
     func requestNewBoardFolder() {
@@ -589,6 +621,8 @@ final class MuralTabs {
         if let current = selected, current.id != tab.id {
             current.session.suspendPresentation()
         }
+        // A sessão da aba que estava na frente da galeria já foi suspensa ao ligá-la; a desta aba é retomada logo abaixo.
+        showsGallery = false
         selectedID = tab.id
         if loadStarted.insert(tab.id).inserted {
             let session = tab.session

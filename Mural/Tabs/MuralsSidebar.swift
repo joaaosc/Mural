@@ -22,7 +22,6 @@ struct MuralsSidebar: View {
     /// A primeira leitura terminou: antes dela a lista vazia não quer dizer "nenhum mural salvo".
     @State private var isLoaded = false
     @State private var isShowingUnreadable = false
-    @State private var query = ""
     /// A pasta de murais sendo renomeada e o nome em edição.
     @State private var renamingFolder: BoardFolder?
     @State private var folderNameDraft = ""
@@ -39,6 +38,7 @@ struct MuralsSidebar: View {
 
     var body: some View {
         let organization = tabs.organization
+        let query = tabs.libraryQuery
         let sections = SidebarSections(
             entries: entries, openRoutes: tabs.tabs.map(\.route), query: query,
             organization: organization?.organization ?? .empty
@@ -130,7 +130,17 @@ struct MuralsSidebar: View {
         SidebarSectionHeader(
             section: section,
             onToggleCollapsed: { toggleCollapsed(section) },
-            onSelect: { toggleCollapsed(section) },
+            isFilterSelected: GalleryFilter(section: section.kind).map { filter in
+                tabs.galleryFilter == filter && (tabs.showsGallery || tabs.tabs.isEmpty)
+            } ?? false,
+            onSelect: {
+                // Abertos, favoritos e pastas filtram a galeria; as outras seções só recolhem.
+                if let filter = GalleryFilter(section: section.kind) {
+                    tabs.toggleGalleryFilter(filter)
+                } else {
+                    toggleCollapsed(section)
+                }
+            },
             onRenameFolder: {
                 guard case .folder(let folder) = section.kind else { return }
                 folderNameDraft = folder.name
@@ -166,11 +176,11 @@ struct MuralsSidebar: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
-                TextField("Buscar mural", text: $query)
+                TextField("Buscar mural", text: Bindable(tabs).libraryQuery)
                     .textFieldStyle(.plain)
                     .accessibilityIdentifier("sidebar-search")
-                if !query.isEmpty {
-                    Button("Limpar busca", systemImage: "xmark.circle.fill") { query = "" }
+                if !tabs.libraryQuery.isEmpty {
+                    Button("Limpar busca", systemImage: "xmark.circle.fill") { tabs.libraryQuery = "" }
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
                         .foregroundStyle(.secondary)
@@ -245,8 +255,8 @@ struct MuralsSidebar: View {
                         .foregroundStyle(.tint)
                 }
             }
-        } else if sections.isEmpty, !query.isEmpty {
-            ContentUnavailableView.search(text: query)
+        } else if sections.isEmpty, !tabs.libraryQuery.isEmpty {
+            ContentUnavailableView.search(text: tabs.libraryQuery)
         }
     }
 

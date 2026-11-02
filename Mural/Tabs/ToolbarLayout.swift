@@ -19,8 +19,9 @@ enum ToolbarLayout {
     static func leadingEdgeOpen(sidebarWidth: CGFloat) -> CGFloat { sidebarWidth + 1 + 8 }
     /// Zoom, histórico, tema e favorito, com os espaços entre os grupos.
     static let leadingGroupsWidth: CGFloat = 245
-    /// Painel, compartilhar, info, ajuda e "+": da borda da janela ao começo do grupo.
-    static let trailingGroupsWidth: CGFloat = 205
+    /// Painel, compartilhar, info e ajuda | grade e lista da galeria | pasta de murais e "+": da borda da janela ao começo do
+    /// primeiro grupo.
+    static let trailingGroupsWidth: CGFloat = 320
     /// O Compartilhar do iCloud, com o espaço fixo que o separa do "+".
     static let iCloudShareWidth: CGFloat = 45
     /// Folga entre a faixa e cada grupo vizinho, mais a margem de segurança contra arredondamentos do sistema.
