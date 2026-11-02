@@ -96,7 +96,7 @@ run_logged focused-release-tests \
 # explicitly inconclusive while the build, log and generated XCTest metrics are preserved.
 run_logged ui-test-idle-check scripts/check-tests-idle.sh ui
 run_logged ui-performance-tests \
-    mobilebuildmcp --style minimal macos test \
+    env TEST_RUNNER_MURAL_PERF=1 mobilebuildmcp --style minimal macos test \
     --scheme Mural --configuration Release \
     --derived-data-path "$OUT/DerivedData-UI-Performance" \
     --extra-args ENABLE_TESTABILITY=YES \

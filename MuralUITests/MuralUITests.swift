@@ -81,6 +81,10 @@ final class MuralUITests: XCTestCase {
     /// nível de zoom e alterna as duas direções para reduzir deriva entre amostras.
     @MainActor
     func testPerformanceFixtureScrollAndZoom() throws {
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["MURAL_PERF"] == "1",
+            "medição de desempenho: rode com TEST_RUNNER_MURAL_PERF=1"
+        )
         let app = launchPerformanceFixture()
         let window = app.windows.firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 5))
@@ -110,6 +114,10 @@ final class MuralUITests: XCTestCase {
     /// ao destaque no mesmo quadro: é onde um cartão recriado (miniatura recarregada, estado perdido) vira atraso visível.
     @MainActor
     func testFolderHoverLeavePerformance() throws {
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["MURAL_PERF"] == "1",
+            "medição de desempenho: rode com TEST_RUNNER_MURAL_PERF=1"
+        )
         let app = launchPerformanceFixture()
         let folder = app.buttons["Fixture Folder 1"].firstMatch
         XCTAssertTrue(folder.waitForExistence(timeout: 5))

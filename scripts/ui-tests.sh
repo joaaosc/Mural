@@ -2,6 +2,8 @@
 # Testes de interface: tomam a tela e o mouse por alguns minutos.
 # Só começam com o Mac livre de outros testes e sem nenhum Mural aberto (scripts/check-tests-idle.sh).
 # Uso: scripts/ui-tests.sh [MuralUITests/MuralUITests/testNome]   (sem argumento: todos)
+# Medições de desempenho (testPerformanceFixtureScrollAndZoom, testFolderHoverLeavePerformance) só rodam com a variável:
+#   TEST_RUNNER_MURAL_PERF=1 scripts/ui-tests.sh MuralUITests/MuralUITests/testFolderHoverLeavePerformance
 set -eu
 cd "$(dirname "$0")/.."
 
