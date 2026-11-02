@@ -19,6 +19,13 @@ enum Theme {
     /// guardada atrás dela não aparecer através da folha.
     @MainActor static var paperBack: Color { ThemeStore.shared.colors.paperBack }
 
+    /// A cor do mural já resolvida para uma aparência: uma cor fixa, que o desenho usa como está. Serve onde a cor é
+    /// desenhada muitas vezes por quadro (o filtro de esmaecer de cada cartão); a cor dinâmica de `canvas` seria resolvida
+    /// de novo em cada uma.
+    @MainActor static func canvas(for appearance: PaletteAppearance) -> Color {
+        ThemeStore.shared.palette.tones(appearance).canvas.color()
+    }
+
     /// A sombra dos cartões, já resolvida para a aparência (ver `PaletteTones.shadow`).
     @MainActor static func cardShadow(for appearance: PaletteAppearance) -> Color {
         ThemeStore.shared.palette.tones(appearance).shadow.color(opacity: PaletteTones.shadowOpacity)

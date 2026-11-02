@@ -21,16 +21,23 @@ struct CardEmphasisEffect: ViewModifier {
     /// quadro, e cada leitor seria reavaliado em todos eles; o booleano muda só ao cruzar o 1.
     static func isDimmed(_ emphasis: Double) -> Bool { emphasis < 1 }
 
+    @AnimatableIgnored @Environment(\.colorScheme) private var colorScheme
+    @AnimatableIgnored @Environment(\.colorSchemeContrast) private var contrast
+
     func body(content: Content) -> some View {
+        // A cor do mural chega ao shader já resolvida: com a cor dinâmica, o desenho a resolvia de novo em cada cartão a
+        // cada quadro (custo que aparecia na medição de passar o ponteiro pelas pastas). A paleta e a aparência, lidas aqui,
+        // trocam a cor quando mudam.
+        let canvas = Theme.canvas(for: PaletteAppearance(colorScheme: colorScheme, contrast: contrast))
         Group {
             if usesShader {
                 content.colorEffect(
-                    ShaderLibrary.default.muralCardEmphasis(.color(Theme.canvas), .float(Float(emphasis))),
+                    ShaderLibrary.default.muralCardEmphasis(.color(canvas), .float(Float(emphasis))),
                     isEnabled: Self.isDimmed(emphasis))
             } else {
                 content.overlay {
                     RoundedRectangle(cornerRadius: Theme.mediaCorner)
-                        .fill(Theme.canvas)
+                        .fill(canvas)
                         .opacity(1 - emphasis)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
