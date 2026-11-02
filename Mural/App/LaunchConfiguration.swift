@@ -47,7 +47,11 @@ enum LaunchConfiguration {
         Task.detached {
             let library = BoardLibrary(rootDirectory: root)
             for number in 1...count {
-                _ = try? await library.createNamedBoard(String(format: "Mural %02d", number))
+                do {
+                    _ = try await library.createNamedBoard(String(format: "Mural %02d", number))
+                } catch {
+                    FileHandle.standardError.write(Data("uiTestingBoards: \(error)\n".utf8))
+                }
             }
             finished.signal()
         }

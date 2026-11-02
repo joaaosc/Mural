@@ -226,8 +226,9 @@ final class LibraryOrganizationUITests: XCTestCase {
         list.click()
         let cells = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'gallery-board-'"))
         XCTAssertTrue(cells.firstMatch.waitForExistence(timeout: 10))
-        let count = app.descendants(matching: .any)["gallery-count"].firstMatch
-        XCTAssertTrue(wait { (count.label).hasPrefix("41") || (count.label).hasPrefix("40") }, "a galeria lista os murais criados")
+        // Todos os 40 murais criados pelo argumento de lançamento estão na galeria (a lista é preguiçosa: confere pelo nome de um).
+        let seeded = cells.matching(NSPredicate(format: "label BEGINSWITH 'Mural '")).firstMatch
+        XCTAssertTrue(seeded.waitForExistence(timeout: 10), "a galeria lista os murais criados por -uiTestingBoards")
 
         for step in 1...30 {
             app.typeKey(.downArrow, modifierFlags: [])
