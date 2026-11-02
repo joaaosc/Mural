@@ -42,7 +42,8 @@ struct BoardShareExporter {
         manifest.previewsIncluded = embedded.isEmpty ? nil : true
         // A cópia para outras pessoas é um mural novo: com o id do original, abri-la neste Mac abriria o original no lugar dela.
         manifest.id = BoardID()
-        // Só o enquadramento e a revisão: caminho aberto, filtro, posição de leitura e trechos abertos são de quem usava o mural.
+        // Só o enquadramento e a revisão: caminho aberto, filtro, posição de leitura, trechos abertos e tema próprio são de quem
+        // usava o mural; o tema é descartado na cópia compartilhada, e quem a abre vê o padrão do app dele.
         let reducedWorkspace = BoardWorkspaceState(
             schemaVersion: workspace.schemaVersion, contentRevision: workspace.contentRevision, canvas: workspace.canvas)
 

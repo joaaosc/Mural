@@ -111,7 +111,7 @@ struct BoardInfoView: View {
     }
 
     private var themeName: String {
-        session.workspace.themePalette.flatMap { ThemePalette(rawValue: $0)?.title } ?? "Padrão"
+        session.themePalette.flatMap { ThemePalette(rawValue: $0)?.title } ?? "Padrão"
     }
 
     static func location(of cloud: BoardCloudInfo?, syncRole: BoardCloudInfo.Database?) -> String {

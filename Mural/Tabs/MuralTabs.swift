@@ -230,7 +230,7 @@ final class MuralTabs {
     /// Tema próprio do mural da aba ativa (nome da paleta), ou `nil` quando ele segue o padrão do app ou não há aba. A
     /// janela o entrega ao `ThemeStore` a cada mudança: trocar de aba, abrir, fechar ou escolher o tema no popover.
     var selectedThemeName: String? {
-        selected?.session.workspace.themePalette
+        selected?.session.themePalette
     }
 
     func tab(for boardID: BoardID) -> BoardTab? {

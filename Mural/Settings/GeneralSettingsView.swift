@@ -50,7 +50,9 @@ struct GeneralSettingsView: View {
             } header: {
                 Text("Aparência")
             } footer: {
-                Text("A cor do mural, das páginas e do papel dos cartões. Claro e escuro continuam seguindo o sistema.")
+                Text(
+                    "A cor do mural, das páginas e do papel dos cartões. Vale para os murais sem tema próprio; "
+                        + "cada mural pode ter o seu pela barra. Claro e escuro continuam seguindo o sistema.")
             }
 
             Section {

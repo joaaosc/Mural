@@ -63,7 +63,8 @@ extension BoardWorkspaceState {
             filter: try container.decodeIfPresent(WorkspaceFilter.self, forKey: .filter),
             readingPositions: try container.decode([UUID: ReadingPosition].self, forKey: .readingPositions),
             openStretches: try container.decodeIfPresent([UUID: OpenStretchMemory].self, forKey: .openStretches) ?? [:],
-            themePalette: try container.decodeIfPresent(String.self, forKey: .themePalette))
+            // `try?`: um tipo diferente vindo de uma versão futura vale como "sem tema próprio" e não derruba o estado inteiro.
+            themePalette: (try? container.decodeIfPresent(String.self, forKey: .themePalette)) ?? nil)
     }
 }
 

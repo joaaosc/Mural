@@ -41,9 +41,10 @@ private struct ThemePopover: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             ThemePalettePicker(
-                selection: Binding(
-                    get: { store.palette },
-                    set: { session.setThemePalette($0.rawValue) }
+                optionalSelection: Binding(
+                    get: { session.themePalette.flatMap(ThemePalette.init(rawValue:)) },
+                    // Escolher a paleta que já vale por padrão também grava: o mural passa a ter tema próprio.
+                    set: { if let palette = $0 { session.setThemePalette(palette.rawValue) } }
                 ),
                 identifierPrefix: "theme")
             Divider()
@@ -51,7 +52,7 @@ private struct ThemePopover: View {
                 session.setThemePalette(nil)
                 dismiss()
             }
-            .disabled(session.workspace.themePalette == nil)
+            .disabled(session.themePalette == nil)
             .accessibilityIdentifier("theme-use-default")
         }
         .padding(16)

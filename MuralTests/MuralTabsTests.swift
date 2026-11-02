@@ -127,6 +127,15 @@ struct MuralTabsTests {
         tabA.session.setThemePalette(nil)
         store.activate(boardTheme: tabs.selectedThemeName)
         #expect(store.palette == .cool)
+
+        // Fixar o mural na paleta que já é a padrão também grava.
+        tabA.session.setThemePalette("cool")
+        #expect(tabs.selectedThemeName == "cool")
+        #expect(tabA.session.workspace.themePalette == "cool")
+
+        // Sem aba na frente, volta o padrão do app.
+        store.activate(boardTheme: nil)
+        #expect(store.palette == .cool)
         await tabs.closeAll()
     }
 

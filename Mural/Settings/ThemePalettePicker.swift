@@ -4,8 +4,22 @@ import SwiftUI
 /// Ajustes (paleta padrão) e ao popover da barra (tema do mural da frente); cada um passa a sua seleção e o prefixo dos
 /// identificadores de acessibilidade.
 struct ThemePalettePicker: View {
-    @Binding var selection: ThemePalette
+    /// `nil` deixa nenhuma opção marcada: o popover do mural usa isso quando ele segue o padrão, e assim tocar na paleta
+    /// que é igual ao padrão também muda a seleção (e fixa o mural nela).
+    @Binding var selection: ThemePalette?
     var identifierPrefix = "settings-theme"
+
+    init(selection: Binding<ThemePalette>, identifierPrefix: String = "settings-theme") {
+        _selection = Binding(
+            get: { selection.wrappedValue },
+            set: { if let value = $0 { selection.wrappedValue = value } })
+        self.identifierPrefix = identifierPrefix
+    }
+
+    init(optionalSelection: Binding<ThemePalette?>, identifierPrefix: String = "settings-theme") {
+        _selection = optionalSelection
+        self.identifierPrefix = identifierPrefix
+    }
 
     var body: some View {
         Picker("Tema", selection: $selection) {
@@ -14,7 +28,7 @@ struct ThemePalettePicker: View {
                     swatches(for: palette)
                     Text(palette.title)
                 }
-                .tag(palette)
+                .tag(Optional(palette))
                 .accessibilityIdentifier("\(identifierPrefix)-\(palette.rawValue)")
             }
         }

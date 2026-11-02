@@ -101,6 +101,8 @@ struct MuralWindowView: View {
         .background {
             WindowLifecycleObserver(onAttach: attach) {
                 guard role == .primary else { return }
+                // Sem janela, nenhum mural está na frente: volta o tema padrão do app.
+                ThemeStore.shared.activate(boardTheme: nil)
                 tabs.detachWindow()
                 Task { await tabs.closeAll() }
             }

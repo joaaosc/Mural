@@ -123,6 +123,9 @@ final class BoardWindowSession {
     private(set) var isSaving = false
     private(set) var navigationGeneration: UInt64 = 0
     private(set) var readingPositions: [UUID: ReadingPosition] = [:]
+    /// Tema próprio do mural (nome da paleta), copiado do estado de visualização como `readingPositions`: quem lê só isto
+    /// não é reexecutado a cada gravação do enquadramento ou da rolagem.
+    private(set) var themePalette: String?
     private(set) var captionDrafts: [UUID: String] = [:]
     private(set) var importDestination: BoardImportDestination?
     private(set) var exportTransfer: MuralExportTransfer?
@@ -355,6 +358,7 @@ final class BoardWindowSession {
             lastPersistedBoard = isDirtyOnLoad ? nil : board
             workspace = loadedWorkspace
             readingPositions = loadedWorkspace.readingPositions
+            themePalette = loadedWorkspace.themePalette
             generation = loadedGeneration
             manifestName = manifest.name
             manifestCreatedAt = manifest.createdAt
@@ -2468,6 +2472,7 @@ final class BoardWindowSession {
         mutationSequence &+= 1
         workspace = changed
         readingPositions = changed.readingPositions
+        if themePalette != changed.themePalette { themePalette = changed.themePalette }
         pendingWorkspace = changed
         pendingWorkspaceSequence = mutationSequence
         scheduleAutosave()
@@ -2479,6 +2484,7 @@ final class BoardWindowSession {
         guard canonical != workspace else { return }
         workspace = canonical
         readingPositions = canonical.readingPositions
+        if themePalette != canonical.themePalette { themePalette = canonical.themePalette }
         path = Self.destinations(from: canonical.path, board: model.board)
         filter = Self.filter(from: canonical.filter, path: path, board: model.board)
         navigationGeneration &+= 1

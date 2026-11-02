@@ -103,6 +103,19 @@ struct BoardWorkspaceStateEncodingTests {
         #expect(try JSONDecoder().decode(BoardWorkspaceState.self, from: data).themePalette == nil)
     }
 
+    @Test("Um tema de tipo diferente, vindo de uma versão futura, não derruba o estado inteiro")
+    func themeOfUnexpectedTypeDecodesAsNone() throws {
+        let data = try Self.encoder().encode(BoardWorkspaceState(contentRevision: 7, themePalette: "warm"))
+        var object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        for futureValue: Any in [42, ["name": "warm"], [1, 2]] {
+            object["themePalette"] = futureValue
+            let mutated = try JSONSerialization.data(withJSONObject: object)
+            let decoded = try JSONDecoder().decode(BoardWorkspaceState.self, from: mutated)
+            #expect(decoded.themePalette == nil)
+            #expect(decoded.contentRevision == 7)
+        }
+    }
+
     @Test("A validação descarta tema vazio ou comprido demais e mantém um nome razoável")
     func validationDropsInvalidTheme() {
         let board = Board()
