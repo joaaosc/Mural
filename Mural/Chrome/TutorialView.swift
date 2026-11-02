@@ -35,7 +35,7 @@ struct TutorialPage: Equatable {
         TutorialPage(
             symbol: "icloud", title: "iCloud e compartilhar",
             text: "Guarde murais no iCloud para vê-los em outros Macs e convide pessoas pelo botão "
-                + "Compartilhar. Para enviar uma imagem ou uma cópia, use o botão de exportar."),
+                + "Compartilhar. Para enviar uma imagem ou uma cópia, use \"Compartilhar ou exportar\"."),
     ]
 }
 
