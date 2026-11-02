@@ -4,6 +4,9 @@ import SwiftUI
 
 /// As paletas de cor do app, escolhidas nos Ajustes. Cada uma define os fundos (mural, página) e o papel dos cartões,
 /// com variante clara, escura e de alto contraste: claro e escuro continuam seguindo o sistema.
+///
+/// As quatro primeiras foram desenhadas à mão; as outras saem de uma receita (`PaletteRecipe`), que só escolhe matiz,
+/// saturação e profundidade. O `rawValue` vai para as preferências e para o estado de cada mural: nunca mude um nome.
 enum ThemePalette: String, CaseIterable, Identifiable, Sendable {
     /// Os cinzas de sempre.
     case neutral
@@ -13,6 +16,16 @@ enum ThemePalette: String, CaseIterable, Identifiable, Sendable {
     case cool
     /// Sálvia; no escuro, musgo.
     case sage
+    case lavender
+    case rose
+    case peach
+    case mint
+    case sky
+    case navy
+    case olive
+    case terracotta
+    case graphite
+    case plum
 
     var id: String { rawValue }
 
@@ -22,6 +35,34 @@ enum ThemePalette: String, CaseIterable, Identifiable, Sendable {
         case .warm: "Quente"
         case .cool: "Frio"
         case .sage: "Verde"
+        case .lavender: "Lavanda"
+        case .rose: "Rosa"
+        case .peach: "Pêssego"
+        case .mint: "Menta"
+        case .sky: "Céu"
+        case .navy: "Marinho"
+        case .olive: "Oliva"
+        case .terracotta: "Terracota"
+        case .graphite: "Grafite"
+        case .plum: "Ameixa"
+        }
+    }
+
+    /// A receita das paletas geradas; `nil` nas quatro desenhadas à mão. Matiz em graus, saturação HSL do mural no claro
+    /// e profundidade (o quanto o mural escurece), as duas de 0 a 1.
+    var recipe: PaletteRecipe? {
+        switch self {
+        case .neutral, .warm, .cool, .sage: nil
+        case .lavender: PaletteRecipe(hue: 265, saturation: 0.35, depth: 0.2)
+        case .rose: PaletteRecipe(hue: 345, saturation: 0.40, depth: 0.1)
+        case .peach: PaletteRecipe(hue: 25, saturation: 0.55)
+        case .mint: PaletteRecipe(hue: 155, saturation: 0.35)
+        case .sky: PaletteRecipe(hue: 205, saturation: 0.50)
+        case .navy: PaletteRecipe(hue: 222, saturation: 0.45, depth: 1)
+        case .olive: PaletteRecipe(hue: 70, saturation: 0.30, depth: 0.6)
+        case .terracotta: PaletteRecipe(hue: 14, saturation: 0.45, depth: 0.7)
+        case .graphite: PaletteRecipe(hue: 215, saturation: 0.08, depth: 0.8)
+        case .plum: PaletteRecipe(hue: 305, saturation: 0.28, depth: 0.7)
         }
     }
 
@@ -46,72 +87,87 @@ enum ThemePalette: String, CaseIterable, Identifiable, Sendable {
 
     var colors: Colors { Self.colorsByPalette[self]! }
 
-    /// As cores são montadas uma vez por paleta: `NSColor` dinâmico resolve claro, escuro e alto contraste na hora de desenhar.
-    private static let colorsByPalette: [ThemePalette: Colors] = Dictionary(
-        uniqueKeysWithValues: allCases.map { ($0, $0.makeColors()) })
+    /// Os tons da paleta numa aparência, em sRGB: a mesma conta que as cores dinâmicas fazem, sem passar pelo AppKit.
+    func tones(_ appearance: PaletteAppearance) -> PaletteTones {
+        Self.toneSets[self]!.tones(appearance)
+    }
 
-    private func makeColors() -> Colors {
+    /// Os tons são calculados uma vez por paleta (a receita faz uma busca por tom), e as cores dinâmicas, montadas a
+    /// partir deles: `NSColor` dinâmico resolve claro, escuro e alto contraste na hora de desenhar.
+    private static let toneSets: [ThemePalette: PaletteToneSet] = Dictionary(
+        uniqueKeysWithValues: allCases.map { ($0, $0.recipe?.toneSet ?? $0.handmadeToneSet) })
+
+    private static let colorsByPalette: [ThemePalette: Colors] = Dictionary(
+        uniqueKeysWithValues: allCases.map { palette in
+            let set = toneSets[palette]!
+            let color = { (role: KeyPath<PaletteTones, PaletteRGB>) in Self.dynamic(set, role) }
+            return (
+                palette,
+                Colors(
+                    canvas: color(\.canvas), canvasDeep: color(\.canvasDeep), page: color(\.page),
+                    paper: color(\.paper), paperBack: color(\.paperBack))
+            )
+        })
+
+    /// As quatro desenhadas à mão. O mural claro e o papel escuro foram afinados para o papel ficar ao menos 1,3:1 sobre o
+    /// mural (ver `PaletteRecipe`), como nas geradas.
+    private var handmadeToneSet: PaletteToneSet {
         switch self {
-        case .neutral:
-            Colors(
-                canvas: Self.surface(light: (0.895, 0.902, 0.914), dark: (0.118, 0.122, 0.133)),
-                canvasDeep: Self.surface(light: (0.858, 0.866, 0.880), dark: (0.092, 0.096, 0.106)),
-                page: Self.surface(light: (0.957, 0.965, 0.976), dark: (0.090, 0.094, 0.102)),
-                paper: Self.paper(light: (1, 1, 1), dark: (0.200, 0.204, 0.216)),
-                paperBack: Self.paper(light: (0.984, 0.985, 0.987), dark: (0.188, 0.192, 0.204)))
         case .warm:
-            Colors(
-                canvas: Self.surface(light: (0.915, 0.885, 0.835), dark: (0.180, 0.165, 0.150)),
-                canvasDeep: Self.surface(light: (0.870, 0.835, 0.775), dark: (0.140, 0.128, 0.115)),
-                page: Self.surface(light: (0.962, 0.945, 0.915), dark: (0.150, 0.138, 0.125)),
-                paper: Self.paper(light: (0.995, 0.985, 0.965), dark: (0.250, 0.232, 0.212)),
-                paperBack: Self.paper(light: (0.980, 0.968, 0.945), dark: (0.230, 0.214, 0.196)))
+            PaletteToneSet(
+                light: PaletteTones(
+                    canvas: PaletteRGB(0.888, 0.858, 0.808), canvasDeep: PaletteRGB(0.843, 0.808, 0.748),
+                    page: PaletteRGB(0.962, 0.945, 0.915), paper: PaletteRGB(0.995, 0.985, 0.965),
+                    paperBack: PaletteRGB(0.980, 0.968, 0.945)),
+                dark: PaletteTones(
+                    canvas: PaletteRGB(0.180, 0.165, 0.150), canvasDeep: PaletteRGB(0.140, 0.128, 0.115),
+                    page: PaletteRGB(0.150, 0.138, 0.125), paper: PaletteRGB(0.260, 0.242, 0.222),
+                    paperBack: PaletteRGB(0.240, 0.224, 0.206)))
         case .cool:
-            Colors(
-                canvas: Self.surface(light: (0.850, 0.880, 0.920), dark: (0.150, 0.165, 0.195)),
-                canvasDeep: Self.surface(light: (0.795, 0.835, 0.890), dark: (0.110, 0.122, 0.150)),
-                page: Self.surface(light: (0.935, 0.950, 0.970), dark: (0.125, 0.138, 0.165)),
-                paper: Self.paper(light: (0.985, 0.990, 1.000), dark: (0.215, 0.230, 0.265)),
-                paperBack: Self.paper(light: (0.965, 0.975, 0.990), dark: (0.200, 0.214, 0.246)))
+            PaletteToneSet(
+                light: PaletteTones(
+                    canvas: PaletteRGB(0.838, 0.868, 0.908), canvasDeep: PaletteRGB(0.783, 0.823, 0.878),
+                    page: PaletteRGB(0.935, 0.950, 0.970), paper: PaletteRGB(0.985, 0.990, 1.000),
+                    paperBack: PaletteRGB(0.965, 0.975, 0.990)),
+                dark: PaletteTones(
+                    canvas: PaletteRGB(0.150, 0.165, 0.195), canvasDeep: PaletteRGB(0.110, 0.122, 0.150),
+                    page: PaletteRGB(0.125, 0.138, 0.165), paper: PaletteRGB(0.227, 0.242, 0.277),
+                    paperBack: PaletteRGB(0.212, 0.226, 0.258)))
         case .sage:
-            Colors(
-                canvas: Self.surface(light: (0.862, 0.895, 0.862), dark: (0.145, 0.170, 0.150)),
-                canvasDeep: Self.surface(light: (0.810, 0.850, 0.810), dark: (0.105, 0.128, 0.110)),
-                page: Self.surface(light: (0.940, 0.958, 0.940), dark: (0.122, 0.142, 0.126)),
-                paper: Self.paper(light: (0.990, 0.995, 0.985), dark: (0.215, 0.245, 0.222)),
-                paperBack: Self.paper(light: (0.970, 0.980, 0.965), dark: (0.198, 0.226, 0.204)))
+            PaletteToneSet(
+                light: PaletteTones(
+                    canvas: PaletteRGB(0.844, 0.877, 0.844), canvasDeep: PaletteRGB(0.792, 0.832, 0.792),
+                    page: PaletteRGB(0.940, 0.958, 0.940), paper: PaletteRGB(0.990, 0.995, 0.985),
+                    paperBack: PaletteRGB(0.970, 0.980, 0.965)),
+                dark: PaletteTones(
+                    canvas: PaletteRGB(0.145, 0.170, 0.150), canvasDeep: PaletteRGB(0.105, 0.128, 0.110),
+                    page: PaletteRGB(0.122, 0.142, 0.126), paper: PaletteRGB(0.219, 0.249, 0.226),
+                    paperBack: PaletteRGB(0.202, 0.230, 0.208)))
+        default:
+            PaletteToneSet(
+                light: PaletteTones(
+                    canvas: PaletteRGB(0.867, 0.874, 0.886), canvasDeep: PaletteRGB(0.830, 0.838, 0.852),
+                    page: PaletteRGB(0.957, 0.965, 0.976), paper: PaletteRGB(1, 1, 1),
+                    paperBack: PaletteRGB(0.984, 0.985, 0.987)),
+                dark: PaletteTones(
+                    canvas: PaletteRGB(0.118, 0.122, 0.133), canvasDeep: PaletteRGB(0.092, 0.096, 0.106),
+                    page: PaletteRGB(0.090, 0.094, 0.102), paper: PaletteRGB(0.203, 0.207, 0.219),
+                    paperBack: PaletteRGB(0.191, 0.195, 0.207)))
         }
     }
 
-    typealias RGB = (red: CGFloat, green: CGFloat, blue: CGFloat)
-
-    /// Quanto o alto contraste afasta fundo e papel um do outro.
-    private static let contrastStep: CGFloat = 0.08
-
-    /// Um fundo: com Aumentar Contraste, escurece nos dois modos, para o papel se destacar mais.
-    private static func surface(light: RGB, dark: RGB) -> Color {
-        dynamic(
-            light: nsColor(light), dark: nsColor(dark),
-            lightHighContrast: nsColor(light).blended(withFraction: contrastStep, of: .black) ?? nsColor(light),
-            darkHighContrast: nsColor(dark).blended(withFraction: contrastStep, of: .black) ?? nsColor(dark))
-    }
-
-    /// Um papel: com Aumentar Contraste, clareia no escuro; no claro já está no limite.
-    private static func paper(light: RGB, dark: RGB) -> Color {
-        dynamic(
-            light: nsColor(light), dark: nsColor(dark),
-            lightHighContrast: nsColor(light),
-            darkHighContrast: nsColor(dark).blended(withFraction: contrastStep, of: .white) ?? nsColor(dark))
-    }
-
-    private static func nsColor(_ rgb: RGB) -> NSColor {
-        NSColor(srgbRed: rgb.red, green: rgb.green, blue: rgb.blue, alpha: 1)
-    }
-
-    private static func dynamic(
-        light: NSColor, dark: NSColor, lightHighContrast: NSColor, darkHighContrast: NSColor
-    ) -> Color {
-        Color(
+    /// Uma cor que o AppKit resolve na aparência de quem desenha. As quatro variantes são calculadas uma vez, aqui; a
+    /// resolução só escolhe uma delas.
+    private static func dynamic(_ set: PaletteToneSet, _ role: KeyPath<PaletteTones, PaletteRGB>) -> Color {
+        func nsColor(_ appearance: PaletteAppearance) -> NSColor {
+            let rgb = set.tones(appearance)[keyPath: role]
+            return NSColor(srgbRed: rgb.red, green: rgb.green, blue: rgb.blue, alpha: 1)
+        }
+        let light = nsColor(.light)
+        let dark = nsColor(.dark)
+        let lightHighContrast = nsColor(.lightHighContrast)
+        let darkHighContrast = nsColor(.darkHighContrast)
+        return Color(
             nsColor: NSColor(name: nil) { appearance in
                 let match = appearance.bestMatch(from: [
                     .aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua,

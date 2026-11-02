@@ -110,6 +110,99 @@ struct ThemePaletteTests {
         }
     }
 
+    // MARK: - Paletas geradas e contraste
+
+    /// Texto principal sobre o papel: o mínimo da WCAG para texto comum (nível AA).
+    static let minimumTextContrast = 4.5
+    /// Papel sobre o mural: o cartão precisa se destacar do fundo sem borda. Não há número da WCAG para isso (os 3:1 de
+    /// componentes valem para bordas e ícones, não para o fundo de um cartão com sombra); 1,3:1 é o que as paletas
+    /// desenhadas à mão já davam, depois de afinadas, e o que separa o cartão do mural com Reduzir Transparência.
+    static let minimumPaperContrast = 1.3
+
+    @Test("Os nomes guardados das paletas não mudam: vão para as preferências e para o estado de cada mural")
+    func rawValuesAreStable() {
+        #expect(
+            ThemePalette.allCases.map(\.rawValue) == [
+                "neutral", "warm", "cool", "sage", "lavender", "rose", "peach", "mint", "sky", "navy", "olive",
+                "terracotta", "graphite", "plum",
+            ])
+        #expect(Set(ThemePalette.allCases.map(\.title)).count == ThemePalette.allCases.count, "nomes repetidos")
+        #expect(ThemePalette.lavender.title == "Lavanda")
+        #expect(ThemePalette.plum.title == "Ameixa")
+    }
+
+    @Test("As quatro de sempre continuam desenhadas à mão; as dez novas saem da receita")
+    func recipesCoverOnlyTheNewPalettes() {
+        let handmade: [ThemePalette] = [.neutral, .warm, .cool, .sage]
+        for palette in ThemePalette.allCases {
+            #expect((palette.recipe == nil) == handmade.contains(palette), "\(palette)")
+        }
+    }
+
+    @Test("A fórmula de contraste da WCAG dá os valores conhecidos")
+    func contrastFormulaMatchesWCAG() {
+        #expect(abs(PaletteRGB.contrastRatio(.black, .white) - 21) < 0.001)
+        #expect(abs(PaletteRGB.contrastRatio(.white, .white) - 1) < 0.001)
+        // #777777 sobre branco: 4,48:1, o cinza clássico que fica logo abaixo do AA.
+        let gray = PaletteRGB(0x77 / 255.0, 0x77 / 255.0, 0x77 / 255.0)
+        #expect(abs(PaletteRGB.contrastRatio(gray, .white) - 4.48) < 0.01)
+        #expect(PaletteRGB.contrastRatio(.white, gray) == PaletteRGB.contrastRatio(gray, .white))
+    }
+
+    @Test("O tom da receita acerta a luminância pedida, em qualquer matiz", arguments: [0.0, 70, 155, 222, 305])
+    func toneHitsTheRequestedLuminance(hue: Double) {
+        for luminance in [0.022, 0.052, 0.70, 0.955] {
+            let tone = PaletteRGB.tone(hue: hue, saturation: 0.4, luminance: luminance)
+            #expect(abs(tone.relativeLuminance - luminance) < 0.001, "matiz \(hue), luminância \(luminance)")
+            for channel in [tone.red, tone.green, tone.blue] {
+                #expect((0...1).contains(channel))
+            }
+        }
+    }
+
+    @Test("Toda paleta tem contraste suficiente, nos dois modos e com Aumentar Contraste", arguments: ThemePalette.allCases)
+    func everyPaletteHasEnoughContrast(palette: ThemePalette) {
+        for appearance in PaletteAppearance.allCases {
+            let tones = palette.tones(appearance)
+            let text = Self.primaryText(over: tones.paper, dark: appearance.isDark)
+            let textContrast = PaletteRGB.contrastRatio(text, tones.paper)
+            let paperContrast = PaletteRGB.contrastRatio(tones.paper, tones.canvas)
+            #expect(textContrast >= Self.minimumTextContrast, "\(palette) \(appearance): texto \(textContrast)")
+            #expect(paperContrast >= Self.minimumPaperContrast, "\(palette) \(appearance): papel \(paperContrast)")
+            // O mural mais fundo também: o cartão pode estar na parte de baixo do gradiente.
+            #expect(PaletteRGB.contrastRatio(tones.paper, tones.canvasDeep) >= paperContrast)
+        }
+    }
+
+    @Test("As cores dinâmicas resolvem nos mesmos tons que a conta pura", arguments: ThemePalette.allCases)
+    func dynamicColorsMatchTheTones(palette: ThemePalette) {
+        for (name, appearance) in [(NSAppearance.Name.aqua, PaletteAppearance.light), (.darkAqua, .dark)] {
+            let tones = palette.tones(appearance)
+            let pairs: [(Color, PaletteRGB)] = [
+                (palette.colors.canvas, tones.canvas), (palette.colors.canvasDeep, tones.canvasDeep),
+                (palette.colors.page, tones.page), (palette.colors.paper, tones.paper),
+                (palette.colors.paperBack, tones.paperBack),
+            ]
+            for (color, expected) in pairs {
+                let resolved = Self.resolved(color, in: name)
+                #expect(abs(resolved.redComponent - expected.red) < 0.002, "\(palette) \(name.rawValue)")
+                #expect(abs(resolved.greenComponent - expected.green) < 0.002, "\(palette) \(name.rawValue)")
+                #expect(abs(resolved.blueComponent - expected.blue) < 0.002, "\(palette) \(name.rawValue)")
+            }
+        }
+    }
+
+    /// O texto principal do sistema (`labelColor`, preto ou branco translúcido) já composto sobre o papel. Com Aumentar
+    /// Contraste o sistema deixa o texto mais opaco; usar o comum ali é a conta mais exigente.
+    private static func primaryText(over paper: PaletteRGB, dark: Bool) -> PaletteRGB {
+        var label = NSColor.labelColor
+        NSAppearance(named: dark ? .darkAqua : .aqua)!.performAsCurrentDrawingAppearance {
+            label = NSColor.labelColor.usingColorSpace(.sRGB) ?? .labelColor
+        }
+        let ink = PaletteRGB(label.redComponent, label.greenComponent, label.blueComponent)
+        return paper.mixed(with: ink, fraction: label.alphaComponent)
+    }
+
     /// A cor resolvida numa aparência, em sRGB.
     private static func resolved(_ color: Color, in appearance: NSAppearance.Name) -> NSColor {
         var result = NSColor.clear
