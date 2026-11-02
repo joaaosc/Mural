@@ -252,6 +252,7 @@ public actor BoardRepository {
                 // Nome e iCloud mudam sem revisão nova (renomear, mudar a permissão de quem recebeu o mural).
                 if manifest.name == existingManifest.name, manifest.cloud == existingManifest.cloud { return }
             }
+            manifest.updatedAt = Self.updatedAt(for: manifest, replacing: existingManifest, now: .now)
         }
 
         if sourceItems == nil, Self.isUpdatablePackage(package) {
@@ -272,6 +273,16 @@ public actor BoardRepository {
                 sourceItems: sourceItems,
                 diagnostic: diagnostic)
         }
+    }
+
+    /// A data de atualização que vai ao disco. A sessão guarda a data lida na abertura e nunca a mexe, por isso quem decide
+    /// é a gravação: conteúdo novo (edição local ou mudança vinda do iCloud, ambas sobem `contentRevision`) e nome novo
+    /// marcam `now`; só zoom, rolagem ou o `cloud` não são edição do mural e mantêm a data que já estava no disco.
+    /// O `max` impede a data de voltar no tempo quando o relógio do Mac é atrasado.
+    static func updatedAt(for manifest: BoardManifest, replacing existing: BoardManifest, now: Date) -> Date {
+        let kept = max(manifest.updatedAt, existing.updatedAt, manifest.createdAt)
+        let edited = manifest.contentRevision > existing.contentRevision || manifest.name != existing.name
+        return edited ? max(now, kept) : kept
     }
 
     public func save(id: BoardID, board: Board, workspace: BoardWorkspaceState, manifest: BoardManifest? = nil) async throws {

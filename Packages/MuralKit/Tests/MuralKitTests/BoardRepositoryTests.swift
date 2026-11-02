@@ -160,6 +160,61 @@ struct BoardRepositoryTests {
         #expect(try await repository.load(id)?.snapshot.board.items.count == 1)
     }
 
+    @Test("Editar o conteúdo ou o nome avança a data de atualização; zoom e gravação repetida não")
+    func updatedAtFollowsEdits() async throws {
+        let root = try temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = BoardRepository(rootDirectory: root)
+        let id = BoardID()
+        // Datas antigas e fixas: qualquer avanço para "agora" fica evidente, sem depender de esperar o relógio andar.
+        let old = Date(timeIntervalSinceReferenceDate: 700_000_000)
+        var manifest = BoardManifest(id: id, name: "Casa", createdAt: old, updatedAt: old)
+        try await repository.save(BoardRepositorySnapshot(manifest: manifest, board: Board(), workspace: .default))
+        #expect(try await repository.load(id)?.snapshot.manifest.updatedAt == old)
+
+        // Mesma revisão, mesmo conteúdo: nada é regravado e a data fica.
+        try await repository.save(BoardRepositorySnapshot(manifest: manifest, board: Board(), workspace: .default))
+        #expect(try await repository.load(id)?.snapshot.manifest.updatedAt == old)
+
+        // Só a área de trabalho muda (zoom, rolagem): não é edição.
+        manifest.workspaceRevision += 1
+        var zoomed = BoardWorkspaceState.default
+        zoomed.canvas.confirmedZoom = 1.5
+        try await repository.save(BoardRepositorySnapshot(manifest: manifest, board: Board(), workspace: zoomed))
+        #expect(try await repository.load(id)?.snapshot.manifest.updatedAt == old)
+
+        // Conteúdo novo: a sessão ainda leva a data antiga, mas o disco recebe a de agora.
+        let beforeEdit = Date.now
+        manifest.contentRevision += 1
+        let edited = Board(items: [board(id: UUID())])
+        try await repository.save(BoardRepositorySnapshot(manifest: manifest, board: edited, workspace: zoomed))
+        let afterEdit = try #require(await repository.load(id)?.snapshot.manifest.updatedAt)
+        #expect(afterEdit >= beforeEdit)
+
+        // Renomear também conta como edição, mesmo sem revisão nova.
+        manifest.name = "Casa nova"
+        try await repository.save(BoardRepositorySnapshot(manifest: manifest, board: edited, workspace: zoomed))
+        #expect(try #require(await repository.load(id)?.snapshot.manifest.updatedAt) >= afterEdit)
+    }
+
+    @Test("A data de atualização nunca volta para trás")
+    func updatedAtNeverGoesBack() {
+        let id = BoardID()
+        let disk = BoardManifest(
+            id: id, createdAt: Date(timeIntervalSinceReferenceDate: 0),
+            updatedAt: Date(timeIntervalSinceReferenceDate: 2_000), contentRevision: 1)
+        var incoming = disk
+        incoming.updatedAt = Date(timeIntervalSinceReferenceDate: 100)
+        incoming.contentRevision = 2
+        // Relógio atrasado em relação à data do disco: fica a do disco.
+        let early = Date(timeIntervalSinceReferenceDate: 1_000)
+        #expect(BoardRepository.updatedAt(for: incoming, replacing: disk, now: early) == disk.updatedAt)
+        incoming.contentRevision = 1
+        #expect(
+            BoardRepository.updatedAt(for: incoming, replacing: disk, now: Date(timeIntervalSinceReferenceDate: 9_000))
+                == disk.updatedAt)
+    }
+
     @Test("Falha antes da troca preserva o pacote e remove staging")
     func faultBeforeSwapPreservesPackage() async throws {
         let root = try temporaryRoot()
