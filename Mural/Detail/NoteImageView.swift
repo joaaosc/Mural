@@ -45,7 +45,7 @@ struct NoteImageView: View {
 
     private var pending: some View {
         HStack(spacing: 8) {
-            ProgressView().controlSize(.small)
+            LoadingIndicator()
             Text("Colando imagem…").foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, minHeight: 80)

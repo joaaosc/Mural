@@ -341,7 +341,7 @@ private struct MusicToggleButton: View {
         } label: {
             ZStack {
                 if phase == .loading {
-                    ProgressView().controlSize(.small)
+                    LoadingIndicator()
                 } else {
                     Image(systemName: phase == .playing ? "pause.fill" : "play.fill")
                         .font(.system(size: 12, weight: .semibold))
