@@ -47,10 +47,13 @@ No account, login or server of our own is used; all data stays in the user's iCl
 
 ## Editor do Mural (app auxiliar): o que conferir antes de enviar
 
-- **Por que o auxiliar continua aberto depois do ⌘Q no Mural** (decisão de produto): a regra 2.4.5(iii) proíbe processos que
+- **Por que o auxiliar continua aberto depois do ⌘Q no Mural** (estado atual): a regra 2.4.5(iii) proíbe processos que
   continuam rodando sem o consentimento de quem usa. O auxiliar só abre por um pedido explícito, aparece no Dock e no ⌘-Tab,
   tem o próprio Sair e fecha junto com a janela; o texto dele só existe na memória, e fechá-lo junto com o Mural apagaria o
-  que a pessoa ainda escreve. A nota acima explica isso à revisão.
+  que a pessoa ainda escreve. A nota acima explica isso à revisão. **Plano para tirar a dúvida do revisor** (e os dois
+  ícones no Dock): o auxiliar passa a guardar o rascunho sozinho na pasta do grupo (mesmo formato do `draft.json`) e a
+  restaurá-lo ao abrir; aí ele fecha junto com o Mural (observa o encerramento do Mural pelo `NSWorkspace`) sem perder
+  nada, e a nota acima muda para "the editor quits together with Mural". Enquanto isso não entra, a nota atual vale.
 - **Sandbox**: os dois apps têm App Sandbox, hardened runtime e o mesmo App Group (`33FPG9442W.com.joaocosta.Mural`, coberto
   pelo perfil do time). O auxiliar tem ainda `com.apple.security.network.client` (busca do Apple Music) e arquivos escolhidos
   pela pessoa (leitura e escrita). Nada fora da pasta do grupo é compartilhado; o endereço `mural://` só leva o id do rascunho.

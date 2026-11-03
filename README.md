@@ -199,9 +199,15 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   Mural" aparece no Mural (com o Mural fechado, ele abre e a galeria vem depois da biblioteca). Ao colar, o editor mostra
   "Colado em <mural>" e apaga a pasta; o texto continua no editor. Rascunhos esquecidos saem depois de um dia.
 - No editor separado não há "Lembrete…" (pediria acesso ao app Lembretes), e "Música…" procura no Apple Music pelo próprio
-  editor (com rede). Os cartões embutidos aparecem numa tira simples; no mural ficam como sempre.
+  editor (com rede; exige o serviço MusicKit ligado no portal para `com.joaocosta.Mural.Editor`). Os cartões embutidos
+  aparecem numa tira simples; no mural ficam como sempre.
 - **Ajustes › Geral › Abrir o editor de texto como app separado** (ligado): desligado, o editor abre numa janela do próprio
-  Mural, como antes, com a tira dos cartões e os lembretes do Mural.
+  Mural, como antes, com a tira dos cartões e os lembretes do Mural, e o Dock mostra um ícone só.
+- **Dois ícones no Dock e o encerramento** (pendente): com o editor separado, há dois ícones enquanto os dois apps têm
+  janela aberta (sem janela, o Mural já sai do Dock). Hoje sair do Mural não fecha o editor, para não perder o texto, que só
+  existe na memória. O plano é o editor guardar o rascunho sozinho na pasta do grupo e restaurá-lo ao abrir; com isso ele
+  passa a fechar junto com o Mural sem perder nada (regra 2.4.5(iii) da revisão da App Store) e fica no Dock só enquanto a
+  pessoa escreve.
 
 ## Murais compartilhados pelo iCloud
 
