@@ -269,6 +269,42 @@ final class DrawingUITests: XCTestCase {
         expectTool("ink-tool-pen", in: app, "Esc na folha não desliga a ferramenta")
     }
 
+    /// Capturas na aparência escura: a tinta "Preto" sai clara, como o texto, e o marca-texto clareia o cartão em vez de
+    /// escurecê-lo; o painel com as bolinhas de cor.
+    @MainActor
+    func testDarkAppearanceCaptures() throws {
+        let app = XCUIApplication()
+        app.terminate()
+        app.launchArguments = [
+            "-ApplePersistenceIgnoreState", "YES", "-AppleInterfaceStyle", "Dark", "-inkPanelCollapsed", "NO", "-uiTesting",
+        ]
+        app.launch()
+        app.activate()
+        let draftEntry = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
+        XCTAssertTrue(draftEntry.waitForExistence(timeout: 10))
+        draftEntry.click()
+        let sticky = app.buttons["The idea is this"].firstMatch
+        XCTAssertTrue(sticky.waitForExistence(timeout: 10))
+        XCTAssertTrue(element("ink-panel", in: app).waitForExistence(timeout: 5))
+
+        element("ink-color-000000", in: app).click()
+        element("ink-tool-marker", in: app).click()
+        let start = spot(app, 0.7, 0.8)
+        stroke(from: start, by: CGVector(dx: 160, dy: -20))
+        element("ink-color-ffd60a", in: app).click()
+        element("ink-tool-highlighter", in: app).click()
+        let over = sticky.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.45))
+        stroke(from: over, by: CGVector(dx: sticky.frame.width * 0.8, dy: 0))
+        expectStrokes("2 traços", in: app, "o preto e o marca-texto")
+        element("ink-tool-none", in: app).click()
+        spot(app, 0.5, 0.97).hover()
+        attach(app, "escuro-tinta-preta-marca-texto")
+        let panel = XCTAttachment(screenshot: element("ink-panel", in: app).screenshot())
+        panel.name = "escuro-painel"
+        panel.lifetime = .keepAlways
+        add(panel)
+    }
+
     /// Capturas para conferir o desenho: três cores e o marca-texto sobre um cartão; o apagador no meio de um traço.
     @MainActor
     func testDrawingCaptures() throws {
