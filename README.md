@@ -196,8 +196,13 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   texto que tinha). Fechar a janela fecha o editor (com texto, pergunta antes); sair do Mural não fecha o editor.
 - **Colar no Mural…** (⌘↩ ou o botão da barra): o texto (com as imagens coladas e os cartões embutidos) vai para a pasta do
   grupo de apps (`Outbox/<id>/`), o editor abre `mural://paste?draft=<id>` no Mural que o contém e a galeria "Colar no
-  Mural" aparece no Mural (com o Mural fechado, ele abre e a galeria vem depois da biblioteca). Ao colar, o editor mostra
-  "Colado em <mural>" e apaga a pasta; o texto continua no editor. Rascunhos esquecidos saem depois de um dia.
+  Mural" aparece no Mural. Com o Mural fechado, ele abre só com a galeria, sem a janela dos murais atrás (depois do colar
+  fica sem janela, com o Dock e o ícone da barra de menus para abrir os murais). Ao colar, o editor mostra "Colado em
+  <mural>" e apaga a pasta; o texto continua no editor. Fechar a galeria sem colar mostra "Cancelado no Mural" no editor por
+  alguns segundos (o Mural grava `cancelled.json` ao lado do rascunho); voltar a escrever no editor também encerra a espera.
+  O Mural lê o rascunho fora da thread principal e copia as imagens para a pasta temporária dele (`MuralEditorDraft-<id>`,
+  apagada quando a galeria fecha); vão até 50 imagens, 64 MB cada e 128 MB somadas. Um endereço de rascunho que não existe
+  mais não mostra nada. Rascunhos esquecidos saem depois de um dia.
 - No editor separado não há "Lembrete…" (pediria acesso ao app Lembretes), e "Música…" procura no Apple Music pelo próprio
   editor (com rede; exige o serviço MusicKit ligado no portal para `com.joaocosta.Mural.Editor`). Os cartões embutidos
   aparecem numa tira simples; no mural ficam como sempre.
