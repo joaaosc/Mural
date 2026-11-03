@@ -243,10 +243,10 @@ struct BoardGalleryView: View {
         guard let covers = tabs.covers else { return }
         let shown = latestShown.entries
         if shown.count <= Self.eagerCoverLimit {
-            covers.request(shown)
+            covers.request(shown, from: .gallery)
         } else {
             let visible = cells.visible
-            covers.request(shown.filter { visible.contains($0.manifest.id) })
+            covers.request(shown.filter { visible.contains($0.manifest.id) }, from: .gallery)
         }
     }
 
