@@ -293,6 +293,8 @@ final class InkCanvasState {
     /// O último ponto onde o apagador encostou no arrasto atual: o próximo trecho parte dele. Nenhuma view o mostra, então não
     /// é observado.
     @ObservationIgnored var lastEraserPoint: CGPoint?
+    /// A ferramenta mudou com o botão apertado: o resto do arrasto não desenha nem apaga, até o botão soltar (`endGesture`).
+    @ObservationIgnored private(set) var isGestureInvalidated = false
 
     /// Esquece o desenho e a passada do apagador sem gravar nada: gesto cancelado ou ferramenta desligada no meio.
     func reset() {
@@ -300,5 +302,31 @@ final class InkCanvasState {
         if !erasing.isEmpty { erasing = [] }
         if eraserPointer != nil { eraserPointer = nil }
         lastEraserPoint = nil
+    }
+
+    /// Esquece o arrasto em andamento e ignora o resto dele: a ferramenta foi trocada com o botão apertado.
+    func invalidateGesture() {
+        reset()
+        isGestureInvalidated = true
+    }
+
+    /// O arrasto acabou (solto ou cancelado): o próximo vale de novo.
+    func endGesture() {
+        isGestureInvalidated = false
+    }
+
+    /// Leva o traço em andamento até `point`, em pontos do mural. O primeiro movimento começa em `start`; os seguintes só entram
+    /// a `InkInputLayer.spacing(zoom:)` do último ponto, para o tremor e o ponteiro parado não acumularem pontos. Os pontos
+    /// ficam dentro da área onde um traço pode ficar (`InkInputLayer.clamped`). Num arrasto invalidado, nada muda.
+    func extendStroke(from start: CGPoint, to point: CGPoint, zoom: CGFloat) {
+        guard !isGestureInvalidated else { return }
+        let start = InkInputLayer.clamped(start)
+        let point = InkInputLayer.clamped(point)
+        guard let last = livePoints.last else {
+            livePoints = start == point ? [start] : [start, point]
+            return
+        }
+        guard hypot(point.x - last.x, point.y - last.y) >= InkInputLayer.spacing(zoom: zoom) else { return }
+        livePoints.append(point)
     }
 }

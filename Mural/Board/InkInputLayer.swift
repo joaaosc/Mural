@@ -33,6 +33,46 @@ struct InkInputLayer: View {
     /// (a suavização é feita no desenho, depois).
     static let simplifyTolerance = 0.5
 
+    /// O ponto mais à esquerda e acima onde um traço chega, em pontos do mural: a folga antes da origem que existe em qualquer
+    /// zoom (`CanvasZoom.slack` na tela com o mural ampliado ao máximo). Com o mural reduzido a folga é maior, mas um traço
+    /// gravado nela sairia da área que dá para rolar ao ampliar de novo.
+    static let minimumCoordinate: CGFloat = -CanvasZoom.slack / CanvasZoom.range.upperBound
+    /// O ponto mais à direita e abaixo: o mesmo teto dos cartões (`BoardLayout.maximumCoordinate`).
+    static let maximumCoordinate = CGFloat(BoardLayout.maximumCoordinate)
+
+    /// O ponto levado para dentro da área onde um traço pode ficar.
+    static func clamped(_ point: CGPoint) -> CGPoint {
+        CGPoint(
+            x: min(max(point.x, minimumCoordinate), maximumCoordinate),
+            y: min(max(point.y, minimumCoordinate), maximumCoordinate))
+    }
+
+    /// A distância mínima entre dois pontos guardados, em pontos do mural, no zoom dado: `pointSpacing` na tela.
+    static func spacing(zoom: CGFloat) -> CGFloat {
+        pointSpacing / max(zoom, 0.01)
+    }
+
+    /// O alcance do apagador em pontos do mural, no zoom dado: `reach` na tela.
+    static func eraserRadius(reach: Double, zoom: CGFloat) -> CGFloat {
+        reach / max(zoom, 0.01)
+    }
+
+    /// Os traços que o apagador encosta indo de `origin` a `point`, em passos menores que o alcance: um arrasto rápido não
+    /// pula um traço fino entre dois eventos do ponteiro.
+    static func strokesTouched(
+        from origin: CGPoint, to point: CGPoint, radius: CGFloat, among candidates: [InkStroke]
+    ) -> Set<UUID> {
+        let length = hypot(point.x - origin.x, point.y - origin.y)
+        let steps = max(1, Int((length / max(radius, 0.5)).rounded(.up)))
+        var touched = Set<UUID>()
+        for step in 0...steps {
+            let t = CGFloat(step) / CGFloat(steps)
+            let sample = BoardPoint(x: origin.x + (point.x - origin.x) * t, y: origin.y + (point.y - origin.y) * t)
+            touched.formUnion(InkGeometry.strokes(near: sample, within: radius, among: candidates))
+        }
+        return touched
+    }
+
     /// Volta sozinho a falso, inclusive quando o gesto é cancelado sem `onEnded`.
     @GestureState private var isTracking = false
 
@@ -52,11 +92,20 @@ struct InkInputLayer: View {
                 }
                 // O cursor em cruz do macOS: o ponto exato onde a tinta cai.
                 .pointerStyle(.rectSelection)
-            InkLivePreview(mode: mode, color: color, width: width, eraserRadius: eraserReach / zoom, zoom: zoom, state: state)
+            InkLivePreview(
+                mode: mode, color: color, width: width, eraserRadius: Self.eraserRadius(reach: eraserReach, zoom: zoom),
+                zoom: zoom, state: state)
         }
         // Uma ferramenta desligada no meio do arrasto (Esc, menu) não deixa traço pela metade nem traços escondidos.
-        .onDisappear { state.reset() }
-        .onChange(of: mode) { _, _ in state.reset() }
+        .onDisappear {
+            state.reset()
+            state.endGesture()
+        }
+        // Trocada no meio do arrasto (tecla, menu, painel), a ferramenta nova só vale no próximo: o resto deste é ignorado, para
+        // não virar um traço que começa no meio do caminho nem apagar com o que sobrou do gesto.
+        .onChange(of: mode) { _, _ in
+            if isTracking { state.invalidateGesture() } else { state.reset() }
+        }
         .task(id: isTracking) {
             guard !isTracking else { return }
             // O `onEnded` grava antes desta limpeza; ela só sobra para o gesto cancelado sem `onEnded` (a janela perdeu o foco).
@@ -65,6 +114,7 @@ struct InkInputLayer: View {
             if !state.livePoints.isEmpty { state.livePoints = [] }
             if !state.erasing.isEmpty { state.erasing = [] }
             state.lastEraserPoint = nil
+            state.endGesture()
         }
         .accessibilityHidden(true)
     }
@@ -73,15 +123,21 @@ struct InkInputLayer: View {
         DragGesture(minimumDistance: 0, coordinateSpace: .named(coordinateSpace))
             .updating($isTracking) { _, tracking, _ in tracking = true }
             .onChanged { value in
+                // A ferramenta mudou com o botão apertado: o resto deste arrasto não desenha nem apaga.
+                guard !state.isGestureInvalidated else { return }
                 switch mode {
-                case .draw: extendStroke(from: value.startLocation, to: value.location)
+                case .draw: state.extendStroke(from: value.startLocation, to: value.location, zoom: zoom)
                 case .erase: erase(from: value.startLocation, to: value.location)
                 }
             }
             .onEnded { value in
+                guard !state.isGestureInvalidated else {
+                    state.endGesture()
+                    return
+                }
                 switch mode {
                 case .draw(let tool):
-                    extendStroke(from: value.startLocation, to: value.location)
+                    state.extendStroke(from: value.startLocation, to: value.location, zoom: zoom)
                     finishStroke(tool: tool)
                 case .erase:
                     erase(from: value.startLocation, to: value.location)
@@ -91,16 +147,6 @@ struct InkInputLayer: View {
     }
 
     // MARK: Desenhar
-
-    private func extendStroke(from start: CGPoint, to point: CGPoint) {
-        guard let last = state.livePoints.last else {
-            state.livePoints = start == point ? [start] : [start, point]
-            return
-        }
-        let spacing = Self.pointSpacing / max(zoom, 0.01)
-        guard hypot(point.x - last.x, point.y - last.y) >= spacing else { return }
-        state.livePoints.append(point)
-    }
 
     /// Soltar grava o traço: os pontos simplificados (o desenho suaviza depois), a cor, a largura e a ferramenta de agora.
     private func finishStroke(tool: InkTool) {
@@ -114,11 +160,10 @@ struct InkInputLayer: View {
 
     // MARK: Apagar
 
-    /// Encosta o apagador no trecho do último ponto até `point`, em passos menores que o alcance: um arrasto rápido não pula um
-    /// traço fino entre dois eventos do ponteiro.
+    /// Encosta o apagador no trecho do último ponto até `point` (`strokesTouched`).
     private func erase(from start: CGPoint, to point: CGPoint) {
         state.eraserPointer = point
-        let radius = eraserReach / max(zoom, 0.01)
+        let radius = Self.eraserRadius(reach: eraserReach, zoom: zoom)
         let origin = lastEraserPoint ?? start
         lastEraserPoint = point
         guard let region = InkRenderCache.region(around: viewport) else { return }
@@ -131,14 +176,7 @@ struct InkInputLayer: View {
             .filter { !state.erasing.contains($0.stroke.id) && $0.bounds.intersects(segment) }
             .map(\.stroke)
         guard !candidates.isEmpty else { return }
-        let length = hypot(point.x - origin.x, point.y - origin.y)
-        let steps = max(1, Int((length / max(radius, 0.5)).rounded(.up)))
-        var touched = Set<UUID>()
-        for step in 0...steps {
-            let t = CGFloat(step) / CGFloat(steps)
-            let sample = BoardPoint(x: origin.x + (point.x - origin.x) * t, y: origin.y + (point.y - origin.y) * t)
-            touched.formUnion(InkGeometry.strokes(near: sample, within: radius, among: candidates))
-        }
+        let touched = Self.strokesTouched(from: origin, to: point, radius: radius, among: candidates)
         guard !touched.isSubset(of: state.erasing) else { return }
         state.erasing.formUnion(touched)
         HapticFeedback.playLight()
