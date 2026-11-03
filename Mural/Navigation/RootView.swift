@@ -1030,7 +1030,7 @@ private struct LoadedRootView: View {
         // O mural ainda não mediu a extensão nova: atualiza antes de ajustar o zoom.
         let extent = model.rootExtent
         session.zoom.contentExtent = CGSize(width: extent.width, height: extent.height)
-        session.zoom.contentGeometry = CanvasZoom.geometry(items: model.rootItems, freeTexts: model.freeTexts)
+        session.zoom.contentGeometry = CanvasZoom.geometry(of: model)
         session.zoom.fitToWindow()
     }
 

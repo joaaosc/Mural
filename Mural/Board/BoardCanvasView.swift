@@ -288,7 +288,7 @@ struct BoardCanvasView: View {
         }
         .onChange(of: CGSize(width: extent.width, height: extent.height), initial: true) { zoom.contentExtent = $1 }
         .onChange(of: model.boardRevision, initial: true) {
-            zoom.contentGeometry = CanvasZoom.geometry(items: model.rootItems, freeTexts: model.freeTexts)
+            zoom.contentGeometry = CanvasZoom.geometry(of: model)
         }
         // Sem tinta (o último traço apagado, "Limpar Desenhos…"), a camada de tinta some e não pede mais nada ao cache: os
         // caminhos guardados saem da memória aqui.

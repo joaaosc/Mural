@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import MuralKit
 import Testing
 
@@ -416,5 +417,29 @@ struct CanvasZoomTests {
         #expect(state.confirmedZoom > 1)
         completions[0]()
         #expect(controller.zoom == CGFloat(state.confirmedZoom))
+    }
+
+    @Test("Ajustar à janela inclui a tinta: um desenho longe dos cartões entra na caixa e puxa o centro")
+    @MainActor
+    func geometryIncludesTheInk() throws {
+        let sticky = BoardItem(kind: .sticky, title: "Oi", position: BoardPoint(x: 0, y: 0), text: "Oi", stickyColor: .yellow)
+        let line = InkStroke(
+            points: [BoardPoint(x: 3_000, y: 2_000), BoardPoint(x: 3_400, y: 2_000)], width: 4, color: .black, tool: .pen
+        ).normalized()
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MuralZoom-\(UUID().uuidString)")
+        let model = BoardModel(
+            board: Board(items: [sticky], ink: [line]), store: BoardStore(directory: directory), persistence: .deferred)
+
+        let cards = try #require(CanvasZoom.geometry(items: model.rootItems, freeTexts: model.freeTexts))
+        let all = try #require(CanvasZoom.geometry(of: model))
+        #expect(cards.bounds.maxX < 200)
+        #expect(all.bounds.maxX == 3_402 && all.bounds.maxY == 2_002, "a caixa vai até a ponta do traço: \(all.bounds)")
+        #expect(all.center.x > cards.center.x)
+        let viewport = CGSize(width: 1_000, height: 700)
+        #expect(all.fitting(in: viewport) < cards.fitting(in: viewport), "para caber o desenho, o zoom diminui")
+
+        // Só tinta, sem cartões: ainda há o que ajustar.
+        let inkOnly = BoardModel(board: Board(ink: [line]), store: BoardStore(directory: directory), persistence: .deferred)
+        #expect(CanvasZoom.geometry(of: inkOnly) != nil)
     }
 }

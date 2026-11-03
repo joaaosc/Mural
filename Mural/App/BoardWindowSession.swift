@@ -389,7 +389,11 @@ final class BoardWindowSession {
             restoration.begin(CanvasRestorationToken(boardID: boardID, generation: presentationGeneration))
             restorationPhase = restoration.phase
             let hasExplicitOrigin = loadedWorkspace.contentRevision > 0 && loadedWorkspace.canvas.isAtOrigin
-            let fallbackAnchor = hasExplicitOrigin ? nil : CanvasZoom.geometry(items: board.rootItems, freeTexts: board.freeTexts)?.center
+            let fallbackAnchor =
+                hasExplicitOrigin
+                ? nil
+                : CanvasZoom.geometry(
+                    items: board.rootItems, freeTexts: board.freeTexts, inkBounds: InkGeometry.boundingRect(of: board.ink))?.center
             zoom.configure(workspace: loadedWorkspace.canvas, fallbackAnchor: fallbackAnchor)
             error = nil
             if usesOnDeviceModel {
@@ -543,7 +547,7 @@ final class BoardWindowSession {
             noteReadyCanvasGeometry(metrics)
             return
         }
-        let geometry = model.flatMap { CanvasZoom.geometry(items: $0.rootItems, freeTexts: $0.freeTexts) }
+        let geometry = model.flatMap { CanvasZoom.geometry(of: $0) }
         let targetCenter: CGPoint?
         // A folga do mural deixa parar numa área sem nada: reabrir ali pareceria um mural vazio, então a posição salva só vale
         // se mostrar a área dos cartões.

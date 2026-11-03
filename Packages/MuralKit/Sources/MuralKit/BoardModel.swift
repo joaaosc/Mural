@@ -223,7 +223,9 @@ public final class BoardModel {
     }
 
     /// A caixa de todos os traços, calculada uma vez por mudança da tinta (o cache sobrevive às mudanças de cartões e textos).
-    private var inkBounds: BoardRect? {
+    /// `nil` sem tinta. O getter lê `board` antes do cache para manter a dependência observável.
+    public var inkBounds: BoardRect? {
+        let _ = board
         if let cached = inkBoundsCache { return cached }
         let bounds = InkGeometry.boundingRect(of: board.ink)
         inkBoundsCache = .some(bounds)
