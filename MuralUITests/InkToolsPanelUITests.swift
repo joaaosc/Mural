@@ -43,7 +43,7 @@ final class InkToolsPanelUITests: XCTestCase {
         XCTAssertTrue(panel.waitForExistence(timeout: 5), "com um mural aberto e a janela alta, o painel aparece na barra lateral")
         let canvas = element("board-canvas", in: app)
         XCTAssertTrue(canvas.waitForExistence(timeout: 5))
-        XCTAssertEqual(canvas.value as? String, "0 traços", "a fixture começa sem tinta")
+        XCTAssertEqual(canvas.value as? String ?? "", "", "a fixture começa sem tinta (valor vazio)")
         let clear = element("ink-clear", in: app)
         XCTAssertFalse(clear.isEnabled, "sem tinta não há o que limpar")
 
@@ -66,7 +66,7 @@ final class InkToolsPanelUITests: XCTestCase {
         add(drawn)
 
         app.typeKey("z", modifierFlags: .command)
-        XCTAssertTrue(wait(for: canvas) { $0.value as? String == "0 traços" }, "⌘Z tira o traço: \(canvas.value ?? "")")
+        XCTAssertTrue(wait(for: canvas) { ($0.value as? String ?? "").isEmpty }, "⌘Z tira o traço: \(canvas.value ?? "")")
 
         // A cor escolhida no painel ganha o estado de selecionada, e a anterior o perde.
         let blue = element("ink-color-007aff", in: app)
@@ -84,7 +84,7 @@ final class InkToolsPanelUITests: XCTestCase {
         XCTAssertFalse(pen.isSelected)
         let folder = app.buttons["The Cottage"].firstMatch
         folder.hover()
-        Thread.sleep(forTimeInterval: 0.3)
+        XCTAssertTrue(wait(for: folder) { $0.isHittable }, "sem ferramenta, a pasta volta a receber o ponteiro")
         folder.click()
         let back = app.buttons["Voltar"].firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 5), "sem ferramenta, o clique abre a pasta")

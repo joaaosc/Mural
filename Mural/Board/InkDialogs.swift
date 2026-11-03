@@ -1,3 +1,4 @@
+import AppKit
 import MuralKit
 import SwiftUI
 
@@ -15,11 +16,12 @@ private struct InkDialogs: ViewModifier {
     func body(content: Content) -> some View {
         @Bindable var ink = session.ink
         content
-            // As mesmas teclas do menu Desenhar. Com o mural em foco a tecla chega aqui antes do menu; num campo de texto, nem aqui
-            // nem no menu: quem digita recebe a letra.
+            // As mesmas teclas do menu Desenhar, pelo mural em foco: as duas vias chamam a mesma ação da sessão, então não importa
+            // qual delas recebe a tecla primeiro. Num campo de texto nenhuma age, e quem digita recebe a letra (conferido em
+            // `DrawingUITests.testToolKeysTypeIntoTextFields`).
             .onKeyPress(characters: Self.toolKeys, phases: .down) { press in
                 guard press.modifiers.isEmpty, session.canDraw, let key = press.characters.first else { return .ignored }
-                if key == "e" {
+                if key == InkWording.eraserKey {
                     session.selectEraser()
                 } else if let tool = InkTool.allCases.first(where: { $0.shortcutKey == key }) {
                     session.selectInkTool(tool)
@@ -32,6 +34,10 @@ private struct InkDialogs: ViewModifier {
             .onChange(of: session.canDraw) { _, canDraw in
                 if !canDraw { session.deactivateInkIfDrawingUnavailable() }
             }
+            // O ponteiro muda de papel sem nada na tela dizer isso a quem não vê: o VoiceOver avisa.
+            .onChange(of: session.ink.mode) { _, mode in
+                AccessibilityNotification.Announcement(InkWording.announcement(for: mode)).post()
+            }
             .sheet(isPresented: $ink.isPickingColor) {
                 InkColorSheet(initial: session.ink.color) { session.ink.choose($0) }
             }
@@ -43,7 +49,8 @@ private struct InkDialogs: ViewModifier {
             }
     }
 
-    private static let toolKeys = CharacterSet(charactersIn: "pmhe")
+    private static let toolKeys = CharacterSet(
+        charactersIn: String(InkTool.allCases.map(\.shortcutKey) + [InkWording.eraserKey]))
 }
 
 /// "Outra Cor…": o seletor de cores do sistema numa folha pequena. A cor só vale ao confirmar.
@@ -76,5 +83,10 @@ private struct InkColorSheet: View {
         }
         .padding(20)
         .frame(width: 320)
+        // O `ColorPicker` abre o painel de cores do sistema, que é uma janela à parte: sem isto ele continuaria aberto depois
+        // de a folha fechar, mudando uma cor que ninguém mais usa.
+        .onDisappear {
+            if NSColorPanel.sharedColorPanelExists { NSColorPanel.shared.close() }
+        }
     }
 }

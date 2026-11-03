@@ -85,9 +85,20 @@ struct InkToolboxTests {
         let converted = try #require(InkColor(Color(.sRGB, red: 1, green: 0.5, blue: 0, opacity: 0.4)))
         #expect(converted == InkColor(red: 255, green: 128, blue: 0))
         #expect(converted.displayHex == "#FF8000")
-        #expect(InkWording.strokeCount(0) == "0 traços")
+        #expect(InkWording.strokeCount(0) == "", "sem tinta o mural não tem valor")
         #expect(InkWording.strokeCount(1) == "1 traço")
         #expect(InkWording.strokeCount(12) == "12 traços")
+    }
+
+    @Test("A cor recente é lida como “Cor personalizada”, e o aviso falado diz a ferramenta ligada ou que ela saiu")
+    func accessibilityWording() {
+        let custom = InkColor(red: 255, green: 128, blue: 0)
+        #expect(InkSwatch(name: custom.displayHex, color: custom).accessibilityName == "Cor personalizada")
+        #expect(InkPalette.swatches.map(\.accessibilityName) == InkPalette.swatches.map(\.name))
+        #expect(InkWording.announcement(for: .draw(.pen)) == "Lápis ligado")
+        #expect(InkWording.announcement(for: .draw(.highlighter)) == "Marca-texto ligado")
+        #expect(InkWording.announcement(for: .erase) == "Apagador ligado")
+        #expect(InkWording.announcement(for: nil) == "Ferramenta de desenho desligada")
     }
 
     // MARK: Cache de caminhos

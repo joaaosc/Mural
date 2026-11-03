@@ -39,6 +39,12 @@ struct InkSwatch: Identifiable, Hashable, Sendable {
     let color: InkColor
 
     var id: String { color.hex }
+
+    /// O que o VoiceOver lê: o nome das cores fixas e “Cor personalizada” para as escolhidas em “Outra Cor…”, em vez do código
+    /// (`#FF8000`), que só faz sentido para quem vê a bolinha.
+    var accessibilityName: String {
+        InkPalette.contains(color) ? name : InkWording.customColor
+    }
 }
 
 /// As cores fixas do menu Desenhar e as que a pessoa escolheu por último em "Outra Cor…".
@@ -101,7 +107,7 @@ extension InkColor {
         self.init(red: byte(srgb.redComponent), green: byte(srgb.greenComponent), blue: byte(srgb.blueComponent))
     }
 
-    /// O texto que o menu mostra para uma cor sem nome: o código dela, sem a opacidade (`#RRGGBB`).
+    /// O texto que o menu e a dica do painel mostram para uma cor sem nome: o código dela, sem a opacidade (`#RRGGBB`).
     var displayHex: String { String(hex.prefix(7)) }
 }
 
@@ -219,9 +225,37 @@ extension InkTool {
     }
 }
 
-/// O valor de acessibilidade do mural: quantos traços de tinta ele tem.
+/// Os textos do desenho que o menu Desenhar, o painel da barra lateral e o VoiceOver compartilham.
 enum InkWording {
+    static let eraser = "Apagador"
+    static let noTool = "Nenhuma Ferramenta"
+    static let customColor = "Cor personalizada"
+    /// A tecla do apagador, sem modificador, com o mural em foco (as das ferramentas ficam em `InkTool.shortcutKey`).
+    static let eraserKey: Character = "e"
+    /// Como a dica mostra a tecla que desliga a ferramenta.
+    static let noToolKeyName = "Esc"
+
+    /// A dica com a tecla: “Lápis (P)”, “Nenhuma Ferramenta (Esc)”.
+    static func help(_ title: String, key: String) -> String {
+        "\(title) (\(key))"
+    }
+
+    /// O valor de acessibilidade do mural: quantos traços de tinta ele tem. Vazio sem tinta: o VoiceOver não lê “0 traços” em
+    /// todo mural que nunca teve desenho.
     static func strokeCount(_ count: Int) -> String {
-        count == 1 ? "1 traço" : "\(count) traços"
+        switch count {
+        case 0: ""
+        case 1: "1 traço"
+        default: "\(count) traços"
+        }
+    }
+
+    /// O aviso falado ao ligar, trocar ou desligar a ferramenta: o ponteiro muda de papel sem nada na tela dizer isso.
+    static func announcement(for mode: InkToolbox.Mode?) -> String {
+        switch mode {
+        case .draw(let tool): "\(tool.menuTitle) ligado"
+        case .erase: "\(eraser) ligado"
+        case nil: "Ferramenta de desenho desligada"
+        }
     }
 }

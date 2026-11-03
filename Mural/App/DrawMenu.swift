@@ -5,8 +5,11 @@ import SwiftUI
 /// "Limpar Desenhos…". Age na janela focada (`FocusedBoardActions`); fora do mural (pasta, página de cartão, mural só para ver)
 /// as ferramentas ficam desabilitadas.
 ///
-/// As teclas sem modificador não atrapalham quem digita: o macOS entrega a tecla primeiro ao campo de texto em foco, e o menu
-/// só a recebe quando ninguém a usou.
+/// As teclas sem modificador não atrapalham quem digita, e isso é conferido por teste, não suposto: com a busca da barra lateral
+/// ou o campo da legenda em foco, P, M, H e E chegam ao campo e nenhuma ferramenta liga; com uma folha aberta, Esc fecha a folha
+/// e não desliga a ferramenta (`DrawingUITests`). A documentação do `keyboardShortcut(_:modifiers:)` diz que o atalho é
+/// procurado na janela-chave, depois na janela principal e só então nos menus, o que explica o Esc (o Cancelar da folha está
+/// na janela-chave); por que o campo de texto recebe a letra antes do menu não está documentado, e o teste é a garantia.
 struct DrawMenuContent: View {
     let actions: FocusedBoardActions?
 
@@ -21,11 +24,11 @@ struct DrawMenuContent: View {
                 )
                 .keyboardShortcut(KeyEquivalent(tool.shortcutKey), modifiers: [])
             }
-            Toggle("Apagador", isOn: Binding(get: { ink?.isErasing ?? false }, set: { _ in actions?.selectEraser() }))
-                .keyboardShortcut("e", modifiers: [])
+            Toggle(InkWording.eraser, isOn: Binding(get: { ink?.isErasing ?? false }, set: { _ in actions?.selectEraser() }))
+                .keyboardShortcut(KeyEquivalent(InkWording.eraserKey), modifiers: [])
         }
         .disabled(!canDraw)
-        Button("Nenhuma Ferramenta") { actions?.deactivateInk() }
+        Button(InkWording.noTool) { actions?.deactivateInk() }
             .keyboardShortcut(.escape, modifiers: [])
             .disabled(!(ink?.isActive ?? false))
         Divider()

@@ -2,7 +2,7 @@ import AppKit
 import XCTest
 
 /// Desenhar à mão livre no mural: escolher a ferramenta pelo menu Desenhar ou pela tecla, desenhar, apagar, limpar e desfazer.
-/// A contagem de traços é lida no valor de acessibilidade do mural ("1 traço", "0 traços").
+/// A contagem de traços é lida no valor de acessibilidade do mural ("1 traço", "2 traços"; vazio sem tinta).
 final class DrawingUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -38,6 +38,9 @@ final class DrawingUITests: XCTestCase {
         XCTAssertTrue(draftEntry.waitForNonExistence(timeout: 5), "o botão fecha a barra lateral")
     }
 
+    /// O valor do mural sem tinta: vazio, para o VoiceOver não ler "0 traços".
+    private static let noStrokes = ""
+
     /// O mural, com a contagem de traços no valor.
     @MainActor
     private func board(_ app: XCUIApplication) -> XCUIElement {
@@ -51,7 +54,7 @@ final class DrawingUITests: XCTestCase {
     ) {
         let canvas = board(app)
         let reached = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in canvas.value as? String == expected }, object: nil)
+            predicate: NSPredicate { _, _ in (canvas.value as? String ?? "") == expected }, object: nil)
         XCTAssertEqual(
             XCTWaiter.wait(for: [reached], timeout: 5), .completed,
             "\(message): esperado \(expected), veio \(String(describing: canvas.value))", file: file, line: line)
@@ -96,14 +99,14 @@ final class DrawingUITests: XCTestCase {
     @MainActor
     func testDrawingWithPencilUndoesAndRedoes() throws {
         let app = launch()
-        expectStrokes("0 traços", in: app, "o mural de exemplo não tem tinta")
+        expectStrokes(Self.noStrokes, in: app, "o mural de exemplo não tem tinta")
 
         chooseDrawMenu("Lápis", in: app)
         stroke(from: emptySpot(app), by: CGVector(dx: 180, dy: -40))
         expectStrokes("1 traço", in: app, "arrastar com o lápis desenha um traço")
 
         app.typeKey("z", modifierFlags: .command)
-        expectStrokes("0 traços", in: app, "⌘Z tira o traço")
+        expectStrokes(Self.noStrokes, in: app, "⌘Z tira o traço")
         app.typeKey("z", modifierFlags: [.command, .shift])
         expectStrokes("1 traço", in: app, "⇧⌘Z devolve o traço")
     }
@@ -119,7 +122,7 @@ final class DrawingUITests: XCTestCase {
         app.typeKey("e", modifierFlags: [])
         // Cruza o traço de cima para baixo, no meio dele.
         stroke(from: start.withOffset(CGVector(dx: 100, dy: -40)), by: CGVector(dx: 0, dy: 80))
-        expectStrokes("0 traços", in: app, "o apagador tira o traço que cruzou")
+        expectStrokes(Self.noStrokes, in: app, "o apagador tira o traço que cruzou")
 
         app.typeKey("z", modifierFlags: .command)
         expectStrokes("1 traço", in: app, "⌘Z devolve o traço apagado")
@@ -138,7 +141,7 @@ final class DrawingUITests: XCTestCase {
         let confirm = app.buttons["Limpar Desenhos"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "limpar pede confirmação")
         confirm.click()
-        expectStrokes("0 traços", in: app, "confirmado, a tinta sai")
+        expectStrokes(Self.noStrokes, in: app, "confirmado, a tinta sai")
 
         app.typeKey("z", modifierFlags: .command)
         expectStrokes("2 traços", in: app, "⌘Z devolve todos os traços")
@@ -157,7 +160,7 @@ final class DrawingUITests: XCTestCase {
 
         app.typeKey(.escape, modifierFlags: [])
         folder.hover()
-        Thread.sleep(forTimeInterval: 0.3)
+        XCTAssertTrue(wait(for: folder) { $0.isHittable }, "sem ferramenta, a pasta volta a receber o ponteiro")
         folder.click()
         let back = app.buttons["Voltar"].firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 5), "sem ferramenta, o clique abre a pasta")
@@ -292,7 +295,10 @@ final class DrawingUITests: XCTestCase {
         app.typeKey("e", modifierFlags: [])
         let middle = start.withOffset(CGVector(dx: 110, dy: 9))
         middle.hover()
-        Thread.sleep(forTimeInterval: 0.3)
+        // O círculo do apagador acompanha o ponteiro no quadro seguinte: um instante antes da captura.
+        let settled = expectation(description: "o círculo do apagador aparece")
+        settled.isInverted = true
+        wait(for: [settled], timeout: 0.3)
         attach(app, "apagador")
         app.typeKey(.escape, modifierFlags: [])
     }
