@@ -1,13 +1,16 @@
 import AppKit
 import XCTest
 
-/// O editor como app auxiliar embutido: o item de teste do menu Janela abre o Editor do Mural, que aparece como app próprio
-/// (Dock, ⌘-Tab, menus, janela) com o editor de texto completo e continua aberto quando o Mural fecha. O item só existe nas
-/// compilações de desenvolvimento.
+/// O editor de texto como app separado (o padrão dos Ajustes): Janela › "Abrir Editor de Texto" abre o Editor do Mural, que aparece
+/// como app próprio (Dock, ⌘-Tab, menus, janela) com o editor completo, continua aberto quando o Mural fecha e manda o texto de
+/// volta ao Mural por "Colar no Mural…".
+///
+/// O auxiliar é achado pelo caminho, dentro do Mural em teste (`XCUIApplication(url:)`): pelo identificador, o XCTest pode achar
+/// outra cópia construída. O texto do SwiftUI chega à acessibilidade como valor.
 final class EditorHelperUITests: XCTestCase {
     private let helperIdentifier = "com.joaocosta.Mural.Editor"
     private let helperName = "Editor do Mural"
-    private let menuItemTitle = "Abrir Editor Auxiliar (teste)"
+    private let menuItemTitle = "Abrir Editor de Texto"
 
     override func setUpWithError() throws {
         // Cada verificação é uma evidência independente: uma falha não esconde as seguintes.
@@ -18,26 +21,48 @@ final class EditorHelperUITests: XCTestCase {
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
-        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"]
+        // O par vem antes de "-uiTesting". A opção dos Ajustes fica ligada, qualquer que seja o valor guardado.
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-editorAsSeparateApp", "YES", "-uiTesting"]
         app.launch()
         app.activate()
         app.assertDefaultWindowSize()
         return app
     }
 
-    /// Abre o auxiliar pelo item de teste do menu Janela, como o editor de texto em `TextEditorUITests`.
+    /// O auxiliar de dentro do Mural em teste, fechado antes de começar.
     @MainActor
-    private func openHelperFromMenu(in app: XCUIApplication) {
+    private func helper() throws -> XCUIApplication {
+        let muralURL = try XCTUnwrap(
+            NSRunningApplication.runningApplications(withBundleIdentifier: "com.joaocosta.Mural").first?.bundleURL)
+        let editor = XCUIApplication(url: muralURL.appending(path: "Contents/Helpers/\(helperName).app"))
+        editor.terminate()
+        return editor
+    }
+
+    /// Abre o editor pelo menu Janela, como o painel da barra de menus faz.
+    @MainActor
+    private func openEditorFromMenu(in app: XCUIApplication) {
         app.activate()
         let menuBar = app.menuBars.firstMatch
         XCTAssertTrue(menuBar.waitForExistence(timeout: 5), "a barra de menus do app deveria existir")
         menuBar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).hover()
         let menu = app.menuBars.menuBarItems.containing(.menuItem, identifier: menuItemTitle).firstMatch
-        XCTAssertTrue(menu.waitForExistence(timeout: 5), "o item de teste deveria estar em um menu da barra")
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "o item deveria estar em um menu da barra")
         let menuIsHittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: menu)
         XCTAssertEqual(XCTWaiter.wait(for: [menuIsHittable], timeout: 5), .completed)
         menu.click()
         app.menuItems[menuItemTitle].click()
+    }
+
+    /// Esvazia o campo do auxiliar e o fecha: sem texto, sair não pergunta nada.
+    @MainActor
+    private func closeEmpty(_ editor: XCUIApplication, field: XCUIElement) {
+        guard editor.state != .notRunning else { return }
+        editor.activate()
+        field.click()
+        editor.typeKey("a", modifierFlags: .command)
+        editor.typeKey(.delete, modifierFlags: [])
+        editor.terminate()
     }
 
     @MainActor
@@ -59,13 +84,9 @@ final class EditorHelperUITests: XCTestCase {
     @MainActor
     func testHelperOpensAsItsOwnAppWithTheFullEditorAndOutlivesTheMural() throws {
         let mural = launch()
-        // O auxiliar pelo caminho, dentro do Mural em teste: pelo identificador, o XCTest pode achar outra cópia construída.
-        let muralURL = try XCTUnwrap(
-            NSRunningApplication.runningApplications(withBundleIdentifier: "com.joaocosta.Mural").first?.bundleURL)
-        let editor = XCUIApplication(url: muralURL.appending(path: "Contents/Helpers/\(helperName).app"))
-        editor.terminate()
+        let editor = try helper()
 
-        openHelperFromMenu(in: mural)
+        openEditorFromMenu(in: mural)
         XCTAssertTrue(editor.wait(for: .runningForeground, timeout: 15), "o auxiliar deveria abrir na frente")
         let window = editor.windows[helperName].firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 10), "a janela do auxiliar deveria abrir")
@@ -103,6 +124,12 @@ final class EditorHelperUITests: XCTestCase {
         XCTAssertTrue(window.buttons["Colar no mural…"].firstMatch.exists, "o botão Colar no mural… está na barra")
         attachScreen("Editor do Mural com o editor completo")
 
+        // Abrir de novo pelo Mural traz o mesmo auxiliar para a frente, com o texto: nunca uma segunda cópia.
+        openEditorFromMenu(in: mural)
+        XCTAssertTrue(editor.wait(for: .runningForeground, timeout: 10), "o auxiliar já aberto volta para a frente")
+        XCTAssertEqual(NSRunningApplication.runningApplications(withBundleIdentifier: helperIdentifier).count, 1)
+        XCTAssertEqual(field.value as? String, "Visita à obra", "com o texto que tinha")
+
         // ⌘Q no Mural: o auxiliar continua aberto, com o texto.
         mural.activate()
         mural.typeKey("q", modifierFlags: .command)
@@ -118,10 +145,60 @@ final class EditorHelperUITests: XCTestCase {
         XCTAssertEqual(field.value as? String, "Visita à obra", "com o texto")
         attachScreen("Auxiliar depois do Mural fechar")
 
-        // Sem texto, sair não pergunta nada.
+        closeEmpty(editor, field: field)
+    }
+
+    /// Ida e volta: o texto escrito no auxiliar vai ao Mural por "Colar no Mural…", a galeria do Mural cola num mural escolhido e o
+    /// auxiliar mostra onde o texto foi parar.
+    @MainActor
+    func testHelperTextIsPastedIntoABoardThroughTheMuralGallery() throws {
+        let mural = launch()
+        let editor = try helper()
+
+        openEditorFromMenu(in: mural)
+        XCTAssertTrue(editor.wait(for: .runningForeground, timeout: 15), "o auxiliar deveria abrir na frente")
+        let window = editor.windows[helperName].firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 10))
+        let field = window.textViews.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.click()
-        editor.typeKey("a", modifierFlags: .command)
-        editor.typeKey(.delete, modifierFlags: [])
-        editor.terminate()
+        field.typeText("Comprar pão")
+
+        // ⌘↩ no auxiliar (Arquivo › Colar no Mural…): o rascunho vai para a pasta do grupo e o Mural abre a galeria.
+        editor.typeKey(.return, modifierFlags: .command)
+        let gallery = mural.windows["Colar no Mural"].firstMatch
+        XCTAssertTrue(gallery.waitForExistence(timeout: 15), "a galeria do Mural deveria abrir com o texto do auxiliar")
+        let waiting = window.descendants(matching: .any)["editor-paste-status"].firstMatch
+        XCTAssertTrue(waiting.waitForExistence(timeout: 5), "o auxiliar diz que espera a escolha do mural")
+
+        // O texto curto sugere o post-it, já escolhido; Return cola no mural do centro.
+        let sticky = mural.descendants(matching: .any)["paste-destination-kind-sticky"].firstMatch
+        XCTAssertTrue(sticky.waitForExistence(timeout: 5))
+        let isSelected = NSPredicate { _, _ in sticky.isSelected }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: isSelected, object: nil)], timeout: 5), .completed)
+        attachScreen("Galeria do Mural com o texto do auxiliar")
+        mural.activate()
+        mural.typeKey(.return, modifierFlags: [])
+
+        let galleryStatus = mural.descendants(matching: .any)["paste-destination-status"].firstMatch
+        XCTAssertTrue(galleryStatus.waitForExistence(timeout: 10), "o resultado do colar aparece no Mural")
+        let pasted = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Colado em", "Colado em")
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: pasted, object: galleryStatus)], timeout: 10), .completed,
+            "o cartão entrou no mural")
+        let board = (galleryStatus.label.isEmpty ? galleryStatus.value as? String : galleryStatus.label) ?? ""
+
+        // O recibo chega ao auxiliar: a etiqueta diz o mesmo mural, e o texto continua no editor.
+        let helperStatus = window.descendants(matching: .any)["editor-paste-status"].firstMatch
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: pasted, object: helperStatus)], timeout: 10), .completed,
+            "o auxiliar diz onde o texto foi colado")
+        let helperSays = (helperStatus.label.isEmpty ? helperStatus.value as? String : helperStatus.label) ?? ""
+        attachText("Mural: \(board)\nAuxiliar: \(helperSays)", "Resultado do colar")
+        XCTAssertTrue(board.contains(helperSays) || helperSays.contains(board), "os dois falam do mesmo mural")
+        XCTAssertEqual(field.value as? String, "Comprar pão", "o texto continua no editor")
+        attachScreen("Auxiliar com o recibo do colar")
+
+        closeEmpty(editor, field: field)
     }
 }

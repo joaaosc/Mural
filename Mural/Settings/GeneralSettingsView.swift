@@ -1,7 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// A aba Geral dos Ajustes: abrir o Mural ao iniciar a sessão, guardar as cópias no iCloud Drive e sair do app.
+/// A aba Geral dos Ajustes: abrir o Mural ao iniciar a sessão, guardar as cópias no iCloud Drive, como abrir o editor de texto e
+/// sair do app.
 ///
 /// Sair fica aqui porque, sem janela aberta, o Mural sai do Dock e da barra de menus do app: o ícone e esta janela são
 /// os caminhos que sobram.
@@ -11,6 +12,7 @@ struct GeneralSettingsView: View {
     var driveMirror: DriveMirrorController?
     @AppStorage(HapticFeedback.enabledKey) private var hapticFeedback = true
     @AppStorage(TutorialPreference.showsButtonKey) private var showsTutorialButton = true
+    @AppStorage(EditorHelperLauncher.separateAppKey) private var editorAsSeparateApp = true
 
     var body: some View {
         @Bindable var loginItem = loginItem
@@ -53,6 +55,15 @@ struct GeneralSettingsView: View {
                 Text(
                     "A cor do mural, das páginas e do papel dos cartões. Vale para os murais sem tema próprio; "
                         + "cada mural pode ter o seu pela barra. Claro e escuro continuam seguindo o sistema.")
+            }
+
+            Section {
+                Toggle("Abrir o editor de texto como app separado", isOn: $editorAsSeparateApp)
+                    .accessibilityIdentifier("settings-editor-separate-app")
+            } footer: {
+                Text(
+                    "O Editor do Mural tem ícone próprio no Dock e continua aberto quando o Mural fecha. Desligado, o editor abre "
+                        + "numa janela do Mural.")
             }
 
             Section {

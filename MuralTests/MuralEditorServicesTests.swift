@@ -5,8 +5,8 @@ import Testing
 
 @testable import Mural
 
-/// O editor de texto do pacote dentro do Mural: os serviços que o app lhe dá, as medidas que os dois precisam combinar e a saída
-/// do app com texto no editor.
+/// O editor de texto do pacote dentro do Mural: os serviços que o app lhe dá, as medidas que os dois precisam combinar, a escolha
+/// entre o app separado e a janela do Mural e a saída do app com texto no editor.
 @MainActor
 @Suite("Editor de texto no Mural")
 struct MuralEditorServicesTests {
@@ -41,6 +41,35 @@ struct MuralEditorServicesTests {
         #expect(try await catalog.search(term: "nada").isEmpty)
         fake.searchError = .failed
         await #expect(throws: MusicPlaybackError.failed) { try await catalog.search(term: "disco") }
+    }
+
+    @Test("O editor abre como app separado por padrão; desligado nos Ajustes ou por argumento, abre a janela do Mural")
+    func separateAppPreference() throws {
+        let suite = "EditorHelperLauncherTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        #expect(EditorHelperLauncher.usesSeparateApp(defaults), "sem valor guardado, vale o app separado")
+        defaults.set(false, forKey: EditorHelperLauncher.separateAppKey)
+        #expect(!EditorHelperLauncher.usesSeparateApp(defaults))
+        // O "-editorAsSeparateApp NO" dos argumentos de lançamento chega como texto.
+        defaults.set("NO", forKey: EditorHelperLauncher.separateAppKey)
+        #expect(!EditorHelperLauncher.usesSeparateApp(defaults))
+        defaults.set(true, forKey: EditorHelperLauncher.separateAppKey)
+        #expect(EditorHelperLauncher.usesSeparateApp(defaults))
+        let helper = EditorHelperLauncher.helperURL
+        #expect(helper.lastPathComponent == "Editor do Mural.app" && helper.deletingLastPathComponent().lastPathComponent == "Helpers")
+    }
+
+    @Test("Com o editor como app separado, o texto fica com o auxiliar e sair do Mural não pergunta nada")
+    func quitDoesNotAskForTheHelperText() {
+        let delegate = MuralAppDelegate()
+        delegate.textEditor = TextEditorSession()
+        delegate.openSessions = OpenBoardSessions()
+        delegate.confirmQuitWithEditorText = {
+            Issue.record("o texto do auxiliar não é do Mural")
+            return true
+        }
+        #expect(delegate.applicationShouldTerminate(.shared) == .terminateNow)
     }
 
     @Test("Sem ação registrada, abrir o editor devolve falso")

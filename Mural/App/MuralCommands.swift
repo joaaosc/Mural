@@ -187,11 +187,8 @@ struct MuralCommands: Commands {
             Divider()
             // O mesmo painel do ícone na barra de menus, aberto no meio da tela.
             Button("Abrir Painel de Murais") { MenuBarController.shared.presentCentered() }
-            Button("Abrir Editor de Texto") { TextEditorOpener.shared.open() }
-            #if DEBUG
-            // Só nas compilações de desenvolvimento: o editor como app auxiliar embutido, com ícone próprio no Dock.
-            Button("Abrir Editor Auxiliar (teste)") { EditorHelperLauncher.open() }
-            #endif
+            // O Editor do Mural (app separado) ou a janela do editor no Mural, conforme os Ajustes.
+            Button("Abrir Editor de Texto") { EditorHelperLauncher.showEditor() }
             Divider()
         }
         CommandGroup(after: .help) {

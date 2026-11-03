@@ -11,7 +11,8 @@ final class PasteDestinationUITests: XCTestCase {
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
-        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"]
+        // O editor dentro do Mural: com a opção dos Ajustes desligada, o menu abre a janela do próprio app.
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-editorAsSeparateApp", "NO", "-uiTesting"]
         app.launch()
         app.activate()
         return app
@@ -69,7 +70,9 @@ final class PasteDestinationUITests: XCTestCase {
         XCTAssertTrue(editor.exists, "o editor continua aberto")
         XCTAssertEqual(editor.textViews.firstMatch.value as? String, "Comprar pão", "com o texto")
 
-        // Limpa para os próximos testes: fecha o editor descartando o texto.
+        // Limpa para os próximos testes: fecha o editor descartando o texto. Fechada a galeria, a janela dos murais pode ficar na
+        // frente do editor e cobrir o botão de fechar; o menu traz o editor de volta antes.
+        openEditorFromMenu(in: app)
         editor.buttons[XCUIIdentifierCloseWindow].click()
         let discard = app.buttons["Descartar"].firstMatch
         if discard.waitForExistence(timeout: 5) { discard.click() }
@@ -124,6 +127,7 @@ final class PasteDestinationUITests: XCTestCase {
         XCTAssertTrue(status.waitForExistence(timeout: 10), "o resultado do colar aparece")
         XCTAssertTrue(gallery.waitForNonExistence(timeout: 10), "a galeria fecha depois de colar")
 
+        openEditorFromMenu(in: app)
         editor.buttons[XCUIIdentifierCloseWindow].click()
         let discard = app.buttons["Descartar"].firstMatch
         if discard.waitForExistence(timeout: 5) { discard.click() }

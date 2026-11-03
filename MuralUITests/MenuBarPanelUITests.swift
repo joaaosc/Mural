@@ -1,10 +1,11 @@
 import AppKit
 import XCTest
 
-/// O painel da barra de menus aberto de verdade: a vitrine de murais e a linha "Abrir editor de texto…".
+/// O painel da barra de menus aberto de verdade: a vitrine de murais e a linha "Abrir editor de texto…", que abre o Editor do
+/// Mural (o editor como app separado, o padrão dos Ajustes).
 ///
 /// Abre o painel pelo item do menu Visualizar (o mesmo painel do ícone, no meio da tela): o ícone da barra de menus não é
-/// um alvo estável para o XCUITest.
+/// um alvo estável para o XCUITest. O auxiliar é achado pelo caminho, dentro do Mural em teste (`XCUIApplication(url:)`).
 final class MenuBarPanelUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -16,7 +17,8 @@ final class MenuBarPanelUITests: XCTestCase {
         app.terminate()
         // Ignora o estado salvo de execuções anteriores. O par vem primeiro: depois de "-uiTesting", o macOS o leria como
         // valor daquele argumento.
-        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"]
+        // A opção "Abrir o editor de texto como app separado" fica ligada, qualquer que seja o valor guardado.
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-editorAsSeparateApp", "YES", "-uiTesting"]
         app.launch()
         app.activate()
         openExampleBoardIfNeeded(in: app)
@@ -46,6 +48,16 @@ final class MenuBarPanelUITests: XCTestCase {
         XCTAssertTrue(sidebarButton.waitForExistence(timeout: 5), "o botão da barra lateral fica ao lado dos semáforos")
         sidebarButton.click()
         XCTAssertTrue(draftEntry.waitForNonExistence(timeout: 5), "o botão fecha a barra lateral")
+    }
+
+    /// O Editor do Mural de dentro do Mural em teste, fechado antes de começar.
+    @MainActor
+    private func helper() throws -> XCUIApplication {
+        let muralURL = try XCTUnwrap(
+            NSRunningApplication.runningApplications(withBundleIdentifier: "com.joaocosta.Mural").first?.bundleURL)
+        let editor = XCUIApplication(url: muralURL.appending(path: "Contents/Helpers/Editor do Mural.app"))
+        editor.terminate()
+        return editor
     }
 
     @MainActor
@@ -85,12 +97,13 @@ final class MenuBarPanelUITests: XCTestCase {
         XCTAssertTrue(coverflow.waitForNonExistence(timeout: 10), "Esc fecha o painel")
     }
 
-    /// A linha "Abrir editor de texto…" está sempre à vista: um clique nela fecha o painel e abre a janela do editor, vazia.
-    /// A janela fica com o menu da barra e a captura é só dela (nunca a tela inteira).
+    /// A linha "Abrir editor de texto…" está sempre à vista: um clique nela fecha o painel e abre o Editor do Mural, o app
+    /// separado, com o editor vazio. A captura é só da janela dele (nunca a tela inteira).
     @MainActor
     func testPanelOpensTheTextEditorWindow() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        let editor = try helper()
 
         openPanelFromMenu(in: app)
         let coverflow = app.descendants(matching: .any)["menu-bar-coverflow"].firstMatch
@@ -100,30 +113,32 @@ final class MenuBarPanelUITests: XCTestCase {
         XCTAssertTrue(option.waitForExistence(timeout: 5), "a linha do editor está à vista, sem precisar do Tab")
         option.click()
 
-        let editor = app.descendants(matching: .any)["text-editor-window"].firstMatch
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), "a janela do editor de texto deveria abrir")
+        XCTAssertTrue(editor.wait(for: .runningForeground, timeout: 15), "o Editor do Mural deveria abrir na frente")
         XCTAssertTrue(coverflow.waitForNonExistence(timeout: 10), "o painel fecha ao abrir o editor")
-        XCTAssertTrue(app.descendants(matching: .any)["text-editor-word-count"].firstMatch.exists)
-        XCTAssertTrue(app.menuBars.firstMatch.exists, "com o editor aberto, o menu da barra continua")
-
-        let window = app.windows["Editor de texto"].firstMatch
-        XCTAssertTrue(window.waitForExistence(timeout: 5), "a janela se chama Editor de texto")
-        XCTAssertTrue(app.buttons["Colar no mural…"].firstMatch.exists, "o botão Colar no mural… está na barra")
+        let window = editor.windows["Editor do Mural"].firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 10), "a janela do editor se chama Editor do Mural")
+        XCTAssertTrue(window.descendants(matching: .any)["text-editor-window"].firstMatch.exists, "com o editor de texto")
+        XCTAssertTrue(window.descendants(matching: .any)["text-editor-word-count"].firstMatch.exists)
+        XCTAssertTrue(window.buttons["Colar no mural…"].firstMatch.exists, "o botão Colar no mural… está na barra")
+        XCTAssertTrue(editor.menuBars.firstMatch.exists, "com o editor na frente, o menu da barra é o dele")
+        let text = window.textViews.firstMatch.value as? String ?? ""
+        XCTAssertTrue(text.isEmpty, "o editor abre vazio: \(text)")
         let attachment = XCTAttachment(screenshot: window.screenshot())
         attachment.name = "editor-de-texto"
         attachment.lifetime = .keepAlways
         add(attachment)
 
-        // Fecha o editor (vazio, sem pergunta) para os testes seguintes começarem limpos.
-        window.buttons[XCUIIdentifierCloseWindow].click()
-        XCTAssertTrue(window.waitForNonExistence(timeout: 5))
+        // Fecha o auxiliar (vazio, sem pergunta) para os testes seguintes começarem limpos.
+        editor.terminate()
+        XCTAssertTrue(editor.wait(for: .notRunning, timeout: 10))
     }
 
-    /// Tab realça a linha do editor e Return a abre: o painel fecha e a janela do editor aparece.
+    /// Tab realça a linha do editor e Return a abre: o painel fecha e o Editor do Mural aparece.
     @MainActor
     func testTabThenReturnOpensTheTextEditor() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        let editorApp = try helper()
 
         openPanelFromMenu(in: app)
         let coverflow = app.descendants(matching: .any)["menu-bar-coverflow"].firstMatch
@@ -137,12 +152,13 @@ final class MenuBarPanelUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [selected], timeout: 5), .completed, "Tab deveria realçar a linha do editor")
 
         app.typeKey(.return, modifierFlags: [])
-        let editor = app.descendants(matching: .any)["text-editor-window"].firstMatch
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), "Return na linha realçada deveria abrir o editor de texto")
+        XCTAssertTrue(editorApp.wait(for: .runningForeground, timeout: 15), "Return na linha realçada deveria abrir o Editor do Mural")
+        let editor = editorApp.windows["Editor do Mural"].firstMatch.descendants(matching: .any)["text-editor-window"].firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "com o editor de texto")
         XCTAssertTrue(coverflow.waitForNonExistence(timeout: 10), "o painel fecha ao abrir o editor")
 
-        // Fecha o editor (vazio, sem pergunta) para os testes seguintes começarem limpos.
-        app.windows["Editor de texto"].firstMatch.buttons[XCUIIdentifierCloseWindow].click()
+        // Fecha o auxiliar (vazio, sem pergunta) para os testes seguintes começarem limpos.
+        editorApp.terminate()
     }
 
     /// Espera a linha ficar (ou deixar de ficar) realçada; devolve se chegou lá no prazo.

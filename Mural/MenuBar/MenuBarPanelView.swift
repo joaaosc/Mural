@@ -188,10 +188,11 @@ struct MenuBarPanelView: View {
         close()
     }
 
-    /// Fecha o painel e abre o editor de texto em branco; se ele já estava aberto com texto, só volta para a frente.
+    /// Fecha o painel e abre o editor de texto pelo caminho dos Ajustes: o Editor do Mural (o app separado, que volta para a frente
+    /// com o texto que tinha) ou a janela do Mural, em branco se estava fechada.
     private func openEditor() {
         close()
-        TextEditorSession.shared.openBlank()
+        EditorHelperLauncher.openEditor()
     }
 
     /// Letras, e só elas: com ⌘, ⌃ ou ⌥ a tecla é de um atalho e segue adiante. O Shift não conta, nem o Caps Lock.
