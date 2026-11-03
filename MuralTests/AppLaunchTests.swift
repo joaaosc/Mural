@@ -134,6 +134,23 @@ struct AppLaunchTests {
         #expect(dock.isEmpty, "a janela aberta é que traz o Dock de volta, por MuralTabs.attach")
     }
 
+    @Test("Aberto pelo endereço do Editor do Mural, não abre a janela dos murais junto com a galeria")
+    func editorDraftLaunchOpensOnlyTheGallery() async throws {
+        let opener = MainWindowOpener()
+        var opened = 0
+        opener.register { opened += 1 }
+        let delegate = MuralAppDelegate()
+        delegate.windowOpener = opener
+        delegate.hasOpenWindow = { false }
+        delegate.launchWindowCheckDelay = .milliseconds(5)
+        delegate.currentAppleEvent = { nil }
+        delegate.launchedForEditorDraft = { true }
+
+        delegate.applicationDidFinishLaunching(launchNotification())
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(opened == 0)
+    }
+
     @Test("Abrir a janela traz o Dock de volta; fechá-la o tira")
     func windowAttachAndDetachDriveTheDock() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("AppLaunch-\(UUID().uuidString)", isDirectory: true)

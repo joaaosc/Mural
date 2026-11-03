@@ -201,4 +201,60 @@ final class EditorHelperUITests: XCTestCase {
 
         closeEmpty(editor, field: field)
     }
+
+    /// Com o Mural fechado, "Colar no Mural…" do auxiliar abre o Mural pelo endereço (`mural://paste?draft=<id>`): ele mostra só a
+    /// galeria, sem a janela dos murais atrás. Fechar a galeria sem colar avisa o auxiliar, que sai da espera e diz "Cancelado no
+    /// Mural". O Mural aberto assim recebe os argumentos de teste pelo auxiliar (`MuralLink.testArguments`).
+    @MainActor
+    func testHelperOpensTheClosedMuralWithOnlyTheGalleryAndHearsTheCancel() throws {
+        let mural = launch()
+        let editor = try helper()
+        let muralURL = try XCTUnwrap(
+            NSRunningApplication.runningApplications(withBundleIdentifier: "com.joaocosta.Mural").first?.bundleURL)
+
+        openEditorFromMenu(in: mural)
+        XCTAssertTrue(editor.wait(for: .runningForeground, timeout: 15), "o auxiliar deveria abrir na frente")
+        let window = editor.windows[helperName].firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 10))
+        let field = window.textViews.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.click()
+        field.typeText("Ligar para a obra")
+
+        // O Mural sai; o auxiliar continua com o texto.
+        mural.terminate()
+        XCTAssertTrue(mural.wait(for: .notRunning, timeout: 15), "o Mural deveria sair")
+        XCTAssertTrue(editor.state == .runningForeground || editor.state == .runningBackground, "o auxiliar continua aberto")
+
+        // ⌘↩ no auxiliar: o endereço abre o Mural que o contém.
+        editor.activate()
+        editor.typeKey(.return, modifierFlags: .command)
+        let relaunched = XCUIApplication(url: muralURL)
+        let gallery = relaunched.windows["Colar no Mural"].firstMatch
+        XCTAssertTrue(gallery.waitForExistence(timeout: 30), "o Mural aberto pelo endereço deveria mostrar a galeria")
+        let waiting = window.descendants(matching: .any)["editor-paste-status"].firstMatch
+        XCTAssertTrue(waiting.waitForExistence(timeout: 5), "o auxiliar diz que espera a escolha do mural")
+
+        // Bem depois da conferência de janela do lançamento: só a galeria, sem a janela dos murais.
+        _ = relaunched.windows["sem-janela-esperada"].waitForExistence(timeout: 3)
+        let titles = relaunched.windows.allElementsBoundByIndex.map(\.title)
+        attachText(titles.joined(separator: "\n"), "Janelas do Mural aberto pelo endereço")
+        attachScreen("Mural aberto pelo endereço do auxiliar")
+        XCTAssertEqual(titles, ["Colar no Mural"], "só a galeria, sem a janela dos murais: \(titles)")
+
+        // Esc fecha a galeria sem colar: o auxiliar recebe o cancelamento.
+        relaunched.activate()
+        relaunched.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(gallery.waitForNonExistence(timeout: 10), "Esc fecha a galeria")
+        let helperStatus = window.descendants(matching: .any)["editor-paste-status"].firstMatch
+        let cancelled = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Cancelado no Mural", "Cancelado no Mural")
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: cancelled, object: helperStatus)], timeout: 10), .completed,
+            "o auxiliar diz que o colar foi cancelado")
+        attachScreen("Auxiliar depois do cancelamento")
+        XCTAssertEqual(field.value as? String, "Ligar para a obra", "o texto continua no editor")
+
+        relaunched.terminate()
+        closeEmpty(editor, field: field)
+    }
 }

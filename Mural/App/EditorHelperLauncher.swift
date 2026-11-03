@@ -50,6 +50,10 @@ enum EditorHelperLauncher {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = true
         configuration.createsNewApplicationInstance = false
+        #if DEBUG
+        // Nos testes de interface, o auxiliar leva os argumentos de teste para devolvê-los ao Mural que ele abrir (`MuralLink`).
+        if LaunchConfiguration.isUITesting { configuration.arguments = Array(ProcessInfo.processInfo.arguments.dropFirst()) }
+        #endif
         NSWorkspace.shared.openApplication(at: helperURL, configuration: configuration) { [logger] app, error in
             if let error {
                 logger.error("Não abriu o auxiliar: \(error.localizedDescription, privacy: .public)")
