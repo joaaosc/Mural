@@ -16,20 +16,26 @@
           "name" : "Pencil",
           "opacity" : 1,
           "position" : {
-            "scale" : 1,
+            "scale" : 1.1,
             "translation-in-points" : [
-              0,
-              0
+              -28,
+              6
             ]
           }
         }
       ],
       "lighting" : "individual",
       "name" : "Lápis",
+      "refractivity" : {
+        "depth" : 0.5,
+        "enabled" : true,
+        "strength" : 0.5
+      },
       "shadow" : {
-        "kind" : "neutral",
+        "kind" : "layer-color",
         "opacity" : 0.45
       },
+      "specular-highlight-placement" : "automatic",
       "translucency" : {
         "enabled" : true,
         "value" : 0.15
@@ -45,10 +51,10 @@
           "name" : "Lines",
           "opacity" : 0.55,
           "position" : {
-            "scale" : 1,
+            "scale" : 1.1,
             "translation-in-points" : [
-              0,
-              0
+              -28,
+              6
             ]
           }
         },
@@ -59,23 +65,29 @@
           "name" : "Paper",
           "opacity" : 1,
           "position" : {
-            "scale" : 1,
+            "scale" : 1.1,
             "translation-in-points" : [
-              0,
-              0
+              -28,
+              6
             ]
           }
         }
       ],
       "lighting" : "combined",
       "name" : "Nota",
+      "refractivity" : {
+        "depth" : 0.4,
+        "enabled" : true,
+        "strength" : 0.3
+      },
       "shadow" : {
         "kind" : "neutral",
         "opacity" : 0.4
       },
+      "specular-highlight-placement" : "inside",
       "translucency" : {
         "enabled" : true,
-        "value" : 0.1
+        "value" : 0.15
       }
     }
   ],

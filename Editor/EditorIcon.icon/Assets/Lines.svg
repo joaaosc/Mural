@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <g transform="rotate(-4 512 502)" fill="#3A3A3C">
-    <rect x="364" y="300" width="220" height="34" rx="17"/>
-    <rect x="364" y="374" width="296" height="20" rx="10"/>
-    <rect x="364" y="420" width="276" height="20" rx="10"/>
-    <rect x="364" y="466" width="296" height="20" rx="10"/>
-    <rect x="364" y="512" width="250" height="20" rx="10"/>
-    <rect x="364" y="558" width="180" height="20" rx="10"/>
+  <g transform="rotate(-5 512 486)" fill="#3A3A3C">
+    <rect x="378" y="300" width="210" height="34" rx="17"/>
+    <rect x="378" y="374" width="268" height="20" rx="10"/>
+    <rect x="378" y="420" width="246" height="20" rx="10"/>
+    <rect x="378" y="466" width="268" height="20" rx="10"/>
+    <rect x="378" y="512" width="214" height="20" rx="10"/>
+    <rect x="378" y="558" width="126" height="20" rx="10"/>
   </g>
 </svg>

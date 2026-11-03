@@ -26,13 +26,19 @@
       ],
       "lighting" : "individual",
       "name" : "Post-it",
+      "refractivity" : {
+        "depth" : 0.5,
+        "enabled" : true,
+        "strength" : 0.55
+      },
       "shadow" : {
-        "kind" : "neutral",
+        "kind" : "layer-color",
         "opacity" : 0.45
       },
+      "specular-highlight-placement" : "automatic",
       "translucency" : {
         "enabled" : true,
-        "value" : 0.15
+        "value" : 0.2
       }
     },
     {
@@ -69,13 +75,19 @@
       ],
       "lighting" : "combined",
       "name" : "Nota",
+      "refractivity" : {
+        "depth" : 0.4,
+        "enabled" : true,
+        "strength" : 0.3
+      },
       "shadow" : {
         "kind" : "neutral",
         "opacity" : 0.4
       },
+      "specular-highlight-placement" : "inside",
       "translucency" : {
         "enabled" : true,
-        "value" : 0.1
+        "value" : 0.15
       }
     },
     {
@@ -104,13 +116,19 @@
       ],
       "lighting" : "individual",
       "name" : "Foto",
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.35
+      "refractivity" : {
+        "depth" : 0.55,
+        "enabled" : true,
+        "strength" : 0.6
       },
+      "shadow" : {
+        "kind" : "layer-color",
+        "opacity" : 0.4
+      },
+      "specular-highlight-placement" : "automatic",
       "translucency" : {
         "enabled" : true,
-        "value" : 0.2
+        "value" : 0.25
       }
     }
   ],
