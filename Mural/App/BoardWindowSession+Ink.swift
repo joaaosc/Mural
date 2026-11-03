@@ -8,6 +8,13 @@ extension BoardWindowSession {
         acceptsNewContent && path.isEmpty
     }
 
+    /// Desenhar deixou de valer com a ferramenta ligada (a permissão de edição caiu, o mural passou a esperar o iCloud, a janela
+    /// fechou): a ferramenta se desliga, para o mural não ficar com o ponteiro de desenho sem gravar nada.
+    func deactivateInkIfDrawingUnavailable() {
+        guard ink.isActive, !canDraw else { return }
+        ink.deactivate()
+    }
+
     /// Liga uma ferramenta de desenho. Desliga o modo de marcar cartões: os dois disputariam o mesmo clique.
     func selectInkTool(_ tool: InkTool) {
         guard canDraw else { return }

@@ -152,7 +152,7 @@ final class BoardWindowSession {
     private(set) var isMarkingMode = false
     /// As ferramentas de desenho desta janela (menu Desenhar). Abrir uma pasta ou uma página desliga a ferramenta: só se desenha
     /// no mural (`canDraw`).
-    let ink = InkToolbox()
+    let ink: InkToolbox
     /// ⌘ segurado por um instante: os cartões mostram o seletor mesmo sem nada marcado.
     var isCommandSelecting = false
     /// Nota ou post-it aberto no modo de edição.
@@ -232,9 +232,13 @@ final class BoardWindowSession {
         registry: BoardSessionRegistry,
         cleanupTransfer: (@Sendable (URL) async throws -> Void)? = nil,
         openSessions: OpenBoardSessions = .shared,
-        usesOnDeviceModel: Bool = LaunchConfiguration.usesOnDeviceModel()
+        usesOnDeviceModel: Bool = LaunchConfiguration.usesOnDeviceModel(),
+        inkDefaults: UserDefaults = .standard
     ) {
         self.route = route
+        // As preferências da caixa de ferramentas (cor, espessura, última ferramenta): os testes passam as próprias, para não
+        // gravar nas do app.
+        self.ink = InkToolbox(defaults: inkDefaults)
         self.registry = registry
         self.openSessions = openSessions
         self.usesOnDeviceModel = usesOnDeviceModel
@@ -328,6 +332,7 @@ final class BoardWindowSession {
         guard isAwaitingCloud != awaiting else { return }
         isAwaitingCloud = awaiting
         model?.isReadOnly = isReadOnlyByCloud
+        deactivateInkIfDrawingUnavailable()
     }
 
     /// Carrega o mural uma vez só. Um pedido que chega com outro em andamento espera o mesmo carregamento: começar
@@ -1624,6 +1629,7 @@ final class BoardWindowSession {
                 let persisted = try await domainSession.flush()
                 self.cloud = cloud
                 model.isReadOnly = self.isReadOnlyByCloud
+                self.deactivateInkIfDrawingUnavailable()
                 // Gravação local como qualquer outra: avisa quem envia ao iCloud.
                 if wasDirty {
                     self.lastPersistedBoard = persisted.board

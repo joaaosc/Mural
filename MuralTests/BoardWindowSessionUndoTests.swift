@@ -22,6 +22,8 @@ struct BoardWindowSessionUndoTests {
         let freeText: BoardFreeText
     }
 
+    private static let inkSuite = "MuralUndoInkTests"
+
     /// - Parameter draft: abre o rascunho de boas-vindas em vez de um mural salvo.
     private func makeFixture(draft: Bool = false) async throws -> Fixture {
         let directory = FileManager.default.temporaryDirectory
@@ -32,8 +34,12 @@ struct BoardWindowSessionUndoTests {
             draft
             ? BoardRoute.welcomeDraft(try await library.bootstrap().stableWelcomeID)
             : try await library.createNamedBoard("Desfazer")
+        // As preferências da caixa de ferramentas ficam numa suíte só destes testes, zerada a cada mural: escolher o lápis não
+        // grava `inkLastTool` nas preferências do app.
+        let inkDefaults = try #require(UserDefaults(suiteName: Self.inkSuite))
+        inkDefaults.removePersistentDomain(forName: Self.inkSuite)
         let session = BoardWindowSession(
-            route: route, registry: BoardSessionRegistry(library: library), usesOnDeviceModel: false)
+            route: route, registry: BoardSessionRegistry(library: library), usesOnDeviceModel: false, inkDefaults: inkDefaults)
         await session.load()
         let metrics = CanvasScrollMetrics(
             contentOffset: CanvasZoom.origin,
@@ -596,5 +602,27 @@ struct BoardWindowSessionUndoTests {
         fixture.session.addStroke(Self.stroke(at: 0))
         #expect(fixture.model.board.ink.isEmpty)
         #expect(!fixture.undo.canUndo)
+    }
+
+    @Test("Perder a permissão de desenhar com a ferramenta ligada a desliga")
+    func losingPermissionDeactivatesTheTool() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        session.selectInkTool(.pen)
+        #expect(session.ink.isActive)
+
+        // O mural passa a esperar o iCloud: só para ver.
+        session.setAwaitingCloud(true)
+        #expect(!session.canDraw)
+        #expect(!session.ink.isActive, "a ferramenta sai junto com a permissão")
+        session.setAwaitingCloud(false)
+        #expect(session.canDraw)
+
+        // Qualquer outro caminho até o só para ver: a janela confere ao ver `canDraw` mudar.
+        session.selectEraser()
+        fixture.model.isReadOnly = true
+        session.deactivateInkIfDrawingUnavailable()
+        #expect(!session.ink.isActive)
     }
 }

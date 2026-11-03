@@ -28,6 +28,10 @@ private struct InkDialogs: ViewModifier {
                 }
                 return .handled
             }
+            // A permissão caiu, a sessão fechou ou o mural ficou só para ver com a ferramenta ligada: ela se desliga.
+            .onChange(of: session.canDraw) { _, canDraw in
+                if !canDraw { session.deactivateInkIfDrawingUnavailable() }
+            }
             .sheet(isPresented: $ink.isPickingColor) {
                 InkColorSheet(initial: session.ink.color) { session.ink.choose($0) }
             }
