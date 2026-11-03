@@ -31,7 +31,11 @@ struct GalleryVisibleCellsTests {
         for number in 1...5 {
             cells.schedule(after: .milliseconds(40)) { runs.append(number) }
         }
-        try? await Task.sleep(for: .milliseconds(200))
+        // Os quatro primeiros são cancelados na hora; só o último roda, quando o agendador deixar. Com a máquina ocupada
+        // (a suíte inteira rodando) um tempo fixo não bastava: espera até rodar, com um teto largo.
+        for _ in 0..<100 where runs.isEmpty {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
         #expect(runs == [5])
         // `schedule` guarda a galeria só de forma fraca; sem isto o objeto morreria logo depois do último uso.
         withExtendedLifetime(cells) {}
