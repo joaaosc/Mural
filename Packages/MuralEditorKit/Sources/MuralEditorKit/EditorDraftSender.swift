@@ -3,11 +3,12 @@ import OSLog
 import Observation
 
 /// Leva o texto do editor ao Mural: grava o rascunho na caixa de saída do grupo (`EditorOutbox`), abre
-/// `mural://paste?draft=<id>` (quem abre é o app, `openURL`) e espera o recibo do colar para dizer onde o texto foi parar.
+/// `mural://paste?draft=<id>` (quem abre é o app, `openURL`) e espera a resposta do Mural para dizer o que aconteceu.
 ///
-/// O recibo é procurado por sondagem leve (um arquivo a cada segundo, por até 15 minutos): a espera acaba no recibo, num envio
-/// novo ou no prazo. Achado o recibo, a pasta do rascunho é apagada. O texto continua no editor depois de colar, como no editor do
-/// próprio Mural.
+/// A resposta é procurada por sondagem leve (um arquivo a cada segundo, por até 15 minutos): a espera acaba no recibo do colar, no
+/// aviso de que a galeria fechou sem colar, num envio novo, quando a pessoa volta a escrever ou no prazo. Com a resposta, a pasta
+/// do rascunho é apagada. O texto continua no editor depois de colar, como no editor do próprio Mural. A gravação do rascunho roda
+/// fora do ator principal.
 @Observable
 public final class EditorDraftSender {
     /// O que aconteceu com o último envio.
@@ -17,6 +18,8 @@ public final class EditorDraftSender {
         case waiting
         /// O texto entrou no mural com este nome.
         case pasted(String)
+        /// A galeria do Mural fechou sem colar.
+        case cancelled
         case failed(String)
 
         /// A frase da etiqueta; `nil` sem nada a dizer.
@@ -25,6 +28,7 @@ public final class EditorDraftSender {
             case .idle: nil
             case .waiting: "Escolha o mural na janela do Mural…"
             case .pasted(let board): "Colado em \(board)"
+            case .cancelled: "Cancelado no Mural"
             case .failed(let reason): reason
             }
         }
@@ -36,16 +40,19 @@ public final class EditorDraftSender {
     @ObservationIgnored private let openURL: @MainActor (URL) async throws -> Void
     @ObservationIgnored private let pollInterval: Duration
     @ObservationIgnored private let watchLimit: Duration
+    @ObservationIgnored private let cancelledDisplay: Duration
     @ObservationIgnored private var watch: Task<Void, Never>?
     private static let logger = Logger(subsystem: "com.joaocosta.Mural.Editor", category: "Envio")
 
+    /// - Parameter cancelledDisplay: quanto "Cancelado no Mural" fica à vista antes de a etiqueta sumir.
     public init(
         outbox: EditorOutbox?, pollInterval: Duration = .seconds(1), watchLimit: Duration = .seconds(15 * 60),
-        openURL: @escaping @MainActor (URL) async throws -> Void
+        cancelledDisplay: Duration = .seconds(4), openURL: @escaping @MainActor (URL) async throws -> Void
     ) {
         self.outbox = outbox
         self.pollInterval = pollInterval
         self.watchLimit = watchLimit
+        self.cancelledDisplay = cancelledDisplay
         self.openURL = openURL
     }
 
@@ -56,16 +63,24 @@ public final class EditorDraftSender {
             status = .failed("A pasta compartilhada com o Mural não está disponível.")
             return
         }
-        let id: UUID
-        do {
-            id = try outbox.send(document)
-        } catch {
-            Self.logger.error("Rascunho não gravado: \(String(describing: error), privacy: .public)")
-            status = .failed("Não foi possível preparar o texto para o Mural.")
-            return
-        }
+        let contents = TextEditorDraft.Contents(document)
         status = .waiting
         watch = Task { [weak self, openURL] in
+            let id: UUID
+            do {
+                id = try await outbox.send(contents)
+            } catch {
+                Self.logger.error("Rascunho não gravado: \(String(describing: error), privacy: .public)")
+                guard !Task.isCancelled else { return }
+                let advice = (error as? TextEditorDraft.Failure)?.advice
+                self?.status = .failed(advice ?? "Não foi possível preparar o texto para o Mural.")
+                return
+            }
+            // A pessoa voltou a escrever (ou enviou de novo) enquanto o rascunho era gravado: ele não vai.
+            guard !Task.isCancelled else {
+                outbox.remove(id)
+                return
+            }
             do {
                 try await openURL(EditorOutbox.pasteURL(for: id))
             } catch {
@@ -74,33 +89,45 @@ public final class EditorDraftSender {
                 self?.status = .failed("Não foi possível abrir o Mural.")
                 return
             }
-            await self?.waitForReceipt(id, in: outbox)
+            await self?.waitForOutcome(id, in: outbox)
         }
     }
 
-    /// A etiqueta de um envio já resolvido some quando a pessoa volta a escrever; a espera continua.
+    /// A pessoa voltou a escrever: a etiqueta de um envio já resolvido some, e a espera de um envio em andamento acaba (o rascunho
+    /// fica na pasta, para o Mural ainda colar se a galeria estiver aberta, e a varredura o apaga depois).
     public func textDidChange() {
         switch status {
-        case .pasted, .failed: status = .idle
-        case .idle, .waiting: break
+        case .waiting, .pasted, .cancelled, .failed:
+            watch?.cancel()
+            watch = nil
+            status = .idle
+        case .idle: break
         }
     }
 
-    /// Espera o envio em andamento terminar (recibo, falha ou prazo). Para os testes.
+    /// Espera o envio em andamento terminar (resposta, falha ou prazo). Para os testes.
     func waitUntilSettled() async {
         await watch?.value
     }
 
-    private func waitForReceipt(_ id: UUID, in outbox: EditorOutbox) async {
+    private func waitForOutcome(_ id: UUID, in outbox: EditorOutbox) async {
         let clock = ContinuousClock()
         let deadline = clock.now + watchLimit
         while !Task.isCancelled, clock.now < deadline {
-            if let receipt = outbox.receipt(for: id) {
+            switch outbox.outcome(for: id) {
+            case .pasted(let receipt):
                 outbox.remove(id)
                 status = .pasted(receipt.boardName)
                 return
+            case .cancelled:
+                outbox.remove(id)
+                status = .cancelled
+                try? await Task.sleep(for: cancelledDisplay)
+                if !Task.isCancelled, status == .cancelled { status = .idle }
+                return
+            case nil:
+                try? await Task.sleep(for: pollInterval)
             }
-            try? await Task.sleep(for: pollInterval)
         }
         if !Task.isCancelled, status == .waiting { status = .idle }
     }

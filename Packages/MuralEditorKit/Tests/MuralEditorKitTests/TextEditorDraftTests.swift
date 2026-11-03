@@ -142,4 +142,130 @@ struct TextEditorDraftTests {
         #expect(!TextEditorDraft.isPlainFileName(".escondido"))
         #expect(!TextEditorDraft.isPlainFileName(".."))
     }
+
+    // MARK: Tetos, links e cópias
+
+    /// Um arquivo do tamanho pedido sem ocupar o disco: o tamanho lógico é o que a leitura confere.
+    private func sparseFile(at url: URL, bytes: Int) throws {
+        #expect(FileManager.default.createFile(atPath: url.path(percentEncoded: false), contents: Data([1])))
+        let handle = try FileHandle(forWritingTo: url)
+        try handle.truncate(atOffset: UInt64(bytes))
+        try handle.close()
+    }
+
+    /// Um rascunho com as imagens dadas (nome do arquivo e tamanho), gravado direto na pasta.
+    private func saveDraft(images: [(token: UUID, bytes: Int)], in place: URL) throws -> TextEditorDraft {
+        var draft = TextEditorDraft(text: "Oi")
+        for image in images {
+            let name = "\(image.token.uuidString).png"
+            try sparseFile(at: place.appending(path: name), bytes: image.bytes)
+            draft.images[image.token.uuidString] = .init(fileName: name, needsPNGConversion: false)
+        }
+        try JSONEncoder().encode(draft).write(to: place.appending(path: TextEditorDraft.fileName))
+        return draft
+    }
+
+    @Test("Pasta do rascunho que não existe é uma falha à parte, para o Mural não avisar à toa")
+    func missingFolder() async throws {
+        let place = FileManager.default.temporaryDirectory.appending(path: "Sumiu-\(UUID().uuidString)", directoryHint: .isDirectory)
+        #expect(throws: TextEditorDraft.Failure.missing) { try TextEditorDraft.read(from: place) }
+        await #expect(throws: TextEditorDraft.Failure.missing) { try await TextEditorDraft.load(from: place) }
+    }
+
+    @Test("draft.json acima de 16 MB é recusado sem ser lido")
+    func draftFileLimit() throws {
+        let place = try folder()
+        defer { try? FileManager.default.removeItem(at: place) }
+        try sparseFile(at: place.appending(path: TextEditorDraft.fileName), bytes: TextEditorDraft.maximumBytes + 1)
+        #expect(throws: TextEditorDraft.Failure.unreadable) { try TextEditorDraft.read(from: place) }
+    }
+
+    @Test("Imagem acima de 64 MB é recusada ao ler, e ao gravar não vai")
+    func imageLimit() throws {
+        let place = try folder()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let token = UUID()
+        _ = try saveDraft(images: [(token, TextEditorDraft.maximumImageBytes + 1)], in: place)
+        let draft = try TextEditorDraft.read(from: place)
+        #expect(throws: TextEditorDraft.Failure.invalidAttachment(token.uuidString)) { try draft.contents(in: place) }
+
+        let big = place.appending(path: "grande.png")
+        try sparseFile(at: big, bytes: TextEditorDraft.maximumImageBytes + 1)
+        let target = try folder()
+        defer { try? FileManager.default.removeItem(at: target) }
+        let contents = TextEditorDraft.Contents(text: "![](mural-colando:\(token.uuidString))", images: [token: .file(big)])
+        #expect(throws: TextEditorDraft.Failure.unreadableImage) { try TextEditorDraft.write(contents, to: target) }
+    }
+
+    @Test("Mais de 50 imagens ou mais de 128 MB somadas não vão, nem ao gravar nem ao ler")
+    func totalLimits() throws {
+        let place = try folder()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let many = (0...TextEditorDraft.maximumImageCount).map { _ in (UUID(), 10) }
+        _ = try saveDraft(images: many, in: place)
+        #expect(throws: TextEditorDraft.Failure.tooManyImages(many.count)) { try TextEditorDraft.read(from: place) }
+        let sources = many.map { ($0.0, NoteImagePaste.Source.data(png(), fileExtension: "png")) }
+        let tooMany = TextEditorDraft.Contents(text: "", images: Dictionary(uniqueKeysWithValues: sources))
+        #expect(throws: TextEditorDraft.Failure.tooManyImages(many.count)) { try TextEditorDraft.write(tooMany, to: place) }
+        #expect(TextEditorDraft.Failure.tooManyImages(many.count).advice?.contains("50") == true)
+
+        let heavy = try folder()
+        defer { try? FileManager.default.removeItem(at: heavy) }
+        let each = TextEditorDraft.maximumImageBytes
+        let draft = try saveDraft(images: [(UUID(), each), (UUID(), each), (UUID(), 1)], in: heavy)
+        #expect(throws: TextEditorDraft.Failure.imagesTooLarge) { try draft.contents(in: heavy) }
+        #expect(TextEditorDraft.Failure.imagesTooLarge.advice?.contains("128 MB") == true)
+    }
+
+    @Test("Link simbólico no lugar do draft.json ou de uma imagem é recusado")
+    func symbolicLinksAreRefused() throws {
+        let place = try folder()
+        let outside = try folder()
+        defer {
+            try? FileManager.default.removeItem(at: place)
+            try? FileManager.default.removeItem(at: outside)
+        }
+        let token = UUID()
+        let realImage = outside.appending(path: "fora.png")
+        try png().write(to: realImage)
+        let name = "\(token.uuidString).png"
+        try FileManager.default.createSymbolicLink(at: place.appending(path: name), withDestinationURL: realImage)
+        let draft = TextEditorDraft(text: "Oi", images: [token.uuidString: .init(fileName: name, needsPNGConversion: false)])
+        let realDraft = outside.appending(path: "draft.json")
+        try JSONEncoder().encode(draft).write(to: realDraft)
+        try FileManager.default.createSymbolicLink(at: place.appending(path: TextEditorDraft.fileName), withDestinationURL: realDraft)
+        #expect(throws: TextEditorDraft.Failure.unreadable) { try TextEditorDraft.read(from: place) }
+
+        try FileManager.default.removeItem(at: place.appending(path: TextEditorDraft.fileName))
+        try JSONEncoder().encode(draft).write(to: place.appending(path: TextEditorDraft.fileName))
+        let read = try TextEditorDraft.read(from: place)
+        #expect(throws: TextEditorDraft.Failure.invalidAttachment(token.uuidString)) { try read.contents(in: place) }
+    }
+
+    @Test("Com uma pasta de destino, as imagens são copiadas e o documento aponta para as cópias, que sobrevivem ao rascunho")
+    func loadCopiesTheImages() async throws {
+        let place = try folder()
+        let copies = FileManager.default.temporaryDirectory.appending(path: "Copias-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer {
+            try? FileManager.default.removeItem(at: place)
+            try? FileManager.default.removeItem(at: copies)
+        }
+        let document = TextEditorDocument()
+        document.insertImages([.data(png(), fileExtension: "png"), .needsPNGConversion(tiff())])
+        try TextEditorDraft.write(document, to: place)
+
+        let contents = try await TextEditorDraft.load(from: place, copyingImagesTo: copies)
+        try FileManager.default.removeItem(at: place)
+        #expect(contents.images.count == 2)
+        for source in contents.images.values {
+            switch source {
+            case .file(let url):
+                #expect(url.deletingLastPathComponent().standardizedFileURL == copies.standardizedFileURL)
+                #expect(try Data(contentsOf: url) == png(), "a cópia continua depois de a pasta do rascunho sair")
+            case .needsPNGConversion(let data): #expect(data == tiff())
+            case .data: Issue.record("as imagens voltam como arquivo ou para converter")
+            }
+        }
+        #expect(contents.makeDocument().hasImages)
+    }
 }

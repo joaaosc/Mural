@@ -5,9 +5,10 @@ import StretchText
 /// O texto do editor como arquivos, para passar de um app ao outro: `draft.json` com o Markdown (as linhas `mural-card:` e
 /// `mural-colando:` como o documento as tem) e os cartões embutidos, e cada imagem ainda não gravada num arquivo ao lado.
 ///
-/// Quem grava é o Editor do Mural (`write(_:to:)`); quem lê é o Mural (`read(from:)` e `makeDocument(in:)`), que entrega o
-/// documento à galeria "Colar no Mural". A leitura desconfia do que acha: versão desconhecida, nome de arquivo com caminho,
-/// marcador que não é UUID ou arquivo grande demais não passam.
+/// Quem grava é o Editor do Mural (`write(_:to:)`); quem lê é o Mural (`load(from:copyingImagesTo:)`), que entrega o documento à
+/// galeria "Colar no Mural". O trabalho com arquivos roda fora do ator principal: só o `Contents` (texto, cartões e imagens soltos
+/// do documento) atravessa. A leitura desconfia do que acha: versão desconhecida, nome de arquivo com caminho, link simbólico,
+/// marcador que não é UUID, arquivo grande demais, imagens demais ou pesadas demais somadas não passam.
 nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
     /// Uma imagem do texto, guardada na pasta do rascunho.
     nonisolated public struct Image: Codable, Equatable, Sendable {
@@ -24,14 +25,32 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
 
     /// O que impede gravar ou ler um rascunho.
     nonisolated public enum Failure: Error, Equatable {
-        /// `draft.json` falta, passa do limite ou não é um rascunho.
+        /// A pasta do rascunho não existe (já foi colado e apagado, ou o endereço é velho).
+        case missing
+        /// `draft.json` falta, passa do limite, é um link ou não é um rascunho.
         case unreadable
         /// O rascunho é de uma versão mais nova que este app.
         case newerVersion(Int)
-        /// Um nome de arquivo ou marcador não é válido, ou o arquivo de uma imagem falta.
+        /// Um nome de arquivo ou marcador não é válido, ou o arquivo de uma imagem falta, é um link ou passa do limite.
         case invalidAttachment(String)
         /// A imagem colada não pôde ser lida para ir junto.
         case unreadableImage
+        /// O texto tem mais imagens do que vão de uma vez (`maximumImageCount`).
+        case tooManyImages(Int)
+        /// As imagens, somadas, passam de `maximumTotalImageBytes`.
+        case imagesTooLarge
+
+        /// A frase para quem escreveu ou vai colar o texto quando a pessoa pode resolver (tirar imagens); `nil` nas outras falhas.
+        public var advice: String? {
+            switch self {
+            case .tooManyImages(let count):
+                "O texto tem \(count) imagens; vão até \(TextEditorDraft.maximumImageCount) de uma vez."
+            case .imagesTooLarge:
+                "As imagens passam de \(TextEditorDraft.maximumTotalImageBytes / 1_048_576) MB somadas."
+            case .missing, .unreadable, .newerVersion, .invalidAttachment, .unreadableImage:
+                nil
+            }
+        }
     }
 
     /// A versão que este app grava e entende.
@@ -42,6 +61,10 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
     public static let maximumBytes = 16 * 1024 * 1024
     /// A maior imagem que vai junto: a mesma do botão Inserir (`TextEditorFileInsertion.maximumBytes`).
     public static let maximumImageBytes = 64 * 1024 * 1024
+    /// O teto das imagens somadas de um rascunho: acima disso, a pasta do grupo e a memória do Mural pesariam demais.
+    public static let maximumTotalImageBytes = 128 * 1024 * 1024
+    /// Quantas imagens vão num rascunho, no máximo.
+    public static let maximumImageCount = 50
 
     public var version: Int
     /// O Markdown do texto, sem as quebras do fim (`TextEditorDocument.deliverableText`).
@@ -58,28 +81,75 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
         self.images = images
     }
 
+    /// O texto, os cartões e as imagens de um documento, soltos dele: tirados no ator principal, atravessam para o trabalho com
+    /// arquivos em segundo plano. Do lado do Mural, é o que a leitura devolve para virar documento.
+    nonisolated public struct Contents: Sendable {
+        public var text: String
+        public var embeds: [UUID: EmbeddedCard]
+        public var images: [UUID: NoteImagePaste.Source]
+
+        public init(text: String, embeds: [UUID: EmbeddedCard] = [:], images: [UUID: NoteImagePaste.Source] = [:]) {
+            self.text = text
+            self.embeds = embeds
+            self.images = images
+        }
+
+        /// O que o documento entrega agora: o texto sem as quebras do fim, só os cartões e as imagens que ele cita.
+        @MainActor
+        public init(_ document: TextEditorDocument) {
+            let text = document.deliverableText
+            var embeds: [UUID: EmbeddedCard] = [:]
+            for id in NoteImageMarkup.references(in: text).cardIDs {
+                if let card = document.embeds[id] { embeds[id] = card }
+            }
+            var images: [UUID: NoteImagePaste.Source] = [:]
+            for line in text.split(separator: "\n") where NoteImageMarkup.isPendingLine(line) {
+                if let token = TextEditorDraft.pendingToken(in: line), let source = document.images[token] { images[token] = source }
+            }
+            self.init(text: text, embeds: embeds, images: images)
+        }
+
+        /// O documento com este conteúdo, para a galeria "Colar no Mural".
+        @MainActor
+        public func makeDocument() -> TextEditorDocument {
+            let document = TextEditorDocument()
+            document.embeds = embeds
+            document.images = images
+            document.text = text
+            return document
+        }
+    }
+
     // MARK: Gravar
 
-    /// Grava o documento na pasta (que precisa existir): só os cartões e as imagens que o texto cita, cada imagem num arquivo
-    /// `<marcador>.<extensão>`, e por último `draft.json`, para quem lê nunca achar o rascunho pela metade.
+    /// Grava o documento na pasta (que precisa existir), no ator principal. Para os testes; o envio do auxiliar grava fora dele
+    /// (`EditorOutbox.send(_:)`).
     @MainActor @discardableResult
     public static func write(_ document: TextEditorDocument, to folder: URL) throws -> TextEditorDraft {
-        let text = document.deliverableText
-        let references = NoteImageMarkup.references(in: text)
-        var draft = TextEditorDraft(text: text)
-        for id in references.cardIDs {
-            if let card = document.embeds[id] { draft.embeds[id.uuidString] = card }
-        }
-        for line in text.split(separator: "\n") where NoteImageMarkup.isPendingLine(line) {
-            guard let token = pendingToken(in: line), let source = document.images[token] else { continue }
-            draft.images[token.uuidString] = try store(source, token: token, in: folder)
+        try write(Contents(document), to: folder)
+    }
+
+    /// Grava o conteúdo na pasta (que precisa existir): cada imagem num arquivo `<marcador>.<extensão>`, e por último `draft.json`,
+    /// para quem lê nunca achar o rascunho pela metade. Mais de `maximumImageCount` imagens, ou mais de `maximumTotalImageBytes`
+    /// somadas, não vão.
+    @discardableResult
+    public static func write(_ contents: Contents, to folder: URL) throws -> TextEditorDraft {
+        guard contents.images.count <= maximumImageCount else { throw Failure.tooManyImages(contents.images.count) }
+        var draft = TextEditorDraft(text: contents.text)
+        for (id, card) in contents.embeds { draft.embeds[id.uuidString] = card }
+        var total = 0
+        for (token, source) in contents.images {
+            let stored = try store(source, token: token, in: folder)
+            total += stored.bytes
+            guard total <= maximumTotalImageBytes else { throw Failure.imagesTooLarge }
+            draft.images[token.uuidString] = stored.image
         }
         let data = try JSONEncoder().encode(draft)
         try data.write(to: folder.appending(path: fileName), options: .atomic)
         return draft
     }
 
-    private static func store(_ source: NoteImagePaste.Source, token: UUID, in folder: URL) throws -> Image {
+    private static func store(_ source: NoteImagePaste.Source, token: UUID, in folder: URL) throws -> (image: Image, bytes: Int) {
         let data: Data
         let fileExtension: String
         let converts: Bool
@@ -104,9 +174,10 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
             fileExtension = "img"
             converts = true
         }
+        guard data.count <= maximumImageBytes else { throw Failure.unreadableImage }
         let name = "\(token.uuidString).\(fileExtension)"
         try data.write(to: folder.appending(path: name), options: .atomic)
-        return Image(fileName: name, needsPNGConversion: converts)
+        return (Image(fileName: name, needsPNGConversion: converts), data.count)
     }
 
     /// Os bytes de um arquivo colado, com o acesso de sandbox aberto só durante a leitura; `nil` se falta ou passa do limite.
@@ -120,13 +191,21 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
 
     // MARK: Ler
 
-    /// Lê `draft.json` da pasta, conferindo versão, marcadores e nomes de arquivo.
+    /// Lê o rascunho da pasta e as imagens dele fora do ator principal (é o que o Mural chama). Com `destination`, as imagens são
+    /// copiadas para lá e o conteúdo aponta para as cópias: apagar a pasta do rascunho não tira as imagens de um colar depois.
+    @concurrent
+    public static func load(from folder: URL, copyingImagesTo destination: URL? = nil) async throws -> Contents {
+        try read(from: folder).contents(in: folder, copyingImagesTo: destination)
+    }
+
+    /// Lê `draft.json` da pasta, conferindo versão, marcadores, nomes de arquivo e a quantidade de imagens.
     public static func read(from folder: URL) throws -> TextEditorDraft {
-        let url = folder.appending(path: fileName)
-        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-        guard size > 0, size <= maximumBytes, let data = try? Data(contentsOf: url) else { throw Failure.unreadable }
+        guard FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) else { throw Failure.missing }
+        guard let file = plainFile(named: fileName, in: folder), file.size <= maximumBytes, let data = try? Data(contentsOf: file.url)
+        else { throw Failure.unreadable }
         guard let draft = try? JSONDecoder().decode(TextEditorDraft.self, from: data) else { throw Failure.unreadable }
         guard draft.version <= currentVersion else { throw Failure.newerVersion(draft.version) }
+        guard draft.images.count <= maximumImageCount else { throw Failure.tooManyImages(draft.images.count) }
         for key in draft.embeds.keys where UUID(uuidString: key) == nil { throw Failure.invalidAttachment(key) }
         for (key, image) in draft.images {
             guard UUID(uuidString: key) != nil, isPlainFileName(image.fileName) else { throw Failure.invalidAttachment(key) }
@@ -134,40 +213,59 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
         return draft
     }
 
-    /// O documento do rascunho, com as imagens lidas da pasta: as que o anexo guarda ficam como arquivo (`.file`), as outras vão
-    /// para a memória para a conversão. Uma imagem que falta ou passa do limite faz a leitura falhar, em vez de colar o texto sem ela.
+    /// O documento do rascunho, com as imagens lidas da pasta, no ator principal. Para os testes; o Mural lê por
+    /// `load(from:copyingImagesTo:)`.
     @MainActor
     public func makeDocument(in folder: URL) throws -> TextEditorDocument {
-        let document = TextEditorDocument()
+        try contents(in: folder).makeDocument()
+    }
+
+    /// O conteúdo do rascunho, com as imagens da pasta: as que o anexo guarda ficam como arquivo (`.file`), as outras vão para a
+    /// memória para a conversão. Uma imagem que falta, é link simbólico, passa do limite ou estoura o teto somada às outras faz a
+    /// leitura falhar, em vez de colar o texto sem ela. Tudo é conferido antes de copiar qualquer arquivo para `destination`.
+    public func contents(in folder: URL, copyingImagesTo destination: URL? = nil) throws -> Contents {
         var embeds: [UUID: EmbeddedCard] = [:]
         for (key, card) in self.embeds {
             if let id = UUID(uuidString: key) { embeds[id] = card }
         }
-        var images: [UUID: NoteImagePaste.Source] = [:]
+        var found: [(token: UUID, image: Image, url: URL)] = []
+        var total = 0
         for (key, image) in self.images {
-            guard let token = UUID(uuidString: key), Self.isPlainFileName(image.fileName) else {
-                throw Failure.invalidAttachment(key)
-            }
-            let url = folder.appending(path: image.fileName)
-            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-            guard size > 0, size <= Self.maximumImageBytes else { throw Failure.invalidAttachment(key) }
-            if image.needsPNGConversion {
-                guard let data = try? Data(contentsOf: url) else { throw Failure.invalidAttachment(key) }
-                images[token] = .needsPNGConversion(data)
+            guard let token = UUID(uuidString: key), let file = Self.plainFile(named: image.fileName, in: folder),
+                file.size <= Self.maximumImageBytes
+            else { throw Failure.invalidAttachment(key) }
+            total += file.size
+            guard total <= Self.maximumTotalImageBytes else { throw Failure.imagesTooLarge }
+            found.append((token, image, file.url))
+        }
+        if let destination, found.contains(where: { !$0.image.needsPNGConversion }) {
+            try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+        }
+        var images: [UUID: NoteImagePaste.Source] = [:]
+        for item in found {
+            if item.image.needsPNGConversion {
+                guard let data = try? Data(contentsOf: item.url) else { throw Failure.invalidAttachment(item.token.uuidString) }
+                images[item.token] = .needsPNGConversion(data)
+            } else if let destination {
+                let copy = destination.appending(path: item.image.fileName)
+                try? FileManager.default.removeItem(at: copy)
+                try FileManager.default.copyItem(at: item.url, to: copy)
+                // Um arquivo trocado por um link entre a conferência e a cópia viraria um link na cópia: não passa.
+                guard Self.plainFile(named: item.image.fileName, in: destination) != nil else {
+                    throw Failure.invalidAttachment(item.token.uuidString)
+                }
+                images[item.token] = .file(copy)
             } else {
-                images[token] = .file(url)
+                images[item.token] = .file(item.url)
             }
         }
-        document.embeds = embeds
-        document.images = images
-        document.text = text
-        return document
+        return Contents(text: text, embeds: embeds, images: images)
     }
 
     // MARK: Interno
 
     /// O marcador de uma linha `![…](mural-colando:<TOKEN>)`.
-    private static func pendingToken(in line: Substring) -> UUID? {
+    fileprivate static func pendingToken(in line: Substring) -> UUID? {
         guard let image = MarkdownImage.parse(line), NoteImageMarkup.isPendingSource(image.source) else { return nil }
         return UUID(uuidString: String(image.source.dropFirst("mural-colando:".count)))
     }
@@ -175,5 +273,17 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
     /// Só um nome, sem pasta nem volta (`..`), e não escondido.
     static func isPlainFileName(_ name: String) -> Bool {
         !name.isEmpty && !name.contains("/") && !name.contains("\\") && !name.hasPrefix(".") && name.count <= 255
+    }
+
+    /// O arquivo comum com esse nome na pasta e o tamanho dele; `nil` se o nome não é simples, se falta, se está vazio ou se não é um
+    /// arquivo comum (um link simbólico levaria a leitura para fora da pasta do rascunho).
+    static func plainFile(named name: String, in folder: URL) -> (url: URL, size: Int)? {
+        guard isPlainFileName(name) else { return nil }
+        let url = folder.appending(path: name, directoryHint: .notDirectory)
+        let keys: Set<URLResourceKey> = [.isSymbolicLinkKey, .isRegularFileKey, .fileSizeKey]
+        guard let values = try? url.resourceValues(forKeys: keys), values.isSymbolicLink == false, values.isRegularFile == true,
+            let size = values.fileSize, size > 0
+        else { return nil }
+        return (url, size)
     }
 }

@@ -30,6 +30,7 @@ struct DraftStatusLabel: View {
         switch status {
         case .idle, .waiting: "arrow.up.forward.app"
         case .pasted: "checkmark.circle"
+        case .cancelled: "xmark.circle"
         case .failed: "exclamationmark.triangle"
         }
     }
@@ -39,6 +40,7 @@ struct DraftStatusLabel: View {
     VStack(alignment: .leading) {
         DraftStatusLabel(status: .waiting)
         DraftStatusLabel(status: .pasted("Casa"))
+        DraftStatusLabel(status: .cancelled)
         DraftStatusLabel(status: .failed("Não foi possível abrir o Mural."))
     }
     .padding()

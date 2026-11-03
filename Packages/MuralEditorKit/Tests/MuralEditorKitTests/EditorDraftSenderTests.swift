@@ -73,6 +73,60 @@ struct EditorDraftSenderTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: box.root.path(percentEncoded: false)).count == 1)
     }
 
+    @Test("Galeria fechada sem colar: o auxiliar sai da espera, diz que foi cancelado por um tempo e limpa a pasta")
+    func cancellationEndsTheWait() async throws {
+        let box = try outbox()
+        defer { try? FileManager.default.removeItem(at: box.root) }
+        let sender = EditorDraftSender(outbox: box, pollInterval: .milliseconds(5), cancelledDisplay: .milliseconds(200)) { url in
+            guard let id = EditorOutbox.draftID(from: url) else { throw Unavailable() }
+            try box.markCancelled(id)
+        }
+        sender.send(document("Oi"))
+        let clock = ContinuousClock()
+        let limit = clock.now + .seconds(5)
+        while sender.status != .cancelled, clock.now < limit { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(sender.status == .cancelled)
+        #expect(sender.status.message == "Cancelado no Mural")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: box.root.path(percentEncoded: false)).isEmpty)
+        await sender.waitUntilSettled()
+        #expect(sender.status == .idle, "a frase some depois de alguns segundos")
+    }
+
+    @Test("Voltar a escrever no auxiliar encerra a espera do Mural")
+    func editingEndsTheWait() async throws {
+        let box = try outbox()
+        defer { try? FileManager.default.removeItem(at: box.root) }
+        let opened = Recorder()
+        let sender = EditorDraftSender(outbox: box, pollInterval: .milliseconds(5)) { opened.urls.append($0) }
+        sender.send(document("Oi"))
+        let clock = ContinuousClock()
+        let limit = clock.now + .seconds(5)
+        while opened.urls.isEmpty, clock.now < limit { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(sender.status == .waiting)
+        sender.textDidChange()
+        #expect(sender.status == .idle)
+        await sender.waitUntilSettled()
+        // Um recibo que chegue depois não muda mais a etiqueta.
+        let id = try #require(opened.urls.first.flatMap(EditorOutbox.draftID(from:)))
+        try box.markDone(id, boardName: "Casa")
+        try await Task.sleep(for: .milliseconds(30))
+        #expect(sender.status == .idle)
+    }
+
+    @Test("Imagens demais: o envio diz o teto, sem abrir o Mural nem deixar pasta")
+    func tooManyImages() async throws {
+        let box = try outbox()
+        defer { try? FileManager.default.removeItem(at: box.root) }
+        let sender = EditorDraftSender(outbox: box) { _ in Issue.record("não deveria abrir o Mural") }
+        let text = TextEditorDocument()
+        let tiny = Data([0x89, 0x50, 0x4E, 0x47])
+        text.insertImages((0...TextEditorDraft.maximumImageCount).map { _ in .data(tiny, fileExtension: "png") })
+        sender.send(text)
+        await sender.waitUntilSettled()
+        #expect(sender.status == .failed(TextEditorDraft.Failure.tooManyImages(TextEditorDraft.maximumImageCount + 1).advice!))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: box.root.path(percentEncoded: false)).isEmpty)
+    }
+
     @Test("Sem a pasta do grupo, o envio diz por quê")
     func noOutbox() {
         let sender = EditorDraftSender(outbox: nil) { _ in Issue.record("não deveria abrir nada") }
