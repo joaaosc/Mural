@@ -63,23 +63,13 @@ struct MuralEditorServicesTests {
         #expect(helper.lastPathComponent == "Editor do Mural.app" && helper.deletingLastPathComponent().lastPathComponent == "Helpers")
     }
 
-    @Test("Com o editor como app separado, o texto fica com o auxiliar e sair do Mural não pergunta nada")
-    func quitDoesNotAskForTheHelperText() {
-        let delegate = MuralAppDelegate()
-        delegate.textEditor = TextEditorSession()
-        delegate.openSessions = OpenBoardSessions()
-        delegate.confirmQuitWithEditorText = {
-            Issue.record("o texto do auxiliar não é do Mural")
-            return true
-        }
-        #expect(delegate.applicationShouldTerminate(.shared) == .terminateNow)
-    }
-
     @Test("Sem ação registrada, abrir o editor devolve falso")
     func openerWithoutAction() {
         #expect(TextEditorOpener().open() == false)
     }
 
+    /// O texto do Editor do Mural fica em outro processo: a saída do Mural só olha o editor de dentro dele, qualquer que seja a
+    /// preferência. Sem texto nele, sai sem perguntar.
     @Test("O delegado do app pergunta antes de sair com texto no editor e deixa sair se a pessoa descarta")
     func delegateAsksBeforeQuitting() {
         let delegate = MuralAppDelegate()
