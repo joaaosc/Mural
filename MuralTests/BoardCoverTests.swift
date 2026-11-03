@@ -183,6 +183,37 @@ struct BoardCoverTests {
         #expect(abs(marked.blue - Self.yellow.blue) < 0.06, "multiplicado, o azul do amarelo não sobe: \(marked)")
     }
 
+    @Test("Num mural grande, reduzido a uma fração na capa, o lápis fino continua visível: nenhuma linha fica abaixo de 0,75 pt")
+    func thinStrokeKeepsAMinimumWidthOnTheCover() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let red = InkColor(red: 0xE5, green: 0x39, blue: 0x35)
+        // Dois post-its nos cantos de um mural de 6.000 × 4.000 pontos: a capa o reduz a ~5 %, e o lápis de 1 ponto viraria
+        // 0,05 ponto.
+        let corners = [BoardPoint(x: 0, y: 0), BoardPoint(x: 6_000, y: 4_000)].map {
+            BoardItem(kind: .sticky, title: "Oi", position: $0, text: "Oi", stickyColor: .yellow)
+        }
+        let line = InkStroke(
+            points: [BoardPoint(x: 1_000, y: 2_000), BoardPoint(x: 5_000, y: 2_000)], width: 1, color: red, tool: .pen
+        ).normalized()
+        let model = makeModel(Board(items: corners, ink: [line]), in: directory)
+        let layout = BoardCoverLayout.make(for: model.board, coverWidth: 320, coverHeight: 200)
+        #expect(layout.scale < 0.1, "o mural é reduzido a uma fração: \(layout.scale)")
+
+        let image = try #require(
+            await BoardCoverRenderer.render(board: model.board, model: model, linkPreviewFiles: nil, palette: .neutral))
+
+        let middle = layout.coverPoint(for: BoardPoint(x: 3_000, y: 2_000))
+        let x = Int((middle.x * 2).rounded())
+        let row = Int((middle.y * 2).rounded())
+        var greenest = 1.0
+        for y in (row - 3)...(row + 3) {
+            greenest = min(greenest, try Self.pixel(of: image, x: x, y: y).green)
+        }
+        // O vermelho do traço tem verde 0,22; o fundo claro, perto de 0,9. Com 0,05 ponto a linha mal tingiria o pixel.
+        #expect(greenest < 0.6, "a linha fina aparece na capa: verde mínimo \(greenest)")
+    }
+
     // MARK: Pedidos de miniatura
 
     @Test("Os pedidos de miniatura são os que os cartões fariam: foto 640, link 480 e 64, música 480, pasta 240; sem repetidos")

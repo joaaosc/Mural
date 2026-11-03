@@ -6,11 +6,12 @@ import SwiftUI
 /// - Lápis: linha fina e opaca, com pontas e quinas redondas.
 /// - Marcador: a mesma linha, mais larga.
 /// - Marca-texto: linha larga, com 35 % de opacidade e pontas retas, desenhada numa camada própria que se mistura com o que está
-///   embaixo por multiplicação (`blendMode(.multiply)`), como a tinta de um marca-texto de verdade: o texto do cartão continua
-///   legível embaixo. Por ser uma camada à parte, o marca-texto fica sempre embaixo do lápis e do marcador, mesmo desenhado
-///   depois: ele destaca a escrita em vez de cobri-la.
+///   embaixo (`highlighterBlendMode(for:)`), como a tinta de um marca-texto de verdade: o texto do cartão continua legível
+///   embaixo. Por ser uma camada à parte, o marca-texto fica sempre embaixo do lápis e do marcador, mesmo desenhado depois: ele
+///   destaca a escrita em vez de cobri-la.
 ///
-/// A Reduzir Transparência não muda nada: a opacidade do marca-texto é parte do traço, não um efeito de vidro.
+/// Na aparência escura, a tinta "Preto" sai na cor do texto (branca), como no Notas: o arquivo guarda o preto, e é o desenho
+/// que se adapta. A Reduzir Transparência não muda nada: a opacidade do marca-texto é parte do traço, não um efeito de vidro.
 enum InkStyle {
     /// Opacidade do marca-texto, aplicada ao traço inteiro de uma vez (o traço que cruza a si mesmo não escurece no cruzamento).
     static let highlighterOpacity = 0.35
@@ -26,10 +27,23 @@ enum InkStyle {
         }
     }
 
+    /// A cor gravada, como ela é: para o seletor de cores e para o que não depende da aparência.
     static func color(_ ink: InkColor) -> Color {
         Color(
             .sRGB, red: Double(ink.red) / 255, green: Double(ink.green) / 255, blue: Double(ink.blue) / 255,
             opacity: Double(ink.alpha) / 255)
+    }
+
+    /// A cor desenhada na aparência dada: o preto vira a cor do texto (preto no claro, branco no escuro); as outras ficam.
+    static func color(_ ink: InkColor, in colorScheme: ColorScheme) -> Color {
+        guard colorScheme == .dark, ink.red == 0, ink.green == 0, ink.blue == 0 else { return color(ink) }
+        return Color(.sRGB, red: 1, green: 1, blue: 1, opacity: Double(ink.alpha) / 255)
+    }
+
+    /// Como a camada do marca-texto se mistura com o que está embaixo: por multiplicação no claro (escurece o papel, como a
+    /// tinta de verdade) e por tela no escuro (multiplicar sobre o fundo escuro não deixaria cor nenhuma; a tela clareia).
+    static func highlighterBlendMode(for colorScheme: ColorScheme) -> BlendMode {
+        colorScheme == .dark ? .screen : .multiply
     }
 
     /// A linha que passa pelos pontos, na ordem. Um ponto só vira um pingo: uma linha de comprimento zero, que a ponta redonda
@@ -52,11 +66,17 @@ enum InkStyle {
         path(through: InkGeometry.smoothed(stroke.points).map { CGPoint(x: $0.x, y: $0.y) })
     }
 
-    /// Desenha os traços na ordem dada, cada um com o estilo da ferramenta. O marca-texto sai com a opacidade dele; a mistura por
-    /// multiplicação é da view que contém o `Canvas` (ver `InkStyle`).
-    static func draw(_ strokes: some Sequence<InkStroke>, in context: GraphicsContext) {
+    /// Desenha os traços na ordem dada, cada um com o estilo da ferramenta, na cor da aparência. O marca-texto sai com a
+    /// opacidade dele; a mistura é da view que contém o `Canvas` (ver `InkStyle`).
+    /// - Parameter minimumWidth: a largura mínima de cada traço, nas unidades do contexto: numa imagem muito reduzida, a linha
+    ///   fina não some.
+    static func draw(
+        _ strokes: some Sequence<InkStroke>, in context: GraphicsContext, colorScheme: ColorScheme, minimumWidth: Double = 0
+    ) {
         for stroke in strokes {
-            draw(path(for: stroke), tool: stroke.tool, width: stroke.width, color: color(stroke.color), in: context)
+            draw(
+                path(for: stroke), tool: stroke.tool, width: max(stroke.width, minimumWidth),
+                color: color(stroke.color, in: colorScheme), in: context)
         }
     }
 
@@ -79,7 +99,6 @@ final class InkRenderCache {
         /// Caixa do traço com a largura e a folga da curva, em pontos do mural.
         let bounds: CGRect
         let path: Path
-        let color: Color
 
         init(_ stroke: InkStroke) {
             self.stroke = stroke
@@ -90,7 +109,6 @@ final class InkRenderCache {
                         .insetBy(dx: -InkStyle.boundsSlack, dy: -InkStyle.boundsSlack)
                 } ?? .null
             path = InkStyle.path(for: stroke)
-            color = InkStyle.color(stroke.color)
         }
     }
 
@@ -100,20 +118,29 @@ final class InkRenderCache {
         let token: UInt64
         let region: CGRect
         let entries: [Entry]
-        let hasHighlighter: Bool
-        let hasOpaque: Bool
+        /// O pedaço da região que o marca-texto visível ocupa, em pontos inteiros do mural; `nil` sem marca-texto à vista.
+        let highlighterRect: CGRect?
+        /// O mesmo para o lápis e o marcador.
+        let opaqueRect: CGRect?
+
+        var hasHighlighter: Bool { highlighterRect != nil }
+        var hasOpaque: Bool { opaqueRect != nil }
     }
 
-    /// Quanto da janela visível a região desenhada sobra para cada lado. O recorte (`renderViewport`) só é refeito quando a parte
-    /// visível sai 25 % para fora dele (`CanvasRenderCulling.shouldUpdateViewport`); com 30 %, o que aparece na tela já está
-    /// desenhado.
-    static let overscan: CGFloat = 0.3
+    /// Quanto da janela visível a região desenhada sobra para cada lado: a mesma folga com que o recorte dos cartões
+    /// (`renderViewport`) é refeito (`CanvasRenderCulling.shouldUpdateViewport` espera a parte visível sair 25 % para fora
+    /// dele). Mais que isso seria imagem que nunca aparece.
+    static let overscan: CGFloat = 0.25
 
     private var ink: [InkStroke] = []
     private var entries: [UUID: Entry] = [:]
     private var inkVersion: UInt64 = 0
     private var lastVisible: Visible?
     private var nextToken: UInt64 = 0
+    /// Quantos caminhos foram feitos e quantas vezes a tinta foi percorrida atrás da região, desde o começo: os testes
+    /// conferem que o cache não refaz o que já tem.
+    private(set) var pathBuilds = 0
+    private(set) var regionPasses = 0
 
     /// A região do mural que a camada de tinta cobre: o recorte visível mais a folga de `overscan`. `nil` antes da primeira
     /// medida da janela.
@@ -131,18 +158,45 @@ final class InkRenderCache {
         if let lastVisible, lastVisible.region == region, lastVisible.token == inkVersion {
             return lastVisible
         }
+        regionPasses += 1
         var visible: [Entry] = []
-        var hasHighlighter = false
-        var hasOpaque = false
+        var highlighters = CGRect.null
+        var opaque = CGRect.null
         for stroke in self.ink {
             guard let entry = entries[stroke.id], entry.bounds.intersects(region) else { continue }
             visible.append(entry)
-            if stroke.tool == .highlighter { hasHighlighter = true } else { hasOpaque = true }
+            if stroke.tool == .highlighter {
+                highlighters = highlighters.union(entry.bounds)
+            } else {
+                opaque = opaque.union(entry.bounds)
+            }
         }
         let result = Visible(
-            token: inkVersion, region: region, entries: visible, hasHighlighter: hasHighlighter, hasOpaque: hasOpaque)
+            token: inkVersion, region: region, entries: visible,
+            highlighterRect: Self.drawnRect(highlighters, in: region), opaqueRect: Self.drawnRect(opaque, in: region))
         lastVisible = result
         return result
+    }
+
+    /// Esquece todos os caminhos: o mural ficou sem tinta, e nada deles volta a ser usado.
+    func removeAll() {
+        guard !ink.isEmpty || !entries.isEmpty || lastVisible != nil else { return }
+        ink = []
+        entries = [:]
+        lastVisible = nil
+        nextToken &+= 1
+        inkVersion = nextToken
+    }
+
+    /// Quantos caminhos o cache guarda agora.
+    var cachedPathCount: Int { entries.count }
+
+    /// A parte de `bounds` dentro de `region`, arredondada para pontos inteiros do mural (o desenho não muda de lugar por uma
+    /// fração de ponto quando a caixa cresce); `nil` se não sobra nada.
+    private static func drawnRect(_ bounds: CGRect, in region: CGRect) -> CGRect? {
+        let clipped = bounds.intersection(region)
+        guard !clipped.isNull, !clipped.isEmpty else { return nil }
+        return clipped.integral
     }
 
     /// Troca os caminhos dos traços que mudaram; os que continuam iguais aproveitam o caminho já feito.
@@ -155,6 +209,7 @@ final class InkRenderCache {
                 next[stroke.id] = existing
             } else {
                 next[stroke.id] = Entry(stroke)
+                pathBuilds += 1
             }
         }
         entries = next
@@ -167,8 +222,9 @@ final class InkRenderCache {
 /// A tinta do mural, por cima dos cartões e dos textos livres, em pontos do mural (dentro do zoom do canvas: o traço acompanha a
 /// ampliação como os cartões). Só desenha: o clique passa direto para o mural.
 ///
-/// Desenha só os traços cuja caixa cruza a região visível com folga (`InkRenderCache.region(around:)`), num `Canvas` do tamanho
-/// dessa região na tela, nunca do mural inteiro. Os traços que o apagador está encostando (`InkCanvasState.erasing`) somem na hora.
+/// Desenha só os traços cuja caixa cruza a região visível com folga (`InkRenderCache.region(around:)`), cada camada (o
+/// marca-texto; o lápis e o marcador) num `Canvas` do tamanho da parte da região que os traços dela ocupam, em pontos da tela,
+/// nunca do mural inteiro. Os traços que o apagador está encostando (`InkCanvasState.erasing`) somem na hora.
 struct InkLayerView: View {
     let model: BoardModel
     /// O recorte visível do mural (`renderViewport`), em pontos do mural.
@@ -178,11 +234,15 @@ struct InkLayerView: View {
     let cache: InkRenderCache
     let state: InkCanvasState
 
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         let ink = model.board.ink
         if !ink.isEmpty, let region = InkRenderCache.region(around: viewport) {
-            InkStrokesCanvas(visible: cache.visible(ink, in: region), zoom: zoom, hidden: state.erasing)
-                .equatable()
+            InkStrokesCanvas(
+                visible: cache.visible(ink, in: region), zoom: zoom, hidden: state.erasing, colorScheme: colorScheme
+            )
+            .equatable()
         }
     }
 }
@@ -201,68 +261,84 @@ extension View {
     }
 }
 
-/// Os traços visíveis desenhados de uma vez. Comparável pelo `token` da lista, pela região e pelos traços escondidos: um quadro de
-/// rolagem ou um arrasto de cartão que não mudam nada disso não redesenham a tinta.
+/// Os traços visíveis desenhados de uma vez. Comparável pelo `token` da lista, pela região, pelos traços escondidos e pela
+/// aparência: um quadro de rolagem ou um arrasto de cartão que não mudam nada disso não redesenham a tinta.
 private struct InkStrokesCanvas: View, Equatable {
     let visible: InkRenderCache.Visible
     let zoom: CGFloat
     let hidden: Set<UUID>
+    let colorScheme: ColorScheme
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.visible.token == rhs.visible.token && lhs.visible.region == rhs.visible.region && lhs.zoom == rhs.zoom
-            && lhs.hidden == rhs.hidden
+            && lhs.hidden == rhs.hidden && lhs.colorScheme == rhs.colorScheme
     }
 
     var body: some View {
-        let region = visible.region
         ZStack(alignment: .topLeading) {
-            if visible.hasHighlighter {
-                canvas(highlighters: true)
-                    .blendMode(.multiply)
+            // Só existe a camada que tem traço à vista: um mural só com lápis não paga a imagem do marca-texto.
+            if let rect = visible.highlighterRect {
+                canvas(highlighters: true, rect: rect)
+                    .blendMode(InkStyle.highlighterBlendMode(for: colorScheme))
             }
-            if visible.hasOpaque {
-                canvas(highlighters: false)
+            if let rect = visible.opaqueRect {
+                canvas(highlighters: false, rect: rect)
             }
         }
-        .inkScreenResolution(size: region.size, zoom: zoom)
-        .offset(x: region.minX, y: region.minY)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
-    /// Um `Canvas` com o marca-texto ou com o resto. A origem dele é o canto da região e a unidade é o ponto da tela: o contexto
-    /// volta para pontos do mural com o zoom e o deslocamento.
-    private func canvas(highlighters: Bool) -> some View {
+    /// Um `Canvas` com o marca-texto ou com o resto, do tamanho de `rect` (pontos do mural). A origem dele é o canto de `rect`
+    /// e a unidade é o ponto da tela: o contexto volta para pontos do mural com o zoom e o deslocamento.
+    private func canvas(highlighters: Bool, rect: CGRect) -> some View {
         let entries = visible.entries
         let hidden = hidden
-        let origin = visible.region.origin
         let zoom = zoom
+        let colorScheme = colorScheme
         return Canvas { context, _ in
             context.scaleBy(x: zoom, y: zoom)
-            context.translateBy(x: -origin.x, y: -origin.y)
+            context.translateBy(x: -rect.minX, y: -rect.minY)
             for entry in entries where (entry.stroke.tool == .highlighter) == highlighters && !hidden.contains(entry.stroke.id) {
-                InkStyle.draw(entry.path, tool: entry.stroke.tool, width: entry.stroke.width, color: entry.color, in: context)
+                InkStyle.draw(
+                    entry.path, tool: entry.stroke.tool, width: entry.stroke.width,
+                    color: InkStyle.color(entry.stroke.color, in: colorScheme), in: context)
             }
         }
+        .inkScreenResolution(size: rect.size, zoom: zoom)
+        .offset(x: rect.minX, y: rect.minY)
     }
 }
 
 /// A tinta numa imagem fora do mural (a capa, a imagem exportada): todos os traços de uma vez, levados para o lugar e a escala
-/// da imagem, com os mesmos estilos do mural. Ocupa o tamanho que recebe.
+/// da imagem, com os mesmos estilos do mural e na aparência do ambiente (a capa é sempre clara; a exportação segue quem pediu).
+/// Ocupa o tamanho que recebe e só cria a camada que tem traço: um mural só com lápis não ganha a do marca-texto.
 struct InkPictureLayer: View {
     let strokes: [InkStroke]
     /// Pontos da imagem por ponto do mural.
     let scale: CGFloat
     /// Onde a origem do mural, (0, 0), cai na imagem.
     let origin: CGPoint
+    /// A largura mínima de um traço na imagem, em pontos da imagem: na capa, muito reduzida, a linha fina não some.
+    var minimumLineWidth: CGFloat = 0
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// As camadas que a imagem cria: a do marca-texto, se há marca-texto, e a do lápis e do marcador, se há algum dos dois.
+    static func layers(for strokes: [InkStroke]) -> (highlighters: Bool, opaque: Bool) {
+        (strokes.contains { $0.tool == .highlighter }, strokes.contains { $0.tool != .highlighter })
+    }
 
     var body: some View {
+        let layers = Self.layers(for: strokes)
         ZStack(alignment: .topLeading) {
-            if strokes.contains(where: { $0.tool == .highlighter }) {
+            if layers.highlighters {
                 canvas(highlighters: true)
-                    .blendMode(.multiply)
+                    .blendMode(InkStyle.highlighterBlendMode(for: colorScheme))
             }
-            canvas(highlighters: false)
+            if layers.opaque {
+                canvas(highlighters: false)
+            }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -272,10 +348,15 @@ struct InkPictureLayer: View {
         let strokes = strokes
         let scale = scale
         let origin = origin
+        let colorScheme = colorScheme
+        // Em pontos do mural, como as larguras dos traços: o contexto é escalado depois.
+        let minimumWidth = scale > 0 ? Double(minimumLineWidth / scale) : 0
         return Canvas { context, _ in
             context.translateBy(x: origin.x, y: origin.y)
             context.scaleBy(x: scale, y: scale)
-            InkStyle.draw(strokes.lazy.filter { ($0.tool == .highlighter) == highlighters }, in: context)
+            InkStyle.draw(
+                strokes.lazy.filter { ($0.tool == .highlighter) == highlighters }, in: context, colorScheme: colorScheme,
+                minimumWidth: minimumWidth)
         }
     }
 }

@@ -9,6 +9,8 @@ import SwiftUI
 struct BoardCoverView: View {
     /// Tamanho da capa, em pontos. `BoardCoverRenderer` desenha em 2x.
     static let size = CGSize(width: 320, height: 200)
+    /// A largura mínima de um traço de tinta na capa, em pontos da capa (1,5 pixel no 2x).
+    static let minimumInkWidth: CGFloat = 0.75
 
     let layout: BoardCoverLayout
     let model: BoardModel
@@ -41,10 +43,13 @@ struct BoardCoverView: View {
                     .scaleEffect(layout.scale, anchor: .topLeading)
                     .offset(x: origin.x, y: origin.y)
             }
-            // A tinta fica por cima de tudo, como no mural, na escala da capa.
+            // A tinta fica por cima de tudo, como no mural, na escala da capa. Reduzido a uma fração, o lápis fino sumiria:
+            // nenhuma linha fica mais fina que `minimumInkWidth`.
             if !layout.strokes.isEmpty {
                 let origin = layout.coverPoint(for: .zero)
-                InkPictureLayer(strokes: layout.strokes, scale: layout.scale, origin: CGPoint(x: origin.x, y: origin.y))
+                InkPictureLayer(
+                    strokes: layout.strokes, scale: layout.scale, origin: CGPoint(x: origin.x, y: origin.y),
+                    minimumLineWidth: Self.minimumInkWidth)
             }
         }
         .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)

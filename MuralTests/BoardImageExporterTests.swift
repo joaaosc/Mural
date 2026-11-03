@@ -216,6 +216,40 @@ struct BoardImageExporterTests {
         #expect(Int(below[0]) > 150, "abaixo do traço fica o fundo claro, sem o azul: \(below)")
     }
 
+    @Test("Na aparência escura, a tinta preta sai clara, como o texto; na clara, sai preta. O arquivo continua com o preto")
+    func blackInkFollowsTheAppearance() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let line = InkStroke(
+            points: [BoardPoint(x: 0, y: 50), BoardPoint(x: 300, y: 50)], width: 10, color: .black, tool: .marker
+        ).normalized()
+        let model = makeModel(Board(ink: [line]), in: directory)
+
+        let dark = try #require(
+            await BoardImageExporter.render(board: model.board, model: model, linkPreviewFiles: nil, colorScheme: .dark))
+        let light = try #require(
+            await BoardImageExporter.render(board: model.board, model: model, linkPreviewFiles: nil, colorScheme: .light))
+
+        // A caixa do traço começa em (-5, 45): o meio da linha, (150, 50), cai em (155 + 80, 5 + 80) pontos.
+        let onDark = try Self.pixel(of: dark, x: (155 + 80) * 2, y: (5 + 80) * 2)
+        #expect(Self.luminance(onDark) > 220, "no escuro, o traço preto sai claro: \(onDark)")
+        let darkBackground = try Self.pixel(of: dark, x: 4, y: 4)
+        #expect(Self.luminance(darkBackground) < 110, "e o fundo continua escuro: \(darkBackground)")
+        let onLight = try Self.pixel(of: light, x: (155 + 80) * 2, y: (5 + 80) * 2)
+        #expect(Self.luminance(onLight) < 30, "no claro, sai preto: \(onLight)")
+        #expect(model.board.ink.first?.color == .black, "o mural guarda o preto")
+    }
+
+    @Test("Um mural só com lápis e marcador cria só a camada deles; o marca-texto ganha a sua só quando existe")
+    func pictureCreatesOnlyTheLayersInUse() {
+        func stroke(_ tool: InkTool) -> InkStroke {
+            InkStroke(points: [BoardPoint(x: 0, y: 0), BoardPoint(x: 10, y: 0)], width: 2, color: .black, tool: tool)
+        }
+        #expect(InkPictureLayer.layers(for: [stroke(.pen), stroke(.marker)]) == (highlighters: false, opaque: true))
+        #expect(InkPictureLayer.layers(for: [stroke(.highlighter)]) == (highlighters: true, opaque: false))
+        #expect(InkPictureLayer.layers(for: [stroke(.pen), stroke(.highlighter)]) == (highlighters: true, opaque: true))
+    }
+
     @Test("Mural só com tinta exporta a caixa dos traços, não a imagem mínima de mural vazio")
     func inkOnlyBoardIsNotEmptyImage() throws {
         let line = InkStroke(

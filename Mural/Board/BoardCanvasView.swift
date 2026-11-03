@@ -290,6 +290,11 @@ struct BoardCanvasView: View {
         .onChange(of: model.boardRevision, initial: true) {
             zoom.contentGeometry = CanvasZoom.geometry(items: model.rootItems, freeTexts: model.freeTexts)
         }
+        // Sem tinta (o último traço apagado, "Limpar Desenhos…"), a camada de tinta some e não pede mais nada ao cache: os
+        // caminhos guardados saem da memória aqui.
+        .onChange(of: model.board.ink.isEmpty) { _, isEmpty in
+            if isEmpty { inkCache.removeAll() }
+        }
         .onChange(of: reduceMotion, initial: true) { zoom.reduceMotion = $1 }
         .onChange(of: zoom.scrollRequest, initial: true) { _, request in
             guard let request else { return }

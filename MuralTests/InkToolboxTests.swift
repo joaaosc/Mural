@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import MuralKit
 import SwiftUI
@@ -98,26 +99,105 @@ struct InkToolboxTests {
         ).normalized()
     }
 
-    @Test("O cache devolve só os traços que cruzam a região, na ordem do mural, e repete o resultado sem refazer nada")
+    @Test("O cache devolve só os traços que cruzam a região, na ordem do mural, e cada camada só a parte que os traços dela ocupam")
     func renderCacheFiltersByRegion() throws {
         let cache = InkRenderCache()
         let near = Self.stroke(x: 100, y: 100)
         let far = Self.stroke(x: 5_000, y: 5_000)
         let behind = Self.stroke(x: -300, y: -200, tool: .highlighter)
         let ink = [behind, near, far]
+        // A folga é a mesma do recorte dos cartões: 25 % da janela para cada lado.
         let region = try #require(InkRenderCache.region(around: CGRect(x: -100, y: -100, width: 600, height: 400)))
-        #expect(region == CGRect(x: -280, y: -220, width: 960, height: 640))
+        #expect(region == CGRect(x: -250, y: -200, width: 900, height: 600))
 
         let visible = cache.visible(ink, in: region)
         #expect(visible.entries.map(\.stroke.id) == [behind.id, near.id], "a folga à esquerda e acima da origem também conta")
         #expect(visible.hasHighlighter && visible.hasOpaque)
-        #expect(cache.visible(ink, in: region).token == visible.token, "mesma tinta e mesma região: o mesmo resultado")
+        // O lápis vai de 100 a 180 (mais a largura e a folga da curva): a camada dele não cobre a região inteira.
+        let opaque = try #require(visible.opaqueRect)
+        #expect(opaque.minX >= 90 && opaque.maxX <= 190 && opaque.height < 40, "camada do lápis: \(opaque)")
+        // O marca-texto passa da borda esquerda da região: a camada dele é cortada nela.
+        let highlighter = try #require(visible.highlighterRect)
+        #expect(highlighter.minX == region.minX, "camada do marca-texto: \(highlighter)")
 
         let more = ink + [Self.stroke(x: 200, y: 150)]
         let after = cache.visible(more, in: region)
         #expect(after.token != visible.token)
         #expect(after.entries.count == 3)
         #expect(InkRenderCache.region(around: .zero) == nil, "sem a janela medida não há região")
+    }
+
+    @Test("Só com lápis à vista não há camada de marca-texto, e vice-versa")
+    func renderCacheCreatesOnlyTheLayersInView() throws {
+        let cache = InkRenderCache()
+        let region = try #require(InkRenderCache.region(around: CGRect(x: 0, y: 0, width: 800, height: 600)))
+        let pens = cache.visible([Self.stroke(x: 100, y: 100), Self.stroke(x: 300, y: 300, tool: .marker)], in: region)
+        #expect(pens.opaqueRect != nil && pens.highlighterRect == nil)
+        let marks = cache.visible([Self.stroke(x: 100, y: 100, tool: .highlighter)], in: region)
+        #expect(marks.opaqueRect == nil && marks.highlighterRect != nil)
+        let none = cache.visible([Self.stroke(x: 9_000, y: 9_000)], in: region)
+        #expect(none.entries.isEmpty && none.opaqueRect == nil && none.highlighterRect == nil)
+    }
+
+    @Test("Repetir a mesma tinta e a mesma região não refaz caminho nem percorre a tinta; só o traço novo ou trocado é refeito")
+    func renderCacheRebuildsOnlyWhatChanged() throws {
+        let cache = InkRenderCache()
+        let first = Self.stroke(x: 100, y: 100)
+        let second = Self.stroke(x: 300, y: 100)
+        let region = try #require(InkRenderCache.region(around: CGRect(x: 0, y: 0, width: 800, height: 600)))
+
+        let visible = cache.visible([first, second], in: region)
+        #expect(cache.pathBuilds == 2 && cache.regionPasses == 1)
+        let again = cache.visible([first, second], in: region)
+        #expect(again.token == visible.token)
+        #expect(cache.pathBuilds == 2 && cache.regionPasses == 1, "mesma tinta e mesma região: nada é refeito nem percorrido")
+
+        // Outra região com a mesma tinta: percorre de novo, mas os caminhos ficam.
+        _ = cache.visible([first, second], in: region.offsetBy(dx: 50, dy: 0))
+        #expect(cache.pathBuilds == 2 && cache.regionPasses == 2)
+
+        // Um traço novo: só ele vira caminho.
+        let third = Self.stroke(x: 500, y: 100)
+        _ = cache.visible([first, second, third], in: region)
+        #expect(cache.pathBuilds == 3)
+
+        // Mesmo id com outros pontos (importação, iCloud): o caminho daquele traço é refeito, e o desenho segue os pontos novos.
+        var moved = second
+        moved.points = [BoardPoint(x: 300, y: 400), BoardPoint(x: 380, y: 420)]
+        let swapped = cache.visible([first, moved, third], in: region)
+        #expect(cache.pathBuilds == 4, "só o traço trocado é refeito")
+        let entry = try #require(swapped.entries.first { $0.stroke.id == second.id })
+        #expect(entry.stroke.points == moved.points)
+        #expect(entry.bounds.minY > 390, "a caixa é a dos pontos novos: \(entry.bounds)")
+    }
+
+    @Test("Sem tinta, o cache esquece todos os caminhos")
+    func renderCacheEmptiesWithTheInk() throws {
+        let cache = InkRenderCache()
+        let region = try #require(InkRenderCache.region(around: CGRect(x: 0, y: 0, width: 800, height: 600)))
+        let before = cache.visible([Self.stroke(x: 100, y: 100), Self.stroke(x: 300, y: 100)], in: region)
+        #expect(cache.cachedPathCount == 2)
+        cache.removeAll()
+        #expect(cache.cachedPathCount == 0)
+        let after = cache.visible([], in: region)
+        #expect(after.entries.isEmpty && after.token != before.token)
+    }
+
+    @Test("O preto segue a aparência (branco no escuro); as outras cores não mudam; o marca-texto multiplica no claro e clareia no escuro")
+    func styleFollowsTheAppearance() throws {
+        func components(_ color: Color) throws -> [CGFloat] {
+            let srgb = try #require(NSColor(color).usingColorSpace(.sRGB))
+            return [srgb.redComponent, srgb.greenComponent, srgb.blueComponent]
+        }
+        func isClose(_ lhs: [CGFloat], _ rhs: [CGFloat]) -> Bool {
+            zip(lhs, rhs).allSatisfy { abs($0 - $1) < 0.002 }
+        }
+        #expect(isClose(try components(InkStyle.color(.black, in: .light)), [0, 0, 0]))
+        #expect(isClose(try components(InkStyle.color(.black, in: .dark)), [1, 1, 1]))
+        let red = try #require(InkPalette.swatches.first { $0.name == "Vermelho" }).color
+        #expect(isClose(try components(InkStyle.color(red, in: .dark)), try components(InkStyle.color(red, in: .light))))
+        #expect(InkStyle.highlighterBlendMode(for: .light) == .multiply)
+        #expect(InkStyle.highlighterBlendMode(for: .dark) == .screen)
     }
 
     @Test("O caminho de um pingo (um ponto só) não é vazio, e a caixa do traço inclui a largura")

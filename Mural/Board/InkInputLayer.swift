@@ -209,6 +209,8 @@ private struct InkLivePreview: View {
     let zoom: CGFloat
     let state: InkCanvasState
 
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         ZStack(alignment: .topLeading) {
             if case .draw(let tool) = mode, !state.livePoints.isEmpty {
@@ -230,7 +232,7 @@ private struct InkLivePreview: View {
     private func liveStroke(tool: InkTool, points: [CGPoint]) -> some View {
         let box = Self.bounds(of: points).insetBy(dx: -width - 2, dy: -width - 2)
         let path = InkStyle.path(through: points)
-        let shading = InkStyle.color(color)
+        let shading = InkStyle.color(color, in: colorScheme)
         let zoom = max(zoom, 0.01)
         // Em pontos da tela, como a camada da tinta (`inkScreenResolution`): um traço longo com o mural reduzido não vira uma
         // imagem enorme.
@@ -242,7 +244,7 @@ private struct InkLivePreview: View {
         .inkScreenResolution(size: box.size, zoom: zoom)
         .offset(x: box.minX, y: box.minY)
         if tool == .highlighter {
-            canvas.blendMode(.multiply)
+            canvas.blendMode(InkStyle.highlighterBlendMode(for: colorScheme))
         } else {
             canvas
         }
