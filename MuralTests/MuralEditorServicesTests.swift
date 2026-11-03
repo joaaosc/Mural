@@ -56,6 +56,9 @@ struct MuralEditorServicesTests {
         #expect(!EditorHelperLauncher.usesSeparateApp(defaults))
         defaults.set(true, forKey: EditorHelperLauncher.separateAppKey)
         #expect(EditorHelperLauncher.usesSeparateApp(defaults))
+        // O interruptor dos Ajustes grava pelo lançador e é lido pelo mesmo leitor.
+        EditorHelperLauncher.setUsesSeparateApp(false, defaults: defaults)
+        #expect(!EditorHelperLauncher.usesSeparateApp(defaults))
         let helper = EditorHelperLauncher.helperURL
         #expect(helper.lastPathComponent == "Editor do Mural.app" && helper.deletingLastPathComponent().lastPathComponent == "Helpers")
     }

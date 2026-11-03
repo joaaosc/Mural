@@ -12,7 +12,9 @@ struct GeneralSettingsView: View {
     var driveMirror: DriveMirrorController?
     @AppStorage(HapticFeedback.enabledKey) private var hapticFeedback = true
     @AppStorage(TutorialPreference.showsButtonKey) private var showsTutorialButton = true
-    @AppStorage(EditorHelperLauncher.separateAppKey) private var editorAsSeparateApp = true
+    /// Lida pelo mesmo leitor do lançador (`usesSeparateApp`), que entende também o "NO" dos argumentos de lançamento: o
+    /// interruptor mostra o caminho que o painel e o menu Janela vão de fato seguir.
+    @State private var editorAsSeparateApp = EditorHelperLauncher.usesSeparateApp()
 
     var body: some View {
         @Bindable var loginItem = loginItem
@@ -60,6 +62,7 @@ struct GeneralSettingsView: View {
             Section {
                 Toggle("Abrir o editor de texto como app separado", isOn: $editorAsSeparateApp)
                     .accessibilityIdentifier("settings-editor-separate-app")
+                    .onChange(of: editorAsSeparateApp) { _, isOn in EditorHelperLauncher.setUsesSeparateApp(isOn) }
             } footer: {
                 Text(
                     "O Editor do Mural tem ícone próprio no Dock e continua aberto quando o Mural fecha. Desligado, o editor abre "

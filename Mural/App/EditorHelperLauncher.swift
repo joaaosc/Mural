@@ -21,6 +21,11 @@ enum EditorHelperLauncher {
         defaults.object(forKey: separateAppKey) == nil ? true : defaults.bool(forKey: separateAppKey)
     }
 
+    /// Guarda a escolha dos Ajustes. Um argumento de lançamento (`-editorAsSeparateApp NO`) continua valendo até o app sair.
+    static func setUsesSeparateApp(_ isOn: Bool, defaults: UserDefaults = .standard) {
+        defaults.set(isOn, forKey: separateAppKey)
+    }
+
     /// Abre o editor em branco pelo caminho da preferência. No app separado, o texto é dele: se ele já está aberto, só volta para a
     /// frente com o que tinha. Na janela do Mural, vale `TextEditorSession.openBlank()`.
     static func openEditor(defaults: UserDefaults = .standard) {
