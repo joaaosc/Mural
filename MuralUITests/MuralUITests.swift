@@ -39,10 +39,18 @@ final class MuralUITests: XCTestCase {
         element.click()
     }
 
-    /// Uma cor do menu aberto. O menu Cartão, na barra de menus, tem os mesmos nomes, desabilitados enquanto nada estiver marcado.
+    /// Uma cor do menu aberto. Os menus Cartão › Cor e Desenhar › Cor, na barra de menus, têm os mesmos nomes e vêm antes na
+    /// árvore de acessibilidade; fechados, ficam com quadro vazio (e o de Desenhar fica habilitado com o mural aberto). Só o
+    /// item do menu aberto tem quadro na tela, então a busca espera por um que possa ser clicado.
     @MainActor
     private func openMenuColor(_ name: String, in app: XCUIApplication) -> XCUIElement {
-        app.menuItems.matching(NSPredicate(format: "title == %@ AND isEnabled == true", name)).firstMatch
+        let query = app.menuItems.matching(NSPredicate(format: "title == %@ AND isEnabled == true", name))
+        let deadline = Date().addingTimeInterval(5)
+        while Date() < deadline {
+            if let shown = query.allElementsBoundByIndex.first(where: { $0.isHittable }) { return shown }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        return query.firstMatch
     }
 
     /// Abre o corpus estrutural de 2.000 cartões na biblioteca isolada de performance.
