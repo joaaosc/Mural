@@ -10,8 +10,9 @@ import Observation
 /// entrega, de `BoardDelivery`; os jeitos de colar, de `PasteKindDetector`. Colar nunca limpa o documento: o editor continua
 /// aberto com o texto.
 ///
-/// O documento é o do editor do Mural ou o que chegou do Editor do Mural (`receive(_:onPasted:)`), e quem pediu o colar é avisado
-/// com o nome do mural.
+/// O documento é o do editor do Mural ou o que chegou do Editor do Mural (`receive(_:onPasted:onFinished:)`): quem mandou é avisado
+/// com o nome do mural a cada colar e, quando o texto recebido sai da galeria (a galeria fechou, outro texto chegou ou o editor
+/// daqui pediu a galeria), se ele foi colado ou não. Depois disso a galeria volta ao documento do editor daqui.
 @MainActor
 @Observable
 final class PasteDestinationModel {
@@ -44,9 +45,13 @@ final class PasteDestinationModel {
     private let preferences: UserDefaults
     /// O texto a colar: o do editor do Mural ou o que chegou do Editor do Mural.
     private(set) var document: TextEditorDocument
+    /// O documento do editor do próprio Mural, a que a galeria volta quando o texto recebido sai.
+    private let editorDocument: TextEditorDocument
     private let now: () -> Date
-    /// Chamado com o nome do mural depois de colar o documento atual.
-    @ObservationIgnored private var onPasted: (@MainActor (String) -> Void)?
+    /// O texto recebido do Editor do Mural que está na galeria; `nil` com o documento do editor daqui.
+    @ObservationIgnored private var received: ReceivedDocument?
+    /// Muda a cada troca de documento: o fim de um colar começado antes da troca não mexe no estado da galeria nova.
+    @ObservationIgnored private var generation = 0
 
     /// A entrega em andamento. É do modelo, e não da janela: fechar a galeria não a cancela.
     @ObservationIgnored private var pasteTask: Task<Bool, Never>?
@@ -61,6 +66,7 @@ final class PasteDestinationModel {
         self.covers = covers
         self.delivery = delivery
         self.document = document
+        self.editorDocument = document
         self.preferences = preferences
         self.now = now
     }
@@ -95,20 +101,54 @@ final class PasteDestinationModel {
 
     // MARK: Documento
 
-    /// O texto chegou do Editor do Mural: a galeria passa a colar este documento, e `onPasted` recebe o nome do mural escolhido.
-    func receive(_ document: TextEditorDocument, onPasted: @escaping @MainActor (String) -> Void) {
+    /// O texto chegou do Editor do Mural: a galeria passa a colar este documento. `onPasted` recebe o nome do mural a cada colar;
+    /// `onFinished`, uma vez, quando o texto sai da galeria, com `true` se ele foi colado. Um texto recebido antes, ainda na
+    /// galeria, sai agora.
+    func receive(
+        _ document: TextEditorDocument, onPasted: @escaping @MainActor (String) -> Void,
+        onFinished: @escaping @MainActor (_ pasted: Bool) -> Void
+    ) {
+        finishReceived()
         self.document = document
-        self.onPasted = onPasted
+        received = ReceivedDocument(onPasted: onPasted, onFinished: onFinished)
+        generation += 1
         status = .idle
+        warning = nil
+        titleDraft = nil
         refreshKinds(resettingSelection: true)
     }
 
-    /// Volta ao documento do editor do próprio Mural ("Colar no Mural…" da janela do editor), sem aviso a ninguém.
+    /// Volta ao documento do editor do próprio Mural ("Colar no Mural…" da janela do editor), sem aviso de colar a ninguém; o texto
+    /// recebido que estava na galeria sai (`onFinished`).
     func useEditorDocument(_ document: TextEditorDocument) {
-        guard self.document !== document || onPasted != nil else { return }
+        guard self.document !== document || received != nil else { return }
+        finishReceived()
         self.document = document
-        onPasted = nil
+        generation += 1
         status = .idle
+    }
+
+    /// A janela da galeria fechou. O texto recebido do Editor do Mural sai com ela: abrir a galeria de novo (menu Janela) mostra o
+    /// texto do editor daqui, e as cópias das imagens recebidas podem ser apagadas.
+    func galleryDidClose() {
+        guard received != nil else { return }
+        finishReceived()
+        document = editorDocument
+        generation += 1
+        status = .idle
+        titleDraft = nil
+    }
+
+    /// Avisa quem mandou o texto recebido que ele saiu da galeria, depois do colar em andamento terminar (fechar a galeria não o
+    /// cancela, e ele ainda usa as imagens).
+    private func finishReceived() {
+        guard let received else { return }
+        self.received = nil
+        let running = pasteTask
+        Task {
+            _ = await running?.value
+            received.finish()
+        }
     }
 
     // MARK: Carregar
@@ -262,7 +302,8 @@ final class PasteDestinationModel {
     private func startPaste(title: String?) {
         status = .pasting
         warning = nil
-        pasteTask = Task { await performPaste(title: title) }
+        let request = makeRequest(title: title)
+        pasteTask = Task { await perform(request) }
     }
 
     /// Entrega o texto do editor no mural escolhido, do jeito escolhido, e lembra o mural. O documento não é limpo.
@@ -271,31 +312,73 @@ final class PasteDestinationModel {
         guard canPaste else { return false }
         status = .pasting
         warning = nil
-        return await performPaste(title: title)
+        return await perform(makeRequest(title: title))
     }
 
-    private func performPaste(title: String?) async -> Bool {
-        guard let entry = selectedEntry else {
-            status = .failed("Não há um mural para receber o texto.")
-            return false
-        }
+    /// Um colar pedido: o que entregar, onde, quem mandou o texto e a galeria de então, tirados no instante do pedido. Outro texto
+    /// pode chegar enquanto a entrega roda, e ela não pode colar o texto novo nem mexer na galeria dele.
+    private struct PasteRequest {
+        let entry: BoardLibraryEntry?
+        let content: ClipboardContent
+        let textKind: ItemKind?
+        let sender: ReceivedDocument?
+        let generation: Int
+    }
+
+    private func makeRequest(title: String?) -> PasteRequest {
         // O editor pode ter ganhado cartões ou imagens depois de a galeria abrir: os jeitos valem para o texto de agora.
         refreshKinds()
-        // Quem pediu este colar, guardado antes da entrega: outro pedido pode trocar o documento enquanto ela roda.
-        let notify = onPasted
         let built = Self.content(
             for: selectedKind, text: document.deliverableText, embeds: document.embeds, images: document.images, title: title)
-        switch await delivery.deliver(built.content, textKind: built.textKind, to: entry) {
+        return PasteRequest(
+            entry: selectedEntry, content: built.content, textKind: built.textKind, sender: received, generation: generation)
+    }
+
+    private func perform(_ request: PasteRequest) async -> Bool {
+        guard let entry = request.entry else {
+            if generation == request.generation { status = .failed("Não há um mural para receber o texto.") }
+            return false
+        }
+        switch await delivery.deliver(request.content, textKind: request.textKind, to: entry) {
         case .delivered:
             preferences.set(entry.manifest.id.rawValue.uuidString, forKey: Self.lastDestinationKey)
             covers.request([entry], from: .pasteGallery)
+            request.sender?.didPaste(into: entry.manifest.name)
+            // A galeria já mostra outro texto: o resultado deste colar não é dela.
+            guard generation == request.generation else { return true }
             warning = delivery.lastWarning
             status = .pasted("Colado em \(entry.manifest.name)")
-            notify?(entry.manifest.name)
             return true
         case .failed(let message):
+            guard generation == request.generation else { return false }
             status = .failed(message)
             return false
+        }
+    }
+
+    /// Um texto recebido do Editor do Mural e os avisos a quem o mandou.
+    @MainActor
+    private final class ReceivedDocument {
+        private let onPasted: @MainActor (String) -> Void
+        private let onFinished: @MainActor (Bool) -> Void
+        private var pasted = false
+        private var finished = false
+
+        init(onPasted: @escaping @MainActor (String) -> Void, onFinished: @escaping @MainActor (Bool) -> Void) {
+            self.onPasted = onPasted
+            self.onFinished = onFinished
+        }
+
+        func didPaste(into board: String) {
+            pasted = true
+            onPasted(board)
+        }
+
+        /// Só a primeira vez conta.
+        func finish() {
+            guard !finished else { return }
+            finished = true
+            onFinished(pasted)
         }
     }
 

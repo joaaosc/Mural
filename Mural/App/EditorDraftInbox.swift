@@ -5,7 +5,12 @@ import OSLog
 
 /// Recebe o texto do Editor do Mural. O auxiliar grava o rascunho na caixa de saída do grupo e abre `mural://paste?draft=<id>`
 /// neste app; o evento de Apple de abrir endereço chega aqui (`install()`), o rascunho vira documento e vai para a galeria
-/// "Colar no Mural", e o colar grava o recibo que o auxiliar espera.
+/// "Colar no Mural", e o colar grava o recibo que o auxiliar espera. Fechar a galeria sem colar grava o aviso de cancelamento.
+///
+/// A leitura do rascunho roda fora do ator principal, e as imagens dele são copiadas para uma pasta do Mural
+/// (`MuralEditorDraft-<id>` na pasta temporária do contêiner): o auxiliar apaga a caixa de saída depois do recibo, e a galeria
+/// continua com as imagens até fechar. A cópia sai quando o texto deixa a galeria; a que sobrar (o app saiu antes) sai no
+/// lançamento seguinte com as pastas de exportação (`TemporaryExports`).
 ///
 /// O evento vem por `NSAppleEventManager`, e não por `onOpenURL`: sem janela aberta, a cena dos murais abriria uma janela só para
 /// entregar o endereço, e com o app abrindo pelo endereço o pedido chegaria antes da galeria existir. Os arquivos `.mural`
@@ -13,6 +18,8 @@ import OSLog
 @MainActor
 final class EditorDraftInbox: NSObject {
     static let shared = EditorDraftInbox()
+    /// O prefixo das pastas com as cópias das imagens recebidas, na pasta temporária do contêiner.
+    nonisolated static let copyPrefix = "MuralEditorDraft-"
 
     /// A galeria. Ligada por `MuralApp` ao nascer; antes disso os pedidos esperam em `pending`.
     var destination: PasteDestinationModel? {
@@ -20,12 +27,21 @@ final class EditorDraftInbox: NSObject {
     }
     /// A caixa de saída; `nil` sem a pasta do grupo.
     var outbox: EditorOutbox? = .shared()
+    /// Onde ficam as cópias das imagens recebidas.
+    var copiesDirectory = FileManager.default.temporaryDirectory
     /// Abre a janela da galeria; `false` enquanto a cena ainda não registrou como abri-la.
     var openGallery: @MainActor () -> Bool = { PasteDestinationOpener.shared.open() }
+    /// Quantas vezes, e com que intervalo, a galeria é pedida enquanto a cena não registrou como abri-la (até 10 s).
+    var galleryAttempts = 50
+    var galleryRetryDelay: Duration = .milliseconds(200)
     /// Avisa que o rascunho não pôde ser lido.
     var reportFailure: @MainActor (String) -> Void = { EditorDraftInbox.showAlert($0) }
+    /// Algum endereço do editor chegou desde que o app abriu: o lançamento não abre a janela dos murais junto com a galeria.
+    private(set) var hasReceivedDraft = false
 
     private var pending: [UUID] = []
+    /// A entrega em andamento (leitura do rascunho e abertura da galeria), uma de cada vez, na ordem dos pedidos.
+    private var work: Task<Void, Never>?
     private static let logger = Logger(subsystem: "com.joaocosta.Mural", category: "EditorAuxiliar")
 
     /// Passa a receber os endereços. Chamado em `applicationWillFinishLaunching`, a tempo do endereço que abriu o app.
@@ -46,56 +62,87 @@ final class EditorDraftInbox: NSObject {
     @discardableResult
     func receive(_ url: URL) -> Bool {
         guard let id = EditorOutbox.draftID(from: url) else {
-            Self.logger.notice("Endereço ignorado: \(url.absoluteString, privacy: .public)")
+            Self.logger.notice("Endereço ignorado: \(url.absoluteString, privacy: .private)")
             return false
         }
+        hasReceivedDraft = true
         pending.append(id)
         deliverPending()
         return true
+    }
+
+    /// Espera as entregas pedidas até agora. Para os testes.
+    func waitUntilIdle() async {
+        await work?.value
     }
 
     private func deliverPending() {
         guard let destination, !pending.isEmpty else { return }
         let ids = pending
         pending = []
-        for id in ids { deliver(id, to: destination) }
+        let previous = work
+        work = Task {
+            await previous?.value
+            for id in ids { await deliver(id, to: destination) }
+        }
     }
 
-    private func deliver(_ id: UUID, to destination: PasteDestinationModel) {
+    private func deliver(_ id: UUID, to destination: PasteDestinationModel) async {
         guard let outbox else {
             reportFailure("A pasta compartilhada com o Editor do Mural não está disponível.")
             return
         }
-        let folder = outbox.folder(for: id)
-        let document: TextEditorDocument
+        let copies = copiesDirectory.appending(path: Self.copyPrefix + id.uuidString, directoryHint: .isDirectory)
+        let contents: TextEditorDraft.Contents
         do {
-            document = try TextEditorDraft.read(from: folder).makeDocument(in: folder)
+            contents = try await TextEditorDraft.load(from: outbox.folder(for: id), copyingImagesTo: copies)
+        } catch TextEditorDraft.Failure.missing {
+            // Já colado e apagado, ou um endereço velho: nada a avisar, e o app não vem para a frente por isso.
+            Self.logger.notice("Rascunho inexistente: \(EditorOutbox.pasteURL(for: id).absoluteString, privacy: .private)")
+            return
         } catch {
             Self.logger.error("Rascunho \(id.uuidString, privacy: .public) não lido: \(String(describing: error), privacy: .public)")
-            reportFailure("O texto do Editor do Mural não pôde ser lido.")
+            Self.removeCopies(at: copies)
+            // O auxiliar para de esperar; o alerta daqui diz por quê.
+            try? outbox.markCancelled(id)
+            let advice = (error as? TextEditorDraft.Failure)?.advice
+            reportFailure(advice ?? "O texto do Editor do Mural não pôde ser lido.")
             return
         }
-        destination.receive(document) { boardName in
-            do {
-                try outbox.markDone(id, boardName: boardName)
-            } catch {
-                Self.logger.error("Recibo não gravado: \(error.localizedDescription, privacy: .public)")
-            }
+        destination.receive(
+            contents.makeDocument(),
+            onPasted: { boardName in
+                do {
+                    try outbox.markDone(id, boardName: boardName)
+                } catch {
+                    Self.logger.error("Recibo não gravado: \(error.localizedDescription, privacy: .public)")
+                }
+            },
+            onFinished: { pasted in
+                if !pasted { try? outbox.markCancelled(id) }
+                Self.removeCopies(at: copies)
+            })
+        if await !presentGallery() {
+            // Sem galeria, o texto não tem como ser colado: sai dela, e o auxiliar para de esperar.
+            destination.galleryDidClose()
         }
-        presentGallery(attempt: 0)
     }
 
-    /// Com o app abrindo pelo endereço, a cena pode ainda não ter registrado como abrir a galeria: tenta de novo por até 10 s.
-    private func presentGallery(attempt: Int) {
-        if openGallery() { return }
-        guard attempt < 50 else {
-            Self.logger.error("A galeria não abriu")
-            return
+    /// Com o app abrindo pelo endereço, a cena pode ainda não ter registrado como abrir a galeria: tenta de novo até o teto.
+    /// - Returns: `false` se a galeria não abriu.
+    private func presentGallery() async -> Bool {
+        for attempt in 0...galleryAttempts {
+            if openGallery() { return true }
+            guard attempt < galleryAttempts else { break }
+            try? await Task.sleep(for: galleryRetryDelay)
         }
-        Task {
-            try? await Task.sleep(for: .milliseconds(200))
-            presentGallery(attempt: attempt + 1)
-        }
+        Self.logger.error("A galeria não abriu")
+        return false
+    }
+
+    /// Apaga a pasta das cópias fora do ator principal.
+    private static func removeCopies(at folder: URL) {
+        Task.detached(priority: .utility) { try? FileManager.default.removeItem(at: folder) }
     }
 
     private static func showAlert(_ message: String) {

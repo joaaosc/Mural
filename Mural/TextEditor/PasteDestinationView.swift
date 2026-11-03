@@ -6,7 +6,8 @@ import SwiftUI
 ///
 /// O teclado é de um contêiner só: ←/→ (e Home/End) trocam de mural, ↑/↓ trocam o jeito de colar, letras procuram o mural pelo nome,
 /// Return cola e Esc fecha. O Card de texto pede o título antes (`PasteTitleSheet`). Depois de colar, a janela mostra "Colado em …"
-/// por um segundo e fecha; o editor continua aberto com o texto. Fechar nunca pergunta nada.
+/// por um segundo e fecha; o editor continua aberto com o texto. Fechar nunca pergunta nada; com o texto do Editor do Mural, fechar
+/// sem colar avisa o auxiliar (`PasteDestinationModel.galleryDidClose()`).
 struct PasteDestinationView: View {
     let model: PasteDestinationModel
     /// Abre a janela dos murais pedindo um mural novo; `nil` esconde o botão do vazio.
@@ -50,6 +51,8 @@ struct PasteDestinationView: View {
         .defaultFocus($hasFocus, true)
         .focusEffectDisabled()
         .onAppear { hasFocus = true }
+        // Fechar a janela (Esc, o botão, ⌘W ou o fim do colar) tira da galeria o texto que veio do Editor do Mural.
+        .onDisappear { model.galleryDidClose() }
         .onKeyPress(.leftArrow, phases: [.down, .repeat]) { _ in step(-1) }
         .onKeyPress(.rightArrow, phases: [.down, .repeat]) { _ in step(1) }
         .onKeyPress(.upArrow, phases: [.down, .repeat]) { _ in stepKind(-1) }

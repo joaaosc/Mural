@@ -429,12 +429,38 @@ struct PasteDestinationModelTests {
     // MARK: Texto do Editor do Mural
 
     /// Uma caixa de saída na pasta temporária da biblioteca, com um rascunho já enviado.
-    private func sentDraft(_ text: String, in workspace: DestinationWorkspace) throws -> (EditorOutbox, UUID) {
+    private func sentDraft(_ sent: TextEditorDocument, in workspace: DestinationWorkspace) async throws -> (EditorOutbox, UUID) {
         let box = EditorOutbox(root: workspace.directory.appendingPathComponent("Outbox", isDirectory: true))
         try FileManager.default.createDirectory(at: box.root, withIntermediateDirectories: true)
+        return (box, try await box.send(sent))
+    }
+
+    private func sentDraft(_ text: String, in workspace: DestinationWorkspace) async throws -> (EditorOutbox, UUID) {
         let sent = TextEditorDocument()
         sent.text = text
-        return (box, try box.send(sent))
+        return try await sentDraft(sent, in: workspace)
+    }
+
+    /// Uma caixa de entrada ligada à caixa de saída, com as cópias na pasta da biblioteca temporária e as falhas guardadas.
+    private func makeInbox(
+        _ box: EditorOutbox, in workspace: DestinationWorkspace, opens: @escaping @MainActor () -> Bool = { true }
+    ) -> (EditorDraftInbox, Failures) {
+        let inbox = EditorDraftInbox()
+        inbox.outbox = box
+        inbox.copiesDirectory = workspace.directory
+        inbox.openGallery = opens
+        let failures = Failures()
+        inbox.reportFailure = { failures.messages.append($0) }
+        return (inbox, failures)
+    }
+
+    @MainActor
+    private final class Failures {
+        var messages: [String] = []
+    }
+
+    private func copies(of id: UUID, in workspace: DestinationWorkspace) -> URL {
+        workspace.directory.appendingPathComponent(EditorDraftInbox.copyPrefix + id.uuidString, isDirectory: true)
     }
 
     @Test("O endereço do Editor do Mural traz o rascunho à galeria, que cola o texto dele e grava o recibo")
@@ -442,19 +468,18 @@ struct PasteDestinationModelTests {
         let workspace = try await DestinationWorkspace(boards: ["Casa"])
         workspace.document.text = "Do editor do Mural"
         let model = workspace.makeModel()
-        let (box, id) = try sentDraft("Comprar pão", in: workspace)
-        let inbox = EditorDraftInbox()
-        inbox.outbox = box
+        let (box, id) = try await sentDraft("Comprar pão", in: workspace)
         var opened = 0
-        inbox.openGallery = {
+        let (inbox, failures) = makeInbox(box, in: workspace) {
             opened += 1
             return true
         }
-        inbox.reportFailure = { Issue.record("não deveria falhar: \($0)") }
 
         #expect(inbox.receive(EditorOutbox.pasteURL(for: id)))
+        await inbox.waitUntilIdle()
         #expect(opened == 0, "sem a galeria ligada, o pedido espera")
         inbox.destination = model
+        await inbox.waitUntilIdle()
         #expect(opened == 1, "com a galeria ligada, o pedido chega")
         await model.load()
         #expect(model.document.text == "Comprar pão")
@@ -463,31 +488,155 @@ struct PasteDestinationModelTests {
         let board = try await workspace.board("Casa")
         #expect(board.items.contains { $0.kind == .sticky && $0.text == "Comprar pão" }, "o cartão está no mural")
 
-        // "Colar no Mural…" do editor daqui volta ao documento dele, sem recibo para o auxiliar.
+        // "Colar no Mural…" do editor daqui volta ao documento dele; o texto recebido sai sem aviso de cancelamento (foi colado).
         model.useEditorDocument(workspace.document)
         #expect(model.document === workspace.document)
+        try await Task.sleep(for: .milliseconds(50))
+        let receipt = try #require(box.receipt(for: id))
+        #expect(box.outcome(for: id) == .pasted(receipt), "sem cancelamento por cima do recibo")
+        #expect(failures.messages.isEmpty)
         await workspace.finish()
     }
 
-    @Test("Endereço que não é do editor fica sem efeito; rascunho ilegível é avisado e não abre a galeria")
-    func badHelperRequests() async throws {
+    @Test("Endereço que não é do editor fica sem efeito; rascunho que não existe não avisa nem abre a galeria")
+    func missingDraftIsSilent() async throws {
         let workspace = try await DestinationWorkspace(boards: ["Casa"])
         let model = workspace.makeModel()
         let box = EditorOutbox(root: workspace.directory.appendingPathComponent("Outbox", isDirectory: true))
-        let inbox = EditorDraftInbox()
-        inbox.outbox = box
-        inbox.destination = model
         var opened = 0
-        var failures: [String] = []
-        inbox.openGallery = {
+        let (inbox, failures) = makeInbox(box, in: workspace) {
             opened += 1
             return true
         }
-        inbox.reportFailure = { failures.append($0) }
+        inbox.destination = model
 
         #expect(!inbox.receive(try #require(URL(string: "mural://abrir?draft=\(UUID().uuidString)"))))
         #expect(inbox.receive(EditorOutbox.pasteURL(for: UUID())), "o pedido é do editor, mas o rascunho não existe")
-        #expect(opened == 0 && failures.count == 1)
+        await inbox.waitUntilIdle()
+        #expect(opened == 0 && failures.messages.isEmpty, "sem alerta e sem galeria")
+        await workspace.finish()
+    }
+
+    @Test("Rascunho que existe mas não se lê: alerta, sem galeria, e o auxiliar para de esperar")
+    func unreadableDraftIsReported() async throws {
+        let workspace = try await DestinationWorkspace(boards: ["Casa"])
+        let (box, id) = try await sentDraft("Oi", in: workspace)
+        try Data("{".utf8).write(to: box.folder(for: id).appendingPathComponent(TextEditorDraft.fileName))
+        var opened = 0
+        let (inbox, failures) = makeInbox(box, in: workspace) {
+            opened += 1
+            return true
+        }
+        inbox.destination = workspace.makeModel()
+        inbox.receive(EditorOutbox.pasteURL(for: id))
+        await inbox.waitUntilIdle()
+        #expect(opened == 0 && failures.messages == ["O texto do Editor do Mural não pôde ser lido."])
+        #expect(box.outcome(for: id) == .cancelled)
+        await workspace.finish()
+    }
+
+    @Test("Galeria fechada sem colar: o auxiliar recebe o cancelamento e a galeria volta ao texto do editor daqui")
+    func closingTheGalleryCancels() async throws {
+        let workspace = try await DestinationWorkspace(boards: ["Casa"])
+        workspace.document.text = "Daqui"
+        let model = workspace.makeModel()
+        let (box, id) = try await sentDraft("Comprar pão", in: workspace)
+        let (inbox, _) = makeInbox(box, in: workspace)
+        inbox.destination = model
+        inbox.receive(EditorOutbox.pasteURL(for: id))
+        await inbox.waitUntilIdle()
+        #expect(model.document.text == "Comprar pão")
+
+        model.galleryDidClose()
+        #expect(model.document === workspace.document, "reaberta pelo menu Janela, a galeria mostra o texto daqui")
+        await waitUntil("o cancelamento chegar à caixa") { box.outcome(for: id) == .cancelled }
+        await workspace.finish()
+    }
+
+    @Test("A galeria que nunca abre é pedida até o teto e o auxiliar recebe o cancelamento")
+    func galleryThatNeverOpens() async throws {
+        let workspace = try await DestinationWorkspace(boards: ["Casa"])
+        let model = workspace.makeModel()
+        let (box, id) = try await sentDraft("Comprar pão", in: workspace)
+        var attempts = 0
+        let (inbox, failures) = makeInbox(box, in: workspace) {
+            attempts += 1
+            return false
+        }
+        inbox.galleryAttempts = 3
+        inbox.galleryRetryDelay = .milliseconds(1)
+        inbox.destination = model
+        inbox.receive(EditorOutbox.pasteURL(for: id))
+        await inbox.waitUntilIdle()
+        #expect(attempts == 4, "a primeira tentativa e mais três")
+        #expect(model.document === workspace.document)
+        await waitUntil("o cancelamento chegar à caixa") { box.outcome(for: id) == .cancelled }
+        #expect(failures.messages.isEmpty)
+        await workspace.finish()
+    }
+
+    @Test("Rascunho com imagem: as imagens são copiadas para o Mural, o colar funciona sem a caixa de saída e a cópia sai depois")
+    func draftWithImagesSurvivesTheOutbox() async throws {
+        let workspace = try await DestinationWorkspace(boards: ["Casa"])
+        let model = workspace.makeModel()
+        let sent = TextEditorDocument()
+        sent.text = "Planta da obra."
+        sent.insertImages([.data(png(), fileExtension: "png")])
+        let (box, id) = try await sentDraft(sent, in: workspace)
+        let (inbox, failures) = makeInbox(box, in: workspace)
+        inbox.destination = model
+        inbox.receive(EditorOutbox.pasteURL(for: id))
+        await inbox.waitUntilIdle()
+        #expect(failures.messages.isEmpty)
+        let copied = copies(of: id, in: workspace)
+        for source in model.document.images.values {
+            guard case .file(let url) = source else {
+                Issue.record("a imagem PNG fica como arquivo")
+                continue
+            }
+            #expect(url.deletingLastPathComponent().standardizedFileURL == copied.standardizedFileURL)
+        }
+
+        // O auxiliar apagou a caixa de saída (depois de um recibo, por exemplo): o colar continua com a imagem.
+        box.remove(id)
+        await model.load()
+        #expect(model.selectedKind == .text)
+        #expect(await model.paste())
+        let note = try #require(try await workspace.board("Casa").items.first { $0.kind == .text })
+        #expect(NoteImageMarkup.referencedFileNames(in: note.text ?? "").count == 1)
+
+        model.galleryDidClose()
+        await waitUntil("a cópia sair") { !FileManager.default.fileExists(atPath: copied.path) }
+        await workspace.finish()
+    }
+
+    @Test("Texto novo durante um colar: o fim do colar anterior não muda a galeria nova, e quem mandou o anterior é avisado")
+    func receiveDuringAPaste() async throws {
+        let workspace = try await DestinationWorkspace(boards: ["Casa"])
+        let model = workspace.makeModel()
+        await model.load()
+        let first = TextEditorDocument()
+        first.text = "Primeiro"
+        var pastedInto: [String] = []
+        var finished: [Bool] = []
+        model.receive(first, onPasted: { pastedInto.append($0) }, onFinished: { finished.append($0) })
+        #expect(model.selectedKind == .sticky)
+        model.requestPaste()
+        #expect(model.status == .pasting)
+
+        let second = TextEditorDocument()
+        second.text = "Segundo"
+        var secondFinished: [Bool] = []
+        model.receive(second, onPasted: { _ in Issue.record("o segundo não foi colado") }, onFinished: { secondFinished.append($0) })
+        #expect(model.status == .idle)
+        await waitUntil("o primeiro colar terminar") { finished == [true] }
+        #expect(pastedInto == ["Casa"])
+        #expect(model.status == .idle, "a galeria continua pronta para o segundo texto")
+        #expect(model.document === second)
+        #expect(try await workspace.board("Casa").items.contains { $0.text == "Primeiro" })
+
+        model.galleryDidClose()
+        await waitUntil("o segundo sair sem colar") { secondFinished == [false] }
         await workspace.finish()
     }
 }
