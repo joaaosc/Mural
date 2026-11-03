@@ -25,7 +25,43 @@ iCloud Drive copies:
   turned off in "Mural" > "Ajustes..." > "Geral" ("Guardar cópias no iCloud Drive"). Boards received from
   other people are not copied.
 
+Text editor helper app ("Editor do Mural"):
+- Mural embeds a second sandboxed app, "Editor do Mural" (com.joaocosta.Mural.Editor), in
+  Mural.app/Contents/Helpers. It is only a text editor for writing a note before pasting it into a board.
+- It opens only when the user asks for it: the row "Abrir editor de texto..." of the menu bar panel or "Window" >
+  "Abrir Editor de Texto". It has its own Dock icon, menus and Quit command, so the user always sees that it is
+  running and can quit it.
+- Quitting Mural does not quit the editor on purpose: the user may still be writing, and the text is only in
+  memory. Closing the editor window or choosing Quit in its menu ends it (with text, it asks first). Nothing keeps
+  running without a visible window and a Dock icon (guideline 2.4.5(iii)).
+- "Colar no Mural..." (Command-Return) in the editor saves the text in the App Group container shared by the two
+  apps (33FPG9442W.com.joaocosta.Mural) and opens the URL mural://paste?draft=<id> in the Mural app that contains
+  the editor. Mural shows its "Colar no Mural" window, the user picks a board and the card is created. No data
+  leaves the Mac; leftovers in the shared folder are deleted after one day.
+- To use the editor inside Mural instead, turn off "Mural" > "Ajustes..." > "Geral" > "Abrir o editor de texto
+  como app separado".
+- The editor connects to the network only for the Apple Music catalog search ("Inserir" > "Música...").
+
 No account, login or server of our own is used; all data stays in the user's iCloud.
 ```
+
+## Editor do Mural (app auxiliar): o que conferir antes de enviar
+
+- **Por que o auxiliar continua aberto depois do ⌘Q no Mural** (decisão de produto): a regra 2.4.5(iii) proíbe processos que
+  continuam rodando sem o consentimento de quem usa. O auxiliar só abre por um pedido explícito, aparece no Dock e no ⌘-Tab,
+  tem o próprio Sair e fecha junto com a janela; o texto dele só existe na memória, e fechá-lo junto com o Mural apagaria o
+  que a pessoa ainda escreve. A nota acima explica isso à revisão.
+- **Sandbox**: os dois apps têm App Sandbox, hardened runtime e o mesmo App Group (`33FPG9442W.com.joaocosta.Mural`, coberto
+  pelo perfil do time). O auxiliar tem ainda `com.apple.security.network.client` (busca do Apple Music) e arquivos escolhidos
+  pela pessoa (leitura e escrita). Nada fora da pasta do grupo é compartilhado; o endereço `mural://` só leva o id do rascunho.
+- **Apple Music no auxiliar**: o identificador `com.joaocosta.Mural.Editor` precisa do serviço MusicKit ligado no portal
+  (Certificates, Identifiers & Profiles › Identifiers › App Services), como o do Mural; sem isso, "Música…" no auxiliar mostra
+  "Não foi possível procurar".
+- **Code Sign On Copy pendente no Xcode**: na fase "Embed Helper Apps" do alvo Mural, marcar "Code Sign On Copy" (a caixa só
+  existe no Xcode; o `xcrun xcodeproj` não grava esse atributo). A fase está com "Remove Headers On Copy", que tira os
+  `Modules` dos frameworks de dentro do auxiliar depois de assinados: nas compilações de teste (em que os pacotes viram
+  frameworks dinâmicos) o `codesign --verify --deep --strict` do Mural falha em
+  `Contents/Helpers/Editor do Mural.app/Contents/Frameworks/StretchText.framework`. Antes de arquivar: marcar a caixa,
+  arquivar, rodar `codesign --verify --deep --strict` no `.app` exportado e validar no Organizer.
 
 Antes de enviar: publicar o esquema do iCloud em produção (README, "Murais compartilhados pelo iCloud").

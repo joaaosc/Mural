@@ -173,7 +173,8 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 - **Arrastar o painel** pelo fundo o muda de lugar, e ele reabre ali; nos Ajustes dá para desligar
   isso ou voltar o painel para junto do ícone.
 - **Editor de texto a um Tab**: sob a vitrine fica sempre a linha "Abrir editor de texto…". **Tab** a realça
-  e Return (ou um clique nela) abre o editor; Tab de novo, ⇧Tab ou Esc voltam à vitrine (nela, Esc fecha o painel).
+  e Return (ou um clique nela) abre o editor (o Editor do Mural, ver "Editor de texto" abaixo); Tab de novo, ⇧Tab ou Esc
+  voltam à vitrine (nela, Esc fecha o painel).
   Return na vitrine, um clique na capa do centro ou ⌘↩ abrem o mural no app. Quando há música tocando,
   a capa do mural de onde ela vem ganha um selo animado (parado se estiver pausada). As capas ficam em
   `BoardCovers/`, ao lado dos murais, e são refeitas quando o mural muda.
@@ -185,6 +186,22 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   Sessão** (começa desligado; também no menu Mural), com o qual o Mural fica só na barra de menus, sem
   janela, e **Sair do Mural**; na aba Painel, o atalho e o lugar do painel. Se o macOS pedir,
   "Permitir nos Ajustes do Sistema…" leva aos Itens de Início de Sessão.
+
+## Editor de texto
+
+- **Editor do Mural**: o editor de texto abre como um app próprio, com ícone no Dock, ⌘-Tab e menus (Arquivo › Novo e
+  Colar no Mural… ⌘↩, Editar com as formatações e Inserir, Formatar com negrito e itálico). Vai dentro do pacote do Mural
+  (`Mural.app/Contents/Helpers/Editor do Mural.app`), com sandbox e contêiner próprios, e só abre quando a pessoa pede: a
+  linha "Abrir editor de texto…" do painel ou Janela › Abrir Editor de Texto (com ele aberto, só volta para a frente com o
+  texto que tinha). Fechar a janela fecha o editor (com texto, pergunta antes); sair do Mural não fecha o editor.
+- **Colar no Mural…** (⌘↩ ou o botão da barra): o texto (com as imagens coladas e os cartões embutidos) vai para a pasta do
+  grupo de apps (`Outbox/<id>/`), o editor abre `mural://paste?draft=<id>` no Mural que o contém e a galeria "Colar no
+  Mural" aparece no Mural (com o Mural fechado, ele abre e a galeria vem depois da biblioteca). Ao colar, o editor mostra
+  "Colado em <mural>" e apaga a pasta; o texto continua no editor. Rascunhos esquecidos saem depois de um dia.
+- No editor separado não há "Lembrete…" (pediria acesso ao app Lembretes), e "Música…" procura no Apple Music pelo próprio
+  editor (com rede). Os cartões embutidos aparecem numa tira simples; no mural ficam como sempre.
+- **Ajustes › Geral › Abrir o editor de texto como app separado** (ligado): desligado, o editor abre numa janela do próprio
+  Mural, como antes, com a tira dos cartões e os lembretes do Mural.
 
 ## Murais compartilhados pelo iCloud
 
@@ -235,7 +252,9 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 
 | Pasta | Conteúdo |
 | --- | --- |
-| `Packages/MuralKit` | Domínio sem interface: modelos, importação, gravação, paleta, estado observável, junção de edições (`MuralKit`) e sincronização com o iCloud (`MuralSync`). |
+| `Packages/MuralKit` | Domínio sem interface: modelos, importação, gravação, paleta, estado observável, junção de edições, leitura da área de transferência (`MuralKit`) e sincronização com o iCloud (`MuralSync`). |
+| `Packages/MuralEditorKit` | O editor de texto compartilhado pelo Mural e pelo Editor do Mural: documento, campo de texto, barra, menus, rascunho (`TextEditorDraft`), caixa de saída do grupo (`EditorOutbox`) e o que cada app fornece (`EditorServices`). |
+| `Editor/` | O Editor do Mural, app auxiliar que vai em `Mural.app/Contents/Helpers`. |
 | `Mural/` | App: telas organizadas por área (`Tabs`, `Board`, `Collection`, `Detail`, `Cards`, `Chrome`, `Navigation`, `Input`, `Media`, `Style`, `MenuBar` com o painel da barra de menus, `Covers` com as capas da vitrine e `Cloud` com a ligação ao iCloud). |
 | `MuralTests/` | Testes do app com Swift Testing. |
 | `MuralUITests/` | Testes de interface que abrem o app com um mural de teste isolado. |
@@ -254,6 +273,7 @@ scripts/verify.sh          # formatação, projeto, domínio, build e testes do 
 UI=1 scripts/verify.sh     # inclui os testes de interface (exigem o modo de automação)
 scripts/ui-tests.sh        # só os de interface; esperam o Mac ficar livre de outros testes
 swift test --package-path Packages/MuralKit
+swift test --package-path Packages/MuralEditorKit   # editor de texto, rascunho e caixa de saída
 MURAL_RUNTIME_TESTS=1 swift test --package-path Packages/MuralKit --filter KeySentenceRuntimeTests  # modelo real
 xcodebuild -project Mural.xcodeproj -scheme Mural -destination 'platform=macOS' build
 swift format -i -r Mural MuralTests MuralUITests Packages/MuralKit/Sources Packages/MuralKit/Tests
