@@ -60,11 +60,12 @@ No account, login or server of our own is used; all data stays in the user's iCl
 - **Apple Music no auxiliar**: o identificador `com.joaocosta.Mural.Editor` precisa do serviço MusicKit ligado no portal
   (Certificates, Identifiers & Profiles › Identifiers › App Services), como o do Mural; sem isso, "Música…" no auxiliar mostra
   "Não foi possível procurar".
-- **Code Sign On Copy pendente no Xcode**: na fase "Embed Helper Apps" do alvo Mural, marcar "Code Sign On Copy" (a caixa só
-  existe no Xcode; o `xcrun xcodeproj` não grava esse atributo). A fase está com "Remove Headers On Copy", que tira os
-  `Modules` dos frameworks de dentro do auxiliar depois de assinados: nas compilações de teste (em que os pacotes viram
-  frameworks dinâmicos) o `codesign --verify --deep --strict` do Mural falha em
-  `Contents/Helpers/Editor do Mural.app/Contents/Frameworks/StretchText.framework`. Antes de arquivar: marcar a caixa,
-  arquivar, rodar `codesign --verify --deep --strict` no `.app` exportado e validar no Organizer.
+- **Assinatura do auxiliar dentro do Mural**: a fase "Embed Helper Apps" copia o auxiliar com "Remove Headers On Copy" (o
+  Xcode não mostra caixa para um `.app` nessa fase, e o `xcrun xcodeproj` grava o atributo de novo ao incluir o arquivo).
+  Isso só importa nas compilações de TESTE, em que os pacotes viram frameworks dinâmicos dentro do auxiliar e perdem a pasta
+  `Modules`: ali o `codesign --verify --deep --strict` falha. No build Release (conferido em 03/11) os pacotes entram
+  estáticos, o auxiliar não tem `Contents/Frameworks`, e `codesign --verify --deep --strict` no `Mural.app` passa ("valid
+  on disk", "satisfies its Designated Requirement"). Antes de enviar: arquivar, repetir o `codesign` no `.app` exportado e
+  validar no Organizer.
 
 Antes de enviar: publicar o esquema do iCloud em produção (README, "Murais compartilhados pelo iCloud").
