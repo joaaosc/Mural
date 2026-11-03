@@ -8,33 +8,48 @@ import Testing
 @Suite("Painel de desenho")
 @MainActor
 struct InkToolsPanelTests {
-    private let tall = InkToolsPanelVisibility.minimumSidebarHeight + 200
+    private let tall = InkToolsPanelVisibility.Room(sidebarHeight: InkToolsPanelVisibility.minimumSidebarHeight + 200)
 
     @Test("Aparece com um mural aberto, sem a galeria na frente e com a barra alta o bastante")
     func showsWithAnOpenBoard() {
-        #expect(InkToolsPanelVisibility.shows(hasSelectedTab: true, showsGallery: false, sidebarHeight: tall))
+        #expect(InkToolsPanelVisibility.shows(hasSelectedTab: true, showsGallery: false, room: tall, isCollapsed: false))
+        #expect(InkToolsPanelVisibility.shows(hasSelectedTab: true, showsGallery: false, room: tall, isCollapsed: true))
     }
 
-    @Test("Some sem aba, com a galeria na frente e com a barra baixa")
+    @Test("Some sem aba, com a galeria na frente, com a barra baixa e antes da primeira medida")
     func hidesWithoutTabWithGalleryAndInShortSidebar() {
-        #expect(!InkToolsPanelVisibility.shows(hasSelectedTab: false, showsGallery: false, sidebarHeight: tall))
-        #expect(!InkToolsPanelVisibility.shows(hasSelectedTab: true, showsGallery: true, sidebarHeight: tall))
-        let short = InkToolsPanelVisibility.minimumSidebarHeight - 1
-        #expect(!InkToolsPanelVisibility.shows(hasSelectedTab: true, showsGallery: false, sidebarHeight: short))
+        #expect(!InkToolsPanelVisibility.shows(hasSelectedTab: false, showsGallery: false, room: tall, isCollapsed: false))
+        #expect(!InkToolsPanelVisibility.shows(hasSelectedTab: true, showsGallery: true, room: tall, isCollapsed: false))
+        let short = InkToolsPanelVisibility.Room(sidebarHeight: 200)
+        #expect(!InkToolsPanelVisibility.shows(hasSelectedTab: true, showsGallery: false, room: short, isCollapsed: false))
+        #expect(!InkToolsPanelVisibility.shows(hasSelectedTab: true, showsGallery: false, room: short, isCollapsed: true))
         // Sem medida ainda, o painel espera.
-        #expect(!InkToolsPanelVisibility.shows(hasSelectedTab: true, showsGallery: false, sidebarHeight: 0))
+        #expect(!InkToolsPanelVisibility.shows(hasSelectedTab: true, showsGallery: false, room: nil, isCollapsed: false))
     }
 
-    @Test("O limiar é inclusivo e deixa lugar para a lista de murais")
-    func thresholdIsInclusive() {
-        let minimum = InkToolsPanelVisibility.minimumSidebarHeight
-        #expect(InkToolsPanelVisibility.shows(hasSelectedTab: true, showsGallery: false, sidebarHeight: minimum))
-        #expect(minimum >= 500, "abaixo disso o painel tomaria quase toda a barra")
+    @Test("Recolhido, o painel cabe numa barra mais baixa que aberto; cada limiar é inclusivo")
+    func collapsedPanelNeedsLessRoom() {
+        let open = InkToolsPanelVisibility.minimumSidebarHeight
+        let collapsed = InkToolsPanelVisibility.minimumCollapsedSidebarHeight
+        #expect(collapsed < open)
+        let between = InkToolsPanelVisibility.Room(sidebarHeight: (open + collapsed) / 2)
+        #expect(between.fits(isCollapsed: true) && !between.fits(isCollapsed: false), "entre os dois, só o recolhido aparece")
+        #expect(InkToolsPanelVisibility.Room(sidebarHeight: open).fitsOpen)
+        #expect(!InkToolsPanelVisibility.Room(sidebarHeight: open - 1).fitsOpen)
+        #expect(InkToolsPanelVisibility.Room(sidebarHeight: collapsed).fitsCollapsed)
+        #expect(!InkToolsPanelVisibility.Room(sidebarHeight: collapsed - 1).fitsCollapsed)
+    }
+
+    @Test("A medida só muda ao cruzar um limiar: redimensionar a janela dentro da mesma faixa não refaz a barra")
+    func roomChangesOnlyAcrossThresholds() {
+        let open = InkToolsPanelVisibility.minimumSidebarHeight
+        #expect(InkToolsPanelVisibility.Room(sidebarHeight: open + 10) == InkToolsPanelVisibility.Room(sidebarHeight: open + 300))
+        #expect(InkToolsPanelVisibility.Room(sidebarHeight: open - 10) != InkToolsPanelVisibility.Room(sidebarHeight: open + 10))
     }
 
     @Test("O seletor mostra o modo da caixa de ferramentas")
     func toolFollowsTheToolboxMode() {
-        #expect(InkPanelTool(mode: nil) == .none)
+        #expect(InkPanelTool(mode: nil) == .noTool)
         #expect(InkPanelTool(mode: .erase) == .eraser)
         #expect(InkPanelTool(mode: .draw(.pen)) == .pen)
         #expect(InkPanelTool(mode: .draw(.marker)) == .marker)
@@ -48,7 +63,8 @@ struct InkToolsPanelTests {
         #expect(InkPanelTool.marker.help == "Marcador (M)")
         #expect(InkPanelTool.highlighter.help == "Marca-texto (H)")
         #expect(InkPanelTool.eraser.help == "Apagador (E)")
-        #expect(InkPanelTool.none.help == "Nenhuma Ferramenta (Esc)")
+        #expect(InkPanelTool.noTool.help == "Nenhuma Ferramenta (Esc)")
+        #expect(InkPanelTool.eraser.title == InkWording.eraser && InkPanelTool.noTool.title == InkWording.noTool)
         #expect(Set(InkPanelTool.allCases.map(\.systemImage)).count == InkPanelTool.allCases.count)
         #expect(
             InkPanelTool.allCases.map(\.accessibilityIdentifier) == [
