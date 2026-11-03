@@ -56,7 +56,7 @@ No account, login or server of our own is used; all data stays in the user's iCl
   nada, e a nota acima muda para "the editor quits together with Mural". Enquanto isso não entra, a nota atual vale.
 - **Sandbox**: os dois apps têm App Sandbox, hardened runtime e o mesmo App Group (`33FPG9442W.com.joaocosta.Mural`, coberto
   pelo perfil do time). O auxiliar tem ainda `com.apple.security.network.client` (busca do Apple Music) e arquivos escolhidos
-  pela pessoa (leitura e escrita). Nada fora da pasta do grupo é compartilhado; o endereço `mural://` só leva o id do rascunho.
+  pela pessoa (só leitura, para o Inserir ▸ arquivo). Nada fora da pasta do grupo é compartilhado; o endereço `mural://` só leva o id do rascunho.
 - **Apple Music no auxiliar**: o identificador `com.joaocosta.Mural.Editor` precisa do serviço MusicKit ligado no portal
   (Certificates, Identifiers & Profiles › Identifiers › App Services), como o do Mural; sem isso, "Música…" no auxiliar mostra
   "Não foi possível procurar".
