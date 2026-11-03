@@ -41,9 +41,11 @@ enum InkStyle {
     }
 
     /// Como a camada do marca-texto se mistura com o que está embaixo: por multiplicação no claro (escurece o papel, como a
-    /// tinta de verdade) e por tela no escuro (multiplicar sobre o fundo escuro não deixaria cor nenhuma; a tela clareia).
+    /// tinta de verdade) e de forma comum no escuro, só com a opacidade do traço. Multiplicar sobre o fundo escuro não
+    /// deixaria cor nenhuma, e clarear ("tela") sumia sobre os post-its, que continuam claros no escuro: a mistura comum é a
+    /// única que aparece tanto no fundo escuro quanto no papel claro.
     static func highlighterBlendMode(for colorScheme: ColorScheme) -> BlendMode {
-        colorScheme == .dark ? .screen : .multiply
+        colorScheme == .dark ? .normal : .multiply
     }
 
     /// A linha que passa pelos pontos, na ordem. Um ponto só vira um pingo: uma linha de comprimento zero, que a ponta redonda

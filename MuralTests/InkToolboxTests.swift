@@ -208,7 +208,7 @@ struct InkToolboxTests {
         let red = try #require(InkPalette.swatches.first { $0.name == "Vermelho" }).color
         #expect(isClose(try components(InkStyle.color(red, in: .dark)), try components(InkStyle.color(red, in: .light))))
         #expect(InkStyle.highlighterBlendMode(for: .light) == .multiply)
-        #expect(InkStyle.highlighterBlendMode(for: .dark) == .screen)
+        #expect(InkStyle.highlighterBlendMode(for: .dark) == .normal)
     }
 
     @Test("O caminho de um pingo (um ponto só) não é vazio, e a caixa do traço inclui a largura")
