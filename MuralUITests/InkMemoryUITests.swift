@@ -41,11 +41,21 @@ final class InkMemoryUITests: XCTestCase {
     func testInkMemoryLargeWindowZoomedOut() throws {
         let (app, window) = launchFixtureAtInk()
         let before = window.frame
+        func grew() -> Bool {
+            let grown = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in
+                    window.frame.width > before.width + 10 || window.frame.height > before.height + 10
+                },
+                object: nil)
+            return XCTWaiter.wait(for: [grown], timeout: 3) == .completed
+        }
         fillScreen(app)
-        let grown = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in window.frame.width > before.width + 10 || window.frame.height > before.height + 10 },
-            object: nil)
-        _ = XCTWaiter.wait(for: [grown], timeout: 5)
+        if !grew() {
+            // Sem o item do menu: arrasta o canto de baixo, à direita, até onde a tela deixar.
+            let corner = window.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(CGVector(dx: -2, dy: -2))
+            corner.click(forDuration: 0.3, thenDragTo: corner.withOffset(CGVector(dx: 900, dy: 700)))
+            _ = grew()
+        }
         let size = XCTAttachment(string: "janela: \(before.size) -> \(window.frame.size)")
         size.lifetime = .keepAlways
         add(size)
