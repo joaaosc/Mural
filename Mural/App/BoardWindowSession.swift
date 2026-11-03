@@ -2572,10 +2572,6 @@ final class BoardWindowSession {
         }
     }
 
-    /// Entrega o capturado ao domínio e grava. É o corpo de um autosave: só roda dentro da fila (`sessionPipeline`), uma gravação
-    /// por vez. Depois de gravar guarda o mural em `lastPersistedBoard` e avisa `onPersisted`.
-    /// - Returns: o erro, se a gravação falhou; o capturado volta para a próxima tentativa, a não ser que haja algo mais novo.
-    @discardableResult
     /// Adota a data de atualização que a gravação decidiu (Informações) e avisa quem mostra a lista quando ela mudou.
     private func adoptPersisted(_ manifest: BoardManifest) {
         guard manifestUpdatedAt != manifest.updatedAt else { return }
@@ -2583,6 +2579,10 @@ final class BoardWindowSession {
         onManifestUpdated?()
     }
 
+    /// Entrega o capturado ao domínio e grava. É o corpo de um autosave: só roda dentro da fila (`sessionPipeline`), uma gravação
+    /// por vez. Depois de gravar guarda o mural em `lastPersistedBoard` e avisa `onPersisted`.
+    /// - Returns: o erro, se a gravação falhou; o capturado volta para a próxima tentativa, a não ser que haja algo mais novo.
+    @discardableResult
     private func write(_ pending: PendingWrite, on domainSession: BoardSession, fromRemote: Bool) async -> (any Error)? {
         let signpost = MuralSignposts.persistence.beginInterval("Autosave")
         defer { MuralSignposts.persistence.endInterval("Autosave", signpost) }
