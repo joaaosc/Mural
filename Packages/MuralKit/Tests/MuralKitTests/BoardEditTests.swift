@@ -260,6 +260,29 @@ struct BoardEditTests {
         #expect(model.addStroke(inkStroke()) == false, "acima do limite, desenhar continua recusado")
     }
 
+    @Test("Desfazer “Limpar” acima do teto e reabrir o mural: os traços voltam todos, porque só a importação corta no teto")
+    func undoneClearAboveLimitSurvivesReopening() throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let strokes = (0..<Board.maximumInkStrokes).map { inkStroke(Double($0 % 100)) }
+        let store = BoardStore(directory: directory)
+        let model = BoardModel(board: Board(ink: strokes), store: store, persistence: .deferred)
+        let before = model.snapshot(strokeIDs: Set(strokes.map(\.id)))
+        #expect(model.clearInk())
+        let edit = try #require(model.edit(since: before))
+        let later = inkStroke(200)
+        #expect(model.addStroke(later), "com o mural limpo, desenhar volta a valer")
+        #expect(model.revert(edit) != nil)
+        #expect(model.board.ink.count == Board.maximumInkStrokes + 1)
+
+        try store.save(model.board)
+        let reopened = try #require(try store.load())
+        #expect(reopened.ink.count == Board.maximumInkStrokes + 1, "abrir o mural não corta a tinta no teto")
+        #expect(reopened.ink.last?.id == later.id)
+        // A importação, sim, corta: um pacote de fora não passa do teto.
+        #expect(BoardImportNormalizer.normalizedInk(reopened.ink).count == Board.maximumInkStrokes)
+    }
+
     @Test("Traço que já saiu por outro caminho não tem o que desfazer")
     func strokeAlreadyGoneHasNothingToRevert() throws {
         let model = makeModel()
