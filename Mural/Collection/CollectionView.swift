@@ -154,7 +154,7 @@ struct CollectionView: View {
         CardButton(
             item: item,
             model: model,
-            hero: hero,
+            hero: hero.card(item.id),
             onOpen: { onOpenItem(item.id) },
             onDelete: session?.delete,
             onMoveToBoard: session?.moveToBoard,

@@ -183,6 +183,10 @@ struct BoardCanvasView: View {
                         rendersContent: rendered.visualItemIDs.contains(item.id), peek: peek
                     )
                     .cardEmphasis(itemEmphasis, usesShader: CardEmphasisEffect.usesShader(for: item.kind))
+                    // Aberta a pasta (`open`), o canvas fica coberto pela página dela: o esmaecimento que sai não anima por baixo.
+                    .transaction(value: itemEmphasis) { transaction in
+                        if !hero.presented.isEmpty { transaction.animation = nil }
+                    }
                     // Sobre uma pasta: encolhe em direção ao ponteiro para a pasta continuar visível. O vídeo só encolhe, sem o
                     // shader, para a prévia ao passar o ponteiro continuar funcionando.
                     .modifier(
@@ -217,6 +221,9 @@ struct BoardCanvasView: View {
                     .onHover { inside in resizableHoverChanged(.freeText(freeText.id), inside: inside) }
                     // O texto livre não tem view do AppKit dentro (o editor abre como folha, pelo `RootView`): o filtro é seguro.
                     .cardEmphasis(hoveredFolder == nil ? 1 : 0.3, usesShader: true)
+                    .transaction(value: hoveredFolder == nil) { transaction in
+                        if !hero.presented.isEmpty { transaction.animation = nil }
+                    }
                     .offset(freeTextOffset(for: freeText))
                     .zIndex(hoveredFolder == nil ? 100 : 0)
                     .highPriorityGesture(freeTextMoveGesture(for: freeText))
@@ -444,7 +451,7 @@ struct BoardCanvasView: View {
         CardButton(
             item: item,
             model: model,
-            hero: hero,
+            hero: hero.card(item.id),
             rendersContent: rendersContent,
             onOpen: { open(destinations) },
             onDelete: onDelete,
@@ -600,7 +607,8 @@ struct BoardCanvasView: View {
     }
 
     /// Abre um nível e desliga o destaque de pasta: a prévia sai na mesma animação em que
-    /// a pasta entra, e os cartões dela viajam da prévia para a grade.
+    /// a pasta entra, e os cartões dela viajam da prévia para a grade. Os outros cartões deixam de esmaecer sem animação (os
+    /// `transaction(value:)` do corpo): o canvas já está coberto pela página que abre.
     private func open(_ destinations: [Destination]) {
         peekExitTask?.cancel()
         hoveredFolder = nil

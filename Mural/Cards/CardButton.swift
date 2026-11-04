@@ -9,7 +9,7 @@ import SwiftUI
 struct CardButton: View {
     let item: BoardItem
     let model: BoardModel
-    let hero: HeroContext
+    let hero: CardHero
     /// Fora da região pré-carregada, mantém o botão e suas ações acessíveis sem construir a prévia visual.
     var rendersContent = true
     var onOpen: () -> Void
