@@ -67,8 +67,8 @@ struct GeneralSettingsView: View {
                     .onChange(of: editorAsSeparateApp) { _, isOn in EditorHelperLauncher.setUsesSeparateApp(isOn) }
             } footer: {
                 Text(
-                    "O Editor do Mural tem ícone próprio no Dock e continua aberto quando o Mural fecha. Desligado, o editor abre "
-                        + "numa janela do Mural.")
+                    "O Editor do Mural tem ícone próprio no Dock, guarda o texto sozinho e fecha junto com o Mural. Desligado, o "
+                        + "editor abre numa janela do Mural.")
             }
 
             Section {
