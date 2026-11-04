@@ -256,6 +256,8 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
     /// sistema "Preferir abas: sempre", o macOS juntaria janelas numa barra de abas própria.
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSWindow.allowsAutomaticWindowTabbing = false
+        // Antes da primeira janela: com a aparência fixada em clara ou escura, nada aparece na outra antes de trocar.
+        AppAppearance.apply(AppAppearance.stored(in: AppearancePreferences.store))
         // Antes do fim do lançamento, para pegar também o endereço do Editor do Mural que abriu o app.
         EditorDraftInbox.shared.install()
         KeyboardNavigation.shared.start()

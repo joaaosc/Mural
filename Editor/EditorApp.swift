@@ -63,6 +63,20 @@ struct EditorCommands: Commands {
 
 /// Pergunta antes de perder o texto: ao sair (⌘Q) e ao começar um texto novo. Fechar a janela já pergunta pela própria janela.
 final class EditorAppDelegate: NSObject, NSApplicationDelegate {
+    /// A aparência escolhida no Mural (Automática, Clara ou Escura) vale aqui também. Relida ao voltar para a frente: a
+    /// pessoa pode ter trocado nos Ajustes do Mural com o editor aberto atrás.
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        Self.applyAppearance()
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        Self.applyAppearance()
+    }
+
+    private static func applyAppearance() {
+        AppAppearance.apply(AppAppearance.stored(in: AppAppearance.sharedPreferences()))
+    }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard TextEditorSession.shared.shouldAskBeforeQuit else { return .terminateNow }
         return Self.confirmDiscard(message: "Sair do Editor do Mural descarta o texto.") ? .terminateNow : .terminateCancel

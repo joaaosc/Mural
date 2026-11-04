@@ -50,13 +50,15 @@ struct GeneralSettingsView: View {
             }
 
             Section {
+                AppAppearancePicker()
                 ThemePalettePicker(selection: Bindable(ThemeStore.shared).defaultPalette)
             } header: {
                 Text("Aparência")
             } footer: {
                 Text(
-                    "A cor do mural, das páginas e do papel dos cartões. Vale para os murais sem tema próprio; "
-                        + "cada mural pode ter o seu pela barra. Claro e escuro continuam seguindo o sistema.")
+                    "Automática segue o claro e o escuro do macOS; Clara e Escura valem para o Mural e o Editor do Mural. "
+                        + "O tema é a cor do mural, das páginas e do papel dos cartões: vale para os murais sem tema "
+                        + "próprio, e cada mural pode ter o seu pela barra.")
             }
 
             Section {
