@@ -50,10 +50,9 @@ struct BoardTabStrip: View {
                         .id(tab.id)
                     }
                 }
+                // Os alvos de rolagem são os filhos do contêiner de layout (as abas), não o contêiner de vidro.
+                .scrollTargetLayout()
             }
-            .scrollTargetLayout()
-            // Sem animação com Reduzir Movimento: o vidro troca de aba na hora.
-            .animation(reduceMotion ? nil : .smooth(duration: 0.28), value: tabs.selectedID)
         }
         .scrollPosition(id: $visibleTabID, anchor: .leading)
         .scrollIndicators(.never)
@@ -109,6 +108,7 @@ struct BoardTabButton: View {
     var onDelete: () -> Void = {}
 
     @State private var isHovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: onSelect) {
@@ -122,7 +122,12 @@ struct BoardTabButton: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .background { selectionBackground }
+        .background {
+            selectionBackground
+                // A animação vale só para o vidro deslizar (e o realce do ponteiro); a largura das abas não é animada.
+                // Sem animação com Reduzir Movimento: o vidro troca de aba na hora.
+                .animation(reduceMotion ? nil : .smooth(duration: 0.28), value: isSelected)
+        }
         .overlay(alignment: .leading) {
             if isHovering {
                 Button("Fechar aba \(title)", systemImage: "xmark", action: onClose)
@@ -151,15 +156,16 @@ struct BoardTabButton: View {
         .accessibilityAction(named: "Fechar aba", onClose)
     }
 
-    /// A aba selecionada é uma cápsula de vidro interativa (só com mais de uma aba: com uma, nada a distinguir); o ponteiro numa
-    /// aba comum dá um preenchimento leve. O vidro fica por trás do botão, e não em volta dele: o elemento de acessibilidade
-    /// (`board-tab`, com o rótulo) continua sendo o botão, por fora do vidro.
+    /// A aba selecionada é uma cápsula de vidro, também quando é a única (é o destaque de qual mural está na frente); o ponteiro
+    /// numa aba comum dá um preenchimento leve. O vidro fica por trás do botão e SEM `.interactive()`: o clique é do botão, então
+    /// o vidro nunca recebe o toque e a reação não aconteceria. O elemento de acessibilidade (`board-tab`, com o rótulo) é o
+    /// botão, por fora do vidro.
     @ViewBuilder
     private var selectionBackground: some View {
-        if isSelected, canCloseOthers {
+        if isSelected {
             if let glassNamespace {
                 Color.clear
-                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .glassEffect(.regular, in: .capsule)
                     .glassEffectID("selected-tab", in: glassNamespace)
             } else {
                 Capsule().fill(.fill.secondary)
