@@ -188,8 +188,8 @@ final class EditorHelperUITests: XCTestCase {
         let field = window.textViews.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         try skipIfTheHelperKeepsADraft(field)
-        // Sem "Marcos": a digitação simulada perdia sempre o "c" dessa palavra (provável previsão de texto do sistema, que sugere
-        // "Março" depois de "Mar"), e o teste é da gravação, não da digitação.
+        // Sem "c" minúsculo: a digitação simulada deste Mac perde essa letra nos campos de texto (visto também na busca e na legenda
+        // do Mural, 04/11), e o teste é da gravação, não da digitação.
         write("Ligar para a Bia às 15h", in: editor, field: field)
 
         // ⌘Q no Mural: o auxiliar guarda o texto e sai junto, sem perguntar nada.
