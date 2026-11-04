@@ -39,6 +39,7 @@ struct BoardTabStrip: View {
                             title: tab.title,
                             isSelected: tab.id == tabs.selectedID,
                             glassNamespace: glassNamespace,
+                            tabID: tab.id,
                             canCloseOthers: count > 1,
                             onSelect: { tabs.select(tab.id) },
                             onClose: { tabs.close(tab.id) },
@@ -99,6 +100,8 @@ struct BoardTabButton: View {
     let isSelected: Bool
     /// Do vidro compartilhado da faixa; sem ele (pré-visualização) a aba selecionada fica com o preenchimento plano.
     var glassNamespace: Namespace.ID?
+    /// Identidade do vidro de cada aba não selecionada (a selecionada usa um id fixo, e é isso que faz o vidro deslizar).
+    var tabID = UUID()
     var canCloseOthers = true
     var onSelect: () -> Void
     var onClose: () -> Void
@@ -112,22 +115,14 @@ struct BoardTabButton: View {
 
     var body: some View {
         Button(action: onSelect) {
-            Text(title)
-                .font(.callout.weight(isSelected ? .semibold : .regular))
-                .foregroundStyle(isSelected ? .primary : .secondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .padding(.horizontal, 26)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            glassLabel
+                // A animação vale só para o vidro deslizar; a largura das abas não é animada.
+                // Sem animação com Reduzir Movimento: o vidro troca de aba na hora.
+                .animation(reduceMotion ? nil : .smooth(duration: 0.28), value: isSelected)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .background {
-            selectionBackground
-                // A animação vale só para o vidro deslizar (e o realce do ponteiro); a largura das abas não é animada.
-                // Sem animação com Reduzir Movimento: o vidro troca de aba na hora.
-                .animation(reduceMotion ? nil : .smooth(duration: 0.28), value: isSelected)
-        }
+        .background { hoverBackground }
         .overlay(alignment: .leading) {
             if isHovering {
                 Button("Fechar aba \(title)", systemImage: "xmark", action: onClose)
@@ -156,23 +151,33 @@ struct BoardTabButton: View {
         .accessibilityAction(named: "Fechar aba", onClose)
     }
 
-    /// A aba selecionada é uma cápsula de vidro, também quando é a única (é o destaque de qual mural está na frente); o ponteiro
-    /// numa aba comum dá um preenchimento leve. O vidro fica por trás do botão e SEM `.interactive()`: o clique é do botão, então
-    /// o vidro nunca recebe o toque e a reação não aconteceria. O elemento de acessibilidade (`board-tab`, com o rótulo) é o
-    /// botão, por fora do vidro.
+    /// O rótulo com o vidro aplicado a ele mesmo: o vidro é desenhado ATRÁS do texto, que fica nítido. Num fundo separado,
+    /// dentro do `GlassEffectContainer`, o vidro era composto por cima do texto e o borrava. A aba selecionada é uma cápsula
+    /// de vidro, também quando é a única; as outras usam `.identity` (sem efeito), no mesmo ramo, para a view não ser recriada.
+    /// O botão (`board-tab`, rótulo, traço de selecionado) envolve o vidro, então o elemento de acessibilidade fica por fora.
+    /// Sem `.interactive()`: o clique é do botão.
     @ViewBuilder
-    private var selectionBackground: some View {
-        if isSelected {
-            if let glassNamespace {
-                Color.clear
-                    .glassEffect(.regular, in: .capsule)
-                    .glassEffectID("selected-tab", in: glassNamespace)
-            } else {
-                Capsule().fill(.fill.secondary)
-            }
-        } else if isHovering {
-            Capsule().fill(.fill.quaternary)
+    private var glassLabel: some View {
+        let label = Text(title)
+            .font(.callout.weight(isSelected ? .semibold : .regular))
+            .foregroundStyle(isSelected ? .primary : .secondary)
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .padding(.horizontal, 26)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        if let glassNamespace {
+            label
+                .glassEffect(isSelected ? .regular : .identity, in: .capsule)
+                .glassEffectID(isSelected ? "selected-tab" : tabID.uuidString, in: glassNamespace)
+        } else {
+            label.background(isSelected ? AnyShapeStyle(.fill.secondary) : AnyShapeStyle(.clear), in: .capsule)
         }
+    }
+
+    /// O ponteiro numa aba que não está selecionada dá um preenchimento leve.
+    @ViewBuilder
+    private var hoverBackground: some View {
+        if isHovering, !isSelected { Capsule().fill(.fill.quaternary) }
     }
 }
 
