@@ -123,10 +123,17 @@ struct CollectionView: View {
             stickyDrag = nil
         }
         .allowsHitTesting(!restoring)
-        .readingRestoreTimeout(isRestoring: restoring) {
-            restoring = false
-            if let token = presentationToken { _ = session?.finishReadingRestore(token: token) }
+        // O clique durante a restauração não cai no vazio: encerra a restauração onde ela estiver. Sem isto ele seria descartado até a
+        // posição chegar ou o tempo (1,5 s) esgotar, e a pasta pareceria travada. Fica depois do `allowsHitTesting`, fora do bloqueio.
+        .overlay {
+            if restoring {
+                Color.clear
+                    .contentShape(.rect)
+                    .onTapGesture { endRestore() }
+                    .accessibilityHidden(true)
+            }
         }
+        .readingRestoreTimeout(isRestoring: restoring) { endRestore() }
         .accessibilityHidden(restoring)
     }
 
@@ -321,6 +328,14 @@ struct CollectionView: View {
             scrollPosition.scrollTo(y: fallbackY)
         }
         confirmRestoreIfPossible()
+    }
+
+    /// Encerra a restauração da posição de leitura onde ela estiver, por clique ou por tempo esgotado: uma posição aproximada
+    /// vale mais que uma pasta que não responde. Depois disso nenhuma rolagem pendente é refeita (`confirmRestoreIfPossible`).
+    private func endRestore() {
+        guard restoring else { return }
+        restoring = false
+        if let token = presentationToken { _ = session?.finishReadingRestore(token: token) }
     }
 
     private func confirmRestoreIfPossible() {
