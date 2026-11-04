@@ -170,6 +170,9 @@ final class MuralTabs {
     var isSidebarShown: Bool { isSidebarVisible && canToggleSidebar }
     /// Pedido esperando a janela (que pode ainda não existir).
     var request: MuralWindowRequest?
+    /// O popover do Compartilhar (iCloud) aberto, pelo botão da barra ou por Arquivo › Compartilhar…. Fica no modelo porque o
+    /// botão vive na barra da janela, em AppKit, fora da hierarquia SwiftUI da janela.
+    var isSharePresented = false
     /// Mural a excluir, esperando a confirmação na janela.
     var deletionRequest: BoardDeletionRequest?
     /// Há um rascunho de exemplo para retomar.

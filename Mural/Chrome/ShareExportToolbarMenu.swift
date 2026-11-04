@@ -37,8 +37,13 @@ struct ShareExportToolbarMenu: View {
             }
         } label: {
             Label("Compartilhar ou exportar", systemImage: "square.and.arrow.up")
+                .labelStyle(.iconOnly)
         }
         .menuIndicator(.hidden)
+        // Hospedado na barra da janela (AppKit): sem borda própria, o vidro é o da barra.
+        .menuStyle(.button)
+        .buttonStyle(.borderless)
+        .fixedSize()
         .disabled(session?.model == nil || !tabs.hasVisibleBoard)
         .help("Compartilhar ou exportar o mural")
         .accessibilityIdentifier("toolbar-share")

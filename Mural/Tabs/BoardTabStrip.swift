@@ -2,19 +2,27 @@ import SwiftUI
 
 /// Faixa de abas como a do Safari no layout compacto: uma aba por mural aberto, todas da mesma
 /// largura, na mesma linha dos botões da janela. Com abas demais para a largura, a faixa rola.
+///
+/// A largura é a que a barra der ao item (`WindowToolbar`, item elástico): a faixa só lê quanto recebeu e divide entre as abas.
 struct BoardTabStrip: View {
     let tabs: MuralTabs
-    /// Largura pedida à barra: o item central não se estica sozinho, o sistema usa a largura ideal dele (ver `ToolbarLayout`).
-    let width: CGFloat
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var visibleTabID: UUID?
+    /// Quanto a barra deu à faixa, medido pelo próprio layout (não é palpite: muda junto com a janela e a barra lateral).
+    @State private var width: CGFloat = 0
 
     static let spacing: CGFloat = 4
     static let minimumTabWidth: CGFloat = 90
     static let height: CGFloat = 30
     /// Margem entre as abas e a borda do vidro que as envolve.
     static let glassInset: CGFloat = 3
+    /// Altura do item na barra: a aba mais a margem do vidro.
+    static let itemHeight: CGFloat = height + glassInset * 2
+    /// Menor largura do item: uma aba legível. Abaixo disso o sistema manda outros itens ao menu de transbordo primeiro.
+    static let minimumWidth: CGFloat = minimumTabWidth + glassInset * 2
+    /// Teto do item elástico: maior que qualquer tela, só para dizer à barra que ele cresce.
+    static let maximumWidth: CGFloat = 10_000
 
     var body: some View {
         let count = tabs.tabs.count
@@ -46,7 +54,14 @@ struct BoardTabStrip: View {
         .frame(height: Self.height)
         .clipShape(.capsule)
         .padding(Self.glassInset)
-        .frame(width: width)
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            width = $0
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("board-tab-strip")
         .onChange(of: tabs.selectedID, initial: true) { _, selectedID in
             reveal(selectedID)
         }

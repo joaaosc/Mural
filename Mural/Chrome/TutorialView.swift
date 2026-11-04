@@ -3,6 +3,11 @@ import SwiftUI
 /// Chave da preferência que mostra ou esconde o botão de ajuda na barra da janela (ligada por padrão).
 enum TutorialPreference {
     static let showsButtonKey = "showsTutorialButton"
+
+    /// O botão de ajuda à mostra na barra (ligado até a pessoa desligar nos Ajustes).
+    static func showsButton(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: showsButtonKey) as? Bool ?? true
+    }
 }
 
 /// Uma página do tutorial.
@@ -111,17 +116,6 @@ struct TutorialView: View {
     private func go(to newIndex: Int) {
         guard pages.indices.contains(newIndex) else { return }
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { index = newIndex }
-    }
-}
-
-/// O botão de ajuda da barra da janela.
-struct TutorialToolbarButton: View {
-    @Binding var isPresented: Bool
-
-    var body: some View {
-        Button("Tutorial", systemImage: "questionmark.circle") { isPresented = true }
-            .help("Como usar o Mural")
-            .accessibilityIdentifier("toolbar-help")
     }
 }
 

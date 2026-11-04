@@ -2,27 +2,6 @@ import MuralKit
 import MuralSync
 import SwiftUI
 
-/// O botão "Informações" da barra da janela: abre o popover com o resumo do mural da aba ativa.
-struct BoardInfoToolbarButton: View {
-    let tabs: MuralTabs
-    @State private var isPresented = false
-
-    var body: some View {
-        let session = tabs.selected?.session
-        Button("Informações do mural", systemImage: "info.circle") { isPresented.toggle() }
-            .disabled(session?.model == nil || !tabs.hasVisibleBoard)
-            .help("Informações do mural")
-            .accessibilityIdentifier("toolbar-info")
-            .popover(isPresented: $isPresented, arrowEdge: .bottom) {
-                if let session {
-                    BoardInfoView(session: session, tabs: tabs)
-                }
-            }
-            // O popover é do mural da aba: trocar de aba o fecha.
-            .onChange(of: tabs.selectedID) { _, _ in isPresented = false }
-    }
-}
-
 /// O que se sabe do mural: nome, onde está, datas, o que tem dentro, quanto ocupa, tema e zoom.
 struct BoardInfoView: View {
     let session: BoardWindowSession

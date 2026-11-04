@@ -23,19 +23,19 @@ struct MuralWindowView: View {
     @SceneStorage("mural.sidebar") private var storedSidebar = false
     @State private var role = WindowRole.pending
     @State private var windowWidth: CGFloat = 1240
+    /// A barra da janela (AppKit): fica viva enquanto a janela existir, porque é a delegate do `NSToolbar`.
+    @State private var windowToolbar: WindowToolbar?
     @State private var isNewBoardPresented = false
     @State private var boardNameDraft = ""
     @State private var isNewFolderPresented = false
     @State private var folderNameDraft = ""
     @State private var isPackageImporterPresented = false
-    /// O popover do botão Compartilhar está aberto (pelo botão ou por Arquivo › Compartilhar…).
-    @State private var isSharePresented = false
     @State private var isTutorialPresented = false
-    @AppStorage(TutorialPreference.showsButtonKey) private var showsTutorialButton = true
-    @AppStorage(BoardGalleryLayout.storageKey) private var galleryLayout = BoardGalleryLayout.grid
     @State private var alert: WindowAlert?
     /// Quais murais importados de arquivo ainda não podem buscar na internet; `nil` fora do app.
     @Environment(RemoteContentConsent.self) private var remoteContent: RemoteContentConsent?
+    /// O Live Share do app: o botão Compartilhar da barra (AppKit, fora desta hierarquia) o recebe pela barra.
+    @Environment(LiveShareController.self) private var liveShare: LiveShareController?
 
     /// Largura mínima do mural ao lado da barra lateral; abaixo disso a barra se recolhe sozinha.
     private static let minimumBoardWidth: CGFloat = 520
@@ -50,13 +50,6 @@ struct MuralWindowView: View {
 
     private enum WindowRole {
         case pending, primary, extra
-    }
-
-    /// Largura que a faixa de abas pede à barra (ver `ToolbarLayout`).
-    private var stripWidth: CGFloat {
-        ToolbarLayout.stripWidth(
-            windowWidth: windowWidth, sidebarWidth: showsSidebar ? MuralsSidebar.width : nil,
-            hasICloudShare: tabs.shareTarget != nil)
     }
 
     var body: some View {
@@ -89,11 +82,13 @@ struct MuralWindowView: View {
                 MuralsSidebar(tabs: tabs)
                     .transition(reduceMotion ? .opacity : .move(edge: .leading))
                 Divider()
-                    .ignoresSafeArea()
+                    .ignoresSafeArea(edges: .bottom)
             }
             detail
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        // Embaixo da barra da janela (uma faixa só, por cima da lista de murais e do mural) fica a cor do mural inteira.
+        .background(Theme.canvas.ignoresSafeArea())
         // Antes da animação, para ela interpolar o `progress` do marco (ver `SidebarTransition`).
         .modifier(SidebarTransition(isShown: showsSidebar))
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: showsSidebar)
@@ -107,8 +102,6 @@ struct MuralWindowView: View {
         .onChange(of: undoManager.map(ObjectIdentifier.init), initial: true) { _, _ in undoState.attach(undoManager) }
         // Os comandos de menu e o miniplayer precisam saber se a barra lateral cabe.
         .onChange(of: sidebarFits, initial: true) { _, fits in tabs.windowFitsSidebar = fits }
-        .toolbar(removing: .title)
-        .toolbar(id: "mural") { toolbarItems }
         // Diz aos comandos de menu que existe a janela principal com a barra (habilita "Personalizar Barra de Ferramentas…").
         .focusedSceneValue(\.customizableToolbarAvailable, role == .primary)
         .environment(tabs)
@@ -175,8 +168,11 @@ struct MuralWindowView: View {
         }
         .onChange(of: tabs.request) { _, _ in consumeRequest() }
         // O popover é do mural da aba: trocar de aba, ou o botão perder o sentido (mural excluído, ainda carregando), o fecha.
-        .onChange(of: tabs.selectedID) { _, _ in isSharePresented = false }
-        .onChange(of: tabs.canShareSelected) { _, canShare in if !canShare { isSharePresented = false } }
+        .onChange(of: tabs.selectedID) { _, _ in
+            tabs.isSharePresented = false
+            windowToolbar?.closePopover()
+        }
+        .onChange(of: tabs.canShareSelected) { _, canShare in if !canShare { tabs.isSharePresented = false } }
         // Os avisos de murais que saíram do iCloud usam o alerta da janela, um de cada vez.
         .onChange(of: CloudSyncController.current?.notices, initial: true) { _, _ in presentNextNotice() }
         .onChange(of: alert?.id) { _, id in if id == nil { presentNextNotice() } }
@@ -188,180 +184,8 @@ struct MuralWindowView: View {
         }
     }
 
-    // MARK: Barra de ferramentas
-
-    /// A barra da janela, personalizável pelo sistema (Visualizar › Personalizar Barra de Ferramentas…). Os itens são os
-    /// padrão do sistema, sem vidro desenhado à mão: itens vizinhos no mesmo lugar formam um grupo só, e o espaço fixo
-    /// separa um grupo do outro. O que não couber vai para o menu de transbordo, que o próprio sistema mantém.
-    ///
-    /// Os identificadores dos itens ("sidebar", "zoom", "undo", "redo", "theme", "favorite", "tabs", "panel", "export",
-    /// "info", "help", "icloud-share", "gallery-grid", "gallery-list", "new-board-folder", "new-board") são contrato
-    /// estável: o sistema grava a personalização da pessoa por eles, então renomear ou remover um id desfaz a escolha
-    /// dela. Item novo entra com id novo. Os `ToolbarSpacer` são personalizáveis: "Restaurar o conjunto padrão" na paleta
-    /// devolve a separação original entre os grupos.
-    @ToolbarContentBuilder
-    private var toolbarItems: some CustomizableToolbarContent {
-        leadingItems
-        tabsItem
-        trailingItems
-        creationItems
-    }
-
-    // O construtor de itens aceita no máximo dez por bloco: por isso a barra é montada em quatro partes.
-    @ToolbarContentBuilder
-    private var leadingItems: some CustomizableToolbarContent {
-        // Esquerda: barra lateral | zoom | histórico | documento (tema, favorito).
-        //
-        // Por que `.secondaryAction` e não `.navigation` para o que vem depois da barra lateral: o sistema trata todos os
-        // itens `.navigation` como um grupo de navegação só e ignora o `ToolbarSpacer` entre eles (tudo virava uma cápsula
-        // única). Em `.automatic` o espaço separa os grupos, mas os itens caem à direita da faixa; em `.secondaryAction` eles
-        // ficam à esquerda da faixa e cada grupo mantém a própria cápsula.
-        ToolbarItem(id: "sidebar", placement: .navigation) {
-            Button("Murais", systemImage: "sidebar.left") { tabs.isSidebarVisible.toggle() }
-                .disabled(!tabs.canToggleSidebar)
-                .help(
-                    !tabs.canToggleSidebar
-                        ? "A janela está estreita demais para mostrar os murais ao lado do mural"
-                        : tabs.isSidebarVisible ? "Ocultar os murais (⌃⌘S)" : "Mostrar todos os murais (⌃⌘S)"
-                )
-                .accessibilityIdentifier("murals-sidebar-button")
-        }
-        .customizationBehavior(.disabled)
-        ToolbarSpacer(.fixed, placement: .secondaryAction)
-        ToolbarItem(id: "zoom", placement: .secondaryAction) {
-            ZoomToolbarMenu(tabs: tabs)
-        }
-        .visibilityPriority(.low)
-        ToolbarSpacer(.fixed, placement: .secondaryAction)
-        // Histórico: desfazer e refazer lado a lado formam um grupo só.
-        ToolbarItem(id: "undo", placement: .secondaryAction) {
-            UndoToolbarButton(state: undoState)
-        }
-        .visibilityPriority(.low)
-        ToolbarItem(id: "redo", placement: .secondaryAction) {
-            RedoToolbarButton(state: undoState)
-        }
-        .visibilityPriority(.low)
-        ToolbarSpacer(.fixed, placement: .secondaryAction)
-        ToolbarItem(id: "theme", placement: .secondaryAction) {
-            ThemeToolbarButton(tabs: tabs)
-        }
-        .visibilityPriority(.low)
-        ToolbarItem(id: "favorite", placement: .secondaryAction) {
-            FavoriteToolbarButton(tabs: tabs)
-        }
-        .visibilityPriority(.low)
-        // Sem este espaço o sistema funde o grupo do documento com a faixa de abas numa cápsula só.
-        ToolbarSpacer(.fixed, placement: .secondaryAction)
-    }
-
-    @ToolbarContentBuilder
-    private var tabsItem: some CustomizableToolbarContent {
-        // Centro: a faixa de abas. O vidro é o do sistema, igual ao dos outros itens; a largura vem de `ToolbarLayout`.
-        ToolbarItem(id: "tabs", placement: .principal) {
-            BoardTabStrip(tabs: tabs, width: stripWidth)
-        }
-        .customizationBehavior(.disabled)
-        .visibilityPriority(.high)
-    }
-
-    @ToolbarContentBuilder
-    private var trailingItems: some CustomizableToolbarContent {
-        // Direita: ações do mural | iCloud | galeria | criar (em `creationItems`).
-        ToolbarItem(id: "panel", placement: .primaryAction) {
-            Button("Painel de murais", systemImage: "rectangle.on.rectangle") {
-                MenuBarController.shared.presentCentered()
-            }
-            .help("Abrir o painel de murais")
-            .accessibilityIdentifier("toolbar-panel")
-        }
-        .visibilityPriority(.low)
-        ToolbarItem(id: "export", placement: .primaryAction) {
-            ShareExportToolbarMenu(tabs: tabs)
-        }
-        .visibilityPriority(.low)
-        ToolbarItem(id: "info", placement: .primaryAction) {
-            BoardInfoToolbarButton(tabs: tabs)
-        }
-        .visibilityPriority(.low)
-        // Itens opcionais ficam sempre declarados e se escondem com `hidden`: a lista de itens do `toolbar(id:)` não muda, então
-        // a personalização gravada (ordem e itens) não se perde quando a condição liga e desliga. Quem desligou o botão nos
-        // Ajustes não o vê na barra.
-        ToolbarItem(id: "help", placement: .primaryAction) {
-            TutorialToolbarButton(isPresented: $isTutorialPresented)
-        }
-        .visibilityPriority(.low)
-        .hidden(!showsTutorialButton)
-        ToolbarSpacer(.fixed, placement: .primaryAction)
-        // Só aparece com mural salvo e sincronização ligada.
-        ToolbarItem(id: "icloud-share", placement: .primaryAction) {
-            if let target = tabs.shareTarget {
-                ShareToolbarControl(tab: target.tab, tabs: tabs, sync: target.sync, isPresented: $isSharePresented)
-            }
-        }
-        .visibilityPriority(.high)
-        .hidden(tabs.shareTarget == nil)
-        ToolbarSpacer(.fixed, placement: .primaryAction)
-            .hidden(tabs.shareTarget == nil)
-    }
-
-    @ToolbarContentBuilder
-    private var creationItems: some CustomizableToolbarContent {
-        // Galeria: grade e lista lado a lado; cada botão liga a galeria naquele formato, e o que está ligado a desliga.
-        ToolbarItem(id: "gallery-grid", placement: .primaryAction) {
-            Toggle("Galeria em grade", systemImage: "square.grid.2x2", isOn: galleryBinding(.grid))
-                .toggleStyle(.button)
-                .help("Mostrar os murais em grade")
-                .accessibilityIdentifier("gallery-grid")
-        }
-        .visibilityPriority(.low)
-        ToolbarItem(id: "gallery-list", placement: .primaryAction) {
-            Toggle("Galeria em lista", systemImage: "list.bullet", isOn: galleryBinding(.list))
-                .toggleStyle(.button)
-                .help("Mostrar os murais em lista")
-                .accessibilityIdentifier("gallery-list")
-        }
-        .visibilityPriority(.low)
-        ToolbarSpacer(.fixed, placement: .primaryAction)
-        // Criar: pasta de murais e mural novo lado a lado, no mesmo grupo.
-        ToolbarItem(id: "new-board-folder", placement: .primaryAction) {
-            Button("Nova pasta de murais", systemImage: "folder.badge.plus", action: tabs.requestNewBoardFolder)
-                .disabled(!canEditOrganization)
-                .help("Nova pasta de murais na barra lateral")
-                .accessibilityIdentifier("sidebar-new-folder")
-        }
-        .visibilityPriority(.low)
-        ToolbarItem(id: "new-board", placement: .primaryAction) {
-            Button("Novo mural", systemImage: "plus", action: tabs.requestNewBoard)
-                .help("Novo mural (⌘N)")
-                .accessibilityIdentifier("new-board-button")
-        }
-        .customizationBehavior(.disabled)
-        .visibilityPriority(.high)
-    }
-
     /// A galeria aparece: sem abas, sempre; com abas, quando a pessoa a liga.
     private var showsGallery: Bool { tabs.tabs.isEmpty || tabs.showsGallery }
-
-    /// Ligado quando a galeria está à mostra naquele formato. Ligar troca o formato e mostra a galeria; desligar volta ao mural
-    /// da aba (sem abas não há para onde voltar, e a galeria fica).
-    private func galleryBinding(_ layout: BoardGalleryLayout) -> Binding<Bool> {
-        Binding(
-            get: { showsGallery && galleryLayout == layout },
-            set: { isOn in
-                if isOn {
-                    galleryLayout = layout
-                    tabs.setGalleryShown(true)
-                } else {
-                    tabs.setGalleryShown(false)
-                }
-            })
-    }
-
-    /// O índice de favoritos e pastas já foi lido e pode ser gravado.
-    private var canEditOrganization: Bool {
-        tabs.organization.map { $0.isLoaded && !$0.isReadOnly } ?? false
-    }
 
     private var detail: some View {
         Group {
@@ -395,9 +219,13 @@ struct MuralWindowView: View {
                 return
             }
             role = .primary
-            // A largura real da janela, em vez do palpite de 1240 pt, vale já para a primeira conta da faixa.
             if let width = window.contentView?.bounds.width, width > 0 { windowWidth = width }
-            configureToolbar(of: window)
+            let toolbar = WindowToolbar(tabs: tabs, undoState: undoState, liveShare: liveShare)
+            toolbar.install(in: window)
+            windowToolbar = toolbar
+            if let width = LaunchConfiguration.testWindowWidth() {
+                window.setContentSize(NSSize(width: width, height: window.contentView?.bounds.height ?? 800))
+            }
             if tabs.tabs.isEmpty {
                 if let snapshot = MuralTabsSnapshot(storage: storedTabs), !snapshot.entries.isEmpty {
                     tabs.restore(snapshot)
@@ -408,14 +236,6 @@ struct MuralWindowView: View {
             }
             consumeRequest()
         }
-    }
-
-    /// A barra mostra só ícones, e a pessoa não troca isso: a conta da faixa de abas (`ToolbarLayout`) foi medida assim, e
-    /// com rótulos de texto os itens ocupariam mais largura.
-    private func configureToolbar(of window: NSWindow) {
-        guard let toolbar = window.toolbar else { return }
-        toolbar.displayMode = .iconOnly
-        toolbar.allowsDisplayModeCustomization = false
     }
 
     // MARK: Novo mural e importação
@@ -436,7 +256,7 @@ struct MuralWindowView: View {
             isTutorialPresented = true
         case .share(let route):
             // O pedido vale para a aba que estava ativa ao pedir; quem trocou de aba nesse meio-tempo não vê o popover de outro mural.
-            isSharePresented = tabs.selected?.route == route && tabs.canShareSelected
+            tabs.isSharePresented = tabs.selected?.route == route && tabs.canShareSelected
         }
     }
 

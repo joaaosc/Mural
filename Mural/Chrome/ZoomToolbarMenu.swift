@@ -46,16 +46,18 @@ struct ZoomToolbarMenu: View {
                     .accessibilityIdentifier("zoom-\(preset)")
             }
         } label: {
-            // Com ícone e texto: na paleta de personalização o item ganha um nome além da porcentagem, e na barra a
-            // porcentagem continua à vista (o modo da barra é só ícones, mas o texto do rótulo é explícito).
-            Label {
+            // Só a porcentagem, numa cápsula própria (um rótulo de texto não se mistura aos ícones, HIG); o nome do item na
+            // paleta de personalização vem da barra ("Zoom"). O "250%" invisível reserva a largura do maior número, para a barra
+            // não se reorganizar a cada quadro da pinça.
+            ZStack {
+                Text(Self.percentText(250)).hidden()
                 Text(Self.percentText(percent))
-                    .monospacedDigit()
-            } icon: {
-                Image(systemName: "plus.magnifyingglass")
             }
-            .labelStyle(.titleAndIcon)
+            .monospacedDigit()
         }
+        .menuStyle(.button)
+        .buttonStyle(.borderless)
+        .fixedSize()
         .disabled(!isEnabled)
         .help("Zoom do mural")
         .accessibilityLabel("Zoom")

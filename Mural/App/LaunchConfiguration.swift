@@ -40,6 +40,16 @@ enum LaunchConfiguration {
         return min(count, 200)
     }
 
+    /// `-uiTestingWindowWidth N` (junto de `-uiTesting`): abre a janela com N pt de largura, para conferir a barra em
+    /// janelas estreitas sem arrastar a borda (o arrasto no XCUITest é instável). Fora dos testes não vale.
+    static func testWindowWidth(arguments: [String] = ProcessInfo.processInfo.arguments) -> CGFloat? {
+        guard ["-uiTesting", "-uiTestingKeep", "-manualTesting"].contains(where: arguments.contains),
+            let index = arguments.firstIndex(of: "-uiTestingWindowWidth"), index + 1 < arguments.count,
+            let width = Double(arguments[index + 1]), width >= 600
+        else { return nil }
+        return min(width, 4_000)
+    }
+
     /// Cria os murais de teste antes de a janela abrir. Bloqueia a partida por um instante (são pacotes vazios), só nos testes.
     private static func seedBoards(count: Int, in root: URL) {
         guard count > 0 else { return }

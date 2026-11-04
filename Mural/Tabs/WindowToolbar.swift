@@ -1,0 +1,519 @@
+import AppKit
+import MuralEditorKit
+import MuralKit
+import SwiftUI
+
+/// A barra da janela, montada em AppKit como a do Safari.
+///
+/// No SwiftUI cada item da barra fica com a largura ideal dele e o espaço que sobra não vai para item nenhum: a faixa de
+/// abas não tinha como esticar e a largura dela era adivinhada com números fixos, que erravam conforme a barra lateral e
+/// o tamanho da janela. Aqui a faixa é um item elástico: restrições de Auto Layout dizem a largura mínima e a máxima dela,
+/// e o próprio sistema reparte o espaço entre os itens em qualquer tamanho de janela e versão do macOS. A barra é uma faixa
+/// só sobre a janela inteira, como a do Xcode: a lista de murais começa embaixo dela, e os botões são os mesmos com a barra
+/// lateral aberta ou fechada.
+///
+/// Os botões são `NSButton` no estilo de barra (o sistema desenha, centraliza o símbolo e põe o vidro), com os mesmos
+/// identificadores de acessibilidade de antes; o zoom, o compartilhar/exportar e o compartilhar do iCloud continuam sendo as
+/// views SwiftUI de sempre, hospedadas. Itens vizinhos dividem a mesma cápsula de vidro; o espaço do sistema (`.space`)
+/// separa os grupos. Os identificadores dos itens são contrato: a personalização da pessoa é gravada por eles.
+@MainActor
+final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
+    let toolbar: NSToolbar
+    private let tabs: MuralTabs
+    private let undoState: UndoState
+    private let liveShare: LiveShareController?
+    private var popover: NSPopover?
+
+    init(tabs: MuralTabs, undoState: UndoState, liveShare: LiveShareController?) {
+        self.tabs = tabs
+        self.undoState = undoState
+        self.liveShare = liveShare
+        toolbar = NSToolbar(identifier: "mural.window")
+        super.init()
+        toolbar.delegate = self
+        toolbar.displayMode = .iconOnly
+        toolbar.allowsDisplayModeCustomization = false
+        toolbar.allowsUserCustomization = true
+        toolbar.autosavesConfiguration = true
+    }
+
+    /// Põe a barra na janela. O título fica escondido: o nome do mural já está na aba.
+    func install(in window: NSWindow) {
+        window.toolbar = toolbar
+        window.toolbarStyle = .unified
+        window.titleVisibility = .hidden
+    }
+
+    /// Fecha o popover aberto (tema ou informações): ele é do mural da aba, e trocar de aba o encerra.
+    func closePopover() {
+        popover?.performClose(nil)
+        popover = nil
+    }
+
+    // MARK: Conjunto
+
+    /// O conjunto padrão: barra lateral | abas | zoom | histórico | o mural | a galeria | criar. O `.space` separa as cápsulas.
+    static let defaultIdentifiers: [NSToolbarItem.Identifier] = [
+        .sidebar, .tabs, .space, .zoom, .space, .undo, .redo, .space,
+        .theme, .favorite, .info, .export, .help, .iCloudShare, .space, .galleryGrid, .galleryList, .space,
+        .newBoardFolder, .newBoard,
+    ]
+
+    /// Os que ficam na paleta de personalização, fora do padrão.
+    static let optionalIdentifiers: [NSToolbarItem.Identifier] = [
+        .panel, .fit, .newNote, .newSticky, .textEditor, .appearance,
+    ]
+
+    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        Self.defaultIdentifiers
+    }
+
+    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        var allowed: [NSToolbarItem.Identifier] = []
+        for identifier in Self.defaultIdentifiers + Self.optionalIdentifiers where !allowed.contains(identifier) {
+            allowed.append(identifier)
+        }
+        return allowed + [.flexibleSpace]
+    }
+
+    func toolbar(
+        _ toolbar: NSToolbar, itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
+        willBeInsertedIntoToolbar flag: Bool
+    ) -> NSToolbarItem? {
+        switch itemIdentifier {
+        case .sidebar: sidebarItem()
+        case .tabs: tabStripItem()
+        case .zoom: hostedItem(.zoom, title: "Zoom", content: ZoomToolbarMenu(tabs: tabs))
+        case .undo: undoItem(redo: false)
+        case .redo: undoItem(redo: true)
+        case .theme: themeItem()
+        case .favorite: favoriteItem()
+        case .info: infoItem()
+        case .export: hostedItem(.export, title: "Compartilhar ou Exportar", content: ShareExportToolbarMenu(tabs: tabs))
+        case .help: helpItem()
+        case .iCloudShare: iCloudShareItem()
+        case .galleryGrid: galleryItem(.grid)
+        case .galleryList: galleryItem(.list)
+        case .newBoardFolder: newBoardFolderItem()
+        case .newBoard: newBoardItem()
+        case .panel: panelItem()
+        case .fit: fitItem()
+        case .newNote: newCardItem(note: true)
+        case .newSticky: newCardItem(note: false)
+        case .textEditor: textEditorItem()
+        case .appearance: appearanceItem()
+        default: nil
+        }
+    }
+
+    // MARK: Itens
+
+    private func sidebarItem() -> NSToolbarItem {
+        let item = buttonItem(
+            .sidebar, title: "Murais", symbol: "sidebar.left", accessibilityID: "murals-sidebar-button",
+            help: "Mostrar ou ocultar os murais (⌃⌘S)", action: #selector(toggleSidebar)
+        ) { [weak self] button, _ in
+            guard let tabs = self?.tabs else { return }
+            button.isEnabled = tabs.canToggleSidebar
+            button.toolTip =
+                !tabs.canToggleSidebar
+                ? "A janela está estreita demais para mostrar os murais ao lado do mural"
+                : tabs.isSidebarVisible ? "Ocultar os murais (⌃⌘S)" : "Mostrar todos os murais (⌃⌘S)"
+        }
+        item.isNavigational = true
+        return item
+    }
+
+    /// A faixa de abas como item elástico: só um mínimo e um máximo de largura, sem largura preferida. O sistema mede o item
+    /// pelas restrições e reparte entre os dois o espaço que os outros itens deixam livre (uma largura preferida grande viraria
+    /// o tamanho natural e mandaria a barra inteira para o menu de transbordo).
+    private func tabStripItem() -> NSToolbarItem {
+        let host = NSHostingView(rootView: BoardTabStrip(tabs: tabs))
+        // Só a altura e o mínimo vêm do conteúdo; a largura é decisão da barra.
+        host.sizingOptions = [.minSize]
+        host.translatesAutoresizingMaskIntoConstraints = false
+        host.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        NSLayoutConstraint.activate([
+            host.widthAnchor.constraint(greaterThanOrEqualToConstant: BoardTabStrip.minimumWidth),
+            host.widthAnchor.constraint(lessThanOrEqualToConstant: BoardTabStrip.maximumWidth),
+            host.heightAnchor.constraint(equalToConstant: BoardTabStrip.itemHeight),
+        ])
+        let item = NSToolbarItem(itemIdentifier: .tabs)
+        item.label = "Abas"
+        item.paletteLabel = "Abas"
+        item.view = host
+        item.visibilityPriority = .high
+        return item
+    }
+
+    private func undoItem(redo: Bool) -> NSToolbarItem {
+        let verb = redo ? "Refazer" : "Desfazer"
+        return buttonItem(
+            redo ? .redo : .undo, title: verb, symbol: redo ? "arrow.uturn.forward" : "arrow.uturn.backward",
+            accessibilityID: redo ? "toolbar-redo" : "toolbar-undo", help: verb,
+            action: redo ? #selector(redoAction) : #selector(undoAction)
+        ) { [weak self] button, _ in
+            guard let self else { return }
+            // Com a galeria na frente o mural da aba está escondido: o histórico não age nele.
+            let can = redo ? undoState.canRedo : undoState.canUndo
+            button.isEnabled = can && !tabs.showsGallery
+            let name = redo ? undoState.redoActionName : undoState.undoActionName
+            button.toolTip = name.isEmpty ? verb : "\(verb) \(name)"
+        }
+    }
+
+    private func themeItem() -> NSToolbarItem {
+        buttonItem(
+            .theme, title: "Tema", symbol: "paintpalette", accessibilityID: "toolbar-theme", help: "Tema do mural",
+            action: #selector(showTheme)
+        ) { [weak self] button, _ in
+            guard let tabs = self?.tabs else { return }
+            // O estado de visualização só aceita gravação depois que o mural terminou de restaurar a posição.
+            button.isEnabled = tabs.selected?.session.restorationPhase == .ready && tabs.hasVisibleBoard
+            let theme = Self.themeDescription(tabs)
+            button.toolTip = "Tema do mural: \(theme)"
+            button.setAccessibilityValue(theme)
+        }
+    }
+
+    private func favoriteItem() -> NSToolbarItem {
+        buttonItem(
+            .favorite, title: "Favorito", symbol: "heart", accessibilityID: "toolbar-favorite",
+            help: "Adicionar aos favoritos", action: #selector(toggleFavorite)
+        ) { [weak self] button, _ in
+            guard let self else { return }
+            let state = favoriteState()
+            button.isEnabled = state.canToggle
+            button.image = Self.symbol(state.isFavorite ? "heart.fill" : "heart", title: "Favorito")
+            button.toolTip = state.isFavorite ? "Tirar dos favoritos" : "Adicionar aos favoritos"
+            // O rótulo não muda com o estado: o VoiceOver diz "Favorito, Sim" ou "Favorito, Não".
+            button.setAccessibilityValue(state.isFavorite ? "Sim" : "Não")
+        }
+    }
+
+    private func infoItem() -> NSToolbarItem {
+        buttonItem(
+            .info, title: "Informações do Mural", symbol: "info.circle", accessibilityID: "toolbar-info",
+            help: "Informações do mural", action: #selector(showInfo)
+        ) { [weak self] button, _ in
+            guard let tabs = self?.tabs else { return }
+            button.isEnabled = tabs.selected?.session.model != nil && tabs.hasVisibleBoard
+        }
+    }
+
+    private func helpItem() -> NSToolbarItem {
+        buttonItem(
+            .help, title: "Tutorial", symbol: "questionmark.circle", accessibilityID: "toolbar-help",
+            help: "Como usar o Mural", action: #selector(showTutorial)
+        ) { _, item in
+            // Quem desligou o botão nos Ajustes não o vê na barra; o item continua no conjunto, para a ordem não se perder.
+            item.isHidden = !TutorialPreference.showsButton()
+        }
+    }
+
+    /// O Compartilhar do iCloud (a view SwiftUI de sempre, com o popover dela). Só aparece com mural salvo e sincronização ligada.
+    private func iCloudShareItem() -> NSToolbarItem {
+        let item = hostedItem(
+            .iCloudShare, title: "Compartilhar", content: ICloudShareToolbarContent(tabs: tabs),
+            environment: liveShare)
+        item.visibilityPriority = .high
+        if let validated = item as? ValidatedToolbarItem {
+            validated.onValidate = { [weak self] item in item.isHidden = self?.tabs.shareTarget == nil }
+        }
+        return item
+    }
+
+    private func galleryItem(_ layout: BoardGalleryLayout) -> NSToolbarItem {
+        let isGrid = layout == .grid
+        let item = buttonItem(
+            isGrid ? .galleryGrid : .galleryList, title: isGrid ? "Galeria em Grade" : "Galeria em Lista",
+            symbol: isGrid ? "square.grid.2x2" : "list.bullet", accessibilityID: isGrid ? "gallery-grid" : "gallery-list",
+            help: isGrid ? "Mostrar os murais em grade" : "Mostrar os murais em lista",
+            action: isGrid ? #selector(toggleGalleryGrid) : #selector(toggleGalleryList)
+        ) { [weak self] button, _ in
+            guard let self else { return }
+            button.state = isGalleryShown(as: layout) ? .on : .off
+        }
+        (item.view as? NSButton)?.setButtonType(.pushOnPushOff)
+        return item
+    }
+
+    private func newBoardFolderItem() -> NSToolbarItem {
+        buttonItem(
+            .newBoardFolder, title: "Nova Pasta de Murais", symbol: "folder.badge.plus", accessibilityID: "sidebar-new-folder",
+            help: "Nova pasta de murais na barra lateral", action: #selector(newBoardFolder)
+        ) { [weak self] button, _ in
+            button.isEnabled = self?.tabs.organization.map { $0.isLoaded && !$0.isReadOnly } ?? false
+        }
+    }
+
+    private func newBoardItem() -> NSToolbarItem {
+        let item = buttonItem(
+            .newBoard, title: "Novo Mural", symbol: "plus", accessibilityID: "new-board-button", help: "Novo mural (⌘N)",
+            action: #selector(newBoard))
+        item.visibilityPriority = .high
+        return item
+    }
+
+    private func panelItem() -> NSToolbarItem {
+        buttonItem(
+            .panel, title: "Painel de Murais", symbol: "rectangle.on.rectangle", accessibilityID: "toolbar-panel",
+            help: "Abrir o painel de murais", action: #selector(showPanel))
+    }
+
+    private func fitItem() -> NSToolbarItem {
+        buttonItem(
+            .fit, title: "Ajustar à Janela", symbol: "arrow.up.left.and.arrow.down.right", accessibilityID: "toolbar-fit",
+            help: "Mostrar o mural inteiro na janela", action: #selector(fitToWindow)
+        ) { [weak self] button, _ in
+            guard let session = self?.tabs.selected?.session, self?.tabs.hasVisibleBoard == true else {
+                button.isEnabled = false
+                return
+            }
+            button.isEnabled = session.restorationPhase == .ready && session.zoom.isInteractive
+        }
+    }
+
+    private func newCardItem(note: Bool) -> NSToolbarItem {
+        buttonItem(
+            note ? .newNote : .newSticky, title: note ? "Nova Nota" : "Novo Post-it",
+            symbol: note ? "note.text" : "note", accessibilityID: note ? "toolbar-new-note" : "toolbar-new-sticky",
+            help: note ? "Criar uma nota no mural" : "Criar um post-it no mural",
+            action: note ? #selector(newNote) : #selector(newSticky)
+        ) { [weak self] button, _ in
+            guard let tabs = self?.tabs else { return }
+            button.isEnabled = tabs.hasVisibleBoard && (tabs.selected?.session.actions.canCreateContent ?? false)
+        }
+    }
+
+    private func textEditorItem() -> NSToolbarItem {
+        buttonItem(
+            .textEditor, title: "Editor de Texto", symbol: "square.and.pencil", accessibilityID: "toolbar-text-editor",
+            help: "Abrir o editor de texto", action: #selector(openTextEditor))
+    }
+
+    /// Automática, Clara ou Escura, como nos Ajustes: o menu marca a escolha atual.
+    private func appearanceItem() -> NSToolbarItem {
+        let item = NSMenuToolbarItem(itemIdentifier: .appearance)
+        item.label = "Aparência"
+        item.paletteLabel = "Aparência"
+        item.toolTip = "Aparência: Automática, Clara ou Escura"
+        item.image = Self.symbol("circle.lefthalf.filled", title: "Aparência")
+        item.showsIndicator = false
+        let menu = NSMenu(title: "Aparência")
+        for choice in AppAppearance.allCases {
+            let entry = NSMenuItem(title: choice.title, action: #selector(chooseAppearance(_:)), keyEquivalent: "")
+            entry.target = self
+            entry.representedObject = choice.rawValue
+            entry.image = Self.symbol(choice.symbolName, title: choice.title)
+            menu.addItem(entry)
+        }
+        item.menu = menu
+        return item
+    }
+
+    // MARK: Ações
+
+    @objc private func toggleSidebar() { tabs.isSidebarVisible.toggle() }
+    @objc private func undoAction() { undoState.undo() }
+    @objc private func redoAction() { undoState.redo() }
+    @objc private func newBoard() { tabs.requestNewBoard() }
+    @objc private func newBoardFolder() { tabs.requestNewBoardFolder() }
+    @objc private func showTutorial() { tabs.request = .tutorial }
+    @objc private func showPanel() { MenuBarController.shared.presentCentered() }
+    @objc private func fitToWindow() { tabs.selected?.session.zoom.fitToWindow() }
+    @objc private func newNote() { tabs.selected?.session.actions.newNote() }
+    @objc private func newSticky() { tabs.selected?.session.actions.newSticky() }
+    @objc private func openTextEditor() { EditorHelperLauncher.openEditor() }
+    @objc private func toggleGalleryGrid() { toggleGallery(.grid) }
+    @objc private func toggleGalleryList() { toggleGallery(.list) }
+
+    @objc private func toggleFavorite() {
+        let state = favoriteState()
+        guard state.canToggle, let boardID = state.boardID, let organization = tabs.organization else { return }
+        Task { await organization.toggleFavorite(boardID) }
+    }
+
+    @objc private func chooseAppearance(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let choice = AppAppearance(rawValue: raw) else { return }
+        AppearancePreferences.store.set(choice.rawValue, forKey: AppAppearance.storageKey)
+        AppAppearance.apply(choice)
+    }
+
+    @objc private func showTheme(_ sender: Any?) {
+        guard let session = tabs.selected?.session else { return }
+        present(item: .theme) { [weak self] dismiss in
+            ThemePopover(session: session, store: .shared, dismiss: dismiss)
+                .environment(self?.tabs)
+        }
+    }
+
+    @objc private func showInfo(_ sender: Any?) {
+        guard let session = tabs.selected?.session else { return }
+        let tabs = tabs
+        present(item: .info) { _ in
+            BoardInfoView(session: session, tabs: tabs)
+                .environment(tabs)
+        }
+    }
+
+    /// Abre o popover do item (ou fecha, se já é ele que está aberto), com conteúdo SwiftUI.
+    private func present<Content: View>(
+        item identifier: NSToolbarItem.Identifier, @ViewBuilder content: (_ dismiss: @escaping () -> Void) -> Content
+    ) {
+        if let popover, popover.isShown {
+            let wasSame = (popover.contentViewController as? PopoverHost)?.toolbarItemIdentifier == identifier
+            closePopover()
+            if wasSame { return }
+        }
+        guard let anchor = toolbar.items.first(where: { $0.itemIdentifier == identifier }) else { return }
+        let popover = NSPopover()
+        popover.behavior = .transient
+        let host = PopoverHost(rootView: AnyView(content { [weak popover] in popover?.performClose(nil) }))
+        host.toolbarItemIdentifier = identifier
+        popover.contentViewController = host
+        popover.show(relativeTo: anchor)
+        self.popover = popover
+    }
+
+    // MARK: Estado
+
+    private func favoriteState() -> (boardID: BoardID?, isFavorite: Bool, canToggle: Bool) {
+        // Com a galeria na frente o mural da aba está escondido: o coração não age nele.
+        let boardID = tabs.hasVisibleBoard ? tabs.selected?.boardID : nil
+        let organization = tabs.organization
+        let isFavorite = boardID.map { organization?.isFavorite($0) ?? false } ?? false
+        // Antes de o índice carregar, ou com ele só para leitura, a gravação seria perdida.
+        let canToggle = boardID != nil && organization?.isLoaded == true && organization?.isReadOnly == false
+        return (boardID, isFavorite, canToggle)
+    }
+
+    private var galleryLayout: BoardGalleryLayout {
+        UserDefaults.standard.string(forKey: BoardGalleryLayout.storageKey).flatMap(BoardGalleryLayout.init(rawValue:))
+            ?? .grid
+    }
+
+    /// Ligado quando a galeria está à mostra naquele formato (sem abas ela fica sempre).
+    private func isGalleryShown(as layout: BoardGalleryLayout) -> Bool {
+        (tabs.tabs.isEmpty || tabs.showsGallery) && galleryLayout == layout
+    }
+
+    /// Ligar troca o formato e mostra a galeria; desligar volta ao mural da aba.
+    private func toggleGallery(_ layout: BoardGalleryLayout) {
+        if isGalleryShown(as: layout) {
+            tabs.setGalleryShown(false)
+        } else {
+            UserDefaults.standard.set(layout.rawValue, forKey: BoardGalleryLayout.storageKey)
+            tabs.setGalleryShown(true)
+        }
+    }
+
+    /// "Quente" quando o mural tem tema próprio; "Padrão (Neutro)" quando segue o app.
+    private static func themeDescription(_ tabs: MuralTabs) -> String {
+        if let name = tabs.selectedThemeName, let own = ThemePalette(rawValue: name) { return own.title }
+        return "Padrão (\(ThemeStore.shared.defaultPalette.title))"
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(chooseAppearance(_:)) {
+            let current = AppAppearance.stored(in: AppearancePreferences.store)
+            menuItem.state = (menuItem.representedObject as? String) == current.rawValue ? .on : .off
+        }
+        return true
+    }
+
+    // MARK: Fábrica
+
+    /// Um botão no estilo de barra, com identificador de acessibilidade próprio (os testes de interface o procuram) e o
+    /// mesmo item no menu de transbordo. `validate` roda quando o sistema revalida a barra (a cada evento da janela).
+    private func buttonItem(
+        _ identifier: NSToolbarItem.Identifier, title: String, symbol: String, accessibilityID: String, help: String,
+        action: Selector, validate: ((NSButton, NSToolbarItem) -> Void)? = nil
+    ) -> NSToolbarItem {
+        let image = Self.symbol(symbol, title: title)
+        let button = NSButton(image: image, target: self, action: action)
+        button.bezelStyle = .toolbar
+        button.toolTip = help
+        button.setAccessibilityLabel(title)
+        button.setAccessibilityIdentifier(accessibilityID)
+        let item = ValidatedToolbarItem(itemIdentifier: identifier)
+        item.label = title
+        item.paletteLabel = title
+        item.toolTip = help
+        item.view = button
+        let menuItem = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        menuItem.target = self
+        menuItem.image = image
+        item.menuFormRepresentation = menuItem
+        if let validate { item.onValidate = { item in validate(button, item) } }
+        return item
+    }
+
+    /// Uma view SwiftUI como item da barra, do tamanho dela.
+    private func hostedItem<Content: View>(
+        _ identifier: NSToolbarItem.Identifier, title: String, content: Content, environment liveShare: LiveShareController? = nil
+    ) -> NSToolbarItem {
+        let host = NSHostingView(rootView: content.environment(tabs).environment(liveShare))
+        host.sizingOptions = [.intrinsicContentSize]
+        let item = ValidatedToolbarItem(itemIdentifier: identifier)
+        item.label = title
+        item.paletteLabel = title
+        item.view = host
+        return item
+    }
+
+    private static func symbol(_ name: String, title: String) -> NSImage {
+        NSImage(systemSymbolName: name, accessibilityDescription: title) ?? NSImage()
+    }
+}
+
+/// Um item da barra que se revalida sozinho. Para itens com view própria o sistema não liga nem desliga nada: ele chama
+/// `validate()` de tempos em tempos, e o item pergunta ao modelo.
+final class ValidatedToolbarItem: NSToolbarItem {
+    var onValidate: ((ValidatedToolbarItem) -> Void)?
+
+    override func validate() {
+        onValidate?(self)
+    }
+}
+
+/// O controlador do popover da barra, com o item a que ele pertence (para o mesmo botão abrir e fechar).
+private final class PopoverHost: NSHostingController<AnyView> {
+    var toolbarItemIdentifier: NSToolbarItem.Identifier?
+}
+
+/// O conteúdo do item do iCloud: o botão de sempre quando há o que compartilhar; vazio (e o item escondido) sem.
+private struct ICloudShareToolbarContent: View {
+    let tabs: MuralTabs
+
+    var body: some View {
+        if let target = tabs.shareTarget {
+            ShareToolbarControl(
+                tab: target.tab, tabs: tabs, sync: target.sync, isPresented: Bindable(tabs).isSharePresented)
+        }
+    }
+}
+
+extension NSToolbarItem.Identifier {
+    static let sidebar = Self("sidebar")
+    static let tabs = Self("tabs")
+    static let zoom = Self("zoom")
+    static let undo = Self("undo")
+    static let redo = Self("redo")
+    static let theme = Self("theme")
+    static let favorite = Self("favorite")
+    static let info = Self("info")
+    static let export = Self("export")
+    static let help = Self("help")
+    static let iCloudShare = Self("icloud-share")
+    static let galleryGrid = Self("gallery-grid")
+    static let galleryList = Self("gallery-list")
+    static let newBoardFolder = Self("new-board-folder")
+    static let newBoard = Self("new-board")
+    static let panel = Self("panel")
+    static let fit = Self("fit")
+    static let newNote = Self("new-note")
+    static let newSticky = Self("new-sticky")
+    static let textEditor = Self("text-editor")
+    static let appearance = Self("appearance")
+}
