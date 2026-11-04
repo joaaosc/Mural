@@ -565,6 +565,66 @@ struct MuralTabsTests {
         #expect(rig.fake.status == .playing)
         await rig.tabs.closeAll()
     }
+
+    @Test("Clicar no mural já aberto, com a galeria na frente, fecha a galeria e fica na mesma aba")
+    func openingTheSameBoardLeavesTheGallery() async throws {
+        let (library, directory) = try makeLibrary()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (tabs, _) = makeTabs(library)
+        let a = try await library.createNamedBoard("A")
+        let b = try await library.createNamedBoard("B")
+        let tabA = try #require(tabs.open(a, title: "A"))
+        _ = try #require(tabs.open(b, title: "B"))
+        tabs.select(tabA.id)
+
+        // O caminho do botão de grade/lista.
+        tabs.setGalleryShown(true)
+        #expect(tabs.showsGallery)
+        #expect(tabs.open(a)?.id == tabA.id)
+        #expect(!tabs.showsGallery)
+        #expect(tabs.selectedID == tabA.id)
+
+        // O caminho do clique no cabeçalho de uma seção (filtro "Abertos"), reabrindo pela rota salva.
+        tabs.toggleGalleryFilter(.open)
+        #expect(tabs.showsGallery)
+        #expect(tabs.open(a, title: "A")?.id == tabA.id)
+        #expect(!tabs.showsGallery)
+        #expect(tabs.hasVisibleBoard)
+        await tabs.closeAll()
+    }
+
+    @Test("O mesmo vale para o rascunho aberto")
+    func openingTheSameDraftLeavesTheGallery() async throws {
+        let (library, directory) = try makeLibrary()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (tabs, _) = makeTabs(library)
+        let state = try await library.bootstrap()
+        await tabs.resumeDraft()
+        let tab = try #require(tabs.selected)
+
+        tabs.setGalleryShown(true)
+        #expect(tabs.open(.welcomeDraft(state.stableWelcomeID))?.id == tab.id)
+        #expect(!tabs.showsGallery)
+        await tabs.closeAll()
+    }
+
+    @Test("O resumo expandido vale para uma linha só: expandir em outra seção move, na mesma recolhe")
+    func expandedSidebarRowIsOnePerBoard() {
+        let (tabs, _) = makeTabs(BoardLibrary(rootDirectory: FileManager.default.temporaryDirectory))
+        let board = BoardID()
+        #expect(!tabs.isSidebarRowExpanded(board, section: "open"))
+
+        tabs.toggleSidebarRow(board, section: "open")
+        #expect(tabs.isSidebarRowExpanded(board, section: "open"))
+        #expect(!tabs.isSidebarRowExpanded(board, section: "folder"))
+
+        tabs.toggleSidebarRow(board, section: "folder")
+        #expect(!tabs.isSidebarRowExpanded(board, section: "open"))
+        #expect(tabs.isSidebarRowExpanded(board, section: "folder"))
+
+        tabs.toggleSidebarRow(board, section: "folder")
+        #expect(!tabs.isSidebarRowExpanded(board, section: "folder"))
+    }
 }
 
 /// Conta os pedidos de fechar a janela.

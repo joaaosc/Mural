@@ -188,8 +188,9 @@ final class MuralTabs {
     private(set) var searchFocusRequest = 0
     /// Qual painel a barra lateral mostra; volta a Murais ao abrir o app.
     var sidebarMode: SidebarMode = .murals
-    /// Murais com a linha expandida na barra lateral (o resumo por tipo). Vale enquanto o app está aberto.
-    private(set) var expandedSidebarRows: Set<BoardID> = []
+    /// Murais com a linha expandida na barra lateral (o resumo por tipo) e a seção onde a pessoa a expandiu: o mesmo mural pode
+    /// aparecer em várias seções (Abertos, uma pasta…), e o resumo vale para UMA linha só. Vale enquanto o app está aberto.
+    private(set) var expandedSidebarRows: [BoardID: String] = [:]
     /// Os resumos já lidos dos murais fechados.
     @ObservationIgnored let summaries = BoardSummaryCache()
     /// Mostra a barra lateral, passa ao modo Murais e pede o foco no campo de busca.
@@ -471,12 +472,13 @@ final class MuralTabs {
         setGalleryShown(true)
     }
 
-    func toggleSidebarRow(_ boardID: BoardID) {
-        if expandedSidebarRows.contains(boardID) {
-            expandedSidebarRows.remove(boardID)
-        } else {
-            expandedSidebarRows.insert(boardID)
-        }
+    /// Expandir em outra seção move o resumo para lá; na mesma, recolhe.
+    func toggleSidebarRow(_ boardID: BoardID, section: String) {
+        expandedSidebarRows[boardID] = expandedSidebarRows[boardID] == section ? nil : section
+    }
+
+    func isSidebarRowExpanded(_ boardID: BoardID, section: String) -> Bool {
+        expandedSidebarRows[boardID] == section
     }
 
     func requestNewBoardFolder() {

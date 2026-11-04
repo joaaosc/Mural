@@ -135,7 +135,7 @@ struct MuralsSidebar: View {
                     // Recolhida, só o cabeçalho; a busca nunca recolhe (`SidebarSections` não marca os resultados).
                     ForEach(section.isCollapsed ? [] : section.entries.map { SidebarRow(section: section.id, entry: $0) }) { row in
                         let entry = row.entry
-                        let isExpanded = tabs.expandedSidebarRows.contains(entry.manifest.id)
+                        let isExpanded = tabs.isSidebarRowExpanded(entry.manifest.id, section: row.section)
                         SidebarMuralRow(
                             entry: entry, isSelected: tabs.selected?.route == entry.route,
                             role: tabs.role(for: entry.manifest.cloud),
@@ -144,7 +144,7 @@ struct MuralsSidebar: View {
                             isExpanded: isExpanded,
                             liveSummary: isExpanded ? liveSummary(of: entry) : nil,
                             loadSummary: { await tabs.summaries.summary(for: entry, tabs: tabs) },
-                            onToggleExpanded: { tabs.toggleSidebarRow(entry.manifest.id) },
+                            onToggleExpanded: { tabs.toggleSidebarRow(entry.manifest.id, section: row.section) },
                             action: { open(entry) },
                             onDelete: { Task { await tabs.requestDelete(entry.route, name: entry.manifest.name) } },
                             onRemoveFromICloud: {
