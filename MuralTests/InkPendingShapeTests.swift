@@ -187,9 +187,13 @@ struct InkPendingShapeTests {
                 == "Retângulo · Esc sai · Arraste as alças · Return conclui · ⌫ apaga")
         #expect(
             InkWording.statusHint(for: .shape(.curve), showsHowTo: false, pending: InkWording.pendingCurveHint)
-                == "Curva · Esc sai · Arraste as alças · Return continua · Esc conclui · ⌫ apaga")
+                == "Curva · Arraste as alças · Return continua · Esc conclui · ⌫ apaga")
         #expect(InkWording.instruction(for: .shape(.curve), pendingShape: true) == InkWording.pendingCurveInstruction)
         #expect(InkWording.instruction(for: .shape(.rectangle), pendingShape: true) == InkWording.pendingShapeInstruction)
+        // No teto de trechos Return conclui, e o texto diz isso.
+        #expect(
+            InkWording.instruction(for: .shape(.curve), pendingShape: true, canContinueCurve: false)
+                == InkWording.pendingShapeInstruction)
         #expect(InkWording.instruction(for: .shape(.curve), pendingShape: false).hasPrefix(InkShapes.Kind.curve.hint))
         #expect(InkWording.instruction(for: .draw(.pen), pendingShape: true) == InkWording.instruction(for: .draw(.pen)))
     }

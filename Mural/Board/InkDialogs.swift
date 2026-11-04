@@ -40,9 +40,17 @@ private struct InkDialogs: ViewModifier {
             // Só o Return puro: com modificador (⌘↩, ⌥↩, ⇧↩) a tecla é de outro atalho e segue adiante.
             .onKeyPress(.return, phases: .down) { press in
                 guard press.modifiers.isEmpty, session.ink.hasPendingShape else { return .ignored }
-                if session.continueOrCommitPendingShape() {
-                    // O trecho novo aparece sem nada falar dele: o VoiceOver avisa.
-                    AccessibilityNotification.Announcement(InkWording.curveContinuedAnnouncement).post()
+                // O trecho novo aparece (ou some a curva) sem nada falar disso: o VoiceOver avisa.
+                switch session.continueOrCommitPendingShape() {
+                case .continued:
+                    let spoken =
+                        session.ink.canContinuePendingCurve
+                        ? InkWording.curveContinuedAnnouncement : InkWording.curveLastPieceAnnouncement
+                    AccessibilityNotification.Announcement(spoken).post()
+                case .committedWithoutRoom:
+                    AccessibilityNotification.Announcement(InkWording.curveNoRoomAnnouncement).post()
+                case .committed:
+                    break
                 }
                 return .handled
             }

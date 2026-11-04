@@ -9,6 +9,10 @@ import SwiftUI
 struct InkStatusHint: View {
     let ink: InkToolbox
 
+    /// A altura que o aviso ocupa acima da barra de criar (texto, vão de 6 pt em cima e embaixo e 8 pt até a barra), para o
+    /// encaixe da ponta de uma curva continuada não nascer embaixo dele.
+    static let reservedHeight: CGFloat = 40
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -18,7 +22,9 @@ struct InkStatusHint: View {
                 // cada redesenho). Com uma forma nas alças o aviso diz como ajustá-la e concluí-la; ele só lê se há forma, e
                 // não a forma, para arrastar uma alça não refazer o aviso. A forma nas alças é sempre a da ferramenta ligada
                 // (trocar de forma conclui a anterior): na curva, Return continua.
-                let pendingHint = mode == .shape(.curve) ? InkWording.pendingCurveHint : InkWording.pendingShapeHint
+                // O texto muda por um Bool que só vira no começo, no fim e no teto de trechos, não a cada passo de arrasto.
+                let continues = mode == .shape(.curve) && ink.canContinuePendingCurve
+                let pendingHint = continues ? InkWording.pendingCurveHint : InkWording.pendingShapeHint
                 let pending = ink.hasPendingShape ? pendingHint : nil
                 let text = InkWording.statusHint(for: mode, showsHowTo: ink.showsHowToHint, pending: pending)
                 Text(text)

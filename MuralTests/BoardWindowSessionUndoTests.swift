@@ -825,8 +825,8 @@ struct BoardWindowSessionUndoTests {
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
         let before = fixture.model.board
         let id = try dropCurve(fixture)
-        #expect(fixture.session.continueOrCommitPendingShape(), "Return continua a curva")
-        #expect(fixture.session.continueOrCommitPendingShape(), "e continua de novo")
+        #expect(fixture.session.continueOrCommitPendingShape() == .continued, "Return continua a curva")
+        #expect(fixture.session.continueOrCommitPendingShape() == .continued, "e continua de novo")
         let ink = fixture.session.ink
         #expect(ink.hasPendingShape && ink.pendingShape?.id == id)
         #expect(ink.pendingShape?.draft.pieceCount == 3)
@@ -847,13 +847,13 @@ struct BoardWindowSessionUndoTests {
         let fixture = try await makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
         let rectangle = try dropRectangle(fixture)
-        #expect(!fixture.session.continueOrCommitPendingShape(), "o retângulo não continua")
+        #expect(fixture.session.continueOrCommitPendingShape() == .committed, "o retângulo não continua")
         #expect(fixture.model.board.ink.map(\.id) == [rectangle], "Return o conclui")
         #expect(!fixture.session.ink.hasPendingShape)
         let withRectangle = fixture.model.board
 
         let curve = try dropCurve(fixture)
-        #expect(fixture.session.continueOrCommitPendingShape())
+        #expect(fixture.session.continueOrCommitPendingShape() == .continued)
         let points = try #require(fixture.session.ink.pendingShape?.stroke?.points)
         fixture.undo.undo()
         #expect(!fixture.session.ink.hasPendingShape, "desfazer conclui a curva")

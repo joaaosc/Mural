@@ -26,7 +26,7 @@ struct MinimapOverlay: View {
     private static let edgeMargin: CGFloat = 18
     /// A faixa que a barra de criar ocupa embaixo (margem de 18 + cerca de 38 de altura) e uma folga. A barra pode ocupar mais
     /// de 800 pt de largura e chegar ao canto, então o minimapa sobe em vez de depender da largura da janela.
-    private static let creationBarClearance: CGFloat = 68
+    static let creationBarClearance: CGFloat = 68
 
     private var isVisible: Bool {
         showsMinimap && isAvailable

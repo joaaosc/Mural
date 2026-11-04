@@ -283,7 +283,9 @@ final class DrawingUITests: XCTestCase {
         stroke(from: start, by: CGVector(dx: 150, dy: 0))
         expectStrokesStay(Self.noStrokes, in: app, "a curva solta fica nas alças")
         let hint = element("ink-status-hint", in: app)
-        XCTAssertTrue(wait(for: hint) { $0.label.contains("Return continua") }, "o aviso diz que Return continua: \(hint.label)")
+        XCTAssertTrue(
+            wait(for: hint) { $0.label.contains("Return continua") && !$0.label.contains("Esc sai") },
+            "o aviso diz que Return continua, sem o Esc sai genérico: \(hint.label)")
 
         app.typeKey(.return, modifierFlags: [])
         expectStrokesStay(Self.noStrokes, in: app, "Return continua a curva, sem gravá-la")

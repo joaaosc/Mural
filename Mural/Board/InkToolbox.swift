@@ -187,6 +187,9 @@ final class InkToolbox {
     /// Se há uma forma nas alças. Só muda quando ela começa e quando é concluída ou apagada: é o que a janela, as teclas e o
     /// aviso observam, para arrastar uma alça não refazer esses corpos.
     private(set) var hasPendingShape = false
+    /// Se Return ainda continua a forma nas alças (curva abaixo do teto de trechos). Como `hasPendingShape`, só muda no começo,
+    /// no fim e ao cruzar o teto, para o aviso não ser refeito a cada passo de um arrasto.
+    private(set) var canContinuePendingCurve = false
     /// A forma foi solta e está nas alças: a sessão põe a entrada "Desenhar" no desfazer já agora (`registerShapeCreation`).
     @ObservationIgnored var onBeginShape: ((UUID) -> Void)?
     /// A forma foi concluída: a sessão a grava no mural (`commitShape`).
@@ -287,6 +290,7 @@ final class InkToolbox {
         let shape = PendingInkShape(id: UUID(), draft: draft, color: color, width: width, tool: strokeTool)
         pendingShape = shape
         hasPendingShape = true
+        refreshCanContinue()
         onBeginShape?(shape.id)
     }
 
@@ -306,15 +310,23 @@ final class InkToolbox {
     ///   - minimumLength: o menor comprimento do trecho novo, em pontos do mural.
     ///   - visible: a parte do mural à vista, onde a ponta nova deve nascer; `nil` sem medida.
     /// - Returns: `false`, sem mudar nada, sem curva nas alças ou no teto de trechos: aí Return conclui a forma.
-    func continuePendingCurve(minimumLength: Double, visible: BoardRect?) -> Bool {
+    func continuePendingCurve(minimumLength: Double, visible: BoardRect?, fitting: BoardRect? = nil) -> Bool {
         let limits = BoardRect(
             x: InkInputLayer.minimumCoordinate, y: InkInputLayer.minimumCoordinate,
             width: InkInputLayer.maximumCoordinate - InkInputLayer.minimumCoordinate,
             height: InkInputLayer.maximumCoordinate - InkInputLayer.minimumCoordinate)
-        guard let draft = pendingShape?.draft.continued(minimumLength: minimumLength, visible: visible, limits: limits)
+        guard
+            let draft = pendingShape?.draft.continued(
+                minimumLength: minimumLength, visible: visible, fitting: fitting, limits: limits)
         else { return false }
         pendingShape?.draft = draft
+        refreshCanContinue()
         return true
+    }
+
+    private func refreshCanContinue() {
+        let value = pendingShape.map { $0.draft.kind == .curve && $0.draft.pieceCount < InkShapes.maximumCurvePieces } ?? false
+        if value != canContinuePendingCurve { canContinuePendingCurve = value }
     }
 
     /// Conclui a forma nas alças: ela vira um traço do mural. Sem forma, nada acontece; a forma sai daqui antes de ir para a
@@ -323,6 +335,7 @@ final class InkToolbox {
         guard let shape = pendingShape else { return }
         pendingShape = nil
         hasPendingShape = false
+        refreshCanContinue()
         if let stroke = shape.stroke {
             onCommitShape?(stroke)
         } else {
@@ -335,6 +348,7 @@ final class InkToolbox {
         guard let shape = pendingShape else { return }
         pendingShape = nil
         hasPendingShape = false
+        refreshCanContinue()
         onDiscardShape?(shape.id)
     }
 
@@ -344,6 +358,7 @@ final class InkToolbox {
         guard let shape = pendingShape, shape.id == id else { return nil }
         pendingShape = nil
         hasPendingShape = false
+        refreshCanContinue()
         return shape.stroke
     }
 
@@ -479,15 +494,19 @@ enum InkWording {
         "Arraste as alças para ajustar a curva. Return continua a curva a partir da ponta, Esc conclui e ⌫ apaga."
     /// O aviso falado quando a curva solta vai para as alças.
     static let pendingCurveAnnouncement = "Ajuste as alças; Return continua a curva, Esc conclui"
+    /// O aviso falado quando Return acrescenta o último trecho possível (no teto, Return conclui).
+    static let curveLastPieceAnnouncement = "Curva continuada: arraste a nova ponta; Return conclui"
+    /// O aviso falado quando não há espaço à vista para um trecho novo: a curva é concluída.
+    static let curveNoRoomAnnouncement = "Sem espaço para continuar a curva; ela foi concluída"
     /// O aviso falado quando Return acrescenta um trecho à curva: o trecho novo aparece sem nada falar dele.
     static let curveContinuedAnnouncement = "Curva continuada: arraste a nova ponta; Esc conclui"
 
     /// A instrução do painel Desenhar, que muda com a ferramenta. Clicar no botão da ferramenta não desenha nada: é preciso
     /// manter o botão pressionado e arrastar no mural, e foi isso que as pessoas não perceberam. Com uma forma nas alças
     /// (`pendingShape`), a instrução diz como ajustá-la e concluí-la.
-    static func instruction(for mode: InkToolbox.Mode?, pendingShape: Bool = false) -> String {
+    static func instruction(for mode: InkToolbox.Mode?, pendingShape: Bool = false, canContinueCurve: Bool = true) -> String {
         if pendingShape, case .shape(let kind) = mode {
-            return kind == .curve ? pendingCurveInstruction : pendingShapeInstruction
+            return kind == .curve && canContinueCurve ? pendingCurveInstruction : pendingShapeInstruction
         }
         return switch mode {
         case nil: "Escolha uma ferramenta abaixo ou tecle P, M, H ou E."
@@ -514,8 +533,11 @@ enum InkWording {
     /// manter o botão pressionado. `pending` é o ponto de entrada para o texto de uma forma já começada (a frente das formas
     /// o preenche); vazio, nada é acrescentado.
     static func statusHint(for mode: InkToolbox.Mode, showsHowTo: Bool, pending: String? = nil) -> String {
-        var parts = [toolName(for: mode), "Esc sai"]
-        if let pending, !pending.isEmpty { parts.append(pending) }
+        var parts = [toolName(for: mode)]
+        let hasPending = pending.map { !$0.isEmpty } ?? false
+        // Com uma curva nas alças o primeiro Esc a conclui, não sai da ferramenta: o "Esc sai" genérico não vale.
+        if !(hasPending && mode == .shape(.curve)) { parts.append("Esc sai") }
+        if let pending, hasPending { parts.append(pending) }
         if showsHowTo { parts.append(howToSuffix) }
         return parts.joined(separator: " · ")
     }

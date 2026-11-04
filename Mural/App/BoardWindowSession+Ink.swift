@@ -58,32 +58,49 @@ extension BoardWindowSession {
         captureBoardIfNeeded()
     }
 
+    /// O que Return fez com a forma nas alças.
+    enum PendingReturnOutcome {
+        /// A curva ganhou um trecho novo.
+        case continued
+        /// A forma foi concluída (outras formas, ou a curva no teto de trechos).
+        case committed
+        /// A curva não tinha espaço à vista para o trecho novo e foi concluída.
+        case committedWithoutRoom
+    }
+
     /// Return com uma forma nas alças. A curva ganha um trecho novo a partir da ponta final (`InkToolbox.continuePendingCurve`),
-    /// com a ponta nova na parte do mural que a janela mostra sem nada por cima (a barra da janela fica de fora, e uma margem
-    /// deixa a alça inteira à vista) e o trecho comprido o bastante na tela para as alças dele darem para pegar em qualquer
-    /// zoom. As outras formas, e a curva no teto de trechos, são concluídas.
-    /// - Returns: se a curva continuou (quem chamou avisa o VoiceOver).
+    /// com a ponta nova na parte do mural que a janela mostra sem nada por cima: a barra da janela, a barra de criar cartões e o
+    /// aviso de vidro acima dela ficam de fora, e uma margem deixa a alça inteira à vista. O trecho é comprido o bastante na
+    /// tela para as alças dele darem para pegar em qualquer zoom. As outras formas, e a curva no teto de trechos, são
+    /// concluídas; a curva sem espaço também, e quem chamou avisa o VoiceOver.
     @discardableResult
-    func continueOrCommitPendingShape() -> Bool {
+    func continueOrCommitPendingShape() -> PendingReturnOutcome {
         let scale = max(zoom.zoom, 0.01)
         let shown = zoom.visibleRect
         let insets = zoom.contentInsets
         let margin = 2 * InkInputLayer.handleReach
+        let bottomBars = (acceptsNewContent ? MinimapOverlay.creationBarClearance : 0) + InkStatusHint.reservedHeight
         // Em pontos do mural, como o minimapa: sem a folga antes da origem e sem o zoom. Sem medida (a janela ainda não
         // apareceu), a área fica de fora e só valem os limites do mural.
-        let width = (shown.width - insets.leading - insets.trailing - 2 * margin) / scale
-        let height = (shown.height - insets.top - insets.bottom - 2 * margin) / scale
-        let visible =
-            width > 0 && height > 0
-            ? BoardRect(
-                x: (shown.minX + insets.leading + margin - zoom.canvasOrigin.x) / scale,
-                y: (shown.minY + insets.top + margin - zoom.canvasOrigin.y) / scale, width: width, height: height)
-            : nil
-        if ink.continuePendingCurve(minimumLength: InkInputLayer.curveContinuationMinimum / scale, visible: visible) {
-            return true
+        func area(left: CGFloat, top: CGFloat, right: CGFloat, bottom: CGFloat) -> BoardRect? {
+            let width = (shown.width - insets.leading - insets.trailing - left - right) / scale
+            let height = (shown.height - insets.top - insets.bottom - top - bottom) / scale
+            guard width > 0, height > 0 else { return nil }
+            return BoardRect(
+                x: (shown.minX + insets.leading + left - zoom.canvasOrigin.x) / scale,
+                y: (shown.minY + insets.top + top - zoom.canvasOrigin.y) / scale, width: width, height: height)
+        }
+        // "À vista" é a área cheia; o encaixe da ponta nova é na reduzida.
+        let visible = area(left: 0, top: 0, right: 0, bottom: 0)
+        let fitting = area(left: margin, top: margin, right: margin, bottom: margin + bottomBars)
+        let couldContinue = ink.canContinuePendingCurve
+        if ink.continuePendingCurve(
+            minimumLength: InkInputLayer.curveContinuationMinimum / scale, visible: visible, fitting: fitting)
+        {
+            return .continued
         }
         ink.commitPendingShape()
-        return false
+        return couldContinue ? .committedWithoutRoom : .committed
     }
 
     /// Apaga os traços de uma passada do apagador numa entrada só de desfazer, que os devolve no mesmo lugar da pilha.

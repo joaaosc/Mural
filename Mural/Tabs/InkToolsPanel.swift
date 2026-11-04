@@ -217,8 +217,11 @@ private struct InkToolsPanelContent: View {
     /// pressionado e arrastar no mural.
     private var instruction: some View {
         Label {
-            Text(InkWording.instruction(for: ink.mode, pendingShape: ink.hasPendingShape))
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                InkWording.instruction(
+                    for: ink.mode, pendingShape: ink.hasPendingShape, canContinueCurve: ink.canContinuePendingCurve)
+            )
+            .fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: "hand.draw")
                 .foregroundStyle(.tint)
@@ -230,7 +233,10 @@ private struct InkToolsPanelContent: View {
         // O texto vai no RÓTULO: no macOS o texto combinado dos filhos de um elemento que não é controle não chega ao
         // VoiceOver como rótulo nem ao XCUITest.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(InkWording.instruction(for: ink.mode, pendingShape: ink.hasPendingShape))
+        .accessibilityLabel(
+            InkWording.instruction(
+                for: ink.mode, pendingShape: ink.hasPendingShape, canContinueCurve: ink.canContinuePendingCurve)
+        )
         .accessibilityIdentifier("ink-instruction")
     }
 
