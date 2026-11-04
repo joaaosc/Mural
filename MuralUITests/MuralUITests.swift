@@ -304,6 +304,118 @@ final class MuralUITests: XCTestCase {
         emptySpot.hover()
     }
 
+    /// Abre e fecha a barra lateral (⌃⌘S) 10 vezes com o mural de 2.000 cartões na frente: o atraso relatado ao mostrar e
+    /// esconder a barra. A espera fixa cobre a animação (0,25 s) sem consultar a árvore de acessibilidade dos cartões, que
+    /// pesaria na medição; o relógio inclui as esperas, e o que compara versões é a CPU, os engasgos e o marco
+    /// "Alternar barra lateral".
+    @MainActor
+    func testSidebarTogglePerformance() throws {
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["MURAL_PERF"] == "1",
+            "medição de desempenho: rode com TEST_RUNNER_MURAL_PERF=1"
+        )
+        let app = launchPerformanceFixture()
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 5))
+        let options = XCTMeasureOptions()
+        options.iterationCount = 5
+        measure(
+            metrics: [
+                XCTClockMetric(),
+                XCTCPUMetric(application: app),
+                XCTHitchMetric(application: app),
+                XCTOSSignpostMetric(subsystem: "com.joaocosta.Mural", category: "Interação", name: "Alternar barra lateral"),
+            ],
+            options: options
+        ) {
+            for _ in 0..<10 {
+                app.typeKey("s", modifierFlags: [.command, .control])
+                Thread.sleep(forTimeInterval: 0.5)
+            }
+        }
+    }
+
+    /// Alterna 6 vezes (⌃Tab) entre o mural de 2.000 cartões e um mural novo e vazio. Cada troca recria o canvas da aba e
+    /// restaura a posição: o marco "Restaurar canvas" diz quanto isso demora (antes da correção, o "Restaurando mural…" só
+    /// saía pelo relógio de 2 s). A espera de 2,5 s cobre o pior caso antigo, para as duas versões medirem o mesmo trabalho.
+    @MainActor
+    func testTabSwitchPerformance() throws {
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["MURAL_PERF"] == "1",
+            "medição de desempenho: rode com TEST_RUNNER_MURAL_PERF=1"
+        )
+        let app = launchPerformanceFixture()
+        let newBoard = app.buttons["new-board-button"].firstMatch
+        XCTAssertTrue(newBoard.waitForExistence(timeout: 5), "o + fica na barra da janela")
+        newBoard.click()
+        let name = app.textFields["Nome do mural"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.click()
+        name.typeText("Mural leve\r")
+        let lightTab = app.buttons.matching(identifier: "board-tab").matching(NSPredicate(format: "label == %@", "Mural leve"))
+        XCTAssertTrue(lightTab.firstMatch.waitForExistence(timeout: 10), "o mural novo abre numa aba")
+        Thread.sleep(forTimeInterval: 2.5)
+        let options = XCTMeasureOptions()
+        options.iterationCount = 5
+        measure(
+            metrics: [
+                XCTClockMetric(),
+                XCTCPUMetric(application: app),
+                XCTHitchMetric(application: app),
+                XCTOSSignpostMetric(subsystem: "com.joaocosta.Mural", category: "Restauração", name: "Restaurar canvas"),
+            ],
+            options: options
+        ) {
+            for _ in 0..<6 {
+                app.typeKey(.tab, modifierFlags: .control)
+                Thread.sleep(forTimeInterval: 2.5)
+            }
+        }
+    }
+
+    /// Entra e sai da pasta da fixture 5 vezes (clique depois de passar o ponteiro, Esc): o travamento relatado ao entrar e
+    /// sair de pasta. Ponto fixo calculado uma vez (consultar o botão a cada volta pediria a árvore dos 2.000 cartões); o
+    /// relógio inclui as esperas, e o que compara versões é a CPU e os engasgos.
+    @MainActor
+    func testFolderOpenClosePerformance() throws {
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["MURAL_PERF"] == "1",
+            "medição de desempenho: rode com TEST_RUNNER_MURAL_PERF=1"
+        )
+        let app = launchPerformanceFixture()
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 5))
+        let folder = app.buttons["Fixture Folder 1"].firstMatch
+        XCTAssertTrue(folder.waitForExistence(timeout: 5))
+        panFixtureFolderIntoView(folder, in: window)
+        let folderSpot = window.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: folder.frame.midX - window.frame.minX, dy: folder.frame.midY - window.frame.minY))
+        let back = app.buttons["Voltar"].firstMatch
+        folderSpot.hover()
+        Thread.sleep(forTimeInterval: 0.3)
+        folderSpot.click()
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "o clique abre a pasta")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(back.waitForNonExistence(timeout: 5), "Esc volta ao mural")
+        let options = XCTMeasureOptions()
+        options.iterationCount = 5
+        measure(
+            metrics: [XCTClockMetric(), XCTCPUMetric(application: app), XCTHitchMetric(application: app)],
+            options: options
+        ) {
+            for _ in 0..<5 {
+                folderSpot.hover()
+                Thread.sleep(forTimeInterval: 0.3)
+                folderSpot.click()
+                Thread.sleep(forTimeInterval: 1.5)
+                app.typeKey(.escape, modifierFlags: [])
+                Thread.sleep(forTimeInterval: 1.5)
+            }
+        }
+        // O `measure` não confere cada volta; uma volta extra garante que a pasta continuava abrindo ao fim da medição.
+        folderSpot.click()
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "a pasta deveria continuar abrindo depois da medição")
+    }
+
     /// Arrasta o fundo do mural até a pasta solta da fixture ficar perto do canto de cima à esquerda da janela. A fixture
     /// abre no meio de um mural de 10 mil pontos de altura e a pasta mora no canto de cima à esquerda; a roda sintética do
     /// XCTest não rola este mural e o gesto de deslizar tem inércia demais para parar num ponto.
