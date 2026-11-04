@@ -218,6 +218,8 @@ final class BoardWindowSession {
     /// Tempo máximo tentando alcançar a posição salva antes de liberar o canvas.
     @ObservationIgnored var restorationTimeout: Duration = .seconds(2)
     @ObservationIgnored private var restorationSignpost: OSSignpostIntervalState?
+    /// O marco "Trocar aba": da escolha da aba (`MuralTabs.activate`) até o canvas ficar pronto.
+    @ObservationIgnored private var tabSwitchSignpost: OSSignpostIntervalState?
     /// Janelas abertas que o término do app espera gravar.
     @ObservationIgnored private let openSessions: OpenBoardSessions
     @ObservationIgnored private let usesOnDeviceModel: Bool
@@ -487,9 +489,22 @@ final class BoardWindowSession {
             MuralSignposts.restoration.endInterval("Restaurar canvas", restorationSignpost)
             self.restorationSignpost = nil
         }
+        endTabSwitchSignpost()
         restorationWatchdog?.cancel()
         restorationWatchdog = nil
         lastCanvasContainerSize = zoom.viewport
+    }
+
+    /// Abre o marco "Trocar aba". Uma troca que não chegou ao fim (aba ainda carregando, erro de leitura) é fechada aqui.
+    func beginTabSwitchSignpost() {
+        endTabSwitchSignpost()
+        tabSwitchSignpost = MuralSignposts.interaction.beginInterval("Trocar aba")
+    }
+
+    private func endTabSwitchSignpost() {
+        guard let tabSwitchSignpost else { return }
+        MuralSignposts.interaction.endInterval("Trocar aba", tabSwitchSignpost)
+        self.tabSwitchSignpost = nil
     }
 
     /// Se a posição salva não for alcançada a tempo (alvo inalcançável por arredondamento,
@@ -514,6 +529,8 @@ final class BoardWindowSession {
     /// A aba saiu da frente: grava onde o mural estava e deixa de aceitar posição até voltar. O modelo, os
     /// rascunhos de nota e a edição em andamento continuam na sessão e voltam com a aba.
     func suspendPresentation() {
+        // Antes da guarda: a aba que sai ainda carregando também deixa de ser uma troca em andamento.
+        endTabSwitchSignpost()
         guard model != nil, !isClosed, restorationPhase != .loading else { return }
         isCommandSelecting = false
         isMarkingMode = false

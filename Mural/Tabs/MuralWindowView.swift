@@ -94,6 +94,8 @@ struct MuralWindowView: View {
             detail
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        // Antes da animação, para ela interpolar o `progress` do marco (ver `SidebarTransition`).
+        .modifier(SidebarTransition(isShown: showsSidebar))
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: showsSidebar)
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width

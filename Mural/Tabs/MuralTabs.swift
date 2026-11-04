@@ -654,6 +654,7 @@ final class MuralTabs {
 
     /// Pausa a aba que sai e mostra a que entra (carregando-a na primeira vez).
     private func activate(_ tab: BoardTab) {
+        tab.session.beginTabSwitchSignpost()
         if let current = selected, current.id != tab.id {
             current.session.suspendPresentation()
         }

@@ -1,6 +1,7 @@
 import AppKit
 import MuralKit
 import SwiftUI
+import os
 
 /// Nível 1: o mural livre, com rolagem nos dois sentidos e zoom.
 struct BoardCanvasView: View {
@@ -885,6 +886,7 @@ struct BoardCanvasView: View {
     /// Aceita o drop no domínio imediatamente. A animação de armazenamento não
     /// pode atrasar a mudança de parentID nem a persistência da sessão.
     private func store(_ item: BoardItem, in folderID: UUID) {
+        let signpost = MuralSignposts.interaction.beginInterval("Guardar na pasta")
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) {
@@ -892,6 +894,7 @@ struct BoardCanvasView: View {
             drag = nil
             storing = nil
         }
+        MuralSignposts.interaction.endInterval("Guardar na pasta", signpost)
         onCanvasChange(boardID, generation, zoom.confirmedWorkspace())
         hoveredFolder = pointerFolder
     }
