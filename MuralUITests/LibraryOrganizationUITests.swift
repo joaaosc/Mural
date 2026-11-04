@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 
 /// Pastas de murais, favoritos e seções recolhidas na barra lateral, de ponta a ponta: o que a pessoa faz pela barra de
@@ -10,10 +11,12 @@ final class LibraryOrganizationUITests: XCTestCase {
     /// Abre o app com a barra lateral à mostra e, se `opensDraft`, o mural de exemplo numa aba. Reaberto sem abrir o
     /// rascunho, o app fica sem abas (a janela de teste não restaura as abas).
     @MainActor
-    private func launch(_ argument: String = "-uiTesting", opensDraft: Bool = true) -> XCUIApplication {
+    private func launch(_ argument: String = "-uiTesting", opensDraft: Bool = true, extraArguments: [String] = [])
+        -> XCUIApplication
+    {
         let app = XCUIApplication()
         app.terminate()
-        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", argument]
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", argument] + extraArguments
         app.launch()
         app.activate()
         app.assertDefaultWindowSize()
@@ -130,6 +133,128 @@ final class LibraryOrganizationUITests: XCTestCase {
 
         reopenedToggle.click()
         XCTAssertTrue(sidebarRow("Mural Beta", in: reopened).waitForExistence(timeout: 5), "expandir mostra os murais de novo")
+    }
+
+    /// Abre a folha de pasta nova pelo botão da barra e devolve a folha.
+    @MainActor
+    private func openNewFolderSheet(in app: XCUIApplication) -> XCUIElement {
+        let newFolder = app.buttons["sidebar-new-folder"].firstMatch
+        XCTAssertTrue(newFolder.waitForExistence(timeout: 5))
+        XCTAssertTrue(wait { newFolder.isEnabled }, "o botão espera o índice de pastas carregar")
+        newFolder.click()
+        let name = app.textFields["folder-editor-name"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5), "a folha de pasta abre")
+        return app.sheets.firstMatch
+    }
+
+    /// Anexa só a folha (nunca a tela inteira).
+    @MainActor
+    private func captureSheet(_ sheet: XCUIElement, _ name: String) {
+        let shot = XCTAttachment(screenshot: sheet.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    @MainActor
+    private func folderHeader(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'sidebar-folder-' AND label CONTAINS %@", name)).firstMatch
+    }
+
+    /// A folha de pasta: escolhe cor e símbolo ao criar (o ícone da seção muda: estado no rótulo) e depois edita tudo pela
+    /// "Renomear…" do cabeçalho, voltando à cor automática e sem ícone.
+    @MainActor
+    func testFolderSheetCreatesWithColorAndSymbolThenEdits() throws {
+        let app = launch(opensDraft: false)
+        let sheet = openNewFolderSheet(in: app)
+        let name = app.textFields["folder-editor-name"].firstMatch
+        name.typeText("Projetos")
+        let red = app.buttons["folder-editor-color-red"].firstMatch
+        XCTAssertTrue(red.waitForExistence(timeout: 5))
+        red.click()
+        XCTAssertTrue(wait { red.isSelected }, "a cor escolhida fica marcada")
+        let star = app.buttons["folder-editor-symbol-star.fill"].firstMatch
+        XCTAssertTrue(star.waitForExistence(timeout: 5))
+        star.click()
+        XCTAssertTrue(wait { star.isSelected }, "o símbolo escolhido fica marcado")
+        captureSheet(sheet, "folha-pasta-nova-claro")
+        app.buttons["folder-editor-confirm"].firstMatch.click()
+
+        let header = folderHeader("Projetos", in: app)
+        XCTAssertTrue(header.waitForExistence(timeout: 5), "a pasta aparece na barra lateral")
+        XCTAssertTrue(
+            wait { header.label.contains("cor Vermelho") && header.label.contains("ícone Estrela") },
+            "o rótulo diz a cor e o ícone: \(header.label)")
+
+        // Editar: nome novo, cor automática e sem ícone.
+        header.rightClick()
+        let rename = app.menuItems["Renomear…"].firstMatch
+        XCTAssertTrue(rename.waitForExistence(timeout: 5))
+        rename.click()
+        let editName = app.textFields["folder-editor-name"].firstMatch
+        XCTAssertTrue(editName.waitForExistence(timeout: 5), "a folha de edição abre")
+        XCTAssertEqual(editName.value as? String, "Projetos", "a folha parte do nome atual")
+        XCTAssertTrue(app.buttons["folder-editor-color-red"].firstMatch.isSelected, "e da cor atual")
+        editName.typeKey("a", modifierFlags: .command)
+        editName.typeText("Obras")
+        app.buttons["folder-editor-color-auto"].firstMatch.click()
+        app.buttons["folder-editor-no-icon"].firstMatch.click()
+        app.buttons["folder-editor-confirm"].firstMatch.click()
+
+        let edited = folderHeader("Obras", in: app)
+        XCTAssertTrue(edited.waitForExistence(timeout: 5), "o novo nome aparece")
+        XCTAssertTrue(wait { !edited.label.contains("cor ") && !edited.label.contains("ícone") }, "automática e sem ícone: \(edited.label)")
+    }
+
+    /// O emoji da folha: o campo guarda só o último emoji válido colado (a captura sai na aparência do sistema, não da view).
+    @MainActor
+    func testFolderSheetKeepsOnlyValidEmoji() throws {
+        let app = launch(opensDraft: false)
+        let sheet = openNewFolderSheet(in: app)
+        app.textFields["folder-editor-name"].firstMatch.typeText("Aulas")
+        app.buttons["folder-editor-color-blue"].firstMatch.click()
+        app.buttons["folder-editor-emoji-button"].firstMatch.click()
+        let emoji = app.textFields["folder-editor-emoji"].firstMatch
+        XCTAssertTrue(emoji.waitForExistence(timeout: 5), "o campo de emoji aparece")
+        // O seletor de caracteres do sistema abre com atraso e fica com o teclado: espera ele assentar, devolve o foco ao campo
+        // da folha com um clique e cola (o teclado sintético não digita emoji de forma confiável).
+        _ = wait(2) { false }
+        emoji.click()
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString("x🎓", forType: .string)
+        emoji.typeKey("v", modifierFlags: .command)
+        XCTAssertTrue(wait { (emoji.value as? String) == "🎓" }, "só o emoji fica no campo: \(String(describing: emoji.value))")
+        captureSheet(sheet, "folha-pasta-emoji")
+        // O seletor de caracteres do sistema pode ter aberto: a folha continua a do app.
+        app.buttons["folder-editor-confirm"].firstMatch.click()
+        let header = folderHeader("Aulas", in: app)
+        XCTAssertTrue(header.waitForExistence(timeout: 5))
+        XCTAssertTrue(wait { header.label.contains("ícone 🎓") }, "o emoji vira o ícone: \(header.label)")
+    }
+
+    /// "Renomear…" no menu da linha de um mural fechado.
+    @MainActor
+    func testRenameClosedBoardFromSidebarMenu() throws {
+        let app = launch()
+        createBoard("Mural Gama", in: app)
+        let tab = app.buttons.matching(identifier: "board-tab").matching(NSPredicate(format: "label == %@", "Mural Gama")).firstMatch
+        tab.click()
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(tab.waitForNonExistence(timeout: 5), "o mural fecha")
+        let row = sidebarRow("Mural Gama", in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.rightClick()
+        let rename = app.menuItems["Renomear…"].firstMatch
+        XCTAssertTrue(rename.waitForExistence(timeout: 5), "o menu da linha tem Renomear…")
+        rename.click()
+        let field = app.textFields["Nome do mural"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, "Mural Gama", "a folha parte do nome atual")
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText("Mural Delta\r")
+        XCTAssertTrue(sidebarRow("Mural Delta", in: app).waitForExistence(timeout: 10), "o nome novo aparece na barra lateral")
+        XCTAssertTrue(sidebarRow("Mural Gama", in: app).waitForNonExistence(timeout: 5), "e o antigo some")
     }
 
     /// O coração da barra de ferramentas faz a seção "Favoritos" aparecer na barra lateral com o mural da aba.
