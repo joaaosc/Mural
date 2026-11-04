@@ -208,6 +208,29 @@ struct MergeItemTests {
         #expect(result.conflictCopy == nil)
     }
 
+    @Test("Etiquetas mudadas só de um lado entram; mudadas dos dois jeitos, ficam as daqui, como a cor")
+    func tagsFollowTheFieldRule() {
+        var base = note(1, text: "texto")
+        base.tags = ["Viagem"]
+        var local = base
+        local.title = "Título daqui"
+        var remote = base
+        remote.tags = ["Viagem", "Praia"]
+
+        let onlyThere = BoardMerge.mergeItem(base: base, local: local, remote: remote, now: now)
+        #expect(onlyThere.merged.tags == ["Viagem", "Praia"])
+        #expect(onlyThere.merged.title == "Título daqui")
+
+        local.tags = []
+        let onlyHere = BoardMerge.mergeItem(base: base, local: local, remote: base, now: now)
+        #expect(onlyHere.merged.tags.isEmpty, "tirar todas as etiquetas daqui também é uma mudança")
+
+        local.tags = ["Trabalho"]
+        let both = BoardMerge.mergeItem(base: base, local: local, remote: remote, now: now)
+        #expect(both.merged.tags == ["Trabalho"])
+        #expect(both.conflictCopy == nil)
+    }
+
     @Test("O tamanho do post-it mudado só lá entra; mudado dos dois jeitos, fica o daqui")
     func stickySizeFollowsTheFieldRule() {
         let base = sticky(1, text: "Tinta")

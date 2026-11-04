@@ -253,6 +253,18 @@ struct BoardImportHardeningTests {
         #expect(board.item(id: long.id)?.tag?.count == 100)
     }
 
+    @Test("Etiquetas com nome chegam normalizadas: 20 por cartão, 50 caracteres cada, sem repetidas")
+    func tagLimits() async throws {
+        let root = try root()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let many = BoardItem(kind: .text, title: "Muitas", tags: (1...25).map { "Etiqueta \($0)" })
+        let long = BoardItem(kind: .text, title: "Longa", tags: [String(repeating: "e", count: 80), "  #Viagem  ", "VIAGEM", " "])
+
+        let board = try await imported(library(root), from: try package(at: root, board: Board(items: [many, long]))).board
+        #expect(board.item(id: many.id)?.tags == (1...20).map { "Etiqueta \($0)" })
+        #expect(board.item(id: long.id)?.tags == [String(repeating: "e", count: 50), "Viagem"])
+    }
+
     @Test("Lembrete chega desligado do app Lembretes, com o resto do estado")
     func reminderArrivesDetached() async throws {
         let root = try root()

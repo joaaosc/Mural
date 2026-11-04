@@ -20,7 +20,12 @@ public struct Board: Codable, Equatable, Sendable {
     ///   ilegível, não como versão futura, porque leem o tipo do cartão antes de conferir a versão.
     /// - 15: traços de tinta desenhados no mural (`Board.ink`). A tinta fica neste Mac: o registro do mural no iCloud declara a
     ///   versão sem ela (`syncFormatVersion`), e um Mac com uma build anterior continua sincronizando o resto.
-    public static let currentFormatVersion = 15
+    /// - 16: etiquetas com nome nos cartões (`BoardItem.tags`).
+    public static let currentFormatVersion = 16
+
+    /// A versão que as etiquetas com nome exigem. Fica num literal só, usado pela regra e pelos testes, porque outro trabalho em
+    /// paralelo também sobe o formato: se ele entrar antes, este número vira 17 num lugar só.
+    static let tagsFormatVersion = 16
 
     /// Quantos níveis de pasta podem ficar uns dentro dos outros. Uma pasta solta no mural é o nível 1;
     /// uma pasta nunca fica abaixo do nível 8. Cartões que não são pasta cabem em qualquer pasta.
@@ -118,6 +123,7 @@ public struct Board: Codable, Equatable, Sendable {
         if items.contains(where: { $0.kind == .image && $0.size != nil }) { version = max(version, 12) }
         if items.contains(where: { ($0.attachments ?? []).contains(where: \.isCard) }) { version = max(version, 13) }
         if items.contains(where: Self.usesContact) { version = max(version, 14) }
+        if items.contains(where: { !$0.tags.isEmpty }) { version = max(version, tagsFormatVersion) }
         return version
     }
 

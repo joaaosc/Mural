@@ -25,6 +25,8 @@ struct SyncCoreTests {
             var item = SyncFixtures.fullItem(kind: kind)
             item.parentID = folder.id
             item.folderPosition = nil
+            // Sem etiquetas, o mural fica na versão 14, abaixo da tinta: os testes da tinta comparam a versão com e sem ela.
+            item.tags = []
             board.items.append(item)
         }
         return board

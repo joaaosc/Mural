@@ -104,6 +104,7 @@ enum SyncFixtures {
                 phones: [LabeledValue(label: "celular", value: "+55 21 99999-0000")],
                 emails: [LabeledValue(label: "trabalho", value: "fulana@example.com")], thumbnailFile: "foto.png"),
             colorTag: .purple,
+            tags: ["Viagem", "Cliente 001"],
             attachments: [NoteAttachment(fileName: "AAAAAAAA-0000-4000-8000-000000000002.png", pixelWidth: 640, pixelHeight: 480)],
             folderPosition: BoardPoint(x: -12, y: 48.5),
             size: BoardSize(width: 210.5, height: 160.25))

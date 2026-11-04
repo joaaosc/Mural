@@ -50,5 +50,7 @@ public enum CloudSchema {
         case name
         // Arquivo de mídia.
         case file, cardID
+        // Cartão, desde o formato 16: as etiquetas com nome (lista em JSON).
+        case tags
     }
 }

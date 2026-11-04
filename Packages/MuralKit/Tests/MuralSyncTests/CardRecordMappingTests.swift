@@ -104,6 +104,23 @@ struct CardRecordMappingTests {
         #expect(try decodedCard(record)?.item == item)
     }
 
+    @Test("Etiquetas com nome viajam como lista em JSON e voltam iguais; sem etiqueta, o campo fica de fora")
+    func tagsRoundTrip() throws {
+        let tagged = BoardItem(id: Self.fixedID, kind: .text, title: "n", tags: ["Viagem", "Cliente 001"])
+        let fields = try CardRecordMapping.fields(for: tagged, layer: 0)
+        #expect(fields["tags"] == .data(Data(#"["Viagem","Cliente 001"]"#.utf8)))
+        #expect(fields["formatVersion"] == .int(Int64(Board(items: [tagged]).requiredFormatVersion)))
+        let record = SyncFixtures.record(.card, name: tagged.id.uuidString, fields: fields)
+        #expect(try decodedCard(record)?.item == tagged)
+
+        var plain = tagged
+        plain.tags = []
+        let plainFields = try CardRecordMapping.fields(for: plain, layer: 0)
+        #expect(plainFields["tags"] == nil)
+        #expect(plainFields["formatVersion"] == .int(1))
+        #expect(try decodedCard(SyncFixtures.record(.card, name: plain.id.uuidString, fields: plainFields))?.item == plain)
+    }
+
     @Test("Cartão embutido numa nota viaja no registro sem as partes locais do link")
     func embeddedCardRoundTrips() throws {
         let link = LinkInfo(
@@ -318,6 +335,7 @@ struct CardRecordMappingTests {
             ("layer", .string("alto")), ("formatVersion", .string("10")), ("parentID", .double(2)), ("folderX", .string("1")),
             ("fileName", .int(1)), ("text", .data(Data())), ("caption", .double(1)), ("tag", .int(3)), ("stickyColor", .int(1)),
             ("colorTag", .double(1)), ("checklist", .string("{}")), ("link", .int(1)), ("attachments", .asset(URL(fileURLWithPath: "/x"))),
+            ("tags", .string("Viagem")),
         ]
         for (key, value) in wrong {
             var record = valid
@@ -335,7 +353,7 @@ struct CardRecordMappingTests {
             return try invalidMessage(of: record)
         }
 
-        for key in ["checklist", "imageMetadata", "link", "reminder", "music", "attachments"] {
+        for key in ["checklist", "imageMetadata", "link", "reminder", "music", "attachments", "tags"] {
             #expect(try message(setting: key, to: .data(Data("{".utf8))).contains(key), "\(key): JSON cortado")
             #expect(try message(setting: key, to: .data(Data())).contains(key), "\(key): vazio")
         }
@@ -504,7 +522,7 @@ struct CardRecordMappingTests {
         let sticky = Board(items: [BoardItem(kind: .sticky, title: "a")])
         let withFreeText = Board(freeTexts: [BoardFreeText(text: "oi")])
         let rich = Board(items: [SyncFixtures.fullItem(kind: .text)], freeTexts: [BoardFreeText(text: "oi")])
-        let cases: [(board: Board, version: Int)] = [(Board(), 1), (sticky, 1), (withFreeText, 7), (rich, 11)]
+        let cases: [(board: Board, version: Int)] = [(Board(), 1), (sticky, 1), (withFreeText, 7), (rich, 16)]
 
         for (board, version) in cases {
             let fields = CardRecordMapping.boardFields(name: "Casa 🏠", board: board)

@@ -971,6 +971,20 @@ public final class BoardModel {
         return true
     }
 
+    /// Define as etiquetas com nome do cartão, normalizadas por `TagName.normalize`; a lista vazia tira todas. Vale para qualquer
+    /// tipo de cartão, inclusive pastas.
+    /// - Returns: `false`, sem alterar nada, se o cartão não existe ou já tem essas etiquetas depois de normalizadas.
+    @discardableResult
+    public func setTags(_ tags: [String], for itemID: UUID) -> Bool {
+        guard !isReadOnly else { return refuseEdit(false) }
+        let tags = TagName.normalize(tags)
+        guard var item = item(id: itemID), item.tags != tags else { return false }
+        item.tags = tags
+        board.update(item)
+        persist()
+        return true
+    }
+
     /// Guarda as frases curtas escolhidas, se ainda valem para o texto atual do cartão
     /// (ele pode ter mudado enquanto o modelo escolhia). Vale também num mural só para ver (`isReadOnly`): as frases curtas
     /// são de cada Mac e não vão para as outras pessoas.

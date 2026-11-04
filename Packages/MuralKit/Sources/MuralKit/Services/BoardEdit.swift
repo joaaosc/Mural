@@ -221,6 +221,7 @@ extension BoardModel {
         restore(\.position, of: &item, made: made, target: target)
         restore(\.size, of: &item, made: made, target: target)
         restore(\.colorTag, of: &item, made: made, target: target)
+        restore(\.tags, of: &item, made: made, target: target)
         restore(\.title, of: &item, made: made, target: target)
         restore(\.caption, of: &item, made: made, target: target)
         // Só o lugar livre num post-it que continua na mesma pasta; trocar de pasta cuida dele em `restoreParent`.

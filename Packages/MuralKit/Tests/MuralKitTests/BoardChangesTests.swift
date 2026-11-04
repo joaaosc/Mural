@@ -62,6 +62,7 @@ private func fullItem() -> BoardItem {
         music: MusicSnapshot(kind: .album, title: "Álbum"),
         contact: ContactSnapshot(givenName: "Fulana", familyName: "de Tal"),
         colorTag: .red,
+        tags: ["Viagem", "Cliente 001"],
         attachments: [attachment(34)],
         folderPosition: BoardPoint(x: 3, y: 4),
         size: BoardSize(width: 200, height: 150))
@@ -78,7 +79,7 @@ struct BoardItemFieldTests {
         let expected = Set(BoardItem.Field.allCases.map(\.rawValue)).union(["id"])
         let difference = Set(object.keys).symmetricDifference(expected)
         #expect(difference.isEmpty, "propriedade de BoardItem sem BoardItem.Field (ou o contrário): \(difference.sorted())")
-        #expect(BoardItem.Field.allCases.count == 21)
+        #expect(BoardItem.Field.allCases.count == 22)
     }
 
     @Test("Os nomes das propriedades guardadas também são o id e os campos, mesmo que o cartão do teste não as preencha")
@@ -121,6 +122,7 @@ struct BoardItemFieldTests {
         edit(.music) { $0.music?.title = "Outro álbum" }
         edit(.contact) { $0.contact?.givenName = "Outra" }
         edit(.colorTag) { $0.colorTag = .blue }
+        edit(.tags) { $0.tags = ["Outra"] }
         edit(.attachments) { $0.attachments = [] }
         edit(.folderPosition) { $0.folderPosition = nil }
         edit(.size) { $0.size = nil }

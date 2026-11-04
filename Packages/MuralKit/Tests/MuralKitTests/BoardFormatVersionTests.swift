@@ -131,6 +131,40 @@ struct BoardFormatVersionTests {
         #expect(board.formatVersion == 3, "sem a cor, o link continua exigindo a versão 3")
     }
 
+    @Test("Etiqueta com nome exige a versão das etiquetas, também no iCloud; sem etiqueta, o mural volta à versão de antes")
+    func tagsRequireTheirVersion() {
+        // A constante, e não o número, para a renumeração ao juntar com outro trabalho mudar um lugar só.
+        #expect(Board.tagsFormatVersion > 15, "as etiquetas vêm depois da tinta")
+        #expect(Board.tagsFormatVersion <= Board.currentFormatVersion, "a build lê as etiquetas que grava")
+
+        var board = Board(items: items)
+        #expect(board.requiredFormatVersion == 1 && board.syncFormatVersion == 1)
+        var tagged = note
+        tagged.tags = ["Viagem"]
+        board.update(tagged)
+        #expect(board.formatVersion == Board.tagsFormatVersion)
+        #expect(board.requiredFormatVersion == Board.tagsFormatVersion)
+        #expect(board.syncFormatVersion == Board.tagsFormatVersion, "as etiquetas sincronizam, ao contrário da tinta")
+
+        board.update(note)
+        #expect(board.formatVersion == 1, "sem etiqueta, o mural volta a abrir nas builds anteriores")
+    }
+
+    @Test("Cartão sem etiqueta não grava a chave tags e lê a lista vazia; com etiquetas, vai e volta igual")
+    func tagsAreEncodedOnlyWhenPresent() throws {
+        let plainData = try JSONEncoder().encode(note)
+        let plain = try #require(try JSONSerialization.jsonObject(with: plainData) as? [String: Any])
+        #expect(plain["tags"] == nil)
+        #expect(try JSONDecoder().decode(BoardItem.self, from: plainData).tags.isEmpty)
+
+        var tagged = note
+        tagged.tags = ["Viagem", "Cliente 001"]
+        let data = try JSONEncoder().encode(tagged)
+        let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(object["tags"] as? [String] == ["Viagem", "Cliente 001"])
+        #expect(try JSONDecoder().decode(BoardItem.self, from: data) == tagged)
+    }
+
     @Test("Chamada sem efeito deixa o mural antigo, e a versão 0, como estavam")
     func ineffectiveCallsKeepOlderVersion() throws {
         let stranger = BoardItem(kind: .text, title: "De fora")

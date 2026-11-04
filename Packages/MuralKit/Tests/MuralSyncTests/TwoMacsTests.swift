@@ -150,6 +150,26 @@ struct TwoMacsTests {
         }
     }
 
+    @Test("Etiquetas postas no Mac do dono chegam ao convidado, e tirá-las também chega")
+    func tagsReachTheOtherMac() async throws {
+        let target = note("Nota", text: "Texto")
+        let macs = try await TwoMacs.make(board: board(target))
+        defer { macs.cleanUp() }
+        try await macs.settle()
+
+        try await macs.owner.edit { change(&$0, target.id) { $0.tags = ["Viagem", "Cliente 001"] } }
+        try await macs.settle()
+        await macs.expectConverged()
+        let tagged = try #require(await macs.guest.board.item(id: target.id))
+        #expect(tagged.tags == ["Viagem", "Cliente 001"] && tagged.text == "Texto")
+
+        try await macs.owner.edit { change(&$0, target.id) { $0.tags = [] } }
+        try await macs.settle()
+        await macs.expectConverged()
+        let untagged = try #require(await macs.guest.board.item(id: target.id))
+        #expect(untagged.tags.isEmpty, "o campo que sumiu do cartão também some no outro Mac")
+    }
+
     @Test("A mesma nota em parágrafos diferentes: as duas edições entram no texto, nos dois Macs")
     func sameNoteDifferentParagraphsMerge() async throws {
         let target = note("Nota", text: "Linha 1\nLinha 2\nLinha 3\nLinha 4\nLinha 5")

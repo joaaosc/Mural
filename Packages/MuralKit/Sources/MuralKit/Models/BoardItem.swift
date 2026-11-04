@@ -36,6 +36,10 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
     public var contact: ContactSnapshot?
     /// Cor escolhida pela pessoa no menu do cartão, como as tags do Finder.
     public var colorTag: TagColor?
+    /// Etiquetas com nome, como as tags do Finder: várias por cartão ou pasta, na forma de `TagName.normalize`. A cor de cada nome
+    /// fica na organização local da biblioteca (`LibraryOrganization.tagColors`), e não aqui, para a mesma etiqueta ter uma cor só
+    /// em todos os cartões. Murais anteriores à versão 16 não têm o campo.
+    public var tags: [String]
     /// Imagens coladas no corpo, quando `kind == .text`. Murais antigos não têm o campo.
     public var attachments: [NoteAttachment]?
     /// Lugar livre do post-it dentro da pasta, depois que a pessoa o arrastou lá: canto superior esquerdo, com `x` a partir
@@ -66,6 +70,7 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
         music: MusicSnapshot? = nil,
         contact: ContactSnapshot? = nil,
         colorTag: TagColor? = nil,
+        tags: [String] = [],
         attachments: [NoteAttachment]? = nil,
         folderPosition: BoardPoint? = nil,
         size: BoardSize? = nil
@@ -89,6 +94,7 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
         self.music = music
         self.contact = contact
         self.colorTag = colorTag
+        self.tags = tags
         self.attachments = attachments
         self.folderPosition = folderPosition
         self.size = size
@@ -99,7 +105,7 @@ extension BoardItem {
     private enum CodingKeys: String, CodingKey {
         case id, kind, title, createdAt, parentID, position, fileName, text, caption
         case checklist, stickyColor, imageMetadata, tag, keySentences, link, reminder, music, contact
-        case colorTag, attachments, folderPosition, size
+        case colorTag, tags, attachments, folderPosition, size
     }
 
     public init(from decoder: any Decoder) throws {
@@ -127,6 +133,7 @@ extension BoardItem {
             music: try container.decodeIfPresent(MusicSnapshot.self, forKey: .music),
             contact: try container.decodeIfPresent(ContactSnapshot.self, forKey: .contact),
             colorTag: try container.decodeIfPresent(TagColor.self, forKey: .colorTag),
+            tags: try container.decodeIfPresent([String].self, forKey: .tags) ?? [],
             attachments: try container.decodeIfPresent([NoteAttachment].self, forKey: .attachments),
             folderPosition: try container.decodeIfPresent(BoardPoint.self, forKey: .folderPosition),
             size: try container.decodeIfPresent(BoardSize.self, forKey: .size))
@@ -153,6 +160,10 @@ extension BoardItem {
         try container.encodeIfPresent(music, forKey: .music)
         try container.encodeIfPresent(contact, forKey: .contact)
         try container.encodeIfPresent(colorTag, forKey: .colorTag)
+        // Sem etiqueta, a chave fica de fora: o cartão grava os mesmos bytes de antes da versão 16.
+        if !tags.isEmpty {
+            try container.encode(tags, forKey: .tags)
+        }
         try container.encodeIfPresent(attachments, forKey: .attachments)
         try container.encodeIfPresent(folderPosition, forKey: .folderPosition)
         try container.encodeIfPresent(size, forKey: .size)
@@ -165,7 +176,7 @@ extension BoardItem {
     public enum Field: String, CaseIterable, Sendable {
         case kind, title, createdAt, parentID, position, fileName, text, caption
         case checklist, stickyColor, imageMetadata, tag, keySentences, link, reminder, music, contact
-        case colorTag, attachments, folderPosition, size
+        case colorTag, tags, attachments, folderPosition, size
     }
 
     /// Os campos que diferem entre este cartão e `other`. O `id` não entra: é o que liga um cartão ao outro.
@@ -194,6 +205,7 @@ extension BoardItem {
         case .music: music != other.music
         case .contact: contact != other.contact
         case .colorTag: colorTag != other.colorTag
+        case .tags: tags != other.tags
         case .attachments: attachments != other.attachments
         case .folderPosition: folderPosition != other.folderPosition
         case .size: size != other.size

@@ -90,6 +90,21 @@ struct BoardEditTests {
         #expect(model.item(id: sticky.id)?.position == BoardPoint(x: 500, y: 500))
     }
 
+    @Test("Pôr etiquetas e desfazer devolve as de antes; refazer as põe de novo; as mesmas etiquetas não mudam nada")
+    func tagsRoundTrip() throws {
+        let model = makeModel()
+        let before = model.snapshot(itemIDs: [note.id])
+        #expect(model.setTags([" Viagem ", "viagem", "#Praia"], for: note.id))
+        #expect(model.item(id: note.id)?.tags == ["Viagem", "Praia"], "chegam normalizadas")
+        #expect(!model.setTags(["Viagem", "Praia"], for: note.id))
+        let edit = try #require(model.edit(since: before))
+
+        let redo = try #require(model.revert(edit))
+        #expect(model.item(id: note.id)?.tags == [])
+        #expect(model.revert(redo) != nil)
+        #expect(model.item(id: note.id)?.tags == ["Viagem", "Praia"])
+    }
+
     @Test("Apagar uma pasta e desfazer devolve tudo com os mesmos ids e na mesma ordem")
     func deleteFolderRoundTrip() throws {
         let model = makeModel()

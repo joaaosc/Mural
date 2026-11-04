@@ -58,7 +58,7 @@ public enum CloudSchemaSample {
         return [
             BoardItem(
                 id: folderID, kind: .folder, title: "Pasta de exemplo", createdAt: date(0), position: place(0, 0), tag: "EXEMPLO",
-                colorTag: .blue),
+                colorTag: .blue, tags: ["Exemplo", "Cliente 001"]),
             BoardItem(
                 kind: .sticky, title: "Post-it na pasta", createdAt: date(1), parentID: folderID, text: "Post-it solto dentro da pasta.",
                 stickyColor: .pink, folderPosition: BoardPoint(x: -30, y: 60)),

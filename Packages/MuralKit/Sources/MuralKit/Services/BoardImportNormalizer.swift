@@ -78,6 +78,8 @@ enum BoardImportNormalizer {
         item.folderPosition = item.folderPosition.map(clamped)
         if item.title.count > maximumTitleCharacters { item.title = String(item.title.prefix(maximumTitleCharacters)) }
         if let tag = item.tag, tag.count > maximumTagCharacters { item.tag = String(tag.prefix(maximumTagCharacters)) }
+        // As etiquetas com nome chegam como o editor as deixaria: um pacote de fora não enche o cartão de etiquetas enormes.
+        item.tags = TagName.normalize(item.tags)
 
         if item.kind == .image, item.imageMetadata != nil, let fileName = item.fileName {
             item.imageMetadata = item.imageMetadata.flatMap { rereadMetadata($0, at: itemsURL.appendingPathComponent(fileName)) }
@@ -130,6 +132,7 @@ enum BoardImportNormalizer {
     /// Recusa o cartão se algum campo de texto passa de 4 MB; títulos e etiquetas longos só são cortados depois.
     private static func ensureTextsFit(_ item: BoardItem) throws {
         var texts: [String?] = [item.title, item.text, item.caption, item.tag]
+        texts.append(contentsOf: item.tags as [String?])
         if let checklist = item.checklist {
             texts.append(checklist.title)
             texts.append(checklist.intro)

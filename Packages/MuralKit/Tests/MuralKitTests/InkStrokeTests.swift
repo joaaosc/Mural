@@ -170,9 +170,10 @@ struct InkStrokeTests {
         #expect(decoded.ink.map(\.id) == [Self.id(100), Self.id(101)])
     }
 
-    @Test("A versão atual do formato é a 15, a da tinta")
-    func currentFormatVersionIsFifteen() {
-        #expect(Board.currentFormatVersion == 15)
+    @Test("A versão atual do formato é a das etiquetas, uma depois da 15 da tinta")
+    func currentFormatVersionFollowsInk() {
+        #expect(Board.currentFormatVersion == Board.tagsFormatVersion)
+        #expect(Board.tagsFormatVersion > 15)
     }
 
     @Test("\"ink\": null no arquivo é lido como mural sem tinta")
