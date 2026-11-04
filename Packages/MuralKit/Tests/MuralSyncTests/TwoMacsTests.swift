@@ -372,11 +372,192 @@ struct TwoMacsTests {
         #expect(await macs.cloudRecord(text.id.uuidString) == nil)
     }
 
+    // MARK: Ligações
+
+    private func connector(_ from: BoardItem, _ to: BoardItem, head: BoardConnector.Head = .end, createdAt: Double = 1) -> BoardConnector {
+        BoardConnector(from: from.id, to: to.id, head: head, createdAt: date(createdAt))
+    }
+
+    private func connectorRecords(_ macs: TwoMacs) async -> [CloudRecord] {
+        await macs.cloudRecords().filter { $0.type == CloudSchema.RecordType.connector.rawValue }
+    }
+
+    @Test("Ligações: criar, mudar a seta, a cor e o sentido, e apagar chegam ao outro Mac, e o nome do registro segue o id da ligação")
+    func connectorsFollowTheOtherMac() async throws {
+        let first = note("A", x: 10)
+        let second = note("B", x: 200)
+        let third = note("C", x: 400)
+        let macs = try await TwoMacs.make(board: board(first, second, third))
+        defer { macs.cleanUp() }
+        try await macs.settle()
+        func muralVersion() async -> Int? {
+            await macs.cloudRecord(CloudSchema.muralRecordName).flatMap(CardRecordMapping.boardFormatVersion(from:))
+        }
+        #expect(await muralVersion() == 1)
+
+        let link = connector(first, second)
+        try await macs.owner.edit { succeeds($0.addConnector(link)) }
+        try await macs.settle()
+        await macs.expectConverged()
+        #expect(await macs.guest.board.connectors == [link])
+        let stored = try #require(await macs.cloudRecord(link.id.uuidString))
+        #expect(stored.type == "Connector" && stored.creatorUserRecordName == TwoMacs.ownerUser)
+        #expect(await muralVersion() == 17, "o registro do mural passa a declarar a versão das ligações")
+
+        var colored = link
+        colored.head = .both
+        colored.color = InkColor(red: 200, green: 30, blue: 30)
+        try await macs.guest.edit { succeeds($0.updateConnector(colored)) }
+        try await macs.settle()
+        await macs.expectConverged()
+        #expect(await macs.owner.board.connectors == [colored])
+
+        let reversed = colored.reversed()
+        try await macs.owner.edit { succeeds($0.updateConnector(reversed)) }
+        try await macs.settle()
+        await macs.expectConverged()
+        #expect(await macs.guest.board.connectors == [reversed])
+
+        var plain = reversed
+        plain.color = nil
+        try await macs.guest.edit { succeeds($0.updateConnector(plain)) }
+        try await macs.settle()
+        await macs.expectConverged()
+        #expect(await macs.owner.board.connectors == [plain], "a cor padrão também chega: o campo some no iCloud")
+        #expect(await macs.cloudRecord(link.id.uuidString)?.fields[CloudSchema.Key.color.rawValue] == nil)
+
+        try await macs.guest.edit { succeeds($0.removeConnectors(ids: [link.id]) == 1) }
+        try await macs.settle()
+        await macs.expectConverged()
+        #expect(await macs.owner.board.connectors.isEmpty)
+        #expect(await macs.cloudRecord(link.id.uuidString) == nil)
+        #expect(await muralVersion() == 1, "sem ligação, o mural volta à versão de antes")
+    }
+
+    @Test("Cartão apagado num Mac leva a ligação dele no outro e no iCloud; a ligação dos outros cartões fica", arguments: [true, false])
+    func deletingACardRemovesItsConnectorsEverywhere(ownerDeletes: Bool) async throws {
+        let first = note("A", x: 10)
+        let second = note("B", x: 200)
+        let third = note("C", x: 400)
+        let firstToSecond = connector(first, second)
+        let secondToThird = connector(second, third, createdAt: 2)
+        var initial = board(first, second, third)
+        initial.addConnector(firstToSecond)
+        initial.addConnector(secondToThird)
+        let macs = try await TwoMacs.make(board: initial)
+        defer { macs.cleanUp() }
+        try await macs.settle()
+        await macs.expectConverged()
+        #expect(Set(await macs.guest.board.connectors) == [firstToSecond, secondToThird], "controle: as duas chegaram")
+
+        let deleter = ownerDeletes ? macs.owner : macs.guest
+        try await deleter.edit { _ = $0.remove(id: first.id) }
+        try await macs.settle()
+
+        await macs.expectConverged()
+        for mac in [macs.owner, macs.guest] {
+            #expect(await mac.board.items.map(\.id) == [second.id, third.id])
+            #expect(await mac.board.connectors == [secondToThird])
+        }
+        #expect(await connectorRecords(macs).map(\.id.name) == [secondToThird.id.uuidString], "nenhuma ligação órfã no iCloud")
+    }
+
+    @Test(
+        "Os dois ligam o mesmo par ao mesmo tempo: fica a ligação mais antiga nos dois Macs, e a outra sai do iCloud",
+        arguments: [true, false])
+    func samePairLinkedTwiceKeepsTheOldest(ownerIsOlder: Bool) async throws {
+        let first = note("A", x: 10)
+        let second = note("B", x: 200)
+        let macs = try await TwoMacs.make(board: board(first, second))
+        defer { macs.cleanUp() }
+        try await macs.settle()
+        let older = connector(first, second, createdAt: 1)
+        let newer = connector(second, first, createdAt: 2)
+
+        try await macs.owner.edit { succeeds($0.addConnector(ownerIsOlder ? older : newer)) }
+        try await macs.guest.edit { succeeds($0.addConnector(ownerIsOlder ? newer : older)) }
+        try await macs.settle()
+
+        await macs.expectConverged()
+        for mac in [macs.owner, macs.guest] {
+            #expect(await mac.board.connectors == [older])
+        }
+        #expect(await connectorRecords(macs).map(\.id.name) == [older.id.uuidString])
+    }
+
+    @Test(
+        "Ligação mudada num Mac enquanto o outro apaga um cartão dela: a ligação sai nos dois, seja qual for o primeiro a enviar",
+        arguments: [true, false])
+    func connectorEditedWhileItsCardIsDeleted(deleterSendsFirst: Bool) async throws {
+        let first = note("A", x: 10)
+        let second = note("B", x: 200)
+        let link = connector(first, second)
+        var initial = board(first, second)
+        initial.addConnector(link)
+        let macs = try await TwoMacs.make(board: initial)
+        defer { macs.cleanUp() }
+        try await macs.settle()
+
+        var changed = link
+        changed.head = .both
+        try await macs.owner.edit { _ = $0.remove(id: second.id) }
+        try await macs.guest.edit { succeeds($0.updateConnector(changed)) }
+        if deleterSendsFirst {
+            try await macs.owner.engine.sendChanges()
+            try await macs.guest.engine.sendChanges()
+        } else {
+            try await macs.guest.engine.sendChanges()
+            try await macs.owner.engine.sendChanges()
+        }
+        try await macs.settle()
+
+        await macs.expectConverged()
+        for mac in [macs.owner, macs.guest] {
+            #expect(await mac.board.items.map(\.id) == [first.id])
+            #expect(await mac.board.connectors.isEmpty)
+        }
+        #expect(await connectorRecords(macs).isEmpty)
+    }
+
+    @Test("Gravação que falha no Mac da convidada: a ligação apagada lá sai e a criada lá chega pela busca completa")
+    func failedLocalSaveRecoversConnectorsThroughAFullFetch() async throws {
+        let first = note("A", x: 10)
+        let second = note("B", x: 200)
+        let third = note("C", x: 400)
+        let kept = connector(first, second)
+        let removed = connector(second, third, createdAt: 2)
+        var initial = board(first, second, third)
+        initial.addConnector(kept)
+        initial.addConnector(removed)
+        let macs = try await TwoMacs.make(board: initial)
+        defer { macs.cleanUp() }
+        try await macs.settle()
+
+        let arrived = connector(first, third, createdAt: 3)
+        try await macs.owner.edit { board in
+            board.addConnector(arrived)
+            board.removeConnectors(ids: [removed.id])
+        }
+        try await macs.owner.engine.sendChanges()
+
+        await macs.guest.host.failNextApply()
+        try await macs.guest.engine.fetchChanges()
+        #expect(await macs.guest.coordinator.issues()[macs.guest.boardID] == .localSaveFailed)
+        #expect(Set(await macs.guest.board.connectors.map(\.id)) == [kept.id, removed.id], "o Mac dela continua como estava")
+
+        try await macs.settle()
+        await macs.expectConverged()
+        #expect(Set(await macs.guest.board.connectors.map(\.id)) == [kept.id, arrived.id])
+        #expect(Set(await connectorRecords(macs).map(\.id.name)) == [kept.id.uuidString, arrived.id.uuidString])
+    }
+
     // MARK: App mais novo
 
     @Test("Registros de app mais novo postos direto no iCloud não aparecem em nenhum Mac e nunca são apagados nem regravados")
     func newerAppRecordsStayUntouched() async throws {
-        let macs = try await TwoMacs.make(board: board(note("Nota do dono"), sticky("Post-it")))
+        let owned = note("Nota do dono")
+        let post = sticky("Post-it")
+        let macs = try await TwoMacs.make(board: board(owned, post))
         defer { macs.cleanUp() }
         try await macs.settle()
 
@@ -387,6 +568,9 @@ struct TwoMacsTests {
         let newerText = BoardFreeText(text: "Texto de app novo", position: BoardPoint(x: 80, y: 80), createdAt: date(3))
         var textFields = CardRecordMapping.fields(for: newerText)
         textFields[CloudSchema.Key.formatVersion.rawValue] = newerVersion
+        let newerLink = BoardConnector(from: owned.id, to: post.id, createdAt: date(4))
+        var linkFields = CardRecordMapping.fields(for: newerLink)
+        linkFields[CloudSchema.Key.formatVersion.rawValue] = newerVersion
         let sent = await macs.cloud.send(
             saving: [
                 CloudRecord(
@@ -395,9 +579,12 @@ struct TwoMacsTests {
                 CloudRecord(
                     id: CloudRecordID(zone: macs.ownerZone, name: newerText.id.uuidString),
                     type: CloudSchema.RecordType.freeText.rawValue, fields: textFields),
+                CloudRecord(
+                    id: CloudRecordID(zone: macs.ownerZone, name: newerLink.id.uuidString),
+                    type: CloudSchema.RecordType.connector.rawValue, fields: linkFields),
             ], deleting: [], as: TwoMacs.ownerUser)
-        #expect(sent.failures.isEmpty && sent.saved.count == 2)
-        let newerNames: Set<String> = [newerCard.id.uuidString, newerText.id.uuidString]
+        #expect(sent.failures.isEmpty && sent.saved.count == 3)
+        let newerNames: Set<String> = [newerCard.id.uuidString, newerText.id.uuidString, newerLink.id.uuidString]
 
         // Nenhum dos dois Macs mexe nesses registros, nem ao apagar todos os cartões que entende.
         try await macs.owner.edit { board in
@@ -412,6 +599,7 @@ struct TwoMacsTests {
             let board = await mac.board
             #expect(!board.items.contains { newerNames.contains($0.id.uuidString) })
             #expect(!board.freeTexts.contains { newerNames.contains($0.id.uuidString) })
+            #expect(!board.connectors.contains { newerNames.contains($0.id.uuidString) })
             let state = try #require(try await mac.store.state(for: macs.boardID))
             #expect(state.unsupportedRecordNames == newerNames, "o Mac sabe que são de app mais novo")
         }
