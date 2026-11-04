@@ -43,6 +43,20 @@ extension BoardWindowSession {
         captureBoardIfNeeded()
     }
 
+    /// Grava no mural a forma concluída das alças (Return, outra forma, outra ferramenta, Esc, sair do mural…). Não exige
+    /// `canDraw`: ao abrir uma pasta a ferramenta se desliga já com o caminho novo, e a forma desenhada no mural ainda deve
+    /// entrar nele. A entrada "Desenhar" ela já tem desde que foi solta (`registerShapeCreation`); sem ela (não havia desfazer
+    /// naquela hora), a criação entra agora. Sessão fechada, mural só para ver ou cheio: a forma some sem gravar nada e sem
+    /// deixar entrada no desfazer.
+    func commitShape(_ stroke: InkStroke) {
+        guard canEdit, let model, model.addStroke(stroke) else {
+            forgetShapeCreation(stroke.id)
+            return
+        }
+        if !hasShapeCreationEntry(stroke.id) { recordCreation("Desenhar", strokes: [stroke.id]) }
+        captureBoardIfNeeded()
+    }
+
     /// Apaga os traços de uma passada do apagador numa entrada só de desfazer, que os devolve no mesmo lugar da pilha.
     func removeStrokes(_ ids: Set<UUID>) {
         guard canDraw, let model, !ids.isEmpty,
@@ -51,13 +65,15 @@ extension BoardWindowSession {
         captureBoardIfNeeded()
     }
 
-    /// Mural tem tinta para limpar, e desenhar vale agora.
+    /// Mural tem tinta para limpar (ou uma forma nas alças), e desenhar vale agora.
     var canClearInk: Bool {
-        canDraw && !(model?.board.ink.isEmpty ?? true)
+        canDraw && (!(model?.board.ink.isEmpty ?? true) || ink.hasPendingShape)
     }
 
-    /// Apaga toda a tinta do mural (Desenhar › Limpar Desenhos…, depois da confirmação); desfazer devolve tudo.
+    /// Apaga toda a tinta do mural (Desenhar › Limpar Desenhos…, depois da confirmação); desfazer devolve tudo. A forma nas
+    /// alças é concluída antes e sai com o resto.
     func clearInk() {
+        ink.commitPendingShape()
         guard canClearInk, let model else { return }
         let ids = Set(model.board.ink.map(\.id))
         guard recordUndo("Limpar Desenhos", strokes: ids, { model.clearInk() }) else { return }

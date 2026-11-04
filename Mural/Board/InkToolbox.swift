@@ -109,11 +109,44 @@ extension InkColor {
     var displayHex: String { String(hex.prefix(7)) }
 }
 
+/// Uma forma recém-desenhada, ainda ajustável pelas alças (`InkShapes.Draft`), com o estilo copiado no instante em que foi
+/// solta: mudar a cor ou a espessura depois vale para a próxima forma.
+struct PendingInkShape: Equatable, Identifiable {
+    /// O identificador do traço que ela vira ao ser concluída (e o da entrada "Desenhar" que ela já tem no desfazer).
+    let id: UUID
+    var draft: InkShapes.Draft
+    let color: InkColor
+    let width: Double
+    let tool: InkTool
+
+    /// A ponta da seta cresce com a espessura, com um mínimo legível.
+    static func arrowHeadLength(width: Double) -> Double { max(10, width * 4) }
+
+    /// Os pontos do traço como a forma está agora, cada um dentro da área onde um traço pode ficar (a ponta da seta, o canto
+    /// do quadrado e a barriga da curva saem das pontas e podem passar dela).
+    var points: [BoardPoint] {
+        draft.points(arrowHeadLength: Self.arrowHeadLength(width: width)).map { point in
+            let clamped = InkInputLayer.clamped(CGPoint(x: point.x, y: point.y))
+            return BoardPoint(x: clamped.x, y: clamped.y)
+        }
+    }
+
+    /// O traço que a forma vira; `nil` se ela ficou pequena demais para ser uma forma.
+    var stroke: InkStroke? {
+        let points = points
+        guard points.count > 1 else { return nil }
+        return InkStroke(id: id, points: points, width: width, color: color, tool: tool)
+    }
+}
+
 /// As ferramentas de desenho de uma janela: qual está ativa, a cor e a espessura.
 ///
 /// A ferramenta ativa é da janela e começa desligada em cada uma. A cor, a espessura, a última ferramenta e as cores recentes
 /// ficam nas preferências do app (`UserDefaults`, como o `@AppStorage`, que não funciona fora de uma view): uma janela nova
 /// começa com o que a pessoa usou por último.
+///
+/// A forma recém-desenhada fica aqui (`pendingShape`), e não na view do mural: abrir uma pasta tira a view de cena, e a forma
+/// ainda precisa ser concluída no mural de onde saiu.
 @Observable
 final class InkToolbox {
     /// O que o ponteiro faz no mural: desenha com uma ferramenta, desenha uma forma ou apaga traços. A forma usa o estilo da
@@ -148,6 +181,18 @@ final class InkToolbox {
     /// no instante em que uma ferramenta liga a partir de nenhuma: a view do aviso é recriada ao trocar de aba ou remontar a
     /// janela, e contar nela gastaria lembretes sem uma ativação nova.
     private(set) var showsHowToHint = false
+    /// A forma recém-desenhada, ainda nas alças; `nil` sem nenhuma. Muda a cada movimento de uma alça: só a prévia da camada
+    /// de desenho a lê.
+    private(set) var pendingShape: PendingInkShape?
+    /// Se há uma forma nas alças. Só muda quando ela começa e quando é concluída ou apagada: é o que a janela, as teclas e o
+    /// aviso observam, para arrastar uma alça não refazer esses corpos.
+    private(set) var hasPendingShape = false
+    /// A forma foi solta e está nas alças: a sessão põe a entrada "Desenhar" no desfazer já agora (`registerShapeCreation`).
+    @ObservationIgnored var onBeginShape: ((UUID) -> Void)?
+    /// A forma foi concluída: a sessão a grava no mural (`commitShape`).
+    @ObservationIgnored var onCommitShape: ((InkStroke) -> Void)?
+    /// A forma foi apagada antes de concluída (⌫ ou pequena demais): a sessão tira a entrada dela do desfazer.
+    @ObservationIgnored var onDiscardShape: ((UUID) -> Void)?
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -188,7 +233,11 @@ final class InkToolbox {
     /// (3, 6 ou 9 pontos), mais 4 pontos.
     var eraserReach: Double { widthLevel.width(for: .marker) / 2 + 4 }
 
+    // Escolher ou desligar uma ferramenta conclui antes a forma nas alças: é o ponto único por onde passam o menu, as teclas,
+    // o painel e quem desliga a ferramenta direto (abrir uma pasta, marcar cartões, perder a permissão).
+
     func select(_ tool: InkTool) {
+        commitPendingShape()
         let previous = mode
         mode = .draw(tool)
         lastTool = tool
@@ -197,18 +246,21 @@ final class InkToolbox {
     }
 
     func select(_ shape: InkShapes.Kind) {
+        commitPendingShape()
         let previous = mode
         mode = .shape(shape)
         noteActivation(after: previous)
     }
 
     func selectEraser() {
+        commitPendingShape()
         let previous = mode
         mode = .erase
         noteActivation(after: previous)
     }
 
     func selectConnect() {
+        commitPendingShape()
         let previous = mode
         mode = .connect
         noteActivation(after: previous)
@@ -221,8 +273,58 @@ final class InkToolbox {
     }
 
     func deactivate() {
+        commitPendingShape()
         guard mode != nil else { return }
         mode = nil
+    }
+
+    // MARK: Forma nas alças
+
+    /// A forma solta vai para as alças, com a cor, a espessura e o estilo de agora. Uma forma que ainda estivesse nas alças é
+    /// concluída antes (o arrasto de uma forma nova já a conclui no começo; aqui é só a garantia).
+    func beginPendingShape(_ draft: InkShapes.Draft) {
+        commitPendingShape()
+        let shape = PendingInkShape(id: UUID(), draft: draft, color: color, width: width, tool: strokeTool)
+        pendingShape = shape
+        hasPendingShape = true
+        onBeginShape?(shape.id)
+    }
+
+    /// Ajusta a forma nas alças. Só vale para a mesma forma (`id`): um arrasto que sobrou de uma forma já concluída ou apagada
+    /// não mexe em nada.
+    func updatePendingShape(_ id: UUID, to draft: InkShapes.Draft) {
+        guard pendingShape?.id == id, pendingShape?.draft != draft else { return }
+        pendingShape?.draft = draft
+    }
+
+    /// Conclui a forma nas alças: ela vira um traço do mural. Sem forma, nada acontece; a forma sai daqui antes de ir para a
+    /// sessão, para nada que a gravação dispare a conclua duas vezes. Pequena demais para ser forma, ela é apagada.
+    func commitPendingShape() {
+        guard let shape = pendingShape else { return }
+        pendingShape = nil
+        hasPendingShape = false
+        if let stroke = shape.stroke {
+            onCommitShape?(stroke)
+        } else {
+            onDiscardShape?(shape.id)
+        }
+    }
+
+    /// Apaga a forma nas alças sem gravar nada (⌫).
+    func discardPendingShape() {
+        guard let shape = pendingShape else { return }
+        pendingShape = nil
+        hasPendingShape = false
+        onDiscardShape?(shape.id)
+    }
+
+    /// Tira a forma das alças sem avisar a sessão e devolve o traço dela. É o desfazer da entrada "Desenhar" que a usa: ele já
+    /// roda dentro da operação de desfazer, onde nada pode registrar outra entrada.
+    func takePendingShape(_ id: UUID) -> InkStroke? {
+        guard let shape = pendingShape, shape.id == id else { return nil }
+        pendingShape = nil
+        hasPendingShape = false
+        return shape.stroke
     }
 
     /// Troca a cor do traço. Uma cor fora das fixas (vinda de "Outra Cor…") vai para o começo das recentes, a não ser que
@@ -317,7 +419,7 @@ extension InkShapes.Kind {
         case .line, .arrow: "Arraste de uma ponta à outra; com Shift, em ângulos de 45°"
         case .rectangle: "Arraste de um canto ao oposto; com Shift, quadrado"
         case .ellipse: "Arraste de um canto ao oposto; com Shift, círculo"
-        case .curve: "Arraste do começo ao fim passando pelo ponto mais alto da curva"
+        case .curve: "Arraste do começo ao fim e puxe as alças para curvar; com Shift, em ângulos de 45°"
         }
     }
 }
@@ -344,10 +446,19 @@ enum InkWording {
     /// Fim das instruções de quem desenha: como sair da ferramenta.
     static let escapeHint = "Esc sai da ferramenta."
 
+    /// O que fazer com a forma recém-desenhada, ainda nas alças: o aviso no mural acrescenta isto.
+    static let pendingShapeHint = "Arraste as alças · Return conclui · ⌫ apaga"
+    /// O mesmo, em frases, para a instrução do painel.
+    static let pendingShapeInstruction = "Arraste as alças para ajustar a forma. Return conclui e ⌫ apaga."
+    /// O aviso falado quando a forma solta vai para as alças.
+    static let pendingShapeAnnouncement = "Ajuste as alças; Return conclui"
+
     /// A instrução do painel Desenhar, que muda com a ferramenta. Clicar no botão da ferramenta não desenha nada: é preciso
-    /// manter o botão pressionado e arrastar no mural, e foi isso que as pessoas não perceberam.
-    static func instruction(for mode: InkToolbox.Mode?) -> String {
-        switch mode {
+    /// manter o botão pressionado e arrastar no mural, e foi isso que as pessoas não perceberam. Com uma forma nas alças
+    /// (`pendingShape`), a instrução diz como ajustá-la e concluí-la.
+    static func instruction(for mode: InkToolbox.Mode?, pendingShape: Bool = false) -> String {
+        if pendingShape, case .shape = mode { return pendingShapeInstruction }
+        return switch mode {
         case nil: "Escolha uma ferramenta abaixo ou tecle P, M, H ou E."
         case .draw: "Mantenha o botão pressionado e arraste no mural. Solte para terminar. \(escapeHint)"
         case .erase: "Mantenha o botão pressionado e arraste sobre os traços para apagá-los. \(escapeHint)"

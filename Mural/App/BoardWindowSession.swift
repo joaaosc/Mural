@@ -269,6 +269,10 @@ final class BoardWindowSession {
         zoom.onWorkspaceChange = { [weak self] state in
             self?.recordCanvas(state)
         }
+        // A forma desenhada fica nas alças, fora do mural, até ser concluída; a entrada no desfazer ela ganha já ao ser solta.
+        ink.onBeginShape = { [weak self] id in self?.registerShapeCreation(id) }
+        ink.onCommitShape = { [weak self] stroke in self?.commitShape(stroke) }
+        ink.onDiscardShape = { [weak self] id in self?.forgetShapeCreation(id) }
     }
 
     var title: String {
@@ -540,6 +544,8 @@ final class BoardWindowSession {
     /// A aba saiu da frente: grava onde o mural estava e deixa de aceitar posição até voltar. O modelo, os
     /// rascunhos de nota e a edição em andamento continuam na sessão e voltam com a aba.
     func suspendPresentation() {
+        // A forma nas alças é concluída no mural da aba que sai: a view dela sai de cena, e a aba nova não a mostraria.
+        ink.commitPendingShape()
         // Antes da guarda: a aba que sai ainda carregando também deixa de ser uma troca em andamento.
         endTabSwitchSignpost()
         guard model != nil, !isClosed, restorationPhase != .loading else { return }
@@ -2157,6 +2163,50 @@ final class BoardWindowSession {
         registerUndo(edit, named: name)
     }
 
+    /// As entradas "Desenhar" das formas que foram para as alças, cada uma com um alvo próprio na pilha: apagar a forma (⌫)
+    /// tira só a entrada dela, e o fim do histórico tira todas (`endUndoHistory`). A entrada sai daqui ao ser desfeita.
+    @ObservationIgnored private var shapeCreationTokens: [UUID: ShapeCreationToken] = [:]
+
+    /// A forma solta entra no desfazer na hora, ainda fora do mural: o menu Editar, o ⌘Z e o botão da barra a tiram como
+    /// qualquer ação ("Desfazer Desenhar"), sem que nada precise interceptar o comando, e o refazer que ficava na pilha sai, como
+    /// depois de qualquer ação nova. A forma em si só vai para o mural ao ser concluída (`commitShape`, sem outra entrada).
+    func registerShapeCreation(_ id: UUID) {
+        guard let undoManager, !isClosed, model != nil else { return }
+        let token = ShapeCreationToken()
+        shapeCreationTokens[id] = token
+        // A entrada segura a sessão, como as outras; o fim do histórico a tira da pilha.
+        undoManager.registerUndo(withTarget: token) { [self] _ in
+            shapeCreationTokens[id] = nil
+            undoShapeCreation(id)
+        }
+        undoManager.setActionName("Desenhar")
+    }
+
+    /// A forma ainda tem a entrada "Desenhar" na pilha (sem desfazer quando ela foi solta, não tem).
+    func hasShapeCreationEntry(_ id: UUID) -> Bool {
+        shapeCreationTokens[id] != nil
+    }
+
+    /// Tira da pilha a entrada "Desenhar" de uma forma que não chegou ao mural (apagada nas alças, ou recusada por um mural só
+    /// para ver ou cheio): desfazer não pode oferecer uma ação que não deixou nada.
+    func forgetShapeCreation(_ id: UUID) {
+        guard let token = shapeCreationTokens.removeValue(forKey: id), let undoManager else { return }
+        undoManager.removeAllActions(withTarget: token)
+        NotificationCenter.default.post(UndoHistoryDidChangeMessage(), subject: undoManager)
+    }
+
+    /// Desfaz a entrada "Desenhar" de uma forma das alças. Ainda nas alças, ela vai antes para o mural como está agora (sem
+    /// outra entrada: aqui já é o desfazer) e sai pelo caminho comum, que põe o refazer na pilha. Refazer a devolve concluída.
+    private func undoShapeCreation(_ id: UUID) {
+        guard !isClosed, let model else { return }
+        if let stroke = ink.takePendingShape(id) { model.addStroke(stroke) }
+        revealForUndo?()
+        let removed = withAnimation(undoAnimation) {
+            recordUndo("Desenhar", strokes: [id]) { model.removeStrokes(ids: [id]) }
+        }
+        if removed { captureBoardIfNeeded() }
+    }
+
     /// Põe a alteração na pilha de desfazer. Desfazer registra o refazer com o mesmo nome, e assim por diante.
     ///
     /// A entrada segura a sessão (a closure a captura) até sair da pilha: o `UndoManager` não retém o alvo, e uma entrada de uma
@@ -2233,6 +2283,8 @@ final class BoardWindowSession {
     /// - Returns: a limpeza na fila, para quem precisa esperá-la (saída do app, testes); `nil` sem mural carregado.
     @discardableResult
     func endUndoHistory() -> Task<Void, Never>? {
+        // A forma nas alças vai para o mural antes, para ser gravada com ele; a entrada dela sai junto com as outras logo abaixo.
+        ink.commitPendingShape()
         if let undoManager {
             // O grupo automático do evento (`groupsByEvent`) ainda aberto guarda as entradas novas fora do alcance de
             // `removeAllActions(withTarget:)`: ao fechar no fim do evento, elas voltariam à pilha segurando a sessão. Fecha-o antes,
@@ -2242,8 +2294,12 @@ final class BoardWindowSession {
                 undoManager.endUndoGrouping()
             }
             undoManager.removeAllActions(withTarget: self)
+            for token in shapeCreationTokens.values {
+                undoManager.removeAllActions(withTarget: token)
+            }
             NotificationCenter.default.post(UndoHistoryDidChangeMessage(), subject: undoManager)
         }
+        shapeCreationTokens.removeAll()
         guard let model else { return nil }
         undoFileHolds.removeAll()
         model.releaseHeldFiles()
@@ -2553,6 +2609,8 @@ final class BoardWindowSession {
     /// `update` faria a sessão recusar a mutação e mostrar um erro falso.
     private func performFlushAndPrepareToLeave() async {
         guard let domainSession else { return }
+        // A forma nas alças entra no que vai ser gravado (saída do app, cópia, envio do arquivo).
+        ink.commitPendingShape()
         commitCaptionDrafts()
         commitNoteDrafts()
         captureBoardIfNeeded()
@@ -2772,6 +2830,10 @@ final class BoardWindowSession {
 /// em grupos da janela inteira), é descartada por uma ação nova (a pilha de refazer) ou sai ao fechar a aba. Ao sair, avisa a
 /// sessão. Seguir a vida da entrada, em vez de contar entradas numa fila à parte, acerta mesmo quando um grupo junta várias
 /// entradas ou quando outra aba da mesma janela registra as suas.
+/// O alvo na pilha de desfazer da entrada "Desenhar" de uma forma solta (`registerShapeCreation`). Um objeto por forma deixa
+/// tirar só aquela entrada (`removeAllActions(withTarget:)`); a sessão o guarda, porque o `UndoManager` não retém o alvo.
+private final class ShapeCreationToken {}
+
 private final class UndoFileHold {
     private let onRelease: @MainActor (ObjectIdentifier) -> Void
 

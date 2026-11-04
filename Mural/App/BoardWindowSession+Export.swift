@@ -13,6 +13,8 @@ extension BoardWindowSession {
     /// Desenha o mural inteiro e abre o painel de salvar o PNG.
     func exportImage(colorScheme: ColorScheme) {
         guard canExportImage, let model else { return }
+        // A forma nas alças sai na imagem: é concluída antes de o mural ser lido.
+        ink.commitPendingShape()
         let name = BoardName.sanitized(title)
         let files = LinkPreviewFiles(directory: LaunchConfiguration.linkPreviewsDirectory(for: boardID))
         let board = model.board
@@ -35,6 +37,7 @@ extension BoardWindowSession {
     /// O PNG do mural como está agora, para a folha de compartilhamento. Fica na pasta temporária do contêiner.
     func imageFileForSharing(colorScheme: ColorScheme) async throws -> URL {
         guard let model, canExportImage else { throw BoardImageExportError.renderFailed }
+        ink.commitPendingShape()
         exportProgress = "Preparando imagem…"
         defer { exportProgress = nil }
         let file = try await BoardImageExporter.writePNG(
