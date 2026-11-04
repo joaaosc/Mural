@@ -1,0 +1,61 @@
+import Foundation
+import MuralKit
+import Observation
+
+/// A lista de murais da barra lateral, guardada fora da view. A barra é destruída ao ser escondida (o `if showsSidebar` da
+/// janela) e recriada ao voltar; se a lista morresse com ela, cada volta releria a biblioteca e pediria de novo as capas de todos
+/// os murais, na hora da animação. Aqui a lista sobrevive, e a barra só relê quando a biblioteca mudou (`MuralTabs.libraryRevision`),
+/// quando o app volta a ficar ativo ou quando a pessoa pede.
+@MainActor
+@Observable
+final class SidebarLibrary {
+    private(set) var entries: [BoardLibraryEntry] = []
+    /// Pacotes que não puderam ser lidos; os outros murais continuam na lista.
+    private(set) var unreadable: [BoardLibraryIssue] = []
+    private(set) var error: String?
+    /// A primeira leitura terminou: antes dela a lista vazia não quer dizer "nenhum mural salvo".
+    private(set) var isLoaded = false
+    /// A `libraryRevision` com que a última leitura bem-sucedida começou; `nil` antes dela e depois de uma falha, para a próxima
+    /// vez que a barra aparecer tentar de novo.
+    @ObservationIgnored private(set) var readRevision: Int?
+
+    /// Relê só se a biblioteca mudou desde a última leitura. Devolve se leu.
+    @discardableResult
+    func refreshIfNeeded(revision: Int, tabs: MuralTabs) async -> Bool {
+        guard readRevision != revision else { return false }
+        await refresh(revision: revision, tabs: tabs)
+        return true
+    }
+
+    /// Relê a biblioteca, pede as capas na ordem da lista e poda os favoritos e as pastas de murais que não existem mais.
+    /// `revision` é a da biblioteca quando a leitura começou: uma mudança no meio dela deixa a lista pedindo nova leitura.
+    func refresh(revision: Int, tabs: MuralTabs) async {
+        do {
+            let report = try await tabs.registry.library.listReport()
+            entries = report.entries
+            unreadable = report.unreadable
+            error = nil
+            isLoaded = true
+            readRevision = revision
+            // As capas em miniatura, na ordem da lista.
+            tabs.covers?.request(report.entries, from: .sidebar)
+            // Só poda com a listagem completa: um pacote ilegível some da lista sem ter sido apagado, e seus favoritos
+            // e pasta têm de sobreviver até ele voltar a abrir.
+            if report.unreadable.isEmpty {
+                let alive = Set(
+                    report.entries.compactMap { entry -> BoardID? in
+                        switch entry.route {
+                        case .saved(let id), .welcomeDraft(let id): id
+                        case .library: nil
+                        }
+                    })
+                await tabs.organization?.prune(keeping: alive)
+            }
+        } catch let loadError {
+            error = loadError.localizedDescription
+            isLoaded = true
+            readRevision = nil
+        }
+        await tabs.refreshDraftAvailability()
+    }
+}

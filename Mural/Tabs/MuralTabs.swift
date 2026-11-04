@@ -187,6 +187,8 @@ final class MuralTabs {
     private(set) var expandedSidebarRows: Set<BoardID> = []
     /// Os resumos já lidos dos murais fechados.
     @ObservationIgnored let summaries = BoardSummaryCache()
+    /// A lista de murais da barra lateral, que sobrevive a ela ser escondida e mostrada de novo.
+    @ObservationIgnored let sidebarLibrary = SidebarLibrary()
     /// Muda quando o mural da aba ativa deve ficar com o teclado (⌘V, Esc), por exemplo depois de um
     /// clique na barra lateral, que deixa o teclado na lista.
     private(set) var boardFocusRequest = 0

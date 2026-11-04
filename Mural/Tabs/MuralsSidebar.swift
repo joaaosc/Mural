@@ -15,12 +15,6 @@ struct MuralsSidebar: View {
     var playback: MusicPlayback = .shared
     var sidebarStore: NowPlayingSidebarStore = .shared
 
-    @State private var entries: [BoardLibraryEntry] = []
-    /// Pacotes que não puderam ser lidos; os outros murais continuam na lista.
-    @State private var unreadable: [BoardLibraryIssue] = []
-    @State private var error: String?
-    /// A primeira leitura terminou: antes dela a lista vazia não quer dizer "nenhum mural salvo".
-    @State private var isLoaded = false
     @State private var isShowingUnreadable = false
     /// A pasta de murais sendo renomeada e o nome em edição.
     @State private var renamingFolder: BoardFolder?
@@ -29,6 +23,13 @@ struct MuralsSidebar: View {
     @State private var deletingFolder: BoardFolder?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openSettings) private var openSettings
+
+    /// A lista lida da biblioteca fica em `MuralTabs`: esta view é destruída ao esconder a barra e não pode perdê-la.
+    private var library: SidebarLibrary { tabs.sidebarLibrary }
+    private var entries: [BoardLibraryEntry] { library.entries }
+    private var unreadable: [BoardLibraryIssue] { library.unreadable }
+    private var error: String? { library.error }
+    private var isLoaded: Bool { library.isLoaded }
 
     /// Abre o mural numa aba (ou vai para a dele) e deixa o teclado no mural, para ⌘V e Esc agirem nele.
     private func open(_ entry: BoardLibraryEntry) {
@@ -123,7 +124,8 @@ struct MuralsSidebar: View {
         } message: { _ in
             Text("Os murais da pasta não são apagados: voltam para a lista geral.")
         }
-        .task(id: tabs.libraryRevision) { await refresh() }
+        // Ao reaparecer sem que a biblioteca tenha mudado, a lista guardada vale: nada de reler nem de pedir as capas de novo.
+        .task(id: tabs.libraryRevision) { await library.refreshIfNeeded(revision: tabs.libraryRevision, tabs: tabs) }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task { await refresh() }
@@ -274,32 +276,9 @@ struct MuralsSidebar: View {
         }
     }
 
+    /// Relê sem conferir a revisão: o app voltou a ficar ativo ou a pessoa pediu "Tentar novamente".
     private func refresh() async {
-        do {
-            let report = try await tabs.registry.library.listReport()
-            entries = report.entries
-            unreadable = report.unreadable
-            error = nil
-            isLoaded = true
-            // As capas em miniatura, na ordem da lista.
-            tabs.covers?.request(report.entries, from: .sidebar)
-            // Só poda com a listagem completa: um pacote ilegível some da lista sem ter sido apagado, e seus favoritos
-            // e pasta têm de sobreviver até ele voltar a abrir.
-            if report.unreadable.isEmpty {
-                let alive = Set(
-                    report.entries.compactMap { entry -> BoardID? in
-                        switch entry.route {
-                        case .saved(let id), .welcomeDraft(let id): id
-                        case .library: nil
-                        }
-                    })
-                await tabs.organization?.prune(keeping: alive)
-            }
-        } catch let loadError {
-            error = loadError.localizedDescription
-            isLoaded = true
-        }
-        await tabs.refreshDraftAvailability()
+        await library.refresh(revision: tabs.libraryRevision, tabs: tabs)
     }
 }
 
