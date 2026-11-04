@@ -232,10 +232,14 @@ nonisolated struct MinimapGeometry: Equatable, Sendable {
         let clipped = mapped.intersection(box)
         let minimum = Self.minimumIndicatorSide
         if !clipped.isNull, clipped.width > 0, clipped.height > 0 {
+            // O mínimo cresce em volta do centro do que a janela mostra, mesmo passando um pouco da caixa: a margem do
+            // minimapa (maior que meio mínimo) acomoda a sobra. Empurrar para dentro da caixa deslocaria o centro, e o
+            // indicador deixaria de apontar onde a janela está.
             let width = max(clipped.width, minimum)
             let height = max(clipped.height, minimum)
             return Self.inside(
-                CGRect(x: clipped.midX - width / 2, y: clipped.midY - height / 2, width: width, height: height), box)
+                CGRect(x: clipped.midX - width / 2, y: clipped.midY - height / 2, width: width, height: height),
+                CGRect(origin: .zero, size: size))
         }
         // Quanto a janela passa de cada borda (zero se está entre elas naquele eixo).
         let gapX = max(box.minX - mapped.maxX, mapped.minX - box.maxX, 0)
