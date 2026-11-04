@@ -1,4 +1,5 @@
 import Foundation
+import StretchText
 import Testing
 
 @testable import MuralKit
@@ -174,6 +175,42 @@ struct BoardModelTests {
         let updated = try #require(model.foldedText(for: updatedItem))
 
         #expect(first != updated)
+    }
+
+    @Test("A dobra da nota sobrevive à mudança de outro cartão; texto ou frases novos a refazem")
+    func foldedTextSurvivesOtherCardChanges() throws {
+        let model = BoardModel(store: makeStore(), seedIfEmpty: false)
+        let note = model.createNote()
+        let text = "Primeira frase. Segunda frase."
+        model.updateNote(note.id, title: "Nota", text: text)
+        let other = model.createNote()
+        let first = try #require(model.foldedText(for: try #require(model.item(id: note.id))))
+        let computed = model.foldComputations
+
+        // Mexer em outro cartão muda o `board`, mas não o texto nem as frases desta nota.
+        model.updateNote(other.id, title: "Outra", text: "Outro texto. Em outro cartão.")
+        _ = model.renameItem(other.id, to: "Renomeada")
+        let reused = try #require(model.foldedText(for: try #require(model.item(id: note.id))))
+        #expect(reused == first)
+        #expect(model.foldComputations == computed)
+
+        // Frases curtas novas refazem a dobra.
+        let record = KeySentenceRecord(
+            source: text, choices: [0: SentenceChoice(sentenceID: SentenceID(segment: 0, index: 1), source: .model)])
+        #expect(model.setKeySentences(record, for: note.id))
+        let withRecord = try #require(model.foldedText(for: try #require(model.item(id: note.id))))
+        #expect(model.foldComputations == computed + 1)
+        #expect(withRecord != first)
+
+        // Pedir de novo, agora com as mesmas frases, reaproveita.
+        _ = model.foldedText(for: try #require(model.item(id: note.id)))
+        #expect(model.foldComputations == computed + 1)
+
+        // Texto novo refaz.
+        model.updateNote(note.id, title: "Nota", text: "Texto novo. Outra frase.")
+        let updated = try #require(model.foldedText(for: try #require(model.item(id: note.id))))
+        #expect(model.foldComputations == computed + 2)
+        #expect(updated != withRecord)
     }
 
     @Test("A revisão do board avança sem comparação estrutural")

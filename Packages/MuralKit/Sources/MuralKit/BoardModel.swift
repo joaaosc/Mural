@@ -27,8 +27,6 @@ public final class BoardModel {
             freeTextsCache = nil
             rootItemSizesCache = nil
             freeTextSizesCache = nil
-            foldedTextCache.removeAll(keepingCapacity: true)
-            foldedTextCacheOrder.removeAll(keepingCapacity: true)
             reminderItemsCache = nil
             musicItemsCache = nil
             rootExtentCache = nil
@@ -75,8 +73,17 @@ public final class BoardModel {
     @ObservationIgnored private var freeTextsCache: [BoardFreeText]?
     @ObservationIgnored private var rootItemSizesCache: [UUID: BoardSize]?
     @ObservationIgnored private var freeTextSizesCache: [UUID: BoardSize]?
-    @ObservationIgnored private var foldedTextCache: [UUID: FoldResult] = [:]
+    /// A dobra de uma nota com o texto e as frases curtas de que saiu. Só vale enquanto os dois forem os mesmos: por isso
+    /// sobrevive às mudanças do `board` em outros cartões, e texto ou frases novos a refazem.
+    private struct FoldedTextEntry {
+        let text: String
+        let keySentences: KeySentenceRecord?
+        let result: FoldResult
+    }
+    @ObservationIgnored private var foldedTextCache: [UUID: FoldedTextEntry] = [:]
     @ObservationIgnored private var foldedTextCacheOrder: [UUID] = []
+    /// Quantas dobras foram de fato calculadas (e não reaproveitadas do cache). Os testes conferem o reaproveitamento por aqui.
+    @ObservationIgnored private(set) var foldComputations = 0
     @ObservationIgnored private var reminderItemsCache: [BoardItem]?
     @ObservationIgnored var musicItemsCache: [BoardItem]?
     @ObservationIgnored private var rootExtentCache: BoardSize?
@@ -365,20 +372,27 @@ public final class BoardModel {
         return currentBoard.freeTexts[offset]
     }
 
-    /// Resultado dobrado de uma nota ou checklist, memoizado enquanto o `board`
-    /// não muda. `CardView` pode ser reavaliado muitas vezes durante rolagem;
-    /// segmentar e dobrar o mesmo texto em cada passagem não altera o desenho.
+    /// Resultado dobrado de uma nota ou checklist, memoizado por cartão enquanto o texto e as frases curtas dele forem os
+    /// mesmos. `CardView` pode ser reavaliado muitas vezes durante rolagem, e o `board` muda a cada arrasto ou captura;
+    /// segmentar e dobrar de novo um texto que não mudou não altera o desenho e custa o mural inteiro de notas.
     public func foldedText(for item: BoardItem) -> FoldResult? {
-        if let cached = foldedTextCache[item.id] { return cached }
-        guard let result = NoteFolding.fold(for: item) else { return nil }
-        if foldedTextCache.count >= Self.foldedTextCacheEntryLimit,
-            let evicted = foldedTextCacheOrder.first
-        {
-            foldedTextCache.removeValue(forKey: evicted)
-            foldedTextCacheOrder.removeFirst()
+        guard let source = NoteFolding.source(of: item) else { return nil }
+        if let cached = foldedTextCache[item.id], cached.text == source, cached.keySentences == item.keySentences {
+            return cached.result
         }
-        foldedTextCache[item.id] = result
-        foldedTextCacheOrder.append(item.id)
+        let result = NoteFolding.fold(source, record: item.keySentences)
+        foldComputations &+= 1
+        // Uma entrada velha do mesmo cartão é trocada no lugar; só a entrada nova de um cartão ocupa vaga na ordem de saída.
+        if foldedTextCache[item.id] == nil {
+            if foldedTextCache.count >= Self.foldedTextCacheEntryLimit,
+                let evicted = foldedTextCacheOrder.first
+            {
+                foldedTextCache.removeValue(forKey: evicted)
+                foldedTextCacheOrder.removeFirst()
+            }
+            foldedTextCacheOrder.append(item.id)
+        }
+        foldedTextCache[item.id] = FoldedTextEntry(text: source, keySentences: item.keySentences, result: result)
         return result
     }
 
