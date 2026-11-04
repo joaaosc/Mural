@@ -184,13 +184,15 @@ struct BoardModelTests {
         let text = "Primeira frase. Segunda frase."
         model.updateNote(note.id, title: "Nota", text: text)
         let other = model.createNote()
-        let first = try #require(model.foldedText(for: try #require(model.item(id: note.id))))
+        let firstItem = try #require(model.item(id: note.id))
+        let first = try #require(model.foldedText(for: firstItem))
         let computed = model.foldComputations
 
         // Mexer em outro cartão muda o `board`, mas não o texto nem as frases desta nota.
         model.updateNote(other.id, title: "Outra", text: "Outro texto. Em outro cartão.")
         _ = model.renameItem(other.id, to: "Renomeada")
-        let reused = try #require(model.foldedText(for: try #require(model.item(id: note.id))))
+        let reusedItem = try #require(model.item(id: note.id))
+        let reused = try #require(model.foldedText(for: reusedItem))
         #expect(reused == first)
         #expect(model.foldComputations == computed)
 
@@ -198,7 +200,8 @@ struct BoardModelTests {
         let record = KeySentenceRecord(
             source: text, choices: [0: SentenceChoice(sentenceID: SentenceID(segment: 0, index: 1), source: .model)])
         #expect(model.setKeySentences(record, for: note.id))
-        let withRecord = try #require(model.foldedText(for: try #require(model.item(id: note.id))))
+        let withRecordItem = try #require(model.item(id: note.id))
+        let withRecord = try #require(model.foldedText(for: withRecordItem))
         #expect(model.foldComputations == computed + 1)
         #expect(withRecord != first)
 
@@ -208,7 +211,8 @@ struct BoardModelTests {
 
         // Texto novo refaz.
         model.updateNote(note.id, title: "Nota", text: "Texto novo. Outra frase.")
-        let updated = try #require(model.foldedText(for: try #require(model.item(id: note.id))))
+        let updatedItem = try #require(model.item(id: note.id))
+        let updated = try #require(model.foldedText(for: updatedItem))
         #expect(model.foldComputations == computed + 2)
         #expect(updated != withRecord)
     }
