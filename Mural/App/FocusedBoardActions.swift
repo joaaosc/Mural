@@ -171,6 +171,19 @@ final class FocusedBoardActions {
         session?.selectEraser()
     }
 
+    func selectConnectTool() {
+        session?.selectConnectTool()
+    }
+
+    /// Cartão › Ligar Marcados vale com exatamente dois cartões marcados no mural.
+    var canConnectMarked: Bool {
+        session?.markedPairToConnect != nil
+    }
+
+    func connectMarked() {
+        session?.connectMarked()
+    }
+
     func deactivateInk() {
         session?.ink.deactivate()
     }

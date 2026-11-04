@@ -181,6 +181,8 @@ struct InkInputLayer: View {
                     state.shapeConstrained = NSEvent.modifierFlags.contains(.shift)
                     previewShape(kind, from: value.startLocation, to: value.location)
                 case .erase: erase(from: value.startLocation, to: value.location)
+                // Ligar cartões tem camada própria (`ConnectorInputLayer`): esta nem aparece com essa ferramenta.
+                case .connect: break
                 }
             }
             .onEnded { value in
@@ -198,6 +200,8 @@ struct InkInputLayer: View {
                 case .erase:
                     erase(from: value.startLocation, to: value.location)
                     finishErasing()
+                case .connect:
+                    state.endGesture()
                 }
             }
     }

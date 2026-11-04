@@ -214,6 +214,9 @@ struct MuralCommands: Commands {
                 Button("Remover Cor") { actions?.colorMarked(nil) }
             }
             .disabled(!(actions?.hasMarkedCards ?? false) || !(actions?.canCreateContent ?? false))
+            // Sem atalho: as combinações livres com L não dizem "ligar" a ninguém, e o menu basta para uma ação de dois cartões.
+            Button("Ligar Marcados") { actions?.connectMarked() }
+                .disabled(!(actions?.canConnectMarked ?? false))
         }
         CommandMenu("Desenhar") {
             DrawMenuContent(actions: actions)

@@ -41,6 +41,15 @@ struct DrawMenuContent: View {
             }
         }
         .disabled(!canDraw)
+        // Ligar Cartões não desenha tinta: a seta é uma ligação entre os dois cartões, que os acompanha quando eles se movem.
+        Section {
+            Toggle(isOn: Binding(get: { ink?.isConnecting ?? false }, set: { _ in actions?.selectConnectTool() })) {
+                Label(InkWording.connect, systemImage: InkWording.connectSystemImage)
+            }
+            .keyboardShortcut(KeyEquivalent(InkWording.connectKey), modifiers: [])
+            .help(InkWording.connectHint)
+        }
+        .disabled(!canDraw)
         Button(InkWording.noTool, systemImage: "pointer.arrow") { actions?.deactivateInk() }
             .keyboardShortcut(.escape, modifiers: [])
             .disabled(!(ink?.isActive ?? false))

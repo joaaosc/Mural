@@ -253,7 +253,15 @@ struct BoardCanvasView: View {
             // A camada que recebe o desenho cobre também a folga à esquerda e acima da origem: dá para desenhar ali.
             .overlay(alignment: .topLeading) {
                 if let inkMode, let inkTools {
-                    inkInputLayer(mode: inkMode, tools: inkTools, area: area)
+                    // Ligar Cartões não desenha tinta: o arrasto vai de um cartão a outro, pelos quadros mostrados agora.
+                    if inkMode == .connect {
+                        ConnectorInputLayer(
+                            targets: connectorTargets(of: items, sizes: itemSizes, override: itemSizeOverride),
+                            slack: area.slack, contentSize: area.content, zoom: zoom.zoom, coordinateSpace: Self.space,
+                            onConnect: { connectors?.connect($0, $1) })
+                    } else {
+                        inkInputLayer(mode: inkMode, tools: inkTools, area: area)
+                    }
                 }
             }
             // Live Share: o que as outras pessoas fazem neste mural (cursores, arrastos, cartões abertos), em pontos do mural, e o
@@ -1023,6 +1031,16 @@ struct BoardCanvasView: View {
             let origin = offset(for: item)
             return CGRect(x: origin.width, y: origin.height, width: size.width, height: size.height)
         }
+    }
+
+    /// Os cartões soltos que a ferramenta de ligar acerta, de baixo para cima: as fotos primeiro, porque ficam por baixo dos outros
+    /// cartões (`BoardFocus.layer`).
+    private func connectorTargets(
+        of items: [BoardItem], sizes: [UUID: BoardSize], override: CanvasRenderCulling.SizeOverride?
+    ) -> [ConnectorInputLayer.Target] {
+        let frames = cardFrames(of: items, displayedSizes: sizes, sizeOverride: override)
+        let ordered = items.filter { $0.kind == .image } + items.filter { $0.kind != .image }
+        return ordered.compactMap { item in frames[item.id].map { ConnectorInputLayer.Target(id: item.id, frame: $0) } }
     }
 
     /// Quadro de cada cartão solto, em pontos do mural, no tamanho mostrado; a pasta conta só o cartão, sem o leque.

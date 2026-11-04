@@ -124,6 +124,8 @@ final class InkToolbox {
         case draw(InkTool)
         case shape(InkShapes.Kind)
         case erase
+        /// Ligar Cartões: o arrasto de um cartão a outro cria uma ligação entre eles (`ConnectorInputLayer`), sem traço de tinta.
+        case connect
     }
 
     /// As chaves das preferências.
@@ -168,6 +170,8 @@ final class InkToolbox {
 
     var isErasing: Bool { mode == .erase }
 
+    var isConnecting: Bool { mode == .connect }
+
     /// A forma ativa; `nil` fora das formas.
     var shape: InkShapes.Kind? {
         if case .shape(let kind) = mode { return kind }
@@ -196,6 +200,10 @@ final class InkToolbox {
 
     func selectEraser() {
         mode = .erase
+    }
+
+    func selectConnect() {
+        mode = .connect
     }
 
     func deactivate() {
@@ -302,6 +310,11 @@ enum InkWording {
     static let eraserKey: Character = "e"
     /// Como a dica mostra a tecla que desliga a ferramenta.
     static let noToolKeyName = "Esc"
+    /// A ferramenta que liga dois cartões com uma seta que acompanha os cartões; tecla C, sem modificador, como as formas.
+    static let connect = "Ligar Cartões"
+    static let connectKey: Character = "c"
+    static let connectSystemImage = "point.3.connected.trianglepath.dotted"
+    static let connectHint = "Arraste de um cartão até outro"
 
     /// A dica com a tecla: “Lápis (P)”, “Nenhuma Ferramenta (Esc)”.
     static func help(_ title: String, key: String) -> String {
@@ -324,6 +337,7 @@ enum InkWording {
         case .draw(let tool): "\(tool.menuTitle) ligado"
         case .shape(let kind): "\(kind.menuTitle) \(kind == .rectangle ? "ligado" : "ligada")"
         case .erase: "\(eraser) ligado"
+        case .connect: "Ferramenta \(connect) ligada"
         case nil: "Ferramenta de desenho desligada"
         }
     }

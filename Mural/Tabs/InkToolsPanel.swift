@@ -49,7 +49,8 @@ enum InkPanelTool: Hashable, CaseIterable, Identifiable {
 
     var id: Self { self }
 
-    /// O item do seletor para o modo da caixa de ferramentas; `nil` com uma forma ativa (ela fica marcada na fileira das formas).
+    /// O item do seletor para o modo da caixa de ferramentas; `nil` com uma forma ou Ligar Cartões ativa (fica marcada na fileira
+    /// das formas).
     init?(mode: InkToolbox.Mode?) {
         switch mode {
         case nil: self = .noTool
@@ -57,7 +58,7 @@ enum InkPanelTool: Hashable, CaseIterable, Identifiable {
         case .draw(.pen): self = .pen
         case .draw(.marker): self = .marker
         case .draw(.highlighter): self = .highlighter
-        case .shape: return nil
+        case .shape, .connect: return nil
         }
     }
 
@@ -145,6 +146,7 @@ struct InkToolsPanel: View {
                         }
                     },
                     chooseShape: { session.selectInkShape($0) },
+                    chooseConnect: { session.selectConnectTool() },
                     // Cada ação de desenho devolve o teclado ao mural, para as teclas das ferramentas e das formas e o Esc agirem
                     // nele logo depois do clique.
                     // Recolher o painel não: é mexer na barra lateral, não no desenho.
@@ -181,6 +183,8 @@ private struct InkToolsPanelContent: View {
     let choose: (InkPanelTool) -> Void
     /// Liga uma forma pela sessão, com as mesmas conferências.
     let chooseShape: (InkShapes.Kind) -> Void
+    /// Liga a ferramenta Ligar Cartões pela sessão, com as mesmas conferências. As prévias não precisam dela.
+    var chooseConnect: () -> Void = {}
     /// Devolve o teclado ao mural depois de uma ação de desenho.
     let focusBoard: () -> Void
 
@@ -279,6 +283,18 @@ private struct InkToolsPanelContent: View {
                 }
                 .accessibilityIdentifier("ink-shape-\(shape.rawValue)")
             }
+            // Ligar Cartões não é uma forma, mas age do mesmo jeito (arrastar de um ponto a outro) e cabe na mesma fileira.
+            let isConnecting = ink.isConnecting
+            SegmentButton(
+                isSelected: isConnecting, title: InkWording.connect,
+                help: InkWording.help(InkWording.connect, key: String(InkWording.connectKey).uppercased())
+            ) {
+                perform { chooseConnect() }
+            } content: {
+                Image(systemName: InkWording.connectSystemImage)
+                    .symbolVariant(isConnecting ? .fill : .none)
+            }
+            .accessibilityIdentifier("ink-shape-connect")
         }
     }
 

@@ -55,6 +55,14 @@ extension BoardWindowSession {
         changeConnector(named: "Mudar Cor da Ligação", id: id) { $0.setConnectorColor(color, id: id) }
     }
 
+    /// Liga a ferramenta Ligar Cartões (menu Desenhar, tecla C, painel). Tira a marcação de cartões e de ligação, como as
+    /// ferramentas de desenho: as duas coisas disputariam o mesmo clique.
+    func selectConnectTool() {
+        guard canConnect else { return }
+        clearSelection()
+        ink.selectConnect()
+    }
+
     /// Os dois cartões marcados, na ordem em que a ligação vai: sai do primeiro marcado e chega no segundo (`markingOrder`). O que
     /// foi marcado pelo retângulo, sem ordem de clique, vem depois, na ordem do mural. `nil` sem exatamente dois marcados ou quando
     /// ligar não vale agora.

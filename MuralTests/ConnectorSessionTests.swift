@@ -201,6 +201,28 @@ struct ConnectorSessionTests {
         #expect(!fixture.undo.canUndo)
     }
 
+    @Test("A ferramenta Ligar Cartões liga só no mural, tira a marcação e não liga num mural só para ver")
+    func connectTool() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        session.toggleSelection(fixture.first.id)
+        session.selectConnectTool()
+        #expect(session.ink.isConnecting)
+        #expect(session.currentSelection.isEmpty, "ligar e marcar disputariam o mesmo clique")
+        #expect(InkWording.announcement(for: session.ink.mode) == "Ferramenta Ligar Cartões ligada")
+
+        session.setNavigation(path: [.collection(fixture.folder.id)], filter: nil)
+        #expect(!session.ink.isActive, "abrir uma pasta desliga a ferramenta")
+        session.selectConnectTool()
+        #expect(!session.ink.isActive, "e dentro da pasta ela não liga")
+        session.setNavigation(path: [], filter: nil)
+
+        fixture.model.isReadOnly = true
+        session.selectConnectTool()
+        #expect(!session.ink.isActive)
+    }
+
     @Test("Ligar Marcados liga do primeiro cartão marcado ao segundo; sem dois marcados não vale")
     func connectMarked() async throws {
         let fixture = try await makeFixture()
