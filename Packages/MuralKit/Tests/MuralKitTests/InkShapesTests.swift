@@ -380,4 +380,201 @@ struct InkShapesTests {
         #expect(distance(points[segments / 3], first) < 1e-6)
         #expect(distance(points[2 * segments / 3], second) < 1e-6)
     }
+
+    // MARK: Curva continuada (Return)
+
+    /// A área onde um traço pode ficar, com folga: nenhum teste aqui encosta nela.
+    private static let limits = BoardRect(x: -2_000, y: -2_000, width: 1_002_000, height: 1_002_000)
+
+    private func continued(
+        _ draft: InkShapes.Draft, minimum: Double = 40, visible: BoardRect? = nil, limits: BoardRect = Self.limits
+    ) throws -> InkShapes.Draft {
+        try #require(draft.continued(minimumLength: minimum, visible: visible, limits: limits))
+    }
+
+    /// Uma curva de 300 pt curvada pelas duas alças, em S.
+    private var bent: InkShapes.Draft {
+        InkShapes.Draft(.curve, from: point(0, 0), to: point(300, 0))
+            .moving(.firstThrough, to: point(100, -80), constrained: false)
+            .moving(.secondThrough, to: point(220, 40), constrained: false)
+    }
+
+    @Test("O trecho novo começa na ponta, sai na direção em que a curva chega a ela, reto e do tamanho da corda")
+    func continuedPieceStartsAtTheEndAlongTheTangent() throws {
+        let next = try continued(bent)
+        #expect(next.pieceCount == 2)
+        #expect(next.junction(1) == bent.end, "começa exatamente na ponta de antes")
+        // A tangente do fim é a direção do segundo ponto de controle até a ponta.
+        let (_, control2) = InkShapes.cubicControls(from: point(0, 0), through: point(100, -80), point(220, 40), to: point(300, 0))
+        let tangent = point(bent.end.x - control2.x, bent.end.y - control2.y)
+        let chord = point(next.end.x - bent.end.x, next.end.y - bent.end.y)
+        #expect(abs(tangent.x * chord.y - tangent.y * chord.x) < 1e-9 * hypot(tangent.x, tangent.y) * hypot(chord.x, chord.y))
+        #expect(tangent.x * chord.x + tangent.y * chord.y > 0, "para a frente, não para trás")
+        #expect(abs(hypot(chord.x, chord.y) - 300) < 1e-9, "com o comprimento da corda do último trecho")
+        // Reto, com as alças a ⅓ e a ⅔ e nenhuma presa.
+        #expect(next.pieces[1].touched == (false, false))
+        let first = try #require(next.point(of: .through(piece: 1, second: false)))
+        let second = try #require(next.point(of: .through(piece: 1, second: true)))
+        #expect(distance(first, InkShapes.lerp(bent.end, next.end, 1.0 / 3)) < 1e-9)
+        #expect(distance(second, InkShapes.lerp(bent.end, next.end, 2.0 / 3)) < 1e-9)
+        // O traço: o trecho de antes sai igual, a junção não se repete e o trecho novo fica na reta.
+        let one = bent.points(arrowHeadLength: 10)
+        let two = next.points(arrowHeadLength: 10)
+        #expect(Array(two.prefix(one.count)) == one, "continuar não muda o que já estava desenhado")
+        #expect(two[one.count] != bent.end, "a junção é um ponto só")
+        #expect(two.last == next.end)
+        let onLine = two.dropFirst(one.count).allSatisfy { p in
+            abs(chord.x * (p.y - bent.end.y) - chord.y * (p.x - bent.end.x)) / 300 < 1e-6
+        }
+        #expect(onLine)
+    }
+
+    @Test("Sem tangente no fim, o trecho novo segue a corda do último trecho; sem corda, vai para a direita")
+    func continuedFallsBackToTheChordAndThenToTheRight() throws {
+        // Alças que põem o segundo ponto de controle em cima da ponta: a curva chega a ela sem direção.
+        let cusp = InkShapes.Draft(.curve, from: point(0, 0), to: point(300, 0))
+            .moving(.firstThrough, to: point(100, 60), constrained: false)
+            .moving(.secondThrough, to: point(700.0 / 3, 30), constrained: false)
+        let alongTheChord = try continued(cusp)
+        #expect(alongTheChord.end == point(600, 0))
+        // Um laço que volta ao começo sem direção: nem tangente nem corda.
+        let loop = InkShapes.Draft(.curve, from: point(50, 50), to: point(50, 50))
+            .moving(.firstThrough, to: point(80, 20), constrained: false)
+            .moving(.secondThrough, to: point(65, 35), constrained: false)
+        let rightward = try continued(loop)
+        #expect(rightward.end == point(90, 50), "para a direita, com o comprimento mínimo")
+    }
+
+    @Test("A ponta nova nasce na área visível: o trecho encurta até a borda e, sem lugar para o mínimo, gira até caber")
+    func continuedStaysInsideTheVisibleArea() throws {
+        let straight = InkShapes.Draft(.curve, from: point(0, 0), to: point(300, 0))
+        let shortened = try continued(straight, visible: BoardRect(x: -100, y: -200, width: 500, height: 400))
+        #expect(shortened.end == point(400, 0), "encurta até a borda da direita")
+        // A ponta a 10 pt da borda, de frente para ela: em vez de um trecho de 10 pt, ele vira 90° e anda rente à borda.
+        let edge = BoardRect(x: -100, y: -200, width: 410, height: 400)
+        let turned = try continued(straight, visible: edge)
+        #expect(turned.end == point(300, 200))
+        #expect(distance(straight.end, turned.end) >= 40)
+        // Com a ponta fora da vista (o mural rolou), o trecho segue a direção sem o recorte.
+        let elsewhere = try continued(straight, visible: BoardRect(x: 1_000, y: 1_000, width: 100, height: 100))
+        #expect(elsewhere.end == point(600, 0))
+        // E nunca passa da área onde um traço pode ficar.
+        let limited = try continued(straight, limits: BoardRect(x: -10, y: -10, width: 360, height: 20))
+        #expect(limited.end == point(350, 0))
+        // Sem lugar nem para um trecho do tamanho mínimo de uma forma, não continua.
+        #expect(straight.continued(minimumLength: 40, visible: nil, limits: BoardRect(x: -10, y: -1, width: 311, height: 1)) == nil)
+    }
+
+    @Test("Mover uma junção leva os dois trechos juntos: as alças presas seguem, as soltas ficam sobre a curva")
+    func movingAJointKeepsThePiecesTogether() throws {
+        let two = try continued(bent).moving(.through(piece: 1, second: false), to: point(400, -60), constrained: false)
+        let joint = point(320, 90)
+        let moved = two.moving(.joint(piece: 1), to: joint, constrained: false)
+        #expect(moved.junction(1) == joint)
+        #expect(moved.start == two.start && moved.end == two.end, "as pontas da curva ficam")
+        let points = moved.points(arrowHeadLength: 10)
+        #expect(points.filter { $0 == joint }.count == 1, "os trechos continuam colados, num ponto só")
+        // Cada trecho como uma ponta movida: as alças presas vão pela semelhança da corda dele.
+        let first = InkShapes.similarity(from: (two.junction(0), two.junction(1)), to: (two.junction(0), joint))
+        #expect(distance(moved.pieces[0].through.0, first(two.pieces[0].through.0)) < 1e-9)
+        #expect(distance(moved.pieces[0].through.1, first(two.pieces[0].through.1)) < 1e-9)
+        let second = InkShapes.similarity(from: (two.junction(1), two.junction(2)), to: (joint, two.junction(2)))
+        #expect(distance(moved.pieces[1].through.0, second(two.pieces[1].through.0)) < 1e-9)
+        // A alça solta do trecho novo acompanha a curva.
+        #expect(moved.pieces[1].touched == (true, false))
+        #expect(points.contains { distance($0, moved.pieces[1].through.1) < 1e-9 })
+    }
+
+    @Test("Puxar uma alça do trecho novo só curva ele: o trecho de antes fica como estava")
+    func handleOfTheNewPieceBendsOnlyIt() throws {
+        let two = try continued(bent)
+        let pulled = two.moving(.through(piece: 1, second: true), to: point(500, 70), constrained: false)
+        #expect(pulled.point(of: .through(piece: 1, second: true)) == point(500, 70))
+        #expect(pulled.pieces[0] == two.pieces[0])
+        let drawn = bent.points(arrowHeadLength: 10).count
+        #expect(Array(pulled.points(arrowHeadLength: 10).prefix(drawn)) == Array(two.points(arrowHeadLength: 10).prefix(drawn)))
+        // Com Shift, o arco simétrico também fica no trecho da alça.
+        let arch = two.moving(.through(piece: 1, second: false), to: point(450, -50), constrained: true)
+        #expect(arch.pieces[1].touched == (true, true))
+        #expect(arch.pieces[0] == two.pieces[0])
+    }
+
+    @Test("Com Shift a junção e o fim andam em 45° a partir da junção anterior")
+    func shiftSnapsJointsFromThePreviousJunction() throws {
+        let two = try continued(InkShapes.Draft(.curve, from: point(0, 0), to: point(300, 0)))
+        let joint = two.moving(.joint(piece: 1), to: point(310, 290), constrained: true).junction(1)
+        #expect(abs(joint.x - joint.y) < 1e-9, "43° a partir do começo vira 45°")
+        let end = two.moving(.end, to: point(620, 330), constrained: true).end
+        #expect(abs((end.x - 300) - end.y) < 1e-9, "a partir da junção, que fica parada")
+    }
+
+    @Test("O toque prefere as alças da curva às pontas e o trecho novo ao antigo; as junções são alças de ponta")
+    func touchPrefersTheNewestPiece() throws {
+        let two = try continued(InkShapes.Draft(.curve, from: point(0, 0), to: point(300, 0)))
+        #expect(
+            two.handles.map(\.handle) == [
+                .through(piece: 1, second: false), .through(piece: 1, second: true), .firstThrough, .secondThrough,
+                .joint(piece: 1), .end, .start,
+            ])
+        #expect(!InkShapes.Draft.Handle.joint(piece: 1).isCurveHandle)
+        #expect(InkShapes.Draft.Handle.through(piece: 1, second: false).isCurveHandle)
+        #expect(two.handle(near: point(302, 4), within: 12) == .joint(piece: 1))
+        // Na curva de um trecho a ordem é a de sempre.
+        let one = InkShapes.Draft(.curve, from: point(0, 0), to: point(30, 0))
+        #expect(one.handles.map(\.handle) == [.firstThrough, .secondThrough, .start, .end])
+    }
+
+    @Test("No teto de trechos a curva não continua mais")
+    func continuationStopsAtThePieceCeiling() throws {
+        var draft = InkShapes.Draft(.curve, from: point(0, 0), to: point(100, 0))
+        for _ in 1..<InkShapes.maximumCurvePieces { draft = try continued(draft) }
+        #expect(draft.pieceCount == InkShapes.maximumCurvePieces)
+        #expect(draft.continued(minimumLength: 40, visible: nil, limits: Self.limits) == nil)
+        #expect(
+            InkShapes.Draft(.line, from: point(0, 0), to: point(100, 0)).continued(minimumLength: 40, visible: nil, limits: Self.limits)
+                == nil, "só a curva continua")
+    }
+
+    @Test("Muitos trechos longos e curvados não passam do teto de pontos, e as alças de cada um continuam pontos guardados")
+    func manyLongPiecesRespectThePointCeiling() throws {
+        let far = BoardRect(x: -1e9, y: -1e9, width: 2e9, height: 2e9)
+        var draft = InkShapes.Draft(.curve, from: point(0, 0), to: point(20_000, 0))
+        for piece in 0..<InkShapes.maximumCurvePieces {
+            if piece > 0 { draft = try continued(draft, limits: far) }
+            // Cada trecho bem curvado: a alça de ⅓ longe da corda, para ele pedir o teto de amostras.
+            let a = draft.junction(piece)
+            let b = draft.junction(piece + 1)
+            let bend = point(a.x + (b.x - a.x) / 3 - (b.y - a.y) * 0.7, a.y + (b.y - a.y) / 3 + (b.x - a.x) * 0.7)
+            draft = draft.moving(.through(piece: piece, second: false), to: bend, constrained: false)
+        }
+        let points = draft.points(arrowHeadLength: 10)
+        #expect(points.count <= InkStroke.maximumPoints)
+        #expect(points.count > InkStroke.maximumPoints - 3 * InkShapes.maximumCurvePieces - 32, "o teto é quase todo usado")
+        for piece in 0..<draft.pieceCount {
+            for second in [false, true] {
+                let handle = try #require(draft.point(of: .through(piece: piece, second: second)))
+                #expect(points.contains { distance($0, handle) < 1e-6 }, "alça \(second ? "⅔" : "⅓") do trecho \(piece)")
+            }
+        }
+        let stroke = InkStroke(points: points, width: 2, color: .black, tool: .pen)
+        #expect(stroke.normalized().points.count == points.count, "a normalização não precisa reduzir")
+    }
+
+    @Test("Um trecho encolhido não apaga a curva; com todos encolhidos, é um clique; valores não finitos não mudam nada")
+    func degenerateContinuedCurves() throws {
+        let two = try continued(InkShapes.Draft(.curve, from: point(0, 0), to: point(300, 0)))
+        let collapsed = two.moving(.end, to: two.junction(1), constrained: false)
+        #expect(collapsed.points(arrowHeadLength: 10).first == point(0, 0), "o primeiro trecho continua lá")
+        let dot = two.moving(.joint(piece: 1), to: point(0, 0), constrained: false).moving(.end, to: point(0, 0), constrained: false)
+        #expect(dot.points(arrowHeadLength: 10).isEmpty)
+        #expect(two.moving(.joint(piece: 1), to: point(.nan, 0), constrained: false) == two)
+        #expect(two.moving(.through(piece: 1, second: false), to: point(0, .infinity), constrained: false) == two)
+        #expect(two.moving(.joint(piece: 2), to: point(5, 5), constrained: false) == two, "uma junção que a curva não tem")
+        #expect(two.moving(.through(piece: 4, second: true), to: point(5, 5), constrained: false) == two)
+        #expect(bent.continued(minimumLength: .nan, visible: nil, limits: Self.limits) == nil)
+        #expect(bent.continued(minimumLength: 40, visible: nil, limits: BoardRect(x: .nan, y: 0, width: 10, height: 10)) == nil)
+        let ignored = try continued(bent, visible: BoardRect(x: .infinity, y: 0, width: 10, height: 10))
+        let plain = try continued(bent)
+        #expect(ignored == plain, "uma área visível inválida não vale")
+    }
 }

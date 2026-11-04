@@ -30,9 +30,11 @@ public enum InkShapes {
     /// A altura do arco, em frações da corda, a partir da qual a alça solta da curva já está na posição de um arco sem inflexão
     /// (`followingHandle`).
     static let archRise = 0.25
-    /// O maior número de trechos de uma curva: múltiplo de 3 (as alças a ⅓ e a ⅔ caem em pontos guardados) com os `count + 1`
-    /// pontos cabendo num traço.
+    /// O maior número de intervalos entre as amostras de uma curva, somados os de todos os trechos dela: múltiplo de 3 (as alças
+    /// a ⅓ e a ⅔ caem em pontos guardados) com os `count + 1` pontos cabendo num traço.
     static let maximumCurveSegments = (InkStroke.maximumPoints - 1) / 3 * 3
+    /// O maior número de trechos de uma curva continuada com Return (`Draft.continued`): no teto, Return conclui a curva.
+    public static let maximumCurvePieces = 32
 
     // MARK: Formas
 
@@ -102,20 +104,80 @@ public enum InkShapes {
         from start: BoardPoint, through first: BoardPoint, _ second: BoardPoint, to end: BoardPoint,
         spacing: Double = defaultSpacing
     ) -> [BoardPoint] {
-        guard isFinite(start, first, second, end) else { return [] }
         // Um clique não é curva. Com as pontas juntas a curva é um laço, e ele também precisa do tamanho mínimo.
-        let extent = max(distance(start, end), distance(start, first), distance(start, second))
-        guard extent >= minimumExtent else { return [] }
+        guard isFinite(start, first, second, end), extent(from: start, through: first, second, to: end) >= minimumExtent,
+            let plan = cubicPlan(from: start, through: first, second, to: end, spacing: spacing)
+        else { return [] }
+        return (0...plan.segments).map { index in
+            bezier(start, plan.control1, plan.control2, end, at: Double(index) / Double(plan.segments))
+        }
+    }
+
+    /// A curva de vários trechos (a curva continuada com Return): cada trecho é a cúbica de `curve(from:through:_:to:)` e começa
+    /// onde o anterior acaba, sem repetir o ponto da junção. Enquanto o total cabe num traço, cada trecho tem as amostras que teria
+    /// sozinho; passando disso, cada um fica com 3 intervalos e reparte o resto do teto na proporção do que pediria, sempre em
+    /// múltiplos de 3 (as alças de cada trecho continuam pontos guardados). Um trecho só é exatamente `curve(from:through:_:to:)`.
+    /// Vazia com valor não finito ou se todos os trechos são um clique: um trecho encolhido no meio (uma junção levada até a
+    /// vizinha) não apaga a curva.
+    static func curve(
+        through pieces: [(start: BoardPoint, first: BoardPoint, second: BoardPoint, end: BoardPoint)],
+        spacing: Double = defaultSpacing
+    ) -> [BoardPoint] {
+        guard pieces.count > 1 else {
+            return pieces.first.map { curve(from: $0.start, through: $0.first, $0.second, to: $0.end, spacing: spacing) } ?? []
+        }
+        guard pieces.allSatisfy({ isFinite($0.start, $0.first, $0.second, $0.end) }),
+            pieces.contains(where: { extent(from: $0.start, through: $0.first, $0.second, to: $0.end) >= minimumExtent })
+        else { return [] }
+        var plans: [(control1: BoardPoint, control2: BoardPoint, segments: Int)] = []
+        for piece in pieces {
+            guard let plan = cubicPlan(from: piece.start, through: piece.first, piece.second, to: piece.end, spacing: spacing)
+            else { return [] }
+            plans.append(plan)
+        }
+        let segments = shared(plans.map { $0.segments }, within: maximumCurveSegments)
+        var points = [pieces[0].start]
+        points.reserveCapacity(segments.reduce(1, +))
+        for (index, piece) in pieces.enumerated() {
+            let plan = plans[index]
+            let count = segments[index]
+            for step in 1...count {
+                points.append(bezier(piece.start, plan.control1, plan.control2, piece.end, at: Double(step) / Double(count)))
+            }
+        }
+        return points
+    }
+
+    /// O tamanho da curva para saber se ela é um clique: até onde ela vai a partir do começo, pelas pontas e pelas alças.
+    private static func extent(
+        from start: BoardPoint, through first: BoardPoint, _ second: BoardPoint, to end: BoardPoint
+    ) -> Double {
+        max(distance(start, end), distance(start, first), distance(start, second))
+    }
+
+    /// Os pontos de controle da cúbica pelas alças e quantos intervalos de amostra ela pede: múltiplo de 3 (as alças a ⅓ e a ⅔
+    /// caem em pontos guardados), no teto de um traço. `nil` com ponto de controle não finito.
+    private static func cubicPlan(
+        from start: BoardPoint, through first: BoardPoint, _ second: BoardPoint, to end: BoardPoint, spacing: Double
+    ) -> (control1: BoardPoint, control2: BoardPoint, segments: Int)? {
         let (control1, control2) = cubicControls(from: start, through: first, second, to: end)
-        guard isFinite(control1, control2) else { return [] }
+        guard isFinite(control1, control2) else { return nil }
         // A velocidade da cúbica nunca passa de três vezes o maior lado da poligonal de controle: amostrar por essa conta deixa
         // vizinhos a no máximo `spacing`.
         let bound = 3 * max(distance(start, control1), distance(control1, control2), distance(control2, end))
         let wanted = sampleCount(length: bound, spacing: spacing, minimum: 12)
-        let count = min((wanted + 2) / 3 * 3, maximumCurveSegments)
-        return (0...count).map { index in
-            bezier(start, control1, control2, end, at: Double(index) / Double(count))
-        }
+        return (control1, control2, min((wanted + 2) / 3 * 3, maximumCurveSegments))
+    }
+
+    /// As contagens pedidas (múltiplos de 3, ao menos 3 cada), se a soma cabe em `budget`; senão 3 para cada uma e o resto de
+    /// `budget` repartido na proporção do que cada uma pediu além desses 3, arredondado para baixo em múltiplos de 3. A conta é
+    /// inteira: a soma nunca passa de `budget`.
+    private static func shared(_ wanted: [Int], within budget: Int) -> [Int] {
+        let total = wanted.reduce(0, +)
+        guard total > budget else { return wanted }
+        let floor = 3 * wanted.count
+        let room = max(budget - floor, 0)
+        return wanted.map { 3 + ($0 - 3) * room / (total - floor) / 3 * 3 }
     }
 
     /// Os pontos de controle da cúbica que passa por `first` em t = ⅓ e por `second` em t = ⅔, de
@@ -253,25 +315,34 @@ extension InkShapes {
     ///
     /// A curva é a cúbica que passa por `through.0` a ⅓ do caminho e por `through.1` a ⅔ (`curve(from:through:_:to:)`). A alça
     /// ainda não arrastada acompanha a curva (`touched`, `followingHandle`): puxar uma só faz um arco com o ápice nela, puxar as
-    /// duas para lados opostos faz um S.
+    /// duas para lados opostos faz um S. Return continua a curva (`continued`): ela ganha outro trecho, uma cúbica igual, que
+    /// começa onde o anterior acaba, e todos continuam com as alças à mão até a forma ser concluída.
     public struct Draft: Sendable {
         /// Uma alça que o arrasto pode mover.
         public enum Handle: Hashable, Sendable {
             /// A ponta onde o desenho começou (linha, seta e curva) ou o canto onde ele começou (retângulo e elipse).
             case start
-            /// A ponta onde o desenho terminou, ou o canto oposto ao do começo.
+            /// A ponta onde o desenho terminou (na curva continuada, a do último trecho), ou o canto oposto ao do começo.
             case end
             /// O canto com o x do começo e o y do fim (retângulo e elipse).
             case startXEndY
             /// O canto com o x do fim e o y do começo (retângulo e elipse).
             case endXStartY
-            /// O ponto por onde a curva passa a ⅓ do caminho.
-            case firstThrough
-            /// O ponto por onde a curva passa a ⅔ do caminho.
-            case secondThrough
+            /// O ponto por onde o trecho `piece` da curva passa a ⅓ do caminho (`second` falso) ou a ⅔ (`second` verdadeiro).
+            case through(piece: Int, second: Bool)
+            /// Na curva continuada, a junção onde o trecho `piece` começa e o anterior acaba (de 1 ao número de trechos − 1).
+            case joint(piece: Int)
 
-            /// As alças que ficam sobre a curva (as outras são pontas e cantos).
-            public var isCurveHandle: Bool { self == .firstThrough || self == .secondThrough }
+            /// O ponto por onde a curva passa a ⅓ do caminho (o do primeiro trecho).
+            public static let firstThrough = Handle.through(piece: 0, second: false)
+            /// O ponto por onde a curva passa a ⅔ do caminho (o do primeiro trecho).
+            public static let secondThrough = Handle.through(piece: 0, second: true)
+
+            /// As alças que ficam sobre a curva (as outras são pontas, junções e cantos).
+            public var isCurveHandle: Bool {
+                if case .through = self { return true }
+                return false
+            }
         }
 
         /// Uma alça e onde ela está, em pontos do mural.
@@ -280,13 +351,33 @@ extension InkShapes {
             public let point: BoardPoint
         }
 
+        /// Um trecho da curva: os pontos por onde ele passa a ⅓ e a ⅔ do caminho e quais deles a pessoa já arrastou (ficam presos
+        /// onde ela os deixou; o outro acompanha a curva, `settle`). As pontas do trecho são junções da forma (`junction`).
+        struct CurvePiece: Equatable, Sendable {
+            var through: (BoardPoint, BoardPoint)
+            var touched: (Bool, Bool)
+
+            static func == (lhs: Self, rhs: Self) -> Bool {
+                lhs.through == rhs.through && lhs.touched == rhs.touched
+            }
+        }
+
         public let kind: Kind
         public private(set) var start: BoardPoint
         public private(set) var end: BoardPoint
-        /// Os pontos da curva a ⅓ e a ⅔ do caminho; `nil` fora da curva.
-        public private(set) var through: (BoardPoint, BoardPoint)?
-        /// Quais alças da curva já foram arrastadas: ficam presas onde a pessoa as deixou. A outra acompanha a curva.
-        public private(set) var touched: (Bool, Bool)
+        /// Na curva continuada, as junções entre os trechos, em ordem (`junction`); vazio na curva de um trecho e nas outras
+        /// formas.
+        private(set) var joints: [BoardPoint] = []
+        /// Os trechos da curva, do primeiro ao último (o de Return mais recente); vazio fora da curva.
+        private(set) var pieces: [CurvePiece]
+
+        /// Os pontos da curva a ⅓ e a ⅔ do caminho (os do primeiro trecho, na curva continuada); `nil` fora da curva.
+        public var through: (BoardPoint, BoardPoint)? { pieces.first?.through }
+        /// Quais alças da curva já foram arrastadas (as do primeiro trecho, na curva continuada): ficam presas onde a pessoa as
+        /// deixou. A outra acompanha a curva.
+        public var touched: (Bool, Bool) { pieces.first?.touched ?? (false, false) }
+        /// Quantos trechos a curva tem (Return acrescenta um); zero nas outras formas.
+        public var pieceCount: Int { pieces.count }
 
         /// A forma arrastada de `start` até `point`. Com `constrained` (Shift) a linha, a seta e a corda da curva param em
         /// ângulos de 45°, o retângulo vira quadrado e a elipse, círculo. A curva começa reta, com as alças a ⅓ e a ⅔.
@@ -297,12 +388,33 @@ extension InkShapes {
             case .line, .arrow, .curve: end = constrained ? InkShapes.snappedEnd(from: start, to: point) : point
             case .rectangle, .ellipse: end = constrained ? InkShapes.squaredCorner(from: start, to: point) : point
             }
-            through = kind == .curve ? (start, start) : nil
-            touched = (false, false)
-            settle()
+            pieces = kind == .curve ? [CurvePiece(through: (start, start), touched: (false, false))] : []
+            if kind == .curve { settle(0) }
         }
 
-        /// As alças desta forma, na ordem em que o toque as procura num empate: na curva, as dela antes das pontas.
+        /// A junção `index` da curva: 0 é o começo, o número de trechos é o fim, e as do meio são onde um trecho acaba e o
+        /// seguinte começa. O trecho `i` vai da junção `i` à `i + 1`.
+        func junction(_ index: Int) -> BoardPoint {
+            index == 0 ? start : index == pieces.count ? end : joints[index - 1]
+        }
+
+        /// A alça da junção `index`: o começo, uma junção do meio ou o fim da curva.
+        private func junctionHandle(_ index: Int) -> Handle {
+            index == 0 ? .start : index == pieces.count ? .end : .joint(piece: index)
+        }
+
+        private mutating func setJunction(_ index: Int, _ point: BoardPoint) {
+            if index == 0 {
+                start = point
+            } else if index == pieces.count {
+                end = point
+            } else {
+                joints[index - 1] = point
+            }
+        }
+
+        /// As alças desta forma, na ordem em que o toque as procura num empate: na curva, as dela antes das pontas e das junções,
+        /// e as do trecho mais novo (o que Return acabou de criar) antes das dos antigos; de cada trecho, o começo antes do fim.
         public var handles: [HandlePoint] {
             switch kind {
             case .line, .arrow:
@@ -315,12 +427,16 @@ extension InkShapes {
                     HandlePoint(handle: .startXEndY, point: BoardPoint(x: start.x, y: end.y)),
                 ]
             case .curve:
-                guard let through else { return [] }
-                return [
-                    HandlePoint(handle: .firstThrough, point: through.0),
-                    HandlePoint(handle: .secondThrough, point: through.1),
-                    HandlePoint(handle: .start, point: start), HandlePoint(handle: .end, point: end),
-                ]
+                guard let last = pieces.indices.last else { return [] }
+                let bends = pieces.indices.reversed().flatMap { piece in
+                    [
+                        HandlePoint(handle: .through(piece: piece, second: false), point: pieces[piece].through.0),
+                        HandlePoint(handle: .through(piece: piece, second: true), point: pieces[piece].through.1),
+                    ]
+                }
+                // O começo e o fim do último trecho, depois o começo de cada um dos outros (o fim deles é o começo do seguinte).
+                let junctions = [last, last + 1] + (0..<last).reversed()
+                return bends + junctions.map { HandlePoint(handle: junctionHandle($0), point: junction($0)) }
             }
         }
 
@@ -342,10 +458,11 @@ extension InkShapes {
             return nearest?.handle
         }
 
-        /// A forma com `handle` levada até `point`. Com `constrained` (Shift) a ponta da linha, da seta e da curva anda em ângulos
-        /// de 45° a partir da outra ponta, o canto do retângulo e da elipse faz um quadrado ou um círculo com o canto oposto, e a
-        /// alça da curva faz um arco simétrico. Mover uma ponta da curva gira e estica a curva inteira sem mudar o desenho dela.
-        /// Uma alça que a forma não tem, ou um ponto não finito, não muda nada.
+        /// A forma com `handle` levada até `point`. Com `constrained` (Shift) a ponta da linha e da seta anda em ângulos de 45° a
+        /// partir da outra ponta, e a ponta ou a junção da curva, a partir da junção anterior (o começo, a partir da seguinte); o
+        /// canto do retângulo e da elipse faz um quadrado ou um círculo com o canto oposto, e a alça da curva faz um arco simétrico
+        /// no trecho dela. Mover uma ponta ou uma junção da curva gira e estica os trechos que se encontram nela sem mudar o
+        /// desenho deles (`moveJunction`). Uma alça que a forma não tem, ou um ponto não finito, não muda nada.
         public func moving(_ handle: Handle, to point: BoardPoint, constrained: Bool) -> Draft {
             guard InkShapes.isFinite(point) else { return self }
             var draft = self
@@ -366,10 +483,14 @@ extension InkShapes {
                 let corner = constrained ? InkShapes.squaredCorner(from: BoardPoint(x: start.x, y: end.y), to: point) : point
                 draft.end.x = corner.x
                 draft.start.y = corner.y
-            case (.curve, .start), (.curve, .end):
-                draft.moveCurveEnd(handle, to: point, constrained: constrained)
-            case (.curve, .firstThrough), (.curve, .secondThrough):
-                draft.moveCurveHandle(handle, to: point, constrained: constrained)
+            case (.curve, .start):
+                draft.moveJunction(0, to: point, constrained: constrained)
+            case (.curve, .end):
+                draft.moveJunction(pieces.count, to: point, constrained: constrained)
+            case (.curve, .joint(let piece)) where piece >= 1 && piece < pieces.count:
+                draft.moveJunction(piece, to: point, constrained: constrained)
+            case (.curve, .through(let piece, let second)) where pieces.indices.contains(piece):
+                draft.moveCurveHandle(piece, second: second, to: point, constrained: constrained)
             default:
                 return self
             }
@@ -383,52 +504,103 @@ extension InkShapes {
             case .arrow: InkShapes.arrow(from: start, to: end, headLength: arrowHeadLength)
             case .rectangle: InkShapes.rectangle(from: start, to: end)
             case .ellipse: InkShapes.ellipse(from: start, to: end, spacing: spacing)
-            case .curve: through.map { InkShapes.curve(from: start, through: $0.0, $0.1, to: end, spacing: spacing) } ?? []
+            case .curve:
+                InkShapes.curve(
+                    through: pieces.indices.map { piece in
+                        (
+                            start: junction(piece), first: pieces[piece].through.0, second: pieces[piece].through.1,
+                            end: junction(piece + 1)
+                        )
+                    }, spacing: spacing)
             }
         }
 
-        /// A ponta nova da curva leva as alças presas pela semelhança da corda velha com a nova (`similarity`); as soltas
-        /// acompanham a curva, que já vem junto.
-        private mutating func moveCurveEnd(_ handle: Handle, to point: BoardPoint, constrained: Bool) {
-            let newStart = handle == .start ? (constrained ? InkShapes.snappedEnd(from: end, to: point) : point) : start
-            let newEnd = handle == .end ? (constrained ? InkShapes.snappedEnd(from: start, to: point) : point) : end
-            if let through {
-                let follow = InkShapes.similarity(from: (start, end), to: (newStart, newEnd))
-                self.through = (touched.0 ? follow(through.0) : through.0, touched.1 ? follow(through.1) : through.1)
+        /// A curva com um trecho novo no fim (Return), na mesma forma: reto, com as alças a ⅓ e a ⅔ e nenhuma presa, começando
+        /// exatamente na ponta final e na direção em que a curva chega a ela (a tangente do fim do último trecho; sem tangente, a
+        /// corda dele; sem corda, para a direita). O comprimento é o da corda do último trecho, com `minimumLength` de mínimo para
+        /// as alças novas darem para pegar. A ponta nova nasce dentro de `limits` e, com a ponta final à vista, dentro de
+        /// `visible`: o trecho encurta para não passar da borda e, sem espaço nem para o mínimo (a curva chegando de frente para a
+        /// borda), gira de 45° em 45° até caber, porque um trecho sem tamanho deixaria a ponta nova embaixo das alças dele, sem
+        /// como pegá-la. Com a ponta final fora da vista (o mural rolou), o trecho segue a direção sem o recorte da vista.
+        /// - Returns: `nil` fora da curva, no teto de trechos (`maximumCurvePieces`), com valor não finito ou sem lugar para um
+        ///   trecho do tamanho mínimo de uma forma.
+        public func continued(minimumLength: Double, visible: BoardRect?, limits: BoardRect) -> Draft? {
+            guard kind == .curve, let last = pieces.indices.last, pieces.count < InkShapes.maximumCurvePieces,
+                minimumLength.isFinite, InkShapes.isFinite(limits), !limits.isEmpty
+            else { return nil }
+            let from = junction(last)
+            let (_, control2) = InkShapes.cubicControls(
+                from: from, through: pieces[last].through.0, pieces[last].through.1, to: end)
+            let tangent =
+                InkShapes.direction(from: control2, to: end) ?? InkShapes.direction(from: from, to: end) ?? BoardPoint(x: 1, y: 0)
+            var heading = tangent
+            var length = max(InkShapes.distance(from, end), minimumLength)
+            var bounds = limits
+            if let visible, InkShapes.isFinite(visible), let area = InkShapes.overlap(visible, limits),
+                (area.minX...area.maxX).contains(end.x), (area.minY...area.maxY).contains(end.y)
+            {
+                (heading, length) = InkShapes.fitted(from: end, along: tangent, length: length, minimum: minimumLength, in: area)
+                bounds = area
             }
-            start = newStart
-            end = newEnd
-            settle()
+            // Presa à área, a ponta nova que encostou na borda continua dentro dela para o próximo Return.
+            let tip = BoardPoint(
+                x: min(max(end.x + heading.x * length, bounds.minX), bounds.maxX),
+                y: min(max(end.y + heading.y * length, bounds.minY), bounds.maxY))
+            guard InkShapes.distance(end, tip) >= InkShapes.minimumExtent else { return nil }
+            var draft = self
+            draft.joints.append(end)
+            draft.end = tip
+            draft.pieces.append(CurvePiece(through: (end, end), touched: (false, false)))
+            draft.settle(last + 1)
+            return draft
         }
 
-        /// A alça arrastada fica presa onde o ponteiro a deixou. Com Shift as duas vão para o arco simétrico na altura do
-        /// ponteiro, e as duas ficam presas: soltar o Shift no meio do arrasto não faz a outra pular.
-        private mutating func moveCurveHandle(_ handle: Handle, to point: BoardPoint, constrained: Bool) {
-            guard var pair = through else { return }
-            if constrained, let arch = InkShapes.symmetricArch(from: start, to: end, height: point) {
-                pair = arch
-                touched = (true, true)
-            } else if handle == .firstThrough {
-                pair.0 = point
-                touched.0 = true
+        /// A junção `index` (0 é o começo da curva, o número de trechos é o fim) levada até `point`. Os trechos que se encontram
+        /// nela a acompanham como uma ponta movida: as alças presas vão pela semelhança da corda velha com a nova (`similarity`),
+        /// as soltas acompanham a curva, que já vem junto. Com Shift a junção anda em 45° a partir da anterior, que fica parada; o
+        /// começo, que não tem anterior, a partir da seguinte (numa curva de um trecho, cada ponta a partir da outra).
+        private mutating func moveJunction(_ index: Int, to point: BoardPoint, constrained: Bool) {
+            let anchor = junction(index == 0 ? 1 : index - 1)
+            let target = constrained ? InkShapes.snappedEnd(from: anchor, to: point) : point
+            let around = [index - 1, index].filter { pieces.indices.contains($0) }
+            for piece in around {
+                let chord = (junction(piece), junction(piece + 1))
+                let follow = InkShapes.similarity(from: chord, to: piece == index ? (target, chord.1) : (chord.0, target))
+                if pieces[piece].touched.0 { pieces[piece].through.0 = follow(pieces[piece].through.0) }
+                if pieces[piece].touched.1 { pieces[piece].through.1 = follow(pieces[piece].through.1) }
+            }
+            setJunction(index, target)
+            for piece in around { settle(piece) }
+        }
+
+        /// A alça arrastada fica presa onde o ponteiro a deixou. Com Shift as duas do trecho vão para o arco simétrico na altura
+        /// do ponteiro, e as duas ficam presas: soltar o Shift no meio do arrasto não faz a outra pular.
+        private mutating func moveCurveHandle(_ piece: Int, second: Bool, to point: BoardPoint, constrained: Bool) {
+            if constrained, let arch = InkShapes.symmetricArch(from: junction(piece), to: junction(piece + 1), height: point) {
+                pieces[piece].through = arch
+                pieces[piece].touched = (true, true)
+            } else if second {
+                pieces[piece].through.1 = point
+                pieces[piece].touched.1 = true
             } else {
-                pair.1 = point
-                touched.1 = true
+                pieces[piece].through.0 = point
+                pieces[piece].touched.0 = true
             }
-            through = pair
-            settle()
+            settle(piece)
         }
 
-        /// Põe a alça da curva ainda não arrastada sobre a curva que as outras desenham. Sem nenhuma arrastada, a curva é a reta.
-        private mutating func settle() {
-            guard let current = through else { return }
-            switch touched {
+        /// Põe a alça ainda não arrastada do trecho sobre a curva que as outras desenham. Sem nenhuma arrastada, o trecho é a reta.
+        private mutating func settle(_ piece: Int) {
+            let from = junction(piece)
+            let to = junction(piece + 1)
+            let current = pieces[piece].through
+            switch pieces[piece].touched {
             case (false, false):
-                through = (InkShapes.lerp(start, end, 1.0 / 3), InkShapes.lerp(start, end, 2.0 / 3))
+                pieces[piece].through = (InkShapes.lerp(from, to, 1.0 / 3), InkShapes.lerp(from, to, 2.0 / 3))
             case (true, false):
-                through = (current.0, InkShapes.followingHandle(from: start, to: end, pinned: current.0))
+                pieces[piece].through.1 = InkShapes.followingHandle(from: from, to: to, pinned: current.0)
             case (false, true):
-                through = (InkShapes.followingHandle(from: end, to: start, pinned: current.1), current.1)
+                pieces[piece].through.0 = InkShapes.followingHandle(from: to, to: from, pinned: current.1)
             case (true, true):
                 break
             }
@@ -478,11 +650,60 @@ extension InkShapes {
         }
         return (onArch(1.0 / 3), onArch(2.0 / 3))
     }
+
+    // MARK: Curva continuada
+
+    /// A direção de `from` a `to`, com comprimento 1; `nil` com os dois juntos demais para ter direção.
+    static func direction(from: BoardPoint, to: BoardPoint) -> BoardPoint? {
+        let length = distance(from, to)
+        guard length.isFinite, length > 1e-6 else { return nil }
+        return BoardPoint(x: (to.x - from.x) / length, y: (to.y - from.y) / length)
+    }
+
+    /// O trecho que cabe em `area` a partir de `point`, que está nela: na direção `heading` (de comprimento 1), encurtado até a
+    /// borda; sem espaço nem para `minimum` nela, a direção mais perto que tenha, girando de 45° em 45° (primeiro para um lado,
+    /// depois para o outro, até a volta); sem nenhuma, a de mais espaço.
+    static func fitted(
+        from point: BoardPoint, along heading: BoardPoint, length: Double, minimum: Double, in area: BoardRect
+    ) -> (heading: BoardPoint, length: Double) {
+        // Cosseno e seno dos giros, exatos: um zero que viesse de cos(90°) como 6e-17 tiraria o espaço de quem anda rente à borda.
+        let half = 0.5.squareRoot()
+        let turns = [(1.0, 0.0), (half, half), (half, -half), (0, 1), (0, -1), (-half, half), (-half, -half), (-1, 0)]
+        var widest = (heading: heading, room: 0.0)
+        for (cosine, sine) in turns {
+            let candidate = BoardPoint(
+                x: heading.x * cosine - heading.y * sine, y: heading.x * sine + heading.y * cosine)
+            let room = room(from: point, along: candidate, in: area)
+            if room >= minimum { return (candidate, min(length, room)) }
+            if room > widest.room { widest = (candidate, room) }
+        }
+        return (widest.heading, min(length, widest.room))
+    }
+
+    /// Quanto dá para andar de `point` na direção `heading` (de comprimento 1) sem sair de `area`.
+    private static func room(from point: BoardPoint, along heading: BoardPoint, in area: BoardRect) -> Double {
+        func axis(_ position: Double, _ step: Double, _ lower: Double, _ upper: Double) -> Double {
+            step > 0 ? (upper - position) / step : step < 0 ? (lower - position) / step : .infinity
+        }
+        return max(0, min(axis(point.x, heading.x, area.minX, area.maxX), axis(point.y, heading.y, area.minY, area.maxY)))
+    }
+
+    /// A parte comum dos dois retângulos; `nil` se eles não se cruzam (ou só encostam).
+    static func overlap(_ a: BoardRect, _ b: BoardRect) -> BoardRect? {
+        let minX = max(a.minX, b.minX)
+        let minY = max(a.minY, b.minY)
+        let common = BoardRect(x: minX, y: minY, width: min(a.maxX, b.maxX) - minX, height: min(a.maxY, b.maxY) - minY)
+        return common.isEmpty ? nil : common
+    }
+
+    static func isFinite(_ rect: BoardRect) -> Bool {
+        rect.x.isFinite && rect.y.isFinite && rect.width.isFinite && rect.height.isFinite
+    }
 }
 
 extension InkShapes.Draft: Equatable {
     public static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.kind == rhs.kind && lhs.start == rhs.start && lhs.end == rhs.end && lhs.touched == rhs.touched
-            && lhs.through?.0 == rhs.through?.0 && lhs.through?.1 == rhs.through?.1
+        lhs.kind == rhs.kind && lhs.start == rhs.start && lhs.end == rhs.end && lhs.joints == rhs.joints
+            && lhs.pieces == rhs.pieces
     }
 }
