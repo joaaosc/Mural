@@ -189,4 +189,42 @@ struct LibrarySearchModelTests {
         #expect(SearchField.tags.foundDescription == "na etiqueta")
         #expect(SearchField.embedded.foundDescription == "no cartão embutido")
     }
+
+    @Test("Sugestões compactas escondem o que já virou ficha")
+    func unselectedSuggestions() {
+        let search = LibrarySearchModel(library: BoardLibrary(rootDirectory: FileManager.default.temporaryDirectory))
+        let photo = SearchTokenCatalog.types[0]
+        search.toggle(photo)
+        search.toggle(.tag("viagem"))
+        search.toggle(SearchTokenCatalog.colors[4])
+        #expect(!search.unselected(SearchTokenCatalog.types).contains(photo))
+        #expect(search.unselected(SearchTokenCatalog.types).count == SearchTokenCatalog.types.count - 1)
+        #expect(search.tokens.count == 3)
+    }
+
+    @Test("Acerto por nome vale na hora, sem índice, e some quando há fichas")
+    func nameMatchesWithoutIndex() async throws {
+        let (search, _, library, directory) = try await fixture()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let entries = try await library.listSaved()
+        #expect(search.phase == .idle)
+        search.query = "vend"
+        #expect(search.nameMatches(in: entries).map(\.manifest.name) == ["Vendas"])
+        search.query = "  "
+        #expect(search.nameMatches(in: entries).isEmpty)
+        search.query = "vend"
+        search.toggle(.tag("urgente"))
+        #expect(search.nameMatches(in: entries).isEmpty)
+    }
+
+    @Test("O conjunto de murais com resultado vem do índice inteiro")
+    func resultBoardIDsFromIndex() async throws {
+        let (search, tabs, library, directory) = try await fixture()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let entries = try await library.listSaved()
+        await search.refresh(entries: entries, tabs: tabs)
+        search.toggle(.tag("urgente"))
+        try await wait { search.resultBoardIDs?.count == 2 }
+        #expect(search.resultBoardIDs == Set(entries.map(\.manifest.id)))
+    }
 }

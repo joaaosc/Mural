@@ -85,4 +85,48 @@ final class SearchUITests: XCTestCase {
         XCTAssertTrue(
             element("search-suggestion-type-foto", in: app).waitForExistence(timeout: 10), "⌥⌘F põe o foco no campo e abre as sugestões")
     }
+
+    @MainActor
+    func testSecondTokenCanBeAddedByClick() {
+        let app = launch()
+        let field = searchField(in: app)
+        field.click()
+        element("search-suggestion-type-foto", in: app).click()
+        XCTAssertTrue(element("search-token-type-foto", in: app).waitForExistence(timeout: 5))
+
+        // Com a ficha ativa e o campo em foco, as sugestões continuam à mão para somar outro filtro.
+        let color = element("search-suggestion-color-azul", in: app)
+        XCTAssertTrue(color.waitForExistence(timeout: 5), "as sugestões compactas aparecem acima dos resultados")
+        color.click()
+        XCTAssertTrue(element("search-token-color-azul", in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(element("search-token-type-foto", in: app).exists, "a primeira ficha continua")
+    }
+
+    @MainActor
+    func testGalleryClearSearchButtonResetsTheSearch() {
+        let app = launch()
+        let field = searchField(in: app)
+        field.click()
+        element("search-suggestion-type-foto", in: app).click()
+        XCTAssertTrue(element("search-token-type-foto", in: app).waitForExistence(timeout: 5))
+
+        let clear = element("gallery-clear-search", in: app)
+        XCTAssertTrue(clear.waitForExistence(timeout: 10), "a galeria filtrada oferece Limpar Busca")
+        clear.click()
+        XCTAssertTrue(clear.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(element("search-token-type-foto", in: app).exists, "limpar na galeria também tira as fichas do campo")
+    }
+
+    @MainActor
+    func testSearchShortcutWithHiddenSidebarFocusesTheField() {
+        let app = launch()
+        _ = searchField(in: app)
+        // ⌃⌘S esconde a barra lateral; ⌥⌘F a mostra de novo e põe o foco no campo.
+        app.typeKey("s", modifierFlags: [.command, .control])
+        XCTAssertTrue(app.textFields["sidebar-search"].firstMatch.waitForNonExistence(timeout: 5), "a barra deveria esconder")
+        app.typeKey("f", modifierFlags: [.command, .option])
+        XCTAssertTrue(
+            element("search-suggestion-type-foto", in: app).waitForExistence(timeout: 10),
+            "⌥⌘F mostra a barra e foca o campo, com as sugestões")
+    }
 }
