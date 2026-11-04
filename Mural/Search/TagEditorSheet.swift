@@ -58,7 +58,7 @@ struct TagEditorSheet: View {
         }
         .padding(24)
         .frame(width: 400)
-        .accessibilityIdentifier("tag-editor")
+        // Sem identificador no contêiner: no macOS ele se propaga a todos os controles e apaga os deles (`tag-editor-*`).
         .onAppear { isFieldFocused = true }
     }
 
