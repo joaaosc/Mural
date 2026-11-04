@@ -234,6 +234,34 @@ struct InkToolboxTests {
         #expect(InkStyle.highlighterBlendMode(for: .dark) == .normal)
     }
 
+    @Test("O lembrete de manter pressionado só conta quando uma ferramenta liga a partir de nenhuma, e para no limite")
+    func howToHintCountsRealActivations() throws {
+        let (defaults, name) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let toolbox = InkToolbox(defaults: defaults)
+        #expect(!toolbox.showsHowToHint)
+
+        toolbox.select(.pen)
+        #expect(toolbox.showsHowToHint)
+        // Trocar de ferramenta, de forma ou para o apagador não é uma ativação nova.
+        toolbox.select(.marker)
+        toolbox.select(.rectangle)
+        toolbox.selectEraser()
+        #expect(defaults.integer(forKey: InkHowToHint.defaultsKey) == 1)
+
+        for _ in 1..<InkHowToHint.limit {
+            toolbox.deactivate()
+            toolbox.select(.pen)
+        }
+        #expect(defaults.integer(forKey: InkHowToHint.defaultsKey) == InkHowToHint.limit)
+        #expect(toolbox.showsHowToHint)
+
+        toolbox.deactivate()
+        toolbox.selectConnect()
+        #expect(!toolbox.showsHowToHint)
+        #expect(defaults.integer(forKey: InkHowToHint.defaultsKey) == InkHowToHint.limit)
+    }
+
     @Test("O caminho de um pingo (um ponto só) não é vazio, e a caixa do traço inclui a largura")
     func singlePointStrokeHasAPath() {
         let dot = InkStroke(points: [BoardPoint(x: 10, y: 10)], width: 6, color: .black, tool: .marker)

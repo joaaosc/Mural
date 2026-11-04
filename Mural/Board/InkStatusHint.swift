@@ -10,30 +10,27 @@ struct InkStatusHint: View {
     /// Acrescenta ao aviso o estado de uma forma já começada (a frente das formas preenche); vazio, nada muda.
     var pending: String?
 
-    /// Se esta ativação ainda traz o lembrete de manter o botão pressionado. Decidido ao ligar a ferramenta, e não a cada
-    /// redesenho, para o texto não mudar no meio do uso.
-    @State private var showsHowTo = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
             if let mode = ink.mode {
-                let text = InkWording.statusHint(for: mode, showsHowTo: showsHowTo, pending: pending)
+                // O lembrete de manter o botão pressionado é decidido pela caixa de ferramentas ao ligar a ferramenta (não a
+                // cada redesenho), e o texto não muda no meio do uso.
+                let text = InkWording.statusHint(for: mode, showsHowTo: ink.showsHowToHint, pending: pending)
                 Text(text)
                     .font(.callout)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
                     .glassEffect(.regular, in: .capsule)
-                    .transition(.opacity)
                     .accessibilityLabel(text)
                     .accessibilityIdentifier("ink-status-hint")
+                    // O vão até a barra de criar só existe com o aviso à mostra: sem ferramenta a barra fica onde sempre esteve.
+                    .padding(.bottom, 8)
+                    .transition(.opacity)
             }
         }
         .allowsHitTesting(false)
         .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: ink.isActive)
-        // Só a passagem de “nenhuma” para uma ferramenta conta como ativação; trocar de ferramenta não gasta o lembrete.
-        .onChange(of: ink.isActive, initial: ink.isActive) { _, isActive in
-            if isActive { showsHowTo = InkHowToHint.registerActivation() }
-        }
     }
 }

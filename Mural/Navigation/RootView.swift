@@ -238,7 +238,8 @@ private struct LoadedRootView: View {
         }
         .overlay(alignment: .bottom) {
             // O aviso da ferramenta de desenho fica logo acima da barra de criar, longe do minimapa (canto de baixo à direita).
-            VStack(spacing: 8) {
+            // Sem espaçamento na pilha: o aviso traz o próprio vão, e sem ferramenta ligada ele fica vazio e não empurra a barra.
+            VStack(spacing: 0) {
                 if session.canDraw { InkStatusHint(ink: session.ink) }
                 bottomBar
             }

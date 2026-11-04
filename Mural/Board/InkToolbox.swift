@@ -144,6 +144,10 @@ final class InkToolbox {
     private(set) var recentColors: [InkColor]
     /// A confirmação de "Limpar Desenhos…" aberta.
     var isConfirmingClear = false
+    /// Se a ativação de agora ainda traz o lembrete de manter o botão pressionado (as primeiras, `InkHowToHint`). Contado aqui,
+    /// no instante em que uma ferramenta liga a partir de nenhuma: a view do aviso é recriada ao trocar de aba ou remontar a
+    /// janela, e contar nela gastaria lembretes sem uma ativação nova.
+    private(set) var showsHowToHint = false
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -185,21 +189,35 @@ final class InkToolbox {
     var eraserReach: Double { widthLevel.width(for: .marker) / 2 + 4 }
 
     func select(_ tool: InkTool) {
+        let previous = mode
         mode = .draw(tool)
         lastTool = tool
         defaults.set(tool.rawValue, forKey: Key.lastTool)
+        noteActivation(after: previous)
     }
 
     func select(_ shape: InkShapes.Kind) {
+        let previous = mode
         mode = .shape(shape)
+        noteActivation(after: previous)
     }
 
     func selectEraser() {
+        let previous = mode
         mode = .erase
+        noteActivation(after: previous)
     }
 
     func selectConnect() {
+        let previous = mode
         mode = .connect
+        noteActivation(after: previous)
+    }
+
+    /// Só a passagem de nenhuma ferramenta para uma conta como ativação; trocar de ferramenta não gasta o lembrete.
+    private func noteActivation(after previous: Mode?) {
+        guard previous == nil else { return }
+        showsHowToHint = InkHowToHint.registerActivation(in: defaults)
     }
 
     func deactivate() {
