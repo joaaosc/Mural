@@ -237,7 +237,11 @@ private struct LoadedRootView: View {
                 .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: detailZoom.target)
         }
         .overlay(alignment: .bottom) {
-            bottomBar
+            // O aviso da ferramenta de desenho fica logo acima da barra de criar, longe do minimapa (canto de baixo à direita).
+            VStack(spacing: 8) {
+                if session.canDraw { InkStatusHint(ink: session.ink) }
+                bottomBar
+            }
         }
         .overlay {
             restorationOverlay
