@@ -49,8 +49,8 @@ final class BoardCoverService {
     private struct Shown {
         /// A revisão do conteúdo, em disco, de que a imagem vem; `nil` quando foi desenhada de um mural vivo.
         var revision: Int?
-        /// O conteúdo do último desenho de um mural vivo, para só redesenhar se ele mudou.
-        var liveBoard: Board?
+        /// De que modelo vivo, e em que revisão dele, a imagem foi desenhada, para só redesenhar se ele mudou; `nil` quando veio do disco.
+        var live: LiveDrawing?
         /// A paleta com que a imagem foi desenhada; `nil` quando é desconhecida (capa antiga, gravada antes das variantes),
         /// o que a faz valer como desatualizada em qualquer tema.
         var palette: ThemePalette?
@@ -58,6 +58,18 @@ final class BoardCoverService {
         var ownPalette: ThemePalette?
         /// Ordem de uso: quanto maior, mais recente.
         var lastUse: Int
+
+        /// A imagem já mostra o conteúdo atual deste modelo.
+        func isDrawn(from model: BoardModel) -> Bool {
+            live?.model === model && live?.revision == model.boardRevision
+        }
+    }
+
+    /// O mural vivo de que uma imagem foi desenhada. `BoardModel.boardRevision` conta as mudanças em O(1), sem comparar o `Board`
+    /// inteiro; ele recomeça do zero num modelo novo do mesmo mural, por isso a referência (fraca) também entra na comparação.
+    private struct LiveDrawing {
+        weak var model: BoardModel?
+        let revision: UInt64
     }
 
     /// A capa mais recente que o disco tem, já decodificada.
@@ -75,6 +87,8 @@ final class BoardCoverService {
     private let render: @MainActor (Board, BoardModel, LinkPreviewFiles?, ThemePalette) async -> CGImage?
     private let defaultPalette: @MainActor () -> ThemePalette
     private let memoryLimit: Int
+    /// Quanto o mural aberto precisa ficar sem mudar para a capa dele ser redesenhada (o desenho ocupa a thread principal).
+    private let liveRedrawDelay: Duration
 
     @ObservationIgnored private var memory: [BoardID: Shown] = [:]
     @ObservationIgnored private var clock = 0
@@ -90,6 +104,8 @@ final class BoardCoverService {
     @ObservationIgnored private var knownEntries: [BoardID: BoardLibraryEntry] = [:]
     @ObservationIgnored private var isObservingThemes = false
     @ObservationIgnored private var isDrainScheduled = false
+    /// Os redesenhos que esperam a pausa nas mudanças, um por mural aberto: cada mudança nova refaz a espera.
+    @ObservationIgnored private var liveRedraws: [BoardID: Task<Void, Never>] = [:]
     /// Fim da fila serial: o último trabalho entregue, que o próximo espera terminar.
     @ObservationIgnored private var lane: Task<Void, Never>?
     @ObservationIgnored private var outstandingJobs = 0
@@ -105,6 +121,8 @@ final class BoardCoverService {
     ///   - render: quem desenha a capa; os testes trocam por um que conta as chamadas.
     ///   - memoryLimit: quantas imagens ficam na memória; passando disso, saem as menos recentes que nenhum pedido vivo
     ///     inclui (a união dos pedidos de todos os requisitantes nunca é descartada, mesmo acima do limite).
+    ///   - liveRedrawDelay: a pausa nas mudanças de um mural aberto, com capa já à mostra, antes de a capa ser redesenhada; os
+    ///     testes encurtam.
     init(
         library: BoardLibrary,
         files: BoardCoverFiles,
@@ -114,7 +132,8 @@ final class BoardCoverService {
         render: @escaping @MainActor (Board, BoardModel, LinkPreviewFiles?, ThemePalette) async -> CGImage? = {
             await BoardCoverRenderer.render(board: $0, model: $1, linkPreviewFiles: $2, palette: $3)
         },
-        memoryLimit: Int = 30
+        memoryLimit: Int = 30,
+        liveRedrawDelay: Duration = .seconds(2)
     ) {
         self.library = library
         self.files = files
@@ -123,6 +142,7 @@ final class BoardCoverService {
         self.defaultPalette = defaultPalette
         self.render = render
         self.memoryLimit = memoryLimit
+        self.liveRedrawDelay = liveRedrawDelay
     }
 
     // MARK: Pedidos
@@ -289,20 +309,51 @@ final class BoardCoverService {
 
     /// Mural aberto: desenha do modelo vivo, só se o conteúdo ou o tema mudou desde a última capa (ou se não há imagem).
     /// Não grava.
-    private func drawLive(_ live: LiveBoard) async {
-        let board = live.model.board
+    ///
+    /// O conteúdo se compara pela revisão do modelo (O(1)). Mudou só o conteúdo e já há capa à mostra: ela serve por enquanto, e o
+    /// redesenho (síncrono na thread principal, com até 120 cartões) espera o mural ficar `liveRedrawDelay` sem mudar, em vez de
+    /// rodar no meio da edição. Sem imagem ou com o tema trocado, desenha já.
+    private func drawLive(_ live: LiveBoard, defersChanges: Bool = true) async {
         let own = live.themePalette.flatMap(ThemePalette.init(rawValue:))
         let palette = own ?? defaultPalette()
-        if images[live.id] != nil, let shown = memory[live.id], shown.liveBoard == board, shown.palette == palette {
+        if images[live.id] != nil, let shown = memory[live.id], shown.palette == palette {
             touch(live.id)
-            return
+            if shown.isDrawn(from: live.model) { return }
+            if defersChanges {
+                scheduleLiveRedraw(of: live.id, revision: live.model.boardRevision)
+                return
+            }
         }
+        let board = live.model.board
+        let revision = live.model.boardRevision
         guard let image = await render(board, live.model, linkPreviewFiles(live.id), palette) else {
             Self.log.error("A capa do mural aberto \(live.id.description, privacy: .public) não foi desenhada")
             return
         }
-        show(image, for: live.id, revision: nil, liveBoard: board, palette: palette, ownPalette: own)
+        show(
+            image, for: live.id, revision: nil, live: LiveDrawing(model: live.model, revision: revision), palette: palette,
+            ownPalette: own)
         requeueIfThemeChanged(live.id)
+    }
+
+    /// Espera o mural aberto ficar `liveRedrawDelay` sem mudar e então põe o redesenho da capa na fila. Um pedido novo do mesmo mural
+    /// refaz a espera, e uma mudança durante ela também (a revisão é conferida ao fim de cada espera).
+    private func scheduleLiveRedraw(of id: BoardID, revision: UInt64) {
+        liveRedraws[id]?.cancel()
+        liveRedraws[id] = Task { [weak self, delay = liveRedrawDelay] in
+            var seen = revision
+            while true {
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled, let self, let live = liveBoards().first(where: { $0.id == id }) else { return }
+                if live.model.boardRevision != seen {
+                    seen = live.model.boardRevision
+                    continue
+                }
+                liveRedraws[id] = nil
+                enqueue { [self] in await drawLive(live, defersChanges: false) }
+                return
+            }
+        }
     }
 
     /// Mural fechado: usa a imagem da memória ou a capa do disco se a revisão e o tema conferem; senão desenha de novo.
@@ -382,12 +433,12 @@ final class BoardCoverService {
     // MARK: Memória
 
     private func show(
-        _ image: CGImage, for id: BoardID, revision: Int?, liveBoard: Board? = nil, palette: ThemePalette?,
+        _ image: CGImage, for id: BoardID, revision: Int?, live: LiveDrawing? = nil, palette: ThemePalette?,
         ownPalette: ThemePalette?
     ) {
         images[id] = image
         memory[id] = Shown(
-            revision: revision, liveBoard: liveBoard, palette: palette, ownPalette: ownPalette, lastUse: nextTick())
+            revision: revision, live: live, palette: palette, ownPalette: ownPalette, lastUse: nextTick())
         trimMemory()
     }
 

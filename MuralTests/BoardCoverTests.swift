@@ -462,7 +462,8 @@ struct BoardCoverTests {
         let model = BoardModel(
             board: Board(items: [Self.sticky(.yellow)]), store: BoardStore(directory: package), persistence: .deferred)
         let probe = CoverRenderProbe()
-        let service = makeService(fixture, probe: probe, live: [LiveBoard(id: id, model: model)])
+        let service = makeService(
+            fixture, probe: probe, live: [LiveBoard(id: id, model: model)], liveRedrawDelay: .milliseconds(300))
 
         service.request([entry])
         await service.waitUntilIdle()
@@ -477,11 +478,51 @@ struct BoardCoverTests {
         model.createSticky()
         service.request([entry])
         await service.waitUntilIdle()
-        #expect(probe.calls == 2, "o mural mudou: desenha de novo")
-        #expect(probe.drawnBoards.last == model.board)
+        #expect(probe.calls == 1, "o mural mudou, mas a capa que já está à mostra serve até a pausa")
+        try await waitUntil { probe.calls == 2 }
+        await service.waitUntilIdle()
+        #expect(probe.drawnBoards.last == model.board, "depois da pausa, desenha de novo")
+
+        service.request([entry])
+        await service.waitUntilIdle()
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(probe.calls == 2, "a revisão não mudou desde o último desenho: nem pede, nem espera, nem desenha")
 
         #expect(fixture.files.latest(for: id) == nil, "a capa do mural aberto não é gravada")
         #expect(try contents(of: fixture.files.directory).isEmpty)
+    }
+
+    @Test("Mural aberto mudando sem parar: a capa só é refeita depois da pausa, e uma vez")
+    func liveBoardRedrawWaitsForAPauseInTheChanges() async throws {
+        let fixture = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let entry = try await makeBoard("Obra", board: Board(items: [Self.sticky(.pink)]), revision: 1, in: fixture)
+        let id = entry.manifest.id
+        let package = try await fixture.library.repository(for: entry.route).packageURL(for: id)
+        let model = BoardModel(
+            board: Board(items: [Self.sticky(.yellow)]), store: BoardStore(directory: package), persistence: .deferred)
+        let probe = CoverRenderProbe()
+        let service = makeService(
+            fixture, probe: probe, live: [LiveBoard(id: id, model: model)], liveRedrawDelay: .milliseconds(400))
+
+        service.request([entry])
+        await service.waitUntilIdle()
+        #expect(probe.calls == 1)
+
+        // Uma mudança a cada 150 ms, por 450 ms (mais que a pausa): cada pedido refaz a espera.
+        for _ in 0..<3 {
+            model.createSticky()
+            service.request([entry])
+            await service.waitUntilIdle()
+            try await Task.sleep(for: .milliseconds(150))
+        }
+        #expect(probe.calls == 1, "enquanto o mural muda, a capa não é refeita")
+
+        try await waitUntil { probe.calls == 2 }
+        await service.waitUntilIdle()
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(probe.calls == 2, "uma vez só, com o mural como ficou")
+        #expect(probe.drawnBoards.last == model.board)
     }
 
     // MARK: Serviço, atualização e limpeza
@@ -771,11 +812,12 @@ struct BoardCoverTests {
 
     private func makeService(
         _ fixture: Fixture, probe: CoverRenderProbe, live: [LiveBoard] = [], defaultPalette: ThemePalette = .neutral,
-        memoryLimit: Int = 30
+        memoryLimit: Int = 30, liveRedrawDelay: Duration = .seconds(2)
     ) -> BoardCoverService {
         BoardCoverService(
             library: fixture.library, files: fixture.files, liveBoards: { live }, linkPreviewFiles: { _ in nil },
-            defaultPalette: { defaultPalette }, render: probe.render, memoryLimit: memoryLimit)
+            defaultPalette: { defaultPalette }, render: probe.render, memoryLimit: memoryLimit,
+            liveRedrawDelay: liveRedrawDelay)
     }
 
     /// Um modelo sobre uma pasta de pacote, sem gravar nada.
