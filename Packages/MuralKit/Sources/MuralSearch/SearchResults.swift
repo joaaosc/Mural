@@ -38,4 +38,9 @@ public struct TagSummary: Identifiable, Equatable, Sendable {
     public var id: String { TagName.key(name) }
     public var name: String
     public var count: Int
+
+    public init(name: String, count: Int) {
+        self.name = name
+        self.count = count
+    }
 }

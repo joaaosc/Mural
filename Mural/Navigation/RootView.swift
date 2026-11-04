@@ -52,6 +52,8 @@ private struct LoadedRootView: View {
     @State private var cardNameDraft = ""
     /// Cartão esperando uma legenda nova (Adicionar/Editar legenda… no menu dele).
     @State private var captioningCard: CardCaptionRequest?
+    @State private var taggingCard: CardTagsRequest?
+    @State private var cardTagsDraft: [String] = []
     @State private var cardCaptionDraft = ""
     @State private var isConfirmingSelectionDelete = false
     /// Espera curta antes de abrir o seletor ao segurar ⌘: some se o ⌘ era de um atalho.
@@ -173,6 +175,7 @@ private struct LoadedRootView: View {
             onFreeTextDelete: session.deleteFreeText,
             onRename: beginRenameCard,
             onEditCaption: beginEditingCaption,
+            onEditTags: beginEditingTags,
             selection: canvasSelection,
             backgroundMenu: backgroundMenu,
             inkTools: session.canDraw ? session.ink : nil,
@@ -830,6 +833,9 @@ private struct LoadedRootView: View {
             .sheet(item: $captioningCard) { request in
                 captionSheet(for: request.id)
             }
+            .sheet(item: $taggingCard) { request in
+                tagsSheet(for: request.id)
+            }
             .sheet(isPresented: $isReminderPickerPresented) {
                 ReminderPickerSheet(session: session)
             }
@@ -901,6 +907,21 @@ private struct LoadedRootView: View {
         .frame(width: 400)
     }
 
+    @ViewBuilder
+    private func tagsSheet(for itemID: UUID) -> some View {
+        TagEditorSheet(
+            title: model.item(id: itemID)?.title ?? "",
+            tags: $cardTagsDraft,
+            catalog: tabs?.search?.tags ?? [],
+            colorFor: { tabs?.organization?.organization.tagColor(for: $0) },
+            onSetColor: { name, color in Task { await tabs?.organization?.setTagColor(color, for: name) } },
+            onCancel: {
+                taggingCard = nil
+                isCanvasFocused = true
+            },
+            onSave: { saveTags(for: itemID) })
+    }
+
     private func handle(_ request: FocusedBoardActionRequest) {
         switch request {
         case .rename:
@@ -956,7 +977,7 @@ private struct LoadedRootView: View {
                 CollectionView(
                     folder: folder, model: model, session: session, hero: hero, filter: filter,
                     colorFilter: session.colorFilter, onRename: beginRenameCard,
-                    onEditCaption: beginEditingCaption
+                    onEditCaption: beginEditingCaption, onEditTags: beginEditingTags
                 ) {
                     childID in
                     // Pasta abre outro nível de pasta; o resto abre a página do item.
@@ -1087,6 +1108,17 @@ private struct LoadedRootView: View {
     private func saveCaption(for itemID: UUID) {
         session.setCaption(cardCaptionDraft, for: itemID)
         captioningCard = nil
+        isCanvasFocused = true
+    }
+
+    private func beginEditingTags(_ itemID: UUID) {
+        cardTagsDraft = model.item(id: itemID)?.tags ?? []
+        taggingCard = CardTagsRequest(id: itemID)
+    }
+
+    private func saveTags(for itemID: UUID) {
+        session.setTags(cardTagsDraft, for: itemID)
+        taggingCard = nil
         isCanvasFocused = true
     }
 

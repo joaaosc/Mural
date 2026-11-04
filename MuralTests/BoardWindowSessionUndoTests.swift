@@ -173,6 +173,16 @@ struct BoardWindowSessionUndoTests {
         }
     }
 
+    @Test("Editar etiquetas grava normalizado; desfazer volta a vazio, refazer devolve")
+    func editTags() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        expectRoundTrip(fixture, named: "Editar Etiquetas") {
+            fixture.session.setTags(["Viagem", "trabalho"], for: fixture.note.id)
+        }
+        #expect(fixture.model.item(id: fixture.note.id)?.tags == TagName.normalize(["Viagem", "trabalho"]))
+    }
+
     @Test("Guardar na pasta, tirar dela e soltar dentro dela voltam a pasta e o lugar")
     func folders() async throws {
         let fixture = try await makeFixture()

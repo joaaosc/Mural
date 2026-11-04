@@ -16,6 +16,8 @@ struct CollectionView: View {
     var onRename: ((UUID) -> Void)? = nil
     /// "Adicionar/Editar legenda…" no menu dos cartões desta pasta.
     var onEditCaption: ((UUID) -> Void)? = nil
+    /// "Adicionar/Editar etiquetas…" no menu dos cartões desta pasta.
+    var onEditTags: ((UUID) -> Void)? = nil
     var onOpenItem: (UUID) -> Void
 
     /// Traz o pedido da busca para centralizar um cartão desta pasta; opcional porque as prévias não têm janela.
@@ -179,6 +181,7 @@ struct CollectionView: View {
             onMoveUp: session?.moveUp,
             onRename: onRename,
             onEditCaption: onEditCaption,
+            onEditTags: onEditTags,
             onToggleReminder: { id in Task { await session?.toggleReminder(id) } },
             onToggleMusic: { id in Task { await session?.toggleMusic(id) } },
             musicPhase: item.kind == .music ? session?.musicPhase(of: item.id) ?? .idle : .idle,

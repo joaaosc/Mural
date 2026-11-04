@@ -63,6 +63,7 @@ enum CardAccessibilityValue {
             break
         }
         if let color = item.colorTag { parts.append("Cor: \(color.displayName)") }
+        if !item.tags.isEmpty { parts.append("Etiquetas: \(item.tags.joined(separator: ", "))") }
         return parts.joined(separator: ", ")
     }
 }

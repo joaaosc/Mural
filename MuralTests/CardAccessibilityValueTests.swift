@@ -22,6 +22,13 @@ struct CardAccessibilityValueTests {
         #expect(CardAccessibilityValue.text(for: item) == "Cor: Verde")
     }
 
+    @Test("Etiquetas com nome entram no fim do valor falado")
+    func namedTagsAreSpoken() {
+        var item = BoardItem(kind: .text, title: "Nota", colorTag: .green)
+        item.tags = ["a", "b"]
+        #expect(CardAccessibilityValue.text(for: item) == "Cor: Verde, Etiquetas: a, b")
+    }
+
     @Test("Vídeo diz o tipo e, com a prévia aberta, o estado dela")
     func videoSaysKindAndPreview() {
         let item = BoardItem(kind: .video, title: "Clipe", caption: "Festa", colorTag: .green)

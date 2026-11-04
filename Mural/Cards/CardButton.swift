@@ -24,6 +24,8 @@ struct CardButton: View {
     var onRename: ((UUID) -> Void)? = nil
     /// Abre a edição da legenda persistente; `nil` esconde a ação na prévia de pasta.
     var onEditCaption: ((UUID) -> Void)? = nil
+    /// "Adicionar/Editar etiquetas…" no menu do cartão.
+    var onEditTags: ((UUID) -> Void)? = nil
     /// Muda o tamanho de um post-it solto no mural (`nil` volta ao padrão); `nil` esconde o submenu "Tamanho". Pastas e prévias
     /// de pasta não passam: o post-it guardado numa pasta não muda de tamanho.
     var onResize: ((UUID, BoardSize?) -> Void)? = nil
@@ -110,6 +112,11 @@ struct CardButton: View {
                 if let onEditCaption {
                     Button(item.caption == nil ? "Adicionar legenda…" : "Editar legenda…") {
                         onEditCaption(item.id)
+                    }
+                }
+                if let onEditTags {
+                    Button(item.tags.isEmpty ? "Adicionar etiquetas…" : "Editar etiquetas…") {
+                        onEditTags(item.id)
                     }
                 }
                 linkMenu

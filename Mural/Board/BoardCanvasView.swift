@@ -43,6 +43,8 @@ struct BoardCanvasView: View {
     var onRename: ((UUID) -> Void)? = nil
     /// "Adicionar/Editar legenda…" no menu de qualquer cartão.
     var onEditCaption: ((UUID) -> Void)? = nil
+    /// "Adicionar/Editar etiquetas…" no menu de qualquer cartão.
+    var onEditTags: ((UUID) -> Void)? = nil
     /// Seletor de ⌘ dos cartões soltos; a prévia de pasta fica de fora.
     var selection: CardSelection? = nil
     /// Menu de contexto do fundo vazio do mural; `nil` sem permissão de edição.
@@ -462,6 +464,7 @@ struct BoardCanvasView: View {
             onNudge: nudge,
             onRename: onRename,
             onEditCaption: onEditCaption,
+            onEditTags: onEditTags,
             onResize: { id, size in commitResize(.item(id), to: size) },
             isStandardSize: size.map { displayedSize in
                 let standard = BoardLayout.cardSize(for: item.kind)

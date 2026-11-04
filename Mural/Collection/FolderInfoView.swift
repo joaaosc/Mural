@@ -12,6 +12,9 @@ struct FolderInfoView: View {
             if let tag = folder.tag {
                 LabeledContent("Etiqueta", value: tag)
             }
+            if !folder.tags.isEmpty {
+                LabeledContent("Etiquetas", value: folder.tags.joined(separator: ", "))
+            }
             if let color = folder.colorTag {
                 LabeledContent("Cor") {
                     HStack(spacing: 6) {
