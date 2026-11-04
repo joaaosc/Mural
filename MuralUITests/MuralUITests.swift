@@ -887,6 +887,45 @@ final class MuralUITests: XCTestCase {
             "⌘0 deveria voltar o zoom a 100%")
     }
 
+    /// Ampliado além da janela, o mural mostra o minimapa no canto; um clique nele leva a janela até aquele ponto, e o menu
+    /// Visualizar o esconde e o mostra de novo.
+    @MainActor
+    func testMinimapAppearsWhenBoardExceedsWindowAndNavigates() throws {
+        let app = launch()
+        let cottage = app.buttons["The Cottage"].firstMatch
+        XCTAssertTrue(cottage.waitForExistence(timeout: 10))
+        let menu = app.menuButtons["toolbar-zoom"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "o menu de zoom deveria estar na barra")
+        menu.click()
+        let preset = app.menuItems["zoom-200"].firstMatch
+        XCTAssertTrue(preset.waitForExistence(timeout: 5), "o menu deveria listar 200 %")
+        preset.click()
+
+        let minimap = app.descendants(matching: .any)["minimap"].firstMatch
+        XCTAssertTrue(minimap.waitForExistence(timeout: 5), "ampliado, o mural passa da janela e o minimapa aparece")
+        XCTAssertTrue(minimap.label.hasPrefix("Minimapa, mostrando"), "o estado vai no rótulo: \(minimap.label)")
+        let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        shot.name = "Minimapa"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        // Um clique perto do canto de cima à esquerda do minimapa leva a janela para lá, e os cartões andam na tela.
+        let before = cottage.frame
+        minimap.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.08)).click()
+        let moved = NSPredicate { _, _ in
+            let after = cottage.frame
+            return abs(after.minX - before.minX) > 40 || abs(after.minY - before.minY) > 40
+        }
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 5), .completed,
+            "o clique no minimapa deveria levar a janela até o ponto: \(before) → \(cottage.frame)")
+
+        chooseMenuCommand("Ocultar Minimapa", in: app)
+        XCTAssertTrue(minimap.waitForNonExistence(timeout: 5), "Visualizar › Ocultar Minimapa o esconde")
+        chooseMenuCommand("Mostrar Minimapa", in: app)
+        XCTAssertTrue(minimap.waitForExistence(timeout: 5), "e Mostrar Minimapa o traz de volta")
+    }
+
     /// Arrastar um cartão solto o move sem abri-lo, e a nova posição sobrevive a fechar e reabrir o app.
     @MainActor
     func testDraggingCardMovesItAndKeepsPosition() throws {
