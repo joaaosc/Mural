@@ -21,11 +21,17 @@ public struct Board: Codable, Equatable, Sendable {
     /// - 15: traços de tinta desenhados no mural (`Board.ink`). A tinta fica neste Mac: o registro do mural no iCloud declara a
     ///   versão sem ela (`syncFormatVersion`), e um Mac com uma build anterior continua sincronizando o resto.
     /// - 16: etiquetas com nome nos cartões (`BoardItem.tags`).
-    public static let currentFormatVersion = 16
+    /// - 17: ligações entre cartões (`Board.connectors`). Por enquanto ficam neste Mac, como a tinta: o registro do mural no iCloud
+    ///   declara a versão sem elas (`syncFormatVersion`).
+    public static let currentFormatVersion = 17
 
     /// A versão que as etiquetas com nome exigem. Fica num literal só, usado pela regra e pelos testes, porque outro trabalho em
     /// paralelo também sobe o formato: se ele entrar antes, este número vira 17 num lugar só.
     static let tagsFormatVersion = 16
+
+    /// A versão que as ligações entre cartões exigem. Também num literal só, pelo mesmo motivo das etiquetas: se outro trabalho
+    /// subir o formato antes, este número muda aqui e em `currentFormatVersion`.
+    static let connectorsFormatVersion = 17
 
     /// Quantos níveis de pasta podem ficar uns dentro dos outros. Uma pasta solta no mural é o nível 1;
     /// uma pasta nunca fica abaixo do nível 8. Cartões que não são pasta cabem em qualquer pasta.
@@ -57,17 +63,29 @@ public struct Board: Codable, Equatable, Sendable {
     /// (aqui ou em `init(items:freeTexts:ink:)`) responde por isso; a gravação ainda descarta um ponto não finito, para o
     /// arquivo nunca deixar de ser gravado.
     public var ink: [InkStroke]
+    /// Ligações entre cartões, na ordem em que são desenhadas: a última fica por cima. Ausente em murais antigos e nos que nunca
+    /// tiveram ligação.
+    ///
+    /// Só ligações dentro das regras (`isValidConnector(_:)`): é o que `addConnector` e a importação guardam, e apagar um cartão
+    /// leva as ligações dele (`remove(id:)`). Quem monta a lista direto (aqui ou em `init(items:freeTexts:ink:connectors:)`) responde
+    /// por isso; `repairStructure()` poda o que sobrar quebrado.
+    public var connectors: [BoardConnector]
 
     private enum CodingKeys: String, CodingKey {
-        case formatVersion, items, freeTexts, ink
+        case formatVersion, items, freeTexts, ink, connectors
     }
 
-    /// - Parameter ink: só traços normalizados (`InkStroke.normalized()`), como em `ink`.
-    public init(items: [BoardItem] = [], freeTexts: [BoardFreeText] = [], ink: [InkStroke] = []) {
+    /// - Parameters:
+    ///   - ink: só traços normalizados (`InkStroke.normalized()`), como em `ink`.
+    ///   - connectors: só ligações dentro das regras, como em `connectors`.
+    public init(
+        items: [BoardItem] = [], freeTexts: [BoardFreeText] = [], ink: [InkStroke] = [], connectors: [BoardConnector] = []
+    ) {
         self.items = items
         self.freeTexts = freeTexts
         self.ink = ink
-        self.formatVersion = Self.minimumFormatVersion(for: items, freeTexts: freeTexts, ink: ink)
+        self.connectors = connectors
+        self.formatVersion = Self.minimumFormatVersion(for: items, freeTexts: freeTexts, ink: ink, connectors: connectors)
     }
 
     public init(from decoder: any Decoder) throws {
@@ -76,29 +94,36 @@ public struct Board: Codable, Equatable, Sendable {
         self.items = try container.decode([BoardItem].self, forKey: .items)
         self.freeTexts = try container.decodeIfPresent([BoardFreeText].self, forKey: .freeTexts) ?? []
         self.ink = try container.decodeIfPresent([InkStroke].self, forKey: .ink) ?? []
+        self.connectors = try container.decodeIfPresent([BoardConnector].self, forKey: .connectors) ?? []
     }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(formatVersion, forKey: .formatVersion)
         try container.encode(items, forKey: .items)
-        // Uma coleção vazia não traz conteúdo novo e fica de fora: o mural sem textos livres ou sem tinta grava os mesmos
-        // bytes de antes, e uma build anterior continua lendo o arquivo.
+        // Uma coleção vazia não traz conteúdo novo e fica de fora: o mural sem textos livres, sem tinta ou sem ligações grava os
+        // mesmos bytes de antes, e uma build anterior continua lendo o arquivo.
         if !freeTexts.isEmpty {
             try container.encode(freeTexts, forKey: .freeTexts)
         }
         if !ink.isEmpty {
             try container.encode(ink, forKey: .ink)
         }
+        if !connectors.isEmpty {
+            try container.encode(connectors, forKey: .connectors)
+        }
     }
 
     /// A menor versão do formato que guarda este conteúdo sem perder nada: numa build anterior a ela, o mural
     /// não abriria ou perderia ao gravar o que ela não conhece. Cada versão nova do formato precisa de uma regra aqui.
-    public var requiredFormatVersion: Int { Self.minimumFormatVersion(for: items, freeTexts: freeTexts, ink: ink) }
+    public var requiredFormatVersion: Int {
+        Self.minimumFormatVersion(for: items, freeTexts: freeTexts, ink: ink, connectors: connectors)
+    }
 
-    /// A versão que o conteúdo que vai ao iCloud exige: a de `requiredFormatVersion` sem contar a tinta, que não sincroniza.
-    /// É o que o registro do mural declara; com a versão da tinta, um Mac com uma build anterior veria o mural como "de um app
-    /// mais novo" e pararia de sincronizá-lo por causa de traços que nem chegam até ele.
+    /// A versão que o conteúdo que vai ao iCloud exige: a de `requiredFormatVersion` sem contar a tinta e as ligações, que não
+    /// sincronizam (as ligações ainda não vão ao iCloud). É o que o registro do mural declara; com a versão da tinta ou das
+    /// ligações, um Mac com uma build anterior veria o mural como "de um app mais novo" e pararia de sincronizá-lo por causa de
+    /// algo que nem chega até ele.
     public var syncFormatVersion: Int { Self.minimumFormatVersion(for: items, freeTexts: freeTexts) }
 
     /// Cartão de contato avulso, ou contato embutido numa nota.
@@ -127,11 +152,14 @@ public struct Board: Codable, Equatable, Sendable {
         return version
     }
 
-    static func minimumFormatVersion(for items: [BoardItem], freeTexts: [BoardFreeText], ink: [InkStroke] = []) -> Int {
+    static func minimumFormatVersion(
+        for items: [BoardItem], freeTexts: [BoardFreeText], ink: [InkStroke] = [], connectors: [BoardConnector] = []
+    ) -> Int {
         var version = minimumFormatVersion(for: items)
         if !freeTexts.isEmpty { version = max(version, 7) }
         if freeTexts.contains(where: { $0.size != nil }) { version = max(version, 11) }
         if !ink.isEmpty { version = max(version, 15) }
+        if !connectors.isEmpty { version = max(version, connectorsFormatVersion) }
         return version
     }
 
@@ -407,7 +435,8 @@ public struct Board: Codable, Equatable, Sendable {
         formatVersion = requiredFormatVersion
     }
 
-    /// Remove o cartão e, se for pasta, tudo que estiver dentro dela, em qualquer nível.
+    /// Remove o cartão e, se for pasta, tudo que estiver dentro dela, em qualquer nível, junto com as ligações de todos eles: uma
+    /// ligação sem uma das pontas não tem o que ligar.
     /// - Returns: os cartões removidos, na ordem da lista (para apagar os arquivos guardados).
     @discardableResult
     public mutating func remove(id: UUID) -> [BoardItem] {
@@ -415,6 +444,7 @@ public struct Board: Codable, Equatable, Sendable {
         let removed = items.filter { doomed.contains($0.id) }
         guard !removed.isEmpty else { return [] }
         items.removeAll { doomed.contains($0.id) }
+        if !connectors.isEmpty { connectors.removeAll { $0.touches(doomed) } }
         formatVersion = requiredFormatVersion
         return removed
     }
