@@ -14,6 +14,11 @@ extension InkColor {
     var nsColor: NSColor {
         NSColor(srgbRed: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255, alpha: 1)
     }
+
+    /// A maior diferença entre os canais das duas cores, em passos de 0 a 255.
+    func channelDistance(to other: InkColor) -> Int {
+        max(abs(Int(red) - Int(other.red)), abs(Int(green) - Int(other.green)), abs(Int(blue) - Int(other.blue)))
+    }
 }
 
 /// "Outras Cores…": o painel de cores do sistema (`NSColorPanel`, com paletas, roda, lápis e conta-gotas), no lugar de uma
@@ -26,6 +31,11 @@ final class InkColorPanel: NSObject {
     /// Quanto tempo sem mexer na cor até ela entrar nas recentes: arrastar pela roda passa por centenas de cores, e só a
     /// última interessa.
     static let settleDelay: Duration = .milliseconds(600)
+
+    /// Até quantos passos por canal uma cor que volta do painel ainda é a mesma. Ao abrir, o painel devolve a cor recebida
+    /// passada pelo espaço de cor do seletor (roda, controles deslizantes), com 1 ou 2 passos de arredondamento: isso não é a
+    /// pessoa escolhendo outra cor, e aceitar trocaria a cor da paleta por uma vizinha (e encheria as recentes de quase iguais).
+    static let echoTolerance = 2
 
     /// A caixa de ferramentas que recebe as cores. Fraca: a janela dela pode fechar com o painel aberto.
     private weak var ink: InkToolbox?
@@ -61,7 +71,9 @@ final class InkColorPanel: NSObject {
     }
 
     @objc private func colorChanged(_ sender: NSColorPanel) {
-        guard let ink, let color = InkColor(nsColor: sender.color), color != ink.color else { return }
+        guard let ink, let color = InkColor(nsColor: sender.color),
+            color.channelDistance(to: ink.color) > Self.echoTolerance
+        else { return }
         // Durante o arrasto só a cor do traço muda; as recentes esperam a pessoa parar.
         ink.choose(color, remembersRecent: false)
         pendingColor = color

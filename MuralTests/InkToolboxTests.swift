@@ -100,6 +100,19 @@ struct InkToolboxTests {
         #expect(try #require(InkColor(nsColor: displayP3)).displayHex.count == 7)
     }
 
+    @Test("A cor da paleta que volta do painel por outro espaço de cor fica dentro da tolerância; outra cor fica fora")
+    func colorPanelEchoStaysWithinTolerance() throws {
+        for swatch in InkPalette.swatches {
+            // O seletor do painel guarda a cor no próprio espaço (Display P3, por exemplo) e a devolve convertida.
+            let echoed = try #require(swatch.color.nsColor.usingColorSpace(.displayP3))
+            let back = try #require(InkColor(nsColor: echoed))
+            #expect(back.channelDistance(to: swatch.color) <= InkColorPanel.echoTolerance, "\(swatch.name)")
+        }
+        let yellow = InkColor(red: 0xFF, green: 0xD6, blue: 0x0A)
+        #expect(InkColor(red: 0xFF, green: 0xD4, blue: 0x0B).channelDistance(to: yellow) == 2)
+        #expect(InkColor(red: 0xF0, green: 0xD6, blue: 0x0A).channelDistance(to: yellow) > InkColorPanel.echoTolerance)
+    }
+
     @Test("A paleta tem 12 cores com nomes e códigos diferentes; a cor do seletor vira sRGB opaco")
     func paletteAndColorConversion() throws {
         #expect(InkPalette.swatches.count == 12)
