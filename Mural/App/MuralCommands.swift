@@ -138,6 +138,10 @@ struct MuralCommands: Commands {
             }
             .disabled(!tabs.canToggleSidebar)
             .keyboardShortcut("s", modifiers: [.command, .control])
+            // Mostra a lista se estiver escondida, volta ao modo Murais e põe o cursor no campo de busca.
+            Button("Buscar nos Murais") { tabs.focusSearchField() }
+                .disabled(!tabs.canToggleSidebar)
+                .keyboardShortcut("f", modifiers: [.command, .option])
         }
         CommandGroup(after: .toolbar) {
             // O sistema não põe este item no menu Visualizar desta janela (só no menu de contexto da barra): o comando abre o
