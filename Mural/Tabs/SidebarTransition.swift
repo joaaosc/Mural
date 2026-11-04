@@ -2,12 +2,19 @@ import MuralKit
 import SwiftUI
 import os
 
-/// Acompanha a animação da barra lateral da janela: o marco "Alternar barra lateral" do Instruments vai do instante em que a
-/// barra muda até o fim da animação.
+extension EnvironmentValues {
+    /// A barra lateral está animando (entrando ou saindo). A largura do mural muda a cada quadro, e quem refaz um layout caro a
+    /// cada passo dela (o texto da nota) congela a medida enquanto isto vale e aplica a última no fim (`ReadingLayoutHold`).
+    @Entry var isSidebarTransitioning = false
+}
+
+/// Acompanha a animação da barra lateral da janela: publica `isSidebarTransitioning` pelo ambiente e leva o marco "Alternar barra
+/// lateral" do Instruments do instante em que a barra muda até o fim da animação.
 ///
 /// Fica entre o conteúdo e o `.animation(value: showsSidebar)` da janela. A animação interpola `progress` quadro a quadro, e é o
-/// valor no meio do caminho que diz que ela está em curso: não há contador nem temporizador que possa ficar preso. Com "reduzir
-/// movimento" (sem animação) o valor já chega pronto, e o marco abre e fecha na hora.
+/// valor no meio do caminho que diz que ela está em curso: não há contador nem temporizador que possa ficar preso, e o sinal volta
+/// a falso sozinho, mesmo se a pessoa alternar de novo no meio. Com "reduzir movimento" (sem animação) o valor já chega pronto: o
+/// sinal nunca liga, e o marco abre e fecha na hora.
 struct SidebarTransition: ViewModifier, Animatable {
     let isShown: Bool
     /// 0 com a barra escondida, 1 à mostra.
@@ -34,6 +41,7 @@ struct SidebarTransition: ViewModifier, Animatable {
 
     func body(content: Content) -> some View {
         content
+            .environment(\.isSidebarTransitioning, isTransitioning)
             .onChange(of: isShown) { _, shown in
                 // Trocar de novo no meio da animação fecha o marco anterior e abre outro.
                 endSignpost()
