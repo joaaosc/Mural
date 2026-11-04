@@ -26,10 +26,15 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     /// A janela do mural (em tela cheia a barra mora em outra janela: a borda da lista é medida pela do mural).
     private weak var mainWindow: NSWindow?
     private weak var edgeView: SidebarEdgeView?
+    private weak var edgeItem: NSToolbarItem?
     private weak var sidebarButton: NSButton?
+    /// Onde o espaçador começa, contado da borda esquerda da janela da barra. É medido com ele à mostra e usado quando ele
+    /// está escondido: aí a view sai da janela e não dá para medi-la.
+    private var spacerOffset: CGFloat?
     /// O último progresso da lista, guardado para quando o item for criado depois dele.
     private var sidebarProgress: Double = 0
-    /// Distância entre o fim do espaçador e o começo do botão; medida uma vez e mantida (constante).
+    /// Distância entre o fim do espaçador e o começo do botão: medida com o espaçador à mostra e mantida enquanto ele está
+    /// escondido.
     private var measuredGap = SidebarEdgeMetrics.defaultGap
 
     init(tabs: MuralTabs, undoState: UndoState, liveShare: LiveShareController?) {
@@ -162,7 +167,9 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         view.onGeometryChange = { [weak self] in self?.updateSidebarEdge() }
         view.observe(mainWindow: mainWindow)
         edgeView = view
-        return .sidebarEdge(view: view)
+        let item = NSToolbarItem.sidebarEdge(view: view)
+        edgeItem = item
+        return item
     }
 
     /// Guarda o progresso da animação da lista e refaz a largura do espaçador.
@@ -173,18 +180,27 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
 
     /// Refaz a largura do espaçador para o botão da lista encostar na borda (aberta) ou ficar junto aos semáforos (fechada).
     private func updateSidebarEdge() {
-        guard let view = edgeView, let mainWindow, let spacerMinX = view.screenMinX else { return }
-        guard let button = sidebarButton, let buttonWindow = button.window else { return }
-        let buttonMinX = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil)).minX
-        // A largura vem do mesmo layout que as duas posições: a constante da restrição pode já ter mudado sem layout novo
-        // (vários passos da animação seguidos), e misturar as duas gravaria um vão errado.
-        let gap = buttonMinX - spacerMinX - view.bounds.width
-        // Medida fora do esperado (item em transbordo, layout no meio): mantém a última boa.
-        if (0...40).contains(gap) { measuredGap = gap }
-        view.apply(
-            width: SidebarEdgeMetrics.spacerWidth(
-                mainWindowMinX: mainWindow.frame.minX, progress: sidebarProgress, buttonWidth: button.frame.width,
-                gap: measuredGap, spacerMinX: spacerMinX))
+        guard let view = edgeView, let item = edgeItem, let mainWindow else { return }
+        guard let button = sidebarButton, let toolbarWindow = button.window else { return }
+        if !item.isHidden, let spacerMinX = view.screenMinX {
+            let buttonMinX = toolbarWindow.convertToScreen(button.convert(button.bounds, to: nil)).minX
+            // A largura vem do mesmo layout que as duas posições: a constante da restrição pode já ter mudado sem layout novo
+            // (vários passos da animação seguidos), e misturar as duas gravaria um vão errado.
+            let gap = buttonMinX - spacerMinX - view.bounds.width
+            // Medida fora do esperado (item em transbordo, layout no meio): mantém a última boa.
+            if (0...40).contains(gap) { measuredGap = gap }
+            spacerOffset = spacerMinX - toolbarWindow.frame.minX
+        }
+        guard let spacerOffset else { return }
+        let width = SidebarEdgeMetrics.spacerWidth(
+            mainWindowMinX: mainWindow.frame.minX, progress: sidebarProgress, buttonWidth: button.frame.width,
+            gap: measuredGap, spacerMinX: toolbarWindow.frame.minX + spacerOffset)
+        // Mesmo com largura zero o item ocupa o espaçamento entre itens da barra (uns 28 pt), e o botão ficaria longe dos
+        // semáforos com a lista fechada: abaixo de meio ponto o espaçador sai da barra e o botão volta ao lugar de sempre. A
+        // largura vai antes de ele voltar, para o primeiro layout já nascer certo.
+        let hides = width < 0.5
+        if !hides { view.apply(width: width) }
+        if item.isHidden != hides { item.isHidden = hides }
     }
 
     /// A faixa de abas como item elástico: só um mínimo e um máximo de largura, sem largura preferida. O sistema mede o item
