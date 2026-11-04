@@ -272,6 +272,33 @@ final class DrawingUITests: XCTestCase {
         expectStrokes("1 traço", in: app, "a curva continua no mural")
     }
 
+    /// Com a curva nas alças, Return a continua a partir da ponta: um trecho novo, reto, na direção dela e do tamanho dela, com a
+    /// ponta nova à mão, sem gravar nada. Esc conclui a curva de dois trechos num traço só; ⌘Z a tira inteira e ⇧⌘Z a devolve.
+    @MainActor
+    func testCurveReturnContinuesFromTheEnd() throws {
+        let app = launch()
+        expectStrokes(Self.noStrokes, in: app, "o mural de exemplo não tem tinta")
+        app.typeKey("b", modifierFlags: [])
+        let start = emptySpot(app)
+        stroke(from: start, by: CGVector(dx: 150, dy: 0))
+        expectStrokesStay(Self.noStrokes, in: app, "a curva solta fica nas alças")
+        let hint = element("ink-status-hint", in: app)
+        XCTAssertTrue(wait(for: hint) { $0.label.contains("Return continua") }, "o aviso diz que Return continua: \(hint.label)")
+
+        app.typeKey(.return, modifierFlags: [])
+        expectStrokesStay(Self.noStrokes, in: app, "Return continua a curva, sem gravá-la")
+        // A ponta nova fica 150 pt adiante e é uma alça: arrastá-la não grava nada (um arrasto fora das alças concluiria a curva).
+        stroke(from: start.withOffset(CGVector(dx: 300, dy: 0)), by: CGVector(dx: 0, dy: -60))
+        expectStrokesStay(Self.noStrokes, in: app, "arrastar a ponta nova ajusta a curva")
+
+        app.typeKey(.escape, modifierFlags: [])
+        expectStrokes("1 traço", in: app, "Esc grava a curva de dois trechos como um traço só")
+        app.typeKey("z", modifierFlags: .command)
+        expectStrokes(Self.noStrokes, in: app, "⌘Z tira a curva inteira")
+        app.typeKey("z", modifierFlags: [.command, .shift])
+        expectStrokes("1 traço", in: app, "⇧⌘Z devolve a curva inteira")
+    }
+
     // MARK: Teclas das ferramentas x campos de texto
 
     /// Abre o rascunho de exemplo e deixa a barra lateral aberta no modo Murais, com a busca; o painel de desenho, que mostra qual
