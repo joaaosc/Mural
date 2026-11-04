@@ -177,7 +177,7 @@ struct FolderPeekLayoutTests {
         }
     }
 
-    @Test("Dois post-its seguidos dividem uma célula da grade, um em cima do outro")
+    @Test("Dois post-its dividem uma célula da grade, um em cima do outro")
     func twoStickiesShareOneCell() {
         let children = [child(.image), child(.sticky), child(.sticky)]
         let placement = place(children, folder: folder(x: 400, y: 100), visible: roomy)
@@ -196,19 +196,72 @@ struct FolderPeekLayoutTests {
         #expect(placement.frame.height == photo.height)
     }
 
-    @Test("Um post-it sozinho ocupa a metade de cima da célula")
+    @Test("Um post-it sozinho vai para o fim e ocupa a metade de cima da sua célula")
     func loneStickyTakesTheTopHalf() {
         let children = [child(.image), child(.sticky), child(.image)]
         let placement = place(children, folder: folder(x: 400, y: 100), visible: roomy)
         #expect(placement.arrangement == .grid(columns: 2))
         let photo = placement.tiles[0].frame
-        let sticky = placement.tiles[1].frame
         let side = min(photo.width, (photo.height - FolderPeekLayout.spacing) / 2)
-        #expect(sticky == BoardRect(x: photo.maxX + FolderPeekLayout.spacing, y: 0, width: side, height: side))
-        #expect(sticky.maxY <= photo.height / 2 + FolderPeekLayout.spacing, "fica na metade de cima da célula")
-        // A célula de baixo é da outra foto, que a preenche.
-        let below = BoardRect(x: 0, y: photo.height + FolderPeekLayout.spacing, width: photo.width, height: photo.height)
-        #expect(placement.tiles[2].frame == below)
+        #expect(placement.tiles[1].id == children[2].id, "as fotos mantêm a ordem relativa")
+        let below = BoardRect(x: photo.maxX + FolderPeekLayout.spacing, y: 0, width: photo.width, height: photo.height)
+        #expect(placement.tiles[1].frame == below)
+        #expect(placement.tiles[2].id == children[1].id, "o post-it vai para o fim")
+        #expect(
+            placement.tiles[2].frame == BoardRect(x: 0, y: photo.height + FolderPeekLayout.spacing, width: side, height: side))
+    }
+
+    @Test("Post-its separados por fotos terminam juntos, no fim, e a grade tem menos células")
+    func separatedStickiesEndTogether() {
+        let photos = [child(.image), child(.image), child(.image)]
+        let children = [photos[0], child(.sticky), photos[1], child(.sticky), photos[2]]
+        let cells = FolderPeekLayout.cells(of: children)
+        #expect(cells.count == 4, "3 fotos + 1 célula de post-its")
+        #expect(cells.last?.count == 2 && cells.last?.allSatisfy(\.isCompact) == true)
+        #expect(cells.dropLast().flatMap { $0 }.map(\.id) == photos.map(\.id))
+        // Antes, cada post-it separado tinha a sua célula: 5 células.
+        let placement = place(children, folder: folder(x: 400, y: 100), visible: roomy)
+        #expect(placement.arrangement == .grid(columns: 2))
+        #expect(placement.frame.height == 2 * 152 + FolderPeekLayout.spacing)
+    }
+
+    @Test("Com 1, 2, 3, 4 e 5 post-its: até 2 empilhados, 3 ou mais em 2×2 com a mesma medida")
+    func stickyCellsBySize() {
+        for count in 1...5 {
+            let children = [child(.image), child(.image)] + (0..<count).map { _ in child(.sticky) }
+            let cells = FolderPeekLayout.cells(of: children)
+            let stickyCells = cells.filter { $0[0].isCompact }
+            let expected: [Int] =
+                switch count {
+                case 1: [1]
+                case 2: [2]
+                case 3: [3]
+                case 4: [4]
+                default: [4, 1]
+                }
+            #expect(stickyCells.map(\.count) == expected)
+            let placement = place(children, folder: folder(x: 400, y: 100), visible: roomy)
+            let photo = placement.tiles[0].frame
+            let stickies = Array(placement.tiles.dropFirst(2))
+            #expect(stickies.map(\.id) == children.dropFirst(2).map(\.id))
+            let spacing = FolderPeekLayout.spacing
+            let side =
+                count >= 3
+                ? min((photo.width - spacing) / 2, (photo.height - spacing) / 2)
+                : min(photo.width, (photo.height - spacing) / 2)
+            #expect(stickies.allSatisfy { $0.frame.width == side && $0.frame.height == side })
+            for (index, tile) in placement.tiles.enumerated() {
+                for other in placement.tiles[(index + 1)...] {
+                    #expect(tile.frame.overlapArea(with: other.frame) == 0)
+                }
+            }
+            if count >= 3 {
+                // Os dois primeiros ficam lado a lado, o terceiro embaixo do primeiro.
+                #expect(stickies[1].frame.x == stickies[0].frame.maxX + spacing)
+                #expect(stickies[1].frame.y == stickies[0].frame.y)
+                #expect(stickies[2].frame.y == stickies[0].frame.maxY + spacing)
+            }
+        }
     }
 
     @Test("Os cartões grandes preenchem a célula do maior deles, e a grade fica regular")

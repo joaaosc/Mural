@@ -190,18 +190,22 @@ public enum FolderPeekLayout {
         max(1, Int(Double(count).squareRoot().rounded(.up)))
     }
 
-    /// As células da grade, na ordem dos filhos. Um cartão grande ocupa uma célula. Havendo cartão grande, post-its seguidos
-    /// dividem uma célula, dois a dois: um post-it ao lado de fotos nunca ocupa a área de uma foto. Sem nenhum cartão grande,
-    /// cada post-it tem a sua célula, do tamanho dele.
+    /// As células da grade. Cartões grandes vêm primeiro, na ordem relativa dos filhos, um por célula. Havendo cartão grande,
+    /// os post-its vão sempre para o fim e dividem células entre si, estejam onde estiverem entre os filhos: assim um
+    /// post-it nunca ocupa a área de uma foto e a grade não cresce por causa de post-its separados. Até dois post-its
+    /// ficam empilhados numa célula; três ou mais, quatro por célula (2×2). Sem nenhum cartão grande, cada post-it tem a
+    /// sua célula, do tamanho dele.
     static func cells(of children: [Child]) -> [[Child]] {
-        let hasLarge = children.contains { !$0.isCompact }
-        var cells: [[Child]] = []
-        for child in children {
-            if hasLarge, child.isCompact, let last = cells.last, last.count == 1, last[0].isCompact {
-                cells[cells.count - 1].append(child)
-            } else {
-                cells.append([child])
-            }
+        let large = children.filter { !$0.isCompact }
+        let compact = children.filter(\.isCompact)
+        if large.isEmpty { return compact.map { [$0] } }
+        var cells = large.map { [$0] }
+        let perCell = compact.count <= 2 ? 2 : 4
+        var start = 0
+        while start < compact.count {
+            let end = min(start + perCell, compact.count)
+            cells.append(Array(compact[start..<end]))
+            start = end
         }
         return cells
     }
@@ -236,8 +240,10 @@ public enum FolderPeekLayout {
     }
 
     /// Grade de células iguais, em linhas de `columns`. A célula tem a largura e a altura do maior cartão grande, e todos os
-    /// grandes a preenchem: a grade fica regular. Um post-it sozinho ocupa a metade de cima da célula e dois seguidos dividem
-    /// uma, quadrados de lado `min(largura, (altura − espaço) / 2)`. Só com post-its, a célula tem o tamanho do post-it.
+    /// grandes a preenchem: a grade fica regular. Com até dois post-its no total, eles se empilham numa célula, quadrados de
+    /// lado `min(largura, (altura − espaço) / 2)`. Com três ou mais, cada célula de post-its é 2×2, de lado
+    /// `min((largura − espaço) / 2, (altura − espaço) / 2)`, a mesma medida em todas elas (a última pode ter menos).
+    /// Só com post-its, a célula tem o tamanho do post-it.
     private static func evenGrid(
         _ children: [Child], columns: Int, spacing: Double
     ) -> (size: BoardSize, tiles: [FolderPeekPlacement.Tile]) {
@@ -246,16 +252,25 @@ public enum FolderPeekLayout {
         let reference = large.isEmpty ? children : large
         let cellWidth = reference.map(\.size.width).max() ?? 0
         let cellHeight = reference.map(\.size.height).max() ?? 0
-        let side = max(0, min(cellWidth, (cellHeight - spacing) / 2))
+        let compactCount = children.filter(\.isCompact).count
+        let quad = compactCount >= 3
+        let side =
+            quad
+            ? max(0, min((cellWidth - spacing) / 2, (cellHeight - spacing) / 2))
+            : max(0, min(cellWidth, (cellHeight - spacing) / 2))
         var tiles: [FolderPeekPlacement.Tile] = []
         for (index, cell) in cells.enumerated() {
             let x = Double(index % columns) * (cellWidth + spacing)
             let y = Double(index / columns) * (cellHeight + spacing)
             if cell[0].isCompact && !large.isEmpty {
                 for (position, child) in cell.enumerated() {
-                    let top = y + Double(position) * (side + spacing)
+                    let column = quad ? position % 2 : 0
+                    let row = quad ? position / 2 : position
+                    let left = x + Double(column) * (side + spacing)
+                    let top = y + Double(row) * (side + spacing)
                     tiles.append(
-                        FolderPeekPlacement.Tile(id: child.id, frame: BoardRect(x: x, y: top, width: side, height: side)))
+                        FolderPeekPlacement.Tile(
+                            id: child.id, frame: BoardRect(x: left, y: top, width: side, height: side)))
                 }
             } else {
                 tiles.append(
