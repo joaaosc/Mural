@@ -219,6 +219,9 @@ final class BoardWindowSession {
     @ObservationIgnored private var restorationWatchdog: Task<Void, Never>?
     /// Tempo máximo tentando alcançar a posição salva antes de liberar o canvas.
     @ObservationIgnored var restorationTimeout: Duration = .seconds(2)
+    /// O caminho da restauração, em nível de depuração (sem custo quando ninguém lê o registro): mostra por que uma restauração
+    /// esperou o relógio em vez de confirmar a posição na hora.
+    private static let restorationLog = Logger(subsystem: "com.joaocosta.Mural", category: "Restauração")
     @ObservationIgnored private var restorationSignpost: OSSignpostIntervalState?
     /// O marco "Trocar aba": da escolha da aba (`MuralTabs.activate`) até o canvas ficar pronto.
     @ObservationIgnored private var tabSwitchSignpost: OSSignpostIntervalState?
@@ -522,6 +525,8 @@ final class BoardWindowSession {
                 self.presentationGeneration == expected,
                 self.restoration.forceReady(for: self.canvasToken)
             else { return }
+            Self.restorationLog.debug(
+                "Relógio liberou o canvas sem confirmar o alvo \(self.restoreTarget.map { "\($0)" } ?? "nenhum", privacy: .public)")
             self.didBecomeReady()
         }
     }
@@ -588,13 +593,15 @@ final class BoardWindowSession {
         }
 
         guard let targetCenter else {
+            Self.restorationLog.debug(
+                "Geometria sem alvo na fase \(String(describing: self.restorationPhase), privacy: .public): deslocamento \("\(metrics.contentOffset)", privacy: .public)"
+            )
             if restorationPhase == .awaitingLayout {
                 beginRestoring(to: zoom.canvasOrigin, metrics: metrics)
                 return
             }
             if restorationPhase == .applyingPosition, let restoreTarget,
-                abs(metrics.contentOffset.x - restoreTarget.x) <= 1,
-                abs(metrics.contentOffset.y - restoreTarget.y) <= 1
+                Self.isApproximatelyEqual(metrics.contentOffset, restoreTarget)
             {
                 confirmReady()
             }
@@ -611,6 +618,13 @@ final class BoardWindowSession {
                 contentInsets: metrics.contentInsets,
                 origin: zoom.canvasOrigin
             )
+        Self.restorationLog.debug(
+            """
+            Geometria na fase \(String(describing: self.restorationPhase), privacy: .public): deslocamento \
+            \("\(metrics.contentOffset)", privacy: .public), alvo \("\(target)", privacy: .public), conteúdo \
+            \("\(metrics.contentSize)", privacy: .public), janela \("\(metrics.containerSize)", privacy: .public), margens \
+            \(metrics.contentInsets.top) \(metrics.contentInsets.leading) \(metrics.contentInsets.bottom) \(metrics.contentInsets.trailing)
+            """)
         if restorationPhase == .awaitingLayout {
             beginRestoring(to: target, metrics: metrics)
             return
@@ -619,17 +633,16 @@ final class BoardWindowSession {
             if restoreTarget.map({ !Self.isApproximatelyEqual($0, target) }) ?? true {
                 restoreTarget = target
                 scroll(to: target)
-            } else if abs(metrics.contentOffset.x - target.x) <= 1,
-                abs(metrics.contentOffset.y - target.y) <= 1
-            {
+            } else if Self.isApproximatelyEqual(metrics.contentOffset, target) {
                 confirmReady()
             }
         }
     }
 
-    /// Primeira geometria real da restauração: leva o canvas ao alvo. O canvas recriado por `.id(tab.id)` já nasce nele (aplica o
-    /// último `scrollRequest` ao ser criado), e nesse caso nenhuma geometria nova viria confirmar a posição: só o watchdog liberaria o
-    /// canvas, 2 s depois, com "Restaurando mural…" na tela. Já no alvo, confirma na hora; senão rola e espera a geometria seguinte.
+    /// Primeira geometria real da restauração: leva o canvas ao alvo. O canvas recriado por `.id(tab.id)` nasce na última posição
+    /// pedida (aplica o último `scrollRequest` ao ser criado), a poucos pontos do alvo, e nesse caso nenhuma geometria nova viria
+    /// confirmar a posição: só o watchdog liberaria o canvas, 2 s depois, com "Restaurando mural…" na tela. Perto do alvo
+    /// (`restorationTolerance`), confirma na hora; senão rola e espera a geometria seguinte.
     private func beginRestoring(to target: CGPoint, metrics: CanvasScrollMetrics) {
         beginApplyingZoom()
         beginApplyingPosition()
@@ -649,8 +662,13 @@ final class BoardWindowSession {
         }
     }
 
+    /// Quanto o canvas pode parar longe do alvo e a restauração ainda valer. O centro gravado é arredondado, e o canvas recriado ao
+    /// voltar a uma aba para na última posição pedida, que difere do alvo novo por esse arredondamento (2 pt, medido em 04/11): com
+    /// 1 pt de tolerância nenhuma geometria nova chegava, e só o relógio de 2 s liberava o mural. Quatro pontos na tela não se veem.
+    static let restorationTolerance: CGFloat = 4
+
     private static func isApproximatelyEqual(_ lhs: CGPoint, _ rhs: CGPoint) -> Bool {
-        abs(lhs.x - rhs.x) <= 1 && abs(lhs.y - rhs.y) <= 1
+        abs(lhs.x - rhs.x) <= restorationTolerance && abs(lhs.y - rhs.y) <= restorationTolerance
     }
 
     /// Com o canvas pronto, rolagens do usuário são capturadas em `.idle` e o zoom no

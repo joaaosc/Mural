@@ -290,6 +290,32 @@ struct WindowSessionStabilityTests {
         await session.handleWindowWillClose()
     }
 
+    @Test("Aba que volta com o canvas parado a 2 pt do alvo (o centro gravado é arredondado) fica pronta sem o watchdog")
+    func resumeWithCanvasNearTargetIsReadyWithoutWatchdog() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let session = BoardWindowSession(
+            route: try await library.createNamedBoard("Quase"), registry: BoardSessionRegistry(library: library))
+        session.restorationTimeout = .seconds(60)
+        await makeReady(session)
+        drive(session, metrics(offset: CGPoint(x: CanvasZoom.origin.x + 800, y: CanvasZoom.origin.y + 600)))
+        session.suspendPresentation()
+        let saved = try #require(session.workspace.canvas.logicalCenter)
+        session.resumePresentation()
+
+        // A sequência medida no app (04/11): o canvas recriado relata primeiro o começo da rolagem e depois para na última posição
+        // pedida, 2 pt longe do alvo novo; nenhuma geometria vem depois disso.
+        let target = CanvasWorkspaceMath.targetOffset(
+            logicalCenter: CGPoint(x: saved.x, y: saved.y), zoom: session.zoom.zoom, viewport: viewport,
+            contentSize: contentSize, origin: CanvasZoom.origin)
+        drive(session, metrics(offset: .zero))
+        #expect(session.restorationPhase == .applyingPosition)
+        drive(session, metrics(offset: CGPoint(x: target.x - 2, y: target.y)))
+        #expect(session.restorationPhase == .ready)
+        await session.handleWindowWillClose()
+    }
+
     @Test("Mural novo cuja primeira geometria já está na origem, que é o alvo, fica pronto na hora")
     func newBoardAtOriginIsReadyOnFirstGeometry() async throws {
         let directory = try root()
