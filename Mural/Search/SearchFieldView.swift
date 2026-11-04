@@ -63,6 +63,11 @@ struct SearchFieldView: View {
             guard tabs.searchFocusRequest > tabs.handledSearchFocusRequest else { return }
             tabs.handledSearchFocusRequest = tabs.searchFocusRequest
             fieldFocused = true
+            // Com a barra entrando (animação de 0,25 s), o foco pedido no meio dela não pega e o teclado cai na primeira linha
+            // da lista: pede de novo depois que a barra assenta. Sem animação, o campo já está focado e nada muda.
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            fieldFocused = true
         }
     }
 
