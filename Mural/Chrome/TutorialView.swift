@@ -30,6 +30,11 @@ struct TutorialPage: Equatable {
             text: "Solte um cartão sobre uma pasta para guardá-lo nela. Passe o ponteiro "
                 + "sobre a pasta para espiar o que há dentro, sem abri-la."),
         TutorialPage(
+            symbol: "pencil.tip", title: "Desenhar",
+            text: "Escolha a ferramenta na aba Desenhar da barra lateral ou pelas teclas. Depois, mantenha o botão do mouse "
+                + "(ou do trackpad) pressionado e arraste no mural; clicar na ferramenta não desenha nada sozinho. "
+                + "Solte para terminar, Esc sai da ferramenta e ⌘Z desfaz."),
+        TutorialPage(
             symbol: "rectangle.on.rectangle", title: "Painel da barra de menus",
             text: "O ícone na barra de menus abre o painel com todos os murais. Ele também abre "
                 + "pelo atalho global, pelo botão da janela e pelo menu Janela."),
@@ -44,7 +49,7 @@ struct TutorialPage: Equatable {
     ]
 }
 
-/// A folha do tutorial: seis páginas curtas, com setas e pontos de página.
+/// A folha do tutorial: sete páginas curtas, com setas e pontos de página.
 struct TutorialView: View {
     let onClose: () -> Void
 
