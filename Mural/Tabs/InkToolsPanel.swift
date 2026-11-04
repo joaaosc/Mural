@@ -4,12 +4,12 @@ import SwiftUI
 /// Quando o painel de desenho aparece no rodapé da barra lateral.
 nonisolated enum InkToolsPanelVisibility {
     /// A altura mínima, em pontos, do topo da janela até a linha "N murais" para o painel aberto aparecer. Aberto, o painel ocupa
-    /// uns 258 pt (título, ferramentas, formas, espessura, três linhas de cores e "Limpar Desenhos…"); com 548 pt sobram perto
+    /// uns 266 pt (título, ferramentas, formas, espessura, três linhas de cores e "Limpar Desenhos…"); com 556 pt sobram perto
     /// de 250 pt para a busca e a lista de murais, umas quatro linhas. Abaixo disso a lista vale mais que o painel, e o menu
     /// Desenhar continua com tudo.
-    static let minimumSidebarHeight: CGFloat = 548
+    static let minimumSidebarHeight: CGFloat = 556
     /// O mesmo limiar com o painel recolhido: ele ocupa só a linha do título (uns 40 pt), então a lista fica com os mesmos
-    /// ~250 pt numa janela 218 pt mais baixa.
+    /// ~250 pt numa janela 226 pt mais baixa.
     static let minimumCollapsedSidebarHeight: CGFloat = 330
 
     /// Se a barra lateral é alta o bastante para o painel aberto e para o recolhido. Muda só quando a altura cruza um dos dois
@@ -145,7 +145,8 @@ struct InkToolsPanel: View {
                         }
                     },
                     chooseShape: { session.selectInkShape($0) },
-                    // Cada ação de desenho devolve o teclado ao mural, para P, M, H, E e Esc agirem nele logo depois do clique.
+                    // Cada ação de desenho devolve o teclado ao mural, para as teclas das ferramentas e das formas e o Esc agirem
+                    // nele logo depois do clique.
                     // Recolher o painel não: é mexer na barra lateral, não no desenho.
                     focusBoard: { tabs.focusBoard() }
                 )
@@ -179,7 +180,7 @@ private struct InkToolsPanelContent: View {
     /// Liga a ferramenta pela sessão, que confere `canDraw` e desliga o modo de marcar cartões.
     let choose: (InkPanelTool) -> Void
     /// Liga uma forma pela sessão, com as mesmas conferências.
-    var chooseShape: (InkShapes.Kind) -> Void = { _ in }
+    let chooseShape: (InkShapes.Kind) -> Void
     /// Devolve o teclado ao mural depois de uma ação de desenho.
     let focusBoard: () -> Void
 
@@ -439,10 +440,12 @@ private func previewInk(_ tool: InkTool?) -> InkToolbox {
     VStack(spacing: 0) {
         Spacer()
         InkToolsPanelContent(
-            ink: ink, canDraw: true, canClearInk: true, isCollapsed: $isCollapsed, choose: { _ in }, focusBoard: {})
+            ink: ink, canDraw: true, canClearInk: true, isCollapsed: $isCollapsed, choose: { _ in }, chooseShape: { _ in },
+            focusBoard: {})
         // Dentro de uma pasta: o painel fica, desabilitado.
         InkToolsPanelContent(
-            ink: folder, canDraw: false, canClearInk: false, isCollapsed: .constant(false), choose: { _ in }, focusBoard: {})
+            ink: folder, canDraw: false, canClearInk: false, isCollapsed: .constant(false), choose: { _ in }, chooseShape: { _ in },
+            focusBoard: {})
     }
     .frame(width: 240)
     .background(.background)
@@ -453,7 +456,8 @@ private func previewInk(_ tool: InkTool?) -> InkToolbox {
     VStack(spacing: 0) {
         Spacer()
         InkToolsPanelContent(
-            ink: ink, canDraw: true, canClearInk: false, isCollapsed: .constant(false), choose: { _ in }, focusBoard: {})
+            ink: ink, canDraw: true, canClearInk: false, isCollapsed: .constant(false), choose: { _ in }, chooseShape: { _ in },
+            focusBoard: {})
     }
     .frame(width: 240)
     .background(.background)

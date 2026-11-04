@@ -25,6 +25,8 @@ private struct InkDialogs: ViewModifier {
                     session.selectEraser()
                 } else if let tool = InkTool.allCases.first(where: { $0.shortcutKey == key }) {
                     session.selectInkTool(tool)
+                } else if let shape = InkShapes.Kind.allCases.first(where: { $0.shortcutKey == key }) {
+                    session.selectInkShape(shape)
                 } else {
                     return .ignored
                 }
@@ -50,7 +52,8 @@ private struct InkDialogs: ViewModifier {
     }
 
     private static let toolKeys = CharacterSet(
-        charactersIn: String(InkTool.allCases.map(\.shortcutKey) + [InkWording.eraserKey]))
+        charactersIn: String(
+            InkTool.allCases.map(\.shortcutKey) + [InkWording.eraserKey] + InkShapes.Kind.allCases.map(\.shortcutKey)))
 }
 
 /// "Outra Cor…": o seletor de cores do sistema numa folha pequena. A cor só vale ao confirmar.

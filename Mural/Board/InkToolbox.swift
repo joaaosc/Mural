@@ -322,7 +322,7 @@ enum InkWording {
     static func announcement(for mode: InkToolbox.Mode?) -> String {
         switch mode {
         case .draw(let tool): "\(tool.menuTitle) ligado"
-        case .shape(let kind): "\(kind.menuTitle) ligada"
+        case .shape(let kind): "\(kind.menuTitle) \(kind == .rectangle ? "ligado" : "ligada")"
         case .erase: "\(eraser) ligado"
         case nil: "Ferramenta de desenho desligada"
         }

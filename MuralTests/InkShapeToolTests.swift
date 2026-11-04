@@ -43,7 +43,7 @@ struct InkShapeToolTests {
 
     @Test("O aviso falado diz a forma ligada")
     func announcementNamesTheShape() {
-        #expect(InkWording.announcement(for: .shape(.rectangle)) == "Retângulo ligada")
+        #expect(InkWording.announcement(for: .shape(.rectangle)) == "Retângulo ligado")
         #expect(InkWording.announcement(for: .shape(.curve)) == "Curva ligada")
     }
 
@@ -60,6 +60,15 @@ struct InkShapeToolTests {
         #expect(points.first == BoardPoint(x: 0, y: 0))
         #expect(points.last == BoardPoint(x: 200, y: 0))
         #expect(points.contains { hypot($0.x - 100, $0.y + 80) < 1 })
+    }
+
+    @Test("A curva não passa das pontas mesmo com o pico perto de uma delas (tremor no começo de um arrasto reto)")
+    func curveStaysBetweenTheEnds() {
+        let points = InkInputLayer.shapePoints(
+            .curve, from: BoardPoint(x: 0, y: 0), to: BoardPoint(x: 200, y: 0), peak: BoardPoint(x: 5, y: -0.5),
+            constrained: false, width: 2)
+        #expect(points.allSatisfy { $0.x >= -1e-9 && $0.x <= 200 + 1e-9 }, "a curva fica entre as pontas")
+        #expect(points.allSatisfy { abs($0.y) <= 0.5 + 1e-9 }, "um tremor de 0,5 pt não vira barriga")
     }
 
     @Test("Com Shift o retângulo é quadrado e a linha anda em 45°")

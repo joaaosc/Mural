@@ -378,6 +378,8 @@ final class InkCanvasState {
     @ObservationIgnored var lastEraserPoint: CGPoint?
     /// Por onde o arrasto da curva passou: o "alto" dela é o ponto mais longe da linha entre as pontas. Só serve à conta.
     @ObservationIgnored var shapeSamples: [CGPoint] = []
+    /// O Shift no último movimento do arrasto da forma (o soltar usa o mesmo, sem reler o teclado).
+    @ObservationIgnored var shapeConstrained = false
     /// A ferramenta mudou com o botão apertado: o resto do arrasto não desenha nem apaga, até o botão soltar (`endGesture`).
     @ObservationIgnored private(set) var isGestureInvalidated = false
 
@@ -388,6 +390,7 @@ final class InkCanvasState {
         if eraserPointer != nil { eraserPointer = nil }
         lastEraserPoint = nil
         shapeSamples = []
+        shapeConstrained = false
     }
 
     /// Esquece o arrasto em andamento e ignora o resto dele: a ferramenta foi trocada com o botão apertado.

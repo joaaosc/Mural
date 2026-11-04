@@ -1,9 +1,10 @@
 import MuralKit
 import SwiftUI
 
-/// O menu Desenhar: as ferramentas, com as teclas P, M, H e E (sem modificador) e Esc para desligar; a cor, a espessura e
-/// "Limpar Desenhos…". Age na janela focada (`FocusedBoardActions`); fora do mural (pasta, página de cartão, mural só para ver)
-/// as ferramentas ficam desabilitadas.
+/// O menu Desenhar: as ferramentas, com as teclas P, M, H e E (sem modificador), as formas (linha, seta, retângulo, elipse e
+/// curva, teclas L, S, R, O e B) e Esc para desligar; a cor, a espessura e "Limpar Desenhos…", cada item com o seu símbolo.
+/// Age na janela focada (`FocusedBoardActions`); fora do mural (pasta, página de cartão, mural só para ver) as ferramentas e
+/// as formas ficam desabilitadas.
 ///
 /// As teclas sem modificador não atrapalham quem digita, e isso é conferido por teste, não suposto: com a busca da barra lateral
 /// ou o campo da legenda em foco, P, M, H e E chegam ao campo e nenhuma ferramenta liga; com uma folha aberta, Esc fecha a folha

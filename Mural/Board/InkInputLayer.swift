@@ -61,7 +61,7 @@ struct InkInputLayer: View {
     }
 
     /// Os pontos da forma arrastada de `start` a `end`, prontos para o traço (sem simplificar). `peak` é o ponto do arrasto mais
-    /// longe da linha entre as pontas: a curva de Bézier passa por ele no meio do caminho. Com `constrained` (Shift), o retângulo
+    /// longe da linha entre as pontas: a curva sobe até a altura dele, no meio do caminho. Com `constrained` (Shift), o retângulo
     /// vira quadrado, a elipse vira círculo, e a linha e a seta param em ângulos de 45°.
     static func shapePoints(
         _ kind: InkShapes.Kind, from start: BoardPoint, to end: BoardPoint, peak: BoardPoint?, constrained: Bool,
@@ -78,9 +78,17 @@ struct InkInputLayer: View {
         case .ellipse:
             return InkShapes.ellipse(from: start, to: constrained ? InkShapes.squaredCorner(from: start, to: end) : end)
         case .curve:
-            // B(½) = ¼ início + ½ controle + ¼ fim: o controle que faz a curva passar pelo pico é 2·pico − (início + fim)/2.
-            let top = peak ?? BoardPoint(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2)
-            let control = BoardPoint(x: 2 * top.x - (start.x + end.x) / 2, y: 2 * top.y - (start.y + end.y) / 2)
+            // Só a ALTURA do pico conta (a distância dele até a linha entre as pontas): o controle fica sobre o meio da linha, a
+            // duas alturas dela, e a curva sobe até a altura do pico no meio do caminho. Usar o próprio pico fazia a curva voltar
+            // para trás da ponta quando o pico caía perto dela (um tremor no começo de um arrasto reto).
+            let middle = BoardPoint(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2)
+            let dx = end.x - start.x
+            let dy = end.y - start.y
+            let length = hypot(dx, dy)
+            guard let peak, length > 0 else { return InkShapes.line(from: start, to: end) }
+            let normal = BoardPoint(x: -dy / length, y: dx / length)
+            let height = (peak.x - middle.x) * normal.x + (peak.y - middle.y) * normal.y
+            let control = BoardPoint(x: middle.x + 2 * height * normal.x, y: middle.y + 2 * height * normal.y)
             return InkShapes.quadraticCurve(from: start, control: control, to: end)
         }
     }
@@ -153,6 +161,8 @@ struct InkInputLayer: View {
             if !state.livePoints.isEmpty { state.livePoints = [] }
             if !state.erasing.isEmpty { state.erasing = [] }
             state.lastEraserPoint = nil
+            state.shapeSamples = []
+            state.shapeConstrained = false
             state.endGesture()
         }
         .accessibilityHidden(true)
@@ -166,7 +176,10 @@ struct InkInputLayer: View {
                 guard !state.isGestureInvalidated else { return }
                 switch mode {
                 case .draw: state.extendStroke(from: value.startLocation, to: value.location, zoom: zoom)
-                case .shape(let kind): previewShape(kind, from: value.startLocation, to: value.location)
+                case .shape(let kind):
+                    // O Shift vale como estava no último movimento: soltá-lo antes do botão não muda a forma que a prévia mostrou.
+                    state.shapeConstrained = NSEvent.modifierFlags.contains(.shift)
+                    previewShape(kind, from: value.startLocation, to: value.location)
                 case .erase: erase(from: value.startLocation, to: value.location)
                 }
             }
@@ -215,8 +228,10 @@ struct InkInputLayer: View {
         }
         let points = Self.shapePoints(
             kind, from: BoardPoint(x: start.x, y: start.y), to: BoardPoint(x: point.x, y: point.y), peak: peak,
-            constrained: NSEvent.modifierFlags.contains(.shift), width: width)
-        state.livePoints = points.map { CGPoint(x: $0.x, y: $0.y) }
+            constrained: state.shapeConstrained, width: width)
+        // A ponta da seta, o canto do quadrado e a barriga da curva saem das pontas arrastadas e podem passar da área onde um
+        // traço pode ficar: cada ponto volta para dentro dela (a normalização descartaria o ponto e torceria a aresta).
+        state.livePoints = points.map { Self.clamped(CGPoint(x: $0.x, y: $0.y)) }
     }
 
     /// Soltar grava a forma como um traço comum, com os pontos densos como estão: simplificar tiraria os pontos das arestas e
@@ -225,6 +240,7 @@ struct InkInputLayer: View {
         let points = state.livePoints.map { BoardPoint(x: $0.x, y: $0.y) }
         state.livePoints = []
         state.shapeSamples = []
+        state.shapeConstrained = false
         guard points.count > 1 else { return }
         onAddStroke(InkStroke(points: points, width: width, color: color, tool: shapeTool))
     }
