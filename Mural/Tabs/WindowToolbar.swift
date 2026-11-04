@@ -56,7 +56,21 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         window.toolbar = toolbar
         window.toolbarStyle = .unified
         window.titleVisibility = .hidden
+        updateHomeAndGalleryItems()
         watchGalleryVisibility()
+    }
+
+    /// Item escondido não é revalidado pelo sistema (nem por `validateVisibleItems`): quem o escondeu tem de mostrá-lo. Por
+    /// isso a casa e os botões de grade e lista são trocados aqui, direto, e não só no `validate()` de cada um.
+    private func updateHomeAndGalleryItems() {
+        let showsHome = tabs.hasVisibleBoard
+        for item in toolbar.items {
+            switch item.itemIdentifier {
+            case .home: if item.isHidden == showsHome { item.isHidden = !showsHome }
+            case .galleryGrid, .galleryList: if item.isHidden != showsHome { item.isHidden = showsHome }
+            default: break
+            }
+        }
     }
 
     /// A casa e os botões de grade e lista trocam de lugar quando a galeria abre ou fecha, ou a aba muda: o sistema só
@@ -66,6 +80,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             _ = tabs.hasVisibleBoard
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
+                self?.updateHomeAndGalleryItems()
                 self?.toolbar.validateVisibleItems()
                 self?.watchGalleryVisibility()
             }

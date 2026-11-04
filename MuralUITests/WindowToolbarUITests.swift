@@ -129,4 +129,56 @@ final class WindowToolbarUITests: XCTestCase {
             app.terminate()
         }
     }
+
+    /// Com o mural aberto a casa toma o lugar de grade e lista; ela leva à galeria (onde grade e lista voltam e a casa some), e
+    /// clicar na barra lateral no mesmo mural que já está aberto sai da galeria e volta ao mural.
+    @MainActor
+    func testHomeReplacesGalleryButtonsAndSameBoardLeavesGallery() throws {
+        let app = launch(width: 1240)
+        let home = app.buttons["toolbar-home"].firstMatch
+        let grid = app.descendants(matching: .any)["gallery-grid"].firstMatch
+        XCTAssertTrue(home.waitForExistence(timeout: 5), "com o mural aberto a casa aparece")
+        XCTAssertFalse(grid.exists, "e a grade some")
+        XCTAssertEqual(home.label, "Todos os Murais")
+
+        home.click()
+        XCTAssertTrue(grid.waitForExistence(timeout: 5), "na galeria a grade volta")
+        XCTAssertFalse(home.exists, "e a casa some")
+
+        // Clicar no mesmo mural na barra lateral fecha a galeria.
+        app.descendants(matching: .any)["welcome-draft-entry"].firstMatch.click()
+        XCTAssertTrue(home.waitForExistence(timeout: 5), "de volta ao mural a casa reaparece")
+        XCTAssertFalse(grid.exists)
+        app.terminate()
+    }
+
+    /// O mesmo, com um mural salvo aberto e a galeria ligada pelo botão de grade: clicar de novo na linha dele, na seção
+    /// "Murais abertos" ou na lista geral, volta ao mural.
+    @MainActor
+    func testSavedBoardRowLeavesGalleryWhenAlreadyOpen() throws {
+        let app = XCUIApplication()
+        app.terminate()
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTestingBoards", "3", "-uiTesting"]
+        app.launch()
+        app.activate()
+        let rows = app.buttons.matching(NSPredicate(format: "label == 'Mural 01'"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
+        rows.firstMatch.click()
+        let home = app.buttons["toolbar-home"].firstMatch
+        XCTAssertTrue(home.waitForExistence(timeout: 10), "com o mural aberto a casa aparece")
+
+        app.descendants(matching: .any)["toolbar-home"].firstMatch.click()
+        let grid = app.descendants(matching: .any)["gallery-grid"].firstMatch
+        XCTAssertTrue(grid.waitForExistence(timeout: 5))
+        let sidebarRows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'saved-board-entry-' AND label == 'Mural 01'"))
+        XCTAssertGreaterThan(sidebarRows.count, 0)
+        for index in 0..<sidebarRows.count where sidebarRows.element(boundBy: index).isHittable {
+            // Cada linha do mural aberto (uma por seção em que ele aparece) leva de volta ao mural.
+            sidebarRows.element(boundBy: index).click()
+            XCTAssertTrue(home.waitForExistence(timeout: 5), "a linha \(index) fecha a galeria")
+            app.descendants(matching: .any)["toolbar-home"].firstMatch.click()
+            XCTAssertTrue(grid.waitForExistence(timeout: 5))
+        }
+        app.terminate()
+    }
 }
