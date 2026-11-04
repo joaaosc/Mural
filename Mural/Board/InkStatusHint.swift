@@ -20,11 +20,13 @@ struct InkStatusHint: View {
                 let text = InkWording.statusHint(for: mode, showsHowTo: ink.showsHowToHint, pending: pending)
                 Text(text)
                     .font(.callout)
+                    // Rótulo e id no próprio texto, antes do vidro: o vidro embrulha o conteúdo num contêiner que não chega à
+                    // acessibilidade, e o aviso sumia para o VoiceOver e para os testes.
+                    .accessibilityLabel(text)
+                    .accessibilityIdentifier("ink-status-hint")
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
                     .glassEffect(.regular, in: .capsule)
-                    .accessibilityLabel(text)
-                    .accessibilityIdentifier("ink-status-hint")
                     // O vão até a barra de criar só existe com o aviso à mostra: sem ferramenta a barra fica onde sempre esteve.
                     .padding(.bottom, 8)
                     .transition(.opacity)
