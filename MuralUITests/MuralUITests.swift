@@ -400,38 +400,72 @@ final class MuralUITests: XCTestCase {
         let folder = app.buttons["The Cottage"].firstMatch
         XCTAssertTrue(folder.waitForExistence(timeout: 10))
 
+        // A referência é o cartão antes de qualquer foco: o contorno é o que aparece na borda além dela.
+        let reference = try borderCapture(of: folder, in: app, named: "anel-referencia")
+
         clickAfterHover(folder)
         let back = app.buttons["Voltar"]
         XCTAssertTrue(back.waitForExistence(timeout: 5))
         back.click()
         XCTAssertTrue(back.waitForNonExistence(timeout: 5))
-        XCTAssertFalse(try showsFocusRing(folder, in: app), "voltar com o mouse não deixa contorno")
+        let afterMouse = try borderCapture(of: folder, in: app, named: "anel-depois-do-mouse")
+        XCTAssertFalse(Self.ringAppears(from: reference, to: afterMouse), "voltar com o mouse não deixa contorno")
 
         // O foco ficou no cartão, sem contorno: ⇧Tab sai dele e Tab volta.
         XCTAssertTrue(hasKeyboardFocus(folder), "ao voltar, o foco fica no cartão aberto")
         app.typeKey(.tab, modifierFlags: .shift)
         app.typeKey(.tab, modifierFlags: [])
         XCTAssertTrue(hasKeyboardFocus(folder), "Tab chega ao cartão")
-        XCTAssertTrue(try showsFocusRing(folder, in: app), "com Tab o contorno aparece")
+        let afterTab = try borderCapture(of: folder, in: app, named: "anel-depois-do-tab")
+        XCTAssertTrue(Self.ringAppears(from: reference, to: afterTab), "com Tab o contorno aparece")
 
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).click()
-        XCTAssertFalse(try showsFocusRing(folder, in: app), "o clique apaga o contorno")
+        let afterClick = try borderCapture(of: folder, in: app, named: "anel-depois-do-clique")
+        XCTAssertFalse(Self.ringAppears(from: reference, to: afterClick), "o clique apaga o contorno")
     }
 
     private func hasKeyboardFocus(_ element: XCUIElement) -> Bool {
         (element.value(forKey: "hasKeyboardFocus") as? Bool) ?? false
     }
 
-    /// O contorno fica fora da árvore de acessibilidade: o teste olha a cor da borda esquerda do cartão, na metade da altura.
+    /// Captura o cartão com o ponteiro longe dele (o passar do ponteiro muda a pasta) e anexa a imagem ao resultado: a falha
+    /// mostra se o contorno não apareceu ou se a leitura é que não o achou. O contorno fica fora da árvore de acessibilidade.
     @MainActor
-    private func showsFocusRing(_ element: XCUIElement, in app: XCUIApplication) throws -> Bool {
+    private func borderCapture(of element: XCUIElement, in app: XCUIApplication, named name: String) throws -> NSBitmapImageRep {
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).hover()
         Thread.sleep(forTimeInterval: 1)
-        let bitmap = try XCTUnwrap(NSBitmapImageRep(data: element.screenshot().pngRepresentation))
-        return (0..<min(12, bitmap.pixelsWide)).contains { column in
-            let color = bitmap.colorAt(x: column, y: bitmap.pixelsHigh / 2)?.usingColorSpace(.sRGB)
-            return (color?.saturationComponent ?? 0) > 0.5
+        let screenshot = element.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        return try XCTUnwrap(NSBitmapImageRep(data: screenshot.pngRepresentation))
+    }
+
+    /// O contorno de foco (2 pt na cor de destaque, por dentro da borda do cartão) apareceu: na faixa de 6 px junto à borda,
+    /// pixels saturados que não eram assim na referência. Comparar com a referência, e não procurar cor saturada solta, evita
+    /// confundir o contorno com as cores da própria pasta.
+    static func ringAppears(from reference: NSBitmapImageRep, to current: NSBitmapImageRep) -> Bool {
+        let width = min(reference.pixelsWide, current.pixelsWide)
+        let height = min(reference.pixelsHigh, current.pixelsHigh)
+        let band = 6
+        guard width > 2 * band, height > 2 * band else { return false }
+        var changed = 0
+        var total = 0
+        for y in stride(from: band, to: height - band, by: 2) {
+            for x in Array(0..<band) + Array((width - band)..<width) {
+                total += 1
+                guard let now = current.colorAt(x: x, y: y)?.usingColorSpace(.sRGB),
+                    let before = reference.colorAt(x: x, y: y)?.usingColorSpace(.sRGB)
+                else { continue }
+                let difference =
+                    abs(now.redComponent - before.redComponent) + abs(now.greenComponent - before.greenComponent)
+                    + abs(now.blueComponent - before.blueComponent)
+                if now.saturationComponent > 0.5 && difference > 0.3 { changed += 1 }
+            }
         }
+        // O contorno ocupa toda a borda: uma parte grande da faixa muda, e não um punhado de pixels de sombra.
+        return total > 0 && Double(changed) / Double(total) > 0.1
     }
 
     @MainActor
@@ -1391,8 +1425,15 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(value().contains("Vídeo"), "o cartão diz que é vídeo: \(value())")
         XCTAssertFalse(value().contains("prévia"), "sem o ponteiro, o cartão mostra só a miniatura: \(value())")
 
+        // O ponteiro pode ter parado perto do cartão (o colar não o move) ou o app pode não estar na frente: a prévia para ao
+        // sair do app (`didResignActive`) e só começa com uma ENTRADA do ponteiro. Por isso: app na frente, ponteiro fora do
+        // cartão e, só então, sobre ele.
+        app.activate()
+        app.buttons["Today"].firstMatch.hover()
         card.hover()
-        // "prévia pronta" = o primeiro quadro já pode ser desenhado; antes disso a miniatura continua à vista.
+        // Primeiro a prévia começa a carregar (o `onHover` chegou); depois fica pronta, com o primeiro quadro desenhável.
+        let isLoading = expectation(for: NSPredicate(format: "value CONTAINS %@", "prévia"), evaluatedWith: card)
+        await fulfillment(of: [isLoading], timeout: 10)
         let isReady = expectation(for: NSPredicate(format: "value CONTAINS %@", "prévia pronta"), evaluatedWith: card)
         await fulfillment(of: [isReady], timeout: 15)
 
