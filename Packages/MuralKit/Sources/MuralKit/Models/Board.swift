@@ -21,8 +21,9 @@ public struct Board: Codable, Equatable, Sendable {
     /// - 15: traços de tinta desenhados no mural (`Board.ink`). A tinta fica neste Mac: o registro do mural no iCloud declara a
     ///   versão sem ela (`syncFormatVersion`), e um Mac com uma build anterior continua sincronizando o resto.
     /// - 16: etiquetas com nome nos cartões (`BoardItem.tags`).
-    /// - 17: ligações entre cartões (`Board.connectors`). Por enquanto ficam neste Mac, como a tinta: o registro do mural no iCloud
-    ///   declara a versão sem elas (`syncFormatVersion`).
+    /// - 17: ligações entre cartões (`Board.connectors`). Sincronizam pelo iCloud, num registro por ligação: o registro do mural
+    ///   declara a versão com elas (`syncFormatVersion`), e uma build anterior deixa o mural como está em vez de regravá-lo sem
+    ///   as ligações.
     public static let currentFormatVersion = 17
 
     /// A versão que as etiquetas com nome exigem. Fica num literal só, usado pela regra e pelos testes, porque outro trabalho em
@@ -120,11 +121,11 @@ public struct Board: Codable, Equatable, Sendable {
         Self.minimumFormatVersion(for: items, freeTexts: freeTexts, ink: ink, connectors: connectors)
     }
 
-    /// A versão que o conteúdo que vai ao iCloud exige: a de `requiredFormatVersion` sem contar a tinta e as ligações, que não
-    /// sincronizam (as ligações ainda não vão ao iCloud). É o que o registro do mural declara; com a versão da tinta ou das
-    /// ligações, um Mac com uma build anterior veria o mural como "de um app mais novo" e pararia de sincronizá-lo por causa de
-    /// algo que nem chega até ele.
-    public var syncFormatVersion: Int { Self.minimumFormatVersion(for: items, freeTexts: freeTexts) }
+    /// A versão que o conteúdo que vai ao iCloud exige: a de `requiredFormatVersion` sem contar a tinta, que não sincroniza. É o que
+    /// o registro do mural declara; com a versão da tinta, um Mac com uma build anterior veria o mural como "de um app mais novo" e
+    /// pararia de sincronizá-lo por causa de algo que nem chega até ele. As ligações contam, porque chegam: uma build anterior a
+    /// elas as perderia ao regravar o mural, então o certo é ela deixá-lo como está.
+    public var syncFormatVersion: Int { Self.minimumFormatVersion(for: items, freeTexts: freeTexts, connectors: connectors) }
 
     /// Cartão de contato avulso, ou contato embutido numa nota.
     private static func usesContact(_ item: BoardItem) -> Bool {

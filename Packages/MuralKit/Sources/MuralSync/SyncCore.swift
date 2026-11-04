@@ -29,7 +29,8 @@ public struct ReceivedChanges: Equatable, Sendable {
     /// Não há o que aplicar ao mural nem o que copiar para `Items/`. Registro ignorado não conta: só resta registrá-lo.
     public var isEmpty: Bool {
         changes.savedItems.isEmpty && changes.deletedItemIDs.isEmpty && changes.savedFreeTexts.isEmpty
-            && changes.deletedFreeTextIDs.isEmpty && name == nil && files.isEmpty
+            && changes.deletedFreeTextIDs.isEmpty && changes.savedConnectors.isEmpty && changes.deletedConnectorIDs.isEmpty
+            && name == nil && files.isEmpty
     }
 
     /// O nome que o mural fica tendo depois da junção, pela regra dos campos simples do cartão: o que chegou vale se o nome daqui
@@ -72,8 +73,8 @@ public enum SyncCore {
 
     /// O que este Mac precisa gravar ou apagar no iCloud: a diferença entre o mural daqui e a base.
     ///
-    /// - Cartões e textos livres: o que `BoardChanges` aponta entre a base e o mural daqui, mais os cartões cujo número de
-    ///   empilhamento muda (`StackingOrder`).
+    /// - Cartões, textos livres e ligações entre cartões: o que `BoardChanges` aponta entre a base e o mural daqui, mais os cartões
+    ///   cujo número de empilhamento muda (`StackingOrder`).
     /// - O registro do mural: se o nome ou a versão do formato que o conteúdo exige difere do que o registro tem no iCloud
     ///   (`baseBoardFormatVersion`, e não a da base, que pode ter andado sem ele), ou se ele nunca foi enviado.
     /// - Mídia: arquivos que algum cartão cita, existem em `itemsDirectory` e ainda não subiram; e os que subiram e nenhum cartão cita
@@ -113,6 +114,8 @@ public enum SyncCore {
         for id in reassignedLayers(state: state, local: local).keys { save(id.uuidString) }
         for id in changes.savedFreeTextIDs { save(id.uuidString) }
         for id in changes.deletedFreeTextIDs { delete(id.uuidString) }
+        for id in changes.savedConnectorIDs { save(id.uuidString) }
+        for id in changes.deletedConnectorIDs { delete(id.uuidString) }
 
         // A versão comparada é a sem tinta (`syncFormatVersion`), a mesma que o registro grava: desenhar não regrava o mural.
         if canWriteBoardRecord(state), state.baseName != name || state.baseBoardFormatVersion != local.syncFormatVersion {
@@ -139,10 +142,10 @@ public enum SyncCore {
 
     /// O registro a enviar para `id`, com os valores atuais deste Mac e os campos de sistema que o iCloud deu da última vez.
     ///
-    /// O tipo vem de quem o nome representa aqui: o registro `mural`, um cartão, um texto livre ou um arquivo de `Items/`. Não gera
-    /// registro o cartão de app mais novo (`unsupportedRecordNames`) nem o mural cuja versão do formato esta build não lê. Tampouco
-    /// gera registro enquanto o mural espera a primeira busca (`BoardSyncState.isAwaitingFirstFetch`): o pacote é provisório, e o
-    /// nome dele não pode chegar ao registro do mural no iCloud.
+    /// O tipo vem de quem o nome representa aqui: o registro `mural`, um cartão, um texto livre, uma ligação ou um arquivo de
+    /// `Items/`. Não gera registro o cartão de app mais novo (`unsupportedRecordNames`) nem o mural cuja versão do formato esta build
+    /// não lê. Tampouco gera registro enquanto o mural espera a primeira busca (`BoardSyncState.isAwaitingFirstFetch`): o pacote é
+    /// provisório, e o nome dele não pode chegar ao registro do mural no iCloud.
     /// - Returns: `nil` se o que o registro representa não existe mais aqui (a mudança some), se é de app mais novo ou se o mural
     ///   espera a primeira busca.
     /// - Throws: `CardRecordMappingError.recordTooLarge` se os campos do cartão passam do limite do iCloud.
@@ -165,6 +168,7 @@ public enum SyncCore {
                 return build(.card, fields)
             }
             if let freeText = local.freeText(id: uuid) { return build(.freeText, CardRecordMapping.fields(for: freeText)) }
+            if let connector = local.connector(id: uuid) { return build(.connector, CardRecordMapping.fields(for: connector)) }
         }
 
         guard BoardRepository.isSafeAssetName(id.name), let owner = local.items.first(where: { $0.assetFileNames.contains(id.name) })
@@ -176,8 +180,9 @@ public enum SyncCore {
 
     // MARK: Depois de enviar
 
-    /// O iCloud aceitou estes registros: a base passa a ter exatamente os valores enviados (o cartão e o seu número, o texto livre, o
-    /// nome e a versão do formato do mural, o arquivo em `uploadedFiles` com o seu dono) e os campos de sistema que ele devolveu.
+    /// O iCloud aceitou estes registros: a base passa a ter exatamente os valores enviados (o cartão e o seu número, o texto livre, a
+    /// ligação, o nome e a versão do formato do mural, o arquivo em `uploadedFiles` com o seu dono) e os campos de sistema que ele
+    /// devolveu.
     /// Um registro que esta build não entende (app mais novo) não entra na base: fica só em `unsupportedRecordNames`.
     ///
     /// O que mudou aqui durante o envio não está nos registros e por isso continua pendente. Ou entra tudo, ou o estado fica como
@@ -191,8 +196,8 @@ public enum SyncCore {
         state = updated
     }
 
-    /// O iCloud apagou estes registros: o que os nomes representam sai da base, dos números de empilhamento, de `uploadedFiles` (com o
-    /// dono) e dos campos de sistema. Nome que não representa nada é ignorado.
+    /// O iCloud apagou estes registros: o que os nomes representam (cartão, texto livre, ligação, arquivo) sai da base, dos números
+    /// de empilhamento, de `uploadedFiles` (com o dono) e dos campos de sistema. Nome que não representa nada é ignorado.
     public static func confirmDeleted(_ ids: [CloudRecordID], into state: inout BoardSyncState) {
         for id in ids { forget(id.name, from: &state) }
         state.base.formatVersion = state.base.requiredFormatVersion
@@ -223,6 +228,8 @@ public enum SyncCore {
                 break
             case .freeText(let freeText):
                 upsert(freeText, into: &received.changes.savedFreeTexts)
+            case .connector(let connector):
+                upsert(connector, into: &received.changes.savedConnectors)
             case .board(let name):
                 received.name = name
             case .mediaFile(let fileName, let url):
@@ -239,6 +246,10 @@ public enum SyncCore {
             if let freeTextID = forgotten.freeTextID {
                 received.changes.deletedFreeTextIDs.insert(freeTextID)
                 received.changes.savedFreeTexts.removeAll { $0.id == freeTextID }
+            }
+            if let connectorID = forgotten.connectorID {
+                received.changes.deletedConnectorIDs.insert(connectorID)
+                received.changes.savedConnectors.removeAll { $0.id == connectorID }
             }
             received.files[id.name] = nil
             if id.name == CloudSchema.muralRecordName { received.name = nil }
@@ -266,6 +277,7 @@ public enum SyncCore {
         case card(BoardItem)
         case unsupported
         case freeText(BoardFreeText)
+        case connector(BoardConnector)
         case board(name: String)
         case mediaFile(fileName: String, url: URL)
     }
@@ -306,6 +318,16 @@ public enum SyncCore {
                 state.unsupportedRecordNames.insert(recordName)
                 absorbed = .unsupported
             }
+        case .connector?:
+            switch try CardRecordMapping.connector(from: record) {
+            case .connector(let connector):
+                upsert(connector, into: &state.base.connectors)
+                state.unsupportedRecordNames.remove(recordName)
+                absorbed = .connector(connector)
+            case .unsupported:
+                state.unsupportedRecordNames.insert(recordName)
+                absorbed = .unsupported
+            }
         case .mural?:
             guard recordName == CloudSchema.muralRecordName, let name = CardRecordMapping.boardName(from: record) else {
                 throw CardRecordMappingError.invalidRecord("o registro do mural precisa se chamar mural e ter nome: \(recordName)")
@@ -330,11 +352,13 @@ public enum SyncCore {
         return absorbed
     }
 
-    /// Tira do estado o que o nome representava. Devolve os ids que estavam na base como cartão ou texto livre, para `receive` contar.
-    /// O dono de um arquivo sai junto com o arquivo, não com o cartão.
+    /// Tira do estado o que o nome representava. Devolve os ids que estavam na base como cartão, texto livre ou ligação, para
+    /// `receive` contar. O dono de um arquivo sai junto com o arquivo, não com o cartão.
     @discardableResult
-    private static func forget(_ recordName: String, from state: inout BoardSyncState) -> (itemID: UUID?, freeTextID: UUID?) {
-        var forgotten: (itemID: UUID?, freeTextID: UUID?) = (nil, nil)
+    private static func forget(
+        _ recordName: String, from state: inout BoardSyncState
+    ) -> (itemID: UUID?, freeTextID: UUID?, connectorID: UUID?) {
+        var forgotten: (itemID: UUID?, freeTextID: UUID?, connectorID: UUID?) = (nil, nil, nil)
         if let id = entityID(of: recordName) {
             if state.base.items.contains(where: { $0.id == id }) {
                 state.base.items.removeAll { $0.id == id }
@@ -343,6 +367,10 @@ public enum SyncCore {
             if state.base.freeTexts.contains(where: { $0.id == id }) {
                 state.base.freeTexts.removeAll { $0.id == id }
                 forgotten.freeTextID = id
+            }
+            if state.base.connectors.contains(where: { $0.id == id }) {
+                state.base.connectors.removeAll { $0.id == id }
+                forgotten.connectorID = id
             }
             state.layers[id] = nil
         }
@@ -382,7 +410,8 @@ public enum SyncCore {
         CloudZoneID(name: state.cloud.zoneName, ownerName: state.cloud.zoneOwnerName)
     }
 
-    /// O id de um cartão ou texto livre a partir do nome do registro. Só vale o `uuidString` canônico, o único que é produzido.
+    /// O id de um cartão, texto livre ou ligação a partir do nome do registro. Só vale o `uuidString` canônico, o único que é
+    /// produzido.
     private static func entityID(of recordName: String) -> UUID? {
         guard let id = UUID(uuidString: recordName), id.uuidString == recordName else { return nil }
         return id

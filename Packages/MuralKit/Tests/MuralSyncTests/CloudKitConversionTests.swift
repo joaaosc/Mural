@@ -91,6 +91,22 @@ struct CloudKitConversionTests {
         #expect(try CardRecordMapping.freeText(from: back) == .freeText(text))
     }
 
+    @Test("Ligação, com e sem cor: a ida e volta devolve os mesmos campos, o tipo e a mesma ligação", arguments: [true, false])
+    func connectorRoundTrip(withColor: Bool) throws {
+        let connector = BoardConnector(
+            id: UUID(), from: UUID(), to: UUID(), head: .both,
+            color: withColor ? InkColor(red: 200, green: 30, blue: 30, alpha: 128) : nil, createdAt: SyncFixtures.fractionalDate)
+        let record = SyncFixtures.record(.connector, name: connector.id.uuidString, fields: CardRecordMapping.fields(for: connector))
+
+        let back = try roundTrip(record)
+
+        #expect(back.fields == record.fields)
+        #expect(back.type == CloudSchema.RecordType.connector.rawValue)
+        #expect(back.fields[CloudSchema.Key.color.rawValue] == (withColor ? .string("#C81E1E80") : nil))
+        #expect(back.fields[CloudSchema.Key.formatVersion.rawValue] == .int(17), "a versão volta como inteiro")
+        #expect(try CardRecordMapping.connector(from: back) == .connector(connector))
+    }
+
     @Test("Mural: o nome e a versão do formato vão e voltam, a versão como inteiro")
     func boardRoundTrip() throws {
         let fields = CardRecordMapping.boardFields(name: "Viagem à Lisboa", board: Board())
@@ -279,6 +295,9 @@ struct CloudKitConversionTests {
             id: UUID(), text: "a", position: BoardPoint(x: 1, y: 2), createdAt: SyncFixtures.fractionalDate,
             size: BoardSize(width: 10, height: 20))
         #expect(Set(CardRecordMapping.fields(for: freeText).keys) == Set(CloudSchema.RecordType.freeText.keys.map(\.rawValue)))
+
+        let connector = BoardConnector(from: UUID(), to: UUID(), color: InkColor(red: 1, green: 2, blue: 3))
+        #expect(Set(CardRecordMapping.fields(for: connector).keys) == Set(CloudSchema.RecordType.connector.keys.map(\.rawValue)))
 
         let board = CardRecordMapping.boardFields(name: "a", board: Board())
         #expect(Set(board.keys) == Set(CloudSchema.RecordType.mural.keys.map(\.rawValue)))

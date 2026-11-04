@@ -232,8 +232,8 @@ struct TwoMacs {
             .map(\.id.name).sorted()
     }
 
-    /// Os dois murais iguais (cartões na projeção `SharedFieldPolicy.shared` e na ordem da lista, textos livres e nome), nada pendente,
-    /// nenhum arquivo órfão no iCloud e a estrutura válida nos dois.
+    /// Os dois murais iguais (cartões na projeção `SharedFieldPolicy.shared` e na ordem da lista, textos livres, ligações e nome),
+    /// nada pendente, nenhum arquivo órfão no iCloud e a estrutura válida nos dois.
     func expectConverged(expectingNoIssues: Bool = true, sourceLocation: SourceLocation = #_sourceLocation) async {
         let ownerBoard = await owner.board
         let guestBoard = await guest.board
@@ -242,6 +242,9 @@ struct TwoMacs {
             "os cartões ou a ordem da lista diferem entre os dois Macs", sourceLocation: sourceLocation)
         #expect(Set(ownerBoard.freeTexts) == Set(guestBoard.freeTexts), "os textos livres diferem", sourceLocation: sourceLocation)
         #expect(ownerBoard.freeTexts.count == guestBoard.freeTexts.count, sourceLocation: sourceLocation)
+        // A ordem em que as ligações são desenhadas não sincroniza, como a dos textos livres: comparam-se como conjunto.
+        #expect(Set(ownerBoard.connectors) == Set(guestBoard.connectors), "as ligações diferem", sourceLocation: sourceLocation)
+        #expect(ownerBoard.connectors.count == guestBoard.connectors.count, sourceLocation: sourceLocation)
         #expect(await owner.name == (await guest.name), "o nome do mural difere", sourceLocation: sourceLocation)
         #expect(await owner.engine.pending.isEmpty, "sobrou pendência no dono", sourceLocation: sourceLocation)
         #expect(await guest.engine.pending.isEmpty, "sobrou pendência no convidado", sourceLocation: sourceLocation)
@@ -256,16 +259,19 @@ struct TwoMacs {
     }
 
     /// O que o iCloud guarda é o que os murais têm: os mesmos cartões, com a ordem da lista nos números de empilhamento, e os mesmos
-    /// textos livres. Registros que esta build não entende (app mais novo) ficam de fora da conta.
+    /// textos livres e ligações. Registros que esta build não entende (app mais novo) ficam de fora da conta.
     private func expectCloudMatches(_ board: Board, sourceLocation: SourceLocation) async {
         var cards: [(item: BoardItem, layer: Double)] = []
         var freeTexts: [BoardFreeText] = []
+        var connectors: [BoardConnector] = []
         for record in await cloudRecords() {
             switch CloudSchema.RecordType(rawValue: record.type) {
             case .card?:
                 if case .card(let item, let layer?)? = try? CardRecordMapping.card(from: record) { cards.append((item, layer)) }
             case .freeText?:
                 if case .freeText(let freeText)? = try? CardRecordMapping.freeText(from: record) { freeTexts.append(freeText) }
+            case .connector?:
+                if case .connector(let connector)? = try? CardRecordMapping.connector(from: record) { connectors.append(connector) }
             case .mural?, .mediaFile?, nil:
                 break
             }
@@ -279,6 +285,9 @@ struct TwoMacs {
         #expect(
             Set(freeTexts) == Set(board.freeTexts) && freeTexts.count == board.freeTexts.count,
             "os textos livres do iCloud diferem dos do mural", sourceLocation: sourceLocation)
+        #expect(
+            Set(connectors) == Set(board.connectors) && connectors.count == board.connectors.count,
+            "as ligações do iCloud diferem das do mural", sourceLocation: sourceLocation)
     }
 
     /// Ids únicos e cadeia de pastas válida em cada cartão.
@@ -288,6 +297,12 @@ struct TwoMacs {
         #expect(
             Set(board.freeTexts.map(\.id)).count == board.freeTexts.count, "ids de texto livre repetidos no \(owner)",
             sourceLocation: sourceLocation)
+        #expect(
+            Set(board.connectors.map(\.id)).count == board.connectors.count, "ids de ligação repetidos no \(owner)",
+            sourceLocation: sourceLocation)
+        #expect(
+            Board.validConnectors(board.connectors, itemIDs: Set(board.items.map(\.id))) == board.connectors,
+            "ligação sem ponta, de um cartão a ele mesmo ou repetida num par no \(owner)", sourceLocation: sourceLocation)
         let byID = Dictionary(board.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for item in board.items {
             #expect(

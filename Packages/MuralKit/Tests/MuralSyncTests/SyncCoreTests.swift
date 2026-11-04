@@ -350,6 +350,247 @@ struct SyncCoreTests {
         #expect(pending(scenario.state, scenario.local, scenario.items).isEmpty)
     }
 
+    // MARK: Ligações
+
+    /// Três post-its e uma ligação entre os dois primeiros: o mural mais simples que sincroniza uma ligação. Sem a ligação, o mural
+    /// exige a versão 1, então a ligação é o que sobe e baixa a versão do registro do mural.
+    private static func connectedBoard() -> (board: Board, connector: BoardConnector) {
+        let first = BoardItem(kind: .sticky, title: "Primeiro", createdAt: SyncFixtures.fractionalDate, text: "Primeiro")
+        let second = BoardItem(kind: .sticky, title: "Segundo", createdAt: SyncFixtures.otherFractionalDate, text: "Segundo")
+        let third = BoardItem(kind: .sticky, title: "Terceiro", createdAt: SyncFixtures.thirdFractionalDate, text: "Terceiro")
+        let connector = BoardConnector(
+            from: first.id, to: second.id, head: .both, color: InkColor(red: 200, green: 30, blue: 30),
+            createdAt: SyncFixtures.otherFractionalDate)
+        return (Board(items: [first, second, third], connectors: [connector]), connector)
+    }
+
+    /// O registro de uma ligação como o iCloud o devolveria, com a marca de alteração do servidor.
+    private func serverConnector(_ connector: BoardConnector, tag: String = "servidor") -> CloudRecord {
+        var record = SyncFixtures.record(.connector, name: connector.id.uuidString, fields: CardRecordMapping.fields(for: connector))
+        record.systemFields = Data(tag.utf8)
+        return record
+    }
+
+    /// Envia o que está pendente e o iCloud aceita.
+    private func flush(_ scenario: inout Scenario, tag: String = "v1") throws {
+        try send(
+            pending(scenario.state, scenario.local, scenario.items), from: scenario.local, state: &scenario.state, items: scenario.items,
+            tag: tag)
+    }
+
+    @Test("Ligação: vai ao iCloud num registro próprio e, aceita, não deixa nada pendente nem eco; o mural declara a versão dela")
+    func connectorTravelsToTheCloud() throws {
+        let (board, connector) = Self.connectedBoard()
+        let items = try makeItemsDirectory(files: [])
+        defer { cleanUp(items) }
+        var state = BoardSyncState(cloud: Self.cloud)
+
+        let first = pending(state, board, items)
+        #expect(first == saves(board.items.map(\.id.uuidString) + [connector.id.uuidString, CloudSchema.muralRecordName]))
+        let sent = try send(first, from: board, state: &state, items: items)
+
+        #expect(sent.count == first.count, "toda gravação pendente gerou um registro")
+        let record = try #require(sent.first { $0.id.name == connector.id.uuidString })
+        #expect(record.type == "Connector" && record.fields == CardRecordMapping.fields(for: connector))
+        #expect(pending(state, board, items).isEmpty)
+        #expect(state.base.connectors == [connector])
+        let bits = state.base.connectors.first?.createdAt.timeIntervalSinceReferenceDate.bitPattern
+        #expect(bits == connector.createdAt.timeIntervalSinceReferenceDate.bitPattern, "a data viaja sem diferença")
+        #expect(state.baseBoardFormatVersion == 17 && state.base.formatVersion == board.requiredFormatVersion)
+        #expect(state.systemFields[connector.id.uuidString] == Data("v1:\(connector.id.uuidString)".utf8))
+    }
+
+    @Test("Mudar a ligação deixa só ela pendente; apagar a última pede para apagá-la e regrava o mural na versão de antes")
+    func connectorEditAndRemoval() throws {
+        let (board, connector) = Self.connectedBoard()
+        var scenario = try syncedScenario(board: board)
+        defer { cleanUp(scenario.items) }
+        let id = connector.id.uuidString
+
+        var headless = connector
+        headless.head = BoardConnector.Head.none
+        let changedHead = scenario.local.updateConnector(headless)
+        #expect(changedHead)
+        #expect(pending(scenario.state, scenario.local, scenario.items) == saves([id]), "a versão do mural não muda")
+        try flush(&scenario)
+        #expect(pending(scenario.state, scenario.local, scenario.items).isEmpty && scenario.state.base.connectors == [headless])
+
+        var plain = headless.reversed()
+        plain.color = nil
+        let changedDirectionAndColor = scenario.local.updateConnector(plain)
+        #expect(changedDirectionAndColor)
+        #expect(pending(scenario.state, scenario.local, scenario.items) == saves([id]))
+        try flush(&scenario)
+        let stored = try #require(try record(recordID(id), scenario))
+        #expect(stored.fields["color"] == nil, "a cor padrão não vira campo")
+        #expect(scenario.state.base.connectors == [plain] && pending(scenario.state, scenario.local, scenario.items).isEmpty)
+
+        let removed = scenario.local.removeConnectors(ids: [connector.id])
+        #expect(removed == 1)
+        #expect(pending(scenario.state, scenario.local, scenario.items) == deletes([id]).union(saves([CloudSchema.muralRecordName])))
+        try flush(&scenario)
+        #expect(scenario.state.base.connectors.isEmpty && scenario.state.systemFields[id] == nil)
+        #expect(scenario.state.baseBoardFormatVersion == 1 && pending(scenario.state, scenario.local, scenario.items).isEmpty)
+    }
+
+    @Test("A primeira ligação sobe a versão do formato e deixa o registro do mural pendente junto com ela")
+    func firstConnectorRaisesTheBoardVersion() throws {
+        let (board, connector) = Self.connectedBoard()
+        var scenario = try syncedScenario(board: Board(items: board.items))
+        defer { cleanUp(scenario.items) }
+        #expect(scenario.state.baseBoardFormatVersion == 1)
+
+        scenario.local = board
+
+        #expect(pending(scenario.state, scenario.local, scenario.items) == saves([connector.id.uuidString, CloudSchema.muralRecordName]))
+        let mural = try #require(try record(recordID(CloudSchema.muralRecordName), scenario))
+        #expect(CardRecordMapping.boardFormatVersion(from: mural) == 17)
+    }
+
+    @Test("Apagar um cartão apaga no iCloud o registro dele e os das ligações dele; a ligação de outros cartões fica")
+    func deletingACardDeletesItsConnectorRecords() throws {
+        let built = Self.connectedBoard()
+        var board = built.board
+        let connector = built.connector
+        let apart = BoardConnector(from: board.items[1].id, to: board.items[2].id, createdAt: SyncFixtures.thirdFractionalDate)
+        let added = board.addConnector(apart)
+        #expect(added)
+        var scenario = try syncedScenario(board: board)
+        defer { cleanUp(scenario.items) }
+
+        let removedCards = scenario.local.remove(id: board.items[0].id)
+        #expect(removedCards.map(\.id) == [board.items[0].id])
+
+        // O mural continua com a ligação `apart`, então a versão do formato não muda.
+        #expect(
+            pending(scenario.state, scenario.local, scenario.items)
+                == deletes([board.items[0].id.uuidString, connector.id.uuidString]))
+        try flush(&scenario)
+        #expect(scenario.state.base.connectors == [apart] && scenario.state.systemFields[connector.id.uuidString] == nil)
+        #expect(pending(scenario.state, scenario.local, scenario.items).isEmpty)
+    }
+
+    @Test("Ligações que outra pessoa grava ou apaga entram na base e no resultado; a leva só de ligações não é vazia")
+    func receivedConnectors() throws {
+        var state = BoardSyncState(cloud: Self.cloud)
+        let (_, connector) = Self.connectedBoard()
+
+        let received = try SyncCore.receive(saved: [serverConnector(connector, tag: "t1")], deleted: [], into: &state)
+
+        #expect(received.changes.savedConnectors == [connector] && received.changes.deletedConnectorIDs.isEmpty && !received.isEmpty)
+        #expect(state.base.connectors == [connector] && state.systemFields[connector.id.uuidString] == Data("t1".utf8))
+        #expect(state.base.formatVersion == 17)
+
+        var changed = connector
+        changed.head = BoardConnector.Head.none
+        let again = try SyncCore.receive(saved: [serverConnector(changed, tag: "t2")], deleted: [], into: &state)
+        #expect(again.changes.savedConnectors == [changed] && again.previousBase.connectors == [connector])
+        #expect(state.base.connectors == [changed], "a ligação de mesmo id é trocada, não repetida")
+
+        let removed = try SyncCore.receive(saved: [], deleted: [recordID(connector.id.uuidString)], into: &state)
+        #expect(removed.changes.deletedConnectorIDs == [connector.id] && removed.changes.savedConnectors.isEmpty && !removed.isEmpty)
+        #expect(removed.changes.deletedItemIDs.isEmpty && removed.changes.deletedFreeTextIDs.isEmpty)
+        #expect(state.base.connectors.isEmpty && state.systemFields[connector.id.uuidString] == nil && state.base.formatVersion == 1)
+
+        let unknown = try SyncCore.receive(saved: [], deleted: [recordID(UUID().uuidString)], into: &state)
+        #expect(unknown.isEmpty, "nome desconhecido é ignorado")
+    }
+
+    @Test("Ligação gravada e apagada na mesma leva: vale a apagada")
+    func connectorSavedAndDeletedInTheSameBatch() throws {
+        var state = BoardSyncState(cloud: Self.cloud)
+        let (_, connector) = Self.connectedBoard()
+
+        let received = try SyncCore.receive(
+            saved: [serverConnector(connector)], deleted: [recordID(connector.id.uuidString)], into: &state)
+
+        #expect(received.changes.deletedConnectorIDs == [connector.id] && received.changes.savedConnectors.isEmpty)
+        #expect(state.base.connectors.isEmpty && state.systemFields.isEmpty)
+    }
+
+    @Test("Ligações que chegam e foram juntadas ao mural não voltam ao iCloud, e a apagada por outra pessoa sai sem voltar")
+    func receivedConnectorsAreMergedWithoutEcho() throws {
+        let (board, connector) = Self.connectedBoard()
+        var scenario = try syncedScenario(board: board)
+        defer { cleanUp(scenario.items) }
+        var edited = connector
+        edited.color = nil
+        edited.head = .end
+        let created = BoardConnector(from: board.items[1].id, to: board.items[2].id, createdAt: SyncFixtures.thirdFractionalDate)
+
+        let received = try SyncCore.receive(
+            saved: [serverConnector(edited, tag: "ana-1"), serverConnector(created, tag: "ana-2")], deleted: [], into: &scenario.state)
+        let merged = BoardMerge.apply(received.changes, to: scenario.local, base: received.previousBase)
+
+        #expect(merged.board.connectors == [edited, created] && merged.conflictCopies.isEmpty)
+        scenario.local = merged.board
+        #expect(pending(scenario.state, scenario.local, scenario.items).isEmpty, "o que chegou e foi juntado não volta ao iCloud")
+
+        let gone = try SyncCore.receive(saved: [], deleted: [recordID(created.id.uuidString)], into: &scenario.state)
+        scenario.local = BoardMerge.apply(gone.changes, to: scenario.local, base: gone.previousBase).board
+        #expect(scenario.local.connectors == [edited])
+        #expect(pending(scenario.state, scenario.local, scenario.items).isEmpty)
+    }
+
+    @Test("Conflito de gravação da ligação: a versão do servidor entra na base, e o que esta pessoa mudou aqui continua pendente")
+    func connectorConflictKeepsLocalChangePending() throws {
+        let (board, connector) = Self.connectedBoard()
+        var scenario = try syncedScenario(board: board)
+        defer { cleanUp(scenario.items) }
+        var mine = connector
+        mine.color = InkColor(red: 1, green: 2, blue: 3)
+        let changedHere = scenario.local.updateConnector(mine)
+        #expect(changedHere)
+        var theirs = connector
+        theirs.head = .end
+
+        let received = try SyncCore.receive(saved: [serverConnector(theirs, tag: "servidor-2")], deleted: [], into: &scenario.state)
+        scenario.local = BoardMerge.apply(received.changes, to: scenario.local, base: received.previousBase).board
+
+        #expect(scenario.state.base.connectors == [theirs], "a base passa a ser a versão do servidor")
+        #expect(scenario.local.connectors == [mine], "a ligação mudada aqui fica como está")
+        #expect(pending(scenario.state, scenario.local, scenario.items) == saves([connector.id.uuidString]))
+        let retry = try #require(try record(recordID(connector.id.uuidString), scenario))
+        #expect(retry.systemFields == Data("servidor-2".utf8), "a nova gravação leva a marca de alteração do servidor")
+    }
+
+    @Test("Ligação de app mais novo também só fica anotada: não entra no mural e não sobe nem é apagada")
+    func newerConnectorIsOnlyNoted() throws {
+        var state = BoardSyncState(cloud: Self.cloud)
+        let (board, connector) = Self.connectedBoard()
+        var fields = CardRecordMapping.fields(for: connector)
+        fields["formatVersion"] = .int(Int64(Board.currentFormatVersion + 1))
+        var future = SyncFixtures.record(.connector, name: connector.id.uuidString, fields: fields)
+        future.systemFields = Data("app-novo".utf8)
+
+        let received = try SyncCore.receive(saved: [future], deleted: [], into: &state)
+
+        #expect(received.isEmpty && state.unsupportedRecordNames == [connector.id.uuidString] && state.base == Board())
+        // Uma ligação com o mesmo id aqui não sobe por cima do registro do app mais novo, nem é apagada.
+        let nowhere = URL(filePath: "/nao-existe")
+        let changes = SyncCore.pendingChanges(state: state, local: board, name: Self.boardName, itemsDirectory: nowhere)
+        #expect(!changes.contains(.save(recordID(connector.id.uuidString))))
+        #expect(!changes.contains(.delete(recordID(connector.id.uuidString))))
+        let rebuilt = try SyncCore.record(
+            for: recordID(connector.id.uuidString), state: state, local: board, name: Self.boardName, itemsDirectory: nowhere)
+        #expect(rebuilt == nil)
+    }
+
+    @Test("Ligação ilegível na leva é ignorada: o nome vai para os ignorados, as outras entram e nada fica no estado")
+    func unreadableConnectorIsSkipped() throws {
+        var state = BoardSyncState(cloud: Self.cloud)
+        let (_, good) = Self.connectedBoard()
+        var fields = CardRecordMapping.fields(for: BoardConnector(from: UUID(), to: UUID()))
+        fields["head"] = .string("diamante")
+        let unreadable = SyncFixtures.record(.connector, name: UUID().uuidString, fields: fields)
+
+        let received = try SyncCore.receive(saved: [unreadable, serverConnector(good)], deleted: [], into: &state)
+
+        #expect(received.skippedRecordNames == [unreadable.id.name])
+        #expect(received.changes.savedConnectors == [good] && state.base.connectors == [good])
+        #expect(state.systemFields[unreadable.id.name] == nil)
+    }
+
     // MARK: O registro do mural
 
     @Test("Renomear o mural, ou nunca o ter enviado, deixa só o registro do mural pendente")

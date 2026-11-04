@@ -52,7 +52,9 @@ struct CardRecordMappingTests {
     func fullItemFillsEveryCardField() throws {
         let fields = try CardRecordMapping.fields(for: SyncFixtures.fullItem(kind: .image), layer: 1)
 
-        let cardKeys = Set(CloudSchema.Key.allCases.map(\.rawValue)).subtracting(["name", "file", "cardID"])
+        // Fora do cartão ficam as chaves só do mural (`name`), do arquivo de mídia (`file`, `cardID`) e da ligação.
+        let cardKeys = Set(CloudSchema.Key.allCases.map(\.rawValue))
+            .subtracting(["name", "file", "cardID", "fromID", "toID", "head", "color"])
         #expect(Set(fields.keys) == cardKeys)
         #expect(fields["parentID"] == .string("11111111-2222-3333-4444-555555555555"))
         #expect(fields["folderX"] == .double(-12) && fields["folderY"] == .double(48.5))
@@ -515,7 +517,152 @@ struct CardRecordMappingTests {
         #expect(try failure(of: SyncFixtures.record(.card, name: Self.fixedID.uuidString, fields: fields)).contains("Card"))
     }
 
+    // MARK: Ligação
+
+    private static let otherID = UUID(uuidString: "6C1A5D3F-9D1C-4C2A-8E86-4F2B8A3B0D02")!
+
+    private func connectorRecord(
+        _ fields: [String: CloudValue], name: String = CardRecordMappingTests.fixedID.uuidString,
+        type: CloudSchema.RecordType = .connector
+    ) -> CloudRecord {
+        SyncFixtures.record(type, name: name, fields: fields)
+    }
+
+    /// A mensagem do `invalidRecord` que a leitura da ligação causa; vazia se o erro é de outro tipo.
+    private func connectorFailure(of record: CloudRecord) throws -> String {
+        let error = try #require(throws: CardRecordMappingError.self) { try CardRecordMapping.connector(from: record) }
+        guard case .invalidRecord(let message) = error else { return "" }
+        return message
+    }
+
+    @Test(
+        "Ligação: as chaves e a versão do formato, e a ida e volta é exata, com cada ponta de seta, com e sem cor",
+        arguments: BoardConnector.Head.allCases)
+    func connectorRoundTrips(head: BoardConnector.Head) throws {
+        let colors: [InkColor?] = [nil, InkColor(red: 200, green: 30, blue: 30), InkColor(red: 1, green: 2, blue: 3, alpha: 128)]
+        for color in colors {
+            let connector = BoardConnector(
+                id: Self.fixedID, from: UUID(), to: Self.otherID, head: head, color: color, createdAt: SyncFixtures.fractionalDate)
+
+            let fields = CardRecordMapping.fields(for: connector)
+
+            let keys: Set<String> = ["fromID", "toID", "head", "createdAt", "formatVersion"]
+            #expect(Set(fields.keys) == (color == nil ? keys : keys.union(["color"])), "a cor só vai quando não é a padrão")
+            #expect(fields["fromID"] == .string(connector.from.uuidString) && fields["toID"] == .string(Self.otherID.uuidString))
+            #expect(fields["head"] == .string(head.rawValue))
+            #expect(fields["color"] == color.map { CloudValue.string($0.hex) })
+            #expect(fields["createdAt"] == .double(SyncFixtures.fractionalDate.timeIntervalSinceReferenceDate))
+            #expect(fields["formatVersion"] == .int(17))
+            let record = connectorRecord(fields)
+            guard case .connector(let decoded) = try CardRecordMapping.connector(from: record) else {
+                Issue.record("a ligação não foi lida")
+                return
+            }
+            #expect(decoded == connector)
+            #expect(
+                decoded.createdAt.timeIntervalSinceReferenceDate.bitPattern == connector.createdAt.timeIntervalSinceReferenceDate.bitPattern
+            )
+            // Nada a reenviar: o que este Mac mandaria de novo é o que o iCloud já tem.
+            #expect(CardRecordMapping.fields(for: decoded) == fields)
+        }
+    }
+
+    @Test("O tipo do registro é Connector, o nome é o id da ligação e a leitura devolve a ligação com esse id")
+    func connectorRecordIsNamedAfterTheConnector() throws {
+        let connector = BoardConnector(from: Self.fixedID, to: Self.otherID, createdAt: SyncFixtures.fractionalDate)
+
+        #expect(CloudSchema.RecordType.connector.rawValue == "Connector")
+        let record = connectorRecord(CardRecordMapping.fields(for: connector), name: connector.id.uuidString)
+        #expect(try CardRecordMapping.connector(from: record) == .connector(connector))
+    }
+
+    @Test("Ligação de versão futura não é suportada, sem ler o resto, e uma sem a versão (gravada antes dela) é lida")
+    func connectorVersionGatesTheRecord() throws {
+        let connector = BoardConnector(
+            id: Self.fixedID, from: Self.fixedID, to: Self.otherID, head: .both, createdAt: SyncFixtures.fractionalDate)
+        var fields = CardRecordMapping.fields(for: connector)
+
+        fields["formatVersion"] = .int(Int64(Board.currentFormatVersion + 1))
+        #expect(try CardRecordMapping.connector(from: connectorRecord(fields)) == .unsupported)
+        // Um campo que o app novo mudou de forma não derruba a leitura: a versão decide antes.
+        let reshaped = connectorRecord(["formatVersion": .int(99), "head": .int(1), "fromID": .data(Data())])
+        #expect(try CardRecordMapping.connector(from: reshaped) == .unsupported)
+
+        fields["formatVersion"] = nil
+        #expect(try CardRecordMapping.connector(from: connectorRecord(fields)) == .connector(connector))
+    }
+
+    @Test("Ligação com campo ausente ou de tipo errado, ponta ou cor ilegíveis, laço, nome ou tipo de registro errados é inválida")
+    func malformedConnectorIsInvalid() throws {
+        let connector = BoardConnector(
+            id: Self.fixedID, from: UUID(), to: Self.otherID, color: InkColor(red: 200, green: 30, blue: 30),
+            createdAt: SyncFixtures.fractionalDate)
+        let fields = CardRecordMapping.fields(for: connector)
+
+        for key in ["fromID", "toID", "head", "createdAt"] {
+            var missing = fields
+            missing[key] = nil
+            #expect(try connectorFailure(of: connectorRecord(missing)).contains(key), "sem \(key)")
+
+            var wrong = fields
+            wrong[key] = .data(Data())
+            #expect(try connectorFailure(of: connectorRecord(wrong)).contains(key), "\(key) com o tipo errado")
+        }
+        var wrongColor = fields
+        wrongColor["color"] = .double(1)
+        #expect(try connectorFailure(of: connectorRecord(wrongColor)).contains("color"))
+
+        for key in ["fromID", "toID"] {
+            var notAUUID = fields
+            notAUUID[key] = .string("cartão")
+            #expect(try connectorFailure(of: connectorRecord(notAUUID)).contains("UUID"), "\(key) que não é UUID")
+        }
+        var loop = fields
+        loop["toID"] = loop["fromID"]
+        #expect(try connectorFailure(of: connectorRecord(loop)).contains("mesmo cartão"))
+
+        var unknownHead = fields
+        unknownHead["head"] = .string("diamante")
+        #expect(try connectorFailure(of: connectorRecord(unknownHead)).contains("head"))
+        for raw in ["vermelho", "#12345", "C81E1E", "#GGGGGG", "#C81E1EFF00", ""] {
+            var badColor = fields
+            badColor["color"] = .string(raw)
+            #expect(try connectorFailure(of: connectorRecord(badColor)).contains("color"), "cor \(raw)")
+        }
+
+        #expect(try connectorFailure(of: connectorRecord(fields, name: "ligacao")).contains("UUID"))
+        #expect(try connectorFailure(of: connectorRecord(fields, name: Self.fixedID.uuidString.lowercased())).contains("UUID"))
+        #expect(try connectorFailure(of: connectorRecord(fields, type: .card)).contains("Card"))
+        #expect(try connectorFailure(of: connectorRecord(fields, type: .freeText)).contains("FreeText"))
+    }
+
+    @Test("Um registro de ligação não é lido como cartão nem como texto livre, e o de cartão não é lido como ligação")
+    func connectorRecordsAreNotMistakenForOtherTypes() throws {
+        let connector = BoardConnector(id: Self.fixedID, from: UUID(), to: Self.otherID, createdAt: SyncFixtures.fractionalDate)
+        let record = connectorRecord(CardRecordMapping.fields(for: connector))
+
+        #expect(throws: CardRecordMappingError.self) { try CardRecordMapping.card(from: record) }
+        #expect(throws: CardRecordMappingError.self) { try CardRecordMapping.freeText(from: record) }
+        let card = SyncFixtures.fullItem(kind: .text, id: Self.fixedID)
+        #expect(throws: CardRecordMappingError.self) { try CardRecordMapping.connector(from: SyncFixtures.cardRecord(card)) }
+    }
+
     // MARK: Mural
+
+    @Test("A versão do mural no iCloud conta as ligações, mas não a tinta")
+    func boardVersionCountsConnectorsButNotInk() {
+        let first = BoardItem(kind: .sticky, title: "a")
+        let second = BoardItem(kind: .sticky, title: "b")
+        let stroke = InkStroke(points: [BoardPoint(x: 1, y: 1)], width: 2, color: .black, tool: .pen)
+        let connectors = [BoardConnector(from: first.id, to: second.id)]
+        let items = [first, second]
+
+        func version(_ board: Board) -> CloudValue? { CardRecordMapping.boardFields(name: "Casa", board: board)["formatVersion"] }
+        #expect(version(Board(items: items)) == .int(1))
+        #expect(version(Board(items: items, ink: [stroke])) == .int(1), "a tinta não sincroniza")
+        #expect(version(Board(items: items, connectors: connectors)) == .int(17), "a ligação sincroniza")
+        #expect(version(Board(items: items, ink: [stroke], connectors: connectors)) == .int(17))
+    }
 
     @Test("Mural: o nome e a versão do formato que o conteúdo exige")
     func boardRecordCarriesNameAndVersion() {

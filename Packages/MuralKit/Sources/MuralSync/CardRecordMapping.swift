@@ -27,7 +27,16 @@ public enum FreeTextDecoding: Equatable, Sendable {
     case unsupported
 }
 
-/// Traduz o conteúdo do mural (cartão, texto livre, nome do mural e arquivo de mídia) de e para os campos de um registro do iCloud.
+/// O que um registro de ligação entre cartões traz para esta build.
+public enum ConnectorDecoding: Equatable, Sendable {
+    case connector(BoardConnector)
+    /// Registro de um app mais novo (versão do formato maior que `Board.currentFormatVersion`): fica como está no iCloud, sem apagar
+    /// nem regravar, como o texto livre `FreeTextDecoding.unsupported`.
+    case unsupported
+}
+
+/// Traduz o conteúdo do mural (cartão, texto livre, ligação, nome do mural e arquivo de mídia) de e para os campos de um registro do
+/// iCloud.
 ///
 /// As datas viajam como `.double(timeIntervalSinceReferenceDate)`, nunca como um tipo data: a ida e volta precisa devolver o mesmo
 /// valor, bit a bit. Se o iCloud devolvesse uma data diferente da enviada, o Mac veria diferença entre o cartão que tem e o que o
@@ -211,10 +220,65 @@ public enum CardRecordMapping {
         }
     }
 
+    // MARK: Ligação
+
+    /// Os campos do registro de uma ligação entre cartões: os ids dos dois cartões, a ponta da seta, a cor (só quando não é a padrão),
+    /// a data de criação e a versão do formato que ela exige. Como no texto livre, a ligação é gravada e apagada inteira.
+    public static func fields(for connector: BoardConnector) -> [String: CloudValue] {
+        var values: [CloudSchema.Key: CloudValue] = [
+            .fromID: .string(connector.from.uuidString),
+            .toID: .string(connector.to.uuidString),
+            .head: .string(connector.head.rawValue),
+            .createdAt: .double(connector.createdAt.timeIntervalSinceReferenceDate),
+            .formatVersion: .int(Int64(Board(connectors: [connector]).requiredFormatVersion)),
+        ]
+        // Sem cor não há campo, como no arquivo: a ligação de cor padrão não ganha uma cor fixa só por ter ido ao iCloud.
+        values[.color] = connector.color.map { .string($0.hex) }
+        return rawFields(values)
+    }
+
+    /// A ligação de um registro. O `id` é o nome do registro. Registro de versão do formato maior que `Board.currentFormatVersion` dá
+    /// `.unsupported`, sem ler o resto; registro sem a versão é lido normalmente.
+    ///
+    /// A leitura é estrita, como a do arquivo: uma ponta de seta que esta build não conhece fica recusada, e não `.unsupported`,
+    /// porque uma ponta nova de um app mais novo vem com a versão do formato dele (a verificação acima a pega antes). Se as pontas
+    /// existem como cartões do mural, quem confere é o conserto da estrutura (`Board.repairStructure`), depois da junção.
+    /// - Throws: `CardRecordMappingError.invalidRecord` se o registro não é de ligação, o nome não é o `uuidString` dela, falta
+    ///   `fromID`, `toID`, `head` ou `createdAt`, um campo tem o tipo errado, um id de cartão não é UUID ou aponta para o mesmo
+    ///   cartão dos dois lados, `head` não é uma ponta de seta conhecida ou `color` não é uma cor `#RRGGBB` ou `#RRGGBBAA`.
+    public static func connector(from record: CloudRecord) throws -> ConnectorDecoding {
+        let id = try entityID(of: record, type: .connector)
+        let reader = FieldReader(record: record)
+        if let version = try reader.int(.formatVersion), version > Int64(Board.currentFormatVersion) { return .unsupported }
+
+        let from = try reader.require(reader.uuid(.fromID), .fromID)
+        let to = try reader.require(reader.uuid(.toID), .toID)
+        guard from != to else {
+            throw CardRecordMappingError.invalidRecord("fromID e toID apontam para o mesmo cartão")
+        }
+        let rawHead = try reader.require(reader.string(.head), .head)
+        guard let head = BoardConnector.Head(rawValue: rawHead) else {
+            throw CardRecordMappingError.invalidRecord("o campo head não é uma ponta de seta conhecida: \(rawHead)")
+        }
+        var color: InkColor?
+        if let rawColor = try reader.string(.color) {
+            guard let parsed = InkColor(hex: rawColor) else {
+                throw CardRecordMappingError.invalidRecord("o campo color não é uma cor: \(rawColor)")
+            }
+            color = parsed
+        }
+        return .connector(
+            BoardConnector(
+                id: id, from: from, to: to, head: head, color: color,
+                createdAt: Date(timeIntervalSinceReferenceDate: try reader.require(reader.double(.createdAt), .createdAt))))
+    }
+
     // MARK: Mural
 
     /// Os campos do registro do mural: o nome e a versão do formato que o conteúdo sincronizado exige (`Board.syncFormatVersion`).
-    /// A tinta não vai ao iCloud e por isso não conta: com ela, um Mac com uma build anterior recusaria o mural inteiro.
+    /// A tinta não vai ao iCloud e por isso não conta: com ela, um Mac com uma build anterior recusaria o mural inteiro. As ligações
+    /// vão ao iCloud e contam: uma build anterior ao formato 17 as perderia ao regravar o mural, então vê o mural como "de um app
+    /// mais novo" e o deixa como está.
     public static func boardFields(name: String, board: Board) -> [String: CloudValue] {
         rawFields([
             .name: .string(name),
@@ -285,8 +349,9 @@ public enum CardRecordMapping {
         }
     }
 
-    /// O id de um cartão ou texto livre, que é o nome do registro. Recusa registro de outro tipo e nome que não seja o `uuidString`
-    /// do id: o nome de um registro distingue maiúsculas de minúsculas, então outro formato daria um segundo registro para o mesmo id.
+    /// O id de um cartão, texto livre ou ligação, que é o nome do registro. Recusa registro de outro tipo e nome que não seja o
+    /// `uuidString` do id: o nome de um registro distingue maiúsculas de minúsculas, então outro formato daria um segundo registro para
+    /// o mesmo id.
     private static func entityID(of record: CloudRecord, type: CloudSchema.RecordType) throws -> UUID {
         guard record.type == type.rawValue else {
             throw CardRecordMappingError.invalidRecord("o registro é do tipo \(record.type), não \(type.rawValue)")

@@ -16,6 +16,9 @@ public enum CloudSchema {
         case freeText = "FreeText"
         /// Um por arquivo de `Items/`, com o nome igual ao nome do arquivo.
         case mediaFile = "MediaFile"
+        /// Uma por ligação entre dois cartões (desde o formato 17), com o nome igual ao `id` dela. Como o texto livre, é gravada e
+        /// apagada inteira.
+        case connector = "Connector"
     }
 
     /// O nome do registro do mural: há um só por zona.
@@ -44,7 +47,7 @@ public enum CloudSchema {
         case kind, title, createdAt, parentID, x, y, layer, folderX, folderY, fileName, text, caption
         case stickyColor, colorTag, tag, checklist, imageMetadata, link, reminder, music, contact, attachments
         case width, height
-        // Cartão, texto livre e mural.
+        // Cartão, texto livre, ligação e mural.
         case formatVersion
         // Mural.
         case name
@@ -52,5 +55,8 @@ public enum CloudSchema {
         case file, cardID
         // Cartão, desde o formato 16: as etiquetas com nome (lista em JSON).
         case tags
+        // Ligação (desde o formato 17; ela também usa `createdAt` e `formatVersion`): os ids dos dois cartões, em texto; a ponta da
+        // seta (`BoardConnector.Head`, pelo nome); e a cor da linha (`#RRGGBBAA`), que fica de fora quando é a padrão.
+        case fromID, toID, head, color
     }
 }

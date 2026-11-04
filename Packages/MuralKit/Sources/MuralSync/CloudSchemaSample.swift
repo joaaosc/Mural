@@ -10,15 +10,20 @@ import MuralKit
 public enum CloudSchemaSample {
     private static let baseDate = Date(timeIntervalSinceReferenceDate: 800_000_000)
 
-    /// Os registros do exemplo na zona dada: o do mural, um por cartão, um texto livre e um arquivo de mídia. O registro de mídia e o
-    /// cartão de imagem levam o nome de `mediaFile`, e o `file` aponta para ele: quem grava cria o arquivo antes.
+    /// Os registros do exemplo na zona dada: o do mural, um por cartão, um texto livre, uma ligação e um arquivo de mídia. O registro
+    /// de mídia e o cartão de imagem levam o nome de `mediaFile`, e o `file` aponta para ele: quem grava cria o arquivo antes.
     public static func records(in zone: CloudZoneID, mediaFile: URL) throws -> [CloudRecord] {
         let imageID = UUID()
         let fileName = mediaFile.lastPathComponent
         let freeText = BoardFreeText(
             text: "Texto livre de exemplo", position: BoardPoint(x: 40, y: 520), createdAt: baseDate.addingTimeInterval(10),
             size: BoardSize(width: 240, height: 120))
-        let board = Board(items: items(imageID: imageID, imageFileName: fileName), freeTexts: [freeText])
+        let cards = items(imageID: imageID, imageFileName: fileName)
+        // A cor preenche a chave opcional `color`, e a seta nas duas pontas é a que não é a padrão. Liga a nota ao post-it maior.
+        let connector = BoardConnector(
+            from: cards[2].id, to: cards[4].id, head: .both, color: InkColor(red: 200, green: 30, blue: 30),
+            createdAt: baseDate.addingTimeInterval(11))
+        let board = Board(items: cards, freeTexts: [freeText], connectors: [connector])
 
         var records = [
             record(.mural, CloudSchema.muralRecordName, in: zone, CardRecordMapping.boardFields(name: "Exemplo do esquema", board: board))
@@ -29,6 +34,7 @@ public enum CloudSchemaSample {
             records.append(record(.card, item.id.uuidString, in: zone, fields))
         }
         records.append(record(.freeText, freeText.id.uuidString, in: zone, CardRecordMapping.fields(for: freeText)))
+        records.append(record(.connector, connector.id.uuidString, in: zone, CardRecordMapping.fields(for: connector)))
         records.append(record(.mediaFile, fileName, in: zone, CardRecordMapping.mediaFields(fileURL: mediaFile, cardID: imageID)))
         return records
     }

@@ -513,12 +513,13 @@ public actor BoardSyncCoordinator {
         noteUnreadable(received.skippedRecordNames, arrived: saved, deleted: deleted, for: id)
     }
 
-    /// Todos os registros de que o estado sabe: cartões e textos livres da base, o mural, os arquivos enviados, os de app mais novo e
-    /// os que têm campos de sistema guardados.
+    /// Todos os registros de que o estado sabe: cartões, textos livres e ligações da base, o mural, os arquivos enviados, os de app
+    /// mais novo e os que têm campos de sistema guardados.
     private static func knownRecordNames(in state: BoardSyncState) -> Set<String> {
         var names = Set(state.systemFields.keys)
         names.formUnion(state.base.items.map(\.id.uuidString))
         names.formUnion(state.base.freeTexts.map(\.id.uuidString))
+        names.formUnion(state.base.connectors.map(\.id.uuidString))
         names.formUnion(state.uploadedFiles)
         names.formUnion(state.unsupportedRecordNames)
         if state.baseName != nil { names.insert(CloudSchema.muralRecordName) }

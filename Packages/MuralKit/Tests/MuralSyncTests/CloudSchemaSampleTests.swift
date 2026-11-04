@@ -34,13 +34,14 @@ struct CloudSchemaSampleTests {
 
     // MARK: Tipos e chaves
 
-    @Test("Os quatro tipos de registro aparecem: um mural, vários cartões, um texto livre e um arquivo de mídia")
+    @Test("Os cinco tipos de registro aparecem: um mural, vários cartões, um texto livre, uma ligação e um arquivo de mídia")
     func everyRecordTypeAppears() throws {
         let counts = Dictionary(grouping: try sample(), by: \.type).mapValues(\.count)
 
         #expect(Set(counts.keys) == Set(CloudSchema.RecordType.allCases.map(\.rawValue)))
         #expect(counts[CloudSchema.RecordType.mural.rawValue] == 1)
         #expect(counts[CloudSchema.RecordType.freeText.rawValue] == 1)
+        #expect(counts[CloudSchema.RecordType.connector.rawValue] == 1)
         #expect(counts[CloudSchema.RecordType.mediaFile.rawValue] == 1)
         #expect((counts[CloudSchema.RecordType.card.rawValue] ?? 0) > 1)
     }
@@ -120,6 +121,25 @@ struct CloudSchemaSampleTests {
         #expect(muralRecord.id.name == CloudSchema.muralRecordName)
         #expect(CardRecordMapping.boardName(from: muralRecord) != nil)
         #expect(CardRecordMapping.boardFormatVersion(from: muralRecord) != nil)
+    }
+
+    @Test("A ligação do exemplo liga dois cartões do exemplo, tem todos os campos e volta igual; o mural declara a versão dela")
+    func connectorDecodesBack() throws {
+        let records = try sample()
+        let connectorRecord = try #require(self.records(.connector, in: records).first)
+        let muralRecord = try #require(self.records(.mural, in: records).first)
+
+        let decoding = try CardRecordMapping.connector(from: connectorRecord)
+        guard case .connector(let connector) = decoding else {
+            Issue.record("a ligação veio como \(decoding)")
+            return
+        }
+        let cardIDs = Set(try decodedCards(records).map(\.item.id))
+        #expect(connector.id.uuidString == connectorRecord.id.name)
+        #expect(cardIDs.contains(connector.from) && cardIDs.contains(connector.to) && connector.from != connector.to)
+        #expect(connector.head == .both && connector.color != nil, "a seta e a cor não são as padrão, para o esquema ter os dois campos")
+        #expect(CardRecordMapping.fields(for: connector) == connectorRecord.fields, "reenviá-la não mudaria nenhum campo")
+        #expect(CardRecordMapping.boardFormatVersion(from: muralRecord) == 17)
     }
 
     @Test("O registro de mídia traz o arquivo dado e o cartão da imagem, com o nome do arquivo")

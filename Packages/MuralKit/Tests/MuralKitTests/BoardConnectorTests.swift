@@ -81,7 +81,7 @@ struct BoardConnectorTests {
         #expect(try encoded(linked) == plainData, "sem a última ligação, o arquivo é o de antes")
     }
 
-    @Test("Com ligação o mural exige a versão das ligações, mas não no iCloud; sem a última, volta à de antes")
+    @Test("Com ligação o mural exige a versão das ligações, também no iCloud; sem a última, volta à de antes")
     func connectorsRequireTheirVersion() {
         // A constante, e não o número, para a renumeração ao juntar com outro trabalho mudar um lugar só.
         #expect(Board.connectorsFormatVersion == Board.currentFormatVersion)
@@ -93,11 +93,20 @@ struct BoardConnectorTests {
         #expect(added)
         #expect(board.formatVersion == Board.connectorsFormatVersion)
         #expect(board.requiredFormatVersion == Board.connectorsFormatVersion)
-        #expect(board.syncFormatVersion == 1, "as ligações ainda não vão ao iCloud, como a tinta")
+        #expect(board.syncFormatVersion == Board.connectorsFormatVersion, "as ligações vão ao iCloud, então o registro do mural conta")
         #expect(Board(items: board.items, connectors: board.connectors).formatVersion == Board.connectorsFormatVersion)
 
         #expect(board.removeConnectors(ids: [id(10)]) == 1)
         #expect(board.formatVersion == 1, "sem ligação, o mural volta a abrir nas builds anteriores")
+        #expect(board.syncFormatVersion == 1, "e o registro do mural no iCloud volta à versão de antes")
+
+        // A tinta continua fora da versão do iCloud, com ou sem ligação.
+        var inked = Board(
+            items: [sticky(1), sticky(2)], ink: [InkStroke(points: [BoardPoint(x: 1, y: 1)], width: 2, color: .black, tool: .pen)])
+        #expect(inked.requiredFormatVersion == 15 && inked.syncFormatVersion == 1)
+        let linkedInk = inked.addConnector(connector(11, from: 1, to: 2))
+        #expect(linkedInk)
+        #expect(inked.syncFormatVersion == Board.connectorsFormatVersion)
     }
 
     @Test("A ligação vai e volta igual pelo arquivo; sem cor, a chave da cor fica de fora")
