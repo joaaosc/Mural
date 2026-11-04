@@ -168,6 +168,34 @@ final class DrawingUITests: XCTestCase {
         XCTAssertTrue(back.waitForNonExistence(timeout: 5))
     }
 
+    // MARK: Ligações entre cartões
+
+    /// Com a ferramenta Ligar Cartões (tecla C), arrastar de um cartão a outro cria a ligação, que aparece para a leitura de tela
+    /// com os títulos dos dois cartões no nome; ⌘Z a tira.
+    @MainActor
+    func testConnectToolLinksTwoCardsAndUndoes() throws {
+        let app = launch()
+        let today = app.buttons["Today"].firstMatch
+        let alpha = app.buttons["Alpha"].firstMatch
+        XCTAssertTrue(today.waitForExistence(timeout: 10), "o rascunho de exemplo tem o cartão Today")
+        XCTAssertTrue(alpha.waitForExistence(timeout: 5), "e o cartão Alpha")
+        let connector = app.buttons.matching(identifier: "board-connector").firstMatch
+        XCTAssertFalse(connector.exists, "o rascunho de exemplo começa sem ligações")
+
+        app.typeKey("c", modifierFlags: [])
+        let start = today.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let end = alpha.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.click(forDuration: 0.1, thenDragTo: end, withVelocity: XCUIGestureVelocity(300), thenHoldForDuration: 0.1)
+
+        XCTAssertTrue(connector.waitForExistence(timeout: 5), "soltar sobre Alpha liga os dois cartões")
+        XCTAssertTrue(
+            connector.label.contains("Today") && connector.label.contains("Alpha"),
+            "o nome da ligação diz os dois cartões: \(connector.label)")
+
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(connector.waitForNonExistence(timeout: 5), "⌘Z tira a ligação")
+    }
+
     // MARK: Teclas das ferramentas x campos de texto
 
     /// Abre o rascunho de exemplo e deixa a barra lateral aberta: nela ficam a busca e o painel de desenho, que mostra qual
