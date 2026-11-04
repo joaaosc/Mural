@@ -308,6 +308,8 @@ extension InkShapes.Kind {
 enum InkWording {
     static let eraser = "Apagador"
     static let noTool = "Nenhuma Ferramenta"
+    /// O nome da mesma escolha no painel da barra lateral, onde o ícone é o ponteiro.
+    static let cursor = "Cursor"
     static let customColor = "Cor personalizada"
     /// A tecla do apagador, sem modificador, com o mural em foco (as das ferramentas ficam em `InkTool.shortcutKey`).
     static let eraserKey: Character = "e"
@@ -316,8 +318,47 @@ enum InkWording {
     /// A ferramenta que liga dois cartões com uma seta que acompanha os cartões; tecla C, sem modificador, como as formas.
     static let connect = "Ligar Cartões"
     static let connectKey: Character = "c"
-    static let connectSystemImage = "point.3.connected.trianglepath.dotted"
+    static let connectSystemImage = "rectangle.connected.to.line.below"
     static let connectHint = "Arraste de um cartão até outro"
+
+    /// O que Ligar Cartões faz, em uma frase, para o painel.
+    static let connectSummary = "Liga dois cartões com uma seta."
+    /// Fim das instruções de quem desenha: como sair da ferramenta.
+    static let escapeHint = "Esc sai da ferramenta."
+
+    /// A instrução do painel Desenhar, que muda com a ferramenta. Clicar no botão da ferramenta não desenha nada: é preciso
+    /// manter o botão pressionado e arrastar no mural, e foi isso que as pessoas não perceberam.
+    static func instruction(for mode: InkToolbox.Mode?) -> String {
+        switch mode {
+        case nil: "Escolha uma ferramenta abaixo ou tecle P, M, H ou E."
+        case .draw: "Mantenha o botão pressionado e arraste no mural. Solte para terminar. \(escapeHint)"
+        case .erase: "Mantenha o botão pressionado e arraste sobre os traços para apagá-los. \(escapeHint)"
+        case .shape(let kind): "\(kind.hint). \(escapeHint)"
+        case .connect: "Arraste de um cartão até outro. \(escapeHint)"
+        }
+    }
+
+    /// O nome da ferramenta ligada, para o aviso no mural.
+    static func toolName(for mode: InkToolbox.Mode) -> String {
+        switch mode {
+        case .draw(let tool): tool.menuTitle
+        case .shape(let kind): kind.menuTitle
+        case .erase: eraser
+        case .connect: connect
+        }
+    }
+
+    static let howToSuffix = "mantenha pressionado e arraste"
+
+    /// O aviso pequeno sobre o mural com uma ferramenta ligada: “Lápis · Esc sai”. Nas primeiras ativações lembra também de
+    /// manter o botão pressionado. `pending` é o ponto de entrada para o texto de uma forma já começada (a frente das formas
+    /// o preenche); vazio, nada é acrescentado.
+    static func statusHint(for mode: InkToolbox.Mode, showsHowTo: Bool, pending: String? = nil) -> String {
+        var parts = [toolName(for: mode), "Esc sai"]
+        if let pending, !pending.isEmpty { parts.append(pending) }
+        if showsHowTo { parts.append(howToSuffix) }
+        return parts.joined(separator: " · ")
+    }
 
     /// A dica com a tecla: “Lápis (P)”, “Nenhuma Ferramenta (Esc)”.
     static func help(_ title: String, key: String) -> String {
@@ -343,5 +384,20 @@ enum InkWording {
         case .connect: "Ferramenta \(connect) ligada"
         case nil: "Ferramenta de desenho desligada"
         }
+    }
+}
+
+/// Quantas vezes o aviso ainda lembra de manter o botão pressionado: só nas primeiras ativações de uma ferramenta.
+nonisolated enum InkHowToHint {
+    static let defaultsKey = "inkHowToHintCount"
+    static let limit = 5
+
+    /// Conta uma ativação e diz se o lembrete aparece nela. O contador para de subir no limite.
+    @discardableResult
+    static func registerActivation(in defaults: UserDefaults = .standard) -> Bool {
+        let count = defaults.integer(forKey: defaultsKey)
+        guard count < limit else { return false }
+        defaults.set(count + 1, forKey: defaultsKey)
+        return true
     }
 }

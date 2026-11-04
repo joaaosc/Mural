@@ -1,41 +1,28 @@
 import MuralKit
 import SwiftUI
 
-/// Quando o painel de desenho aparece no rodapé da barra lateral.
-nonisolated enum InkToolsPanelVisibility {
-    /// A altura mínima, em pontos, do topo da janela até a linha "N murais" para o painel aberto aparecer. Aberto, o painel ocupa
-    /// uns 266 pt (título, ferramentas, formas, espessura, três linhas de cores e "Limpar Desenhos…"); com 556 pt sobram perto
-    /// de 250 pt para a busca e a lista de murais, umas quatro linhas. Abaixo disso a lista vale mais que o painel, e o menu
-    /// Desenhar continua com tudo.
-    static let minimumSidebarHeight: CGFloat = 556
-    /// O mesmo limiar com o painel recolhido: ele ocupa só a linha do título (uns 40 pt), então a lista fica com os mesmos
-    /// ~250 pt numa janela 226 pt mais baixa.
-    static let minimumCollapsedSidebarHeight: CGFloat = 330
+/// O que a aba Desenhar mostra: as ferramentas ou o motivo de elas não estarem à mão.
+nonisolated enum InkPanelAvailability: Equatable {
+    case ready
+    /// Sem aba aberta ou com a galeria na frente: não há mural para desenhar.
+    case noBoard
+    /// Dentro de uma pasta ou na página de um cartão, ou num mural só para ver.
+    case unavailable
 
-    /// Se a barra lateral é alta o bastante para o painel aberto e para o recolhido. Muda só quando a altura cruza um dos dois
-    /// limiares: é o que o painel mede, e não a altura crua, para não refazer a barra a cada ponto de redimensionamento da janela.
-    struct Room: Equatable {
-        let fitsOpen: Bool
-        let fitsCollapsed: Bool
-
-        /// - Parameter sidebarHeight: do topo da janela até a base do painel.
-        init(sidebarHeight: CGFloat) {
-            fitsOpen = sidebarHeight >= InkToolsPanelVisibility.minimumSidebarHeight
-            fitsCollapsed = sidebarHeight >= InkToolsPanelVisibility.minimumCollapsedSidebarHeight
-        }
-
-        func fits(isCollapsed: Bool) -> Bool {
-            isCollapsed ? fitsCollapsed : fitsOpen
+    init(hasSelectedTab: Bool, showsGallery: Bool, canDraw: Bool) {
+        if !hasSelectedTab || showsGallery {
+            self = .noBoard
+        } else {
+            self = canDraw ? .ready : .unavailable
         }
     }
 
-    /// O painel aparece com um mural aberto na aba ativa, sem a galeria na frente e com a barra alta o bastante para o painel
-    /// como ele está (aberto ou recolhido). `room` é `nil` até a primeira medida.
-    ///
-    /// Dentro de uma pasta, na página de um cartão ou num mural só para ver ele continua na tela, desabilitado: a barra lateral
-    /// não muda de tamanho a cada entrada numa pasta.
-    static func shows(hasSelectedTab: Bool, showsGallery: Bool, room: Room?, isCollapsed: Bool) -> Bool {
-        hasSelectedTab && !showsGallery && (room?.fits(isCollapsed: isCollapsed) ?? false)
+    var message: String? {
+        switch self {
+        case .ready: nil
+        case .noBoard: "Abra um mural para desenhar"
+        case .unavailable: "O desenho fica no mural, fora de pastas e páginas."
+        }
     }
 }
 
@@ -74,9 +61,18 @@ enum InkPanelTool: Hashable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .noTool: InkWording.noTool
+        case .noTool: InkWording.cursor
         case .eraser: InkWording.eraser
         case .pen, .marker, .highlighter: inkTool?.menuTitle ?? ""
+        }
+    }
+
+    /// A tecla que liga a ferramenta, como aparece à direita da linha.
+    var keyName: String {
+        switch self {
+        case .noTool: InkWording.noToolKeyName
+        case .eraser: String(InkWording.eraserKey).uppercased()
+        case .pen, .marker, .highlighter: String(inkTool?.shortcutKey ?? " ").uppercased()
         }
     }
 
@@ -114,29 +110,22 @@ extension InkColor {
         "ink-color-" + displayHex.dropFirst().lowercased()
     }
 }
-
-/// O painel de desenho no rodapé da barra lateral: o mesmo que o menu Desenhar, à mão. A ferramenta, a cor e a espessura são
-/// as da `InkToolbox` da aba ativa; o painel só guarda se está recolhido.
+/// A aba Desenhar da barra lateral: instrução, ferramentas, formas, traço, cor e "Limpar Desenhos…" de cima para baixo, numa
+/// coluna que rola. A ferramenta, a cor e a espessura são as da `InkToolbox` da aba ativa.
 ///
-/// Some sem mural aberto, com a galeria na frente e em janela baixa (`InkToolsPanelVisibility`).
+/// Sem mural aberto, com a galeria na frente ou dentro de uma pasta, no lugar das seções entra uma explicação
+/// (`InkPanelAvailability`).
 struct InkToolsPanel: View {
     let tabs: MuralTabs
 
-    /// Se a barra é alta o bastante para o painel aberto e para o recolhido. `nil` até a primeira medida.
-    @State private var room: InkToolsPanelVisibility.Room?
-    @AppStorage("inkPanelCollapsed") private var isCollapsed = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     var body: some View {
         let session = tabs.selected?.session
-        let shows = InkToolsPanelVisibility.shows(
-            hasSelectedTab: session != nil, showsGallery: tabs.showsGallery, room: room, isCollapsed: isCollapsed)
-        // O contêiner fica na tela mesmo vazio: é ele que mede a altura. A base dele não sai do lugar quando o painel some, então
-        // a medida não oscila entre mostrar e esconder.
-        VStack(spacing: 0) {
-            if shows, let session {
+        let availability = InkPanelAvailability(
+            hasSelectedTab: session != nil, showsGallery: tabs.showsGallery, canDraw: session?.canDraw ?? false)
+        Group {
+            if availability == .ready, let session {
                 InkToolsPanelContent(
-                    ink: session.ink, canDraw: session.canDraw, canClearInk: session.canClearInk, isCollapsed: $isCollapsed,
+                    ink: session.ink, canClearInk: session.canClearInk,
                     choose: { tool in
                         switch tool {
                         case .noTool: session.ink.deactivate()
@@ -149,36 +138,41 @@ struct InkToolsPanel: View {
                     chooseConnect: { session.selectConnectTool() },
                     // Cada ação de desenho devolve o teclado ao mural, para as teclas das ferramentas e das formas e o Esc agirem
                     // nele logo depois do clique.
-                    // Recolher o painel não: é mexer na barra lateral, não no desenho.
                     focusBoard: { tabs.focusBoard() }
                 )
-                .transition(
-                    reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            } else {
+                InkPanelEmptyState(availability: availability)
             }
         }
-        .frame(maxWidth: .infinity)
-        .clipped()
-        .animation(reduceMotion ? .easeOut(duration: 0.12) : .smooth(duration: 0.3), value: shows)
-        .onGeometryChange(for: InkToolsPanelVisibility.Room.self) { proxy in
-            InkToolsPanelVisibility.Room(sidebarHeight: proxy.frame(in: .global).maxY)
-        } action: { newRoom in
-            // A primeira medida não anima: o painel já aparece no lugar ao abrir a janela.
-            var transaction = Transaction()
-            transaction.disablesAnimations = room == nil
-            withTransaction(transaction) { room = newRoom }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("ink-panel")
+    }
+}
+
+/// O motivo de não haver ferramentas à mão.
+private struct InkPanelEmptyState: View {
+    let availability: InkPanelAvailability
+
+    var body: some View {
+        if availability == .noBoard {
+            ContentUnavailableView("Abra um mural para desenhar", systemImage: "pencil.tip")
+        } else {
+            ContentUnavailableView {
+                Label("Sem desenho aqui", systemImage: "pencil.slash")
+            } description: {
+                Text(availability.message ?? "")
+            }
         }
     }
 }
 
 /// O conteúdo do painel, numa view à parte: só ela relê a caixa de ferramentas a cada mudança. Recebe o que a sessão decide
-/// (pode desenhar, há tinta para limpar, escolher uma ferramenta), e não a sessão inteira, para as prévias montarem o painel
-/// sem um mural carregado.
+/// (há tinta para limpar, escolher uma ferramenta), e não a sessão inteira, para as prévias montarem o painel sem um mural
+/// carregado.
 private struct InkToolsPanelContent: View {
     let ink: InkToolbox
-    /// Desenhar vale agora (`BoardWindowSession.canDraw`).
-    let canDraw: Bool
     let canClearInk: Bool
-    @Binding var isCollapsed: Bool
     /// Liga a ferramenta pela sessão, que confere `canDraw` e desliga o modo de marcar cartões.
     let choose: (InkPanelTool) -> Void
     /// Liga uma forma pela sessão, com as mesmas conferências.
@@ -188,38 +182,26 @@ private struct InkToolsPanelContent: View {
     /// Devolve o teclado ao mural depois de uma ação de desenho.
     let focusBoard: () -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            header
-            if !isCollapsed {
-                VStack(alignment: .leading, spacing: 10) {
-                    toolPicker(ink)
-                    shapePicker(ink)
-                    widthPicker(ink)
-                    colorGrid(ink)
-                    Button("Limpar Desenhos…", systemImage: "trash") { perform { ink.isConfirmingClear = true } }
-                        .buttonStyle(.borderless)
-                        .foregroundStyle(.secondary)
-                        .dimmedWhenDisabled()
-                        .disabled(!canClearInk)
-                        .help("Apaga todos os traços deste mural, depois de confirmar")
-                        .accessibilityIdentifier("ink-clear")
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                instruction
+                InkPanelSection("Ferramentas") { tools }
+                InkPanelSection("Formas") { shapes }
+                InkPanelSection("Ligar cartões") { connect }
+                InkPanelSection("Traço") { stroke }
+                InkPanelSection("Cor") { colors }
+                Button("Limpar Desenhos…", systemImage: "trash", role: .destructive) {
+                    perform { ink.isConfirmingClear = true }
                 }
-                // Fora do mural (pasta, página de um cartão, mural só para ver) o painel fica, desabilitado, como o menu.
-                .disabled(!canDraw)
-                .transition(.opacity)
+                .buttonStyle(.bordered)
+                .disabled(!canClearInk)
+                .help("Apaga todos os traços deste mural, depois de confirmar")
+                .accessibilityIdentifier("ink-clear")
             }
+            .padding(16)
         }
-        .controlSize(.small)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .bottom) { Divider() }
-        // Contêiner sem rótulo próprio: o título "Desenhar", marcado como cabeçalho, já o nomeia para o VoiceOver.
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("ink-panel")
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     /// Faz a ação de desenho e devolve o teclado ao mural.
@@ -228,90 +210,249 @@ private struct InkToolsPanelContent: View {
         focusBoard()
     }
 
-    /// "Desenhar" e o botão de recolher.
-    private var header: some View {
-        HStack {
-            Text("Desenhar")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            Button(
-                isCollapsed ? "Mostrar Ferramentas de Desenho" : "Recolher Ferramentas de Desenho",
-                systemImage: "chevron.down"
-            ) {
-                withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { isCollapsed.toggle() }
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
-            .foregroundStyle(.secondary)
-            .rotationEffect(.degrees(isCollapsed ? -90 : 0))
-            .help(isCollapsed ? "Mostrar as ferramentas de desenho" : "Recolher as ferramentas de desenho")
-            .accessibilityIdentifier("ink-panel-toggle")
+    /// Como usar a ferramenta de agora. Muda com ela: clicar no botão não desenha nada, é preciso manter o botão do mouse
+    /// pressionado e arrastar no mural.
+    private var instruction: some View {
+        Label {
+            Text(InkWording.instruction(for: ink.mode))
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "hand.draw")
+                .foregroundStyle(.tint)
         }
+        .font(.callout)
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.fill.quaternary, in: .rect(cornerRadius: 8))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("ink-instruction")
     }
 
-    /// Nenhuma, lápis, marcador, marca-texto e apagador, só com ícones, como uma barra segmentada.
-    private func toolPicker(_ ink: InkToolbox) -> some View {
+    /// Cursor, lápis, marcador, marca-texto e apagador: ícone, nome e tecla.
+    private var tools: some View {
         let selected = InkPanelTool(mode: ink.mode)
-        return SegmentRow(label: "Ferramenta") {
+        return VStack(spacing: 2) {
             ForEach(InkPanelTool.allCases) { tool in
-                SegmentButton(isSelected: selected == tool, title: tool.title, help: tool.help) {
+                InkToolRow(
+                    isSelected: selected == tool, title: tool.title, systemImage: tool.systemImage, key: tool.keyName,
+                    help: tool.help
+                ) {
                     perform { choose(tool) }
-                } content: {
-                    Image(systemName: tool.systemImage)
-                        .symbolVariant(selected == tool && tool != .noTool ? .fill : .none)
                 }
                 .accessibilityIdentifier(tool.accessibilityIdentifier)
             }
         }
     }
 
-    /// Linha, seta, retângulo, elipse e curva, só com ícones, na mesma barra segmentada das ferramentas.
-    private func shapePicker(_ ink: InkToolbox) -> some View {
-        SegmentRow(label: "Formas") {
+    /// Linha, seta, retângulo, elipse e curva, em três colunas com o nome embaixo do ícone.
+    private var shapes: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 4) {
             ForEach(InkShapes.Kind.allCases) { shape in
                 let isSelected = ink.shape == shape
-                SegmentButton(
-                    isSelected: isSelected, title: shape.menuTitle,
+                InkShapeCell(
+                    isSelected: isSelected, title: shape.menuTitle, systemImage: shape.systemImage,
                     help: InkWording.help(shape.menuTitle, key: String(shape.shortcutKey).uppercased())
                 ) {
                     perform { chooseShape(shape) }
-                } content: {
-                    Image(systemName: shape.systemImage)
-                        .symbolVariant(isSelected ? .fill : .none)
                 }
                 .accessibilityIdentifier("ink-shape-\(shape.rawValue)")
             }
-            // Ligar Cartões não é uma forma, mas age do mesmo jeito (arrastar de um ponto a outro) e cabe na mesma fileira.
-            let isConnecting = ink.isConnecting
-            SegmentButton(
-                isSelected: isConnecting, title: InkWording.connect,
-                help: InkWording.help(InkWording.connect, key: String(InkWording.connectKey).uppercased())
-            ) {
-                perform { chooseConnect() }
-            } content: {
-                Image(systemName: InkWording.connectSystemImage)
-                    .symbolVariant(isConnecting ? .fill : .none)
-            }
-            .accessibilityIdentifier("ink-shape-connect")
         }
     }
 
-    /// Fina, média e grossa, cada uma com a linha desenhada na espessura.
-    private func widthPicker(_ ink: InkToolbox) -> some View {
-        SegmentRow(label: "Espessura") {
-            ForEach(InkWidthLevel.allCases) { level in
-                SegmentButton(isSelected: ink.widthLevel == level, title: level.title, help: "Espessura \(level.title.lowercased())") {
-                    perform { ink.setWidthLevel(level) }
-                } content: {
-                    Capsule()
-                        .fill(.primary)
-                        .frame(width: 20, height: Self.sampleThickness(level))
-                }
-                .accessibilityIdentifier("ink-width-\(level.rawValue)")
+    /// Ligar Cartões não é tinta (não deixa traço no mural): fica fora das formas, com a frase que diz o que faz.
+    private var connect: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            InkToolRow(
+                isSelected: ink.isConnecting, title: InkWording.connect, systemImage: InkWording.connectSystemImage,
+                key: String(InkWording.connectKey).uppercased(),
+                help: InkWording.help(InkWording.connect, key: String(InkWording.connectKey).uppercased())
+            ) {
+                perform { chooseConnect() }
             }
+            .accessibilityIdentifier("ink-shape-connect")
+            Text(InkWording.connectSummary)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 8)
         }
+    }
+
+    /// Fina, média e grossa, cada uma com a linha desenhada na espessura, e uma amostra do traço de agora.
+    private var stroke: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 4) {
+                ForEach(InkWidthLevel.allCases) { level in
+                    InkWidthButton(isSelected: ink.widthLevel == level, level: level) {
+                        perform { ink.setWidthLevel(level) }
+                    }
+                    .accessibilityIdentifier("ink-width-\(level.rawValue)")
+                }
+            }
+            InkStrokeSample(ink: ink)
+        }
+    }
+
+    /// As 12 cores fixas, as recentes e o botão do painel de cores do sistema.
+    private var colors: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            InkColorDots(colors: InkPalette.swatches, current: ink.color) { color in
+                perform { ink.choose(color) }
+            }
+            if !ink.recentColors.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Recentes")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    InkColorDots(
+                        colors: ink.recentColors.map { InkSwatch(name: $0.displayHex, color: $0) }, current: ink.color
+                    ) { color in
+                        perform { ink.choose(color) }
+                    }
+                }
+            }
+            Button {
+                perform { InkColorPanel.shared.show(for: ink) }
+            } label: {
+                Label {
+                    Text("Outras Cores…")
+                } icon: {
+                    Circle()
+                        .fill(InkStyle.color(ink.color))
+                        .overlay { Circle().strokeBorder(Color.secondary.opacity(0.5), lineWidth: 1) }
+                        .frame(width: 14, height: 14)
+                }
+            }
+            .buttonStyle(.bordered)
+            .help("Abre o painel de cores do sistema")
+            .accessibilityIdentifier("ink-color-other")
+        }
+    }
+}
+
+/// Um título de seção com o conteúdo embaixo.
+private struct InkPanelSection<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
+            content
+        }
+    }
+}
+
+/// Uma linha com ícone, nome visível e tecla à direita; a ativa fica destacada.
+private struct InkToolRow: View {
+    let isSelected: Bool
+    let title: String
+    let systemImage: String
+    let key: String
+    let help: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: systemImage)
+                    .symbolVariant(isSelected ? .fill : .none)
+                    .frame(width: 20)
+                Text(title)
+                Spacer(minLength: 4)
+                Text(key)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .background(.fill.quaternary, in: .rect(cornerRadius: 4))
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+        .background {
+            if isSelected { SelectionHighlight(shape: .rect(cornerRadius: 6), tinted: true, opacity: 0.18) }
+        }
+        .help(help)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// Uma forma da grade: ícone e nome.
+private struct InkShapeCell: View {
+    let isSelected: Bool
+    let title: String
+    let systemImage: String
+    let help: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 3) {
+                Image(systemName: systemImage)
+                    .font(.title3)
+                    .symbolVariant(isSelected ? .fill : .none)
+                    .frame(height: 22)
+                Text(title)
+                    .font(.caption)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+        .background {
+            if isSelected { SelectionHighlight(shape: .rect(cornerRadius: 6), tinted: true, opacity: 0.18) }
+        }
+        .help(help)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// Fina, média ou grossa: a linha na espessura e o nome embaixo.
+private struct InkWidthButton: View {
+    let isSelected: Bool
+    let level: InkWidthLevel
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                Capsule()
+                    .frame(width: 28, height: Self.sampleThickness(level))
+                    .frame(height: 8)
+                Text(level.title)
+                    .font(.caption)
+            }
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+        .background {
+            if isSelected { SelectionHighlight(shape: .rect(cornerRadius: 6), tinted: true, opacity: 0.18) }
+        }
+        .help("Espessura \(level.title.lowercased())")
+        .accessibilityLabel(level.title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     /// A espessura da linha de amostra: proporcional, mas visível na fina e contida na grossa.
@@ -319,90 +460,49 @@ private struct InkToolsPanelContent: View {
         switch level {
         case .fine: 1.5
         case .medium: 3
-        case .thick: 5
+        case .thick: 6
         }
     }
+}
 
-    /// As 12 cores fixas, as recentes de "Outra Cor…" e o botão para escolher outra.
-    private func colorGrid(_ ink: InkToolbox) -> some View {
-        // As recentes nunca repetem uma fixa (`InkToolbox.choose`), então o código da cor identifica cada bolinha.
-        let swatches = InkPalette.swatches + ink.recentColors.map { InkSwatch(name: $0.displayHex, color: $0) }
+/// Um traço de exemplo na cor, na espessura e na ferramenta de agora (o marca-texto sai translúcido, como no mural).
+private struct InkStrokeSample: View {
+    let ink: InkToolbox
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Canvas { context, size in
+            var path = Path()
+            path.move(to: CGPoint(x: 16, y: size.height * 0.6))
+            path.addCurve(
+                to: CGPoint(x: size.width - 16, y: size.height * 0.4),
+                control1: CGPoint(x: size.width * 0.35, y: size.height * 0.05),
+                control2: CGPoint(x: size.width * 0.65, y: size.height * 0.95))
+            let base = InkStyle.color(ink.color, in: colorScheme)
+            let color = ink.strokeTool == .highlighter ? base.opacity(InkStyle.highlighterOpacity) : base
+            context.stroke(path, with: .color(color), style: InkStyle.strokeStyle(for: ink.strokeTool, width: ink.width))
+        }
+        .frame(height: 48)
+        .frame(maxWidth: .infinity)
+        .background(.background, in: .rect(cornerRadius: 8))
+        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.separator) }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Uma grade de bolinhas de cor; a atual ganha um anel.
+private struct InkColorDots: View {
+    let colors: [InkSwatch]
+    let current: InkColor
+    let choose: (InkColor) -> Void
+
+    var body: some View {
         let side = ColorDot.target
-        return LazyVGrid(columns: [GridItem(.adaptive(minimum: side, maximum: side), spacing: 4)], alignment: .leading, spacing: 4) {
-            ForEach(swatches) { swatch in
-                ColorDot(swatch: swatch, isSelected: ink.color == swatch.color) {
-                    perform { ink.choose(swatch.color) }
-                }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: side, maximum: side), spacing: 4)], alignment: .leading, spacing: 4) {
+            ForEach(colors) { swatch in
+                ColorDot(swatch: swatch, isSelected: current == swatch.color) { choose(swatch.color) }
             }
-            Button("Outra Cor…", systemImage: "plus.circle") { perform { InkColorPanel.shared.show(for: ink) } }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .font(.system(size: 16))
-                .foregroundStyle(.secondary)
-                .dimmedWhenDisabled()
-                .frame(width: side, height: side)
-                .contentShape(.rect)
-                .help("Escolher outra cor")
-                .accessibilityIdentifier("ink-color-other")
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Cor")
-    }
-}
-
-extension View {
-    /// Esmaece o controle quando o ambiente o desabilita (`.disabled`). O estilo simples e o sem borda com cor própria não
-    /// esmaecem sozinhos: este é o único lugar que decide como o painel mostra o desabilitado.
-    fileprivate func dimmedWhenDisabled() -> some View {
-        modifier(DimmedWhenDisabled())
-    }
-}
-
-private struct DimmedWhenDisabled: ViewModifier {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func body(content: Content) -> some View {
-        content.opacity(isEnabled ? 1 : 0.45)
-    }
-}
-
-/// Uma fileira de botões com a aparência de um controle segmentado. Botões, e não um `Picker` segmentado, porque cada item
-/// precisa da dica com a tecla e de um identificador próprio, que os segmentos de um `Picker` não recebem.
-private struct SegmentRow<Content: View>: View {
-    let label: String
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        HStack(spacing: 2) { content }
-            .padding(2)
-            .background(.fill.quaternary, in: .rect(cornerRadius: 7))
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(label)
-    }
-}
-
-private struct SegmentButton<Content: View>: View {
-    let isSelected: Bool
-    let title: String
-    let help: String
-    let action: () -> Void
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        Button(action: action) {
-            content
-                .frame(maxWidth: .infinity, minHeight: 22)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-        .dimmedWhenDisabled()
-        .background {
-            if isSelected { SelectionHighlight(shape: .rect(cornerRadius: 5), tinted: true, opacity: 0.18) }
-        }
-        .help(help)
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -432,7 +532,6 @@ private struct ColorDot: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .dimmedWhenDisabled()
         .help(swatch.name)
         .accessibilityLabel(swatch.accessibilityName)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -442,41 +541,49 @@ private struct ColorDot: View {
 
 #if DEBUG
 /// Uma caixa de ferramentas com preferências só da prévia, e não as do app.
-private func previewInk(_ tool: InkTool?) -> InkToolbox {
+private func previewInk(_ tool: InkTool?, recents: Bool = false) -> InkToolbox {
     let ink = InkToolbox(defaults: UserDefaults(suiteName: "MuralInkPanelPreview") ?? .standard)
     if let tool { ink.select(tool) }
     ink.choose(InkColor(red: 0x00, green: 0x7A, blue: 0xFF))
+    if recents {
+        ink.rememberRecent(InkColor(red: 0x12, green: 0x34, blue: 0x56))
+        ink.rememberRecent(InkColor(red: 0xAB, green: 0xCD, blue: 0x10))
+    }
     return ink
 }
 
-#Preview("Painel de desenho", traits: .fixedLayout(width: 240, height: 520)) {
-    @Previewable @State var ink = previewInk(.marker)
-    @Previewable @State var folder = previewInk(nil)
-    @Previewable @State var isCollapsed = false
-    VStack(spacing: 0) {
-        Spacer()
-        InkToolsPanelContent(
-            ink: ink, canDraw: true, canClearInk: true, isCollapsed: $isCollapsed, choose: { _ in }, chooseShape: { _ in },
-            focusBoard: {})
-        // Dentro de uma pasta: o painel fica, desabilitado.
-        InkToolsPanelContent(
-            ink: folder, canDraw: false, canClearInk: false, isCollapsed: .constant(false), choose: { _ in }, chooseShape: { _ in },
-            focusBoard: {})
-    }
-    .frame(width: 240)
-    .background(.background)
+#Preview("Desenhar, claro, caneta", traits: .fixedLayout(width: 240, height: 800)) {
+    @Previewable @State var ink = previewInk(.pen, recents: true)
+    InkToolsPanelContent(ink: ink, canClearInk: true, choose: { _ in }, chooseShape: { _ in }, focusBoard: {})
+        .frame(width: 240)
+        .background(.background)
 }
 
-#Preview("Painel de desenho, escuro", traits: .fixedLayout(width: 240, height: 280)) {
-    @Previewable @State var ink = previewInk(.pen)
-    VStack(spacing: 0) {
-        Spacer()
-        InkToolsPanelContent(
-            ink: ink, canDraw: true, canClearInk: false, isCollapsed: .constant(false), choose: { _ in }, chooseShape: { _ in },
-            focusBoard: {})
-    }
-    .frame(width: 240)
-    .background(.background)
-    .preferredColorScheme(.dark)
+#Preview("Desenhar, escuro, marca-texto", traits: .fixedLayout(width: 240, height: 800)) {
+    @Previewable @State var ink = previewInk(.highlighter)
+    InkToolsPanelContent(ink: ink, canClearInk: false, choose: { _ in }, chooseShape: { _ in }, focusBoard: {})
+        .frame(width: 240)
+        .background(.background)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Desenhar, janela baixa", traits: .fixedLayout(width: 240, height: 360)) {
+    @Previewable @State var ink = previewInk(nil)
+    InkToolsPanelContent(ink: ink, canClearInk: false, choose: { _ in }, chooseShape: { _ in }, focusBoard: {})
+        .frame(width: 240)
+        .background(.background)
+}
+
+#Preview("Desenhar, sem mural", traits: .fixedLayout(width: 240, height: 360)) {
+    InkPanelEmptyState(availability: .noBoard)
+        .frame(width: 240)
+        .background(.background)
+}
+
+#Preview("Desenhar, pasta ou página", traits: .fixedLayout(width: 240, height: 360)) {
+    InkPanelEmptyState(availability: .unavailable)
+        .frame(width: 240)
+        .background(.background)
+        .preferredColorScheme(.dark)
 }
 #endif

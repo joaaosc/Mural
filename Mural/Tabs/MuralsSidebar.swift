@@ -97,12 +97,8 @@ struct MuralsSidebar: View {
             case .search:
                 SearchResultsView()
             case .draw:
-                // O painel de desenho só aparece quando a própria base passa de um limiar de altura; embaixo ele fica onde
-                // sempre ficou.
-                VStack(spacing: 0) {
-                    Spacer()
-                    InkToolsPanel(tabs: tabs)
-                }
+                // O painel começa no topo, logo abaixo do seletor de modo, e rola quando a janela é baixa.
+                InkToolsPanel(tabs: tabs)
             }
         }
         .safeAreaBar(edge: .top, spacing: 0) {
@@ -241,14 +237,12 @@ struct MuralsSidebar: View {
         .padding(.bottom, 8)
     }
 
-    /// A música, se o miniplayer foi levado para cá, o painel de desenho (`InkToolsPanel`), a contagem e os botões de Ajustes e
+    /// A música, se o miniplayer foi levado para cá, a contagem e os botões de Ajustes e
     /// de Sair. Sair fica aqui pelo mesmo motivo de `GeneralSettingsView`: sem janela aberta o Mural some do Dock, e o ícone da
     /// barra de menus é o único outro caminho.
     private var footer: some View {
         VStack(spacing: 0) {
             SidebarNowPlaying(tabs: tabs, playback: playback, store: sidebarStore)
-            // No modo Desenhar o painel já está no corpo.
-            if tabs.sidebarMode != .draw { InkToolsPanel(tabs: tabs) }
             HStack(spacing: 14) {
                 Text(summary)
                     .font(.caption)
