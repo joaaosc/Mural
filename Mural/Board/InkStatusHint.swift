@@ -1,3 +1,4 @@
+import MuralKit
 import SwiftUI
 
 /// O aviso pequeno no centro de baixo do mural enquanto uma ferramenta de desenho está ligada: “Lápis · Esc sai”. O ponteiro
@@ -15,8 +16,10 @@ struct InkStatusHint: View {
             if let mode = ink.mode {
                 // O lembrete de manter o botão pressionado é decidido pela caixa de ferramentas ao ligar a ferramenta (não a
                 // cada redesenho). Com uma forma nas alças o aviso diz como ajustá-la e concluí-la; ele só lê se há forma, e
-                // não a forma, para arrastar uma alça não refazer o aviso.
-                let pending = ink.hasPendingShape ? InkWording.pendingShapeHint : nil
+                // não a forma, para arrastar uma alça não refazer o aviso. A forma nas alças é sempre a da ferramenta ligada
+                // (trocar de forma conclui a anterior): na curva, Return continua.
+                let pendingHint = mode == .shape(.curve) ? InkWording.pendingCurveHint : InkWording.pendingShapeHint
+                let pending = ink.hasPendingShape ? pendingHint : nil
                 let text = InkWording.statusHint(for: mode, showsHowTo: ink.showsHowToHint, pending: pending)
                 Text(text)
                     .font(.callout)

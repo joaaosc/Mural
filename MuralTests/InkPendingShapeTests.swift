@@ -180,14 +180,102 @@ struct InkPendingShapeTests {
         }
     }
 
-    @Test("O aviso no mural e a instrução do painel dizem como ajustar e concluir a forma nas alças")
+    @Test("O aviso no mural e a instrução do painel dizem como ajustar e concluir a forma nas alças; na curva, Return continua")
     func pendingTexts() {
         #expect(
             InkWording.statusHint(for: .shape(.rectangle), showsHowTo: false, pending: InkWording.pendingShapeHint)
                 == "Retângulo · Esc sai · Arraste as alças · Return conclui · ⌫ apaga")
-        #expect(InkWording.instruction(for: .shape(.curve), pendingShape: true) == InkWording.pendingShapeInstruction)
+        #expect(
+            InkWording.statusHint(for: .shape(.curve), showsHowTo: false, pending: InkWording.pendingCurveHint)
+                == "Curva · Esc sai · Arraste as alças · Return continua · Esc conclui · ⌫ apaga")
+        #expect(InkWording.instruction(for: .shape(.curve), pendingShape: true) == InkWording.pendingCurveInstruction)
+        #expect(InkWording.instruction(for: .shape(.rectangle), pendingShape: true) == InkWording.pendingShapeInstruction)
         #expect(InkWording.instruction(for: .shape(.curve), pendingShape: false).hasPrefix(InkShapes.Kind.curve.hint))
         #expect(InkWording.instruction(for: .draw(.pen), pendingShape: true) == InkWording.instruction(for: .draw(.pen)))
+    }
+
+    // MARK: Curva continuada (Return)
+
+    private static func straightCurve(length: Double = 300) -> InkShapes.Draft {
+        InkShapes.Draft(.curve, from: BoardPoint(x: 0, y: 0), to: BoardPoint(x: length, y: 0))
+    }
+
+    @Test("Continuar a curva é a mesma forma: mesmo id e estilo, sem entrada nova no desfazer nem aviso a quem observa haver forma")
+    func continuingTheCurveKeepsTheSameShape() throws {
+        let harness = try Harness()
+        let ink = harness.ink
+        ink.select(.curve)
+        let observer = PendingObserver(ink)
+        ink.beginPendingShape(Self.straightCurve())
+        let pending = try #require(ink.pendingShape)
+        #expect(ink.continuePendingCurve(minimumLength: 40, visible: nil))
+        let continued = try #require(ink.pendingShape)
+        #expect(continued.id == pending.id)
+        #expect(continued.color == pending.color && continued.width == pending.width && continued.tool == pending.tool)
+        #expect(continued.draft.pieceCount == 2)
+        #expect(observer.changes == 1, "só o começo avisou")
+        #expect(harness.begun == [pending.id], "a sessão não registra outra entrada")
+        #expect(harness.committed.isEmpty, "continuar não conclui")
+
+        // Esc conclui (o `RootView` chama esta conclusão): a curva inteira num traço só.
+        ink.commitPendingShape()
+        #expect(harness.committed.map(\.id) == [pending.id])
+        let stroke = try #require(harness.committed.first)
+        #expect(stroke.points.first == BoardPoint(x: 0, y: 0))
+        #expect(stroke.points.last == BoardPoint(x: 600, y: 0), "com o trecho novo, do tamanho da corda de antes")
+        #expect(observer.changes == 2, "o fim avisa")
+    }
+
+    @Test("Só a curva continua: o retângulo não muda, e a curva para no teto de trechos")
+    func onlyTheCurveContinuesUpToTheCeiling() throws {
+        let harness = try Harness()
+        let ink = harness.ink
+        ink.select(.rectangle)
+        ink.beginPendingShape(Self.rectangle())
+        let rectangle = try #require(ink.pendingShape)
+        #expect(!ink.continuePendingCurve(minimumLength: 40, visible: nil))
+        #expect(ink.pendingShape == rectangle, "nada muda: quem chamou conclui")
+
+        ink.select(.curve)
+        ink.beginPendingShape(Self.straightCurve(length: 100))
+        var continuations = 0
+        for _ in 0..<(2 * InkShapes.maximumCurvePieces) where ink.continuePendingCurve(minimumLength: 40, visible: nil) {
+            continuations += 1
+        }
+        #expect(continuations == InkShapes.maximumCurvePieces - 1)
+        #expect(ink.pendingShape?.draft.pieceCount == InkShapes.maximumCurvePieces)
+        #expect(ink.hasPendingShape, "no teto a curva continua nas alças, para Return concluí-la")
+    }
+
+    @Test("Um arrasto de alça que começou antes de Return não desfaz o trecho novo")
+    func staleDragDoesNotUndoTheContinuation() throws {
+        let harness = try Harness()
+        let ink = harness.ink
+        ink.select(.curve)
+        let origin = Self.straightCurve()
+        ink.beginPendingShape(origin)
+        let id = try #require(ink.pendingShape?.id)
+        #expect(ink.continuePendingCurve(minimumLength: 40, visible: nil))
+        // O arrasto parte da forma de antes de Return: os movimentos que sobraram, e a volta do arrasto cancelado, não valem.
+        ink.updatePendingShape(id, to: origin.moving(.firstThrough, to: BoardPoint(x: 100, y: -60), constrained: false))
+        ink.updatePendingShape(id, to: origin)
+        #expect(ink.pendingShape?.draft.pieceCount == 2)
+        // Um arrasto novo, a partir da curva continuada, vale.
+        let continued = try #require(ink.pendingShape?.draft)
+        let bent = continued.moving(.through(piece: 1, second: false), to: BoardPoint(x: 400, y: 50), constrained: false)
+        ink.updatePendingShape(id, to: bent)
+        #expect(ink.pendingShape?.draft == bent)
+    }
+
+    @Test("A ponta nova nasce na parte do mural à vista e longe o bastante para as alças darem para pegar")
+    func continuationStaysInTheVisibleArea() throws {
+        let harness = try Harness()
+        let ink = harness.ink
+        ink.select(.curve)
+        ink.beginPendingShape(Self.straightCurve())
+        let visible = BoardRect(x: -50, y: -200, width: 450, height: 400)
+        #expect(ink.continuePendingCurve(minimumLength: 72, visible: visible))
+        #expect(ink.pendingShape?.draft.point(of: .end) == BoardPoint(x: 400, y: 0), "encurta até a borda da vista")
     }
 
     @Test("Uma forma que ficou pequena demais nas alças não vira traço: é apagada")

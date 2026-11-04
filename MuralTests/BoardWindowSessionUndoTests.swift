@@ -806,4 +806,61 @@ struct BoardWindowSessionUndoTests {
         #expect(!fixture.undo.canUndo)
         #expect(fixture.model.lastError == error, "sem aviso")
     }
+
+    // MARK: Curva continuada (Return)
+
+    /// Solta uma curva reta nas alças, como o fim do arrasto faz, num grupo de desfazer (um evento da interface).
+    private func dropCurve(_ fixture: Fixture) throws -> UUID {
+        fixture.session.selectInkShape(.curve)
+        fixture.undo.beginUndoGrouping()
+        fixture.session.ink.beginPendingShape(
+            InkShapes.Draft(.curve, from: BoardPoint(x: 40, y: 200), to: BoardPoint(x: 340, y: 200)))
+        fixture.undo.endUndoGrouping()
+        return try #require(fixture.session.ink.pendingShape?.id)
+    }
+
+    @Test("Return continua a curva sem entrada nova no desfazer; Esc a conclui num traço só, que ⌘Z tira inteiro")
+    func returnContinuesTheCurve() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let before = fixture.model.board
+        let id = try dropCurve(fixture)
+        #expect(fixture.session.continueOrCommitPendingShape(), "Return continua a curva")
+        #expect(fixture.session.continueOrCommitPendingShape(), "e continua de novo")
+        let ink = fixture.session.ink
+        #expect(ink.hasPendingShape && ink.pendingShape?.id == id)
+        #expect(ink.pendingShape?.draft.pieceCount == 3)
+        #expect(fixture.model.board == before, "nas alças a curva não está no mural")
+
+        // Esc conclui (o `RootView` chama esta conclusão): um traço só, sem outra entrada no desfazer.
+        ink.commitPendingShape()
+        #expect(fixture.model.board.ink.map(\.id) == [id])
+        fixture.undo.undo()
+        #expect(fixture.model.board == before, "⌘Z tira a curva inteira")
+        #expect(!fixture.undo.canUndo, "era uma entrada só")
+        fixture.undo.redo()
+        #expect(fixture.model.board.ink.map(\.id) == [id])
+    }
+
+    @Test("Return conclui o retângulo; ⌘Z com a curva continuada nas alças a tira inteira, e ⇧⌘Z a devolve inteira")
+    func returnCommitsOtherShapesAndUndoTakesTheWholeCurve() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let rectangle = try dropRectangle(fixture)
+        #expect(!fixture.session.continueOrCommitPendingShape(), "o retângulo não continua")
+        #expect(fixture.model.board.ink.map(\.id) == [rectangle], "Return o conclui")
+        #expect(!fixture.session.ink.hasPendingShape)
+        let withRectangle = fixture.model.board
+
+        let curve = try dropCurve(fixture)
+        #expect(fixture.session.continueOrCommitPendingShape())
+        let points = try #require(fixture.session.ink.pendingShape?.stroke?.points)
+        fixture.undo.undo()
+        #expect(!fixture.session.ink.hasPendingShape, "desfazer conclui a curva")
+        #expect(fixture.model.board == withRectangle, "e a tira inteira")
+        fixture.undo.redo()
+        let stroke = try #require(fixture.model.board.ink.first { $0.id == curve })
+        #expect(stroke.points.count == points.count, "refazer a devolve com os dois trechos")
+        #expect(fixture.model.board.ink.map(\.id) == [rectangle, curve])
+    }
 }

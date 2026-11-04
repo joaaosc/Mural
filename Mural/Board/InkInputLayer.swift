@@ -71,6 +71,9 @@ struct InkInputLayer: View {
     static let handleReach: CGFloat = 12
     /// O diâmetro do círculo de uma alça, na tela.
     static let handleDiameter: CGFloat = 10
+    /// O menor trecho que Return acrescenta à curva, na tela: as alças dele (a ⅓ e a ⅔) ficam a 24 pt uma da outra e da ponta,
+    /// o dobro do alcance da pegada, e cada uma dá para pegar sozinha.
+    static let curveContinuationMinimum: CGFloat = 72
 
     /// O alcance da pegada de uma alça em pontos do mural, no zoom dado: `handleReach` na tela em qualquer zoom.
     static func handleRadius(zoom: CGFloat) -> CGFloat {
@@ -301,7 +304,9 @@ struct InkInputLayer: View {
             guard let draft, isShape else { return }
             ink.beginPendingShape(draft)
             // Quem não vê não sabe que a forma ficou esperando ajuste: o VoiceOver avisa.
-            AccessibilityNotification.Announcement(InkWording.pendingShapeAnnouncement).post()
+            let announcement =
+                draft.kind == .curve ? InkWording.pendingCurveAnnouncement : InkWording.pendingShapeAnnouncement
+            AccessibilityNotification.Announcement(announcement).post()
         }
     }
 
@@ -422,7 +427,8 @@ private struct InkLivePreview: View {
 }
 
 /// As alças da forma nas alças: círculos do mesmo tamanho na tela em qualquer zoom, brancos com a borda na cor de destaque; os
-/// da curva são cheios na cor de destaque, para não se confundirem com as pontas. Só desenho: o toque nelas é medido no gesto.
+/// da curva são cheios na cor de destaque, para não se confundirem com as pontas (as junções da curva continuada são pontas).
+/// Só desenho: o toque nelas é medido no gesto.
 private struct InkShapeHandles: View {
     let draft: InkShapes.Draft
     let zoom: CGFloat

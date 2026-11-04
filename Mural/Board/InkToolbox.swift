@@ -290,11 +290,31 @@ final class InkToolbox {
         onBeginShape?(shape.id)
     }
 
-    /// Ajusta a forma nas alças. Só vale para a mesma forma (`id`): um arrasto que sobrou de uma forma já concluída ou apagada
-    /// não mexe em nada.
+    /// Ajusta a forma nas alças. Só vale para a mesma forma (`id`) com os mesmos trechos: um arrasto que sobrou de uma forma já
+    /// concluída, apagada ou continuada (Return com o botão ainda apertado) não mexe em nada, nem desfaz o trecho novo.
     func updatePendingShape(_ id: UUID, to draft: InkShapes.Draft) {
-        guard pendingShape?.id == id, pendingShape?.draft != draft else { return }
+        guard let current = pendingShape, current.id == id, current.draft.pieceCount == draft.pieceCount,
+            current.draft != draft
+        else { return }
         pendingShape?.draft = draft
+    }
+
+    /// Continua a curva nas alças com um trecho novo a partir da ponta final (Return, `InkShapes.Draft.continued`). É a MESMA
+    /// forma: o mesmo id, o mesmo estilo e a mesma entrada "Desenhar" no desfazer; `hasPendingShape` não muda, e quem só observa
+    /// o começo e o fim da forma não é refeito.
+    /// - Parameters:
+    ///   - minimumLength: o menor comprimento do trecho novo, em pontos do mural.
+    ///   - visible: a parte do mural à vista, onde a ponta nova deve nascer; `nil` sem medida.
+    /// - Returns: `false`, sem mudar nada, sem curva nas alças ou no teto de trechos: aí Return conclui a forma.
+    func continuePendingCurve(minimumLength: Double, visible: BoardRect?) -> Bool {
+        let limits = BoardRect(
+            x: InkInputLayer.minimumCoordinate, y: InkInputLayer.minimumCoordinate,
+            width: InkInputLayer.maximumCoordinate - InkInputLayer.minimumCoordinate,
+            height: InkInputLayer.maximumCoordinate - InkInputLayer.minimumCoordinate)
+        guard let draft = pendingShape?.draft.continued(minimumLength: minimumLength, visible: visible, limits: limits)
+        else { return false }
+        pendingShape?.draft = draft
+        return true
     }
 
     /// Conclui a forma nas alças: ela vira um traço do mural. Sem forma, nada acontece; a forma sai daqui antes de ir para a
@@ -452,12 +472,23 @@ enum InkWording {
     static let pendingShapeInstruction = "Arraste as alças para ajustar a forma. Return conclui e ⌫ apaga."
     /// O aviso falado quando a forma solta vai para as alças.
     static let pendingShapeAnnouncement = "Ajuste as alças; Return conclui"
+    /// O aviso da curva nas alças: nela, Return continua a curva a partir da ponta, e quem conclui é o Esc.
+    static let pendingCurveHint = "Arraste as alças · Return continua · Esc conclui · ⌫ apaga"
+    /// O mesmo, em frases, para a instrução do painel.
+    static let pendingCurveInstruction =
+        "Arraste as alças para ajustar a curva. Return continua a curva a partir da ponta, Esc conclui e ⌫ apaga."
+    /// O aviso falado quando a curva solta vai para as alças.
+    static let pendingCurveAnnouncement = "Ajuste as alças; Return continua a curva, Esc conclui"
+    /// O aviso falado quando Return acrescenta um trecho à curva: o trecho novo aparece sem nada falar dele.
+    static let curveContinuedAnnouncement = "Curva continuada: arraste a nova ponta; Esc conclui"
 
     /// A instrução do painel Desenhar, que muda com a ferramenta. Clicar no botão da ferramenta não desenha nada: é preciso
     /// manter o botão pressionado e arrastar no mural, e foi isso que as pessoas não perceberam. Com uma forma nas alças
     /// (`pendingShape`), a instrução diz como ajustá-la e concluí-la.
     static func instruction(for mode: InkToolbox.Mode?, pendingShape: Bool = false) -> String {
-        if pendingShape, case .shape = mode { return pendingShapeInstruction }
+        if pendingShape, case .shape(let kind) = mode {
+            return kind == .curve ? pendingCurveInstruction : pendingShapeInstruction
+        }
         return switch mode {
         case nil: "Escolha uma ferramenta abaixo ou tecle P, M, H ou E."
         case .draw: "Mantenha o botão pressionado e arraste no mural. Solte para terminar. \(escapeHint)"

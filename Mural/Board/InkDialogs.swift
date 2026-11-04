@@ -34,12 +34,16 @@ private struct InkDialogs: ViewModifier {
                 }
                 return .handled
             }
-            // Return conclui a forma nas alças. Sem forma a tecla segue adiante (o botão padrão de uma folha, um campo de texto):
-            // por isso é uma tecla do mural, e não um item de menu com Return puro, que a tiraria de todos.
+            // Return conclui a forma nas alças; a curva, ele continua a partir da ponta (no teto de trechos, conclui). Sem forma a
+            // tecla segue adiante (o botão padrão de uma folha, um campo de texto): por isso é uma tecla do mural, e não um item de
+            // menu com Return puro, que a tiraria de todos.
             // Só o Return puro: com modificador (⌘↩, ⌥↩, ⇧↩) a tecla é de outro atalho e segue adiante.
             .onKeyPress(.return, phases: .down) { press in
                 guard press.modifiers.isEmpty, session.ink.hasPendingShape else { return .ignored }
-                session.ink.commitPendingShape()
+                if session.continueOrCommitPendingShape() {
+                    // O trecho novo aparece sem nada falar dele: o VoiceOver avisa.
+                    AccessibilityNotification.Announcement(InkWording.curveContinuedAnnouncement).post()
+                }
                 return .handled
             }
             // A permissão caiu, a sessão fechou ou o mural ficou só para ver com a ferramenta ligada: ela se desliga.
