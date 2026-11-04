@@ -105,8 +105,8 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         willBeInsertedIntoToolbar flag: Bool
     ) -> NSToolbarItem? {
         switch itemIdentifier {
-        case .sidebarEdge: sidebarEdgeItem()
-        case .sidebar: sidebarItem()
+        case .sidebarEdge: sidebarEdgeItem(insertsIntoToolbar: flag)
+        case .sidebar: sidebarItem(insertsIntoToolbar: flag)
         case .tabs: tabStripItem()
         case .zoom: hostedItem(.zoom, title: "Zoom", content: ZoomToolbarMenu(tabs: tabs))
         case .undo: undoItem(redo: false)
@@ -134,7 +134,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
 
     // MARK: Itens
 
-    private func sidebarItem() -> NSToolbarItem {
+    private func sidebarItem(insertsIntoToolbar: Bool) -> NSToolbarItem {
         let item = buttonItem(
             .sidebar, title: "Murais", symbol: "sidebar.left", accessibilityID: "murals-sidebar-button",
             help: "Mostrar ou ocultar os murais (⌃⌘S)", action: #selector(toggleSidebar)
@@ -146,15 +146,19 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
                 ? "A janela está estreita demais para mostrar os murais ao lado do mural"
                 : tabs.isSidebarVisible ? "Ocultar os murais (⌃⌘S)" : "Mostrar todos os murais (⌃⌘S)"
         }
-        sidebarButton = item.view as? NSButton
+        // A paleta de "Personalizar Barra…" também pede itens, sem pô-los na barra: só a cópia da barra vira a referência que
+        // o espaçador mede (a da paleta some ao fechá-la, e a barra deixaria de acompanhar a lista).
+        if insertsIntoToolbar { sidebarButton = item.view as? NSButton }
         item.visibilityPriority = .user
         return item
     }
 
     // MARK: Borda da lista
 
-    private func sidebarEdgeItem() -> NSToolbarItem {
+    private func sidebarEdgeItem(insertsIntoToolbar: Bool) -> NSToolbarItem {
         let view = SidebarEdgeView()
+        // A cópia da paleta de personalização não acompanha a lista nem ouve a janela.
+        guard insertsIntoToolbar else { return .sidebarEdge(view: view) }
         view.onGeometryChange = { [weak self] in self?.updateSidebarEdge() }
         view.observe(mainWindow: mainWindow)
         edgeView = view
@@ -172,7 +176,9 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         guard let view = edgeView, let mainWindow, let spacerMinX = view.screenMinX else { return }
         guard let button = sidebarButton, let buttonWindow = button.window else { return }
         let buttonMinX = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil)).minX
-        let gap = buttonMinX - spacerMinX - view.width
+        // A largura vem do mesmo layout que as duas posições: a constante da restrição pode já ter mudado sem layout novo
+        // (vários passos da animação seguidos), e misturar as duas gravaria um vão errado.
+        let gap = buttonMinX - spacerMinX - view.bounds.width
         // Medida fora do esperado (item em transbordo, layout no meio): mantém a última boa.
         if (0...40).contains(gap) { measuredGap = gap }
         view.apply(

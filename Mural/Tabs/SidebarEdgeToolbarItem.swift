@@ -78,11 +78,21 @@ final class SidebarEdgeView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if window != nil { onGeometryChange?() }
+        if window != nil { geometryChanged() }
     }
 
+    private var isGeometryUpdateScheduled = false
+
+    /// A notificação de quadro chega no meio do layout da barra, e mexer na restrição ali pediria outro layout dentro do
+    /// primeiro. A conta fica para logo depois, e várias notificações seguidas viram uma só.
     @objc private func geometryChanged() {
-        onGeometryChange?()
+        guard !isGeometryUpdateScheduled else { return }
+        isGeometryUpdateScheduled = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            isGeometryUpdateScheduled = false
+            onGeometryChange?()
+        }
     }
 
     /// A borda esquerda do espaçador em coordenadas de tela, ou nil fora de uma janela.

@@ -79,11 +79,12 @@ final class WindowToolbarUITests: XCTestCase {
             attach(app, open, "barra-\(width)-aberta")
             let openButton = try XCTUnwrap(open.buttons["murals-sidebar-button"], "o botão da lista existe, aberta")
             XCTAssertGreaterThanOrEqual(openButton.maxX, edge - 16, "o botão encosta na borda da lista a \(width) pt")
-            XCTAssertLessThanOrEqual(openButton.maxX, edge, "o botão não invade a lista a \(width) pt")
+            // 1 pt de folga: quadros com fração de ponto não são regressão.
+            XCTAssertLessThanOrEqual(openButton.maxX, edge + 1, "o botão não invade a lista a \(width) pt")
             for (key, frame) in open.buttons where key != "murals-sidebar-button" {
-                XCTAssertGreaterThanOrEqual(frame.minX, edge, "\(key) começa depois da borda a \(width) pt")
+                XCTAssertGreaterThanOrEqual(frame.minX, edge - 1, "\(key) começa depois da borda a \(width) pt")
             }
-            XCTAssertGreaterThanOrEqual(open.strip.minX, edge, "a faixa de abas começa depois da borda a \(width) pt")
+            XCTAssertGreaterThanOrEqual(open.strip.minX, edge - 1, "a faixa de abas começa depois da borda a \(width) pt")
 
             app.typeKey("s", modifierFlags: [.command, .control])
             let sidebarSearch = app.descendants(matching: .any)["sidebar-search"].firstMatch
