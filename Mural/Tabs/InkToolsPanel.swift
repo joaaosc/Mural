@@ -334,7 +334,7 @@ private struct InkToolsPanelContent: View {
                     perform { ink.choose(swatch.color) }
                 }
             }
-            Button("Outra Cor…", systemImage: "plus.circle") { perform { ink.isPickingColor = true } }
+            Button("Outra Cor…", systemImage: "plus.circle") { perform { InkColorPanel.shared.show(for: ink) } }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
                 .font(.system(size: 16))

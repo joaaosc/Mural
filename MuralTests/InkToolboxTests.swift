@@ -77,6 +77,29 @@ struct InkToolboxTests {
         #expect(next.recentColors == toolbox.recentColors)
     }
 
+    @Test("Cor escolhida sem lembrar não entra nas recentes; rememberRecent entra, e fixas nunca")
+    func recentsOnlyWhenRemembered() throws {
+        let defaults = try #require(UserDefaults(suiteName: "InkToolboxTests.recents"))
+        defaults.removePersistentDomain(forName: "InkToolboxTests.recents")
+        let toolbox = InkToolbox(defaults: defaults)
+        let custom = InkColor(red: 10, green: 20, blue: 30)
+        toolbox.choose(custom, remembersRecent: false)
+        #expect(toolbox.color == custom)
+        #expect(toolbox.recentColors.isEmpty)
+        toolbox.rememberRecent(custom)
+        #expect(toolbox.recentColors == [custom])
+        toolbox.rememberRecent(.black)
+        #expect(toolbox.recentColors == [custom], "cores fixas não entram")
+    }
+
+    @Test("NSColor do painel do sistema vira sRGB opaco e volta igual")
+    func nsColorConversion() throws {
+        let color = InkColor(red: 0x12, green: 0x34, blue: 0x56)
+        #expect(InkColor(nsColor: color.nsColor) == color)
+        let displayP3 = NSColor(displayP3Red: 1, green: 0.5, blue: 0, alpha: 0.3)
+        #expect(try #require(InkColor(nsColor: displayP3)).displayHex.count == 7)
+    }
+
     @Test("A paleta tem 12 cores com nomes e códigos diferentes; a cor do seletor vira sRGB opaco")
     func paletteAndColorConversion() throws {
         #expect(InkPalette.swatches.count == 12)

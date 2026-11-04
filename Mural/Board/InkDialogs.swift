@@ -3,8 +3,8 @@ import MuralKit
 import SwiftUI
 
 extension View {
-    /// O que o menu Desenhar abre na janela (a folha de "Outra Cor…" e a confirmação de "Limpar Desenhos…") e as teclas das
-    /// ferramentas com o mural em foco.
+    /// O que o menu Desenhar abre na janela (a confirmação de "Limpar Desenhos…") e as teclas das ferramentas com o mural em
+    /// foco.
     func inkDialogs(_ session: BoardWindowSession) -> some View {
         modifier(InkDialogs(session: session))
     }
@@ -42,9 +42,6 @@ private struct InkDialogs: ViewModifier {
             .onChange(of: session.ink.mode) { _, mode in
                 AccessibilityNotification.Announcement(InkWording.announcement(for: mode)).post()
             }
-            .sheet(isPresented: $ink.isPickingColor) {
-                InkColorSheet(initial: session.ink.color) { session.ink.choose($0) }
-            }
             .confirmationDialog("Limpar todos os desenhos deste mural?", isPresented: $ink.isConfirmingClear) {
                 Button("Limpar Desenhos", role: .destructive) { session.clearInk() }
                 Button("Cancelar", role: .cancel) {}
@@ -57,42 +54,4 @@ private struct InkDialogs: ViewModifier {
         charactersIn: String(
             InkTool.allCases.map(\.shortcutKey) + [InkWording.eraserKey, InkWording.connectKey]
                 + InkShapes.Kind.allCases.map(\.shortcutKey)))
-}
-
-/// "Outra Cor…": o seletor de cores do sistema numa folha pequena. A cor só vale ao confirmar.
-private struct InkColorSheet: View {
-    let onChoose: (InkColor) -> Void
-
-    @State private var color: Color
-    @Environment(\.dismiss) private var dismiss
-
-    init(initial: InkColor, onChoose: @escaping (InkColor) -> Void) {
-        self.onChoose = onChoose
-        _color = State(initialValue: InkStyle.color(initial))
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Outra Cor")
-                .font(.headline)
-            ColorPicker("Cor do traço", selection: $color, supportsOpacity: false)
-            HStack {
-                Spacer()
-                Button("Cancelar", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                Button("Usar Cor") {
-                    if let chosen = InkColor(color) { onChoose(chosen) }
-                    dismiss()
-                }
-                .keyboardShortcut(.defaultAction)
-            }
-        }
-        .padding(20)
-        .frame(width: 320)
-        // O `ColorPicker` abre o painel de cores do sistema, que é uma janela à parte: sem isto ele continuaria aberto depois
-        // de a folha fechar, mudando uma cor que ninguém mais usa.
-        .onDisappear {
-            if NSColorPanel.sharedColorPanelExists { NSColorPanel.shared.close() }
-        }
-    }
 }

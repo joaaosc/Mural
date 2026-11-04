@@ -196,9 +196,10 @@ final class FocusedBoardActions {
         session?.ink.setWidthLevel(level)
     }
 
-    /// A folha de "Outra Cor…" é da janela focada.
+    /// O painel de cores do sistema mira a caixa de ferramentas da janela focada.
     func requestCustomInkColor() {
-        session?.ink.isPickingColor = true
+        guard let ink = session?.ink else { return }
+        InkColorPanel.shared.show(for: ink)
     }
 
     /// A confirmação de "Limpar Desenhos…" é da janela focada.

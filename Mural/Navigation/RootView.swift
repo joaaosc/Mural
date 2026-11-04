@@ -313,6 +313,8 @@ private struct LoadedRootView: View {
             setupPreviewCoordinators()
         }
         .onDisappear {
+            // O painel de cores do sistema não pode continuar mirando a caixa de ferramentas de um mural que saiu da janela.
+            InkColorPanel.shared.detach(from: session.ink)
             linkPreviewCoordinator?.cancelAll()
             musicArtworkCoordinator?.cancelAll()
             // Live Share: sem o mural na janela, o ponteiro e o cartão aberto daqui deixam de valer.

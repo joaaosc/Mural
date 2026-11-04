@@ -102,9 +102,7 @@ extension InkColor {
     /// A cor escolhida no seletor do sistema, em sRGB e opaca (o traço guarda a opacidade da ferramenta, não a da cor).
     /// `nil` se a cor não tem como virar sRGB (um padrão, por exemplo).
     init?(_ color: Color) {
-        guard let srgb = NSColor(color).usingColorSpace(.sRGB) else { return nil }
-        func byte(_ component: CGFloat) -> UInt8 { UInt8((min(max(component, 0), 1) * 255).rounded()) }
-        self.init(red: byte(srgb.redComponent), green: byte(srgb.greenComponent), blue: byte(srgb.blueComponent))
+        self.init(nsColor: NSColor(color))
     }
 
     /// O texto que o menu e a dica do painel mostram para uma cor sem nome: o código dela, sem a opacidade (`#RRGGBB`).
@@ -144,8 +142,6 @@ final class InkToolbox {
     private(set) var lastTool: InkTool
     /// As últimas cores de "Outra Cor…", a mais recente primeiro; as cores fixas não entram.
     private(set) var recentColors: [InkColor]
-    /// A folha de "Outra Cor…" aberta.
-    var isPickingColor = false
     /// A confirmação de "Limpar Desenhos…" aberta.
     var isConfirmingClear = false
 
@@ -211,10 +207,17 @@ final class InkToolbox {
         mode = nil
     }
 
-    /// Troca a cor do traço. Uma cor fora das fixas (vinda de "Outra Cor…") vai para o começo das recentes.
-    func choose(_ color: InkColor) {
+    /// Troca a cor do traço. Uma cor fora das fixas (vinda de "Outra Cor…") vai para o começo das recentes, a não ser que
+    /// `remembersRecent` seja falso: o painel de cores do sistema avisa a cada ponto do arrasto, e só a cor onde a pessoa
+    /// parou deve entrar nas recentes (`rememberRecent(_:)`).
+    func choose(_ color: InkColor, remembersRecent: Bool = true) {
         self.color = color
         defaults.set(color.hex, forKey: Key.color)
+        if remembersRecent { rememberRecent(color) }
+    }
+
+    /// Põe a cor no começo das recentes. As cores fixas não entram.
+    func rememberRecent(_ color: InkColor) {
         guard !InkPalette.contains(color) else { return }
         var recents = recentColors.filter { $0 != color }
         recents.insert(color, at: 0)
