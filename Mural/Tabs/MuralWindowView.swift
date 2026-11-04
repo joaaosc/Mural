@@ -25,6 +25,8 @@ struct MuralWindowView: View {
     @State private var windowWidth: CGFloat = 1240
     /// A barra da janela (AppKit): fica viva enquanto a janela existir, porque é a delegate do `NSToolbar`.
     @State private var windowToolbar: WindowToolbar?
+    /// Leva o progresso da animação da lista à barra da janela (ver `SidebarEdgeLink`).
+    @State private var sidebarEdge = SidebarEdgeLink()
     @State private var isNewBoardPresented = false
     @State private var boardNameDraft = ""
     @State private var isNewFolderPresented = false
@@ -90,7 +92,7 @@ struct MuralWindowView: View {
         // Embaixo da barra da janela (uma faixa só, por cima da lista de murais e do mural) fica a cor do mural inteira.
         .background(Theme.canvas.ignoresSafeArea())
         // Antes da animação, para ela interpolar o `progress` do marco (ver `SidebarTransition`).
-        .modifier(SidebarTransition(isShown: showsSidebar))
+        .modifier(SidebarTransition(isShown: showsSidebar, edge: sidebarEdge))
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: showsSidebar)
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width
@@ -223,6 +225,8 @@ struct MuralWindowView: View {
             let toolbar = WindowToolbar(tabs: tabs, undoState: undoState, liveShare: liveShare)
             toolbar.install(in: window)
             windowToolbar = toolbar
+            sidebarEdge.onChange = { [weak toolbar] progress in toolbar?.setSidebarProgress(progress) }
+            toolbar.setSidebarProgress(sidebarEdge.progress)
             if let width = LaunchConfiguration.testWindowWidth() {
                 window.setContentSize(NSSize(width: width, height: window.contentView?.bounds.height ?? 800))
             }

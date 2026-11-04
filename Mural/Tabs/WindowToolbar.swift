@@ -23,12 +23,20 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     private let undoState: UndoState
     private let liveShare: LiveShareController?
     private var popover: NSPopover?
+    /// A janela do mural (em tela cheia a barra mora em outra janela: a borda da lista é medida pela do mural).
+    private weak var mainWindow: NSWindow?
+    private weak var edgeView: SidebarEdgeView?
+    private weak var sidebarButton: NSButton?
+    /// O último progresso da lista, guardado para quando o item for criado depois dele.
+    private var sidebarProgress: Double = 0
+    /// Distância entre o fim do espaçador e o começo do botão; medida uma vez e mantida (constante).
+    private var measuredGap = SidebarEdgeMetrics.defaultGap
 
     init(tabs: MuralTabs, undoState: UndoState, liveShare: LiveShareController?) {
         self.tabs = tabs
         self.undoState = undoState
         self.liveShare = liveShare
-        toolbar = NSToolbar(identifier: "mural.window")
+        toolbar = NSToolbar(identifier: "mural.window.2")
         super.init()
         toolbar.delegate = self
         toolbar.displayMode = .iconOnly
@@ -39,6 +47,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
 
     /// Põe a barra na janela. O título fica escondido: o nome do mural já está na aba.
     func install(in window: NSWindow) {
+        mainWindow = window
         window.toolbar = toolbar
         window.toolbarStyle = .unified
         window.titleVisibility = .hidden
@@ -54,15 +63,30 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
 
     /// O conjunto padrão: barra lateral | abas | zoom | histórico | o mural | a galeria | criar. O `.space` separa as cápsulas.
     static let defaultIdentifiers: [NSToolbarItem.Identifier] = [
-        .sidebar, .tabs, .space, .zoom, .space, .undo, .redo, .space,
-        .theme, .favorite, .info, .export, .help, .iCloudShare, .space, .galleryGrid, .galleryList, .space,
-        .newBoardFolder, .newBoard,
+        .sidebarEdge, .sidebar, .space, .undo, .redo, .space, .zoom, .space, .theme, .favorite, .space, .tabs, .space,
+        .info, .export, .help, .iCloudShare, .space, .galleryGrid, .galleryList, .panel, .space, .newBoardFolder, .newBoard,
     ]
 
     /// Os que ficam na paleta de personalização, fora do padrão.
     static let optionalIdentifiers: [NSToolbarItem.Identifier] = [
-        .panel, .fit, .minimap, .newNote, .newSticky, .textEditor, .appearance,
+        .fit, .minimap, .newNote, .newSticky, .textEditor, .appearance,
     ]
+
+    /// A borda e o botão da lista ficam sempre nas duas primeiras posições: personalizar não os move.
+    static let immovableIdentifiers: Set<NSToolbarItem.Identifier> = [.sidebarEdge, .sidebar]
+
+    /// Nada além deles entra antes do índice 2.
+    static func canInsert(_ identifier: NSToolbarItem.Identifier, at index: Int) -> Bool {
+        immovableIdentifiers.contains(identifier) || index >= immovableIdentifiers.count
+    }
+
+    func toolbarImmovableItemIdentifiers(_ toolbar: NSToolbar) -> Set<NSToolbarItem.Identifier> {
+        Self.immovableIdentifiers
+    }
+
+    func toolbar(_ toolbar: NSToolbar, itemIdentifier: NSToolbarItem.Identifier, canBeInsertedAt index: Int) -> Bool {
+        Self.canInsert(itemIdentifier, at: index)
+    }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         Self.defaultIdentifiers
@@ -81,6 +105,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         willBeInsertedIntoToolbar flag: Bool
     ) -> NSToolbarItem? {
         switch itemIdentifier {
+        case .sidebarEdge: sidebarEdgeItem()
         case .sidebar: sidebarItem()
         case .tabs: tabStripItem()
         case .zoom: hostedItem(.zoom, title: "Zoom", content: ZoomToolbarMenu(tabs: tabs))
@@ -121,8 +146,39 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
                 ? "A janela está estreita demais para mostrar os murais ao lado do mural"
                 : tabs.isSidebarVisible ? "Ocultar os murais (⌃⌘S)" : "Mostrar todos os murais (⌃⌘S)"
         }
-        item.isNavigational = true
+        sidebarButton = item.view as? NSButton
+        item.visibilityPriority = .user
         return item
+    }
+
+    // MARK: Borda da lista
+
+    private func sidebarEdgeItem() -> NSToolbarItem {
+        let view = SidebarEdgeView()
+        view.onGeometryChange = { [weak self] in self?.updateSidebarEdge() }
+        view.observe(mainWindow: mainWindow)
+        edgeView = view
+        return .sidebarEdge(view: view)
+    }
+
+    /// Guarda o progresso da animação da lista e refaz a largura do espaçador.
+    func setSidebarProgress(_ progress: Double) {
+        sidebarProgress = progress
+        updateSidebarEdge()
+    }
+
+    /// Refaz a largura do espaçador para o botão da lista encostar na borda (aberta) ou ficar junto aos semáforos (fechada).
+    private func updateSidebarEdge() {
+        guard let view = edgeView, let mainWindow, let spacerMinX = view.screenMinX else { return }
+        guard let button = sidebarButton, let buttonWindow = button.window else { return }
+        let buttonMinX = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil)).minX
+        let gap = buttonMinX - spacerMinX - view.width
+        // Medida fora do esperado (item em transbordo, layout no meio): mantém a última boa.
+        if (0...40).contains(gap) { measuredGap = gap }
+        view.apply(
+            width: SidebarEdgeMetrics.spacerWidth(
+                mainWindowMinX: mainWindow.frame.minX, progress: sidebarProgress, buttonWidth: button.frame.width,
+                gap: measuredGap, spacerMinX: spacerMinX))
     }
 
     /// A faixa de abas como item elástico: só um mínimo e um máximo de largura, sem largura preferida. O sistema mede o item
@@ -203,13 +259,15 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     }
 
     private func helpItem() -> NSToolbarItem {
-        buttonItem(
+        let item = buttonItem(
             .help, title: "Tutorial", symbol: "questionmark.circle", accessibilityID: "toolbar-help",
             help: "Como usar o Mural", action: #selector(showTutorial)
         ) { _, item in
             // Quem desligou o botão nos Ajustes não o vê na barra; o item continua no conjunto, para a ordem não se perder.
             item.isHidden = !TutorialPreference.showsButton()
         }
+        item.visibilityPriority = .low
+        return item
     }
 
     /// O Compartilhar do iCloud (a view SwiftUI de sempre, com o popover dela). Só aparece com mural salvo e sincronização ligada.
@@ -236,16 +294,19 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             button.state = isGalleryShown(as: layout) ? .on : .off
         }
         (item.view as? NSButton)?.setButtonType(.pushOnPushOff)
+        item.visibilityPriority = .low
         return item
     }
 
     private func newBoardFolderItem() -> NSToolbarItem {
-        buttonItem(
+        let item = buttonItem(
             .newBoardFolder, title: "Nova Pasta de Murais", symbol: "folder.badge.plus", accessibilityID: "sidebar-new-folder",
             help: "Nova pasta de murais na barra lateral", action: #selector(newBoardFolder)
         ) { [weak self] button, _ in
             button.isEnabled = self?.tabs.organization.map { $0.isLoaded && !$0.isReadOnly } ?? false
         }
+        item.visibilityPriority = .low
+        return item
     }
 
     private func newBoardItem() -> NSToolbarItem {
@@ -257,9 +318,11 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     }
 
     private func panelItem() -> NSToolbarItem {
-        buttonItem(
+        let item = buttonItem(
             .panel, title: "Painel de Murais", symbol: "rectangle.on.rectangle", accessibilityID: "toolbar-panel",
             help: "Abrir o painel de murais", action: #selector(showPanel))
+        item.visibilityPriority = .low
+        return item
     }
 
     private func fitItem() -> NSToolbarItem {
@@ -285,6 +348,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             button.isEnabled = self?.tabs.hasVisibleBoard == true
         }
         (item.view as? NSButton)?.setButtonType(.pushOnPushOff)
+        item.visibilityPriority = .low
         return item
     }
 
