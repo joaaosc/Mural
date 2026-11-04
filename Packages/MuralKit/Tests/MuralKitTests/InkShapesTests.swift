@@ -465,6 +465,18 @@ struct InkShapesTests {
         #expect(straight.continued(minimumLength: 40, visible: nil, limits: BoardRect(x: -10, y: -1, width: 311, height: 1)) == nil)
     }
 
+    @Test("Com a ponta a 10 pt da borda, na faixa da margem, ela ainda está à vista: a ponta nova entra na área reduzida")
+    func continuedFromTheMarginStripFitsTheReducedArea() throws {
+        let straight = InkShapes.Draft(.curve, from: point(0, 0), to: point(300, 0))
+        let seen = BoardRect(x: -100, y: -200, width: 410, height: 400)
+        let reduced = BoardRect(x: -76, y: -176, width: 362, height: 352)
+        let next = try #require(
+            straight.continued(minimumLength: 40, visible: seen, fitting: reduced, limits: Self.limits))
+        #expect(next.end.x >= reduced.minX && next.end.x <= reduced.maxX)
+        #expect(next.end.y >= reduced.minY && next.end.y <= reduced.maxY)
+        #expect(distance(straight.end, next.end) >= InkShapes.minimumExtent)
+    }
+
     @Test("Mover uma junção leva os dois trechos juntos: as alças presas seguem, as soltas ficam sobre a curva")
     func movingAJointKeepsThePiecesTogether() throws {
         let two = try continued(bent).moving(.through(piece: 1, second: false), to: point(400, -60), constrained: false)

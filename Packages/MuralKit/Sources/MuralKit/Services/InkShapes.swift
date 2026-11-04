@@ -518,13 +518,14 @@ extension InkShapes {
         /// A curva com um trecho novo no fim (Return), na mesma forma: reto, com as alças a ⅓ e a ⅔ e nenhuma presa, começando
         /// exatamente na ponta final e na direção em que a curva chega a ela (a tangente do fim do último trecho; sem tangente, a
         /// corda dele; sem corda, para a direita). O comprimento é o da corda do último trecho, com `minimumLength` de mínimo para
-        /// as alças novas darem para pegar. A ponta nova nasce dentro de `limits` e, com a ponta final à vista, dentro de
-        /// `visible`: o trecho encurta para não passar da borda e, sem espaço nem para o mínimo (a curva chegando de frente para a
+        /// as alças novas darem para pegar. A ponta nova nasce dentro de `limits` e, com a ponta final à vista (dentro de
+        /// `visible`, a área cheia), dentro de `fitting` (a área à vista menos margens e barras por cima do mural): o trecho
+        /// encurta para não passar da borda e, sem espaço nem para o mínimo (a curva chegando de frente para a
         /// borda), gira de 45° em 45° até caber, porque um trecho sem tamanho deixaria a ponta nova embaixo das alças dele, sem
         /// como pegá-la. Com a ponta final fora da vista (o mural rolou), o trecho segue a direção sem o recorte da vista.
         /// - Returns: `nil` fora da curva, no teto de trechos (`maximumCurvePieces`), com valor não finito ou sem lugar para um
         ///   trecho do tamanho mínimo de uma forma.
-        public func continued(minimumLength: Double, visible: BoardRect?, limits: BoardRect) -> Draft? {
+        public func continued(minimumLength: Double, visible: BoardRect?, fitting: BoardRect? = nil, limits: BoardRect) -> Draft? {
             guard kind == .curve, let last = pieces.indices.last, pieces.count < InkShapes.maximumCurvePieces,
                 minimumLength.isFinite, InkShapes.isFinite(limits), !limits.isEmpty
             else { return nil }
@@ -536,11 +537,18 @@ extension InkShapes {
             var heading = tangent
             var length = max(InkShapes.distance(from, end), minimumLength)
             var bounds = limits
-            if let visible, InkShapes.isFinite(visible), let area = InkShapes.overlap(visible, limits),
-                (area.minX...area.maxX).contains(end.x), (area.minY...area.maxY).contains(end.y)
+            if let visible, InkShapes.isFinite(visible), let seen = InkShapes.overlap(visible, limits),
+                (seen.minX...seen.maxX).contains(end.x), (seen.minY...seen.maxY).contains(end.y)
             {
-                (heading, length) = InkShapes.fitted(from: end, along: tangent, length: length, minimum: minimumLength, in: area)
-                bounds = area
+                // A ponta final na faixa da margem ainda está à vista: o encaixe é na área reduzida, e o cálculo de espaço parte
+                // de uma área que a inclui, senão o espaço dela seria zero em qualquer direção.
+                let target = fitting.flatMap { InkShapes.isFinite($0) ? InkShapes.overlap($0, seen) : nil } ?? seen
+                let reach = BoardRect(
+                    x: min(target.minX, end.x), y: min(target.minY, end.y),
+                    width: max(target.maxX, end.x) - min(target.minX, end.x),
+                    height: max(target.maxY, end.y) - min(target.minY, end.y))
+                (heading, length) = InkShapes.fitted(from: end, along: tangent, length: length, minimum: minimumLength, in: reach)
+                bounds = target
             }
             // Presa à área, a ponta nova que encostou na borda continua dentro dela para o próximo Return.
             let tip = BoardPoint(
