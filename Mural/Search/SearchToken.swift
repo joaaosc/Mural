@@ -1,0 +1,64 @@
+import MuralKit
+
+/// Uma ficha da busca: um filtro comum (etiqueta, tipo de cartão ou cor) que a pessoa escolhe com um clique, sem digitar o
+/// operador. Por dentro ela vira `tag:`, `tipo:` ou `cor:` somado ao texto antes de a consulta ser interpretada.
+struct SearchToken: Identifiable, Hashable {
+    enum Kind: String {
+        case tag
+        case type
+        case color
+    }
+
+    let kind: Kind
+    /// O valor que vai depois do operador: o nome da etiqueta, o tipo (`foto`) ou a cor (`azul`).
+    let value: String
+    /// O que aparece na ficha e na sugestão.
+    let title: String
+    /// Símbolo do tipo de cartão; `nil` para etiqueta e cor.
+    let symbol: String?
+    /// A cor, nas fichas de cor.
+    let color: TagColor?
+
+    var id: String { "\(kind.rawValue)-\(value)" }
+
+    /// O operador que a ficha representa. Valor com espaço vai entre aspas, senão a consulta o partiria em duas palavras.
+    var operatorText: String {
+        let name: String
+        switch kind {
+        case .tag: name = "tag"
+        case .type: name = "tipo"
+        case .color: name = "cor"
+        }
+        // Aspas dentro do nome fechariam o valor antes da hora: somem do operador (a busca ignora pontuação nas comparações).
+        let safe = value.replacingOccurrences(of: "\"", with: "")
+        return safe.contains(where: \.isWhitespace) ? "\(name):\"\(safe)\"" : "\(name):\(safe)"
+    }
+
+    static func tag(_ name: String) -> SearchToken {
+        SearchToken(kind: .tag, value: name, title: name, symbol: nil, color: nil)
+    }
+}
+
+/// As sugestões fixas de fichas: os tipos de cartão e as cores que a consulta entende.
+enum SearchTokenCatalog {
+    static let types: [SearchToken] = [
+        type("Fotos", "foto", .image), type("Notas", "nota", .text), type("Post-its", "postit", .sticky),
+        type("Listas", "lista", .checklist), type("Links", "link", .link), type("PDFs", "pdf", .pdf),
+        type("Músicas", "musica", .music), type("Contatos", "contato", .contact),
+        type("Lembretes", "lembrete", .reminder), type("Pastas", "pasta", .folder),
+    ]
+
+    static let colors: [SearchToken] = [
+        color("Vermelho", "vermelho", .red), color("Laranja", "laranja", .orange), color("Amarelo", "amarelo", .yellow),
+        color("Verde", "verde", .green), color("Azul", "azul", .blue), color("Roxo", "roxo", .purple),
+        color("Cinza", "cinza", .gray),
+    ]
+
+    private static func type(_ title: String, _ value: String, _ kind: ItemKind) -> SearchToken {
+        SearchToken(kind: .type, value: value, title: title, symbol: kind.creationSymbol, color: nil)
+    }
+
+    private static func color(_ title: String, _ value: String, _ color: TagColor) -> SearchToken {
+        SearchToken(kind: .color, value: value, title: title, symbol: nil, color: color)
+    }
+}

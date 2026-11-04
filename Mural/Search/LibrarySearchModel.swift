@@ -5,8 +5,8 @@ import Observation
 
 /// A busca de conteúdo em todos os murais da biblioteca.
 ///
-/// O índice (`SearchIndex`) vive em memória e é construído sob demanda, só quando a pessoa entra no modo Buscar da barra
-/// lateral. Depois disso ele é incremental: cada passada de `refresh` relê apenas os murais cuja marca (revisão do conteúdo e
+/// O índice (`SearchIndex`) vive em memória e é construído sob demanda, só quando o campo de busca da barra lateral ganha o
+/// foco (`prepareIndex`). Depois disso ele é incremental: cada passada de `refresh` relê apenas os murais cuja marca (revisão do conteúdo e
 /// nome) mudou e tira os que saíram da lista.
 @MainActor
 @Observable
@@ -42,6 +42,47 @@ final class LibrarySearchModel {
         didSet { scheduleSearch() }
     }
 
+    /// As fichas escolhidas; combinam com o texto e entre si (E).
+    private(set) var tokens: [SearchToken] = [] {
+        didSet { scheduleSearch() }
+    }
+
+    /// `true` depois que o campo ganhou o foco ao menos uma vez: só a partir daí o índice é construído e mantido em dia.
+    private(set) var hasStartedIndexing = false
+
+    /// A consulta que vai para o interpretador: os operadores das fichas seguidos do texto.
+    var composedQuery: String {
+        (tokens.map(\.operatorText) + [query]).joined(separator: " ")
+    }
+
+    /// Há algo a buscar (texto ou ficha que a consulta entenda). Com `false`, a barra mostra a lista de murais ou as sugestões.
+    var isActive: Bool { !SearchQuery(parsing: composedQuery).isEmpty }
+
+    /// Liga ou desliga uma ficha. Tipo e cor valem um por vez (um cartão só tem um de cada), então a nova troca a anterior; as
+    /// etiquetas se acumulam.
+    func toggle(_ token: SearchToken) {
+        if let existing = tokens.firstIndex(of: token) {
+            tokens.remove(at: existing)
+            return
+        }
+        var next = tokens
+        if token.kind != .tag { next.removeAll { $0.kind == token.kind } }
+        next.append(token)
+        tokens = next
+    }
+
+    func remove(_ token: SearchToken) {
+        tokens.removeAll { $0 == token }
+    }
+
+    /// Esc no campo: limpa o texto e as fichas, e o resultado some na hora (sem esperar a pausa de 150 ms).
+    func clear() {
+        query = ""
+        tokens = []
+        searchTask?.cancel()
+        results = nil
+    }
+
     @ObservationIgnored private let library: BoardLibrary
     @ObservationIgnored private let index = SearchIndex()
     @ObservationIgnored private var marks: [BoardID: Mark] = [:]
@@ -65,7 +106,7 @@ final class LibrarySearchModel {
     }
 
     private func runSearch() async {
-        let parsed = SearchQuery(parsing: query)
+        let parsed = SearchQuery(parsing: composedQuery)
         if parsed.isEmpty {
             results = nil
             return
@@ -74,6 +115,36 @@ final class LibrarySearchModel {
         // A consulta pode ter mudado durante a espera pelo ator do índice: o resultado velho não vale.
         guard !Task.isCancelled else { return }
         results = found
+    }
+
+    /// O campo ganhou o foco: marca o índice como pedido e o constrói. Chamar de novo só o põe em dia.
+    func prepareIndex(entries: [BoardLibraryEntry], tabs: MuralTabs) async {
+        hasStartedIndexing = true
+        await refresh(entries: entries, tabs: tabs)
+    }
+
+    /// A biblioteca mudou: mantém o índice em dia, mas só se a pessoa já o pediu (o app não indexa sem que a busca seja usada).
+    func refreshIfStarted(entries: [BoardLibraryEntry], tabs: MuralTabs) async {
+        guard hasStartedIndexing else { return }
+        await refresh(entries: entries, tabs: tabs)
+    }
+
+    /// Os murais que a galeria mostra com a busca ativa: os que têm algum resultado (nome ou conteúdo). Enquanto o índice não
+    /// responde, vale o nome contra o texto digitado. `nil` quando não há busca (ou só há fichas e o índice ainda não está
+    /// pronto), e então a galeria não filtra.
+    func matchingBoardIDs(in entries: [BoardLibraryEntry]) -> Set<BoardID>? {
+        guard isActive else { return nil }
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        var ids = Set<BoardID>()
+        if !text.isEmpty {
+            ids.formUnion(entries.filter { $0.manifest.name.localizedStandardContains(text) }.map(\.manifest.id))
+        }
+        if let results {
+            ids.formUnion(results.groups.map(\.boardID))
+        } else if text.isEmpty {
+            return nil
+        }
+        return ids
     }
 
     /// Põe o índice em dia com a lista de murais. Uma só atualização fica viva: a nova cancela a anterior e espera por ela
@@ -124,7 +195,7 @@ final class LibrarySearchModel {
 
         tags = await index.tagSummary()
         phase = .ready
-        if !SearchQuery(parsing: query).isEmpty { await runSearch() }
+        if isActive { await runSearch() }
     }
 
     /// Abre o mural do resultado e leva a tela até ele: o nível do cartão aberto, o cartão marcado e no meio da janela.
