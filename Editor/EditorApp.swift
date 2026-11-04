@@ -8,7 +8,7 @@ import SwiftUI
 /// que contém o auxiliar (`EditorDraftSender`); a etiqueta do canto diz onde o texto foi colado.
 ///
 /// O texto é guardado sozinho (`EditorAutosave`): volta na abertura seguinte e é gravado a cada mudança, ao fechar a janela e ao sair,
-/// sem perguntar nada.
+/// sem perguntar nada. Por isso o auxiliar também sai quando o Mural sai (`MuralExitWatcher`), sem perder o que a pessoa escrevia.
 ///
 /// Uma `Window` só: fechar a janela encerra o auxiliar, sem mexer no Mural.
 @main
@@ -71,13 +71,21 @@ struct EditorCommands: Commands {
     }
 }
 
-/// O ciclo de vida do auxiliar: guarda o texto antes de sair (⌘Q, janela fechada), sem perguntar, e só pergunta ao
+/// O ciclo de vida do auxiliar: guarda o texto antes de sair (⌘Q, janela fechada, Mural fechado), sem perguntar, e só pergunta ao
 /// começar um texto novo, que apaga o texto guardado.
 final class EditorAppDelegate: NSObject, NSApplicationDelegate {
+    private let muralWatcher = MuralExitWatcher()
+
     /// A aparência escolhida no Mural (Automática, Clara ou Escura) vale aqui também. Relida ao voltar para a frente: a
     /// pessoa pode ter trocado nos Ajustes do Mural com o editor aberto atrás.
     func applicationWillFinishLaunching(_ notification: Notification) {
         Self.applyAppearance()
+    }
+
+    /// O auxiliar não fica aberto sem o Mural (regra 2.4.5(iii) da App Store): quando o Mural sai, ele sai também, pelo caminho
+    /// normal de sair (`applicationShouldTerminate`), que guarda o texto.
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        muralWatcher.start { NSApp.terminate(nil) }
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
@@ -114,5 +122,37 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
         alert.addButton(withTitle: "Descartar").hasDestructiveAction = true
         alert.addButton(withTitle: "Cancelar")
         return alert.runModal() == .alertFirstButtonReturn
+    }
+}
+
+/// Avisa quando o Mural sai. O sistema não manda `didTerminateApplicationNotification` de apps em segundo plano, e o Mural vira um
+/// deles quando fica só na barra de menus (sem janela, política `.accessory`); por isso observa a lista de apps abertos
+/// (`runningApplications`), que vale para todos, como a documentação do sistema indica. Só avisa quando o Mural estava aberto e
+/// deixou de estar: com o auxiliar aberto sozinho (o Mural fechado), nada acontece até o Mural abrir e sair.
+@MainActor
+final class MuralExitWatcher {
+    private static let muralIdentifier = "com.joaocosta.Mural"
+
+    private var observation: NSKeyValueObservation?
+    private var muralWasRunning = false
+    private var onExit: (@MainActor () -> Void)?
+
+    func start(onExit: @escaping @MainActor () -> Void) {
+        self.onExit = onExit
+        muralWasRunning = Self.isMuralRunning()
+        observation = NSWorkspace.shared.observe(\.runningApplications) { [weak self] _, _ in
+            Task { @MainActor in self?.runningApplicationsDidChange() }
+        }
+    }
+
+    private func runningApplicationsDidChange() {
+        let isRunning = Self.isMuralRunning()
+        let exited = muralWasRunning && !isRunning
+        muralWasRunning = isRunning
+        if exited { onExit?() }
+    }
+
+    private static func isMuralRunning() -> Bool {
+        NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == muralIdentifier && !$0.isTerminated }
     }
 }
