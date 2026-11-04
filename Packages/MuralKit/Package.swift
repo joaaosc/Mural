@@ -8,6 +8,7 @@ let package = Package(
     products: [
         .library(name: "MuralKit", targets: ["MuralKit"]),
         .library(name: "MuralSync", targets: ["MuralSync"]),
+        .library(name: "MuralSearch", targets: ["MuralSearch"]),
     ],
     dependencies: [
         // Dependência remota usada pelos recursos de seleção e geração de texto.
@@ -27,6 +28,11 @@ let package = Package(
             dependencies: ["MuralKit"],
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
         ),
+        .target(
+            name: "MuralSearch",
+            dependencies: ["MuralKit"],
+            swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
+        ),
         .testTarget(
             name: "MuralKitTests",
             dependencies: ["MuralKit"],
@@ -35,6 +41,11 @@ let package = Package(
         .testTarget(
             name: "MuralSyncTests",
             dependencies: ["MuralSync", "MuralKit"],
+            swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
+        ),
+        .testTarget(
+            name: "MuralSearchTests",
+            dependencies: ["MuralSearch", "MuralKit"],
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
         ),
     ]

@@ -1,0 +1,223 @@
+import Foundation
+import MuralKit
+
+/// Índice de busca em memória. É um ator para a varredura e a montagem dos documentos saírem do ator principal.
+public actor SearchIndex {
+    /// O documento com tudo já normalizado uma vez, para a consulta só comparar texto.
+    private struct Entry {
+        let document: SearchDocument
+        let haystack: String
+        let fieldKeys: [SearchField: String]
+        let tagKeys: [String]
+        let boardKey: String
+        let pathKeys: [String]
+
+        init(_ document: SearchDocument) {
+            self.document = document
+            let keys = document.fields.mapValues { TagName.key($0) }
+            fieldKeys = keys
+            haystack = ([TagName.key(document.title)] + SearchField.allCases.compactMap { keys[$0] }).joined(separator: "\n")
+            tagKeys = document.tags.map { TagName.key($0) }
+            boardKey = TagName.key(document.boardName)
+            pathKeys = document.path.map { TagName.key($0) }
+        }
+    }
+
+    private static let snippetLength = 80
+    /// Ordem em que um campo vira o "onde achou" mostrado na linha do resultado.
+    private static let snippetPriority: [SearchField] = [
+        .caption, .text, .tags, .label, .checklist, .link, .reminder, .music, .contact, .embedded,
+    ]
+    private static let highlightOptions: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]
+
+    private var entries: [BoardID: [Entry]] = [:]
+
+    public init() {}
+
+    public var indexedBoardIDs: Set<BoardID> { Set(entries.keys) }
+
+    public func replace(boardID: BoardID, board: Board, name: String, updatedAt: Date) {
+        replace(boardID: boardID, documents: SearchDocument.documents(for: board, boardID: boardID, boardName: name, updatedAt: updatedAt))
+    }
+
+    public func replace(boardID: BoardID, documents: [SearchDocument]) {
+        entries[boardID] = documents.map(Entry.init)
+    }
+
+    public func remove(boardID: BoardID) {
+        entries[boardID] = nil
+    }
+
+    public func tagSummary() -> [TagSummary] {
+        var counts: [String: TagSummary] = [:]
+        // Ordem fixa dos murais para "a primeira grafia vista" não variar de uma chamada para outra.
+        for boardID in entries.keys.sorted(by: { $0.description < $1.description }) {
+            for entry in entries[boardID] ?? [] {
+                for name in entry.document.tags {
+                    let key = TagName.key(name)
+                    counts[key, default: TagSummary(name: name, count: 0)].count += 1
+                }
+            }
+        }
+        return counts.values.sorted {
+            $0.count != $1.count ? $0.count > $1.count : $0.name.localizedStandardCompare($1.name) == .orderedAscending
+        }
+    }
+
+    public func search(_ query: SearchQuery, limit: Int = 200) -> SearchResults {
+        guard !query.isEmpty else { return .empty }
+        let positives = query.terms.compactMap { term -> String? in
+            switch term {
+            case .word(let value), .phrase(let value): value
+            default: nil
+            }
+        }
+
+        // shortcut: varredura linear de todos os documentos a cada consulta; indexar por palavra quando passar de ~100 mil cartões
+        var matched: [(entry: Entry, score: Int)] = []
+        for boardEntries in entries.values {
+            for entry in boardEntries where Self.passes(entry, query.terms) {
+                matched.append((entry, Self.score(entry, positives)))
+            }
+        }
+        matched.sort { lhs, rhs in
+            if lhs.score != rhs.score { return lhs.score > rhs.score }
+            if lhs.entry.document.updatedAt != rhs.entry.document.updatedAt {
+                return lhs.entry.document.updatedAt > rhs.entry.document.updatedAt
+            }
+            let order = lhs.entry.document.title.localizedStandardCompare(rhs.entry.document.title)
+            if order != .orderedSame { return order == .orderedAscending }
+            // Último desempate, só para a ordem não depender da ordem do dicionário.
+            return "\(lhs.entry.document.id)" < "\(rhs.entry.document.id)"
+        }
+
+        let total = matched.count
+        // Os realces só são calculados para quem sobrou depois do corte.
+        let hits = matched.prefix(max(limit, 0)).map { Self.hit($0.entry, score: $0.score, terms: positives) }
+
+        var order: [BoardID] = []
+        var byBoard: [BoardID: [SearchHit]] = [:]
+        for hit in hits {
+            let boardID = hit.document.boardID
+            if byBoard[boardID] == nil { order.append(boardID) }
+            byBoard[boardID, default: []].append(hit)
+        }
+        let groups = order.map { id in
+            SearchResultGroup(boardID: id, boardName: byBoard[id]?.first?.document.boardName ?? "", hits: byBoard[id] ?? [])
+        }
+        return SearchResults(groups: groups, totalHits: total, isTruncated: total > hits.count)
+    }
+
+    // MARK: Filtro e pontuação
+
+    private static func passes(_ entry: Entry, _ terms: [SearchQuery.Term]) -> Bool {
+        for term in terms {
+            let ok: Bool
+            switch term {
+            case .word(let value), .phrase(let value): ok = entry.haystack.contains(value)
+            case .excluded(let value): ok = !entry.haystack.contains(value)
+            case .tag(let value): ok = entry.tagKeys.contains { $0.hasPrefix(value) }
+            case .board(let value): ok = entry.boardKey.contains(value)
+            case .folder(let value): ok = entry.pathKeys.contains { $0.contains(value) }
+            case .kind(let filter):
+                switch (filter, entry.document.kind) {
+                case (.card(let wanted), .card(let kind)): ok = wanted == kind
+                case (.freeText, .freeText): ok = true
+                default: ok = false
+                }
+            case .color(let color): ok = entry.document.colorTag == color
+            }
+            if !ok { return false }
+        }
+        return true
+    }
+
+    private static func score(_ entry: Entry, _ terms: [String]) -> Int {
+        let titleKey = TagName.key(entry.document.title)
+        var total = entry.document.kind == .board ? 5 : 0
+        for term in terms {
+            var best = 0
+            if titleKey.hasPrefix(term) {
+                best = 40
+            } else if titleKey.contains(term) {
+                best = 20
+            } else {
+                for (field, key) in entry.fieldKeys where field != .title && key.contains(term) {
+                    switch field {
+                    case .tags: best = max(best, 15)
+                    case .caption, .label: best = max(best, 10)
+                    default: best = max(best, 5)
+                    }
+                }
+            }
+            total += best
+        }
+        return total
+    }
+
+    // MARK: Realce e trecho
+
+    private static func hit(_ entry: Entry, score: Int, terms: [String]) -> SearchHit {
+        let document = entry.document
+        let titleMatches = terms.flatMap { ranges(of: $0, in: document.title) }.sorted { $0.lowerBound < $1.lowerBound }
+        for field in snippetPriority {
+            guard let text = document.fields[field] else { continue }
+            let found = terms.flatMap { ranges(of: $0, in: text) }.sorted { $0.lowerBound < $1.lowerBound }
+            if !found.isEmpty {
+                return SearchHit(
+                    document: document, score: score, field: field, snippet: snippet(in: text, matches: found),
+                    titleMatches: titleMatches)
+            }
+        }
+        return SearchHit(document: document, score: score, field: nil, snippet: nil, titleMatches: titleMatches)
+    }
+
+    /// Todas as ocorrências, sem diferenciar maiúsculas, acentos e largura, nas coordenadas do texto original.
+    private static func ranges(of term: String, in text: String) -> [Range<String.Index>] {
+        var result: [Range<String.Index>] = []
+        var start = text.startIndex
+        while start < text.endIndex, let found = text.range(of: term, options: highlightOptions, range: start..<text.endIndex) {
+            result.append(found)
+            // Avança ao menos um caractere para uma ocorrência vazia não prender o laço.
+            start = found.isEmpty ? text.index(after: found.lowerBound) : found.upperBound
+        }
+        return result
+    }
+
+    /// Janela de até `snippetLength` caracteres em volta da primeira ocorrência, cortada em limite de palavra quando dá.
+    private static func snippet(in text: String, matches: [Range<String.Index>]) -> SearchSnippet {
+        let first = matches[0]
+        let matchLength = text.distance(from: first.lowerBound, to: first.upperBound)
+        let room = max(0, snippetLength - matchLength)
+        let availableAfter = text.distance(from: first.upperBound, to: text.endIndex)
+        let availableBefore = text.distance(from: text.startIndex, to: first.lowerBound)
+        let after = min(availableAfter, room - min(availableBefore, room / 4))
+        let before = min(availableBefore, room - after)
+
+        var start = text.index(first.lowerBound, offsetBy: -before)
+        var end = text.index(first.upperBound, offsetBy: after)
+        if start > text.startIndex, !text[text.index(before: start)].isWhitespace,
+            let space = text[start..<first.lowerBound].firstIndex(where: \.isWhitespace)
+        {
+            start = text.index(after: space)
+        }
+        if end < text.endIndex, !text[end].isWhitespace,
+            let space = text[first.upperBound..<end].lastIndex(where: \.isWhitespace)
+        {
+            end = space
+        }
+
+        let prefix = start > text.startIndex ? "…" : ""
+        let suffix = end < text.endIndex ? "…" : ""
+        // Quebra de linha vira espaço, um caractere por um, para as posições continuarem batendo.
+        let body = String(text[start..<end].map { $0.isNewline ? " " : $0 })
+        let shown = prefix + body + suffix
+        let inside = matches.filter { $0.lowerBound >= start && $0.upperBound <= end }
+        let mapped = inside.map { range -> Range<String.Index> in
+            let from = prefix.count + text.distance(from: start, to: range.lowerBound)
+            let to = prefix.count + text.distance(from: start, to: range.upperBound)
+            return shown.index(shown.startIndex, offsetBy: from)..<shown.index(shown.startIndex, offsetBy: to)
+        }
+        return SearchSnippet(text: shown, matches: mapped)
+    }
+}

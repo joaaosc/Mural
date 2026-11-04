@@ -1,0 +1,122 @@
+import Foundation
+import MuralKit
+
+/// Os campos de texto de um cartão que a busca enxerga. Ficam separados para o resultado dizer ONDE a palavra apareceu
+/// e para a pontuação valorizar mais a legenda do que o corpo de uma nota.
+public enum SearchField: String, CaseIterable, Sendable {
+    case title, text, caption
+    /// A etiqueta antiga (`BoardItem.tag`, texto único).
+    case label
+    case tags, checklist, link, reminder, music, contact, embedded
+}
+
+/// Uma unidade pesquisável: o próprio mural, um cartão (pasta inclusa) ou um texto livre. É um valor simples e `Sendable`
+/// para poder ser montado fora do ator principal e entregue ao índice.
+public struct SearchDocument: Identifiable, Sendable, Equatable {
+    public enum ID: Hashable, Sendable {
+        case board(BoardID)
+        case item(BoardID, UUID)
+        case freeText(BoardID, UUID)
+    }
+
+    public enum Kind: Equatable, Sendable {
+        case board
+        case card(ItemKind)
+        case freeText
+    }
+
+    public var id: ID
+    public var boardID: BoardID
+    public var boardName: String
+    public var kind: Kind
+    public var title: String
+    /// Títulos das pastas, da raiz até a pasta-mãe. Vazio na raiz e para o documento do mural.
+    public var path: [String]
+    public var parentID: UUID?
+    public var colorTag: TagColor?
+    public var tags: [String]
+    public var fields: [SearchField: String]
+    public var updatedAt: Date
+
+    /// Quantos níveis de pasta o `path` sobe: o bastante para qualquer organização real, e corta dado corrompido.
+    private static let maximumPathDepth = 8
+    private static let freeTextTitleLength = 60
+
+    public static func documents(for board: Board, boardID: BoardID, boardName: String, updatedAt: Date) -> [SearchDocument] {
+        var result: [SearchDocument] = [
+            SearchDocument(
+                id: .board(boardID), boardID: boardID, boardName: boardName, kind: .board, title: boardName, path: [],
+                parentID: nil, colorTag: nil, tags: [], fields: compact([.title: boardName]), updatedAt: updatedAt)
+        ]
+        let byID = Dictionary(board.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+
+        for item in board.items {
+            var fields: [SearchField: String] = [
+                .title: item.title,
+                .text: item.text ?? "",
+                .caption: item.caption ?? "",
+                .label: item.tag ?? "",
+                .tags: item.tags.joined(separator: "\n"),
+            ]
+            if let checklist = item.checklist {
+                fields[.checklist] = joined(
+                    [checklist.title, checklist.intro] + checklist.sections.flatMap { [$0.title] + $0.entries.map(\.text) })
+            }
+            if let link = item.link {
+                fields[.link] = joined([link.url.absoluteString, link.pageTitle, link.siteName, link.summary])
+            }
+            if let reminder = item.reminder {
+                fields[.reminder] = joined([reminder.title, reminder.notes, reminder.listTitle])
+            }
+            if let music = item.music {
+                fields[.music] = joined([music.title, music.subtitle, music.albumTitle, music.libraryPlaylistName])
+            }
+            if let contact = item.contact {
+                fields[.contact] = joined(
+                    [contact.displayName, contact.organization] + contact.phones.map(\.value) + contact.emails.map(\.value))
+            }
+            fields[.embedded] = joined(item.embeddedCards.compactMap { $0.card?.title })
+
+            result.append(
+                SearchDocument(
+                    id: .item(boardID, item.id), boardID: boardID, boardName: boardName, kind: .card(item.kind),
+                    title: item.title, path: path(of: item, in: byID), parentID: item.parentID, colorTag: item.colorTag,
+                    tags: item.tags, fields: compact(fields), updatedAt: updatedAt))
+        }
+
+        for freeText in board.freeTexts {
+            let firstLine = freeText.text.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+            result.append(
+                SearchDocument(
+                    id: .freeText(boardID, freeText.id), boardID: boardID, boardName: boardName, kind: .freeText,
+                    title: String(firstLine.trimmingCharacters(in: .whitespaces).prefix(freeTextTitleLength)), path: [],
+                    parentID: nil, colorTag: nil, tags: [], fields: compact([.text: freeText.text]), updatedAt: updatedAt))
+        }
+        return result
+    }
+
+    /// Sobe por `parentID` até a raiz. O conjunto de visitados evita laço infinito em dado corrompido, e um pai que não existe
+    /// (ou não é pasta) simplesmente encerra a subida.
+    private static func path(of item: BoardItem, in byID: [UUID: BoardItem]) -> [String] {
+        var titles: [String] = []
+        var visited: Set<UUID> = [item.id]
+        var next = item.parentID
+        while let parentID = next, titles.count < maximumPathDepth, visited.insert(parentID).inserted,
+            let parent = byID[parentID], parent.kind == .folder
+        {
+            titles.append(parent.title)
+            next = parent.parentID
+        }
+        return titles.reversed()
+    }
+
+    /// Junta os pedaços não vazios, um por linha; `""` quando não sobra nenhum.
+    private static func joined(_ parts: [String?]) -> String {
+        parts.compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
+    /// Campo sem texto não entra: assim "tem legenda?" é só olhar se a chave existe.
+    private static func compact(_ fields: [SearchField: String]) -> [SearchField: String] {
+        fields.filter { !$0.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+}
