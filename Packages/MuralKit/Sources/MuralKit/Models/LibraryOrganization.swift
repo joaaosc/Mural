@@ -1,19 +1,82 @@
 import Foundation
 
+/// O ícone de uma pasta de murais: um símbolo do sistema (SF Symbol) ou um emoji. No JSON vira `{"symbol": "star.fill"}` ou
+/// `{"emoji": "🎓"}`. Só existe valor válido: o arquivo é local, mas é entrada de disco, então a leitura também valida.
+public enum BoardFolderIcon: Codable, Equatable, Sendable {
+    case symbol(String)
+    case emoji(String)
+
+    /// Nome de SF Symbol: 1 a 64 caracteres de `a-z`, `0-9` e ponto.
+    public init?(symbol name: String) {
+        guard (1...64).contains(name.utf8.count),
+            name.utf8.allSatisfy({ ($0 >= 0x61 && $0 <= 0x7A) || ($0 >= 0x30 && $0 <= 0x39) || $0 == 0x2E })
+        else { return nil }
+        self = .symbol(name)
+    }
+
+    /// Exatamente um caractere que seja emoji. Dígito, `#` e `©` têm a propriedade "emoji" mas só valem como emoji com o
+    /// seletor de variação (U+FE0F) ou na forma de emoji por padrão; o resto (letras, texto) não vale.
+    public init?(emoji text: String) {
+        guard text.count == 1, let first = text.unicodeScalars.first, text.unicodeScalars.count <= 16,
+            first.properties.isEmoji,
+            first.properties.isEmojiPresentation || text.unicodeScalars.contains(where: { $0.value == 0xFE0F })
+        else { return nil }
+        self = .emoji(text)
+    }
+
+    private enum CodingKeys: String, CodingKey { case symbol, emoji }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        if let name = try container.decodeIfPresent(String.self, forKey: .symbol), let icon = Self(symbol: name) {
+            self = icon
+        } else if let text = try container.decodeIfPresent(String.self, forKey: .emoji), let icon = Self(emoji: text) {
+            self = icon
+        } else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Ícone inválido"))
+        }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .symbol(let name): try container.encode(name, forKey: .symbol)
+        case .emoji(let text): try container.encode(text, forKey: .emoji)
+        }
+    }
+}
+
 /// Pasta de murais da barra lateral. Não confundir com o cartão de pasta (`ItemKind.folder`), que fica dentro de um mural.
 public struct BoardFolder: Codable, Equatable, Identifiable, Sendable {
     public let id: UUID
     public var name: String
-    /// Mesma paleta das etiquetas de cartão: o app já sabe nomear e pintar cada cor.
-    public var color: TagColor
+    /// Mesma paleta das etiquetas de cartão: o app já sabe nomear e pintar cada cor. `nil` é "Automática": segue a cor de
+    /// destaque do sistema, como as pastas do Finder.
+    public var color: TagColor?
+    /// `nil` é a pasta comum.
+    public var icon: BoardFolderIcon?
     /// Ordem dos murais dentro da pasta.
     public var boardIDs: [BoardID]
 
-    public init(id: UUID = UUID(), name: String, color: TagColor, boardIDs: [BoardID] = []) {
+    public init(
+        id: UUID = UUID(), name: String, color: TagColor? = nil, icon: BoardFolderIcon? = nil, boardIDs: [BoardID] = []
+    ) {
         self.id = id
         self.name = name
         self.color = color
+        self.icon = icon
         self.boardIDs = boardIDs
+    }
+
+    /// Igual ao `Codable` sintetizado, mas `color` e `icon` podem faltar (arquivos antigos, pasta automática ou sem ícone) e
+    /// um ícone ilegível vira `nil`: a organização não perde as pastas por causa de um ícone.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        color = try container.decodeIfPresent(TagColor.self, forKey: .color)
+        icon = try? container.decodeIfPresent(BoardFolderIcon.self, forKey: .icon)
+        boardIDs = try container.decode([BoardID].self, forKey: .boardIDs)
     }
 }
 
@@ -116,8 +179,10 @@ public struct LibraryOrganization: Codable, Equatable, Sendable {
     }
 
     /// Cria a pasta no fim da lista e devolve também a pasta criada (o id é novo).
-    public func addingFolder(named name: String, color: TagColor) -> (LibraryOrganization, BoardFolder) {
-        let folder = BoardFolder(name: Self.normalizedFolderName(name), color: color)
+    public func addingFolder(
+        named name: String, color: TagColor? = nil, icon: BoardFolderIcon? = nil
+    ) -> (LibraryOrganization, BoardFolder) {
+        let folder = BoardFolder(name: Self.normalizedFolderName(name), color: color, icon: icon)
         var copy = self
         copy.folders.append(folder)
         return (copy, folder)
@@ -127,8 +192,18 @@ public struct LibraryOrganization: Codable, Equatable, Sendable {
         updatingFolder(id) { $0.name = Self.normalizedFolderName(name) }
     }
 
-    public func recoloringFolder(_ id: UUID, to color: TagColor) -> LibraryOrganization {
+    /// `nil` volta a pasta para "Automática".
+    public func recoloringFolder(_ id: UUID, to color: TagColor?) -> LibraryOrganization {
         updatingFolder(id) { $0.color = color }
+    }
+
+    /// Nome, cor e ícone de uma vez, para a folha de edição gravar uma única mudança.
+    public func editingFolder(_ id: UUID, name: String, color: TagColor?, icon: BoardFolderIcon?) -> LibraryOrganization {
+        updatingFolder(id) {
+            $0.name = Self.normalizedFolderName(name)
+            $0.color = color
+            $0.icon = icon
+        }
     }
 
     /// O identificador da seção de uma pasta em `collapsedSections`.
