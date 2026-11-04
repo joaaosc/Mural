@@ -264,6 +264,49 @@ struct WindowSessionStabilityTests {
         await session.handleWindowWillClose()
     }
 
+    @Test("Aba que volta com o canvas já no ponto gravado: uma geometria no alvo basta, sem esperar o watchdog")
+    func resumeWithCanvasAlreadyAtTargetIsReadyWithoutWatchdog() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let session = BoardWindowSession(
+            route: try await library.createNamedBoard("Alvo"), registry: BoardSessionRegistry(library: library))
+        // Longo de propósito: se o canvas ficar pronto, foi pela geometria, e não pelo watchdog.
+        session.restorationTimeout = .seconds(60)
+        await makeReady(session)
+        drive(session, metrics(offset: CGPoint(x: CanvasZoom.origin.x + 800, y: CanvasZoom.origin.y + 600)))
+        session.suspendPresentation()
+        let saved = try #require(session.workspace.canvas.logicalCenter)
+        session.resumePresentation()
+        #expect(session.restorationPhase == .awaitingLayout)
+
+        // O canvas recriado já nasce no ponto gravado (o `scrollRequest` é aplicado na criação): nenhuma geometria virá depois dele.
+        let target = CanvasWorkspaceMath.targetOffset(
+            logicalCenter: CGPoint(x: saved.x, y: saved.y), zoom: session.zoom.zoom, viewport: viewport,
+            contentSize: contentSize, origin: CanvasZoom.origin)
+        drive(session, metrics(offset: target))
+        #expect(session.restorationPhase == .ready)
+        #expect(session.restoreTarget == target)
+        await session.handleWindowWillClose()
+    }
+
+    @Test("Mural novo cuja primeira geometria já está na origem, que é o alvo, fica pronto na hora")
+    func newBoardAtOriginIsReadyOnFirstGeometry() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let session = BoardWindowSession(
+            route: try await library.createNamedBoard("Origem"), registry: BoardSessionRegistry(library: library))
+        session.restorationTimeout = .seconds(60)
+        await session.load()
+        #expect(session.restorationPhase == .awaitingLayout)
+
+        drive(session, metrics(offset: CanvasZoom.origin))
+        #expect(session.restoreTarget == CanvasZoom.origin)
+        #expect(session.restorationPhase == .ready)
+        await session.handleWindowWillClose()
+    }
+
     @Test("Pausar uma aba que ainda carrega não faz nada; ela restaura normalmente ao aparecer")
     func suspendBeforeLoadIsHarmless() async throws {
         let directory = try root()

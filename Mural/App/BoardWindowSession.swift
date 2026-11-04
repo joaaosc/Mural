@@ -587,10 +587,7 @@ final class BoardWindowSession {
 
         guard let targetCenter else {
             if restorationPhase == .awaitingLayout {
-                beginApplyingZoom()
-                beginApplyingPosition()
-                restoreTarget = zoom.canvasOrigin
-                scroll(to: zoom.canvasOrigin)
+                beginRestoring(to: zoom.canvasOrigin, metrics: metrics)
                 return
             }
             if restorationPhase == .applyingPosition, let restoreTarget,
@@ -613,10 +610,7 @@ final class BoardWindowSession {
                 origin: zoom.canvasOrigin
             )
         if restorationPhase == .awaitingLayout {
-            beginApplyingZoom()
-            beginApplyingPosition()
-            restoreTarget = target
-            scroll(to: target)
+            beginRestoring(to: target, metrics: metrics)
             return
         }
         if restorationPhase == .applyingPosition {
@@ -628,6 +622,20 @@ final class BoardWindowSession {
             {
                 confirmReady()
             }
+        }
+    }
+
+    /// Primeira geometria real da restauração: leva o canvas ao alvo. O canvas recriado por `.id(tab.id)` já nasce nele (aplica o
+    /// último `scrollRequest` ao ser criado), e nesse caso nenhuma geometria nova viria confirmar a posição: só o watchdog liberaria o
+    /// canvas, 2 s depois, com "Restaurando mural…" na tela. Já no alvo, confirma na hora; senão rola e espera a geometria seguinte.
+    private func beginRestoring(to target: CGPoint, metrics: CanvasScrollMetrics) {
+        beginApplyingZoom()
+        beginApplyingPosition()
+        restoreTarget = target
+        if Self.isApproximatelyEqual(metrics.contentOffset, target) {
+            confirmReady()
+        } else {
+            scroll(to: target)
         }
     }
 
