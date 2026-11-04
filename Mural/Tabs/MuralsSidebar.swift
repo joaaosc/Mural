@@ -46,49 +46,71 @@ struct MuralsSidebar: View {
         ).sections
         // Botões, e não uma `List` com seleção: a lista ficaria com o teclado a cada clique e o ⌘V
         // deixaria de chegar ao mural aberto.
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 2) {
-                ForEach(sections) { section in
-                    header(for: section)
-                        .padding(.top, section.id == sections.first?.id ? 0 : 10)
-                    // Recolhida, só o cabeçalho; a busca nunca recolhe (`SidebarSections` não marca os resultados).
-                    ForEach(section.isCollapsed ? [] : section.entries.map { SidebarRow(section: section.id, entry: $0) }) { row in
-                        let entry = row.entry
-                        let isExpanded = tabs.expandedSidebarRows.contains(entry.manifest.id)
-                        SidebarMuralRow(
-                            entry: entry, isSelected: tabs.selected?.route == entry.route, role: tabs.role(for: entry.manifest.cloud),
-                            cover: tabs.covers?.images[entry.manifest.id],
-                            organization: organization,
-                            isExpanded: isExpanded,
-                            liveSummary: isExpanded ? liveSummary(of: entry) : nil,
-                            loadSummary: { await tabs.summaries.summary(for: entry, tabs: tabs) },
-                            onToggleExpanded: { tabs.toggleSidebarRow(entry.manifest.id) },
-                            action: { open(entry) },
-                            onDelete: { Task { await tabs.requestDelete(entry.route, name: entry.manifest.name) } },
-                            onRemoveFromICloud: { Task { await tabs.requestRemoveFromICloud(entry.route, name: entry.manifest.name) } })
+        Group {
+            switch tabs.sidebarMode {
+            case .murals:
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 2) {
+                        ForEach(sections) { section in
+                            header(for: section)
+                                .padding(.top, section.id == sections.first?.id ? 0 : 10)
+                            // Recolhida, só o cabeçalho; a busca nunca recolhe (`SidebarSections` não marca os resultados).
+                            ForEach(section.isCollapsed ? [] : section.entries.map { SidebarRow(section: section.id, entry: $0) }) { row in
+                                let entry = row.entry
+                                let isExpanded = tabs.expandedSidebarRows.contains(entry.manifest.id)
+                                SidebarMuralRow(
+                                    entry: entry, isSelected: tabs.selected?.route == entry.route,
+                                    role: tabs.role(for: entry.manifest.cloud),
+                                    cover: tabs.covers?.images[entry.manifest.id],
+                                    organization: organization,
+                                    isExpanded: isExpanded,
+                                    liveSummary: isExpanded ? liveSummary(of: entry) : nil,
+                                    loadSummary: { await tabs.summaries.summary(for: entry, tabs: tabs) },
+                                    onToggleExpanded: { tabs.toggleSidebarRow(entry.manifest.id) },
+                                    action: { open(entry) },
+                                    onDelete: { Task { await tabs.requestDelete(entry.route, name: entry.manifest.name) } },
+                                    onRemoveFromICloud: {
+                                        Task { await tabs.requestRemoveFromICloud(entry.route, name: entry.manifest.name) }
+                                    })
+                            }
+                        }
+                        if !unreadable.isEmpty {
+                            Button {
+                                isShowingUnreadable = true
+                            } label: {
+                                Label(
+                                    unreadable.count == 1
+                                        ? "1 mural não pôde ser lido" : "\(unreadable.count) murais não puderam ser lidos",
+                                    systemImage: "exclamationmark.triangle")
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 8)
+                            .padding(.top, 12)
+                            .help("Ver quais murais não puderam ser lidos")
+                        }
                     }
+                    .padding(.horizontal, 10)
+                    .padding(.top, 4)
                 }
-                if !unreadable.isEmpty {
-                    Button {
-                        isShowingUnreadable = true
-                    } label: {
-                        Label(
-                            unreadable.count == 1
-                                ? "1 mural não pôde ser lido" : "\(unreadable.count) murais não puderam ser lidos",
-                            systemImage: "exclamationmark.triangle")
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 8)
-                    .padding(.top, 12)
-                    .help("Ver quais murais não puderam ser lidos")
+                .overlay { emptyState(sections: sections) }
+            case .search:
+                SearchResultsView()
+            case .draw:
+                // O painel de desenho só aparece quando a própria base passa de um limiar de altura; embaixo ele fica onde
+                // sempre ficou.
+                VStack(spacing: 0) {
+                    Spacer()
+                    InkToolsPanel(tabs: tabs)
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.top, 4)
         }
-        .overlay { emptyState(sections: sections) }
-        .safeAreaBar(edge: .top, spacing: 0) { searchField }
+        .safeAreaBar(edge: .top, spacing: 0) {
+            VStack(spacing: 0) {
+                SidebarModePicker(tabs: tabs)
+                if tabs.sidebarMode != .draw { searchField }
+            }
+        }
         // Uma barra, e não um recuo: com muitos murais a lista passa por baixo, e a seção de música precisa continuar legível.
         .safeAreaBar(edge: .bottom, spacing: 0) { footer }
         .frame(width: Self.width)
@@ -126,10 +148,18 @@ struct MuralsSidebar: View {
             Text("Os murais da pasta não são apagados: voltam para a lista geral.")
         }
         // Ao reaparecer sem que a biblioteca tenha mudado, a lista guardada vale: nada de reler nem de pedir as capas de novo.
-        .task(id: tabs.libraryRevision) { await library.refreshIfNeeded(revision: tabs.libraryRevision, tabs: tabs) }
+        .task(id: tabs.libraryRevision) {
+            await library.refreshIfNeeded(revision: tabs.libraryRevision, tabs: tabs)
+            await refreshSearchIfNeeded()
+        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task { await refresh() }
+        }
+        // O índice de conteúdo é preguiçoso: só é construído ao entrar no modo Buscar.
+        .onChange(of: tabs.sidebarMode) { _, mode in
+            guard mode == .search else { return }
+            Task { await tabs.search?.refresh(entries: entries, tabs: tabs) }
         }
     }
 
@@ -191,7 +221,7 @@ struct MuralsSidebar: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
-                TextField("Buscar mural", text: Bindable(tabs).libraryQuery)
+                TextField(tabs.sidebarMode.searchPrompt, text: Bindable(tabs).libraryQuery)
                     .textFieldStyle(.plain)
                     .accessibilityIdentifier("sidebar-search")
                 if !tabs.libraryQuery.isEmpty {
@@ -217,7 +247,8 @@ struct MuralsSidebar: View {
     private var footer: some View {
         VStack(spacing: 0) {
             SidebarNowPlaying(tabs: tabs, playback: playback, store: sidebarStore)
-            InkToolsPanel(tabs: tabs)
+            // No modo Desenhar o painel já está no corpo.
+            if tabs.sidebarMode != .draw { InkToolsPanel(tabs: tabs) }
             HStack(spacing: 14) {
                 Text(summary)
                     .font(.caption)
@@ -273,13 +304,27 @@ struct MuralsSidebar: View {
                 }
             }
         } else if sections.isEmpty, !tabs.libraryQuery.isEmpty {
-            ContentUnavailableView.search(text: tabs.libraryQuery)
+            ContentUnavailableView {
+                Label("Nenhum mural com esse nome", systemImage: "magnifyingglass")
+            } description: {
+                Text("Nada na lista corresponde a “\(tabs.libraryQuery)”.")
+            } actions: {
+                Button("Buscar no conteúdo") { tabs.sidebarMode = .search }
+                    .accessibilityIdentifier("sidebar-search-content")
+            }
         }
     }
 
     /// Relê sem conferir a revisão: o app voltou a ficar ativo ou a pessoa pediu "Tentar novamente".
     private func refresh() async {
         await library.refresh(revision: tabs.libraryRevision, tabs: tabs)
+        await refreshSearchIfNeeded()
+    }
+
+    /// O índice da busca só acompanha a lista no modo Buscar; ele mesmo compara a revisão de cada mural e relê só o que mudou.
+    private func refreshSearchIfNeeded() async {
+        guard tabs.sidebarMode == .search else { return }
+        await tabs.search?.refresh(entries: entries, tabs: tabs)
     }
 }
 
