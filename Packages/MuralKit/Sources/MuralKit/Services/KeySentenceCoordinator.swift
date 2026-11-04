@@ -21,10 +21,14 @@ public final class KeySentenceCoordinator {
     @ObservationIgnored private let timeLimit: Duration
     @ObservationIgnored private let locale: @Sendable (String) -> Locale
     @ObservationIgnored private let source: (UUID) -> String?
+    @ObservationIgnored private let needsChoices: (UUID) -> Bool
     @ObservationIgnored private let apply: (UUID, KeySentenceRecord) -> Void
     @ObservationIgnored private var queue: [UUID] = []
     /// Hash do último texto tentado de cada cartão nesta sessão.
     @ObservationIgnored private var attempted: [UUID: String] = [:]
+    /// O último texto que `enqueueIfChanged` conferiu de cada cartão. Guarda o próprio texto (e não o hash) para que a volta
+    /// do mesmo texto custe só uma comparação. Vive até a janela fechar: um por cartão, sempre o mais recente.
+    @ObservationIgnored private var checkedTexts: [UUID: String] = [:]
     @ObservationIgnored private var worker: Task<Void, Never>?
     @ObservationIgnored private var workerGeneration: UInt64 = 0
 
@@ -33,12 +37,14 @@ public final class KeySentenceCoordinator {
         timeLimit: Duration = .seconds(60),
         locale: @escaping @Sendable (String) -> Locale = KeySentenceCoordinator.dominantLocale(of:),
         source: @escaping (UUID) -> String?,
+        needsChoices: @escaping (UUID) -> Bool = { _ in true },
         apply: @escaping (UUID, KeySentenceRecord) -> Void
     ) {
         self.picker = picker
         self.timeLimit = timeLimit
         self.locale = locale
         self.source = source
+        self.needsChoices = needsChoices
         self.apply = apply
     }
 
@@ -55,8 +61,23 @@ public final class KeySentenceCoordinator {
         startIfNeeded()
     }
 
+    /// Como `enqueue`, para quem varre todos os cartões a cada mudança do mural: só olha o cartão quando o texto dele é outro
+    /// que o último conferido. Texto igual volta na hora, sem o hash nem a segmentação de `needsChoices`; o custo de varrer
+    /// muitas notas passa a ser uma comparação de texto por nota. `needsChoices` decide se o texto novo chega à fila.
+    public func enqueueIfChanged(_ itemID: UUID) {
+        guard let text = source(itemID) else {
+            checkedTexts[itemID] = nil
+            return
+        }
+        guard checkedTexts[itemID] != text else { return }
+        checkedTexts[itemID] = text
+        guard needsChoices(itemID) else { return }
+        enqueue(itemID)
+    }
+
     /// Para tudo: a escolha em andamento é cancelada e nada dela é gravado.
     public func cancelAll() {
+        checkedTexts.removeAll()
         queue.removeAll()
         worker?.cancel()
         worker = nil
@@ -104,8 +125,9 @@ public final class KeySentenceCoordinator {
             let result = try await folder.fold(TextSegmenter.segment(text), locale: locale(text))
             apply(itemID, KeySentenceRecord(source: text, fold: result.fold))
         } catch .cancelled {
-            // Interrompida (janela fechou, cartão apagado): pode ser tentada de novo depois.
+            // Interrompida (janela fechou, cartão apagado): pode ser tentada de novo depois, e conferida de novo também.
             attempted[itemID] = nil
+            checkedTexts[itemID] = nil
         } catch {
             // O seletor devolveu escolhas que não montam o texto: fica a primeira frase.
         }

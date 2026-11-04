@@ -214,6 +214,8 @@ final class BoardWindowSession {
     /// Último tamanho do canvas com a restauração pronta; só um resize agenda captura.
     @ObservationIgnored private var lastCanvasContainerSize: CGSize = .zero
     @ObservationIgnored private var canvasCaptureDebounce: Task<Void, Never>?
+    /// Espera de 1 s sem novas capturas antes de olhar as frases curtas (`scheduleKeySentences`).
+    @ObservationIgnored private var keySentenceDebounce: Task<Void, Never>?
     @ObservationIgnored private var restorationWatchdog: Task<Void, Never>?
     /// Tempo máximo tentando alcançar a posição salva antes de liberar o canvas.
     @ObservationIgnored var restorationTimeout: Duration = .seconds(2)
@@ -741,6 +743,9 @@ final class BoardWindowSession {
             source: { [weak self] itemID in
                 self?.model?.item(id: itemID).flatMap(NoteFolding.source(of:))
             },
+            needsChoices: { [weak self] itemID in
+                self?.model?.item(id: itemID).map(NoteFolding.needsChoices) ?? false
+            },
             apply: { [weak self] itemID, record in
                 guard let self, self.model?.setKeySentences(record, for: itemID) == true else { return }
                 self.captureBoardIfNeeded()
@@ -749,10 +754,21 @@ final class BoardWindowSession {
 
     /// Põe na fila os cartões com texto dobrável sem escolhas válidas. Cada texto
     /// é tentado uma vez por sessão, então chamar a cada mudança não repete nada.
+    ///
+    /// Chamada a cada captura do mural, e a verificação (hash e segmentação) é cara para varrer todas as notas: espera 1 s sem
+    /// novas capturas antes de olhar, para não competir com quem está editando ou arrastando, e o coordenador só confere de novo
+    /// o cartão cujo texto mudou (`enqueueIfChanged`).
     func scheduleKeySentences() {
-        guard let keySentences, let model else { return }
-        for item in model.board.items where NoteFolding.needsChoices(item) {
-            keySentences.enqueue(item.id)
+        guard keySentences != nil, model != nil, !isClosed else { return }
+        keySentenceDebounce?.cancel()
+        keySentenceDebounce = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard let self, !Task.isCancelled, !self.isClosed, let keySentences = self.keySentences, let model = self.model else {
+                return
+            }
+            for item in model.board.items {
+                keySentences.enqueueIfChanged(item.id)
+            }
         }
     }
 
@@ -768,6 +784,8 @@ final class BoardWindowSession {
             photoTask.cancel()
             await photoTask.value
         }
+        keySentenceDebounce?.cancel()
+        keySentenceDebounce = nil
         keySentences?.cancelAll()
         contactThumbnails?.cancelAll()
         finishEditing()
@@ -2471,6 +2489,8 @@ final class BoardWindowSession {
         pendingAutosaveDebounce = nil
         canvasCaptureDebounce?.cancel()
         canvasCaptureDebounce = nil
+        keySentenceDebounce?.cancel()
+        keySentenceDebounce = nil
         restorationWatchdog?.cancel()
         restorationWatchdog = nil
     }

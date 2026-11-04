@@ -59,11 +59,18 @@ struct KeySentenceCoordinatorTests {
     final class Harness {
         var texts: [UUID: String] = [:]
         var applied: [(UUID, KeySentenceRecord)] = []
+        /// Quantas vezes o coordenador perguntou se o cartão precisa de frases: no app é onde estão o hash e a segmentação.
+        var checks = 0
+        var needsChoices = true
 
         func coordinator(_ picker: any KeySentencePicker) -> KeySentenceCoordinator {
             KeySentenceCoordinator(
                 picker: picker, locale: { _ in Locale(identifier: "pt-BR") },
                 source: { [unowned self] in self.texts[$0] },
+                needsChoices: { [unowned self] _ in
+                    self.checks += 1
+                    return self.needsChoices
+                },
                 apply: { [unowned self] in self.applied.append(($0, $1)) })
         }
     }
@@ -176,6 +183,81 @@ struct KeySentenceCoordinatorTests {
         await coordinator.waitUntilIdle()
         #expect(harness.applied.isEmpty)
         #expect(await picker.calls == 0)
+    }
+
+    @Test("Texto igual não volta a ser conferido nem segmentado; texto novo, sim")
+    func unchangedTextIsNotCheckedAgain() async {
+        let harness = Harness()
+        let id = UUID()
+        harness.texts[id] = Self.text
+        let picker = FakePicker()
+        let coordinator = harness.coordinator(picker)
+
+        coordinator.enqueueIfChanged(id)
+        await coordinator.waitUntilIdle()
+        #expect(harness.checks == 1)
+        #expect(await picker.calls == 1)
+
+        for _ in 0..<5 { coordinator.enqueueIfChanged(id) }
+        await coordinator.waitUntilIdle()
+        #expect(harness.checks == 1)
+        #expect(await picker.calls == 1)
+
+        harness.texts[id] = Self.text + " Levar as amostras."
+        coordinator.enqueueIfChanged(id)
+        await coordinator.waitUntilIdle()
+        #expect(harness.checks == 2)
+        #expect(await picker.calls == 2)
+        #expect(harness.applied.count == 2)
+    }
+
+    @Test("Cartão que não precisa de frases é conferido uma vez e não chega ao modelo")
+    func cardWithoutNeedIsNotQueued() async {
+        let harness = Harness()
+        harness.needsChoices = false
+        let id = UUID()
+        harness.texts[id] = Self.text
+        let picker = FakePicker()
+        let coordinator = harness.coordinator(picker)
+
+        coordinator.enqueueIfChanged(id)
+        coordinator.enqueueIfChanged(id)
+        await coordinator.waitUntilIdle()
+        #expect(harness.checks == 1)
+        #expect(await picker.calls == 0)
+        #expect(harness.applied.isEmpty)
+    }
+
+    @Test("Cartão sem texto é esquecido: o texto que volta é conferido de novo")
+    func removedTextIsForgotten() {
+        let harness = Harness()
+        harness.needsChoices = false
+        let id = UUID()
+        let coordinator = harness.coordinator(FakePicker())
+
+        harness.texts[id] = Self.text
+        coordinator.enqueueIfChanged(id)
+        harness.texts[id] = nil
+        coordinator.enqueueIfChanged(id)
+        #expect(harness.checks == 1)
+
+        harness.texts[id] = Self.text
+        coordinator.enqueueIfChanged(id)
+        #expect(harness.checks == 2)
+    }
+
+    @Test("Cancelar tudo esquece o que foi conferido")
+    func cancelAllForgetsCheckedTexts() {
+        let harness = Harness()
+        harness.needsChoices = false
+        let id = UUID()
+        harness.texts[id] = Self.text
+        let coordinator = harness.coordinator(FakePicker())
+
+        coordinator.enqueueIfChanged(id)
+        coordinator.cancelAll()
+        coordinator.enqueueIfChanged(id)
+        #expect(harness.checks == 2)
     }
 
     @Test(
