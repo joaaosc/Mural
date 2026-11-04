@@ -20,12 +20,9 @@ struct InkShapesTests {
 
     // MARK: Linha e seta
 
-    @Test("A linha vai exatamente de uma ponta à outra, com pontos a no máximo 2 pt")
-    func lineIsDenseAndExact() {
-        let points = InkShapes.line(from: point(10, 10), to: point(110, 60))
-        #expect(points.first == point(10, 10))
-        #expect(points.last == point(110, 60))
-        #expect(largestGap(points) <= InkShapes.defaultSpacing + 1e-9)
+    @Test("A linha é só as duas pontas: a suavização não mexe em traço com dois pontos")
+    func lineIsJustTheEnds() {
+        #expect(InkShapes.line(from: point(10, 10), to: point(110, 60)) == [point(10, 10), point(110, 60)])
     }
 
     @Test("Um clique sem arrasto não vira forma")
@@ -73,7 +70,7 @@ struct InkShapesTests {
             (abs(p.x - 20) < 1e-9 || abs(p.x - 80) < 1e-9) || (abs(p.y - 10) < 1e-9 || abs(p.y - 50) < 1e-9)
         }
         #expect(onBorder)
-        #expect(largestGap(points) <= InkShapes.defaultSpacing + 1e-9)
+        #expect(points.count <= 13, "quatro quinas com dois alfinetes cada, mais o fechamento: o arquivo fica pequeno")
     }
 
     @Test("Depois da suavização do desenho, a quina do retângulo desvia menos de 1 pt da borda")
@@ -139,11 +136,21 @@ struct InkShapesTests {
         #expect(abs(diagonal.x - diagonal.y) < 1e-9, "39° vira 45°")
     }
 
+    @Test("Valores não finitos não viram forma (e não travam a conta)")
+    func nonFiniteInputsMakeNothing() {
+        let nan = point(.nan, 5)
+        #expect(InkShapes.line(from: nan, to: point(50, 5)).isEmpty)
+        #expect(InkShapes.arrow(from: point(0, 0), to: point(50, .infinity), headLength: 10).isEmpty)
+        #expect(InkShapes.rectangle(from: nan, to: point(50, 50)).isEmpty)
+        #expect(InkShapes.ellipse(from: point(0, 0), to: point(.infinity, 50)).isEmpty)
+        #expect(InkShapes.quadraticCurve(from: point(0, 0), control: nan, to: point(50, 0)).isEmpty)
+    }
+
     // MARK: Tetos
 
     @Test("Uma forma enorme não passa do teto de pontos de um traço")
     func hugeShapeRespectsThePointCeiling() {
-        let points = InkShapes.rectangle(from: point(0, 0), to: point(500_000, 500_000))
+        let points = InkShapes.ellipse(from: point(0, 0), to: point(1_000_000, 1_000_000))
         #expect(points.count <= InkStroke.maximumPoints)
         #expect(points.first == points.last)
         let stroke = InkStroke(points: points, width: 2, color: .black, tool: .pen).normalized()

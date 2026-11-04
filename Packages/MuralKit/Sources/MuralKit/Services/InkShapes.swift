@@ -4,9 +4,11 @@ import Foundation
 ///
 /// O mural guarda só traços (`InkStroke`): uma forma vira a lista de pontos que a desenha, sem campo novo no arquivo, e o
 /// apagador e o desfazer tratam a forma inteira como um traço. Como o desenho suaviza todo traço com uma Catmull-Rom
-/// (`InkGeometry.smoothed`), um retângulo com só os quatro cantos sairia redondo e estufado; por isso cada aresta reta é
-/// densificada (um ponto a cada `spacing`), e a curva passa colada nela, desviando na quina menos que o espaçamento. A forma
-/// não deve passar por `InkGeometry.simplified`, que tiraria esses pontos de novo.
+/// (`InkGeometry.smoothed`), um retângulo com só os quatro cantos sairia redondo e estufado; por isso cada quina ganha dois
+/// "alfinetes", pontos a `pin` dela em cada aresta: entre pontos alinhados a Catmull-Rom é reta, e só o trecho de 1 pt junto
+/// à quina se curva (menos de 0,3 pt de desvio). Poucos pontos por forma deixam o `board.json` pequeno; o apagador mede a
+/// distância até os segmentos, não até os pontos. A forma não deve passar por `InkGeometry.simplified`, que tiraria os
+/// alfinetes de novo.
 public enum InkShapes {
     /// As formas, na ordem do menu.
     public enum Kind: String, CaseIterable, Identifiable, Sendable {
@@ -15,8 +17,10 @@ public enum InkShapes {
         public var id: Self { self }
     }
 
-    /// Distância entre os pontos das arestas, em pontos do mural: a mesma das amostras da suavização.
-    public static let defaultSpacing = 2.0
+    /// Distância entre as amostras da elipse e da curva, em pontos do mural: a suavização preenche o meio sem desviar da curva.
+    public static let defaultSpacing = 4.0
+    /// Distância dos alfinetes até cada quina das formas retas, em pontos do mural.
+    public static let pin = 1.0
     /// Abaixo disto (em pontos do mural) o arrasto foi um clique: nenhuma forma.
     public static let minimumExtent = 2.0
     /// Ângulo de cada aba da ponta da seta em relação à haste, em graus.
@@ -25,16 +29,16 @@ public enum InkShapes {
     // MARK: Formas
 
     /// Linha reta de `start` a `end`.
-    public static func line(from start: BoardPoint, to end: BoardPoint, spacing: Double = defaultSpacing) -> [BoardPoint] {
-        guard distance(start, end) >= minimumExtent else { return [] }
-        return densified([start, end], spacing: spacing)
+    public static func line(from start: BoardPoint, to end: BoardPoint) -> [BoardPoint] {
+        guard isFinite(start, end), distance(start, end) >= minimumExtent else { return [] }
+        // Dois pontos já são uma reta: a suavização não mexe em traço com menos de três.
+        return [start, end]
     }
 
     /// Seta de `start` a `end`: a haste e as duas abas da ponta num traço só (vai até uma aba, volta à ponta e segue para a
     /// outra). A aba nunca passa de metade da haste, para uma seta curta não virar só ponta.
-    public static func arrow(
-        from start: BoardPoint, to end: BoardPoint, headLength: Double, spacing: Double = defaultSpacing
-    ) -> [BoardPoint] {
+    public static func arrow(from start: BoardPoint, to end: BoardPoint, headLength: Double) -> [BoardPoint] {
+        guard isFinite(start, end), headLength.isFinite else { return [] }
         let length = distance(start, end)
         guard length >= minimumExtent else { return [] }
         let head = min(max(headLength, 0), length / 2)
@@ -43,13 +47,12 @@ public enum InkShapes {
         let spread = arrowHeadAngle * .pi / 180
         let left = BoardPoint(x: end.x + head * cos(back + spread), y: end.y + head * sin(back + spread))
         let right = BoardPoint(x: end.x + head * cos(back - spread), y: end.y + head * sin(back - spread))
-        return densified([start, end, left, end, right], spacing: spacing)
+        return pinned([start, end, left, end, right])
     }
 
     /// Retângulo com cantos opostos em `corner` e `oppositeCorner`, fechado (o último ponto é o primeiro).
-    public static func rectangle(
-        from corner: BoardPoint, to oppositeCorner: BoardPoint, spacing: Double = defaultSpacing
-    ) -> [BoardPoint] {
+    public static func rectangle(from corner: BoardPoint, to oppositeCorner: BoardPoint) -> [BoardPoint] {
+        guard isFinite(corner, oppositeCorner) else { return [] }
         let minX = min(corner.x, oppositeCorner.x)
         let maxX = max(corner.x, oppositeCorner.x)
         let minY = min(corner.y, oppositeCorner.y)
@@ -59,13 +62,14 @@ public enum InkShapes {
             BoardPoint(x: minX, y: minY), BoardPoint(x: maxX, y: minY), BoardPoint(x: maxX, y: maxY),
             BoardPoint(x: minX, y: maxY), BoardPoint(x: minX, y: minY),
         ]
-        return densified(vertices, spacing: spacing)
+        return pinned(vertices, closed: true)
     }
 
     /// Elipse inscrita no retângulo de cantos `corner` e `oppositeCorner`, fechada.
     public static func ellipse(
         from corner: BoardPoint, to oppositeCorner: BoardPoint, spacing: Double = defaultSpacing
     ) -> [BoardPoint] {
+        guard isFinite(corner, oppositeCorner) else { return [] }
         let radiusX = abs(oppositeCorner.x - corner.x) / 2
         let radiusY = abs(oppositeCorner.y - corner.y) / 2
         guard 2 * max(radiusX, radiusY) >= minimumExtent else { return [] }
@@ -87,10 +91,14 @@ public enum InkShapes {
     public static func quadraticCurve(
         from start: BoardPoint, control: BoardPoint, to end: BoardPoint, spacing: Double = defaultSpacing
     ) -> [BoardPoint] {
+        guard isFinite(start, control, end) else { return [] }
         // A poligonal de controle é sempre mais longa que a curva: amostrar por ela nunca deixa vizinhos longe demais.
         let bound = distance(start, control) + distance(control, end)
         guard bound >= minimumExtent else { return [] }
-        let count = sampleCount(length: bound, spacing: spacing, minimum: 8)
+        // Contagem par: o meio da curva (t = ½, o ápice da curva da ferramenta Curva) é sempre um ponto guardado. No teto de
+        // pontos ela arredonda para baixo, para os `count + 1` pontos continuarem cabendo num traço.
+        let sampled = sampleCount(length: bound, spacing: spacing, minimum: 8)
+        let count = sampled.isMultiple(of: 2) ? sampled : (sampled + 1 < InkStroke.maximumPoints ? sampled + 1 : sampled - 1)
         return (0...count).map { index in
             let t = Double(index) / Double(count)
             let u = 1 - t
@@ -121,28 +129,32 @@ public enum InkShapes {
 
     // MARK: Pontos
 
-    /// A poligonal com, no máximo, `spacing` entre pontos vizinhos, mantendo os vértices exatos. O total nunca passa de
-    /// `InkStroke.maximumPoints`: numa forma enorme o espaçamento cresce.
-    static func densified(_ vertices: [BoardPoint], spacing: Double) -> [BoardPoint] {
-        guard let first = vertices.first else { return [] }
-        guard vertices.count > 1 else { return [first] }
-        var total = 0.0
-        for index in 1..<vertices.count { total += distance(vertices[index - 1], vertices[index]) }
-        let room = Double(max(InkStroke.maximumPoints - vertices.count, 1))
-        let step = max(spacing.isFinite && spacing > 0 ? spacing : defaultSpacing, total / room)
-        var points: [BoardPoint] = []
-        points.reserveCapacity(min(Int(total / step) + vertices.count, InkStroke.maximumPoints))
-        for index in 1..<vertices.count {
-            let from = vertices[index - 1]
-            let to = vertices[index]
-            let pieces = max(1, Int((distance(from, to) / step).rounded(.up)))
-            for piece in 0..<pieces {
-                let t = Double(piece) / Double(pieces)
-                points.append(BoardPoint(x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t))
-            }
+    /// Os vértices da poligonal com dois alfinetes em cada quina (a `pin` dela, um em cada aresta), para a suavização do
+    /// desenho manter a quina viva. Em aresta curta demais (menos de três alfinetes de comprimento) o alfinete sai: a quina
+    /// fica um pouco mais redonda, sem cruzar a aresta. Numa poligonal fechada (`closed`, o último vértice é o primeiro) a
+    /// primeira quina também ganha alfinetes, nas duas pontas da lista.
+    static func pinned(_ vertices: [BoardPoint], closed: Bool = false) -> [BoardPoint] {
+        guard vertices.count > 2 else { return vertices }
+        func toward(_ from: BoardPoint, _ to: BoardPoint) -> BoardPoint? {
+            let length = distance(from, to)
+            guard length >= 3 * pin else { return nil }
+            return BoardPoint(x: from.x + (to.x - from.x) * pin / length, y: from.y + (to.y - from.y) * pin / length)
         }
-        points.append(vertices[vertices.count - 1])
+        let last = vertices.count - 1
+        var points: [BoardPoint] = [vertices[0]]
+        if closed, let after = toward(vertices[0], vertices[1]) { points.append(after) }
+        for index in 1..<last {
+            if let before = toward(vertices[index], vertices[index - 1]) { points.append(before) }
+            points.append(vertices[index])
+            if let after = toward(vertices[index], vertices[index + 1]) { points.append(after) }
+        }
+        if closed, let before = toward(vertices[last], vertices[last - 1]) { points.append(before) }
+        points.append(vertices[last])
         return points
+    }
+
+    private static func isFinite(_ points: BoardPoint...) -> Bool {
+        points.allSatisfy { $0.x.isFinite && $0.y.isFinite }
     }
 
     private static func sampleCount(length: Double, spacing: Double, minimum: Int) -> Int {
