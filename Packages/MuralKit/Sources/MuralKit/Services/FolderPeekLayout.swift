@@ -9,11 +9,10 @@ public struct FolderPeekPlacement: Hashable, Sendable {
 
     /// A forma da prévia.
     public enum Arrangement: Hashable, Sendable {
-        /// Lado a lado, alinhados pelo topo.
+        /// Lado a lado, cada um no tamanho dele e alinhados pelo topo.
         case row
-        /// Um embaixo do outro, alinhados pela esquerda.
-        case column
-        /// Linhas de `columns` cartões, do mais novo (em cima, à esquerda) ao mais antigo.
+        /// Células iguais em linhas de `columns`, do mais novo (em cima, à esquerda) ao mais antigo. Cada cartão grande
+        /// preenche uma célula; post-its seguidos dividem uma, um em cima do outro.
         case grid(columns: Int)
         /// Pilha em arco, como as pilhas do Dock: cada cartão anda e gira um pouco mais que o anterior.
         case fan
@@ -55,10 +54,9 @@ public struct FolderPeekPlacement: Hashable, Sendable {
 /// sempre a mesma saída), roda uma vez por pasta sob o ponteiro e só olha os cartões visíveis.
 ///
 /// Regras, nesta ordem:
-/// - 7 ou mais filhos: grade com `ceil(√n)` colunas;
-/// - 5 ou 6 do mesmo tamanho: coluna, se couber na altura visível; senão, grade;
-/// - 2 a 4 do mesmo tamanho: leque (a forma natural) ou fileira;
-/// - o resto: fileira (a forma natural), coluna ou grade.
+/// - 3 ou mais filhos: grade de células iguais, com `ceil(√células)` colunas, sempre que possível;
+/// - 2 do mesmo tamanho: leque (a forma natural) ou fileira;
+/// - 1 ou 2 de tamanhos diferentes: fileira.
 ///
 /// Cada par (lado, forma) ganha uma nota: a fração da prévia dentro do visível, menos metade da fração que cobre outros
 /// cartões, menos 0,03 à esquerda, menos 0,05 em cima ou embaixo e menos 0,02 fora da forma natural. Ganha a maior nota; no empate, a
@@ -69,10 +67,13 @@ public enum FolderPeekLayout {
     public struct Child: Hashable, Sendable {
         public var id: UUID
         public var size: BoardSize
+        /// Cartão pequeno (o post-it) que, na grade, não ocupa a célula de uma foto: dois seguidos dividem uma célula.
+        public var isCompact: Bool
 
-        public init(id: UUID, size: BoardSize) {
+        public init(id: UUID, size: BoardSize, isCompact: Bool = false) {
             self.id = id
             self.size = size
+            self.isCompact = isCompact
         }
     }
 
@@ -123,7 +124,7 @@ public enum FolderPeekLayout {
         // Pasta vazia: a prévia é só o aviso, que ocupa um tamanho nominal e escolhe o lado como qualquer outra.
         let isEmpty = children.isEmpty
         let shapes: (candidates: [FolderPeekPlacement.Arrangement], natural: FolderPeekPlacement.Arrangement) =
-            isEmpty ? ([.row], .row) : arrangements(for: children, visible: visible, spacing: spacing)
+            isEmpty ? ([.row], .row) : arrangements(for: children)
         var best: (score: Double, placement: FolderPeekPlacement)?
         for side in FolderPeekPlacement.Side.allCases {
             for arrangement in shapes.candidates {
@@ -170,28 +171,39 @@ public enum FolderPeekLayout {
 
     // MARK: Formas
 
-    /// As formas a experimentar, na ordem fixa do desempate, e a natural para estes filhos.
+    /// As formas a experimentar, na ordem fixa do desempate, e a natural para estes filhos. Três ou mais abrem em grade, a
+    /// forma que mantém o tamanho da prévia previsível; a coluna (um embaixo do outro) ficava alta e estreita e saiu.
     static func arrangements(
-        for children: [Child], visible: BoardRect, spacing: Double
+        for children: [Child]
     ) -> (candidates: [FolderPeekPlacement.Arrangement], natural: FolderPeekPlacement.Arrangement) {
-        let count = children.count
-        let grid = FolderPeekPlacement.Arrangement.grid(columns: gridColumns(for: count))
-        let sameSize = children.allSatisfy { $0.size == children[0].size }
-        if count >= 7 { return ([grid], grid) }
-        if count >= 5 && sameSize {
-            let columnHeight = children.reduce(0) { $0 + $1.size.height } + spacing * Double(count - 1)
-            let fits = visible.isEmpty || columnHeight <= visible.height
-            return fits ? ([.column], .column) : ([grid], grid)
+        if children.count >= 3 {
+            let grid = FolderPeekPlacement.Arrangement.grid(columns: gridColumns(for: cells(of: children).count))
+            return ([grid], grid)
         }
-        if count >= 2 && sameSize { return ([.row, .fan], .fan) }
-        if count == 1 { return ([.row], .row) }
-        // Com dois filhos a grade de duas colunas é a própria fileira: ficaria só a repetida, que nunca vence.
-        return (count == 2 ? [.row, .column] : [.row, .column, grid], .row)
+        // Com dois filhos do mesmo tamanho o leque continua sendo a forma natural.
+        if children.count == 2 && children[0].size == children[1].size { return ([.row, .fan], .fan) }
+        return ([.row], .row)
     }
 
-    /// Colunas da grade: o lado do menor quadrado que cabe os filhos.
+    /// Colunas da grade: o lado do menor quadrado que cabe as células.
     static func gridColumns(for count: Int) -> Int {
         max(1, Int(Double(count).squareRoot().rounded(.up)))
+    }
+
+    /// As células da grade, na ordem dos filhos. Um cartão grande ocupa uma célula. Havendo cartão grande, post-its seguidos
+    /// dividem uma célula, dois a dois: um post-it ao lado de fotos nunca ocupa a área de uma foto. Sem nenhum cartão grande,
+    /// cada post-it tem a sua célula, do tamanho dele.
+    static func cells(of children: [Child]) -> [[Child]] {
+        let hasLarge = children.contains { !$0.isCompact }
+        var cells: [[Child]] = []
+        for child in children {
+            if hasLarge, child.isCompact, let last = cells.last, last.count == 1, last[0].isCompact {
+                cells[cells.count - 1].append(child)
+            } else {
+                cells.append([child])
+            }
+        }
+        return cells
     }
 
     /// Tamanho da prévia e quadro de cada cartão, relativos ao canto de cima à esquerda da prévia.
@@ -201,49 +213,62 @@ public enum FolderPeekLayout {
     ) -> (size: BoardSize, tiles: [FolderPeekPlacement.Tile]) {
         switch arrangement {
         case .row:
-            return grid(children, columns: children.count, spacing: spacing)
-        case .column:
-            return grid(children, columns: 1, spacing: spacing)
+            return row(children, spacing: spacing)
         case .grid(let columns):
-            return grid(children, columns: max(1, columns), spacing: spacing)
+            return evenGrid(children, columns: max(1, columns), spacing: spacing)
         case .fan:
             return fan(children, side: side)
         }
     }
 
-    /// Linhas de `columns` cartões: cada coluna tem a largura do maior cartão dela e cada linha, a altura do maior; os
-    /// cartões ficam no canto de cima à esquerda da célula. A fileira é a grade de uma linha e a coluna, a de uma coluna.
-    private static func grid(
-        _ children: [Child], columns: Int, spacing: Double
+    /// Lado a lado: cada cartão no tamanho dele, alinhados pelo topo.
+    private static func row(
+        _ children: [Child], spacing: Double
     ) -> (size: BoardSize, tiles: [FolderPeekPlacement.Tile]) {
-        let rows = (children.count + columns - 1) / columns
-        var widths = [Double](repeating: 0, count: columns)
-        var heights = [Double](repeating: 0, count: rows)
-        for (index, child) in children.enumerated() {
-            widths[index % columns] = max(widths[index % columns], child.size.width)
-            heights[index / columns] = max(heights[index / columns], child.size.height)
+        var x = 0.0
+        let tiles = children.map { child in
+            defer { x += child.size.width + spacing }
+            return FolderPeekPlacement.Tile(
+                id: child.id, frame: BoardRect(x: x, y: 0, width: child.size.width, height: child.size.height))
         }
-        let xs = starts(of: widths, spacing: spacing)
-        let ys = starts(of: heights, spacing: spacing)
-        let tiles = children.enumerated().map { index, child in
-            FolderPeekPlacement.Tile(
-                id: child.id,
-                frame: BoardRect(
-                    x: xs[index % columns], y: ys[index / columns], width: child.size.width, height: child.size.height))
-        }
-        let size = BoardSize(
-            width: widths.reduce(0, +) + spacing * Double(columns - 1),
-            height: heights.reduce(0, +) + spacing * Double(rows - 1))
-        return (size, tiles)
+        let width = children.reduce(0) { $0 + $1.size.width } + spacing * Double(max(children.count - 1, 0))
+        return (BoardSize(width: width, height: children.map(\.size.height).max() ?? 0), tiles)
     }
 
-    /// Onde começa cada faixa, com `spacing` entre elas.
-    private static func starts(of lengths: [Double], spacing: Double) -> [Double] {
-        var position = 0.0
-        return lengths.map { length in
-            defer { position += length + spacing }
-            return position
+    /// Grade de células iguais, em linhas de `columns`. A célula tem a largura e a altura do maior cartão grande, e todos os
+    /// grandes a preenchem: a grade fica regular. Um post-it sozinho ocupa a metade de cima da célula e dois seguidos dividem
+    /// uma, quadrados de lado `min(largura, (altura − espaço) / 2)`. Só com post-its, a célula tem o tamanho do post-it.
+    private static func evenGrid(
+        _ children: [Child], columns: Int, spacing: Double
+    ) -> (size: BoardSize, tiles: [FolderPeekPlacement.Tile]) {
+        let cells = cells(of: children)
+        let large = children.filter { !$0.isCompact }
+        let reference = large.isEmpty ? children : large
+        let cellWidth = reference.map(\.size.width).max() ?? 0
+        let cellHeight = reference.map(\.size.height).max() ?? 0
+        let side = max(0, min(cellWidth, (cellHeight - spacing) / 2))
+        var tiles: [FolderPeekPlacement.Tile] = []
+        for (index, cell) in cells.enumerated() {
+            let x = Double(index % columns) * (cellWidth + spacing)
+            let y = Double(index / columns) * (cellHeight + spacing)
+            if cell[0].isCompact && !large.isEmpty {
+                for (position, child) in cell.enumerated() {
+                    let top = y + Double(position) * (side + spacing)
+                    tiles.append(
+                        FolderPeekPlacement.Tile(id: child.id, frame: BoardRect(x: x, y: top, width: side, height: side)))
+                }
+            } else {
+                tiles.append(
+                    FolderPeekPlacement.Tile(
+                        id: cell[0].id, frame: BoardRect(x: x, y: y, width: cellWidth, height: cellHeight)))
+            }
         }
+        let usedColumns = min(columns, cells.count)
+        let rows = (cells.count + columns - 1) / columns
+        let size = BoardSize(
+            width: Double(usedColumns) * cellWidth + spacing * Double(max(usedColumns - 1, 0)),
+            height: Double(rows) * cellHeight + spacing * Double(max(rows - 1, 0)))
+        return (size, tiles)
     }
 
     /// O leque: o mais novo encosta na pasta e os seguintes andam para longe dela, cada vez mais curvados e inclinados.

@@ -804,8 +804,9 @@ final class MuralUITests: XCTestCase {
         // O quadro da pasta é lido antes de abrir a prévia: com ela aberta há dois botões "The Cottage" (a pasta e o cartão
         // filho de mesmo nome) e o `folder` apontaria para qualquer um dos dois.
         let startFrame = folder.frame
-        // A grade 3 × 3 tem ~308 pt e o vão à direita da pasta (leque de 43 pt + 14 pt), 57 pt: sem essa largura livre à
-        // direita da pasta, a prévia já nasceria à esquerda e o começo do teste não valeria.
+        // A grade de 3 colunas de "The Cottage" (6 células: 5 cartões de 96 pt e os dois post-its dividindo uma) tem 308 pt, e o
+        // vão à direita da pasta (leque de 43 pt + 14 pt) tem 57 pt: sem essa largura livre à direita da pasta, a prévia já
+        // nasceria à esquerda e o começo do teste não valeria.
         try XCTSkipUnless(
             window.frame.maxX - startFrame.maxX >= 57 + 308 + 12,
             "janela estreita demais: faltam \(Int(57 + 308 + 12 - (window.frame.maxX - startFrame.maxX))) pt à direita da pasta para a prévia abrir desse lado"
@@ -831,7 +832,7 @@ final class MuralUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(peekFrame.minX, window.frame.minX, "e cabe na janela: \(peekFrame)")
     }
 
-    /// Sete fotos numa pasta aparecem na prévia em grade (3 × 3), e não numa fileira de sete que sairia da janela.
+    /// Sete fotos numa pasta aparecem na prévia em grade de células iguais (3 × 3), e não numa fileira de sete que sairia da janela.
     @MainActor
     func testFolderPeekShowsManyPhotosAsGrid() throws {
         let app = launch()

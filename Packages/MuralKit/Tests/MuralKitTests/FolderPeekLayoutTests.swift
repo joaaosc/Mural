@@ -14,14 +14,21 @@ struct FolderPeekLayoutTests {
         BoardRect(x: x, y: y, width: 120, height: 160)
     }
 
-    /// Um filho no tamanho da prévia (0,8 do tamanho padrão do tipo).
+    /// Um filho no tamanho da prévia (0,8 do tamanho padrão do tipo). O post-it é compacto, como no app.
     private func child(_ kind: ItemKind) -> FolderPeekLayout.Child {
         let size = BoardLayout.cardSize(for: kind)
         return FolderPeekLayout.Child(
-            id: UUID(), size: BoardSize(width: size.width * FolderPeekLayout.tileScale, height: size.height * FolderPeekLayout.tileScale))
+            id: UUID(),
+            size: BoardSize(width: size.width * FolderPeekLayout.tileScale, height: size.height * FolderPeekLayout.tileScale),
+            isCompact: kind == .sticky)
     }
 
-    /// Nota, foto e post-it: tamanhos diferentes, a fileira é a forma natural.
+    /// Nota e foto: tamanhos diferentes, a fileira é a forma natural.
+    private func pair() -> [FolderPeekLayout.Child] {
+        [child(.text), child(.image)]
+    }
+
+    /// Nota, foto e post-it: três cartões, então a grade é a forma natural.
     private func mixed() -> [FolderPeekLayout.Child] {
         [child(.text), child(.image), child(.sticky)]
     }
@@ -48,21 +55,27 @@ struct FolderPeekLayoutTests {
         return BoardRect(x: centerX - halfWidth, y: centerY - halfHeight, width: 2 * halfWidth, height: 2 * halfHeight)
     }
 
-    @Test("Com espaço, a prévia abre à direita em fileira, alinhada ao topo da pasta, como antes")
+    /// `true` quando `inner` está inteiro dentro de `outer`.
+    private func contains(_ outer: BoardRect, _ inner: BoardRect) -> Bool {
+        inner.minX >= outer.minX - 1e-9 && inner.maxX <= outer.maxX + 1e-9 && inner.minY >= outer.minY - 1e-9
+            && inner.maxY <= outer.maxY + 1e-9
+    }
+
+    @Test("Com espaço, dois cartões diferentes abrem à direita em fileira, alinhados ao topo da pasta")
     func trailingRowWithRoom() {
-        let children = mixed()
+        let children = pair()
         let placement = place(children, folder: folder(x: 400, y: 300), visible: roomy)
         #expect(placement.side == .trailing)
         #expect(placement.arrangement == .row)
-        #expect(placement.frame == BoardRect(x: 120 + trailingGap, y: 0, width: 96 + 120 + 88 + 20, height: 152))
+        #expect(placement.frame == BoardRect(x: 120 + trailingGap, y: 0, width: 96 + 120 + 10, height: 152))
         #expect(placement.tiles.map(\.id) == children.map(\.id))
-        #expect(placement.tiles.map(\.frame.x) == [0, 106, 236])
+        #expect(placement.tiles.map(\.frame.x) == [0, 106])
         #expect(placement.tiles.allSatisfy { $0.frame.y == 0 && $0.rotation == 0 })
     }
 
     @Test("Perto da borda direita da janela, a prévia vira para a esquerda da pasta")
     func flipsToLeadingNearRightEdge() {
-        let placement = place(mixed(), folder: folder(x: 1_700, y: 300), visible: BoardRect(x: 0, y: 0, width: 1_900, height: 1_500))
+        let placement = place(pair(), folder: folder(x: 1_700, y: 300), visible: BoardRect(x: 0, y: 0, width: 1_900, height: 1_500))
         #expect(placement.side == .leading)
         #expect(placement.arrangement == .row)
         #expect(placement.frame.maxX == -FolderPeekLayout.sideGap)
@@ -71,7 +84,8 @@ struct FolderPeekLayoutTests {
 
     @Test("Sem espaço nos lados, a prévia desce para baixo da pasta")
     func goesBelowWhenSidesAreTight() {
-        let tight = BoardRect(x: 250, y: 0, width: 200, height: 1_500)
+        // A grade de 2 colunas tem 250 pt: a janela de 300 pt não deixa espaço à direita nem à esquerda da pasta.
+        let tight = BoardRect(x: 250, y: 0, width: 300, height: 1_500)
         let box = folder(x: 290, y: 100)
         let placement = place(mixed(), folder: box, visible: tight)
         #expect(placement.side == .below)
@@ -89,19 +103,20 @@ struct FolderPeekLayoutTests {
         #expect(placement.frame.maxY == -FolderPeekLayout.sideGap)
     }
 
-    @Test("Cinco PDFs do mesmo tamanho, com altura visível, viram coluna")
-    func columnForSameSizedDocuments() {
+    @Test("Cinco PDFs do mesmo tamanho abrem em grade de 3 colunas, e não em coluna")
+    func gridForFiveSameSizedDocuments() {
         let children = (0..<5).map { _ in child(.pdf) }
         let placement = place(children, folder: folder(x: 400, y: 100), visible: roomy)
-        #expect(placement.arrangement == .column)
+        #expect(placement.arrangement == .grid(columns: 3))
         #expect(placement.side == .trailing)
-        #expect(placement.frame.width == 96)
-        #expect(placement.frame.height == 5 * 120 + 4 * FolderPeekLayout.spacing)
-        #expect(placement.tiles.map(\.frame.y) == [0, 130, 260, 390, 520])
+        #expect(placement.frame.width == 3 * 96 + 2 * FolderPeekLayout.spacing)
+        #expect(placement.frame.height == 2 * 120 + FolderPeekLayout.spacing)
+        #expect(placement.tiles.map(\.frame.x) == [0, 106, 212, 0, 106])
+        #expect(placement.tiles.map(\.frame.y) == [0, 0, 0, 130, 130])
     }
 
-    @Test("Cinco PDFs numa janela baixa viram grade")
-    func gridWhenColumnIsTooTall() {
+    @Test("A altura da janela não troca a grade por outra forma")
+    func shortWindowKeepsTheGrid() {
         let children = (0..<5).map { _ in child(.pdf) }
         let placement = place(children, folder: folder(x: 400, y: 100), visible: BoardRect(x: 0, y: 0, width: 2_000, height: 500))
         #expect(placement.arrangement == .grid(columns: 3))
@@ -120,18 +135,141 @@ struct FolderPeekLayoutTests {
         #expect(placement.tiles[6].frame.x == 0 && placement.tiles[6].frame.y == 2 * 162)
     }
 
-    @Test("Três fotos do mesmo tamanho abrem em leque: cada uma anda e gira mais que a anterior")
-    func fanForFewSameSized() {
-        let children = (0..<3).map { _ in child(.image) }
+    @Test("Três ou mais cartões abrem em grade, com ceil(√células) colunas")
+    func threeOrMoreOpenAsGrid() {
+        let expectedColumns = [3: 2, 4: 2, 5: 3, 6: 3, 7: 3, 8: 3, 9: 3]
+        for (count, columns) in expectedColumns {
+            let children = (0..<count).map { _ in child(.image) }
+            let placement = place(children, folder: folder(x: 400, y: 100), visible: roomy)
+            #expect(placement.arrangement == .grid(columns: columns), "\(count) cartões")
+            #expect(placement.tiles.map(\.id) == children.map(\.id), "\(count) cartões, na ordem recebida")
+            #expect(placement.tiles.allSatisfy { $0.rotation == 0 }, "\(count) cartões: só o leque inclina")
+        }
+    }
+
+    @Test("Um cartão abre em fileira, e dois diferentes também; dois iguais podem manter o leque")
+    func oneOrTwoKeepRowOrFan() {
+        let single = place([child(.video)], folder: folder(x: 400, y: 100), visible: roomy)
+        #expect(single.arrangement == .row)
+        #expect(single.frame.width == 120 && single.frame.height == 152)
+        #expect(place(pair(), folder: folder(x: 400, y: 100), visible: roomy).arrangement == .row)
+        #expect(place([child(.image), child(.image)], folder: folder(x: 400, y: 100), visible: roomy).arrangement == .fan)
+    }
+
+    @Test("A coluna não aparece mais: nem com muitos cartões iguais numa janela baixa")
+    func columnIsGone() {
+        for count in 1...9 {
+            for height in [300.0, 500, 1_500] {
+                let children = (0..<count).map { _ in child(.pdf) }
+                let visible = BoardRect(x: 0, y: 0, width: 2_000, height: height)
+                let placement = place(children, folder: folder(x: 400, y: 100), visible: visible)
+                if count >= 3 {
+                    guard case .grid(let columns) = placement.arrangement else {
+                        Issue.record("\(count) cartões deveriam abrir em grade, abriram em \(placement.arrangement)")
+                        continue
+                    }
+                    #expect(columns >= 2, "\(count) cartões em janela de \(height) pt")
+                }
+                if count >= 2 {
+                    #expect(Set(placement.tiles.map(\.frame.x)).count > 1, "\(count) cartões não ficam todos na mesma coluna")
+                }
+            }
+        }
+    }
+
+    @Test("Dois post-its seguidos dividem uma célula da grade, um em cima do outro")
+    func twoStickiesShareOneCell() {
+        let children = [child(.image), child(.sticky), child(.sticky)]
+        let placement = place(children, folder: folder(x: 400, y: 100), visible: roomy)
+        #expect(placement.arrangement == .grid(columns: 2))
+        let photo = placement.tiles[0].frame
+        let first = placement.tiles[1].frame
+        let second = placement.tiles[2].frame
+        // A foto preenche a primeira célula; os dois post-its, a segunda: quadrados de lado min(largura, (altura − espaço) / 2).
+        let cell = BoardRect(x: photo.maxX + FolderPeekLayout.spacing, y: 0, width: photo.width, height: photo.height)
+        let side = min(photo.width, (photo.height - FolderPeekLayout.spacing) / 2)
+        #expect(first == BoardRect(x: cell.x, y: 0, width: side, height: side))
+        #expect(second == BoardRect(x: cell.x, y: side + FolderPeekLayout.spacing, width: side, height: side))
+        #expect(contains(cell, first) && contains(cell, second))
+        #expect(first.overlapArea(with: second) == 0)
+        #expect(placement.frame.width == 2 * photo.width + FolderPeekLayout.spacing)
+        #expect(placement.frame.height == photo.height)
+    }
+
+    @Test("Um post-it sozinho ocupa a metade de cima da célula")
+    func loneStickyTakesTheTopHalf() {
+        let children = [child(.image), child(.sticky), child(.image)]
+        let placement = place(children, folder: folder(x: 400, y: 100), visible: roomy)
+        #expect(placement.arrangement == .grid(columns: 2))
+        let photo = placement.tiles[0].frame
+        let sticky = placement.tiles[1].frame
+        let side = min(photo.width, (photo.height - FolderPeekLayout.spacing) / 2)
+        #expect(sticky == BoardRect(x: photo.maxX + FolderPeekLayout.spacing, y: 0, width: side, height: side))
+        #expect(sticky.maxY <= photo.height / 2 + FolderPeekLayout.spacing, "fica na metade de cima da célula")
+        // A célula de baixo é da outra foto, que a preenche.
+        let below = BoardRect(x: 0, y: photo.height + FolderPeekLayout.spacing, width: photo.width, height: photo.height)
+        #expect(placement.tiles[2].frame == below)
+    }
+
+    @Test("Os cartões grandes preenchem a célula do maior deles, e a grade fica regular")
+    func largeCardsFillTheCell() {
+        let placement = place(mixed(), folder: folder(x: 400, y: 100), visible: roomy)
+        // A nota (96 × 120) e a foto (120 × 152) têm a célula da foto.
+        #expect(placement.tiles[0].frame == BoardRect(x: 0, y: 0, width: 120, height: 152))
+        #expect(placement.tiles[1].frame == BoardRect(x: 130, y: 0, width: 120, height: 152))
+        #expect(placement.frame.width == 2 * 120 + FolderPeekLayout.spacing)
+        #expect(placement.frame.height == 2 * 152 + FolderPeekLayout.spacing)
+    }
+
+    @Test("Um post-it nunca ocupa a área de uma foto, e nada se sobrepõe na grade")
+    func stickyNeverTakesAPhotoArea() {
+        let photo = child(.image)
+        let sets: [[FolderPeekLayout.Child]] = [
+            [child(.image), child(.sticky), child(.sticky)],
+            [child(.sticky), photo, child(.sticky), child(.sticky), child(.text)],
+            mixed(),
+            (0..<4).map { _ in child(.image) } + (0..<5).map { _ in child(.sticky) },
+        ]
+        for children in sets {
+            let placement = place(children, folder: folder(x: 400, y: 100), visible: roomy)
+            let compact = Dictionary(uniqueKeysWithValues: children.map { ($0.id, $0.isCompact) })
+            let stickies = placement.tiles.filter { compact[$0.id] == true }
+            let large = placement.tiles.filter { compact[$0.id] == false }
+            for sticky in stickies {
+                for other in large {
+                    #expect(sticky.frame.area <= other.frame.area / 2, "o post-it cabe na metade de uma célula")
+                }
+            }
+            for (index, tile) in placement.tiles.enumerated() {
+                for other in placement.tiles[(index + 1)...] {
+                    #expect(tile.frame.overlapArea(with: other.frame) == 0, "cartões da grade não se sobrepõem")
+                }
+            }
+        }
+    }
+
+    @Test("Só post-its: a célula tem o tamanho do post-it, e cada um ocupa a sua")
+    func onlyStickiesUseTheirOwnSize() {
+        let children = (0..<4).map { _ in child(.sticky) }
+        let placement = place(children, folder: folder(x: 400, y: 100), visible: roomy)
+        #expect(placement.arrangement == .grid(columns: 2))
+        #expect(placement.tiles.allSatisfy { $0.frame.width == 88 && $0.frame.height == 88 })
+        #expect(placement.frame.width == 2 * 88 + FolderPeekLayout.spacing)
+        #expect(placement.frame.height == 2 * 88 + FolderPeekLayout.spacing)
+    }
+
+    @Test("Duas fotos do mesmo tamanho abrem em leque: a segunda anda e gira mais que a primeira")
+    func fanForTwoSameSized() {
+        let children = (0..<2).map { _ in child(.image) }
         let placement = place(children, folder: folder(x: 400, y: 100), visible: roomy)
         #expect(placement.arrangement == .fan)
         #expect(placement.side == .trailing)
         let tiles = placement.tiles
         #expect(tiles.map(\.id) == children.map(\.id))
         #expect(tiles[0].rotation == 0)
-        #expect(abs(tiles[1].rotation) < abs(tiles[2].rotation))
-        #expect(tiles[0].frame.x < tiles[1].frame.x && tiles[1].frame.x < tiles[2].frame.x)
-        #expect(tiles[0].frame.y < tiles[1].frame.y && tiles[1].frame.y < tiles[2].frame.y)
+        #expect(abs(tiles[1].rotation) > 0)
+        #expect(tiles[0].frame.x < tiles[1].frame.x)
+        #expect(tiles[0].frame.y < tiles[1].frame.y)
         // O quadro da prévia contém os cartões inclinados.
         #expect(tiles.allSatisfy { $0.frame.x >= 0 && $0.frame.maxX <= placement.frame.width })
     }
@@ -163,8 +301,8 @@ struct FolderPeekLayoutTests {
     @Test("A prévia nunca cobre a pasta, em nenhuma posição da janela")
     func neverCoversFolder() {
         let sets: [[FolderPeekLayout.Child]] = [
-            mixed(), (0..<3).map { _ in child(.image) }, (0..<5).map { _ in child(.pdf) }, (0..<9).map { _ in child(.image) },
-            [child(.video)],
+            mixed(), pair(), (0..<3).map { _ in child(.image) }, (0..<5).map { _ in child(.pdf) }, (0..<9).map { _ in child(.image) },
+            [child(.image), child(.sticky), child(.sticky)], (0..<4).map { _ in child(.sticky) }, [child(.video)],
         ]
         let visible = BoardRect(x: 0, y: 0, width: 900, height: 700)
         for children in sets {
@@ -236,23 +374,26 @@ struct FolderPeekLayoutTests {
     @Test("Esquerda perde menos que embaixo: levemente cortada ainda ganha de uma prévia inteira embaixo")
     func leadingBeatsVerticalWhenBarelyCut() {
         let box = folder(x: 400, y: 300)
-        // À direita só cabem 50 pt; a fileira de 324 pt abre à esquerda em x de 62 a 386, 1,5 % fora do visível.
-        let placement = place(mixed(), folder: box, visible: BoardRect(x: 67, y: 0, width: 527 - 67, height: 1_500))
+        // À direita só cabem 7 pt; a fileira de 226 pt abre à esquerda em x de 160 a 386, 1,5 % fora do visível.
+        let placement = place(pair(), folder: box, visible: BoardRect(x: 163.4, y: 0, width: 527 - 163.4, height: 1_500))
         // 0,985 - 0,03 supera 1 - 0,05 de embaixo (com o desconto antigo de 0,05 para os dois, embaixo ganharia).
         #expect(placement.side == .leading && placement.arrangement == .row)
     }
 
     @Test("A mesma entrada dá sempre a mesma saída, e o empate fica com a direita")
     func deterministic() {
-        let children = mixed()
         let box = folder(x: 900, y: 600)
         let obstacles = [BoardRect(x: 1_100, y: 650, width: 120, height: 150), BoardRect(x: 600, y: 400, width: 150, height: 190)]
-        let first = place(children, folder: box, visible: roomy, obstacles: obstacles)
-        for _ in 0..<5 {
-            #expect(place(children, folder: box, visible: roomy, obstacles: obstacles) == first)
+        for children in [pair(), mixed()] {
+            let first = place(children, folder: box, visible: roomy, obstacles: obstacles)
+            for _ in 0..<5 {
+                #expect(place(children, folder: box, visible: roomy, obstacles: obstacles) == first)
+            }
         }
         // Sem janela medida, tudo conta como visível: todos os lados empatariam sem o desconto, e a direita ganha.
-        let unmeasured = place(children, folder: box, visible: .zero)
-        #expect(unmeasured.side == .trailing && unmeasured.arrangement == .row)
+        let unmeasuredRow = place(pair(), folder: box, visible: .zero)
+        #expect(unmeasuredRow.side == .trailing && unmeasuredRow.arrangement == .row)
+        let unmeasuredGrid = place(mixed(), folder: box, visible: .zero)
+        #expect(unmeasuredGrid.side == .trailing && unmeasuredGrid.arrangement == .grid(columns: 2))
     }
 }

@@ -89,7 +89,10 @@ struct FolderPeekContent: Equatable {
         let scale = FolderPeekLayout.tileScale
         let sized = children.map { child in
             let size = BoardLayout.cardSize(for: child.kind)
-            return FolderPeekLayout.Child(id: child.id, size: BoardSize(width: size.width * scale, height: size.height * scale))
+            // O post-it é pequeno: na grade ele não toma a célula de uma foto, divide uma com outro post-it.
+            return FolderPeekLayout.Child(
+                id: child.id, size: BoardSize(width: size.width * scale, height: size.height * scale),
+                isCompact: child.kind == .sticky)
         }
         let placement = FolderPeekLayout.placement(
             folder: BoardRect(folder), children: sized, visible: BoardRect(visible), obstacles: obstacles.map(BoardRect.init),
