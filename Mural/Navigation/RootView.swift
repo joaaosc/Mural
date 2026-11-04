@@ -323,6 +323,14 @@ private struct LoadedRootView: View {
     private var backgroundCanvas: some View {
         canvas
             .overlay { emptyBoardHint }
+            // O minimapa mora aqui, e não na cadeia de `boardContent`, que já é longa para o verificador de tipos do compilador.
+            // Só aparece com o mural na frente e a posição restaurada; ele mesmo decide se o mural passa da janela.
+            .overlay(alignment: .bottomTrailing) {
+                MinimapOverlay(
+                    model: model, zoom: session.zoom,
+                    isAvailable: path.isEmpty && session.restorationPhase == .ready,
+                    clearsCreationBar: session.acceptsNewContent)
+            }
             .allowsHitTesting(path.isEmpty && session.restorationPhase == .ready)
             .accessibilityHidden(!path.isEmpty || session.restorationPhase != .ready)
     }

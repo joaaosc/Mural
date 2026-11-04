@@ -1,0 +1,277 @@
+import MuralKit
+import SwiftUI
+
+/// A preferência de mostrar o minimapa (padrão: ligado). O menu Visualizar e o item da barra de ferramentas leem a mesma chave.
+enum MinimapPreference {
+    static let storageKey = "showsMinimap"
+}
+
+/// O minimapa no canto de baixo à direita do mural: aparece quando o mural, no zoom de agora, passa da janela.
+///
+/// Só lê o que muda devagar (a preferência, o zoom, o tamanho da janela e a caixa dos cartões): a rolagem, que muda a cada
+/// quadro, é lida só pelo retângulo da janela dentro do minimapa (`MinimapScene`). Assim rolar não reavalia nem o `RootView`
+/// nem esta view.
+struct MinimapOverlay: View {
+    let model: BoardModel
+    let zoom: CanvasZoomController
+    /// Falso com uma pasta ou página aberta por cima do mural, ou enquanto ele ainda restaura a posição.
+    let isAvailable: Bool
+    /// Verdadeiro quando a barra de criar cartões está embaixo (mural editável): o minimapa sobe para não ficar sob ela.
+    let clearsCreationBar: Bool
+
+    @AppStorage(MinimapPreference.storageKey) private var showsMinimap = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// A mesma margem do miniplayer e da barra de criar (`NowPlayingPlacement.margin`).
+    private static let edgeMargin: CGFloat = 18
+    /// A faixa que a barra de criar ocupa embaixo (margem de 18 + cerca de 38 de altura) e uma folga. A barra pode ocupar mais
+    /// de 800 pt de largura e chegar ao canto, então o minimapa sobe em vez de depender da largura da janela.
+    private static let creationBarClearance: CGFloat = 68
+
+    private var isVisible: Bool {
+        showsMinimap && isAvailable
+            && MinimapGeometry.exceedsWindow(content: zoom.contentGeometry?.bounds, zoom: zoom.zoom, viewport: zoom.viewport)
+    }
+
+    var body: some View {
+        let isVisible = isVisible
+        ZStack {
+            if isVisible {
+                MinimapView(model: model, zoom: zoom)
+                    .padding(.trailing, Self.edgeMargin)
+                    .padding(.bottom, clearsCreationBar ? Self.creationBarClearance : Self.edgeMargin)
+                    .transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: isVisible)
+    }
+}
+
+/// O controle de vidro: o desenho dos cartões, o retângulo da janela por cima e o clique e o arrasto que levam a janela até lá.
+struct MinimapView: View {
+    let model: BoardModel
+    let zoom: CanvasZoomController
+
+    /// Os caminhos dos cartões, refeitos só quando o mural muda de revisão.
+    @State private var cache = MinimapArtworkCache()
+    /// A geometria no instante em que o arrasto começou. Durante o arrasto a janela anda e, se ela passa da beira do conteúdo,
+    /// a caixa do minimapa cresce; sem congelar, o ponto sob o ponteiro mudaria de lugar a cada passo e a janela fugiria.
+    @State private var frozenGeometry: MinimapGeometry?
+    /// Volta sozinho a falso, inclusive quando o gesto é cancelado sem `onEnded`.
+    @GestureState private var isNavigating = false
+    @Environment(\.colorScheme) private var colorScheme
+
+    private static let corner: CGFloat = 14
+
+    var body: some View {
+        let artwork = cache.artwork(for: model)
+        let size = MinimapGeometry.frameSize(forContent: artwork.bounds)
+        MinimapScene(
+            artwork: artwork, size: size, source: zoom.minimapViewport, frozen: frozenGeometry,
+            palette: MinimapPalette(colorScheme: colorScheme), zoom: zoom
+        )
+        .frame(width: size.width, height: size.height)
+        .clipShape(.rect(cornerRadius: Self.corner))
+        .glassEffect(.regular, in: .rect(cornerRadius: Self.corner))
+        .contentShape(.rect(cornerRadius: Self.corner))
+        .gesture(navigation(artwork: artwork, size: size))
+        .nowPlayingObstacle()
+        // A área visível só é publicada enquanto o minimapa está na tela.
+        .onAppear { zoom.minimapViewport.activate() }
+        .onDisappear { zoom.minimapViewport.deactivate() }
+        .onChange(of: isNavigating) { _, active in
+            guard !active else { return }
+            frozenGeometry = nil
+            zoom.finishMinimapNavigation()
+        }
+    }
+
+    /// Clicar leva o centro da janela ao ponto; arrastar o acompanha. O mural rola sem animação, então Reduzir Movimento não muda nada.
+    private func navigation(artwork: MinimapArtwork, size: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .updating($isNavigating) { _, state, _ in state = true }
+            .onChanged { value in
+                let geometry =
+                    frozenGeometry
+                    ?? MinimapGeometry(content: artwork.bounds, visible: zoom.minimapViewport.rect, size: size)
+                guard let geometry else { return }
+                frozenGeometry = geometry
+                zoom.scroll(toCenter: geometry.muralPoint(forMinimap: value.location))
+            }
+    }
+}
+
+/// O que se vê dentro do vidro. É a única parte que lê a área visível, então só ela é reavaliada a cada quadro de rolagem, e o
+/// que faz é pouco: refazer a conta da geometria e mover um retângulo.
+private struct MinimapScene: View {
+    let artwork: MinimapArtwork
+    let size: CGSize
+    let source: MinimapViewport
+    /// A geometria congelada durante um arrasto; `nil` fora dele.
+    let frozen: MinimapGeometry?
+    let palette: MinimapPalette
+    let zoom: CanvasZoomController
+
+    var body: some View {
+        let visible = source.rect
+        let geometry = frozen ?? MinimapGeometry(content: artwork.bounds, visible: visible, size: size)
+        ZStack(alignment: .topLeading) {
+            if let geometry {
+                MinimapCardsLayer(artwork: artwork, geometry: geometry, palette: palette)
+                    .equatable()
+                MinimapViewportMarker(rect: geometry.indicatorRect(forVisible: visible))
+            }
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        // O estado vai no rótulo: o valor de um elemento que não é controle não chega ao XCUITest no macOS.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: accessibilityLabel(visible: visible)))
+        .accessibilityIdentifier("minimap")
+        .accessibilityAction(named: Text("Ir para o centro"), goToCenter)
+    }
+
+    /// "Minimapa, mostrando 35 % do mural". Texto pronto (`verbatim`): o `%` solto numa chave localizada viraria formato.
+    private func accessibilityLabel(visible: CGRect) -> String {
+        guard let bounds = artwork.bounds else { return "Minimapa" }
+        let percent = Int((MinimapGeometry.visibleFraction(visible: visible, content: bounds) * 100).rounded())
+        return "Minimapa, mostrando \(percent) % do mural"
+    }
+
+    private func goToCenter() {
+        guard let bounds = artwork.bounds else { return }
+        zoom.scroll(toCenter: CGPoint(x: bounds.midX, y: bounds.midY))
+        zoom.finishMinimapNavigation()
+    }
+}
+
+/// Os cartões do mural desenhados de uma vez. Comparável pela revisão do mural, pela geometria e pela aparência: um quadro de
+/// rolagem que não muda nada disso não redesenha (o retângulo da janela é outra camada).
+private struct MinimapCardsLayer: View, Equatable {
+    let artwork: MinimapArtwork
+    let geometry: MinimapGeometry
+    let palette: MinimapPalette
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.artwork.revision == rhs.artwork.revision && lhs.geometry == rhs.geometry && lhs.palette == rhs.palette
+    }
+
+    var body: some View {
+        // As cores são resolvidas aqui, fora do `Canvas`: o tema é do ator principal.
+        let layers = artwork.layers.map { ($0.path, palette.fill(for: $0.style)) }
+        let geometry = geometry
+        let outline = palette.outline
+        Canvas { context, _ in
+            // Os caminhos estão em pontos do mural; o contexto leva tudo para o minimapa de uma vez.
+            context.translateBy(x: geometry.offset.x, y: geometry.offset.y)
+            context.scaleBy(x: geometry.scale, y: geometry.scale)
+            let hairline = MinimapPalette.outlineWidth / geometry.scale
+            for (path, fill) in layers {
+                context.fill(path, with: .color(fill.base))
+                if let wash = fill.wash { context.fill(path, with: .color(wash)) }
+                context.stroke(path, with: .color(outline), lineWidth: hairline)
+            }
+        }
+        .frame(width: geometry.size.width, height: geometry.size.height)
+        .allowsHitTesting(false)
+    }
+}
+
+/// O retângulo do que a janela mostra agora, com a borda na cor de destaque. Uma forma (não só cor), então vale também com
+/// "Diferenciar sem cor".
+private struct MinimapViewportMarker: View {
+    let rect: CGRect
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 3)
+            .fill(Color.accentColor.opacity(0.14))
+            .stroke(Color.accentColor, lineWidth: 1.5)
+            .frame(width: rect.width, height: rect.height)
+            .offset(x: rect.minX, y: rect.minY)
+            .allowsHitTesting(false)
+    }
+}
+
+// MARK: Desenho pronto
+
+/// Um grupo de cartões do mesmo estilo como um só caminho, em pontos do mural.
+struct MinimapLayer {
+    let style: MinimapCardStyle
+    let path: Path
+}
+
+/// O desenho de um mural para o minimapa: os caminhos prontos e a caixa de tudo.
+struct MinimapArtwork {
+    let revision: UInt64
+    let bounds: CGRect?
+    let layers: [MinimapLayer]
+}
+
+/// Guarda o desenho do mural até a revisão mudar. Refazer os caminhos de 2 000 cartões a cada quadro seria desperdício; por
+/// revisão custa uma passada. Quem lê `boardRevision` no `body` é reavaliado a cada mudança do mural, e só então os cartões são
+/// lidos de novo.
+@MainActor
+final class MinimapArtworkCache {
+    private var artwork: MinimapArtwork?
+
+    func artwork(for model: BoardModel) -> MinimapArtwork {
+        let revision = model.boardRevision
+        if let artwork, artwork.revision == revision { return artwork }
+        let content = MinimapContent(
+            revision: revision,
+            items: model.rootItems, itemSizes: model.rootItemSizes,
+            freeTexts: model.freeTexts, freeTextSizes: model.freeTextSizes,
+            inkBounds: model.inkBounds)
+        let built = MinimapArtwork(
+            revision: revision, bounds: content.bounds,
+            layers: content.groups.map { MinimapLayer(style: $0.style, path: Self.path(of: $0.frames)) })
+        artwork = built
+        return built
+    }
+
+    /// Os cantos têm o raio real dos cartões (`Theme.cardCorner`): com o mural reduzido a uma fração, a escala os apaga; com poucos
+    /// cartões e o minimapa grande em relação a eles, aparecem.
+    static func path(of frames: [CGRect]) -> Path {
+        var path = Path()
+        let corner = CGSize(width: Theme.cardCorner, height: Theme.cardCorner)
+        for frame in frames { path.addRoundedRect(in: frame, cornerSize: corner) }
+        return path
+    }
+}
+
+/// As cores do minimapa, resolvidas a partir do tema do app. Comparável: muda quando a paleta ou a aparência mudam.
+nonisolated struct MinimapPalette: Equatable {
+    /// A cor de um grupo: a base e, por cima, um véu (a cor da tag numa pasta).
+    nonisolated struct Fill {
+        let base: Color
+        let wash: Color?
+    }
+
+    /// A espessura do contorno dos cartões, em pontos do minimapa.
+    static let outlineWidth: CGFloat = 0.5
+
+    let colorScheme: ColorScheme
+    let paper: Color
+    let folderBack: Color
+
+    @MainActor
+    init(colorScheme: ColorScheme) {
+        self.colorScheme = colorScheme
+        paper = Theme.paper
+        folderBack = Theme.paperBack
+    }
+
+    /// Um contorno fino em todos os cartões: o papel claro sobre o vidro claro, ou o escuro sobre o escuro, não se distinguiria.
+    var outline: Color { Color.primary.opacity(0.25) }
+
+    @MainActor
+    func fill(for style: MinimapCardStyle) -> Fill {
+        switch style {
+        case .media: Fill(base: Color.gray, wash: nil)
+        case .paper: Fill(base: paper, wash: nil)
+        case .sticky(let color): Fill(base: Theme.sticky(color), wash: nil)
+        case .folder(let tag): Fill(base: folderBack, wash: tag.map { $0.color.opacity(Theme.tagWashBack) })
+        case .neutral: Fill(base: Color.secondary.opacity(0.55), wash: nil)
+        case .ink: Fill(base: Color.primary.opacity(0.12), wash: nil)
+        }
+    }
+}
