@@ -33,6 +33,8 @@ final class LibrarySearchModel {
 
     /// `nil` quando a consulta está vazia (a tela mostra o painel de etiquetas).
     private(set) var results: SearchResults?
+    /// Todos os murais com resultado, sem o corte de 200 resultados de `results` (a galeria usa este).
+    private(set) var resultBoardIDs: Set<BoardID>?
     private(set) var tags: [TagSummary] = []
     private(set) var phase: Phase = .idle
     private(set) var pendingReveal: PendingReveal?
@@ -81,6 +83,7 @@ final class LibrarySearchModel {
         tokens = []
         searchTask?.cancel()
         results = nil
+        resultBoardIDs = nil
     }
 
     @ObservationIgnored private let library: BoardLibrary
@@ -109,12 +112,15 @@ final class LibrarySearchModel {
         let parsed = SearchQuery(parsing: composedQuery)
         if parsed.isEmpty {
             results = nil
+            resultBoardIDs = nil
             return
         }
         let found = await index.search(parsed)
+        let boards = await index.boardIDs(matching: parsed)
         // A consulta pode ter mudado durante a espera pelo ator do índice: o resultado velho não vale.
         guard !Task.isCancelled else { return }
         results = found
+        resultBoardIDs = boards
     }
 
     /// O campo ganhou o foco: marca o índice como pedido e o constrói. Chamar de novo só o põe em dia.
@@ -129,6 +135,20 @@ final class LibrarySearchModel {
         await refresh(entries: entries, tabs: tabs)
     }
 
+    /// As sugestões que ainda não viraram ficha: com a busca em andamento, a lista de sugestões mostra só o que falta somar.
+    func unselected(_ suggestions: [SearchToken]) -> [SearchToken] {
+        suggestions.filter { !tokens.contains($0) }
+    }
+
+    /// Os murais da lista cujo nome bate com o texto digitado, do atualizado há menos tempo ao mais antigo. Vale na hora, sem o
+    /// índice: é a busca rápida por nome. Com fichas, o nome sozinho não responde ao filtro, então não há acerto por nome.
+    func nameMatches(in entries: [BoardLibraryEntry]) -> [BoardLibraryEntry] {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard tokens.isEmpty, !text.isEmpty else { return [] }
+        return entries.filter { $0.manifest.name.localizedStandardContains(text) }
+            .sorted { $0.manifest.updatedAt > $1.manifest.updatedAt }
+    }
+
     /// Os murais que a galeria mostra com a busca ativa: os que têm algum resultado (nome ou conteúdo). Enquanto o índice não
     /// responde, vale o nome contra o texto digitado. `nil` quando não há busca (ou só há fichas e o índice ainda não está
     /// pronto), e então a galeria não filtra.
@@ -139,8 +159,8 @@ final class LibrarySearchModel {
         if !text.isEmpty {
             ids.formUnion(entries.filter { $0.manifest.name.localizedStandardContains(text) }.map(\.manifest.id))
         }
-        if let results {
-            ids.formUnion(results.groups.map(\.boardID))
+        if let resultBoardIDs {
+            ids.formUnion(resultBoardIDs)
         } else if text.isEmpty {
             return nil
         }

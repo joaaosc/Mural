@@ -64,6 +64,17 @@ public actor SearchIndex {
         }
     }
 
+    /// Todos os murais com algum documento que passa na consulta, sem o corte de `search(limit:)`. A galeria precisa do conjunto
+    /// completo: com o corte, um mural com resultado fora dos primeiros 200 sumiria dela.
+    public func boardIDs(matching query: SearchQuery) -> Set<BoardID> {
+        guard !query.isEmpty else { return [] }
+        var found = Set<BoardID>()
+        for (boardID, boardEntries) in entries where boardEntries.contains(where: { Self.passes($0, query.terms) }) {
+            found.insert(boardID)
+        }
+        return found
+    }
+
     public func search(_ query: SearchQuery, limit: Int = 200) -> SearchResults {
         guard !query.isEmpty else { return .empty }
         let positives = query.terms.compactMap { term -> String? in

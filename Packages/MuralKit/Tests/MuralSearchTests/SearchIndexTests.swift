@@ -214,4 +214,17 @@ struct SearchIndexTests {
         let docs = [card(boardA, "Um", tags: ["x"]), card(boardA, "Dois", tags: ["x"]), card(boardA, "Três")]
         #expect(await titles(docs, "tag:x").count == 2)
     }
+
+    @Test("boardIDs(matching:) ignora o corte de resultados")
+    func boardIDsIgnoreLimit() async {
+        var documents = (0..<5).map { card(boardA, "cadeira \($0)") }
+        documents.append(card(boardB, "cadeira azul", at: old))
+        let built = await index(documents)
+        let limited = await built.search(SearchQuery(parsing: "cadeira"), limit: 2)
+        #expect(limited.isTruncated)
+        let ids = await built.boardIDs(matching: SearchQuery(parsing: "cadeira"))
+        #expect(ids == [boardA, boardB])
+        #expect(await built.boardIDs(matching: SearchQuery(parsing: "")).isEmpty)
+        #expect(await built.boardIDs(matching: SearchQuery(parsing: "mesa")).isEmpty)
+    }
 }
