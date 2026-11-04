@@ -8,6 +8,8 @@ extension Board {
     /// - Ciclo de pastas: em cada ciclo, a pasta de menor `id.uuidString` vai para o mural, com o que tem dentro.
     /// - Pasta além de `maximumFolderDepth` níveis, de cima para baixo: vai para o mural com o que tem dentro.
     /// - Lugar livre de pasta (`folderPosition`) em cartão que não é post-it ou está solto no mural: é apagado.
+    /// - Ligação com uma ponta que não está no mural, que liga um cartão a ele mesmo, com id repetido ou num par de cartões que já
+    ///   tem outra: sai (`Board.validConnectors`; de um par repetido fica a mais antiga).
     ///
     /// Quem vai para o mural fica sem pasta nem lugar livre e ganha a primeira posição livre (`BoardLayout.freePosition`), um de cada
     /// vez, do mais antigo ao mais novo (empate: `id.uuidString`), sem mudar o lugar na lista. Se algo mudou, `formatVersion` passa a
@@ -33,7 +35,19 @@ extension Board {
             clearedPlaces = true
         }
 
-        if !moved.isEmpty || clearedPlaces { formatVersion = requiredFormatVersion }
+        // Ligações por último: o conserto não apaga cartão nenhum (só muda de pasta), então as pontas que valem são as de agora.
+        // Um cartão apagado do outro lado chega aqui sem a ligação ter saído junto (a junção do iCloud não passa por
+        // `remove(id:)`).
+        var prunedConnectors = false
+        if !connectors.isEmpty {
+            let valid = Self.validConnectors(connectors, itemIDs: Set(items.map(\.id)))
+            if valid.count != connectors.count {
+                connectors = valid
+                prunedConnectors = true
+            }
+        }
+
+        if !moved.isEmpty || clearedPlaces || prunedConnectors { formatVersion = requiredFormatVersion }
         return moved
     }
 

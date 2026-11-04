@@ -26,6 +26,13 @@ enum BoardImportNormalizer {
             // Só a tinta mudou de forma: a versão volta a ser a do conteúdo (sem traço nenhum, a de antes da tinta).
             board.formatVersion = board.requiredFormatVersion
         }
+        // Depois dos cartões, que não mudam de id aqui: as pontas das ligações são conferidas contra os cartões que ficam.
+        let connectors = normalizedConnectors(board.connectors, items: board.items)
+        if connectors != board.connectors {
+            board.connectors = connectors
+            // Como na tinta: sem ligação nenhuma, a versão volta a ser a de antes das ligações.
+            board.formatVersion = board.requiredFormatVersion
+        }
         var seen = Set<UUID>()
         for index in board.freeTexts.indices {
             guard board.freeTexts[index].text.utf8.count <= maximumTextBytes else {
@@ -70,6 +77,27 @@ enum BoardImportNormalizer {
             result.append(normalized)
         }
         return result
+    }
+
+    /// Ligações de fora: um id repetido ganha um novo (o primeiro o mantém), porque apagar ligações vai pelo id e duas iguais
+    /// sairiam juntas. Depois valem as regras do mural (`Board.validConnectors`: pontas que são cartões do pacote, nada de ligar um
+    /// cartão a ele mesmo, uma ligação por par) e ficam as primeiras, até `Board.maximumConnectors`; as do fim que passam saem.
+    ///
+    /// Como na tinta, uma ligação fora das regras não recusa o pacote: o pior que ela faz é não aparecer. O pacote só é recusado
+    /// antes, se o `board.json` não decodifica (um campo obrigatório que falta, uma ponta de seta desconhecida).
+    static func normalizedConnectors(_ connectors: [BoardConnector], items: [BoardItem]) -> [BoardConnector] {
+        guard !connectors.isEmpty else { return [] }
+        var seen = Set<UUID>()
+        var renamed = connectors
+        for index in renamed.indices {
+            if !seen.insert(renamed[index].id).inserted {
+                var fresh = UUID()
+                while !seen.insert(fresh).inserted { fresh = UUID() }
+                renamed[index].id = fresh
+            }
+        }
+        let valid = Board.validConnectors(renamed, itemIDs: Set(items.map(\.id)))
+        return Array(valid.prefix(Board.maximumConnectors))
     }
 
     private static func normalize(_ item: inout BoardItem, itemsURL: URL) throws {

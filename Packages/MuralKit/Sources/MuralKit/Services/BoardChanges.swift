@@ -3,8 +3,8 @@ import Foundation
 /// O que mudou entre duas versões do mural, na medida em que o iCloud guarda: cartão a cartão e campo a campo, texto livre a texto
 /// livre, e os arquivos de `Items/` que passaram a ser citados ou deixaram de ser. Assim cada gravação envia só o que mudou.
 ///
-/// Mudança só de ordem na lista não entra: quem cuida dela é o `StackingOrder`. A tinta (`Board.ink`) também não: ela fica só
-/// neste Mac.
+/// Mudança só de ordem na lista não entra: quem cuida dela é o `StackingOrder`. A tinta (`Board.ink`) e as ligações entre cartões
+/// (`Board.connectors`) também não: elas ficam só neste Mac.
 public struct BoardChanges: Equatable, Sendable {
     /// Cartões criados (com todos os campos) ou alterados (só com os campos que mudaram).
     public var savedItems: [UUID: Set<BoardItem.Field>]

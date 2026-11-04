@@ -141,6 +141,10 @@ public enum BoardMerge {
     /// A tinta (`Board.ink`) não vai ao iCloud: fica sempre a daqui, inteira, chegue o que chegar. Um mural de outra pessoa sem
     /// tinta não apaga a deste Mac.
     ///
+    /// As ligações entre cartões (`Board.connectors`) também não vão ao iCloud por enquanto: ficam as daqui, e só saem as que
+    /// perderam uma ponta (um cartão que outra pessoa apagou), no conserto da estrutura. Uma ligação ao cartão que virou cópia de
+    /// conflito sai também: a cópia é um cartão novo, com outro id.
+    ///
     /// As cópias de conflito entram no fim da lista, por cima. Depois a lista segue a ordem dos números de empilhamento que
     /// chegaram (quem não tem número fica no fim, na ordem em que estava) e a estrutura é consertada (`Board.repairStructure`, que
     /// leva ao mural, por exemplo, o cartão que esta pessoa pôs numa pasta que outra apagou). Se o mural mudou de fato, a versão do
@@ -187,13 +191,14 @@ public enum BoardMerge {
         var items = local.items.filter { !removals.contains($0.id) }.map { replacements[$0.id] ?? $0 }
         items += arrivals + copies
 
-        // Parte do mural daqui: o que não sincroniza (a tinta) passa como está.
+        // Parte do mural daqui: o que não sincroniza (a tinta e as ligações) passa como está; o conserto tira as ligações órfãs.
         var board = local
         board.items = stacked(items, layers: remote.layers)
         board.freeTexts = mergedFreeTexts(remote, local: local, base: base)
         let repaired = board.repairStructure()
-        // Um mural antigo só muda de versão junto com uma mudança de fato (cartão, texto livre, cópia, conserto ou ordem).
-        if board.items != local.items || board.freeTexts != local.freeTexts {
+        // Um mural antigo só muda de versão junto com uma mudança de fato (cartão, texto livre, cópia, conserto, ordem ou ligação
+        // que perdeu a ponta).
+        if board.items != local.items || board.freeTexts != local.freeTexts || board.connectors != local.connectors {
             board.formatVersion = board.requiredFormatVersion
         }
         return BoardMergeResult(board: board, conflictCopies: conflictCopies, repairedItemIDs: repaired)
