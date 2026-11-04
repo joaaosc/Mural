@@ -885,6 +885,10 @@ struct BoardCanvasView: View {
 
     /// Aceita o drop no domínio imediatamente. A animação de armazenamento não
     /// pode atrasar a mudança de parentID nem a persistência da sessão.
+    ///
+    /// Não reabre a prévia da pasta aqui: o ponteiro continua em cima dela, e abri-la animada fora da transação, no mesmo quadro
+    /// em que o filho acabou de entrar, juntava a animação da prévia ao instante do soltar. `pointerFolder` segue anotado, então a
+    /// prévia volta no próximo movimento do ponteiro sobre a pasta (`pointerMoved`).
     private func store(_ item: BoardItem, in folderID: UUID) {
         let signpost = MuralSignposts.interaction.beginInterval("Guardar na pasta")
         var transaction = Transaction()
@@ -896,7 +900,6 @@ struct BoardCanvasView: View {
         }
         MuralSignposts.interaction.endInterval("Guardar na pasta", signpost)
         onCanvasChange(boardID, generation, zoom.confirmedWorkspace())
-        hoveredFolder = pointerFolder
     }
 
     /// Pasta solta sob um ponto do mural, sem contar o cartão arrastado e só entre as que o
