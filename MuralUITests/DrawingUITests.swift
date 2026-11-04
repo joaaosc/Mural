@@ -325,8 +325,10 @@ final class DrawingUITests: XCTestCase {
         element("ink-color-other", in: app).click()
         let colorPanel = app.windows.matching(NSPredicate(format: "title IN %@", ["Cores", "Colors"])).firstMatch
         XCTAssertTrue(colorPanel.waitForExistence(timeout: 5), "Outras Cores… abre o painel de cores do sistema")
-        app.typeKey("w", modifierFlags: .command)
-        XCTAssertTrue(colorPanel.waitForNonExistence(timeout: 5), "⌘W fecha o painel de cores")
+        // O painel de cores abre na frente sem virar a janela-chave (como no TextEdit): um ⌘W iria para a janela do mural e
+        // fecharia a aba. Fecha-se pelo botão de fechar do próprio painel.
+        colorPanel.buttons[XCUIIdentifierCloseWindow].click()
+        XCTAssertTrue(colorPanel.waitForNonExistence(timeout: 5), "o botão de fechar fecha o painel de cores")
         XCTAssertEqual(InkColorProbe.selectedColorIdentifier(in: app), before, "fechar sem mexer não muda a cor")
         expectTool("ink-tool-pen", in: app, "o painel de cores não desliga a ferramenta")
     }
