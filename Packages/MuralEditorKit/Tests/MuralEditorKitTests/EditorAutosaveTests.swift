@@ -1,0 +1,280 @@
+import AppKit
+import Foundation
+import MuralKit
+import Testing
+
+@testable import MuralEditorKit
+
+/// O rascunho que o Editor do Mural guarda sozinho: ida e volta, um pedido só para vários seguidos, vazio apaga, arquivo estragado.
+@MainActor
+@Suite("Rascunho automático do editor")
+struct EditorAutosaveTests {
+    /// Uma pasta de teste com espaço no caminho, como `Application Support`.
+    private func place() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(
+            path: "Rascunho automático \(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    /// Uma instância sobre a pasta; outra instância sobre a mesma pasta faz o papel do app aberto de novo.
+    private func makeAutosave(in place: URL, delay: Duration = .milliseconds(80)) -> EditorAutosave {
+        EditorAutosave(root: place.appending(path: EditorAutosave.folderName, directoryHint: .isDirectory), delay: delay)
+    }
+
+    private func png() -> Data {
+        let image = NSImage(size: NSSize(width: 16, height: 8), flipped: false) { rect in
+            NSColor.blue.setFill()
+            rect.fill()
+            return true
+        }
+        return NSBitmapImageRep(data: image.tiffRepresentation!)!.representation(using: .png, properties: [:])!
+    }
+
+    private func tiff() -> Data {
+        NSImage(size: NSSize(width: 4, height: 4)).tiffRepresentation ?? Data([1, 2, 3])
+    }
+
+    /// Texto, um cartão embutido e duas imagens (uma que o anexo guarda como está, outra que o Mural converte).
+    private func richDocument() -> TextEditorDocument {
+        let document = TextEditorDocument()
+        document.text = "Visita à obra.\n\n"
+        document.insertCards([.contact(ContactSnapshot(givenName: "Fulana", familyName: "de Tal"))])
+        document.insertImages([.data(png(), fileExtension: "png"), .needsPNGConversion(tiff())])
+        document.insertText("\n\nFim.\n\n\n")
+        return document
+    }
+
+    private func exists(_ url: URL) -> Bool {
+        FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
+    }
+
+    private func entries(of url: URL) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: url.path(percentEncoded: false)).sorted()
+    }
+
+    @Test("Ida e volta: texto, cartão e imagens voltam iguais numa instância nova, e as imagens ficam em Restored")
+    func roundTrip() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let document = richDocument()
+        await makeAutosave(in: place).saveNow(document)
+
+        let reopened = makeAutosave(in: place)
+        let contents = try #require(await reopened.restore())
+        #expect(contents.text == document.deliverableText)
+        #expect(contents.embeds == document.embeds)
+        #expect(contents.images.count == 2)
+        var kept = 0
+        var converted = 0
+        for source in contents.images.values {
+            switch source {
+            case .file(let url):
+                kept += 1
+                #expect(url.deletingLastPathComponent().lastPathComponent == "Restored", "\(url)")
+                #expect(try Data(contentsOf: url) == png())
+            case .needsPNGConversion(let data):
+                converted += 1
+                #expect(data == tiff())
+            case .data:
+                Issue.record("as imagens voltam como arquivo ou para converter")
+            }
+        }
+        #expect(kept == 1 && converted == 1)
+
+        // O mesmo caminho, entregue direto ao documento do editor.
+        let target = TextEditorDocument()
+        await makeAutosave(in: place).restore(into: target)
+        #expect(target.text == document.deliverableText)
+        #expect(target.embeds == document.embeds)
+        #expect(target.images.count == 2 && target.hasImages && target.hasEmbeds)
+    }
+
+    @Test("As imagens que voltaram sobrevivem à gravação seguinte, que troca a pasta do rascunho")
+    func restoredImagesSurviveNextSave() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        await makeAutosave(in: place).saveNow(richDocument())
+
+        let second = makeAutosave(in: place)
+        let document = TextEditorDocument()
+        await second.restore(into: document)
+        document.insertText("\n\nMais uma linha.")
+        await second.saveNow(document)
+
+        let again = try #require(await makeAutosave(in: place).restore())
+        #expect(again.text.hasSuffix("Mais uma linha."))
+        #expect(again.images.count == 2, "as imagens apontavam para a pasta trocada e se perderiam")
+        for source in again.images.values {
+            if case .file(let url) = source { #expect(try Data(contentsOf: url) == png()) }
+        }
+    }
+
+    @Test("Pedidos seguidos viram uma gravação só, com o texto mais novo, e só depois da pausa")
+    func consecutiveRequestsWriteOnce() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let autosave = makeAutosave(in: place, delay: .milliseconds(120))
+        let document = TextEditorDocument()
+        for text in ["um", "um dois", "um dois três"] {
+            document.text = text
+            autosave.scheduleSave(document)
+        }
+        #expect(!exists(autosave.store.draftFolder), "nada é gravado antes da pausa")
+        await autosave.waitUntilSettled()
+        #expect(autosave.writeCount == 1)
+        #expect(try #require(await makeAutosave(in: place).restore()).text == "um dois três")
+
+        document.text = "um dois três quatro"
+        autosave.scheduleSave(document)
+        await autosave.waitUntilSettled()
+        #expect(autosave.writeCount == 2, "um pedido depois da pausa é outra gravação")
+        #expect(try #require(await makeAutosave(in: place).restore()).text == "um dois três quatro")
+    }
+
+    @Test("Gravar agora vale mais que a espera pendente: grava uma vez só, com o texto de agora")
+    func saveNowReplacesPendingWait() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let autosave = makeAutosave(in: place, delay: .seconds(30))
+        let document = TextEditorDocument()
+        document.text = "antes"
+        autosave.scheduleSave(document)
+        document.text = "agora"
+        await autosave.saveNow(document)
+        #expect(autosave.writeCount == 1)
+        #expect(try #require(await makeAutosave(in: place).restore()).text == "agora")
+    }
+
+    @Test("Documento vazio, ou só com espaços, apaga o rascunho")
+    func emptyDocumentDeletesDraft() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let autosave = makeAutosave(in: place)
+        let document = TextEditorDocument()
+        document.text = "Comprar pão"
+        await autosave.saveNow(document)
+        #expect(exists(autosave.store.draftFolder))
+
+        document.clear()
+        autosave.scheduleSave(document)
+        await autosave.waitUntilSettled()
+        #expect(!exists(autosave.store.draftFolder), "esvaziar o texto apaga o rascunho")
+        #expect(await makeAutosave(in: place).restore() == nil)
+
+        document.text = "Outra vez"
+        await autosave.saveNow(document)
+        document.text = " \n\n "
+        await autosave.saveNow(document)
+        #expect(!exists(autosave.store.draftFolder), "só espaços também é vazio")
+        await autosave.saveNow(document)
+        #expect(!exists(autosave.store.draftFolder), "apagar o que já não existe não é erro")
+    }
+
+    @Test("Um draft.json estragado devolve nil sem travar, e a gravação seguinte conserta")
+    func corruptedDraftYieldsNil() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let document = TextEditorDocument()
+        document.text = "Texto bom"
+        await makeAutosave(in: place).saveNow(document)
+        let file = makeAutosave(in: place).store.draftFolder.appending(path: TextEditorDraft.fileName)
+
+        try Data("isto não é JSON".utf8).write(to: file)
+        #expect(await makeAutosave(in: place).restore() == nil)
+
+        try Data().write(to: file)
+        #expect(await makeAutosave(in: place).restore() == nil, "arquivo vazio")
+
+        try FileManager.default.removeItem(at: file)
+        #expect(await makeAutosave(in: place).restore() == nil, "pasta sem draft.json")
+
+        let repaired = makeAutosave(in: place)
+        await repaired.saveNow(document)
+        #expect(try #require(await makeAutosave(in: place).restore()).text == "Texto bom")
+    }
+
+    @Test("A gravação troca a pasta inteira: nem imagens velhas nem pastas de gravação ficam para trás")
+    func writeReplacesWholeFolder() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let autosave = makeAutosave(in: place)
+        await autosave.saveNow(richDocument())
+        #expect(try entries(of: autosave.store.draftFolder).count == 3, "draft.json e as duas imagens")
+
+        let document = TextEditorDocument()
+        document.text = "Só texto agora"
+        await autosave.saveNow(document)
+        #expect(try entries(of: autosave.store.draftFolder) == [TextEditorDraft.fileName], "as imagens velhas saíram")
+        #expect(try entries(of: autosave.store.root) == ["Draft"], "sem pastas Writing-* sobrando")
+    }
+
+    @Test("Gravação que falha deixa o rascunho anterior como estava e não deixa pasta pela metade")
+    func failedWriteKeepsPreviousDraft() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let autosave = makeAutosave(in: place)
+        let document = TextEditorDocument()
+        document.text = "Versão boa"
+        await autosave.saveNow(document)
+
+        // Mais imagens do que o rascunho aceita (`maximumImageCount`).
+        let tooMany = TextEditorDocument()
+        tooMany.insertImages(Array(repeating: .data(png(), fileExtension: "png"), count: TextEditorDraft.maximumImageCount + 1))
+        await autosave.saveNow(tooMany)
+
+        #expect(try entries(of: autosave.store.root) == ["Draft"], "a pasta da gravação que falhou foi apagada")
+        #expect(try #require(await makeAutosave(in: place).restore()).text == "Versão boa")
+    }
+
+    @Test("A abertura apaga as sobras de uma gravação interrompida e das imagens da abertura anterior, e deixa o resto")
+    func openingRemovesLeftovers() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let document = TextEditorDocument()
+        document.text = "Guardado"
+        let autosave = makeAutosave(in: place)
+        await autosave.saveNow(document)
+
+        let root = autosave.store.root
+        let interrupted = root.appending(path: "Writing-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: interrupted, withIntermediateDirectories: true)
+        try Data([1]).write(to: interrupted.appending(path: "pela-metade.png"))
+        try FileManager.default.createDirectory(at: autosave.store.restoredFolder, withIntermediateDirectories: true)
+        try Data([1]).write(to: autosave.store.restoredFolder.appending(path: "velha.png"))
+        try Data([1]).write(to: root.appending(path: "alheio.txt"))
+
+        let contents = try #require(await makeAutosave(in: place).restore())
+        #expect(contents.text == "Guardado")
+        #expect(try entries(of: root) == ["Draft", "alheio.txt"])
+    }
+
+    @Test("O texto que a pessoa já escreveu enquanto o arquivo era lido vale mais que o guardado")
+    func typedTextWinsOverRestoredOne() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let saved = TextEditorDocument()
+        saved.text = "Guardado"
+        await makeAutosave(in: place).saveNow(saved)
+
+        let typed = TextEditorDocument()
+        typed.text = "Digitado agora"
+        let contents = await makeAutosave(in: place).restore(into: typed)
+        #expect(typed.text == "Digitado agora")
+        #expect(contents?.text == "Guardado", "o rascunho em disco continua lido, só não é aplicado")
+    }
+
+    @Test("Depois de restaurar, as gravações voltam a valer")
+    func savesWorkAfterRestore() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let autosave = makeAutosave(in: place)
+        let document = TextEditorDocument()
+        await autosave.restore(into: document)
+        #expect(document.isEmpty, "sem rascunho, o documento fica como estava")
+        document.text = "Primeira linha"
+        autosave.scheduleSave(document)
+        await autosave.waitUntilSettled()
+        #expect(try #require(await makeAutosave(in: place).restore()).text == "Primeira linha")
+    }
+}
