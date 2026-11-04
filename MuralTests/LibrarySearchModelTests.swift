@@ -81,4 +81,112 @@ struct LibrarySearchModelTests {
         try await Task.sleep(for: .milliseconds(400))
         #expect(search.results?.groups.isEmpty == true)
     }
+
+    private func wait(until condition: () -> Bool) async throws {
+        for _ in 0..<100 where !condition() { try await Task.sleep(for: .milliseconds(50)) }
+    }
+
+    @Test("A ficha vira operador, com aspas quando o valor tem espaço")
+    func tokensBecomeOperators() {
+        #expect(SearchToken.tag("urgente").operatorText == "tag:urgente")
+        #expect(SearchToken.tag("casa nova").operatorText == "tag:\"casa nova\"")
+        #expect(SearchTokenCatalog.types.first { $0.value == "foto" }?.operatorText == "tipo:foto")
+        #expect(SearchTokenCatalog.colors.first { $0.value == "azul" }?.operatorText == "cor:azul")
+    }
+
+    @Test("Texto e ficha se combinam, e tirar a ficha refaz a busca")
+    func textAndTokenCombine() async throws {
+        let (search, tabs, library, directory) = try await fixture()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        await search.refresh(entries: try await library.listSaved(), tabs: tabs)
+
+        let urgent = SearchToken.tag("urgente")
+        search.toggle(urgent)
+        try await waitForResults(search)
+        #expect(search.composedQuery.hasPrefix("tag:urgente"))
+        #expect(try #require(search.results).groups.count == 2)
+
+        search.query = "acme"
+        try await wait { search.results?.groups.count == 1 }
+        #expect(search.results?.groups.first?.boardName == "Vendas")
+
+        search.remove(urgent)
+        try await wait { search.results?.groups.first?.hits.count == 1 && search.tokens.isEmpty }
+        #expect(search.composedQuery == " acme" || search.composedQuery == "acme")
+        #expect(search.results?.groups.count == 1)
+    }
+
+    @Test("Tipo e cor valem um por vez; etiquetas se acumulam; ligar de novo desliga")
+    func tokenToggling() {
+        let search = LibrarySearchModel(library: BoardLibrary(rootDirectory: FileManager.default.temporaryDirectory))
+        let photo = SearchTokenCatalog.types[0]
+        let note = SearchTokenCatalog.types[1]
+        search.toggle(photo)
+        search.toggle(note)
+        #expect(search.tokens == [note])
+        search.toggle(.tag("a"))
+        search.toggle(.tag("b"))
+        #expect(search.tokens.count == 3)
+        search.toggle(.tag("a"))
+        #expect(search.tokens.map(\.value) == ["nota", "b"])
+    }
+
+    @Test("O índice só nasce quando o campo ganha o foco")
+    func indexStartsOnFocus() async throws {
+        let (search, tabs, library, directory) = try await fixture()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let entries = try await library.listSaved()
+        await search.refreshIfStarted(entries: entries, tabs: tabs)
+        #expect(search.phase == .idle)
+        #expect(!search.hasStartedIndexing)
+
+        await search.prepareIndex(entries: entries, tabs: tabs)
+        #expect(search.phase == .ready)
+        #expect(search.hasStartedIndexing)
+        #expect(search.tags.first?.name == "urgente")
+    }
+
+    @Test("A galeria mostra os murais com resultado; antes do índice, só pelo nome")
+    func galleryBoards() async throws {
+        let (search, tabs, library, directory) = try await fixture()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let entries = try await library.listSaved()
+        let sales = try #require(entries.first { $0.manifest.name == "Vendas" }).manifest.id
+
+        #expect(search.matchingBoardIDs(in: entries) == nil)
+        search.query = "vend"
+        #expect(search.matchingBoardIDs(in: entries) == [sales])
+        search.query = "acme"
+        #expect(search.matchingBoardIDs(in: entries) == [])
+
+        await search.prepareIndex(entries: entries, tabs: tabs)
+        try await waitForResults(search)
+        #expect(search.matchingBoardIDs(in: entries) == [sales])
+
+        search.clear()
+        #expect(search.matchingBoardIDs(in: entries) == nil)
+    }
+
+    @Test("Esc limpa texto, fichas e resultados na hora")
+    func clearResetsEverything() async throws {
+        let (search, tabs, library, directory) = try await fixture()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        await search.refresh(entries: try await library.listSaved(), tabs: tabs)
+        search.toggle(.tag("urgente"))
+        search.query = "acme"
+        try await waitForResults(search)
+
+        search.clear()
+        #expect(search.query.isEmpty)
+        #expect(search.tokens.isEmpty)
+        #expect(search.results == nil)
+        #expect(!search.isActive)
+    }
+
+    @Test("Cada resultado diz onde achou")
+    func locationDescriptions() {
+        #expect(SearchField.caption.foundDescription == "na legenda")
+        #expect(SearchField.tags.foundDescription == "na etiqueta")
+        #expect(SearchField.embedded.foundDescription == "no cartão embutido")
+    }
 }
