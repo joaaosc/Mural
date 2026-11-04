@@ -18,6 +18,8 @@ struct CollectionView: View {
     var onEditCaption: ((UUID) -> Void)? = nil
     var onOpenItem: (UUID) -> Void
 
+    /// Traz o pedido da busca para centralizar um cartão desta pasta; opcional porque as prévias não têm janela.
+    @Environment(MuralTabs.self) private var tabs: MuralTabs?
     @State private var scrollPosition = ScrollPosition(idType: UUID.self)
     @State private var itemFrames: [UUID: CGRect] = [:]
     @State private var scrollMetrics = CollectionScrollMetrics()
@@ -114,6 +116,13 @@ struct CollectionView: View {
             let liveIDs = Set(ids)
             itemFrames = itemFrames.filter { liveIDs.contains($0.key) }
             confirmRestoreIfPossible()
+        }
+        // A busca pede um cartão desta pasta. `initial: true` porque a pasta pode abrir depois do pedido; a chave só aparece depois
+        // de restaurada a posição de leitura salva, que senão rolaria de volta por cima do cartão.
+        .onChange(of: (presentationToken == nil || restoring) ? nil : tabs?.search?.pendingReveal, initial: true) { _, reveal in
+            guard let reveal, reveal.boardID == session?.boardID, model.item(id: reveal.itemID)?.parentID == folder.id else { return }
+            scrollPosition.scrollTo(id: reveal.itemID, anchor: .center)
+            tabs?.search?.consumeReveal(reveal.id)
         }
         // Limpeza adiada do gesto inativo, cancelada se outro gesto começar ou a pasta sair da tela.
         .task(id: isDraggingSticky) {

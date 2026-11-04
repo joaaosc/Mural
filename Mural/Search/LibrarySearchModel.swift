@@ -23,10 +23,19 @@ final class LibrarySearchModel {
         var name: String
     }
 
+    /// Um cartão que a pasta aberta deve trazer para o meio da janela. Quem rola é a `CollectionView`, que conhece a grade; ela
+    /// consome o pedido (`consumeReveal`), e um pedido que ninguém atendeu some sozinho (`open`).
+    struct PendingReveal: Equatable {
+        let id: UInt64
+        let boardID: BoardID
+        let itemID: UUID
+    }
+
     /// `nil` quando a consulta está vazia (a tela mostra o painel de etiquetas).
     private(set) var results: SearchResults?
     private(set) var tags: [TagSummary] = []
     private(set) var phase: Phase = .idle
+    private(set) var pendingReveal: PendingReveal?
 
     /// O texto digitado; a busca roda 150 ms depois da última tecla, para não varrer o índice a cada letra.
     var query = "" {
@@ -39,6 +48,8 @@ final class LibrarySearchModel {
     @ObservationIgnored private var routes: [BoardID: BoardRoute] = [:]
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
+    @ObservationIgnored private var revealTask: Task<Void, Never>?
+    @ObservationIgnored private var revealCount: UInt64 = 0
 
     init(library: BoardLibrary) {
         self.library = library
@@ -116,12 +127,34 @@ final class LibrarySearchModel {
         if !SearchQuery(parsing: query).isEmpty { await runSearch() }
     }
 
-    /// Abre o mural do resultado.
+    /// Abre o mural do resultado e leva a tela até ele: o nível do cartão aberto, o cartão marcado e no meio da janela.
+    ///
+    /// A revelação espera o canvas ficar pronto: até a restauração da posição gravada terminar, a sessão ignora `setNavigation`
+    /// (num mural recém-aberto, ou numa aba que volta para a frente, isso leva alguns quadros). Um clique novo cancela a espera
+    /// do anterior.
     func open(_ hit: SearchHit, tabs: MuralTabs) {
-        guard let route = routes[hit.document.boardID] else { return }
-        // Folha aberta recusa a troca de aba: nada a fazer além de ignorar.
-        tabs.open(route)
+        // `open` só devolve `nil` para uma rota sem mural.
+        guard let route = routes[hit.document.boardID], let tab = tabs.open(route) else { return }
         tabs.focusBoard()
-        // A etapa seguinte revela o cartão do resultado dentro do mural.
+        revealTask?.cancel()
+        let document = hit.document
+        let session = tab.session
+        revealTask = Task { [weak self] in
+            guard await session.waitUntilReady(timeout: SearchReveal.readinessTimeout), !Task.isCancelled else { return }
+            let inFolder = session.reveal(document)
+            guard inFolder, case .item(_, let itemID) = document.id, let self else { return }
+            self.revealCount &+= 1
+            let reveal = PendingReveal(id: self.revealCount, boardID: document.boardID, itemID: itemID)
+            self.pendingReveal = reveal
+            // Um pedido que nenhuma pasta atendeu não pode rolar uma pasta aberta mais tarde. O prazo passa dos 1,5 s que a pasta
+            // leva, no pior caso, para restaurar a posição de leitura antes de atender; um clique novo o encerra na hora.
+            try? await Task.sleep(for: .seconds(3))
+            self.consumeReveal(reveal.id)
+        }
+    }
+
+    /// A pasta atendeu o pedido (ou ele venceu). Só limpa se ainda for o mesmo, para não apagar um mais novo.
+    func consumeReveal(_ id: UInt64) {
+        if pendingReveal?.id == id { pendingReveal = nil }
     }
 }
