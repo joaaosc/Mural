@@ -14,6 +14,8 @@ struct MediaCard: View {
     @Environment(\.cardIsDimmed) private var isDimmed
     @State private var preview = HoverVideoPreviewController()
     @State private var isPreviewReady = false
+    /// O ponteiro está sobre o cartão (só escrito quando há vídeo de prévia).
+    @State private var isPointerInside = false
 
     private var isShowingPreview: Bool { preview.player != nil && isPreviewReady }
 
@@ -58,6 +60,7 @@ struct MediaCard: View {
             .onHover { inside in
                 // Foto e PDF sem vídeo junto não têm prévia: nada a começar nem a parar, e nenhum estado é escrito.
                 guard let previewVideoURL else { return }
+                isPointerInside = inside
                 if inside, previewEnabled, !isDimmed {
                     preview.pointerEntered(previewVideoURL)
                 } else {
@@ -65,7 +68,15 @@ struct MediaCard: View {
                 }
             }
             .onChange(of: previewEnabled) { _, enabled in if !enabled { stopPreview() } }
-            .onChange(of: isDimmed) { _, dimmed in if dimmed { stopPreview() } }
+            // Vindo de uma pasta, o ponteiro chega ao cartão ainda esmaecido (o foco da pasta sai um pouco depois): a prévia
+            // começa quando o esmaecimento acaba, sem exigir que o ponteiro saia e entre de novo.
+            .onChange(of: isDimmed) { _, dimmed in
+                if dimmed {
+                    stopPreview()
+                } else if isPointerInside, previewEnabled, let previewVideoURL {
+                    preview.pointerEntered(previewVideoURL)
+                }
+            }
             .onChange(of: previewVideoURL) { stopPreview() }
             .onDisappear { stopPreview() }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
