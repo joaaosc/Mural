@@ -2825,15 +2825,15 @@ final class BoardWindowSession {
     }
 }
 
+/// O alvo na pilha de desfazer da entrada "Desenhar" de uma forma solta (`registerShapeCreation`). Um objeto por forma deixa
+/// tirar só aquela entrada (`removeAllActions(withTarget:)`); a sessão o guarda, porque o `UndoManager` não retém o alvo.
+private final class ShapeCreationToken {}
+
 /// A retenção dos arquivos de uma entrada do desfazer. A closure da entrada a guarda, então ela vive o mesmo que a entrada: o
 /// `UndoManager` solta a closure quando a entrada é usada (desfazer ou refazer), passa do limite de níveis (`undoLevels`, contado
 /// em grupos da janela inteira), é descartada por uma ação nova (a pilha de refazer) ou sai ao fechar a aba. Ao sair, avisa a
 /// sessão. Seguir a vida da entrada, em vez de contar entradas numa fila à parte, acerta mesmo quando um grupo junta várias
 /// entradas ou quando outra aba da mesma janela registra as suas.
-/// O alvo na pilha de desfazer da entrada "Desenhar" de uma forma solta (`registerShapeCreation`). Um objeto por forma deixa
-/// tirar só aquela entrada (`removeAllActions(withTarget:)`); a sessão o guarda, porque o `UndoManager` não retém o alvo.
-private final class ShapeCreationToken {}
-
 private final class UndoFileHold {
     private let onRelease: @MainActor (ObjectIdentifier) -> Void
 

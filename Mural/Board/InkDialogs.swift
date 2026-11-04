@@ -36,8 +36,9 @@ private struct InkDialogs: ViewModifier {
             }
             // Return conclui a forma nas alças. Sem forma a tecla segue adiante (o botão padrão de uma folha, um campo de texto):
             // por isso é uma tecla do mural, e não um item de menu com Return puro, que a tiraria de todos.
-            .onKeyPress(.return) {
-                guard session.ink.hasPendingShape else { return .ignored }
+            // Só o Return puro: com modificador (⌘↩, ⌥↩, ⇧↩) a tecla é de outro atalho e segue adiante.
+            .onKeyPress(.return, phases: .down) { press in
+                guard press.modifiers.isEmpty, session.ink.hasPendingShape else { return .ignored }
                 session.ink.commitPendingShape()
                 return .handled
             }

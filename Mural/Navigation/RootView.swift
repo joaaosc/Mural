@@ -258,6 +258,11 @@ private struct LoadedRootView: View {
             .containerCornerOffset(.top)
         }
         .onAppear { isCanvasFocused = true }
+        // Uma forma acabou de ficar nas alças: o teclado vem para o mural, para Return, Esc e ⌫ chegarem a ela mesmo que a
+        // ferramenta tenha sido escolhida na barra lateral (que pode ter ficado com o teclado).
+        .onChange(of: session.ink.hasPendingShape) { _, pending in
+            if pending, !isCanvasFocused { isCanvasFocused = true }
+        }
         // O mural perdeu o teclado (um campo de texto, a barra lateral): a forma nas alças é concluída, porque Return e ⌫ não
         // chegariam mais a ela. O pedido de foco logo abaixo (e o painel Desenhar, a cada clique) tira e devolve o teclado num
         // instante: só a perda que continua depois desse instante conclui.
