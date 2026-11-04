@@ -54,7 +54,7 @@ struct MuralsSidebar: View {
             switch tabs.sidebarMode {
             case .murals:
                 if let search = tabs.search, search.isActive || isSearchFocused {
-                    SearchResultsView(search: search)
+                    SearchResultsView(search: search, entries: entries, isFieldFocused: isSearchFocused)
                 } else {
                     muralList(sections: sections)
                 }

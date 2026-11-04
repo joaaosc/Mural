@@ -6,30 +6,43 @@ import SwiftUI
 /// cores. Um clique vira uma ficha e a busca roda; nada exige digitar operador.
 struct SearchSuggestionsView: View {
     let search: LibrarySearchModel
+    /// Com fichas já escolhidas: só o que ainda falta somar, sem a busca avançada nem os títulos vazios.
+    var isCompact = false
     @Environment(MuralTabs.self) private var tabs
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            section("Etiquetas") {
-                if search.tags.isEmpty {
-                    if case .indexing(let done, let total) = search.phase {
-                        ProgressView("Indexando \(done) de \(total) murais…")
-                            .controlSize(.small)
-                            .accessibilityIdentifier("search-indexing")
-                    } else {
-                        Text("Nenhuma etiqueta ainda. Use Etiquetas… no menu de um cartão.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                } else {
-                    chips(search.tags.map { (SearchToken.tag($0.name), $0.count) })
-                }
+            if !isCompact || !remainingTags.isEmpty {
+                section("Etiquetas") { tagsContent }
             }
-            section("Tipos") { chips(SearchTokenCatalog.types.map { ($0, nil) }) }
-            section("Cores") { chips(SearchTokenCatalog.colors.map { ($0, nil) }) }
-            advanced
+            if !types.isEmpty { section("Tipos") { chips(types.map { ($0, nil) }) } }
+            if !colors.isEmpty { section("Cores") { chips(colors.map { ($0, nil) }) } }
+            if !isCompact { advanced }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var types: [SearchToken] { isCompact ? search.unselected(SearchTokenCatalog.types) : SearchTokenCatalog.types }
+    private var colors: [SearchToken] { isCompact ? search.unselected(SearchTokenCatalog.colors) : SearchTokenCatalog.colors }
+    private var remainingTags: [TagSummary] {
+        isCompact ? search.tags.filter { !search.tokens.contains(.tag($0.name)) } : search.tags
+    }
+
+    @ViewBuilder
+    private var tagsContent: some View {
+        if remainingTags.isEmpty {
+            if case .indexing(let done, let total) = search.phase {
+                ProgressView("Indexando \(done) de \(total) murais…")
+                    .controlSize(.small)
+                    .accessibilityIdentifier("search-indexing")
+            } else {
+                Text("Nenhuma etiqueta ainda. Use Etiquetas… no menu de um cartão.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        } else {
+            chips(remainingTags.map { (SearchToken.tag($0.name), $0.count) })
+        }
     }
 
     private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {

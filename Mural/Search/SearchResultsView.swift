@@ -7,6 +7,10 @@ import SwiftUI
 /// Botões numa `ScrollView`, e não uma `List` com seleção: a lista ficaria com o teclado e o ⌘V não chegaria ao mural.
 struct SearchResultsView: View {
     let search: LibrarySearchModel
+    /// Os murais da lista: a seção "Murais" nasce deles na hora, sem esperar o índice.
+    let entries: [BoardLibraryEntry]
+    /// Campo em foco: com o texto vazio e fichas, as sugestões continuam à mão para somar outro filtro por clique.
+    let isFieldFocused: Bool
     @Environment(MuralTabs.self) private var tabs
 
     var body: some View {
@@ -24,10 +28,13 @@ struct SearchResultsView: View {
         if !search.isActive {
             SearchSuggestionsView(search: search)
                 .padding(.horizontal, 8)
-        } else if let results = search.results {
-            resultsList(results)
-        } else if case .indexing(let done, let total) = search.phase {
-            indexing(done: done, total: total)
+        } else {
+            if isFieldFocused, search.query.isEmpty {
+                SearchSuggestionsView(search: search, isCompact: true)
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 8)
+            }
+            resultsBody
         }
     }
 
@@ -38,29 +45,34 @@ struct SearchResultsView: View {
             .accessibilityIdentifier("search-indexing")
     }
 
+    /// Murais primeiro (nome que bate, vindo do índice ou, antes dele, da lista), depois os cartões por mural.
     @ViewBuilder
-    private func resultsList(_ results: SearchResults) -> some View {
-        if results.groups.isEmpty {
-            if case .indexing(let done, let total) = search.phase {
-                indexing(done: done, total: total)
-            } else {
-                ContentUnavailableView.search(text: search.query)
-            }
-        } else {
+    private var resultsBody: some View {
+        let results = search.results
+        let indexedBoardHits = results?.groups.flatMap(\.hits).filter { $0.document.kind == .board } ?? []
+        let indexedIDs = Set(indexedBoardHits.map(\.document.boardID))
+        let nameOnly = search.nameMatches(in: entries).filter { !indexedIDs.contains($0.manifest.id) }
+        let hasCards = results?.groups.contains { group in group.hits.contains { $0.document.kind != .board } } ?? false
+
+        if let results, !results.groups.isEmpty {
             Text(summary(results))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 8)
                 .padding(.bottom, 4)
                 .accessibilityIdentifier("search-summary")
-            let boardHits = results.groups.flatMap(\.hits).filter { $0.document.kind == .board }
-            if !boardHits.isEmpty {
-                sectionTitle("Murais")
-                    .accessibilityIdentifier("search-section-murais")
-                ForEach(boardHits) { hit in
-                    SearchHitRow(hit: hit)
-                }
+        }
+        if !indexedBoardHits.isEmpty || !nameOnly.isEmpty {
+            sectionTitle("Murais")
+                .accessibilityIdentifier("search-section-murais")
+            ForEach(indexedBoardHits) { hit in
+                SearchHitRow(hit: hit)
             }
+            ForEach(nameOnly, id: \.manifest.id) { entry in
+                SearchBoardNameRow(entry: entry)
+            }
+        }
+        if let results {
             ForEach(results.groups) { group in
                 let cards = group.hits.filter { $0.document.kind != .board }
                 if !cards.isEmpty {
@@ -71,6 +83,21 @@ struct SearchResultsView: View {
                     }
                 }
             }
+        }
+        if !hasCards, indexedBoardHits.isEmpty, nameOnly.isEmpty {
+            if case .indexing(let done, let total) = search.phase {
+                indexing(done: done, total: total)
+            } else if results == nil {
+                // Entre a tecla e a resposta (150 ms de espera e a varredura): sem isto o corpo piscaria em branco.
+                ProgressView("Buscando…")
+                    .controlSize(.small)
+                    .padding(8)
+                    .accessibilityIdentifier("search-searching")
+            } else {
+                ContentUnavailableView.search(text: search.query)
+            }
+        } else if !hasCards, case .indexing(let done, let total) = search.phase {
+            indexing(done: done, total: total)
         }
     }
 
