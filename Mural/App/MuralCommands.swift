@@ -15,6 +15,8 @@ struct MuralCommands: Commands {
     @FocusedValue(\.markdownFormatting) private var formatting
     /// `true` enquanto a janela principal (a que tem a barra de ferramentas) está em foco.
     @FocusedValue(\.customizableToolbarAvailable) private var toolbarAvailable
+    /// A mesma preferência do minimapa; o menu a liga e desliga. Sem atalho: os que fazem sentido já têm dono.
+    @AppStorage(MinimapPreference.storageKey) private var showsMinimap = true
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
@@ -165,6 +167,9 @@ struct MuralCommands: Commands {
                 // Só do mural: a página tem o "Ajustar" na pílula de zoom.
                 Button("Ajustar à Janela") { zoom?.fitToWindow() }
                     .keyboardShortcut("9", modifiers: .command)
+                    .disabled(zoom == nil)
+                // Só do mural, como o zoom dele: com uma página ou pasta aberta o minimapa não existe.
+                Button(showsMinimap ? "Ocultar Minimapa" : "Mostrar Minimapa") { showsMinimap.toggle() }
                     .disabled(zoom == nil)
             }
             Section {
