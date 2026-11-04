@@ -268,6 +268,75 @@ struct BoardChangesTests {
         #expect(BoardChanges.between(old, old).isEmpty)
     }
 
+    // MARK: Ligações
+
+    private func connector(
+        _ number: Int, _ from: BoardItem, _ to: BoardItem, head: BoardConnector.Head = .end, color: InkColor? = nil
+    ) -> BoardConnector {
+        BoardConnector(id: id(number), from: from.id, to: to.id, head: head, color: color, createdAt: date(Double(number)))
+    }
+
+    @Test("Ligação criada, mudada (seta, cor, sentido e ponta) e apagada; a que não mudou fica de fora")
+    func connectors() {
+        let untouched = connector(40, trip.note, trip.loose)
+        let recolored = connector(41, trip.folder, trip.photo)
+        let reversed = connector(42, trip.loose, trip.photo)
+        let reheaded = connector(43, trip.deepNote, trip.loose)
+        let moved = connector(44, trip.note, trip.photo)
+        let deleted = connector(45, trip.subfolder, trip.photo)
+        let created = connector(46, trip.folder, trip.loose, head: .both)
+        let old = Board(items: trip.board.items, connectors: [untouched, recolored, reversed, reheaded, moved, deleted])
+
+        var new = old
+        let updates = [
+            new.updateConnector(connector(41, trip.folder, trip.photo, color: InkColor(red: 200, green: 30, blue: 30))),
+            new.updateConnector(reversed.reversed()),
+            new.updateConnector(connector(43, trip.deepNote, trip.loose, head: BoardConnector.Head.none)),
+            new.updateConnector(connector(44, trip.note, trip.subfolder)),
+        ]
+        let removed = new.removeConnectors(ids: [deleted.id])
+        let added = new.addConnector(created)
+
+        #expect(updates == [true, true, true, true] && removed == 1 && added)
+        #expect(
+            BoardChanges.between(old, new)
+                == BoardChanges(
+                    savedConnectorIDs: [recolored.id, reversed.id, reheaded.id, moved.id, created.id], deletedConnectorIDs: [deleted.id]))
+        #expect(BoardChanges.between(old, old).isEmpty)
+        #expect(!BoardChanges(savedConnectorIDs: [created.id]).isEmpty && !BoardChanges(deletedConnectorIDs: [deleted.id]).isEmpty)
+    }
+
+    @Test("Só a ordem da lista de ligações mudou: nada mudou")
+    func reorderedConnectorsAreNotAChange() {
+        let first = connector(40, trip.note, trip.loose)
+        let second = connector(41, trip.folder, trip.photo)
+        let old = Board(items: trip.board.items, connectors: [first, second])
+        var reversed = old
+        reversed.connectors.reverse()
+        #expect(BoardChanges.between(old, reversed).isEmpty)
+    }
+
+    @Test("Apagar um cartão lista também as ligações dele; apagar só a ligação não apaga cartão")
+    func deletingACardListsItsConnectors() {
+        let toLoose = connector(40, trip.note, trip.loose)
+        let toPhoto = connector(41, trip.photo, trip.note)
+        let apart = connector(42, trip.loose, trip.photo)
+        let old = Board(items: trip.board.items, connectors: [toLoose, toPhoto, apart])
+
+        // Os resultados vão em constantes: o `#expect` não aceita chamar um método `mutating` dentro dele.
+        var withoutNote = old
+        let removedCards = withoutNote.remove(id: trip.note.id)
+        #expect(removedCards.map(\.id) == [trip.note.id])
+        #expect(
+            BoardChanges.between(old, withoutNote)
+                == BoardChanges(deletedItemIDs: [trip.note.id], deletedConnectorIDs: [toLoose.id, toPhoto.id]))
+
+        var withoutLink = old
+        let removedLinks = withoutLink.removeConnectors(ids: [apart.id])
+        #expect(removedLinks == 1)
+        #expect(BoardChanges.between(old, withoutLink) == BoardChanges(deletedConnectorIDs: [apart.id]))
+    }
+
     // MARK: Arquivos
 
     @Test("Cartão de imagem novo acrescenta o arquivo dele")

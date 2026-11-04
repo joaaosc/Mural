@@ -1,10 +1,11 @@
 import Foundation
 
 /// O que mudou entre duas versões do mural, na medida em que o iCloud guarda: cartão a cartão e campo a campo, texto livre a texto
-/// livre, e os arquivos de `Items/` que passaram a ser citados ou deixaram de ser. Assim cada gravação envia só o que mudou.
+/// livre, ligação a ligação, e os arquivos de `Items/` que passaram a ser citados ou deixaram de ser. Assim cada gravação envia só o
+/// que mudou.
 ///
-/// Mudança só de ordem na lista não entra: quem cuida dela é o `StackingOrder`. A tinta (`Board.ink`) e as ligações entre cartões
-/// (`Board.connectors`) também não: elas ficam só neste Mac.
+/// Mudança só de ordem na lista não entra: quem cuida dela é o `StackingOrder`. A tinta (`Board.ink`) também não: ela fica só neste
+/// Mac.
 public struct BoardChanges: Equatable, Sendable {
     /// Cartões criados (com todos os campos) ou alterados (só com os campos que mudaram).
     public var savedItems: [UUID: Set<BoardItem.Field>]
@@ -13,6 +14,11 @@ public struct BoardChanges: Equatable, Sendable {
     /// Textos livres criados ou alterados; o texto livre inteiro é comparado.
     public var savedFreeTextIDs: Set<UUID>
     public var deletedFreeTextIDs: Set<UUID>
+    /// Ligações entre cartões criadas ou alteradas (outra ponta de seta, outra cor, o sentido invertido ou outra ponta de cartão); a
+    /// ligação inteira é comparada, como o texto livre.
+    public var savedConnectorIDs: Set<UUID>
+    /// Ligações que deixaram de existir. Apagar um cartão lista também as ligações dele (`Board.remove(id:)` as leva junto).
+    public var deletedConnectorIDs: Set<UUID>
     /// Arquivos de `Items/` que algum cartão cita agora e nenhum citava antes.
     public var addedFileNames: Set<String>
     /// Arquivos de `Items/` que algum cartão citava antes e nenhum cita agora; um arquivo que outro cartão ainda cita não entra.
@@ -23,6 +29,8 @@ public struct BoardChanges: Equatable, Sendable {
         deletedItemIDs: Set<UUID> = [],
         savedFreeTextIDs: Set<UUID> = [],
         deletedFreeTextIDs: Set<UUID> = [],
+        savedConnectorIDs: Set<UUID> = [],
+        deletedConnectorIDs: Set<UUID> = [],
         addedFileNames: Set<String> = [],
         releasedFileNames: Set<String> = []
     ) {
@@ -30,6 +38,8 @@ public struct BoardChanges: Equatable, Sendable {
         self.deletedItemIDs = deletedItemIDs
         self.savedFreeTextIDs = savedFreeTextIDs
         self.deletedFreeTextIDs = deletedFreeTextIDs
+        self.savedConnectorIDs = savedConnectorIDs
+        self.deletedConnectorIDs = deletedConnectorIDs
         self.addedFileNames = addedFileNames
         self.releasedFileNames = releasedFileNames
     }
@@ -37,7 +47,7 @@ public struct BoardChanges: Equatable, Sendable {
     /// Nada mudou.
     public var isEmpty: Bool {
         savedItems.isEmpty && deletedItemIDs.isEmpty && savedFreeTextIDs.isEmpty && deletedFreeTextIDs.isEmpty
-            && addedFileNames.isEmpty && releasedFileNames.isEmpty
+            && savedConnectorIDs.isEmpty && deletedConnectorIDs.isEmpty && addedFileNames.isEmpty && releasedFileNames.isEmpty
     }
 
     /// As mudanças que levam `old` a `new`.
@@ -60,6 +70,11 @@ public struct BoardChanges: Equatable, Sendable {
         let newTexts = firstByID(new.freeTexts)
         changes.savedFreeTextIDs = Set(newTexts.filter { oldTexts[$0.key] != $0.value }.keys)
         changes.deletedFreeTextIDs = Set(oldTexts.keys).subtracting(newTexts.keys)
+
+        let oldConnectors = firstByID(old.connectors)
+        let newConnectors = firstByID(new.connectors)
+        changes.savedConnectorIDs = Set(newConnectors.filter { oldConnectors[$0.key] != $0.value }.keys)
+        changes.deletedConnectorIDs = Set(oldConnectors.keys).subtracting(newConnectors.keys)
 
         let oldNames = Set(old.items.flatMap(\.assetFileNames))
         let newNames = Set(new.items.flatMap(\.assetFileNames))

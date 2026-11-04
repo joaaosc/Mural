@@ -309,8 +309,10 @@ struct BoardConnectorTests {
 
     // MARK: Junção do iCloud
 
-    @Test("A junção com o iCloud mantém as ligações daqui e poda as que perderam uma ponta")
-    func mergeKeepsLocalConnectorsAndPrunesOrphans() {
+    // As regras da junção das ligações que chegam (nova, mudada, apagada, par repetido, cópia de conflito) estão em
+    // `BoardMergeTests`. Aqui fica o caso de nenhuma ligação chegar.
+    @Test("Sem ligação chegando do iCloud, a junção mantém as daqui e poda as que perderam uma ponta")
+    func mergeWithoutRemoteConnectorsKeepsLocalOnesAndPrunesOrphans() {
         let items = [sticky(1), sticky(2), sticky(3)]
         let base = Board(items: items)
         let local = Board(items: items, connectors: [connector(10, from: 1, to: 2), connector(11, from: 2, to: 3)])

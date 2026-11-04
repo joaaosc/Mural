@@ -1,7 +1,7 @@
 import Foundation
 
-/// O que chegou do iCloud para um mural: cartões e textos livres gravados ou apagados por outras pessoas (os cartões na forma de
-/// `SharedFieldPolicy.shared`) e a ordem de empilhamento conhecida de cada cartão.
+/// O que chegou do iCloud para um mural: cartões, textos livres e ligações entre cartões gravados ou apagados por outras pessoas (os
+/// cartões na forma de `SharedFieldPolicy.shared`) e a ordem de empilhamento conhecida de cada cartão.
 public struct RemoteBoardChanges: Equatable, Sendable {
     /// Cartões criados ou alterados por outras pessoas, inteiros.
     public var savedItems: [BoardItem]
@@ -9,6 +9,10 @@ public struct RemoteBoardChanges: Equatable, Sendable {
     public var deletedItemIDs: Set<UUID>
     public var savedFreeTexts: [BoardFreeText]
     public var deletedFreeTextIDs: Set<UUID>
+    /// Ligações criadas ou alteradas por outras pessoas, inteiras.
+    public var savedConnectors: [BoardConnector]
+    /// Ligações apagadas por outras pessoas. Quem apaga um cartão apaga também as ligações dele, e cada uma vem listada aqui.
+    public var deletedConnectorIDs: Set<UUID>
     /// O número de empilhamento de cada cartão (`StackingOrder`). Quem não tem número fica no fim da lista.
     public var layers: [UUID: Double]
 
@@ -17,12 +21,16 @@ public struct RemoteBoardChanges: Equatable, Sendable {
         deletedItemIDs: Set<UUID> = [],
         savedFreeTexts: [BoardFreeText] = [],
         deletedFreeTextIDs: Set<UUID> = [],
+        savedConnectors: [BoardConnector] = [],
+        deletedConnectorIDs: Set<UUID> = [],
         layers: [UUID: Double] = [:]
     ) {
         self.savedItems = savedItems
         self.deletedItemIDs = deletedItemIDs
         self.savedFreeTexts = savedFreeTexts
         self.deletedFreeTextIDs = deletedFreeTextIDs
+        self.savedConnectors = savedConnectors
+        self.deletedConnectorIDs = deletedConnectorIDs
         self.layers = layers
     }
 }
@@ -135,15 +143,14 @@ public enum BoardMerge {
     /// Para cada cartão que outra pessoa apagou: sai daqui, a não ser que o texto ou a lista tenham mudado neste Mac, e então o
     /// cartão daqui vira uma cópia de conflito. Se um id vem gravado e apagado ao mesmo tempo, vale o apagado.
     ///
-    /// Os textos livres seguem a mesma ideia, sem juntar por dentro: o apagado aqui continua apagado, o que mudou aqui fica como está
-    /// e o resto vale o que chegou. Apagado por outra pessoa, sai.
+    /// Os textos livres e as ligações entre cartões (`Board.connectors`) seguem a mesma ideia, sem juntar por dentro: o apagado aqui
+    /// continua apagado, o que mudou aqui fica como está e o resto vale o que chegou. Apagado por outra pessoa, sai. A ligação que
+    /// perde uma ponta sai no conserto da estrutura (`Board.repairStructure`): a de um cartão que outra pessoa apagou e também a do
+    /// cartão que virou cópia de conflito, porque a cópia é um cartão novo, com outro id, e não herda as ligações. O mesmo conserto
+    /// deixa uma só ligação por par de cartões, a mais antiga, quando duas pessoas ligam o mesmo par ao mesmo tempo.
     ///
     /// A tinta (`Board.ink`) não vai ao iCloud: fica sempre a daqui, inteira, chegue o que chegar. Um mural de outra pessoa sem
     /// tinta não apaga a deste Mac.
-    ///
-    /// As ligações entre cartões (`Board.connectors`) também não vão ao iCloud por enquanto: ficam as daqui, e só saem as que
-    /// perderam uma ponta (um cartão que outra pessoa apagou), no conserto da estrutura. Uma ligação ao cartão que virou cópia de
-    /// conflito sai também: a cópia é um cartão novo, com outro id.
     ///
     /// As cópias de conflito entram no fim da lista, por cima. Depois a lista segue a ordem dos números de empilhamento que
     /// chegaram (quem não tem número fica no fim, na ordem em que estava) e a estrutura é consertada (`Board.repairStructure`, que
@@ -191,13 +198,14 @@ public enum BoardMerge {
         var items = local.items.filter { !removals.contains($0.id) }.map { replacements[$0.id] ?? $0 }
         items += arrivals + copies
 
-        // Parte do mural daqui: o que não sincroniza (a tinta e as ligações) passa como está; o conserto tira as ligações órfãs.
+        // Parte do mural daqui: o que não sincroniza (a tinta) passa como está. As ligações entram antes do conserto, que tira as que
+        // perderam uma ponta ou repetem um par.
         var board = local
         board.items = stacked(items, layers: remote.layers)
         board.freeTexts = mergedFreeTexts(remote, local: local, base: base)
+        board.connectors = mergedConnectors(remote, local: local, base: base)
         let repaired = board.repairStructure()
-        // Um mural antigo só muda de versão junto com uma mudança de fato (cartão, texto livre, cópia, conserto, ordem ou ligação
-        // que perdeu a ponta).
+        // Um mural antigo só muda de versão junto com uma mudança de fato (cartão, texto livre, ligação, cópia, conserto ou ordem).
         if board.items != local.items || board.freeTexts != local.freeTexts || board.connectors != local.connectors {
             board.formatVersion = board.requiredFormatVersion
         }
@@ -226,6 +234,29 @@ public enum BoardMerge {
         }
         texts.removeAll { remote.deletedFreeTextIDs.contains($0.id) }
         return texts
+    }
+
+    /// As ligações daqui com o que chegou, pela mesma regra do texto livre: cada ligação é um valor só, sem junção por dentro. Esta
+    /// lista ainda pode ter ligação sem uma ponta ou repetida num par: quem tira é o conserto da estrutura, no fim de `apply`.
+    private static func mergedConnectors(_ remote: RemoteBoardChanges, local: Board, base: Board) -> [BoardConnector] {
+        var connectors = local.connectors
+        let baseConnectors = firstByID(base.connectors)
+        var indexByID: [UUID: Int] = [:]
+        for (index, connector) in connectors.enumerated() where indexByID[connector.id] == nil { indexByID[connector.id] = index }
+
+        for saved in latestByID(remote.savedConnectors) where !remote.deletedConnectorIDs.contains(saved.id) {
+            if let index = indexByID[saved.id] {
+                // Se a ligação mudou aqui desde a base, fica a daqui; se não mudou, ou a base não a conhecia, vale a que chegou.
+                if let original = baseConnectors[saved.id], connectors[index] != original { continue }
+                connectors[index] = saved
+            } else if baseConnectors[saved.id] == nil {
+                // Sem a ligação aqui e sem ela na base é uma ligação nova; com ela na base, foi apagada aqui e continua apagada.
+                indexByID[saved.id] = connectors.count
+                connectors.append(saved)
+            }
+        }
+        connectors.removeAll { remote.deletedConnectorIDs.contains($0.id) }
+        return connectors
     }
 
     /// A lista na ordem de empilhamento dos números do iCloud. Quem não tem número fica no fim, na ordem em que estava.

@@ -60,6 +60,16 @@ private func freeText(_ number: Int, _ text: String, at position: BoardPoint = B
     BoardFreeText(id: id(number), text: text, position: position, createdAt: date(Double(number)))
 }
 
+/// Uma ligação entre os cartões `from` e `to`. O número do id vem a partir de 100, longe dos números dos cartões.
+private func connector(
+    _ number: Int, from: Int, to: Int, head: BoardConnector.Head = .end, color: InkColor? = nil, createdAt: Double? = nil
+) -> BoardConnector {
+    BoardConnector(
+        id: id(number), from: id(from), to: id(to), head: head, color: color, createdAt: date(createdAt ?? Double(number)))
+}
+
+private let red = InkColor(red: 200, green: 30, blue: 30)
+
 private func inkStroke(_ number: Int) -> InkStroke {
     InkStroke(
         id: id(number), points: [BoardPoint(x: 10, y: 10), BoardPoint(x: 60, y: 40)], width: 2, color: .black, tool: .pen,
@@ -978,6 +988,171 @@ struct BoardMergeTests {
         let local = board([], freeTexts: [freeText(1, "mudado aqui"), freeText(2, "outro")])
         let result = apply(RemoteBoardChanges(deletedFreeTextIDs: [id(1)]), to: local, base: base)
         #expect(result.board.freeTexts.map(\.text) == ["outro"])
+    }
+
+    // MARK: Ligações
+
+    @Test("Ligação nova de outra pessoa entra no fim da lista, e o mural passa a exigir a versão das ligações")
+    func newConnectorEnters() {
+        let items = [note(1), note(2), note(3)]
+        let existing = connector(101, from: 1, to: 2)
+        let local = Board(items: items, connectors: [existing])
+        let arrived = connector(102, from: 2, to: 3, head: .both, color: red)
+
+        let result = apply(RemoteBoardChanges(savedConnectors: [arrived]), to: local, base: local)
+        #expect(result.board.connectors == [existing, arrived])
+        #expect(result.board.items == items)
+
+        let plain = Board(items: items)
+        let first = apply(RemoteBoardChanges(savedConnectors: [arrived]), to: plain, base: plain)
+        #expect(first.board.connectors == [arrived])
+        #expect(first.board.formatVersion == Board.connectorsFormatVersion, "a primeira ligação sobe a versão do mural")
+    }
+
+    @Test("Ligação apagada aqui, que a base tem, continua apagada")
+    func deletedConnectorStaysDeleted() {
+        let items = [note(1), note(2)]
+        let base = Board(items: items, connectors: [connector(101, from: 1, to: 2)])
+        let local = Board(items: items)
+
+        let result = apply(
+            RemoteBoardChanges(savedConnectors: [connector(101, from: 1, to: 2, head: .both)]), to: local, base: base)
+        #expect(result.board.connectors.isEmpty)
+        #expect(result.board == local, "nada mudou aqui: o mural volta idêntico, com a versão que tinha")
+    }
+
+    @Test("Ligação igual à base, ou que a base não tem, vale o que chegou; a mudada lá substitui no mesmo lugar da lista")
+    func unchangedConnectorTakesTheRemote() {
+        let items = [note(1), note(2), note(3)]
+        let original = connector(101, from: 1, to: 2)
+        let steady = connector(102, from: 2, to: 3)
+        let base = Board(items: items, connectors: [original, steady])
+        let local = Board(items: items, connectors: [original, steady, connector(103, from: 1, to: 3)])
+        let changedThere = connector(101, from: 2, to: 1, head: .both, color: red)
+        let sameIDThere = connector(103, from: 1, to: 3, head: BoardConnector.Head.none)
+
+        let result = apply(RemoteBoardChanges(savedConnectors: [changedThere, sameIDThere]), to: local, base: base)
+        #expect(result.board.connectors == [changedThere, steady, sameIDThere])
+        #expect(result.board.connectors[0].from == id(2), "a ponta invertida lá vale aqui")
+    }
+
+    @Test("Ligação mudada aqui desde a base fica como está")
+    func changedConnectorStaysLocal() {
+        let items = [note(1), note(2)]
+        let base = Board(items: items, connectors: [connector(101, from: 1, to: 2)])
+        let changedHere = connector(101, from: 1, to: 2, color: red)
+        let local = Board(items: items, connectors: [changedHere])
+
+        let result = apply(
+            RemoteBoardChanges(savedConnectors: [connector(101, from: 1, to: 2, head: .both)]), to: local, base: base)
+        #expect(result.board.connectors == [changedHere])
+        #expect(result.board == local)
+    }
+
+    @Test("Ligação apagada por outra pessoa sai, mesmo mudada aqui; sem a última, o mural volta à versão de antes")
+    func remoteDeletedConnectorLeaves() {
+        let items = [note(1), note(2), note(3)]
+        let base = Board(items: items, connectors: [connector(101, from: 1, to: 2), connector(102, from: 2, to: 3)])
+        let local = Board(items: items, connectors: [connector(101, from: 1, to: 2, color: red), connector(102, from: 2, to: 3)])
+
+        let one = apply(RemoteBoardChanges(deletedConnectorIDs: [id(101)]), to: local, base: base)
+        #expect(one.board.connectors == [connector(102, from: 2, to: 3)])
+        #expect(one.board.formatVersion == Board.connectorsFormatVersion)
+
+        let both = apply(RemoteBoardChanges(deletedConnectorIDs: [id(101), id(102)]), to: local, base: base)
+        #expect(both.board.connectors.isEmpty)
+        #expect(both.board.formatVersion == 1, "sem ligação nenhuma, a versão é a do resto do conteúdo")
+    }
+
+    @Test("Ligação gravada e apagada na mesma leva: vale a apagada")
+    func connectorSavedAndDeletedTogetherIsDeleted() {
+        let items = [note(1), note(2)]
+        let local = Board(items: items)
+        let remote = RemoteBoardChanges(
+            savedConnectors: [connector(101, from: 1, to: 2)], deletedConnectorIDs: [id(101)])
+
+        #expect(apply(remote, to: local, base: local).board == local)
+    }
+
+    @Test("Ligação que chega com uma ponta que não é cartão do mural some no conserto; a que tem as duas pontas entra")
+    func orphanConnectorFromTheRemoteIsPruned() {
+        let items = [note(1), note(2)]
+        let local = Board(items: items)
+        let fine = connector(101, from: 1, to: 2)
+        let orphan = connector(102, from: 2, to: 99)
+        let loop = connector(103, from: 1, to: 1)
+
+        let result = apply(RemoteBoardChanges(savedConnectors: [fine, orphan, loop]), to: local, base: local)
+        #expect(result.board.connectors == [fine])
+        #expect(result.board.formatVersion == Board.connectorsFormatVersion)
+
+        let onlyBroken = apply(RemoteBoardChanges(savedConnectors: [orphan, loop]), to: local, base: local)
+        #expect(onlyBroken.board == local, "só ligações quebradas chegaram: nada muda, nem a versão")
+    }
+
+    @Test("Cartão apagado por outra pessoa leva as ligações dele, listadas ou não; as dos outros cartões ficam")
+    func connectorsLeaveWithTheirRemoteDeletedCard() {
+        let items = [note(1), note(2), note(3)]
+        let toTwo = connector(101, from: 1, to: 2)
+        let toThree = connector(102, from: 3, to: 1)
+        let apart = connector(103, from: 2, to: 3)
+        let base = Board(items: items, connectors: [toTwo, toThree, apart])
+
+        let listed = apply(
+            RemoteBoardChanges(deletedItemIDs: [id(1)], deletedConnectorIDs: [id(101), id(102)]), to: base, base: base)
+        #expect(listed.board.items.map(\.id) == [id(2), id(3)])
+        #expect(listed.board.connectors == [apart])
+
+        // O iCloud pode entregar o cartão apagado antes das ligações dele: o conserto tira as que ficaram sem a ponta.
+        let unlisted = apply(RemoteBoardChanges(deletedItemIDs: [id(1)]), to: base, base: base)
+        #expect(unlisted.board.connectors == [apart])
+    }
+
+    @Test("Cartão que vira cópia de conflito perde as ligações: a cópia é um cartão novo, com outro id, e não herda nenhuma")
+    func conflictCopyDoesNotInheritConnectors() throws {
+        let original = [note(1, text: "antes"), note(2), note(3)]
+        let toTwo = connector(101, from: 1, to: 2)
+        let apart = connector(102, from: 2, to: 3)
+        let base = Board(items: original, connectors: [toTwo, apart])
+        var edited = original
+        edited[0].text = "mudado aqui"
+        let local = Board(items: edited, connectors: [toTwo, apart])
+
+        // Outra pessoa apagou a nota enquanto esta pessoa a editava: a nota daqui vira cópia, e o original sai com as ligações.
+        for deletedConnectors in [Set<UUID>(), [id(101)]] {
+            let result = apply(
+                RemoteBoardChanges(deletedItemIDs: [id(1)], deletedConnectorIDs: deletedConnectors), to: local, base: base)
+            let copyID = try #require(result.conflictCopies.keys.first)
+            #expect(result.conflictCopies[copyID] == id(1) && copyID != id(1))
+            #expect(result.board.item(id: copyID)?.text == "mudado aqui")
+            #expect(result.board.item(id: id(1)) == nil)
+            #expect(result.board.connectors == [apart])
+            #expect(!result.board.connectors.contains { $0.touches([copyID]) })
+        }
+    }
+
+    @Test("Duas pessoas ligam o mesmo par: fica a ligação mais antiga nos dois lados, seja qual for a que chegou primeiro")
+    func samePairKeepsTheOldestOnBothSides() {
+        let items = [note(1), note(2)]
+        let older = connector(102, from: 2, to: 1, createdAt: 3)
+        let newer = connector(101, from: 1, to: 2, createdAt: 5)
+
+        // Este Mac criou a nova e recebe a antiga; o outro criou a antiga e recebe a nova.
+        let here = Board(items: items, connectors: [newer])
+        let there = Board(items: items, connectors: [older])
+        let receivedHere = apply(RemoteBoardChanges(savedConnectors: [older]), to: here, base: Board(items: items))
+        let receivedThere = apply(RemoteBoardChanges(savedConnectors: [newer]), to: there, base: Board(items: items))
+        #expect(receivedHere.board.connectors == [older])
+        #expect(receivedThere.board.connectors == [older])
+
+        // Empate de data: fica a de menor `id.uuidString`, também nos dois lados.
+        let first = connector(103, from: 1, to: 2, createdAt: 9)
+        let second = connector(104, from: 2, to: 1, createdAt: 9)
+        let tieHere = apply(
+            RemoteBoardChanges(savedConnectors: [second]), to: Board(items: items, connectors: [first]), base: Board(items: items))
+        let tieThere = apply(
+            RemoteBoardChanges(savedConnectors: [first]), to: Board(items: items, connectors: [second]), base: Board(items: items))
+        #expect(tieHere.board.connectors == [first] && tieThere.board.connectors == [first])
     }
 
     // MARK: Tinta
