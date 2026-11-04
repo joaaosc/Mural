@@ -184,13 +184,15 @@ private struct InkToolsPanelContent: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            // O que se usa a cada traço (ferramenta, forma, cor) vem antes da dobra numa janela de 800 pt; ligar cartões e
+            // limpar, raros, ficam embaixo (limpar, destrutivo, por último).
+            VStack(alignment: .leading, spacing: 14) {
                 instruction
                 InkPanelSection("Ferramentas") { tools }
                 InkPanelSection("Formas") { shapes }
-                InkPanelSection("Ligar cartões") { connect }
-                InkPanelSection("Traço") { stroke }
                 InkPanelSection("Cor") { colors }
+                InkPanelSection("Traço") { stroke }
+                InkPanelSection("Ligar cartões") { connect }
                 Button("Limpar Desenhos…", systemImage: "trash", role: .destructive) {
                     perform { ink.isConfirmingClear = true }
                 }
@@ -199,7 +201,8 @@ private struct InkToolsPanelContent: View {
                 .help("Apaga todos os traços deste mural, depois de confirmar")
                 .accessibilityIdentifier("ink-clear")
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
         }
         .scrollBounceBehavior(.basedOnSize)
     }
@@ -224,7 +227,10 @@ private struct InkToolsPanelContent: View {
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.fill.quaternary, in: .rect(cornerRadius: 8))
-        .accessibilityElement(children: .combine)
+        // O texto vai no RÓTULO: no macOS o texto combinado dos filhos de um elemento que não é controle não chega ao
+        // VoiceOver como rótulo nem ao XCUITest.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(InkWording.instruction(for: ink.mode))
         .accessibilityIdentifier("ink-instruction")
     }
 
