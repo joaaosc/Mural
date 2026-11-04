@@ -99,6 +99,7 @@ struct MuralApp: App {
         let remoteContent = RemoteContentConsent(directory: LaunchConfiguration.libraryRoot())
         let organization = LibraryOrganizationModel(directory: LaunchConfiguration.libraryRoot())
         tabs.organization = organization
+        tabs.search = LibrarySearchModel(library: library)
         _organization = State(initialValue: organization)
         let clearBoardCaches = tabs.removeBoardCaches
         tabs.removeBoardCaches = { boardID in

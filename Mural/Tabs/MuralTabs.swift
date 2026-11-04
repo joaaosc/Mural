@@ -186,6 +186,8 @@ final class MuralTabs {
     var galleryFilter = GalleryFilter.all
     /// O texto da busca da barra lateral; filtra a barra e a galeria.
     var libraryQuery = ""
+    /// Qual painel a barra lateral mostra; volta a Murais ao abrir o app.
+    var sidebarMode: SidebarMode = .murals
     /// Murais com a linha expandida na barra lateral (o resumo por tipo). Vale enquanto o app está aberto.
     private(set) var expandedSidebarRows: Set<BoardID> = []
     /// Os resumos já lidos dos murais fechados.
@@ -215,6 +217,8 @@ final class MuralTabs {
     }
     /// Favoritos e pastas de murais; as telas da barra lateral e da barra de ferramentas o usam.
     @ObservationIgnored var organization: LibraryOrganizationModel?
+    /// A busca de conteúdo em todos os murais; nil nos testes que não a têm.
+    @ObservationIgnored var search: LibrarySearchModel?
     /// Apaga o que o app guarda de um mural fora do pacote dele (as prévias de link).
     @ObservationIgnored var removeBoardCaches: @MainActor (BoardID) -> Void = { boardID in
         try? FileManager.default.removeItem(at: LaunchConfiguration.linkPreviewsDirectory(for: boardID))

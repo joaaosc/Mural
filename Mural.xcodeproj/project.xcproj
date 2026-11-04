@@ -79,6 +79,10 @@
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "MuralKit",
+          "product-name": "MuralSearch",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "MuralKit",
           "product-name": "MuralSync",
           "build-phase": { "build-phase": "frameworks" },
         }, {
@@ -166,6 +170,10 @@
         }, {
           "package": "MuralKit",
           "product-name": "MuralKit",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "MuralKit",
+          "product-name": "MuralSearch",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "MuralKit",
