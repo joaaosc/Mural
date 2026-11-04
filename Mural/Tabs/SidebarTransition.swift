@@ -19,14 +19,17 @@ struct SidebarTransition: ViewModifier, Animatable {
     let isShown: Bool
     /// 0 com a barra escondida, 1 à mostra.
     var progress: Double
+    /// Quem recebe o `progress` a cada quadro para a barra da janela acompanhar a borda da lista; nil em testes e prévias.
+    let edge: SidebarEdgeLink?
     @State private var signpost: OSSignpostIntervalState?
 
     /// Quanto falta para o destino quando a animação conta como terminada: 1 % dos 240 pt da barra são 2,4 pt, que ninguém vê.
     /// A cauda da mola leva mais 100 ms até zerar de verdade, e esperar por ela só alongaria o marco.
     private static let settledMargin = 0.01
 
-    init(isShown: Bool) {
+    init(isShown: Bool, edge: SidebarEdgeLink? = nil) {
         self.isShown = isShown
+        self.edge = edge
         progress = isShown ? 1 : 0
     }
 
@@ -42,6 +45,7 @@ struct SidebarTransition: ViewModifier, Animatable {
     func body(content: Content) -> some View {
         content
             .environment(\.isSidebarTransitioning, isTransitioning)
+            .onChange(of: progress, initial: true) { _, value in edge?.progress = value }
             .onChange(of: isShown) { _, shown in
                 // Trocar de novo no meio da animação fecha o marco anterior e abre outro.
                 endSignpost()
