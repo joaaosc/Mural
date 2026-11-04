@@ -148,6 +148,10 @@ final class BoardWindowSession {
     /// Cartões marcados com ⌘-clique para apagar de uma vez. Valem só no nível aberto
     /// (mural ou pasta); trocar de nível limpa a marcação.
     private(set) var selectedItemIDs: Set<UUID> = []
+    /// A ligação marcada com um clique no mural (desenhada mais grossa, na cor de destaque): ⌫ a apaga antes dos cartões marcados
+    /// e Esc tira a marcação. Trocar de nível a limpa, e a ligação que sai do mural (apagada, levada com o cartão, desfeita ou
+    /// tirada pelo iCloud) deixa de valer na gravação seguinte (`captureBoardIfNeeded`).
+    private(set) var selectedConnectorID: UUID?
     /// Modo de marcar ligado pelo menu Cartão: o seletor fica aberto, e o clique marca, sem precisar segurar ⌘. Esc e Cancelar desligam.
     private(set) var isMarkingMode = false
     /// As ferramentas de desenho desta janela (menu Desenhar). Abrir uma pasta ou uma página desliga a ferramenta: só se desenha
@@ -542,6 +546,7 @@ final class BoardWindowSession {
         isCommandSelecting = false
         isMarkingMode = false
         selectedItemIDs = []
+        selectedConnectorID = nil
         if restoration.acceptsPersistence {
             recordCanvas(zoom.prepareToLeave())
         }
@@ -703,6 +708,7 @@ final class BoardWindowSession {
         if self.path != previousPath {
             isMarkingMode = false
             selectedItemIDs = []
+            selectedConnectorID = nil
             colorFilter = nil
             ink.deactivate()
         }
@@ -747,6 +753,11 @@ final class BoardWindowSession {
 
     func captureBoardIfNeeded() {
         guard let model, !isClosed else { return }
+        // Toda mudança do mural passa por aqui, inclusive desfazer e o que chega do iCloud: é o lugar único para a ligação
+        // marcada que saiu do mural deixar de valer (senão um desfazer posterior a devolveria já marcada).
+        if let selectedConnectorID, model.board.connector(id: selectedConnectorID) == nil {
+            self.selectedConnectorID = nil
+        }
         mutationSequence &+= 1
         pendingBoard = model.board
         pendingBoardSequence = mutationSequence
@@ -2117,26 +2128,31 @@ final class BoardWindowSession {
     /// Traz a aba desta sessão para a frente antes de desfazer nela; quem liga é o `RootView`, que conhece as abas.
     @ObservationIgnored var revealForUndo: (@MainActor () -> Void)?
 
-    /// Faz `change` e, se ele mudou os cartões, textos ou traços citados, põe a mudança na pilha de desfazer da janela com o nome
-    /// que o menu Editar mostra ("Desfazer Mover"). Uma pasta citada com `includingContents` leva junto o que há nela.
+    /// Faz `change` e, se ele mudou os cartões, textos, traços ou ligações citados, põe a mudança na pilha de desfazer da janela
+    /// com o nome que o menu Editar mostra ("Desfazer Mover"). Uma pasta citada com `includingContents` leva junto o que há nela.
+    /// As ligações dos cartões citados entram sozinhas no retrato: apagar um cartão e desfazer devolve o cartão e as ligações dele.
     @discardableResult
     func recordUndo<Result>(
         _ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = [], strokes: Set<UUID> = [],
-        includingContents: Bool = false, _ change: () -> Result
+        connectors: Set<UUID> = [], includingContents: Bool = false, _ change: () -> Result
     ) -> Result {
         guard let model, undoManager != nil else { return change() }
         let before = model.snapshot(
-            itemIDs: items, freeTextIDs: freeTexts, strokeIDs: strokes, includingContents: includingContents)
+            itemIDs: items, freeTextIDs: freeTexts, strokeIDs: strokes, connectorIDs: connectors,
+            includingContents: includingContents)
         let result = change()
         if let edit = model.edit(since: before) { registerUndo(edit, named: name) }
         return result
     }
 
-    /// Põe na pilha de desfazer a criação destes cartões, textos ou traços, que já estão no mural: desfazer os apaga, refazer os
-    /// devolve.
-    func recordCreation(_ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = [], strokes: Set<UUID> = []) {
-        guard let model, undoManager != nil, !items.isEmpty || !freeTexts.isEmpty || !strokes.isEmpty,
-            let edit = model.edit(since: .absent(itemIDs: items, freeTextIDs: freeTexts, strokeIDs: strokes))
+    /// Põe na pilha de desfazer a criação destes cartões, textos, traços ou ligações, que já estão no mural: desfazer os apaga,
+    /// refazer os devolve.
+    func recordCreation(
+        _ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = [], strokes: Set<UUID> = [], connectors: Set<UUID> = []
+    ) {
+        guard let model, undoManager != nil, !items.isEmpty || !freeTexts.isEmpty || !strokes.isEmpty || !connectors.isEmpty,
+            let edit = model.edit(
+                since: .absent(itemIDs: items, freeTextIDs: freeTexts, strokeIDs: strokes, connectorIDs: connectors))
         else { return }
         registerUndo(edit, named: name)
     }
@@ -2283,10 +2299,16 @@ final class BoardWindowSession {
 
     func toggleSelection(_ itemID: UUID) {
         guard !isClosed, selectableItemIDs.contains(itemID) else { return }
+        markingOrder.removeAll { $0 == itemID }
         if selectedItemIDs.remove(itemID) == nil {
             selectedItemIDs.insert(itemID)
+            markingOrder.append(itemID)
         }
     }
+
+    /// A ordem em que os cartões foram marcados pelo clique, para Ligar Marcados sair do primeiro e chegar no segundo. O retângulo
+    /// de Shift + arrastar não tem ordem e não entra aqui; quem lê filtra pelo que continua marcado (`currentSelection`).
+    @ObservationIgnored private(set) var markingOrder: [UUID] = []
 
     /// Marca todos os cartões do nível aberto (Editar › Selecionar Tudo).
     func selectAll() {
@@ -2296,6 +2318,19 @@ final class BoardWindowSession {
     func clearSelection() {
         isMarkingMode = false
         selectedItemIDs = []
+        markingOrder = []
+        selectedConnectorID = nil
+    }
+
+    /// Marca uma ligação do mural (o clique nela) ou tira a marcação (`nil`, o clique no fundo). Só vale no mural solto, onde as
+    /// ligações aparecem; uma ligação que não está no mural não é marcada.
+    func selectConnector(_ id: UUID?) {
+        guard let id else {
+            if selectedConnectorID != nil { selectedConnectorID = nil }
+            return
+        }
+        guard !isClosed, path.isEmpty, model?.board.connector(id: id) != nil, selectedConnectorID != id else { return }
+        selectedConnectorID = id
     }
 
     /// Marca exatamente estes cartões (o retângulo de Shift + arrastar); os que não são do nível aberto ficam de fora.
