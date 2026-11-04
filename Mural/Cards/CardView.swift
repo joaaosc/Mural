@@ -12,8 +12,11 @@ struct CardView: View {
     var body: some View {
         switch item.kind {
         case .text:
-            PaperCard(title: item.title, summary: model.foldedText(for: item), tint: item.colorTag)
-                .stretchMarkdownImage { NoteImageView(image: $0, item: item, model: model, maxPixelSize: 240) }
+            // A dobra depende do quadro do cartão (uma nota longa só dobra o começo que cabe), que o `PaperCard` mede.
+            PaperCard(title: item.title, tint: item.colorTag) { size in
+                model.foldedPreview(for: item, width: size.width, height: size.height)
+            }
+            .stretchMarkdownImage { NoteImageView(image: $0, item: item, model: model, maxPixelSize: 240) }
         case .sticky:
             StickyCard(text: item.displayText, color: item.stickyColor)
                 .colorTagDot(item.colorTag)

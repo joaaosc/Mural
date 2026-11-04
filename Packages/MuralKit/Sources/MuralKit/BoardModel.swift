@@ -73,12 +73,20 @@ public final class BoardModel {
     @ObservationIgnored private var freeTextsCache: [BoardFreeText]?
     @ObservationIgnored private var rootItemSizesCache: [UUID: BoardSize]?
     @ObservationIgnored private var freeTextSizesCache: [UUID: BoardSize]?
-    /// A dobra de uma nota com o texto e as frases curtas de que saiu. Só vale enquanto os dois forem os mesmos: por isso
-    /// sobrevive às mudanças do `board` em outros cartões, e texto ou frases novos a refazem.
+    /// O que se sabe da dobra de uma nota, com o texto e as frases curtas de que saiu. Só vale enquanto os dois forem os mesmos:
+    /// por isso sobrevive às mudanças do `board` em outros cartões, e texto ou frases novos a refazem. Cada parte é calculada
+    /// na primeira vez que alguém a pede.
     private struct FoldedTextEntry {
         let text: String
         let keySentences: KeySentenceRecord?
-        let result: FoldResult
+        /// A dobra do texto inteiro (`foldedText(for:)`).
+        var full: FoldResult?
+        /// Os blocos do texto, lidos uma vez, para medir a miniatura em qualquer quadro.
+        var outline: NoteCardPreview.Outline?
+        /// Se as frases curtas valem para o texto inteiro (o hash é do texto todo).
+        var recordMatchesText: Bool?
+        /// A dobra só do começo de uma nota longa, com o número de blocos que ela cobre.
+        var head: (blocks: Int, result: FoldResult)?
     }
     @ObservationIgnored private var foldedTextCache: [UUID: FoldedTextEntry] = [:]
     @ObservationIgnored private var foldedTextCacheOrder: [UUID] = []
@@ -377,23 +385,80 @@ public final class BoardModel {
     /// segmentar e dobrar de novo um texto que não mudou não altera o desenho e custa o mural inteiro de notas.
     public func foldedText(for item: BoardItem) -> FoldResult? {
         guard let source = NoteFolding.source(of: item) else { return nil }
-        if let cached = foldedTextCache[item.id], cached.text == source, cached.keySentences == item.keySentences {
-            return cached.result
-        }
+        var entry = foldEntry(for: item, source: source)
+        if let full = entry.full { return full }
         let result = NoteFolding.fold(source, record: item.keySentences)
         foldComputations &+= 1
+        entry.full = result
+        storeFoldEntry(entry, for: item.id)
+        return result
+    }
+
+    /// A dobra da nota para a miniatura de `width` × `height` pt (a área do texto, sem o respiro do papel). Uma nota que cabe
+    /// é dobrada inteira, como em `foldedText(for:)`. Uma longa dobra só o começo (`NoteCardPreview`) e diz quantas linhas
+    /// ficaram de fora: montar o Markdown de uma nota enorme só para o quadro recortar o excesso é o custo que isto evita.
+    /// Vale a mesma memória de `foldedText(for:)`: texto e frases curtas iguais reaproveitam o que já foi feito.
+    public func foldedPreview(for item: BoardItem, width: Double, height: Double) -> NoteCardPreview.Folded? {
+        guard let source = NoteFolding.source(of: item) else { return nil }
+        var entry = foldEntry(for: item, source: source)
+        // Só grava a entrada de volta quando algo foi calculado: a passagem comum (tudo em memória) não escreve nada.
+        var changed = false
+        let outline: NoteCardPreview.Outline
+        if let cached = entry.outline {
+            outline = cached
+        } else {
+            outline = NoteCardPreview.Outline(source)
+            entry.outline = outline
+            changed = true
+        }
+        let measure = outline.measure(title: item.title, width: width, height: height, metrics: .miniature)
+        // Em múltiplos de 4 blocos, para uma animação de tamanho não refazer a dobra a cada quadro.
+        let blocks = min(outline.blocks.count, (measure.headBlocks + 3) / 4 * 4)
+        let result: FoldResult
+        if blocks >= outline.blocks.count {
+            if let full = entry.full {
+                result = full
+            } else {
+                result = NoteFolding.fold(source, record: item.keySentences)
+                foldComputations &+= 1
+                entry.full = result
+                changed = true
+            }
+        } else if let head = entry.head, head.blocks == blocks {
+            result = head.result
+        } else {
+            let matches = entry.recordMatchesText ?? (item.keySentences?.matches(source) ?? false)
+            result = NoteCardPreview.foldHead(
+                outline.head(of: source, blocks: blocks), keySentences: item.keySentences, recordMatchesFullText: matches)
+            foldComputations &+= 1
+            entry.recordMatchesText = matches
+            entry.head = (blocks, result)
+            changed = true
+        }
+        if changed { storeFoldEntry(entry, for: item.id) }
+        return NoteCardPreview.Folded(fold: result, hiddenLines: measure.hiddenLines)
+    }
+
+    /// A entrada guardada do cartão, se ainda vale para o texto e as frases dele; senão, uma entrada nova e vazia.
+    private func foldEntry(for item: BoardItem, source: String) -> FoldedTextEntry {
+        if let cached = foldedTextCache[item.id], cached.text == source, cached.keySentences == item.keySentences {
+            return cached
+        }
+        return FoldedTextEntry(text: source, keySentences: item.keySentences)
+    }
+
+    private func storeFoldEntry(_ entry: FoldedTextEntry, for id: UUID) {
         // Uma entrada velha do mesmo cartão é trocada no lugar; só a entrada nova de um cartão ocupa vaga na ordem de saída.
-        if foldedTextCache[item.id] == nil {
+        if foldedTextCache[id] == nil {
             if foldedTextCache.count >= Self.foldedTextCacheEntryLimit,
                 let evicted = foldedTextCacheOrder.first
             {
                 foldedTextCache.removeValue(forKey: evicted)
                 foldedTextCacheOrder.removeFirst()
             }
-            foldedTextCacheOrder.append(item.id)
+            foldedTextCacheOrder.append(id)
         }
-        foldedTextCache[item.id] = FoldedTextEntry(text: source, keySentences: item.keySentences, result: result)
-        return result
+        foldedTextCache[id] = entry
     }
 
     public func fileURL(for item: BoardItem) -> URL? { importer.fileURL(for: item) }

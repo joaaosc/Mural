@@ -8,42 +8,120 @@ import SwiftUI
 ///
 /// As fontes são fixas de propósito: o cartão é uma miniatura da página,
 /// não texto para leitura. O conteúdo legível fica na tela de detalhe.
+///
+/// O quadro é o que o layout dá ao cartão (no mural, na prévia de pasta, na pasta aberta e na capa): uma nota longa não vaza
+/// dele. Quando o texto não cabe, as últimas linhas esmaecem e um selo no canto diz quantas ficaram de fora.
 struct PaperCard: View {
     let title: String
-    /// O corpo dobrado; `nil` quando a nota não tem corpo.
-    let summary: FoldResult?
     /// Cor da tag do cartão; tinge o papel sem deixá-lo transparente.
     var tint: TagColor? = nil
+    /// A dobra do corpo e as linhas que ficaram de fora dela, para a área do texto de tamanho dado; `nil` quando a nota não
+    /// tem corpo. Recebe o tamanho porque quanto cabe depende do quadro, e só se dobra o começo que cabe nele.
+    let preview: (CGSize) -> NoteCardPreview.Folded?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(title)
-                .font(.system(size: 9, weight: .semibold))
-                .lineLimit(2)
-            if let summary {
-                StretchMarkdownView(result: summary, state: StretchState(document: summary.document))
-                    .stretchMarkdownStyle(.paperCard)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+        GeometryReader { proxy in
+            let folded = preview(proxy.size)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title)
+                    .font(.system(size: 9, weight: .semibold))
+                    .lineLimit(2)
+                if let folded {
+                    NoteBody(folded: folded)
+                }
             }
-            Spacer(minLength: 0)
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+            .overlay(alignment: .bottomTrailing) {
+                if let folded, folded.isCut {
+                    NoteMoreLinesSeal(hiddenLines: folded.hiddenLines, tint: tint)
+                }
+            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .clipped()
         .paperSheet(tint: tint?.color)
     }
+}
+
+/// O corpo da nota, no que sobra do quadro depois do título. Quando a nota é longa, as últimas linhas esmaecem.
+private struct NoteBody: View {
+    let folded: NoteCardPreview.Folded
+
+    var body: some View {
+        StretchMarkdownView(result: folded.fold, state: StretchState(document: folded.fold.document))
+            .stretchMarkdownStyle(.paperCard)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            // `minHeight: 0` deixa o quadro ser menor que o texto. Sem ele, o quadro cresce com o Markdown inteiro, o `clipped`
+            // não tem o que cortar e a nota vaza do cartão.
+            .frame(minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
+            .clipped()
+            .modifier(BottomFade(isCut: folded.isCut))
+    }
+}
+
+/// Esmaece as últimas linhas, só quando a nota foi cortada. Uma nota que cabe inteira não paga a máscara; a troca de ramo
+/// acontece só quando o texto passa a caber ou deixa de caber, e recria apenas o corpo, não o cartão.
+private struct BottomFade: ViewModifier {
+    let isCut: Bool
+
+    /// Altura do degradê: as três últimas linhas do corpo de 5,5 pt.
+    private static let fadeHeight: CGFloat = 21
+
+    func body(content: Content) -> some View {
+        if isCut {
+            content.mask(alignment: .top) {
+                VStack(spacing: 0) {
+                    Rectangle()
+                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                        .frame(height: Self.fadeHeight)
+                }
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// O selo "+N linhas" no canto de uma nota cortada. O fundo é sólido, na cor do papel, e o texto é secundário: um material
+/// poderia não desenhar sob o filtro que esmaece os cartões.
+private struct NoteMoreLinesSeal: View {
+    let hiddenLines: Int
+    let tint: TagColor?
+
+    var body: some View {
+        Text(hiddenLines == 1 ? "+1 linha" : "+\(hiddenLines) linhas")
+            .font(.system(size: 6.5, weight: .medium))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 1.5)
+            .background {
+                Capsule()
+                    .fill(Theme.paper)
+                    .overlay {
+                        if let tint {
+                            Capsule().fill(tint.color.opacity(Theme.tagWash))
+                        }
+                    }
+            }
+            .accessibilityLabel(hiddenLines == 1 ? "Mais 1 linha" : "Mais \(hiddenLines) linhas")
+            .accessibilityIdentifier("note-more-lines")
+    }
+}
+
+/// A dobra de um texto, do jeito que o cartão a pede, para as prévias.
+private func previewFold(_ text: String, hiddenLines: Int = 0) -> (CGSize) -> NoteCardPreview.Folded? {
+    let fold = NoteFolding.fold(text, record: nil)
+    return { _ in NoteCardPreview.Folded(fold: fold, hiddenLines: hiddenLines) }
 }
 
 #Preview {
     HStack(spacing: 24) {
         PaperCard(
             title: "Design Philosophy",
-            summary: NoteFolding.fold(
-                "A design philosophy is a set of values that guides choices. Clarity before ornament. Light before furniture.",
-                record: nil))
+            preview: previewFold(
+                "A design philosophy is a set of values that guides choices. Clarity before ornament. Light before furniture."))
         PaperCard(
             title: "Visita",
-            summary: NoteFolding.fold(
+            preview: previewFold(
                 """
                 ## Segunda
 
@@ -51,10 +129,23 @@ struct PaperCard: View {
 
                 - [x] Pedir as luminárias
                 - [ ] Revisar a planta
-                """,
-                record: nil))
+                """))
     }
     .frame(width: 270, height: 150)
+    .padding(40)
+    .background(Theme.canvas)
+}
+
+/// Uma nota longa, cortada: degradê nas últimas linhas e o selo no canto.
+private let longNote = (1...14).map { "Parágrafo \($0) com texto razoável. Mais uma frase para dobrar." }.joined(separator: "\n\n")
+
+#Preview("Nota longa", traits: .fixedLayout(width: 360, height: 220)) {
+    HStack(spacing: 24) {
+        PaperCard(title: "Diário de obra", preview: previewFold(longNote, hiddenLines: 31))
+            .frame(width: 120, height: 150)
+        PaperCard(title: "Diário de obra", tint: .blue, preview: previewFold(longNote, hiddenLines: 1))
+            .frame(width: 120, height: 150)
+    }
     .padding(40)
     .background(Theme.canvas)
 }
@@ -66,8 +157,8 @@ private struct TintedPaperCards: View {
             ForEach([TagColor.red, .green, .blue]) { color in
                 PaperCard(
                     title: color.displayName,
-                    summary: NoteFolding.fold("Clarity before ornament. Light before furniture.", record: nil),
-                    tint: color
+                    tint: color,
+                    preview: previewFold("Clarity before ornament. Light before furniture.")
                 )
                 .frame(width: 130, height: 110)
             }

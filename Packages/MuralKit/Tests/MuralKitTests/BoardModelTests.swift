@@ -213,6 +213,50 @@ struct BoardModelTests {
         #expect(updated != withRecord)
     }
 
+    @Test("A prévia da nota longa dobra só o começo; a curta, o texto inteiro; as duas reaproveitam a memória")
+    func foldedPreviewFoldsOnlyTheHeadOfLongNotes() throws {
+        let model = BoardModel(store: makeStore(), seedIfEmpty: false)
+        let long = model.createNote()
+        let text = (0..<60).map { "Parágrafo \($0) com texto razoável. Mais uma frase." }.joined(separator: "\n\n")
+        model.updateNote(long.id, title: "Longa", text: text)
+        let short = model.createNote()
+        model.updateNote(short.id, title: "Curta", text: "Só um parágrafo. Com duas frases.")
+
+        let longItem = try #require(model.item(id: long.id))
+        let folded = try #require(model.foldedPreview(for: longItem, width: 100, height: 130))
+        #expect(folded.isCut)
+        #expect(folded.hiddenLines > 0)
+        // Só o começo foi dobrado: bem menos blocos do que a nota tem.
+        #expect(folded.fold.segmentation.segments.count < 40)
+        let computed = model.foldComputations
+
+        // O mesmo quadro reaproveita, e mexer em outro cartão também.
+        _ = model.foldedPreview(for: longItem, width: 100, height: 130)
+        model.updateNote(short.id, title: "Curta", text: "Texto novo. Duas frases.")
+        _ = model.foldedPreview(for: try #require(model.item(id: long.id)), width: 100, height: 130)
+        #expect(model.foldComputations == computed)
+
+        // Um quadro maior mostra mais da nota e deixa menos de fora.
+        let taller = try #require(model.foldedPreview(for: longItem, width: 100, height: 400))
+        #expect(taller.fold.segmentation.segments.count > folded.fold.segmentation.segments.count)
+        #expect(taller.hiddenLines < folded.hiddenLines)
+
+        // A nota que cabe inteira não tem selo e é a mesma dobra de `foldedText(for:)`.
+        let shortItem = try #require(model.item(id: short.id))
+        let shortFolded = try #require(model.foldedPreview(for: shortItem, width: 100, height: 130))
+        #expect(!shortFolded.isCut)
+        #expect(shortFolded.fold == model.foldedText(for: shortItem))
+    }
+
+    @Test("Nota sem corpo não tem prévia")
+    func foldedPreviewIsNilWithoutBody() throws {
+        let model = BoardModel(store: makeStore(), seedIfEmpty: false)
+        let note = model.createNote()
+        model.updateNote(note.id, title: "Vazia", text: "  \n ")
+        let item = try #require(model.item(id: note.id))
+        #expect(model.foldedPreview(for: item, width: 100, height: 130) == nil)
+    }
+
     @Test("A revisão do board avança sem comparação estrutural")
     func boardRevisionAdvancesOnMutation() {
         let model = BoardModel(store: makeStore(), seedIfEmpty: false)
