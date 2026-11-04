@@ -52,7 +52,7 @@ final class WindowToolbarUITests: XCTestCase {
 
     @MainActor
     private func attach(_ app: XCUIApplication, _ state: ToolbarState, _ name: String) {
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
@@ -172,40 +172,123 @@ final class WindowToolbarUITests: XCTestCase {
         XCTAssertTrue(grid.waitForExistence(timeout: 5))
         let sidebarRows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'saved-board-entry-' AND label == 'Mural 01'"))
         XCTAssertGreaterThan(sidebarRows.count, 0)
-        for index in 0..<sidebarRows.count where sidebarRows.element(boundBy: index).isHittable {
-            // Cada linha do mural aberto (uma por seção em que ele aparece) leva de volta ao mural.
-            sidebarRows.element(boundBy: index).click()
-            XCTAssertTrue(home.waitForExistence(timeout: 5), "a linha \(index) fecha a galeria")
+        // Uma linha por seção em que o mural aparece; cada passo busca as linhas de novo, porque a lista muda a cada clique.
+        var index = 0
+        while index < sidebarRows.count {
+            let row = sidebarRows.element(boundBy: index)
+            index += 1
+            guard row.isHittable else { continue }
+            row.click()
+            XCTAssertTrue(home.waitForExistence(timeout: 5), "a linha \(index - 1) fecha a galeria")
             app.descendants(matching: .any)["toolbar-home"].firstMatch.click()
             XCTAssertTrue(grid.waitForExistence(timeout: 5))
         }
         app.terminate()
     }
 
-    /// Com dois murais abertos a faixa tem duas abas (`board-tab`, com o nome no rótulo) e trocar de aba pelo clique funciona
-    /// com o vidro da aba selecionada por trás do botão. A captura anexada serve para ver o vidro.
+    /// Com a galeria na frente e a linha do mural aberto expandida, clicar no resumo (e não só no nome) abre o mural.
     @MainActor
-    func testTabStripKeepsTabsAccessibleWithGlass() throws {
+    func testClickingExpandedSummaryLeavesGallery() throws {
+        let app = launch(width: 1240)
+        let home = app.buttons["toolbar-home"].firstMatch
+        home.click()
+        let grid = app.descendants(matching: .any)["gallery-grid"].firstMatch
+        XCTAssertTrue(grid.waitForExistence(timeout: 5))
+
+        let row = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
+        row.hover()
+        let expand = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'sidebar-row-expand-'")).firstMatch
+        XCTAssertTrue(expand.waitForExistence(timeout: 5))
+        expand.click()
+        let summary = app.descendants(matching: .any)["sidebar-summary-text"].firstMatch
+        XCTAssertTrue(summary.waitForExistence(timeout: 5), "o resumo está à mostra")
+
+        summary.click()
+        XCTAssertTrue(home.waitForExistence(timeout: 5), "clicar no resumo fecha a galeria")
+        XCTAssertFalse(grid.exists)
+        XCTAssertTrue(app.buttons.matching(identifier: "board-tab").firstMatch.exists, "e a aba continua a mesma, uma só")
+        XCTAssertEqual(app.buttons.matching(identifier: "board-tab").count, 1)
+        app.terminate()
+    }
+
+    /// Abre `count` murais de teste (um clique em cada linha) numa janela de `width` pt, com argumentos extras de aparência.
+    @MainActor
+    private func launchBoards(_ names: [String], width: Int? = nil, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
-        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTestingBoards", "3", "-uiTesting"]
+        var arguments = ["-ApplePersistenceIgnoreState", "YES"] + extra + ["-uiTestingBoards", "6"]
+        if let width { arguments += ["-uiTestingWindowWidth", "\(width)"] }
+        app.launchArguments = arguments + ["-uiTesting"]
         app.launch()
         app.activate()
-        for name in ["Mural 01", "Mural 02"] {
+        for name in names {
             let row = app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 10))
             row.click()
         }
+        return app
+    }
+
+    @MainActor
+    private func attachWindow(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// Com uma aba só o vidro já destaca a aba; com duas, trocar de aba pelo clique funciona (a aba é elemento de
+    /// acessibilidade por fora do vidro). As capturas anexadas, no claro e no escuro, servem para ver o vidro.
+    @MainActor
+    func testTabStripKeepsTabsAccessibleWithGlass() throws {
+        let app = launchBoards(["Mural 01"])
         let tabs = app.descendants(matching: .any).matching(identifier: "board-tab")
         XCTAssertTrue(tabs.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(tabs.count, 1)
+        attachWindow(app, "vidro-1-aba-claro")
+        app.buttons.matching(NSPredicate(format: "label == 'Mural 02'")).firstMatch.click()
         XCTAssertEqual(tabs.count, 2)
         let first = tabs.element(boundBy: 0)
         XCTAssertEqual(first.label, "Mural 01")
         first.click()
         XCTAssertTrue(first.isSelected, "o clique seleciona a aba")
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        attachWindow(app, "vidro-2-abas-claro")
+        app.terminate()
+    }
+
+    /// O mesmo no escuro, sem tocar na preferência do app: o argumento de lançamento vale só para este processo.
+    @MainActor
+    func testTabStripGlassInDarkAppearance() throws {
+        let app = launchBoards(["Mural 01"], extra: ["-AppleInterfaceStyle", "Dark"])
+        XCTAssertTrue(app.descendants(matching: .any)["board-tab"].firstMatch.waitForExistence(timeout: 5))
+        attachWindow(app, "vidro-1-aba-escuro")
+        app.buttons.matching(NSPredicate(format: "label == 'Mural 02'")).firstMatch.click()
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "board-tab").count, 2)
+        attachWindow(app, "vidro-2-abas-escuro")
+        app.terminate()
+    }
+
+    /// Abas demais para uma janela estreita: a faixa rola e a aba selecionada fica à mostra depois de trocar de aba.
+    @MainActor
+    func testSelectedTabStaysVisibleInNarrowWindow() throws {
+        let names = (1...6).map { "Mural 0\($0)" }
+        let app = launchBoards(names, width: 600)
+        let tabs = app.descendants(matching: .any).matching(identifier: "board-tab")
+        XCTAssertTrue(tabs.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(tabs.count, 6)
+        let strip = app.descendants(matching: .any)["board-tab-strip"].firstMatch.frame
+        for label in ["Mural 01", "Mural 06", "Mural 03"] {
+            let tab = tabs.matching(NSPredicate(format: "label == %@", label)).firstMatch
+            if !tab.isHittable { app.descendants(matching: .any)["board-tab-strip"].firstMatch.scroll(byDeltaX: -400, deltaY: 0) }
+            tab.click()
+            XCTAssertTrue(tab.isSelected)
+            let deadline = Date().addingTimeInterval(5)
+            while Date() < deadline, !strip.insetBy(dx: -1, dy: -1).contains(tab.frame.insetBy(dx: 4, dy: 0)) {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            }
+            XCTAssertTrue(strip.insetBy(dx: -1, dy: -1).contains(tab.frame.insetBy(dx: 4, dy: 0)), "\(label) fica na faixa")
+        }
+        attachWindow(app, "vidro-abas-demais")
         app.terminate()
     }
 }
