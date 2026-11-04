@@ -43,6 +43,10 @@ struct SidebarMuralRow: View {
                     .padding(.leading, 8 + Self.coverSize.width + 8)
                     .padding(.trailing, 8)
                     .padding(.bottom, 6)
+                    // O resumo ocupa boa parte da linha expandida: clicar nele abre o mural, como o nome. Só informativo
+                    // para o VoiceOver, que segue com o botão principal como o "abrir".
+                    .contentShape(.rect)
+                    .onTapGesture(perform: action)
             }
         }
         .background(background, in: .rect(cornerRadius: 8))
