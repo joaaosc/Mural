@@ -19,6 +19,16 @@ struct TextEditorSessionTests {
         #expect(!session.shouldAskBeforeQuit)
     }
 
+    @Test("Um app que guarda o texto sozinho nunca pergunta antes de fechar ou sair")
+    func quitNeverAsksWhenTheAppKeepsTheText() {
+        let session = TextEditorSession()
+        session.keepsTextOnClose = true
+        session.document.text = "Rascunho"
+        #expect(!session.shouldAskBeforeQuit)
+        session.keepsTextOnClose = false
+        #expect(session.shouldAskBeforeQuit, "o padrão continua perguntando, como o editor do Mural")
+    }
+
     @Test("Colar no mural só vale com texto e com quem receba o pedido")
     func pasteNeedsTextAndAReceiver() {
         let session = TextEditorSession()

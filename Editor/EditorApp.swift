@@ -7,7 +7,10 @@ import SwiftUI
 /// (`HelperEditorServices`). "Colar no Mural…" grava o texto na caixa de saída do grupo e abre `mural://paste?draft=<id>` no Mural
 /// que contém o auxiliar (`EditorDraftSender`); a etiqueta do canto diz onde o texto foi colado.
 ///
-/// Uma `Window` só: fechar a janela encerra o auxiliar (com texto, a janela pergunta antes), sem mexer no Mural.
+/// O texto é guardado sozinho (`EditorAutosave`): volta na abertura seguinte e é gravado a cada mudança, ao fechar a janela e ao sair,
+/// sem perguntar nada.
+///
+/// Uma `Window` só: fechar a janela encerra o auxiliar, sem mexer no Mural.
 @main
 struct EditorApp: App {
     @NSApplicationDelegateAdaptor(EditorAppDelegate.self) private var appDelegate
@@ -20,6 +23,10 @@ struct EditorApp: App {
         _sender = State(initialValue: sender)
         let session = TextEditorSession.shared
         session.onPasteRequested = { sender.send(session.document) }
+        // O texto fica guardado em disco: fechar a janela ou sair não o perde, então não pergunta. O da última vez volta agora, antes
+        // de a pessoa escrever; as gravações esperam esse retorno (um editor ainda vazio apagaria o rascunho que ia voltar).
+        session.keepsTextOnClose = true
+        Task { _ = await EditorAutosave.shared?.restore(into: session.document) }
         // Rascunhos esquecidos (o Mural não colou, um dos dois saiu antes) saem depois de um dia.
         Task.detached(priority: .utility) { EditorOutbox.shared()?.sweep() }
     }
@@ -31,11 +38,14 @@ struct EditorApp: App {
                 .overlay(alignment: .bottomLeading) {
                     DraftStatusLabel(status: sender.status)
                 }
-                .onChange(of: session.document.text) { sender.textDidChange() }
+                .onChange(of: session.document.text) {
+                    sender.textDidChange()
+                    EditorAutosave.shared?.scheduleSave(session.document)
+                }
         }
         .defaultSize(width: 720, height: 520)
         .windowResizability(.contentSize)
-        // A janela nunca volta sozinha: o texto não é guardado, e um editor vazio restaurado não serve para nada.
+        // O sistema não restaura a janela: o conteúdo vem do rascunho próprio (`EditorAutosave`), e ela abre a cada abertura do app.
         .restorationBehavior(.disabled)
         .commands {
             EditorCommands(session: session)
@@ -61,7 +71,8 @@ struct EditorCommands: Commands {
     }
 }
 
-/// Pergunta antes de perder o texto: ao sair (⌘Q) e ao começar um texto novo. Fechar a janela já pergunta pela própria janela.
+/// O ciclo de vida do auxiliar: guarda o texto antes de sair (⌘Q, janela fechada), sem perguntar, e só pergunta ao
+/// começar um texto novo, que apaga o texto guardado.
 final class EditorAppDelegate: NSObject, NSApplicationDelegate {
     /// A aparência escolhida no Mural (Automática, Clara ou Escura) vale aqui também. Relida ao voltar para a frente: a
     /// pessoa pode ter trocado nos Ajustes do Mural com o editor aberto atrás.
@@ -77,22 +88,29 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
         AppAppearance.apply(AppAppearance.stored(in: AppAppearance.sharedPreferences()))
     }
 
+    /// Sair não pergunta nada: o texto vai para o disco e só então o sistema pode encerrar o app (`.terminateLater`, respondido
+    /// depois da gravação). Sem pasta para o rascunho, sai direto.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard TextEditorSession.shared.shouldAskBeforeQuit else { return .terminateNow }
-        return Self.confirmDiscard(message: "Sair do Editor do Mural descarta o texto.") ? .terminateNow : .terminateCancel
+        guard let autosave = EditorAutosave.shared else { return .terminateNow }
+        Task {
+            await autosave.saveNow(TextEditorSession.shared.document)
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 
-    /// Novo: com texto, pergunta se descarta; vazio, não faz nada.
+    /// Novo: com texto, pergunta se descarta (o texto guardado também se vai, porque o documento vazio apaga o rascunho); vazio, não
+    /// faz nada.
     static func startOver(_ session: TextEditorSession) {
         guard !session.document.isEmpty else { return }
-        guard confirmDiscard(message: "O texto atual não fica guardado.") else { return }
+        guard confirmDiscard() else { return }
         session.document.clear()
     }
 
-    private static func confirmDiscard(message: String) -> Bool {
+    private static func confirmDiscard() -> Bool {
         let alert = NSAlert()
         alert.messageText = "Descartar o texto?"
-        alert.informativeText = message
+        alert.informativeText = "O texto atual, e o rascunho guardado dele, serão apagados."
         alert.addButton(withTitle: "Descartar").hasDestructiveAction = true
         alert.addButton(withTitle: "Cancelar")
         return alert.runModal() == .alertFirstButtonReturn

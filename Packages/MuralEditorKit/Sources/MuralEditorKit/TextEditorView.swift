@@ -5,8 +5,8 @@ import SwiftUI
 /// para inserir conteúdo (`TextEditorInsertionPresenter`).
 ///
 /// Fechar a janela com texto pergunta antes (`dismissalConfirmationDialog`, que vale para o botão de fechar, ⌘W e o fechamento
-/// por código): "Descartar" limpa o documento e fecha, e o texto não fica guardado entre aberturas. Com o documento vazio,
-/// fecha direto. Esc não faz nada.
+/// por código): "Descartar" limpa o documento e fecha, e o texto não fica guardado entre aberturas. Com o documento vazio, ou num
+/// app que guarda o texto sozinho (`TextEditorSession.keepsTextOnClose`), fecha direto. Esc não faz nada.
 ///
 /// O que depende do app (a tira dos cartões, a busca de música, os lembretes) vem do ambiente (`editorServices`).
 public struct TextEditorView: View {
@@ -41,7 +41,7 @@ public struct TextEditorView: View {
             .navigationTitle(title)
             .toolbar(removing: .title)
             .modifier(TextEditorInsertionPresenter(document: document, services: services, request: $insertion))
-            .dismissalConfirmationDialog("Descartar o texto?", shouldPresent: !document.isEmpty) {
+            .dismissalConfirmationDialog("Descartar o texto?", shouldPresent: session.shouldAskBeforeQuit) {
                 Button("Descartar", role: .destructive) { document.clear() }
             }
             // Com um item de inserir aberto os comandos de menu do editor ficam desligados.

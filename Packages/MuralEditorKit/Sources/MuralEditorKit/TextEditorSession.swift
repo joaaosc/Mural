@@ -3,12 +3,13 @@ import Observation
 /// O estado do editor de texto que vale para o app inteiro: o documento, se a janela está aberta e o que fazer ao pedir para colar
 /// no mural.
 ///
-/// Um só por app (`shared`): reabrir a janela mostra o mesmo texto até ela ser fechada, e o texto não é guardado em disco.
+/// Um só por app (`shared`): reabrir a janela mostra o mesmo texto até ela ser fechada. O texto só vai para o disco se o app o guarda
+/// por conta própria (`EditorAutosave`, no Editor do Mural; ele liga `keepsTextOnClose`).
 ///
 /// Contrato de quem fecha ou usa o editor:
 /// - Fechar a janela com texto pede confirmação (`dismissalConfirmationDialog`, que também aparece no fechamento por código, e
-///   sair do app também pergunta, `shouldAskBeforeQuit`). Quem fechar a janela por código precisa limpar o documento antes
-///   (`document.clear()`), ou a pergunta aparece.
+///   sair do app também pergunta, `shouldAskBeforeQuit`), a menos que o app guarde o texto sozinho (`keepsTextOnClose`). Quem
+///   fechar a janela por código precisa limpar o documento antes (`document.clear()`), ou a pergunta aparece.
 /// - Depois de colar no mural com sucesso, o editor continua aberto com o texto (decisão de uso): quem cola não limpa nem fecha.
 /// - "Colar no mural…" só vale com `onPasteRequested` ligado, para o botão nunca ficar sem efeito.
 @MainActor @Observable
@@ -22,6 +23,10 @@ public final class TextEditorSession {
     /// A janela do editor está aberta.
     public var isOpen = false
 
+    /// O app guarda o texto em disco sozinho (`EditorAutosave`): fechar a janela ou sair não o perde, e por isso não pergunta antes.
+    /// Só o Editor do Mural liga; o editor do próprio Mural não guarda o texto entre aberturas e continua perguntando.
+    public var keepsTextOnClose = false
+
     /// Chamado por "Colar no mural…" (⌘↩). Quem escolhe o mural é a galeria de destinos, ligada aqui depois; sem ele, colar fica
     /// desabilitado.
     @ObservationIgnored public var onPasteRequested: (@MainActor () -> Void)?
@@ -31,9 +36,9 @@ public final class TextEditorSession {
 
     public init() {}
 
-    /// Há texto e a janela não pediu para sair: sair do app pergunta antes de perder o texto.
+    /// Há texto a perder: fechar a janela ou sair do app pergunta antes. Nunca, se o app guarda o texto sozinho (`keepsTextOnClose`).
     public var shouldAskBeforeQuit: Bool {
-        !document.isEmpty
+        !keepsTextOnClose && !document.isEmpty
     }
 
     /// Dá para pedir "Colar no mural…": há texto e alguém para receber o pedido.
