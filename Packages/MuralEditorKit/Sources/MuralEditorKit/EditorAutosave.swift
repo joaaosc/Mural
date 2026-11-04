@@ -87,6 +87,7 @@ public final class EditorAutosave {
         lastWrite = task
         await task.value
         writeCount += 1
+        Self.logger.debug("Gravação \(self.writeCount) do rascunho terminou")
     }
 
     // MARK: Restaurar
@@ -102,6 +103,7 @@ public final class EditorAutosave {
         waiting = nil
         await lastWrite?.value
         let contents = await store.load()
+        Self.logger.notice("Rascunho lido na abertura: \(contents.map { "\($0.text.count) caracteres" } ?? "nenhum", privacy: .public)")
         if let contents, let document {
             if document.isEmpty {
                 // Cartões e imagens antes do texto: o campo redesenha os anexos a partir deles quando o texto muda.

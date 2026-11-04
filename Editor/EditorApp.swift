@@ -1,5 +1,6 @@
 import AppKit
 import MuralEditorKit
+import OSLog
 import SwiftUI
 
 /// Editor do Mural: app auxiliar que vai dentro do pacote do Mural (`Contents/Helpers`), com ícone, nome e menus próprios, e o
@@ -85,7 +86,12 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
     /// O auxiliar não fica aberto sem o Mural (regra 2.4.5(iii) da App Store): quando o Mural sai, ele sai também, pelo caminho
     /// normal de sair (`applicationShouldTerminate`), que guarda o texto.
     func applicationDidFinishLaunching(_ notification: Notification) {
-        muralWatcher.start { NSApp.terminate(nil) }
+        muralWatcher.start {
+            // Agendado para a próxima volta do laço principal, e não chamado daqui: este aviso roda dentro de uma tarefa do ator
+            // principal, e o `.terminateLater` espera a gravação num laço aninhado em que a fila principal (serial) não roda outra
+            // tarefa até esta acabar. A gravação nunca começaria e o auxiliar ficaria aberto.
+            NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0)
+        }
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
@@ -100,8 +106,10 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
     /// depois da gravação). Sem pasta para o rascunho, sai direto.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let autosave = EditorAutosave.shared else { return .terminateNow }
+        MuralExitWatcher.logger.notice("Saindo: o rascunho é gravado antes")
         Task {
             await autosave.saveNow(TextEditorSession.shared.document)
+            MuralExitWatcher.logger.notice("Rascunho gravado; o auxiliar sai")
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
@@ -132,6 +140,9 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
 @MainActor
 final class MuralExitWatcher {
     private static let muralIdentifier = "com.joaocosta.Mural"
+    /// O caminho de saída fica no registro do sistema: é o comportamento que a revisão da App Store confere, e sem ele não há como
+    /// saber, numa falha, se o aviso da saída do Mural chegou.
+    static let logger = Logger(subsystem: "com.joaocosta.Mural.Editor", category: "Saída")
 
     private var observation: NSKeyValueObservation?
     private var muralWasRunning = false
@@ -140,6 +151,7 @@ final class MuralExitWatcher {
     func start(onExit: @escaping @MainActor () -> Void) {
         self.onExit = onExit
         muralWasRunning = Self.isMuralRunning()
+        Self.logger.notice("Acompanhando o Mural (aberto agora: \(self.muralWasRunning))")
         observation = NSWorkspace.shared.observe(\.runningApplications) { [weak self] _, _ in
             Task { @MainActor in self?.runningApplicationsDidChange() }
         }
@@ -148,8 +160,12 @@ final class MuralExitWatcher {
     private func runningApplicationsDidChange() {
         let isRunning = Self.isMuralRunning()
         let exited = muralWasRunning && !isRunning
+        Self.logger.debug("Lista de apps mudou (Mural aberto: \(isRunning))")
         muralWasRunning = isRunning
-        if exited { onExit?() }
+        if exited {
+            Self.logger.notice("O Mural saiu: o auxiliar sai também")
+            onExit?()
+        }
     }
 
     private static func isMuralRunning() -> Bool {
