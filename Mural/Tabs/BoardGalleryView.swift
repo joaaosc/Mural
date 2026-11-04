@@ -115,6 +115,11 @@ struct BoardGalleryView: View {
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("gallery-count")
             Spacer()
+            // Sem o campo à vista (modo Desenhar, lista escondida) a galeria filtrada precisaria de outro jeito de voltar.
+            if matchingIDs != nil {
+                Button("Limpar Busca") { tabs.search?.clear() }
+                    .accessibilityIdentifier("gallery-clear-search")
+            }
         }
     }
 
