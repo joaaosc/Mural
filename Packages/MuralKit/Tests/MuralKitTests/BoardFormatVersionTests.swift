@@ -13,10 +13,13 @@ struct BoardFormatVersionTests {
     let freeText = BoardFreeText(text: "Anotação", position: BoardPoint(x: 600, y: 300))
     let stroke = InkStroke(points: [BoardPoint(x: 10, y: 10), BoardPoint(x: 50, y: 80)], width: 2, color: .black, tool: .pen)
     let items: [BoardItem]
+    /// Ligação da nota ao cartão de dentro da pasta, para os casos das ligações.
+    let link: BoardConnector
 
     init() {
         child = BoardItem(kind: .sticky, title: "Dentro da pasta", parentID: folder.id)
         items = [folder, child, otherFolder, note]
+        link = BoardConnector(from: note.id, to: child.id)
     }
 
     private func temporaryRoot() throws -> URL {
@@ -25,9 +28,10 @@ struct BoardFormatVersionTests {
         return url
     }
 
-    /// O mural como uma build antiga o gravou: lido de um JSON com `formatVersion` 0. `ink` entra para os casos da tinta.
-    private func olderBoard(ink: [InkStroke] = []) throws -> Board {
-        let encoded = try JSONEncoder().encode(Board(items: items, freeTexts: [freeText], ink: ink))
+    /// O mural como uma build antiga o gravou: lido de um JSON com `formatVersion` 0. `ink` entra para os casos da tinta e
+    /// `connectors` para os das ligações.
+    private func olderBoard(ink: [InkStroke] = [], connectors: [BoardConnector] = []) throws -> Board {
+        let encoded = try JSONEncoder().encode(Board(items: items, freeTexts: [freeText], ink: ink, connectors: connectors))
         var object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         object["formatVersion"] = 0
         let board = try JSONDecoder().decode(Board.self, from: JSONSerialization.data(withJSONObject: object))
@@ -95,6 +99,22 @@ struct BoardFormatVersionTests {
             #expect(board.ink != older.ink, "\(mutation.name) não alterou a tinta")
             #expect(board.formatVersion == board.requiredFormatVersion, "\(mutation.name) não gravou a versão exigida")
             #expect(board.formatVersion == mutation.version, "\(mutation.name): o texto livre exige 7, a tinta 15")
+        }
+
+        // As ligações também: ligar sobe para a versão delas; tirar a última, inclusive apagando o cartão, volta à do resto.
+        let connectorMutations: [(name: String, start: [BoardConnector], apply: (inout Board) -> Void, version: Int)] = [
+            ("addConnector", [], { $0.addConnector(BoardConnector(from: note.id, to: otherFolder.id)) }, Board.connectorsFormatVersion),
+            ("updateConnector", [link], { $0.updateConnector(link.reversed()) }, Board.connectorsFormatVersion),
+            ("removeConnectors da última", [link], { $0.removeConnectors(ids: [link.id]) }, 7),
+            ("remove do cartão da última ligação", [link], { $0.remove(id: note.id) }, 7),
+        ]
+        for mutation in connectorMutations {
+            let older = try olderBoard(connectors: mutation.start)
+            var board = older
+            mutation.apply(&board)
+            #expect(board.connectors != older.connectors, "\(mutation.name) não alterou as ligações")
+            #expect(board.formatVersion == board.requiredFormatVersion, "\(mutation.name) não gravou a versão exigida")
+            #expect(board.formatVersion == mutation.version, "\(mutation.name): o texto livre exige 7, as ligações a delas")
         }
     }
 
@@ -214,6 +234,25 @@ struct BoardFormatVersionTests {
         var withoutInk = olderWithoutInk
         withoutInk.clearInk()
         #expect(withoutInk == olderWithoutInk, "clearInk sem tinta não muda nada")
+
+        let connectorCalls: [(name: String, apply: (inout Board) -> Void)] = [
+            ("addConnector de um cartão a ele mesmo", { $0.addConnector(BoardConnector(from: note.id, to: note.id)) }),
+            ("addConnector de par já ligado, no outro sentido", { $0.addConnector(BoardConnector(from: child.id, to: note.id)) }),
+            ("addConnector com ponta fora do mural", { $0.addConnector(BoardConnector(from: note.id, to: UUID())) }),
+            ("addConnector com id que já está no mural", { $0.addConnector(BoardConnector(id: link.id, from: note.id, to: folder.id)) }),
+            ("removeConnectors de id desconhecido", { $0.removeConnectors(ids: [UUID()]) }),
+            ("removeConnectors vazio", { $0.removeConnectors(ids: []) }),
+            ("updateConnector igual", { $0.updateConnector(link) }),
+            ("updateConnector de id desconhecido", { $0.updateConnector(BoardConnector(from: note.id, to: folder.id)) }),
+            ("remove de id desconhecido, com ligação", { $0.remove(id: UUID()) }),
+        ]
+        for call in connectorCalls {
+            let older = try olderBoard(connectors: [link])
+            var board = older
+            call.apply(&board)
+            #expect(board == older, "\(call.name) alterou o mural")
+            #expect(board.formatVersion == 0, "\(call.name) mexeu na versão")
+        }
     }
 
     // MARK: Repositório
