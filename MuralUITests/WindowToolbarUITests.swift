@@ -222,8 +222,9 @@ final class WindowToolbarUITests: XCTestCase {
         app.launch()
         app.activate()
         for name in names {
-            let row = app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 10))
+            let row = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier BEGINSWITH 'saved-board-entry-'", name))
+                .firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "linha de \(name) na barra lateral")
             row.click()
         }
         return app
@@ -268,25 +269,30 @@ final class WindowToolbarUITests: XCTestCase {
         app.terminate()
     }
 
-    /// Abas demais para uma janela estreita: a faixa rola e a aba selecionada fica à mostra depois de trocar de aba.
+    /// Abas demais para uma janela estreita (800 pt: abaixo de 761 a barra lateral não cabe com um mural aberto e os murais não se abrem pela lista): a faixa rola e a aba selecionada fica à mostra depois de trocar de aba.
     @MainActor
     func testSelectedTabStaysVisibleInNarrowWindow() throws {
         let names = (1...6).map { "Mural 0\($0)" }
-        let app = launchBoards(names, width: 600)
+        let app = launchBoards(names, width: 800)
         let tabs = app.descendants(matching: .any).matching(identifier: "board-tab")
         XCTAssertTrue(tabs.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(tabs.count, 6)
         let strip = app.descendants(matching: .any)["board-tab-strip"].firstMatch.frame
-        for label in ["Mural 01", "Mural 06", "Mural 03"] {
-            let tab = tabs.matching(NSPredicate(format: "label == %@", label)).firstMatch
-            if !tab.isHittable { app.descendants(matching: .any)["board-tab-strip"].firstMatch.scroll(byDeltaX: -400, deltaY: 0) }
-            tab.click()
-            XCTAssertTrue(tab.isSelected)
+        // Troca de aba pelo teclado (⌃⇧⇥ e ⌃⇥), que não depende de a aba estar à vista: a selecionada tem de ser trazida para a
+        // faixa, do último ao primeiro mural e de volta.
+        let order = Array(1...6).reversed() + Array(2...6)
+        for (step, number) in order.enumerated() {
+            if step > 0 {
+                app.typeKey(.tab, modifierFlags: step < 6 ? [.control, .shift] : [.control])
+            }
+            let tab = tabs.matching(NSPredicate(format: "label == %@", "Mural 0\(number)")).firstMatch
+            let inside = { strip.insetBy(dx: -1, dy: -1).contains(tab.frame.insetBy(dx: 4, dy: 0)) }
             let deadline = Date().addingTimeInterval(5)
-            while Date() < deadline, !strip.insetBy(dx: -1, dy: -1).contains(tab.frame.insetBy(dx: 4, dy: 0)) {
+            while Date() < deadline, !inside() {
                 RunLoop.current.run(until: Date().addingTimeInterval(0.1))
             }
-            XCTAssertTrue(strip.insetBy(dx: -1, dy: -1).contains(tab.frame.insetBy(dx: 4, dy: 0)), "\(label) fica na faixa")
+            XCTAssertTrue(tab.isSelected, "Mural 0\(number) é a aba selecionada")
+            XCTAssertTrue(inside(), "Mural 0\(number) fica na faixa")
         }
         attachWindow(app, "vidro-abas-demais")
         app.terminate()
