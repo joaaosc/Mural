@@ -625,6 +625,26 @@ struct MuralTabsTests {
         tabs.toggleSidebarRow(board, section: "folder")
         #expect(!tabs.isSidebarRowExpanded(board, section: "folder"))
     }
+
+    @Test("Fechar a aba tira a expansão de \"Abertos\", mas não a de uma pasta")
+    func closingTabClearsOpenSectionExpansion() async throws {
+        let (library, directory) = try makeLibrary()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (tabs, _) = makeTabs(library)
+        let a = try await library.createNamedBoard("A")
+        let b = try await library.createNamedBoard("B")
+        let tabA = try #require(tabs.open(a, title: "A"))
+        let tabB = try #require(tabs.open(b, title: "B"))
+
+        tabs.toggleSidebarRow(tabA.boardID, section: SidebarSections.openID)
+        tabs.toggleSidebarRow(tabB.boardID, section: "folder")
+        tabs.close(tabA.id)
+        tabs.close(tabB.id)
+
+        #expect(!tabs.isSidebarRowExpanded(tabA.boardID, section: SidebarSections.openID))
+        #expect(tabs.isSidebarRowExpanded(tabB.boardID, section: "folder"))
+        await tabs.closeAll()
+    }
 }
 
 /// Conta os pedidos de fechar a janela.

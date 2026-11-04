@@ -333,6 +333,8 @@ final class MuralTabs {
     func close(_ id: UUID) {
         if id == selectedID, isShowingSheet() { return }
         guard let closing = removeTab(id) else { return }
+        // A expansão em "Abertos" some com a aba; a de uma pasta continua, porque a linha segue lá.
+        if expandedSidebarRows[closing.boardID] == SidebarSections.openID { expandedSidebarRows[closing.boardID] = nil }
         onBoardClosed?(closing.boardID)
         Task { await closing.session.handleWindowWillClose() }
         if tabs.isEmpty {
@@ -644,6 +646,7 @@ final class MuralTabs {
         guard let boardID = Self.boardID(of: route) else { throw BoardLibraryError.unavailableRoute(route) }
         // Fechar a aba não para a música, mas o mural apagado não tem mais de onde ela vir.
         musicPlayback.stop(boardID: boardID)
+        expandedSidebarRows[boardID] = nil
         if let tab = tab(for: boardID), let closing = removeTab(tab.id) {
             await closing.session.handleWindowWillClose()
         }
