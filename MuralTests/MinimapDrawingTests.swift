@@ -36,4 +36,36 @@ struct MinimapDrawingTests {
         #expect(grouping < .milliseconds(250))
         #expect(paths < .milliseconds(250))
     }
+
+    @Test("5 000 traços curtos viram linhas e caminhos em poucos milissegundos")
+    @MainActor
+    func fiveThousandStrokesAreCheap() throws {
+        let colors = [
+            InkColor(red: 0, green: 0, blue: 0), InkColor(red: 220, green: 40, blue: 40), InkColor(red: 30, green: 90, blue: 220),
+        ]
+        let strokes = (0..<5_000).map { index -> InkStroke in
+            let x = Double(index % 100) * 80
+            let y = Double(index / 100) * 80
+            let points = (0..<30).map { BoardPoint(x: x + Double($0) * 1.5, y: y + sin(Double($0) / 4) * 8) }
+            return InkStroke(points: points, width: 2, color: colors[index % colors.count], tool: .pen)
+        }
+        let clock = ContinuousClock()
+
+        var lines: [MinimapInkLine] = []
+        let simplifying = clock.measure { lines = strokes.compactMap(MinimapInkLine.init) }
+        #expect(lines.count == strokes.count)
+
+        var content = MinimapContent(items: [])
+        let grouping = clock.measure { content = MinimapContent(items: [], ink: lines) }
+        #expect(content.inkGroups.count == colors.count)
+
+        let paths = clock.measure {
+            for group in content.inkGroups { _ = MinimapArtworkCache.path(ofLines: group.lines) }
+        }
+        print("Minimapa: \(strokes.count) traços; simplificar \(simplifying), agrupar \(grouping), caminhos \(paths)")
+
+        #expect(simplifying < .milliseconds(1_000))
+        #expect(grouping < .milliseconds(250))
+        #expect(paths < .milliseconds(250))
+    }
 }

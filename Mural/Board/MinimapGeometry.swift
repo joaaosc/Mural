@@ -15,8 +15,6 @@ nonisolated enum MinimapCardStyle: Hashable, Sendable {
     case folder(TagColor?)
     /// Link, música, contato, lembrete, PDF e textos livres.
     case neutral
-    /// A caixa da tinta: o desenho não vira um retângulo por traço.
-    case ink
 
     init(_ item: BoardItem) {
         switch item.kind {
@@ -32,41 +30,80 @@ nonisolated enum MinimapCardStyle: Hashable, Sendable {
     /// dependeria da ordem do dicionário, que muda a cada execução.
     fileprivate var drawOrder: (Int, String) {
         switch self {
-        case .ink: (0, "")
-        case .media: (1, "")
-        case .paper: (2, "")
-        case .neutral: (3, "")
-        case .folder(let tag): (4, tag?.rawValue ?? "")
-        case .sticky(let color): (5, color.rawValue)
+        case .media: (0, "")
+        case .paper: (1, "")
+        case .neutral: (2, "")
+        case .folder(let tag): (3, tag?.rawValue ?? "")
+        case .sticky(let color): (4, color.rawValue)
         }
     }
 }
 
+/// Um traço de tinta pronto para o minimapa: a linha central simplificada (poucos pontos bastam numa miniatura) e a caixa do
+/// traço inteiro. Um traço não muda depois de criado, então quem guarda isto pode reaproveitar enquanto o id e a quantidade
+/// de pontos forem os mesmos.
+nonisolated struct MinimapInkLine: Equatable, Sendable {
+    /// Quanto a linha pode se afastar do traço, em pontos do mural. Fixa: a miniatura nunca mostra o traço de perto.
+    static let tolerance = 6.0
+
+    let id: UUID
+    /// Quantos pontos o traço tinha antes de simplificar: a segunda parte da chave de reaproveitamento.
+    let pointCount: Int
+    let color: InkColor
+    let isHighlighter: Bool
+    let points: [CGPoint]
+    /// A caixa do traço com a largura dele, em pontos do mural.
+    let bounds: CGRect
+
+    /// `nil` para um traço sem pontos ou com coordenada que não é número (arquivo adulterado).
+    init?(_ stroke: InkStroke) {
+        guard let box = InkGeometry.boundingRect(of: stroke) else { return nil }
+        let rect = CGRect(x: box.x, y: box.y, width: box.width, height: box.height)
+        guard rect.isFinite, rect.width > 0, rect.height > 0 else { return nil }
+        id = stroke.id
+        pointCount = stroke.points.count
+        color = stroke.color
+        isHighlighter = stroke.tool == .highlighter
+        points = InkGeometry.simplified(stroke.points, tolerance: Self.tolerance).map { CGPoint(x: $0.x, y: $0.y) }
+        bounds = rect
+    }
+}
+
 /// O que o minimapa desenha de um mural: um retângulo por cartão da raiz e por texto livre, agrupados por estilo (cada grupo vira
-/// um só caminho e uma só pintura, em vez de um desenho por cartão), mais a caixa da tinta. Tudo em pontos do mural.
+/// um só caminho e uma só pintura, em vez de um desenho por cartão), mais os traços de tinta como linhas finas agrupadas por
+/// cor. Tudo em pontos do mural.
 nonisolated struct MinimapContent: Equatable, Sendable {
     struct StyleGroup: Equatable, Sendable {
         let style: MinimapCardStyle
         let frames: [CGRect]
     }
 
+    /// Traços de uma mesma cor e ferramenta (marca-texto ou não), que viram um só caminho.
+    struct InkGroup: Equatable, Sendable {
+        let color: InkColor
+        let isHighlighter: Bool
+        let lines: [[CGPoint]]
+    }
+
     /// De qual revisão do mural isto saiu (`BoardModel.boardRevision`). As views comparam por ela, não pelos retângulos.
     let revision: UInt64
     /// Do que fica embaixo para o que fica em cima.
     let groups: [StyleGroup]
+    /// A tinta, do que fica embaixo para o que fica em cima: o marca-texto primeiro, como no mural.
+    let inkGroups: [InkGroup]
     /// A união de tudo o que foi desenhado; `nil` num mural vazio.
     let bounds: CGRect?
 
     /// - Parameters:
     ///   - itemSizes: os tamanhos já calculados dos cartões (`BoardModel.rootItemSizes`); quem faltar é medido na hora.
-    ///   - inkBounds: a caixa de todos os traços (`BoardModel.inkBounds`).
+    ///   - ink: os traços já preparados (`MinimapInkLine`); a caixa deles entra na do mapa.
     init(
         revision: UInt64 = 0,
         items: [BoardItem],
         itemSizes: [UUID: BoardSize] = [:],
         freeTexts: [BoardFreeText] = [],
         freeTextSizes: [UUID: BoardSize] = [:],
-        inkBounds: BoardRect? = nil
+        ink: [MinimapInkLine] = []
     ) {
         var framesByStyle: [MinimapCardStyle: [CGRect]] = [:]
         var bounds = CGRect.null
@@ -89,13 +126,26 @@ nonisolated struct MinimapContent: Equatable, Sendable {
             let size = freeTextSizes[text.id].map { ($0.width, $0.height) } ?? BoardLayout.size(of: text)
             add(CGRect(x: text.position.x, y: text.position.y, width: size.0, height: size.1), as: .neutral)
         }
-        if let ink = inkBounds {
-            add(CGRect(x: ink.x, y: ink.y, width: ink.width, height: ink.height), as: .ink)
+        struct InkKey: Hashable {
+            let color: InkColor
+            let isHighlighter: Bool
+        }
+        var linesByKey: [InkKey: [[CGPoint]]] = [:]
+        for line in ink where Self.isDrawable(line.bounds) {
+            linesByKey[InkKey(color: line.color, isHighlighter: line.isHighlighter), default: []].append(line.points)
+            bounds = bounds.union(line.bounds)
         }
 
         self.revision = revision
         groups = framesByStyle.map { StyleGroup(style: $0.key, frames: $0.value) }
             .sorted { $0.style.drawOrder < $1.style.drawOrder }
+        // Ordem fixa (marca-texto antes, depois pela cor), senão dependeria do dicionário.
+        inkGroups = linesByKey.map { InkGroup(color: $0.key.color, isHighlighter: $0.key.isHighlighter, lines: $0.value) }
+            .sorted {
+                if $0.isHighlighter != $1.isHighlighter { return $0.isHighlighter }
+                return ($0.color.red, $0.color.green, $0.color.blue, $0.color.alpha)
+                    < ($1.color.red, $1.color.green, $1.color.blue, $1.color.alpha)
+            }
         self.bounds = bounds.isNull ? nil : bounds
     }
 
@@ -111,8 +161,8 @@ nonisolated struct MinimapContent: Equatable, Sendable {
 /// A conta entre o mural e o minimapa, sem SwiftUI: escala, deslocamento, conversão nos dois sentidos e a rolagem que leva a
 /// janela a um ponto clicado.
 ///
-/// A caixa que cabe no minimapa é a união do conteúdo com a área que a janela mostra: se a pessoa rolou para além dos cartões,
-/// o retângulo da janela continua à vista (a escala diminui) em vez de sair do minimapa.
+/// A caixa que cabe no minimapa é só o conteúdo: rolar para o vazio não muda a escala nem o tamanho do mapa. O retângulo da
+/// janela é recortado na caixa; fora dela, vira uma tira fina na borda mais próxima (`indicatorRect(forVisible:)`).
 nonisolated struct MinimapGeometry: Equatable, Sendable {
     /// O maior tamanho do minimapa, em pontos da tela.
     static let maximumSize = CGSize(width: 200, height: 130)
@@ -132,14 +182,10 @@ nonisolated struct MinimapGeometry: Equatable, Sendable {
 
     /// - Parameters:
     ///   - content: a caixa do conteúdo, em pontos do mural (`MinimapContent.bounds`).
-    ///   - visible: a área que a janela mostra agora, em pontos do mural; vazia ou ausente não entra na conta.
     ///   - size: o tamanho do minimapa.
     /// - Returns: `nil` se não há nada finito para mostrar.
-    init?(content: CGRect?, visible: CGRect? = nil, size: CGSize, margin: CGFloat = MinimapGeometry.margin) {
-        var union = CGRect.null
-        if let content, !content.isNull, content.isFinite { union = union.union(content) }
-        if let visible, !visible.isEmpty, visible.isFinite { union = union.union(visible) }
-        guard !union.isNull, size.width > 0, size.height > 0 else { return nil }
+    init?(content: CGRect?, size: CGSize, margin: CGFloat = MinimapGeometry.margin) {
+        guard let union = content, !union.isNull, union.isFinite, size.width > 0, size.height > 0 else { return nil }
 
         let available = CGSize(width: max(size.width - 2 * margin, 1), height: max(size.height - 2 * margin, 1))
         // Uma caixa de largura ou altura zero (um só traço reto) conta como 1 ponto, para a escala não estourar.
@@ -175,12 +221,48 @@ nonisolated struct MinimapGeometry: Equatable, Sendable {
         return CGPoint(x: (clamped.x - offset.x) / scale, y: (clamped.y - offset.y) / scale)
     }
 
-    /// O retângulo da janela no minimapa, nunca menor que `minimumIndicatorSide` (cresce em volta do mesmo centro).
+    /// A espessura da tira que marca a janela quando ela está toda fora da caixa, em pontos do minimapa.
+    static let outsideStripThickness: CGFloat = 3
+
+    /// O retângulo da janela no minimapa, recortado na caixa e nunca menor que `minimumIndicatorSide` (cresce em volta do
+    /// mesmo centro, sem sair da caixa). Com a janela toda fora do conteúdo, vira uma tira fina de `outsideStripThickness` na
+    /// borda mais próxima, do comprimento mínimo, na altura (ou largura) em que a janela está: dá para ver para que lado ir.
     func indicatorRect(forVisible visible: CGRect) -> CGRect {
         let mapped = rect(forMural: visible)
-        let width = max(mapped.width, Self.minimumIndicatorSide)
-        let height = max(mapped.height, Self.minimumIndicatorSide)
-        return CGRect(x: mapped.midX - width / 2, y: mapped.midY - height / 2, width: width, height: height)
+        let clipped = mapped.intersection(box)
+        let minimum = Self.minimumIndicatorSide
+        if !clipped.isNull, clipped.width > 0, clipped.height > 0 {
+            let width = max(clipped.width, minimum)
+            let height = max(clipped.height, minimum)
+            return Self.inside(
+                CGRect(x: clipped.midX - width / 2, y: clipped.midY - height / 2, width: width, height: height), box)
+        }
+        // Quanto a janela passa de cada borda (zero se está entre elas naquele eixo).
+        let gapX = max(box.minX - mapped.maxX, mapped.minX - box.maxX, 0)
+        let gapY = max(box.minY - mapped.maxY, mapped.minY - box.maxY, 0)
+        let thickness = Self.outsideStripThickness
+        if gapX >= gapY {
+            let strip = CGRect(
+                x: mapped.midX < box.midX ? box.minX : box.maxX - thickness, y: mapped.midY - minimum / 2, width: thickness,
+                height: minimum)
+            return Self.inside(strip, box)
+        }
+        let strip = CGRect(
+            x: mapped.midX - minimum / 2, y: mapped.midY < box.midY ? box.minY : box.maxY - thickness, width: minimum,
+            height: thickness)
+        return Self.inside(strip, box)
+    }
+
+    /// Desloca `rect` para dentro de `container`, quando cabe (o tamanho não muda).
+    private static func inside(_ rect: CGRect, _ container: CGRect) -> CGRect {
+        var result = rect
+        if result.width <= container.width {
+            result.origin.x = min(max(result.minX, container.minX), container.maxX - result.width)
+        }
+        if result.height <= container.height {
+            result.origin.y = min(max(result.minY, container.minY), container.maxY - result.height)
+        }
+        return result
     }
 
     // MARK: Conta que não depende de uma geometria

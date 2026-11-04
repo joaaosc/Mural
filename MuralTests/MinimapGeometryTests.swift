@@ -36,33 +36,58 @@ struct MinimapGeometryTests {
         #expect(close(geometry.muralPoint(forMinimap: geometry.point(forMural: point)), point))
     }
 
-    @Test("Com a janela para além dos cartões, a caixa cresce e os dois continuam dentro do minimapa")
-    func visibleAreaOutsideContentGrowsTheBox() throws {
+    @Test("Com a janela para além dos cartões, a caixa e a escala não mudam e o indicador é recortado")
+    func visibleAreaOutsideContentKeepsTheBox() throws {
         let content = CGRect(x: 0, y: 0, width: 1_000, height: 500)
-        let visible = CGRect(x: -2_000, y: 0, width: 1_000, height: 500)
-        let withWindow = try #require(MinimapGeometry(content: content, visible: visible, size: frame))
-        let contentOnly = try #require(MinimapGeometry(content: content, size: frame))
+        let geometry = try #require(MinimapGeometry(content: content, size: frame))
 
-        #expect(withWindow.scale < contentOnly.scale)
-        let bounds = CGRect(origin: .zero, size: frame)
-        #expect(bounds.contains(withWindow.rect(forMural: content)))
-        #expect(bounds.contains(withWindow.indicatorRect(forVisible: visible)))
+        // A janela cobre a metade esquerda do conteúdo e mais 500 pt de vazio à esquerda.
+        let visible = CGRect(x: -500, y: 0, width: 1_000, height: 500)
+        let indicator = geometry.indicatorRect(forVisible: visible)
+        #expect(geometry.box.contains(indicator))
+        #expect(close(indicator.minX, geometry.box.minX))
+        #expect(close(indicator.width, 500 * geometry.scale))
+        #expect(close(indicator.height, 500 * geometry.scale))
+        // A caixa é a mesma de antes de rolar: a escala só depende do conteúdo.
+        #expect(close(geometry.scale, 0.188))
+    }
+
+    @Test("Com a janela toda fora do conteúdo, o indicador vira uma tira fina na borda mais próxima")
+    func indicatorOutsideTheContentBecomesAStrip() throws {
+        let content = CGRect(x: 0, y: 0, width: 1_000, height: 500)
+        let geometry = try #require(MinimapGeometry(content: content, size: frame))
+        let thickness = MinimapGeometry.outsideStripThickness
+        let side = MinimapGeometry.minimumIndicatorSide
+
+        let left = geometry.indicatorRect(forVisible: CGRect(x: -3_000, y: 100, width: 800, height: 300))
+        #expect(close(left.minX, geometry.box.minX) && close(left.width, thickness) && left.height >= side)
+        #expect(geometry.box.contains(left))
+
+        let right = geometry.indicatorRect(forVisible: CGRect(x: 5_000, y: 100, width: 800, height: 300))
+        #expect(close(right.maxX, geometry.box.maxX) && close(right.width, thickness))
+
+        let above = geometry.indicatorRect(forVisible: CGRect(x: 100, y: -4_000, width: 800, height: 300))
+        #expect(close(above.minY, geometry.box.minY) && close(above.height, thickness) && above.width >= side)
+
+        let below = geometry.indicatorRect(forVisible: CGRect(x: 100, y: 9_000, width: 800, height: 300))
+        #expect(close(below.maxY, geometry.box.maxY) && close(below.height, thickness))
+        #expect(geometry.box.contains(above) && geometry.box.contains(below) && geometry.box.contains(right))
     }
 
     @Test("Sem nada finito para mostrar não há geometria")
     func invalidInputsGiveNoGeometry() {
         #expect(MinimapGeometry(content: nil, size: frame) == nil)
-        #expect(MinimapGeometry(content: .null, visible: .zero, size: frame) == nil)
+        #expect(MinimapGeometry(content: .null, size: frame) == nil)
         #expect(MinimapGeometry(content: CGRect(x: CGFloat.nan, y: 0, width: 10, height: 10), size: frame) == nil)
         #expect(MinimapGeometry(content: CGRect(x: 0, y: 0, width: 10, height: 10), size: .zero) == nil)
     }
 
-    @Test("Uma área visível vazia não puxa a caixa para a origem")
-    func emptyVisibleAreaIsIgnored() throws {
-        let content = CGRect(x: 5_000, y: 5_000, width: 400, height: 300)
-        let geometry = try #require(MinimapGeometry(content: content, visible: .zero, size: frame))
-        let reference = try #require(MinimapGeometry(content: content, size: frame))
-        #expect(geometry == reference)
+    @Test("Um clique no mapa leva ao ponto certo mesmo com a janela fora do conteúdo")
+    func clickMapsToTheRightPointWhateverTheWindow() throws {
+        let content = CGRect(x: 0, y: 0, width: 1_000, height: 500)
+        let geometry = try #require(MinimapGeometry(content: content, size: frame))
+        let target = CGPoint(x: 250, y: 125)
+        #expect(close(geometry.muralPoint(forMinimap: geometry.point(forMural: target)), target))
     }
 
     @Test("Um clique fora da caixa vale o ponto mais próximo dela")
@@ -211,19 +236,51 @@ struct MinimapContentTests {
             item(.image, x: 100, y: 700),
         ]
         let text = BoardFreeText(text: "Livre", position: BoardPoint(x: -300, y: 50))
-        let ink = BoardRect(x: 2_000, y: 2_000, width: 100, height: 50)
-        let content = MinimapContent(revision: 7, items: items, freeTexts: [text], inkBounds: ink)
+        let stroke = InkStroke(
+            points: [BoardPoint(x: 2_000, y: 2_000), BoardPoint(x: 2_100, y: 2_050)], width: 2,
+            color: InkColor(red: 0, green: 0, blue: 0), tool: .pen)
+        let ink = try #require(MinimapInkLine(stroke))
+        let content = MinimapContent(revision: 7, items: items, freeTexts: [text], ink: [ink])
 
         #expect(content.revision == 7)
-        #expect(content.count == 6)
-        #expect(content.groups.map(\.style) == [.ink, .media, .paper, .neutral, .sticky(.pink)])
+        #expect(content.count == 5, "a tinta não vira retângulo")
+        #expect(content.inkGroups.count == 1)
+        #expect(content.groups.map(\.style) == [.media, .paper, .neutral, .sticky(.pink)])
         #expect(content.groups.first { $0.style == .media }?.frames.count == 2)
         let bounds = try #require(content.bounds)
         #expect(bounds.minX == -300)
-        #expect(bounds.maxX == 2_100)
-        #expect(bounds.maxY == 2_050)
+        #expect(bounds.maxX == 2_101, "a caixa do traço inclui metade da largura")
+        #expect(bounds.maxY == 2_051)
         // A ordem não depende do dicionário: duas montagens dão o mesmo resultado.
-        #expect(content == MinimapContent(revision: 7, items: items, freeTexts: [text], inkBounds: ink))
+        #expect(content == MinimapContent(revision: 7, items: items, freeTexts: [text], ink: [ink]))
+    }
+
+    @Test("Os traços se agrupam por cor e ferramenta, com o marca-texto por baixo, e a linha é simplificada")
+    func inkGroupsByColorAndSimplifies() throws {
+        let black = InkColor(red: 0, green: 0, blue: 0)
+        let yellow = InkColor(red: 255, green: 230, blue: 0, alpha: 255)
+        // Cem pontos quase em linha reta: cabem em poucos pontos com a tolerância fixa.
+        let straight = (0..<100).map { BoardPoint(x: Double($0) * 5, y: Double($0 % 2) * 0.5) }
+        let pen = InkStroke(points: straight, width: 2, color: black, tool: .pen)
+        let marker = InkStroke(points: straight, width: 4, color: black, tool: .marker)
+        let highlighter = InkStroke(points: straight, width: 20, color: yellow, tool: .highlighter)
+        let lines = [pen, marker, highlighter].compactMap(MinimapInkLine.init)
+        let content = MinimapContent(items: [], ink: lines)
+
+        #expect(content.inkGroups.count == 2)
+        #expect(content.inkGroups[0].isHighlighter && content.inkGroups[0].color == yellow)
+        #expect(content.inkGroups[1].lines.count == 2, "caneta e marcador da mesma cor dividem um caminho")
+        #expect(lines[0].points.count < 10)
+        #expect(lines[0].pointCount == 100)
+        #expect(content.count == 0)
+        let bounds = try #require(content.bounds)
+        #expect(bounds.width >= 495 && bounds.height >= 20, "o mapa alcança o desenho, com a largura do traço")
+    }
+
+    @Test("Traço sem pontos não vira linha")
+    func emptyStrokeIsDropped() {
+        let stroke = InkStroke(points: [], width: 2, color: InkColor(red: 0, green: 0, blue: 0), tool: .pen)
+        #expect(MinimapInkLine(stroke) == nil)
     }
 
     @Test("Posição que não é número não vira retângulo nem estraga a caixa")

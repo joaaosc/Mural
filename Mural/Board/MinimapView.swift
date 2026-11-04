@@ -93,7 +93,7 @@ struct MinimapView: View {
             .onChanged { value in
                 let geometry =
                     frozenGeometry
-                    ?? MinimapGeometry(content: artwork.bounds, visible: zoom.minimapViewport.rect, size: size)
+                    ?? MinimapGeometry(content: artwork.bounds, size: size)
                 guard let geometry else { return }
                 frozenGeometry = geometry
                 zoom.scroll(toCenter: geometry.muralPoint(forMinimap: value.location))
@@ -114,7 +114,7 @@ private struct MinimapScene: View {
 
     var body: some View {
         let visible = source.rect
-        let geometry = frozen ?? MinimapGeometry(content: artwork.bounds, visible: visible, size: size)
+        let geometry = frozen ?? MinimapGeometry(content: artwork.bounds, size: size)
         ZStack(alignment: .topLeading) {
             if let geometry {
                 MinimapCardsLayer(artwork: artwork, geometry: geometry, palette: palette)
@@ -158,6 +158,7 @@ private struct MinimapCardsLayer: View, Equatable {
     var body: some View {
         // As cores são resolvidas aqui, fora do `Canvas`: o tema é do ator principal.
         let layers = artwork.layers.map { ($0.path, palette.fill(for: $0.style)) }
+        let inkLayers = artwork.inkLayers.map { ($0.path, palette.inkColor($0.color, isHighlighter: $0.isHighlighter)) }
         let geometry = geometry
         let outline = palette.outline
         Canvas { context, _ in
@@ -165,6 +166,9 @@ private struct MinimapCardsLayer: View, Equatable {
             context.translateBy(x: geometry.offset.x, y: geometry.offset.y)
             context.scaleBy(x: geometry.scale, y: geometry.scale)
             let hairline = MinimapPalette.outlineWidth / geometry.scale
+            // A tinta fica por baixo dos cartões, em linhas de 1 ponto de TELA (por isso dividida pela escala).
+            let inkStyle = StrokeStyle(lineWidth: 1 / geometry.scale, lineCap: .round, lineJoin: .round)
+            for (path, color) in inkLayers { context.stroke(path, with: .color(color), style: inkStyle) }
             for (path, fill) in layers {
                 context.fill(path, with: .color(fill.base))
                 if let wash = fill.wash { context.fill(path, with: .color(wash)) }
@@ -204,6 +208,14 @@ struct MinimapArtwork {
     let revision: UInt64
     let bounds: CGRect?
     let layers: [MinimapLayer]
+    let inkLayers: [MinimapInkLayer]
+}
+
+/// Os traços de uma cor (e ferramenta) como um só caminho, em pontos do mural.
+struct MinimapInkLayer {
+    let color: InkColor
+    let isHighlighter: Bool
+    let path: Path
 }
 
 /// Guarda o desenho do mural até a revisão mudar. Refazer os caminhos de 2 000 cartões a cada quadro seria desperdício; por
@@ -212,20 +224,49 @@ struct MinimapArtwork {
 @MainActor
 final class MinimapArtworkCache {
     private var artwork: MinimapArtwork?
+    /// Os traços já simplificados, por id. Um traço não muda depois de criado; a quantidade de pontos cobre um traço de mesmo id
+    /// trocado por outro (importação, iCloud). Quem sumiu do mural sai a cada montagem.
+    private var inkLines: [UUID: MinimapInkLine] = [:]
 
     func artwork(for model: BoardModel) -> MinimapArtwork {
         let revision = model.boardRevision
         if let artwork, artwork.revision == revision { return artwork }
+        var lines: [UUID: MinimapInkLine] = [:]
+        lines.reserveCapacity(model.board.ink.count)
+        for stroke in model.board.ink {
+            if let known = inkLines[stroke.id], known.pointCount == stroke.points.count {
+                lines[stroke.id] = known
+            } else if let line = MinimapInkLine(stroke) {
+                lines[stroke.id] = line
+            }
+        }
+        inkLines = lines
+        // Na ordem do mural, não do dicionário: a ordem dos traços dentro de cada cor é a do desenho.
+        let ordered = model.board.ink.compactMap { lines[$0.id] }
         let content = MinimapContent(
             revision: revision,
             items: model.rootItems, itemSizes: model.rootItemSizes,
             freeTexts: model.freeTexts, freeTextSizes: model.freeTextSizes,
-            inkBounds: model.inkBounds)
+            ink: ordered)
         let built = MinimapArtwork(
             revision: revision, bounds: content.bounds,
-            layers: content.groups.map { MinimapLayer(style: $0.style, path: Self.path(of: $0.frames)) })
+            layers: content.groups.map { MinimapLayer(style: $0.style, path: Self.path(of: $0.frames)) },
+            inkLayers: content.inkGroups.map {
+                MinimapInkLayer(color: $0.color, isHighlighter: $0.isHighlighter, path: Self.path(ofLines: $0.lines))
+            })
         artwork = built
         return built
+    }
+
+    /// Cada linha é um subcaminho. Um ponto só vira um pingo (linha de comprimento zero, que a ponta redonda desenha).
+    static func path(ofLines lines: [[CGPoint]]) -> Path {
+        var path = Path()
+        for line in lines {
+            guard let first = line.first else { continue }
+            path.move(to: first)
+            if line.count == 1 { path.addLine(to: first) } else { path.addLines(Array(line.dropFirst())) }
+        }
+        return path
     }
 
     /// Os cantos têm o raio real dos cartões (`Theme.cardCorner`): com o mural reduzido a uma fração, a escala os apaga; com poucos
@@ -271,7 +312,13 @@ nonisolated struct MinimapPalette: Equatable {
         case .sticky(let color): Fill(base: Theme.sticky(color), wash: nil)
         case .folder(let tag): Fill(base: folderBack, wash: tag.map { $0.color.opacity(Theme.tagWashBack) })
         case .neutral: Fill(base: Color.secondary.opacity(0.55), wash: nil)
-        case .ink: Fill(base: Color.primary.opacity(0.12), wash: nil)
         }
+    }
+
+    /// A cor da linha de um traço, como no mural: o preto vira a cor do texto no escuro e o marca-texto fica translúcido.
+    @MainActor
+    func inkColor(_ ink: InkColor, isHighlighter: Bool) -> Color {
+        let color = InkStyle.color(ink, in: colorScheme)
+        return isHighlighter ? color.opacity(InkStyle.highlighterOpacity) : color
     }
 }
