@@ -31,9 +31,10 @@ Text editor helper app ("Editor do Mural"):
 - It opens only when the user asks for it: the row "Abrir editor de texto..." of the menu bar panel or "Window" >
   "Abrir Editor de Texto". It has its own Dock icon, menus and Quit command, so the user always sees that it is
   running and can quit it.
-- Quitting Mural does not quit the editor on purpose: the user may still be writing, and the text is only in
-  memory. Closing the editor window or choosing Quit in its menu ends it (with text, it asks first). Nothing keeps
-  running without a visible window and a Dock icon (guideline 2.4.5(iii)).
+- The editor quits together with Mural: when Mural quits, the editor saves its draft in its own container and quits,
+  and the draft is restored the next time the editor opens. Closing the editor window or choosing Quit in its menu
+  also saves the draft and quits. Nothing keeps running without a visible window and a Dock icon (guideline
+  2.4.5(iii)).
 - "Colar no Mural..." (Command-Return) in the editor saves the text in the App Group container shared by the two
   apps (33FPG9442W.com.joaocosta.Mural) and opens the URL mural://paste?draft=<id> in the Mural app that contains
   the editor. Mural shows its "Colar no Mural" window, the user picks a board and the card is created. No data
@@ -47,13 +48,15 @@ No account, login or server of our own is used; all data stays in the user's iCl
 
 ## Editor do Mural (app auxiliar): o que conferir antes de enviar
 
-- **Por que o auxiliar continua aberto depois do ⌘Q no Mural** (estado atual): a regra 2.4.5(iii) proíbe processos que
-  continuam rodando sem o consentimento de quem usa. O auxiliar só abre por um pedido explícito, aparece no Dock e no ⌘-Tab,
-  tem o próprio Sair e fecha junto com a janela; o texto dele só existe na memória, e fechá-lo junto com o Mural apagaria o
-  que a pessoa ainda escreve. A nota acima explica isso à revisão. **Plano para tirar a dúvida do revisor** (e os dois
-  ícones no Dock): o auxiliar passa a guardar o rascunho sozinho na pasta do grupo (mesmo formato do `draft.json`) e a
-  restaurá-lo ao abrir; aí ele fecha junto com o Mural (observa o encerramento do Mural pelo `NSWorkspace`) sem perder
-  nada, e a nota acima muda para "the editor quits together with Mural". Enquanto isso não entra, a nota atual vale.
+- **O auxiliar fecha junto com o Mural** (regra 2.4.5(iii), que proíbe processos que continuam rodando sem o consentimento de
+  quem usa): o auxiliar observa a lista de apps abertos do `NSWorkspace` e, quando o Mural deixa de estar aberto, grava o
+  rascunho e encerra pelo caminho normal de sair. O rascunho fica em `Application Support/EditorAutosave` do contêiner do
+  próprio auxiliar (mesmo formato do `draft.json`, fora do grupo de apps), é gravado um segundo depois da última mudança, ao
+  fechar a janela e ao sair, e volta quando o auxiliar abre; por isso sair e fechar a janela não perguntam mais nada (só
+  Arquivo › Novo pergunta). A nota acima, em inglês, diz isso à revisão. **Conferir antes de enviar, no app assinado**: ⌘Q no
+  Mural e Sair do Mural com o Mural só na barra de menus (sem janela) fecham o auxiliar com a sandbox ligada, e o texto volta
+  ao abrir o auxiliar de novo; o código usa a observação de `runningApplications` porque o sistema não manda
+  `didTerminateApplicationNotification` de apps em segundo plano, e isso ainda não foi observado com os dois apps reais.
 - **Sandbox**: os dois apps têm App Sandbox, hardened runtime e o mesmo App Group (`33FPG9442W.com.joaocosta.Mural`, coberto
   pelo perfil do time). O auxiliar tem ainda `com.apple.security.network.client` (busca do Apple Music) e arquivos escolhidos
   pela pessoa (só leitura, para o Inserir ▸ arquivo). Nada fora da pasta do grupo é compartilhado; o endereço `mural://` só leva o id do rascunho.

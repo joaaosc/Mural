@@ -193,7 +193,7 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   Colar no Mural… ⌘↩, Editar com as formatações e Inserir, Formatar com negrito e itálico). Vai dentro do pacote do Mural
   (`Mural.app/Contents/Helpers/Editor do Mural.app`), com sandbox e contêiner próprios, e só abre quando a pessoa pede: a
   linha "Abrir editor de texto…" do painel ou Janela › Abrir Editor de Texto (com ele aberto, só volta para a frente com o
-  texto que tinha). Fechar a janela fecha o editor (com texto, pergunta antes); sair do Mural não fecha o editor.
+  texto que tinha). Fechar a janela fecha o editor; sair do Mural também (o editor guarda o texto sozinho, ver abaixo).
 - **Colar no Mural…** (⌘↩ ou o botão da barra): o texto (com as imagens coladas e os cartões embutidos) vai para a pasta do
   grupo de apps (`Outbox/<id>/`), o editor abre `mural://paste?draft=<id>` no Mural que o contém e a galeria "Colar no
   Mural" aparece no Mural. Com o Mural fechado, ele abre só com a galeria, sem a janela dos murais atrás (depois do colar
@@ -208,11 +208,14 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   aparecem numa tira simples; no mural ficam como sempre.
 - **Ajustes › Geral › Abrir o editor de texto como app separado** (ligado): desligado, o editor abre numa janela do próprio
   Mural, como antes, com a tira dos cartões e os lembretes do Mural, e o Dock mostra um ícone só.
-- **Dois ícones no Dock e o encerramento** (pendente): com o editor separado, há dois ícones enquanto os dois apps têm
-  janela aberta (sem janela, o Mural já sai do Dock). Hoje sair do Mural não fecha o editor, para não perder o texto, que só
-  existe na memória. O plano é o editor guardar o rascunho sozinho na pasta do grupo e restaurá-lo ao abrir; com isso ele
-  passa a fechar junto com o Mural sem perder nada (regra 2.4.5(iii) da revisão da App Store) e fica no Dock só enquanto a
-  pessoa escreve.
+- **Texto guardado e encerramento**: o editor separado guarda o texto sozinho, com os cartões embutidos e as imagens, na pasta
+  `Application Support/EditorAutosave` do contêiner dele (um segundo depois da última mudança, ao fechar a janela e ao sair) e o
+  restaura ao abrir. Fechar a janela e sair (⌘Q) não perguntam nada: gravam e saem. Quando o Mural sai (⌘Q ou Sair do Mural na
+  barra de menus), o editor grava o texto e sai junto (regra 2.4.5(iii) da revisão da App Store), sem perder nada; assim, há dois
+  ícones no Dock só enquanto a pessoa escreve (sem janela, o Mural já sai do Dock). Arquivo › Novo continua perguntando, porque
+  apaga o texto guardado; texto vazio não deixa rascunho. Uma gravação que falha (imagens além dos tetos do rascunho, por
+  exemplo) mantém o rascunho anterior. O editor do próprio Mural (Ajustes desligados) não guarda o texto e continua perguntando
+  antes de descartar.
 
 ## Murais compartilhados pelo iCloud
 
