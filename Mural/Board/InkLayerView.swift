@@ -376,21 +376,42 @@ final class InkCanvasState {
     /// O último ponto onde o apagador encostou no arrasto atual: o próximo trecho parte dele. Nenhuma view o mostra, então não
     /// é observado.
     @ObservationIgnored var lastEraserPoint: CGPoint?
-    /// Por onde o arrasto da curva passou: o "alto" dela é o ponto mais longe da linha entre as pontas. Só serve à conta.
-    @ObservationIgnored var shapeSamples: [CGPoint] = []
     /// O Shift no último movimento do arrasto da forma (o soltar usa o mesmo, sem reler o teclado).
     @ObservationIgnored var shapeConstrained = false
+    /// O que o arrasto de agora faz com uma forma, decidido no primeiro movimento; `nil` fora de um arrasto de forma.
+    @ObservationIgnored var shapeDrag: ShapeDrag?
+    /// A forma nova do arrasto de agora (a que `livePoints` mostra), que vai para as alças ao soltar.
+    @ObservationIgnored var shapeDraft: InkShapes.Draft?
+    /// O ponteiro sobre uma alça da forma nas alças, parado ou arrastando: o cursor vira a mão de pegar.
+    var handlePointer = HandlePointer.none
     /// A ferramenta mudou com o botão apertado: o resto do arrasto não desenha nem apaga, até o botão soltar (`endGesture`).
     @ObservationIgnored private(set) var isGestureInvalidated = false
+
+    /// O que um arrasto de forma faz.
+    enum ShapeDrag {
+        /// Desenha uma forma nova a partir de onde o botão desceu.
+        case newShape
+        /// Arrasta a alça `handle` da forma `id`, nas alças. `offset` vai da pegada ao centro da alça (a alça não pula para
+        /// baixo do ponteiro) e `origin` é a forma no começo do arrasto: cada movimento parte dela, e o arrasto cancelado volta
+        /// a ela.
+        case handle(InkShapes.Draft.Handle, id: UUID, offset: CGSize, origin: InkShapes.Draft)
+    }
+
+    /// Onde o ponteiro está em relação às alças, para o cursor.
+    enum HandlePointer {
+        case none, over, dragging
+    }
 
     /// Esquece o desenho e a passada do apagador sem gravar nada: gesto cancelado ou ferramenta desligada no meio.
     func reset() {
         if !livePoints.isEmpty { livePoints = [] }
         if !erasing.isEmpty { erasing = [] }
         if eraserPointer != nil { eraserPointer = nil }
+        if handlePointer != .none { handlePointer = .none }
         lastEraserPoint = nil
-        shapeSamples = []
         shapeConstrained = false
+        shapeDrag = nil
+        shapeDraft = nil
     }
 
     /// Esquece o arrasto em andamento e ignora o resto dele: a ferramenta foi trocada com o botão apertado.

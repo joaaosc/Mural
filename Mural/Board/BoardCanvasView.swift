@@ -399,8 +399,8 @@ struct BoardCanvasView: View {
     /// A camada que recebe o desenho com a ferramenta ativa; grava pela sessão ou, sem ela, direto no modelo.
     private func inkInputLayer(mode: InkToolbox.Mode, tools: InkToolbox, area: CanvasZoom.Area) -> some View {
         InkInputLayer(
-            mode: mode, color: tools.color, width: tools.width, shapeTool: tools.strokeTool, eraserReach: tools.eraserReach,
-            zoom: zoom.zoom, model: model,
+            mode: mode, color: tools.color, width: tools.width, shapeTool: tools.strokeTool, ink: tools,
+            eraserReach: tools.eraserReach, zoom: zoom.zoom, model: model,
             viewport: renderViewport, slack: area.slack, contentSize: area.content, cache: inkCache, state: inkState,
             coordinateSpace: Self.space,
             onAddStroke: { stroke in

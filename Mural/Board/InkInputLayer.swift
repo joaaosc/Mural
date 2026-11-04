@@ -6,14 +6,21 @@ import SwiftUI
 /// acima da origem), por cima dos cartões, e transforma o arrasto em traço ou em apagar.
 ///
 /// Os pontos chegam em pontos do mural, sem o zoom (`coordinateSpace` é o espaço do canvas, com a origem do mural em (0, 0)).
-/// As distâncias que a pessoa sente na tela (o passo entre pontos, o alcance do apagador) são medidas na tela e convertidas
-/// pelo zoom: com o mural ampliado o traço ganha mais detalhe, com o mural reduzido não acumula pontos que ninguém vê.
+/// As distâncias que a pessoa sente na tela (o passo entre pontos, o alcance do apagador, o tamanho das alças) são medidas na
+/// tela e convertidas pelo zoom: com o mural ampliado o traço ganha mais detalhe, com o mural reduzido não acumula pontos que
+/// ninguém vê.
+///
+/// Uma forma solta vai para as alças (`InkToolbox.pendingShape`), ainda fora do mural. O primeiro movimento de cada arrasto
+/// decide o que ele faz: perto de uma alça, a move; longe, conclui a forma nas alças e começa outra. O toque nas alças é
+/// geométrico, dentro do gesto, sem views para o SwiftUI testar.
 struct InkInputLayer: View {
     let mode: InkToolbox.Mode
     let color: InkColor
     let width: Double
     /// O estilo das formas: a última ferramenta de desenho (`InkToolbox.strokeTool`).
     let shapeTool: InkTool
+    /// A caixa de ferramentas da janela, dona da forma nas alças.
+    let ink: InkToolbox
     /// O alcance do apagador além da linha do traço, em pontos da tela.
     let eraserReach: Double
     let zoom: CGFloat
@@ -60,48 +67,24 @@ struct InkInputLayer: View {
         reach / max(zoom, 0.01)
     }
 
-    /// Os pontos da forma arrastada de `start` a `end`, prontos para o traço (sem simplificar). `peak` é o ponto do arrasto mais
-    /// longe da linha entre as pontas: a curva sobe até a altura dele, no meio do caminho. Com `constrained` (Shift), o retângulo
-    /// vira quadrado, a elipse vira círculo, e a linha e a seta param em ângulos de 45°.
-    static func shapePoints(
-        _ kind: InkShapes.Kind, from start: BoardPoint, to end: BoardPoint, peak: BoardPoint?, constrained: Bool,
-        width: Double
-    ) -> [BoardPoint] {
-        switch kind {
-        case .line:
-            return InkShapes.line(from: start, to: constrained ? InkShapes.snappedEnd(from: start, to: end) : end)
-        case .arrow:
-            let tip = constrained ? InkShapes.snappedEnd(from: start, to: end) : end
-            return InkShapes.arrow(from: start, to: tip, headLength: max(10, width * 4))
-        case .rectangle:
-            return InkShapes.rectangle(from: start, to: constrained ? InkShapes.squaredCorner(from: start, to: end) : end)
-        case .ellipse:
-            return InkShapes.ellipse(from: start, to: constrained ? InkShapes.squaredCorner(from: start, to: end) : end)
-        case .curve:
-            // Só a ALTURA do pico conta (a distância dele até a linha entre as pontas): o controle fica sobre o meio da linha, a
-            // duas alturas dela, e a curva sobe até a altura do pico no meio do caminho. Usar o próprio pico fazia a curva voltar
-            // para trás da ponta quando o pico caía perto dela (um tremor no começo de um arrasto reto).
-            let middle = BoardPoint(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2)
-            let dx = end.x - start.x
-            let dy = end.y - start.y
-            let length = hypot(dx, dy)
-            guard let peak, length > 0 else { return InkShapes.line(from: start, to: end) }
-            let normal = BoardPoint(x: -dy / length, y: dx / length)
-            let height = (peak.x - middle.x) * normal.x + (peak.y - middle.y) * normal.y
-            let control = BoardPoint(x: middle.x + 2 * height * normal.x, y: middle.y + 2 * height * normal.y)
-            return InkShapes.quadraticCurve(from: start, control: control, to: end)
-        }
+    /// Até onde, na tela, o arrasto pega uma alça: um pouco além do círculo dela, que é pequeno para o ponteiro.
+    static let handleReach: CGFloat = 12
+    /// O diâmetro do círculo de uma alça, na tela.
+    static let handleDiameter: CGFloat = 10
+
+    /// O alcance da pegada de uma alça em pontos do mural, no zoom dado: `handleReach` na tela em qualquer zoom.
+    static func handleRadius(zoom: CGFloat) -> CGFloat {
+        handleReach / max(zoom, 0.01)
     }
 
-    /// O ponto de `samples` mais longe da linha de `start` a `end` (o "alto" da curva que a pessoa fez com o arrasto).
-    static func peak(of samples: [CGPoint], from start: CGPoint, to end: CGPoint) -> CGPoint? {
-        let dx = end.x - start.x
-        let dy = end.y - start.y
-        let length = hypot(dx, dy)
-        guard length > 0 else { return nil }
-        return samples.max { first, second in
-            abs((first.x - start.x) * dy - (first.y - start.y) * dx) < abs((second.x - start.x) * dy - (second.y - start.y) * dx)
-        }
+    /// Os pontos da forma arrastada de `start` a `end`, prontos para o traço (sem simplificar). Com `constrained` (Shift), o
+    /// retângulo vira quadrado, a elipse vira círculo, e a linha, a seta e a corda da curva param em ângulos de 45°. A curva
+    /// sai reta: ela se curva depois, pelas alças.
+    static func shapePoints(
+        _ kind: InkShapes.Kind, from start: BoardPoint, to end: BoardPoint, constrained: Bool, width: Double
+    ) -> [BoardPoint] {
+        InkShapes.Draft(kind, from: start, to: end, constrained: constrained)
+            .points(arrowHeadLength: PendingInkShape.arrowHeadLength(width: width))
     }
 
     /// Os traços que o apagador encosta indo de `origin` a `point`, em passos menores que o alcance: um arrasto rápido não
@@ -131,16 +114,19 @@ struct InkInputLayer: View {
                 .offset(x: -slack, y: -slack)
                 .gesture(drag)
                 .onContinuousHover(coordinateSpace: .named(coordinateSpace)) { phase in
-                    guard mode == .erase else { return }
-                    switch phase {
-                    case .active(let point): state.eraserPointer = point
-                    case .ended: state.eraserPointer = nil
+                    switch mode {
+                    case .erase:
+                        switch phase {
+                        case .active(let point): state.eraserPointer = point
+                        case .ended: state.eraserPointer = nil
+                        }
+                    case .shape: hoverHandles(phase)
+                    case .draw, .connect: break
                     }
                 }
-                // O cursor em cruz do macOS: o ponto exato onde a tinta cai.
-                .pointerStyle(.rectSelection)
+                .pointerStyle(pointerStyle)
             InkLivePreview(
-                mode: mode, color: color, width: width, shapeTool: shapeTool,
+                mode: mode, color: color, width: width, shapeTool: shapeTool, ink: ink,
                 eraserRadius: Self.eraserRadius(reach: eraserReach, zoom: zoom), zoom: zoom, state: state)
         }
         // Uma ferramenta desligada no meio do arrasto (Esc, menu) não deixa traço pela metade nem traços escondidos.
@@ -153,6 +139,10 @@ struct InkInputLayer: View {
         .onChange(of: mode) { _, _ in
             if isTracking { state.invalidateGesture() } else { state.reset() }
         }
+        // A forma saiu das alças (Return, Esc, ⌫, desfazer): o ponteiro parado em cima de onde estava uma alça volta à cruz.
+        .onChange(of: ink.hasPendingShape) { _, hasPendingShape in
+            if !hasPendingShape, state.handlePointer == .over { state.handlePointer = .none }
+        }
         .task(id: isTracking) {
             guard !isTracking else { return }
             // O `onEnded` grava antes desta limpeza; ela só sobra para o gesto cancelado sem `onEnded` (a janela perdeu o foco).
@@ -161,11 +151,37 @@ struct InkInputLayer: View {
             if !state.livePoints.isEmpty { state.livePoints = [] }
             if !state.erasing.isEmpty { state.erasing = [] }
             state.lastEraserPoint = nil
-            state.shapeSamples = []
+            // Arrasto de alça cancelado: a alça volta para onde estava. A forma nova cancelada já sumiu com os pontos vivos.
+            if case .handle(_, let id, _, let origin)? = state.shapeDrag { ink.updatePendingShape(id, to: origin) }
+            if state.handlePointer == .dragging { state.handlePointer = .none }
+            state.shapeDrag = nil
+            state.shapeDraft = nil
             state.shapeConstrained = false
             state.endGesture()
         }
         .accessibilityHidden(true)
+    }
+
+    /// A mão de pegar sobre uma alça (fechada enquanto a arrasta); fora delas, a cruz do macOS, o ponto exato onde a tinta cai.
+    private var pointerStyle: PointerStyle {
+        switch state.handlePointer {
+        case .none: .rectSelection
+        case .over: .grabIdle
+        case .dragging: .grabActive
+        }
+    }
+
+    /// Marca se o ponteiro está sobre uma alça da forma nas alças. O estado só muda ao entrar ou sair de uma: o corpo da camada
+    /// não é refeito a cada movimento do ponteiro.
+    private func hoverHandles(_ phase: HoverPhase) {
+        guard state.handlePointer != .dragging else { return }
+        var isOverHandle = false
+        if case .active(let point) = phase, let pending = ink.pendingShape {
+            let reach = Self.handleRadius(zoom: zoom)
+            isOverHandle = pending.draft.handle(near: BoardPoint(x: point.x, y: point.y), within: reach) != nil
+        }
+        let pointer: InkCanvasState.HandlePointer = isOverHandle ? .over : .none
+        if state.handlePointer != pointer { state.handlePointer = pointer }
     }
 
     private var drag: some Gesture {
@@ -179,7 +195,7 @@ struct InkInputLayer: View {
                 case .shape(let kind):
                     // O Shift vale como estava no último movimento: soltá-lo antes do botão não muda a forma que a prévia mostrou.
                     state.shapeConstrained = NSEvent.modifierFlags.contains(.shift)
-                    previewShape(kind, from: value.startLocation, to: value.location)
+                    dragShape(kind, value)
                 case .erase: erase(from: value.startLocation, to: value.location)
                 // Ligar cartões tem camada própria (`ConnectorInputLayer`): esta nem aparece com essa ferramenta.
                 case .connect: break
@@ -195,7 +211,7 @@ struct InkInputLayer: View {
                     state.extendStroke(from: value.startLocation, to: value.location, zoom: zoom)
                     finishStroke(tool: tool)
                 case .shape(let kind):
-                    previewShape(kind, from: value.startLocation, to: value.location)
+                    dragShape(kind, value)
                     finishShape()
                 case .erase:
                     erase(from: value.startLocation, to: value.location)
@@ -220,33 +236,72 @@ struct InkInputLayer: View {
 
     // MARK: Formas
 
-    /// Refaz a forma até o ponteiro: a prévia já é o traço final (`livePoints`). Para a curva, guarda por onde o arrasto passou,
-    /// porque o "alto" dela é o ponto mais longe da linha entre as pontas de agora.
+    /// Um movimento do arrasto com uma forma. O primeiro decide o que o arrasto faz (`shapeDragTarget`); os outros movem a alça
+    /// pega, sempre a partir da forma como estava no começo do arrasto, ou refazem a forma nova até o ponteiro.
+    private func dragShape(_ kind: InkShapes.Kind, _ value: DragGesture.Value) {
+        if state.shapeDrag == nil { state.shapeDrag = shapeDragTarget(at: value.startLocation) }
+        switch state.shapeDrag {
+        case .handle(let handle, let id, let offset, let origin)?:
+            let target = Self.clamped(CGPoint(x: value.location.x + offset.width, y: value.location.y + offset.height))
+            let moved = origin.moving(handle, to: BoardPoint(x: target.x, y: target.y), constrained: state.shapeConstrained)
+            ink.updatePendingShape(id, to: moved)
+        case .newShape?, nil:
+            previewShape(kind, from: value.startLocation, to: value.location)
+        }
+    }
+
+    /// O primeiro movimento decide o arrasto. A até `handleReach` (na tela) de uma alça da forma nas alças, ele move a mais
+    /// perto, guardando a distância da pegada ao centro dela. Longe de todas, conclui a forma nas alças e começa outra no ponto
+    /// onde o botão desceu (com `minimumDistance` zero, nada do arrasto se perde): um clique sem arrasto, então, só conclui.
+    private func shapeDragTarget(at location: CGPoint) -> InkCanvasState.ShapeDrag {
+        guard let pending = ink.pendingShape else { return .newShape }
+        let point = BoardPoint(x: location.x, y: location.y)
+        if let handle = pending.draft.handle(near: point, within: Self.handleRadius(zoom: zoom)),
+            let center = pending.draft.point(of: handle)
+        {
+            state.handlePointer = .dragging
+            let offset = CGSize(width: center.x - location.x, height: center.y - location.y)
+            return .handle(handle, id: pending.id, offset: offset, origin: pending.draft)
+        }
+        ink.commitPendingShape()
+        return .newShape
+    }
+
+    /// Refaz a forma nova até o ponteiro: a prévia já é o traço que ela vira (`livePoints`).
     private func previewShape(_ kind: InkShapes.Kind, from start: CGPoint, to point: CGPoint) {
         let start = Self.clamped(start)
         let point = Self.clamped(point)
-        var peak: BoardPoint?
-        if kind == .curve {
-            state.shapeSamples.append(point)
-            peak = Self.peak(of: state.shapeSamples, from: start, to: point).map { BoardPoint(x: $0.x, y: $0.y) }
-        }
-        let points = Self.shapePoints(
-            kind, from: BoardPoint(x: start.x, y: start.y), to: BoardPoint(x: point.x, y: point.y), peak: peak,
-            constrained: state.shapeConstrained, width: width)
+        let draft = InkShapes.Draft(
+            kind, from: BoardPoint(x: start.x, y: start.y), to: BoardPoint(x: point.x, y: point.y),
+            constrained: state.shapeConstrained)
+        state.shapeDraft = draft
         // A ponta da seta, o canto do quadrado e a barriga da curva saem das pontas arrastadas e podem passar da área onde um
         // traço pode ficar: cada ponto volta para dentro dela (a normalização descartaria o ponto e torceria a aresta).
-        state.livePoints = points.map { Self.clamped(CGPoint(x: $0.x, y: $0.y)) }
+        state.livePoints = draft.points(arrowHeadLength: PendingInkShape.arrowHeadLength(width: width)).map {
+            Self.clamped(CGPoint(x: $0.x, y: $0.y))
+        }
     }
 
-    /// Soltar grava a forma como um traço comum, com os pontos densos como estão: simplificar tiraria os pontos das arestas e
-    /// a suavização do desenho arredondaria as quinas.
+    /// Soltar a forma nova a leva para as alças, ainda fora do mural; ela vira traço ao ser concluída, com os pontos densos
+    /// como estão (simplificar tiraria os pontos das arestas, e a suavização do desenho arredondaria as quinas). Um clique não
+    /// vira forma. O arrasto de uma alça já deixou a forma onde ela parou.
     private func finishShape() {
-        let points = state.livePoints.map { BoardPoint(x: $0.x, y: $0.y) }
+        let drag = state.shapeDrag
+        let draft = state.shapeDraft
+        let isShape = state.livePoints.count > 1
         state.livePoints = []
-        state.shapeSamples = []
+        state.shapeDrag = nil
+        state.shapeDraft = nil
         state.shapeConstrained = false
-        guard points.count > 1 else { return }
-        onAddStroke(InkStroke(points: points, width: width, color: color, tool: shapeTool))
+        switch drag {
+        case .handle?:
+            if state.handlePointer == .dragging { state.handlePointer = .over }
+        case .newShape?, nil:
+            guard let draft, isShape else { return }
+            ink.beginPendingShape(draft)
+            // Quem não vê não sabe que a forma ficou esperando ajuste: o VoiceOver avisa.
+            AccessibilityNotification.Announcement(InkWording.pendingShapeAnnouncement).post()
+        }
     }
 
     // MARK: Apagar
@@ -289,13 +344,14 @@ struct InkInputLayer: View {
     }
 }
 
-/// O traço em andamento e o círculo do apagador. Lê só o estado vivo: cada movimento do ponteiro redesenha esta view, pequena,
-/// e não as camadas de tinta e de cartões.
+/// O traço em andamento, a forma nas alças e o círculo do apagador. Lê só o estado vivo: cada movimento do ponteiro redesenha
+/// esta view, pequena, e não as camadas de tinta e de cartões.
 private struct InkLivePreview: View {
     let mode: InkToolbox.Mode
     let color: InkColor
     let width: Double
     let shapeTool: InkTool
+    let ink: InkToolbox
     /// O alcance do apagador, em pontos do mural.
     let eraserRadius: CGFloat
     let zoom: CGFloat
@@ -306,9 +362,14 @@ private struct InkLivePreview: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             if case .draw(let tool) = mode, !state.livePoints.isEmpty {
-                liveStroke(tool: tool, points: state.livePoints)
+                liveStroke(tool: tool, color: color, width: width, points: state.livePoints)
             } else if case .shape = mode, !state.livePoints.isEmpty {
-                liveStroke(tool: shapeTool, points: state.livePoints)
+                liveStroke(tool: shapeTool, color: color, width: width, points: state.livePoints)
+            } else if case .shape = mode, let pending = ink.pendingShape {
+                // A forma nas alças ainda não está no mural: aparece aqui, com o estilo de quando foi solta, e as alças por cima.
+                let points = pending.points.map { CGPoint(x: $0.x, y: $0.y) }
+                liveStroke(tool: pending.tool, color: pending.color, width: pending.width, points: points)
+                InkShapeHandles(draft: pending.draft, zoom: zoom)
             }
             if mode == .erase, let pointer = state.eraserPointer {
                 Circle()
@@ -323,7 +384,7 @@ private struct InkLivePreview: View {
 
     /// O traço como o ponteiro passou, num `Canvas` só do tamanho dele.
     @ViewBuilder
-    private func liveStroke(tool: InkTool, points: [CGPoint]) -> some View {
+    private func liveStroke(tool: InkTool, color: InkColor, width: Double, points: [CGPoint]) -> some View {
         let box = Self.bounds(of: points).insetBy(dx: -width - 2, dy: -width - 2)
         let path = InkStyle.path(through: points)
         let shading = InkStyle.color(color, in: colorScheme)
@@ -356,5 +417,26 @@ private struct InkLivePreview: View {
             maxY = max(maxY, point.y)
         }
         return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+    }
+}
+
+/// As alças da forma nas alças: círculos do mesmo tamanho na tela em qualquer zoom, brancos com a borda na cor de destaque; os
+/// da curva são cheios na cor de destaque, para não se confundirem com as pontas. Só desenho: o toque nelas é medido no gesto.
+private struct InkShapeHandles: View {
+    let draft: InkShapes.Draft
+    let zoom: CGFloat
+
+    var body: some View {
+        let zoom = max(zoom, 0.01)
+        let diameter = InkInputLayer.handleDiameter / zoom
+        let border = 1.5 / zoom
+        ForEach(draft.handles, id: \.handle) { entry in
+            let isCurveHandle = entry.handle.isCurveHandle
+            Circle()
+                .fill(isCurveHandle ? Color.accentColor : Color.white)
+                .stroke(isCurveHandle ? Color.white : Color.accentColor, lineWidth: border)
+                .frame(width: diameter, height: diameter)
+                .offset(x: entry.point.x - diameter / 2, y: entry.point.y - diameter / 2)
+        }
     }
 }

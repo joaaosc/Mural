@@ -95,27 +95,6 @@ public enum InkShapes {
         return points
     }
 
-    /// Curva de Bézier quadrática de `start` a `end`, puxada por `control`.
-    public static func quadraticCurve(
-        from start: BoardPoint, control: BoardPoint, to end: BoardPoint, spacing: Double = defaultSpacing
-    ) -> [BoardPoint] {
-        guard isFinite(start, control, end) else { return [] }
-        // A poligonal de controle é sempre mais longa que a curva: amostrar por ela nunca deixa vizinhos longe demais.
-        let bound = distance(start, control) + distance(control, end)
-        guard bound >= minimumExtent else { return [] }
-        // Contagem par: o meio da curva (t = ½, o ápice da curva da ferramenta Curva) é sempre um ponto guardado. No teto de
-        // pontos ela arredonda para baixo, para os `count + 1` pontos continuarem cabendo num traço.
-        let sampled = sampleCount(length: bound, spacing: spacing, minimum: 8)
-        let count = sampled.isMultiple(of: 2) ? sampled : (sampled + 1 < InkStroke.maximumPoints ? sampled + 1 : sampled - 1)
-        return (0...count).map { index in
-            let t = Double(index) / Double(count)
-            let u = 1 - t
-            return BoardPoint(
-                x: u * u * start.x + 2 * u * t * control.x + t * t * end.x,
-                y: u * u * start.y + 2 * u * t * control.y + t * t * end.y)
-        }
-    }
-
     /// Curva de Bézier cúbica de `start` a `end` que passa por `first` a ⅓ do caminho e por `second` a ⅔ (as alças da ferramenta
     /// Curva). Com as duas alças a menos de `straightTolerance` da corda, sai a reta. A contagem de trechos é múltipla de 3, para
     /// os pontos a ⅓ e a ⅔ serem pontos guardados, e para no teto de pontos de um traço.

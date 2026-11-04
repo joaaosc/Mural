@@ -31,7 +31,8 @@ struct InkShapesTests {
         #expect(InkShapes.arrow(from: point(5, 5), to: point(5, 6), headLength: 10).isEmpty)
         #expect(InkShapes.rectangle(from: point(5, 5), to: point(6, 6)).isEmpty)
         #expect(InkShapes.ellipse(from: point(5, 5), to: point(6, 6)).isEmpty)
-        #expect(InkShapes.quadraticCurve(from: point(5, 5), control: point(5, 5), to: point(5.5, 5)).isEmpty)
+        #expect(InkShapes.curve(from: point(5, 5), through: point(5.2, 5), point(5.3, 5), to: point(5.5, 5)).isEmpty)
+        #expect(InkShapes.Draft(.curve, from: point(5, 5), to: point(6, 5)).points(arrowHeadLength: 10).isEmpty)
     }
 
     @Test("A seta é um traço só: chega à ponta, vai a uma aba, volta à ponta e vai à outra")
@@ -98,21 +99,6 @@ struct InkShapesTests {
         #expect(largestGap(points) <= InkShapes.defaultSpacing * 1.1)
     }
 
-    // MARK: Curva
-
-    @Test("A curva sai de uma ponta, chega na outra e passa pelo ponto da Bézier no meio")
-    func quadraticCurveFollowsBezier() {
-        let start = point(0, 0)
-        let control = point(50, 100)
-        let end = point(100, 0)
-        let points = InkShapes.quadraticCurve(from: start, control: control, to: end)
-        #expect(points.first == start)
-        #expect(points.last == end)
-        // B(0,5) = 0,25 início + 0,5 controle + 0,25 fim = (50, 50).
-        #expect(points.contains { distance($0, point(50, 50)) < 1 })
-        #expect(largestGap(points) <= InkShapes.defaultSpacing + 1e-9)
-    }
-
     // MARK: Shift
 
     @Test(
@@ -143,7 +129,7 @@ struct InkShapesTests {
         #expect(InkShapes.arrow(from: point(0, 0), to: point(50, .infinity), headLength: 10).isEmpty)
         #expect(InkShapes.rectangle(from: nan, to: point(50, 50)).isEmpty)
         #expect(InkShapes.ellipse(from: point(0, 0), to: point(.infinity, 50)).isEmpty)
-        #expect(InkShapes.quadraticCurve(from: point(0, 0), control: nan, to: point(50, 0)).isEmpty)
+        #expect(InkShapes.curve(from: point(0, 0), through: nan, point(30, 0), to: point(50, 0)).isEmpty)
     }
 
     // MARK: Tetos
