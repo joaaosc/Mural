@@ -17,7 +17,7 @@ struct SidebarSectionHeader: View {
     var onSelect: () -> Void = {}
     /// Ações da pasta; só valem no cabeçalho de uma pasta.
     var onRenameFolder: () -> Void = {}
-    var onRecolorFolder: (TagColor) -> Void = { _ in }
+    var onRecolorFolder: (TagColor?) -> Void = { _ in }
     var onDeleteFolder: () -> Void = {}
     /// Um mural solto sobre o cabeçalho da pasta.
     var onDropBoard: (BoardID) -> Void = { _ in }
@@ -62,7 +62,7 @@ struct SidebarSectionHeader: View {
             .buttonStyle(.plain)
             .focusable(false)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(section.title)
+            .accessibilityLabel(headerLabel)
             .accessibilityValue(section.entries.count == 1 ? "1 mural" : "\(section.entries.count) murais")
             .accessibilityAddTraits(isFilterSelected ? [.isHeader, .isSelected] : .isHeader)
             .accessibilityIdentifier(identifier)
@@ -91,6 +91,14 @@ struct SidebarSectionHeader: View {
         .accessibilityIdentifier("sidebar-section-toggle-\(section.id)")
     }
 
+    /// O título; numa pasta com cor ou ícone próprios, eles vêm ao fim, entre parênteses (estado no rótulo).
+    private var headerLabel: String {
+        if case .folder(let folder) = section.kind, let appearance = folder.appearanceDescription {
+            return "\(section.title) (\(appearance))"
+        }
+        return section.title
+    }
+
     private var identifier: String {
         if case .folder(let folder) = section.kind { return "sidebar-folder-\(folder.id.uuidString)" }
         return "sidebar-section-\(section.id)"
@@ -102,9 +110,9 @@ struct SidebarSectionHeader: View {
     private var icon: some View {
         switch section.kind {
         case .folder(let folder):
-            SidebarSectionIcon(systemName: "folder.fill", color: folder.color.color)
+            SidebarSectionIcon(icon: folder.icon, color: folder.color.folderColor)
         case .favorites:
-            SidebarSectionIcon(systemName: "heart.fill", color: TagColor.red.color)
+            SidebarSectionIcon(icon: .symbol("heart.fill"), color: TagColor.red.color)
         case .open, .recent, .others, .results:
             EmptyView()
         }
@@ -113,7 +121,11 @@ struct SidebarSectionHeader: View {
     @ViewBuilder
     private func folderMenu(_ folder: BoardFolder) -> some View {
         Button("Renomear…", action: onRenameFolder)
+            .accessibilityIdentifier("sidebar-rename-folder")
         Menu("Cor") {
+            Toggle(isOn: Binding(get: { folder.color == nil }, set: { if $0 { onRecolorFolder(nil) } })) {
+                Label("Automática", systemImage: "circle.slash")
+            }
             ForEach(TagColor.allCases) { color in
                 Toggle(isOn: Binding(get: { folder.color == color }, set: { if $0 { onRecolorFolder(color) } })) {
                     Label(color.displayName, systemImage: color.symbolName)
@@ -132,18 +144,25 @@ struct SidebarSectionHeader: View {
     }
 }
 
-/// O símbolo branco num círculo da cor da seção.
+/// O símbolo branco (ou o emoji) num círculo da cor da seção. Sem ícone, a pasta mostra `folder.fill`.
 private struct SidebarSectionIcon: View {
-    let systemName: String
+    let icon: BoardFolderIcon?
     let color: Color
 
     var body: some View {
-        Image(systemName: systemName)
-            .font(.system(size: 9, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: 18, height: 18)
-            .background(color, in: .circle)
-            .accessibilityHidden(true)
+        Group {
+            switch icon {
+            case .emoji(let text):
+                Text(text).font(.system(size: 10))
+            case .symbol(let name):
+                Image(systemName: name).font(.system(size: 9, weight: .semibold)).foregroundStyle(.white)
+            case nil:
+                Image(systemName: "folder.fill").font(.system(size: 9, weight: .semibold)).foregroundStyle(.white)
+            }
+        }
+        .frame(width: 18, height: 18)
+        .background(color, in: .circle)
+        .accessibilityHidden(true)
     }
 }
 

@@ -60,38 +60,21 @@ struct BoardEntryMenu: View {
 }
 
 extension View {
-    /// A folha de nome de "Mover para ▸ Nova Pasta…": cria a pasta com a próxima cor livre da paleta, move o mural para ela e a
-    /// deixa aberta na barra lateral.
+    /// A folha de pasta de "Mover para ▸ Nova Pasta…": cria a pasta, move o mural para ela e a deixa aberta na barra lateral.
     func newFolderSheet(isPresented: Binding<Bool>, boardID: BoardID, organization: LibraryOrganizationModel?) -> some View {
-        modifier(NewFolderForBoardSheet(isPresented: isPresented, boardID: boardID, organization: organization))
-    }
-}
-
-private struct NewFolderForBoardSheet: ViewModifier {
-    @Binding var isPresented: Bool
-    let boardID: BoardID
-    let organization: LibraryOrganizationModel?
-    @State private var name = ""
-
-    func body(content: Content) -> some View {
-        content
-            .sheet(isPresented: $isPresented) {
-                NameSheet(
-                    title: "Nova pasta de murais", placeholder: "Nome da pasta", text: $name, actionTitle: "Criar e Mover",
-                    onCancel: { isPresented = false },
-                    onConfirm: {
-                        isPresented = false
-                        let folderName = name
-                        name = ""
-                        guard let organization else { return }
-                        Task {
-                            let color = LibraryOrganizationModel.nextFolderColor(after: organization.organization.folders)
-                            let folder = await organization.createFolder(named: folderName, color: color)
-                            await organization.move(board: boardID, to: folder.id)
-                            await organization.setSection(SidebarSections.folderID(folder.id), collapsed: false)
-                        }
-                    })
-            }
+        sheet(isPresented: isPresented) {
+            FolderEditorSheet(
+                title: "Nova Pasta de Murais", actionTitle: "Criar e Mover", onCancel: { isPresented.wrappedValue = false },
+                onConfirm: { name, color, icon in
+                    isPresented.wrappedValue = false
+                    guard let organization else { return }
+                    Task {
+                        let folder = await organization.createFolder(named: name, color: color, icon: icon)
+                        await organization.move(board: boardID, to: folder.id)
+                        await organization.setSection(SidebarSections.folderID(folder.id), collapsed: false)
+                    }
+                })
+        }
     }
 }
 

@@ -30,7 +30,6 @@ struct MuralWindowView: View {
     @State private var isNewBoardPresented = false
     @State private var boardNameDraft = ""
     @State private var isNewFolderPresented = false
-    @State private var folderNameDraft = ""
     @State private var isPackageImporterPresented = false
     @State private var isTutorialPresented = false
     @State private var alert: WindowAlert?
@@ -114,9 +113,9 @@ struct MuralWindowView: View {
         }
         .sheet(isPresented: $isNewFolderPresented) {
             // Sem regra de nome: a pasta não vira arquivo, e sem texto ela se chama "Pasta sem nome".
-            NameSheet(
-                title: "Nova pasta de murais", placeholder: "Nome da pasta", text: $folderNameDraft, actionTitle: "Criar",
-                onCancel: { isNewFolderPresented = false }, onConfirm: createBoardFolder)
+            FolderEditorSheet(
+                title: "Nova Pasta de Murais", actionTitle: "Criar", onCancel: { isNewFolderPresented = false },
+                onConfirm: createBoardFolder)
         }
         .sheet(isPresented: $isTutorialPresented) {
             TutorialView { isTutorialPresented = false }
@@ -252,7 +251,6 @@ struct MuralWindowView: View {
             boardNameDraft = ""
             isNewBoardPresented = true
         case .newBoardFolder:
-            folderNameDraft = ""
             isNewFolderPresented = true
         case .openPackage:
             isPackageImporterPresented = true
@@ -284,14 +282,12 @@ struct MuralWindowView: View {
         }
     }
 
-    /// Cria a pasta com a próxima cor da paleta e a deixa aberta, para os murais arrastados aparecerem nela.
-    private func createBoardFolder() {
+    /// Cria a pasta e a deixa aberta, para os murais arrastados aparecerem nela.
+    private func createBoardFolder(name: String, color: TagColor?, icon: BoardFolderIcon?) {
         isNewFolderPresented = false
-        let name = folderNameDraft
         guard let organization = tabs.organization else { return }
         Task {
-            let color = LibraryOrganizationModel.nextFolderColor(after: organization.organization.folders)
-            let folder = await organization.createFolder(named: name, color: color)
+            let folder = await organization.createFolder(named: name, color: color, icon: icon)
             await organization.setSection(SidebarSections.folderID(folder.id), collapsed: false)
         }
     }

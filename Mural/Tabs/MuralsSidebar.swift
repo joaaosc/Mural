@@ -19,9 +19,8 @@ struct MuralsSidebar: View {
     /// O foco do campo de busca: com ele e o campo vazio a barra mostra as sugestões; ele também dispara a montagem do índice.
     /// Se o campo de busca tem o teclado; quem guarda o foco de verdade é o próprio campo (`SearchFieldView`).
     @State private var isSearchFocused = false
-    /// A pasta de murais sendo renomeada e o nome em edição.
-    @State private var renamingFolder: BoardFolder?
-    @State private var folderNameDraft = ""
+    /// A pasta de murais aberta na folha de edição (nome, cor e ícone).
+    @State private var editingFolder: BoardFolder?
     /// A pasta à espera da confirmação para ser apagada.
     @State private var deletingFolder: BoardFolder?
     @Environment(\.scenePhase) private var scenePhase
@@ -84,14 +83,13 @@ struct MuralsSidebar: View {
         } message: {
             Text(unreadable.map { "\($0.packageName): \($0.reason)" }.joined(separator: "\n"))
         }
-        .sheet(item: $renamingFolder) { folder in
-            NameSheet(
-                title: "Renomear pasta de murais", placeholder: "Nome da pasta", text: $folderNameDraft,
-                actionTitle: "Renomear", onCancel: { renamingFolder = nil },
-                onConfirm: {
-                    renamingFolder = nil
-                    let name = folderNameDraft
-                    Task { await tabs.organization?.renameFolder(folder.id, to: name) }
+        .sheet(item: $editingFolder) { folder in
+            FolderEditorSheet(
+                title: "Editar Pasta", actionTitle: "Salvar", name: folder.name, color: folder.color, icon: folder.icon,
+                onCancel: { editingFolder = nil },
+                onConfirm: { name, color, icon in
+                    editingFolder = nil
+                    Task { await tabs.organization?.editFolder(folder.id, name: name, color: color, icon: icon) }
                 })
         }
         .confirmationDialog(
@@ -194,8 +192,7 @@ struct MuralsSidebar: View {
             },
             onRenameFolder: {
                 guard case .folder(let folder) = section.kind else { return }
-                folderNameDraft = folder.name
-                renamingFolder = folder
+                editingFolder = folder
             },
             onRecolorFolder: { color in
                 guard case .folder(let folder) = section.kind else { return }

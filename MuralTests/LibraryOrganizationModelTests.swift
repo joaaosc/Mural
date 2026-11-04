@@ -110,16 +110,24 @@ struct LibraryOrganizationModelTests {
         #expect(second.isFavorite(board))
     }
 
-    @Test("A cor da pasta nova é a primeira da sequência que nenhuma pasta usa, mesmo depois de apagar uma do meio")
-    func nextFolderColorSkipsUsedColors() {
-        func folders(_ colors: [TagColor]) -> [BoardFolder] { colors.map { BoardFolder(name: "P", color: $0) } }
-        #expect(LibraryOrganizationModel.nextFolderColor(after: []) == .blue)
-        #expect(LibraryOrganizationModel.nextFolderColor(after: folders([.blue])) == .green)
-        // Sobraram azul e laranja (a verde foi apagada): a próxima é a verde, e não a roxa, que repetiria a laranja.
-        #expect(LibraryOrganizationModel.nextFolderColor(after: folders([.blue, .orange])) == .green)
-        #expect(LibraryOrganizationModel.nextFolderColor(after: folders([.blue, .green, .purple])) == .orange)
-        // Todas em uso: recomeça a sequência.
-        let all: [TagColor] = [.blue, .green, .orange, .purple, .yellow, .gray, .red]
-        #expect(LibraryOrganizationModel.nextFolderColor(after: folders(all)) == .blue)
+    @Test("Pasta nova nasce automática e sem ícone; criar com ícone, editar tudo de uma vez e recolorir para nil grava no disco")
+    func folderAppearance() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = LibraryOrganizationModel(directory: directory)
+        let plain = await model.createFolder(named: "Comum")
+        #expect(plain.color == nil && plain.icon == nil)
+        let styled = await model.createFolder(named: "Estilo", color: .red, icon: .symbol("star.fill"))
+        #expect(model.organization.folder(withID: styled.id)?.icon == .symbol("star.fill"))
+
+        await model.editFolder(styled.id, name: " Novo ", color: .green, icon: BoardFolderIcon(emoji: "🎓"))
+        let edited = try #require(model.organization.folder(withID: styled.id))
+        #expect(edited.name == "Novo" && edited.color == .green && edited.icon == .emoji("🎓"))
+
+        await model.recolorFolder(styled.id, to: nil)
+        #expect(model.organization.folder(withID: styled.id)?.color == nil)
+        let reloaded = await LibraryOrganizationStore(rootDirectory: directory).load()
+        #expect(reloaded.folder(withID: styled.id) == model.organization.folder(withID: styled.id))
+        #expect(reloaded.folders.count == 2)
     }
 }

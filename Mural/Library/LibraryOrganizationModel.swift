@@ -53,15 +53,6 @@ final class LibraryOrganizationModel {
         return organization.folder(withID: id)
     }
 
-    /// A cor de uma pasta nova: a primeira da paleta, em sequência (começando pelo azul), que nenhuma pasta usa, para pastas
-    /// vizinhas não ficarem iguais nem depois de apagar uma do meio. O vermelho fica por último porque é a cor do coração dos
-    /// favoritos. Com todas em uso, recomeça a sequência.
-    static func nextFolderColor(after folders: [BoardFolder]) -> TagColor {
-        let order: [TagColor] = [.blue, .green, .orange, .purple, .yellow, .gray, .red]
-        let used = Set(folders.map(\.color))
-        return order.first { !used.contains($0) } ?? order[folders.count % order.count]
-    }
-
     // MARK: Operações
 
     func setFavorite(_ board: BoardID, _ isFavorite: Bool) async {
@@ -74,9 +65,9 @@ final class LibraryOrganizationModel {
 
     /// Cria a pasta e devolve a pasta criada.
     @discardableResult
-    func createFolder(named name: String, color: TagColor) async -> BoardFolder {
+    func createFolder(named name: String, color: TagColor? = nil, icon: BoardFolderIcon? = nil) async -> BoardFolder {
         await load()
-        let (updated, folder) = organization.addingFolder(named: name, color: color)
+        let (updated, folder) = organization.addingFolder(named: name, color: color, icon: icon)
         await commit(updated)
         return folder
     }
@@ -85,8 +76,14 @@ final class LibraryOrganizationModel {
         await apply { $0.renamingFolder(id, to: name) }
     }
 
-    func recolorFolder(_ id: UUID, to color: TagColor) async {
+    /// `nil` volta a pasta para "Automática" (cor de destaque do sistema).
+    func recolorFolder(_ id: UUID, to color: TagColor?) async {
         await apply { $0.recoloringFolder(id, to: color) }
+    }
+
+    /// Nome, cor e ícone numa gravação só (a folha de edição).
+    func editFolder(_ id: UUID, name: String, color: TagColor?, icon: BoardFolderIcon?) async {
+        await apply { $0.editingFolder(id, name: name, color: color, icon: icon) }
     }
 
     func deleteFolder(_ id: UUID) async {
