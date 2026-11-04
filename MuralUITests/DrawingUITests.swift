@@ -243,8 +243,8 @@ final class DrawingUITests: XCTestCase {
         }
     }
 
-    /// P, M, H e E (ferramentas) e L, S, R, O e B (formas) digitados num campo de texto chegam ao campo e não ligam ferramenta
-    /// nenhuma: na busca da barra lateral e na folha de legenda de um cartão.
+    /// P, M, H e E (ferramentas), L, S, R, O e B (formas) e C (ligar cartões) digitados num campo de texto chegam ao campo e não
+    /// ligam ferramenta nenhuma: na busca da barra lateral e na folha de legenda de um cartão.
     @MainActor
     func testToolKeysTypeIntoTextFields() throws {
         let app = launchWithSidebar()
@@ -256,6 +256,11 @@ final class DrawingUITests: XCTestCase {
         search.typeText("pmhelsrob")
         XCTAssertTrue(wait(for: search) { $0.value as? String == "pmhelsrob" }, "a busca recebe as letras: \(search.value ?? "")")
         expectTool("ink-tool-none", in: app, "digitar na busca não liga ferramenta")
+        // O C (ligar cartões) à parte: a digitação simulada deste Mac perde o "c" minúsculo nos campos de texto, também na versão
+        // sem essa ferramenta (conferido em 04/11), então só se confere que a tecla não liga a ferramenta.
+        search.typeText("c")
+        XCTAssertFalse(element("ink-shape-connect", in: app).isSelected, "digitar C na busca não liga a ferramenta de ligar cartões")
+        expectTool("ink-tool-none", in: app, "digitar C na busca não liga ferramenta")
         search.typeKey("a", modifierFlags: .command)
         search.typeKey(.delete, modifierFlags: [])
 
@@ -268,9 +273,11 @@ final class DrawingUITests: XCTestCase {
         caption.click()
         caption.typeText("pmhelsrob")
         XCTAssertTrue(wait(for: caption) { $0.value as? String == "pmhelsrob" }, "a legenda recebe as letras: \(caption.value ?? "")")
+        caption.typeText("c")
         app.buttons["Cancelar"].firstMatch.click()
         XCTAssertTrue(caption.waitForNonExistence(timeout: 5))
         expectTool("ink-tool-none", in: app, "digitar na legenda não liga ferramenta")
+        XCTAssertFalse(element("ink-shape-connect", in: app).isSelected, "digitar C na legenda não liga a ferramenta de ligar cartões")
     }
 
     /// Com uma ferramenta ligada, as letras digitadas na busca não trocam a ferramenta, e Esc numa folha fecha a folha sem
