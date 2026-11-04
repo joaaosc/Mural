@@ -8,6 +8,9 @@ struct ThemePalettePicker: View {
     /// que é igual ao padrão também muda a seleção (e fixa o mural nela).
     @Binding var selection: ThemePalette?
     var identifierPrefix = "settings-theme"
+    /// A amostra com o foco do teclado. Com o Teclado Completo ligado, o sistema punha o foco na primeira amostra ao abrir,
+    /// e o anel dela parecia uma segunda seleção ("Neutro" sempre marcada): o foco agora nasce na paleta que vale.
+    @FocusState private var focusedPalette: ThemePalette?
 
     init(selection: Binding<ThemePalette>, identifierPrefix: String = "settings-theme") {
         _selection = Binding(
@@ -25,7 +28,7 @@ struct ThemePalettePicker: View {
     private static let columns = [GridItem(.adaptive(minimum: 72, maximum: 96), spacing: 10, alignment: .top)]
 
     var body: some View {
-        // A grade nunca rola: nos Ajustes o formulário já rola, e o popover se ajusta ao conteúdo (o `ThemeToolbarButton`
+        // A grade nunca rola: nos Ajustes o formulário já rola, e o popover se ajusta ao conteúdo (o `ThemePopover`
         // não limita a altura), então um `ScrollView` de reserva nunca seria escolhido. Com 14 amostras em quatro colunas
         // são quatro fileiras, bem abaixo de qualquer tela.
         grid
@@ -42,9 +45,12 @@ struct ThemePalettePicker: View {
                 PaletteSwatchButton(palette: palette, isSelected: selection == palette) {
                     selection = palette
                 }
+                .focused($focusedPalette, equals: palette)
                 .accessibilityIdentifier("\(identifierPrefix)-\(palette.rawValue)")
             }
         }
+        // Sem tema próprio (o mural segue o padrão), o foco vai para a paleta padrão, que é a que está valendo.
+        .defaultFocus($focusedPalette, selection ?? ThemeStore.shared.defaultPalette)
     }
 }
 
