@@ -61,7 +61,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
 
     /// Os que ficam na paleta de personalização, fora do padrão.
     static let optionalIdentifiers: [NSToolbarItem.Identifier] = [
-        .panel, .fit, .newNote, .newSticky, .textEditor, .appearance,
+        .panel, .fit, .minimap, .newNote, .newSticky, .textEditor, .appearance,
     ]
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -98,6 +98,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         case .newBoard: newBoardItem()
         case .panel: panelItem()
         case .fit: fitItem()
+        case .minimap: minimapItem()
         case .newNote: newCardItem(note: true)
         case .newSticky: newCardItem(note: false)
         case .textEditor: textEditorItem()
@@ -274,6 +275,24 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         }
     }
 
+    /// Liga e desliga o minimapa: a mesma preferência do menu Visualizar (`MinimapPreference`), que o minimapa lê sozinho.
+    private func minimapItem() -> NSToolbarItem {
+        let item = buttonItem(
+            .minimap, title: "Minimapa", symbol: "map", accessibilityID: "toolbar-minimap",
+            help: "Mostrar ou ocultar o minimapa do mural", action: #selector(toggleMinimap)
+        ) { [weak self] button, _ in
+            button.state = Self.showsMinimap ? .on : .off
+            button.isEnabled = self?.tabs.hasVisibleBoard == true
+        }
+        (item.view as? NSButton)?.setButtonType(.pushOnPushOff)
+        return item
+    }
+
+    /// O padrão (ligado) vale enquanto a pessoa não escolheu nada, como no `@AppStorage` do minimapa.
+    private static var showsMinimap: Bool {
+        UserDefaults.standard.object(forKey: MinimapPreference.storageKey) as? Bool ?? true
+    }
+
     private func newCardItem(note: Bool) -> NSToolbarItem {
         buttonItem(
             note ? .newNote : .newSticky, title: note ? "Nova Nota" : "Novo Post-it",
@@ -322,6 +341,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     @objc private func showTutorial() { tabs.request = .tutorial }
     @objc private func showPanel() { MenuBarController.shared.presentCentered() }
     @objc private func fitToWindow() { tabs.selected?.session.zoom.fitToWindow() }
+    @objc private func toggleMinimap() { UserDefaults.standard.set(!Self.showsMinimap, forKey: MinimapPreference.storageKey) }
     @objc private func newNote() { tabs.selected?.session.actions.newNote() }
     @objc private func newSticky() { tabs.selected?.session.actions.newSticky() }
     @objc private func openTextEditor() { EditorHelperLauncher.openEditor() }
@@ -512,6 +532,7 @@ extension NSToolbarItem.Identifier {
     static let newBoard = Self("new-board")
     static let panel = Self("panel")
     static let fit = Self("fit")
+    static let minimap = Self("minimap")
     static let newNote = Self("new-note")
     static let newSticky = Self("new-sticky")
     static let textEditor = Self("text-editor")
