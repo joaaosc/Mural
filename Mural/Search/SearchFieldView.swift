@@ -4,7 +4,10 @@ import SwiftUI
 /// O campo único de busca no alto da barra lateral, com as fichas ativas logo abaixo. Esc limpa texto e fichas e devolve a lista.
 struct SearchFieldView: View {
     let search: LibrarySearchModel
-    var isFocused: FocusState<Bool>.Binding
+    /// Se o campo tem o teclado, para a barra trocar a lista pelas sugestões. O foco em si mora aqui, na mesma view do
+    /// `TextField` (`fieldFocused`): passado de outra view, o foco do SwiftUI recusava o campo e o clique não o firmava.
+    @Binding var isFocused: Bool
+    @FocusState private var fieldFocused: Bool
     @Environment(MuralTabs.self) private var tabs
 
     var body: some View {
@@ -15,7 +18,13 @@ struct SearchFieldView: View {
                     .accessibilityHidden(true)
                 TextField(SidebarMode.murals.searchPrompt, text: Bindable(search).query)
                     .textFieldStyle(.plain)
-                    .focused(isFocused)
+                    .focused($fieldFocused)
+                    // Esc no próprio campo, que é quem tem o teclado: sai da busca de uma vez, limpando texto e fichas e
+                    // soltando o foco; a barra volta à lista de murais.
+                    .onExitCommand {
+                        search.clear()
+                        fieldFocused = false
+                    }
                     .accessibilityIdentifier("sidebar-search")
                 if !search.query.isEmpty || !search.tokens.isEmpty {
                     Button("Limpar busca", systemImage: "xmark.circle.fill") { search.clear() }
@@ -28,11 +37,6 @@ struct SearchFieldView: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(.fill.quaternary, in: .capsule)
-            // Esc sai da busca de uma vez: limpa tudo e solta o foco, e a barra volta à lista de murais.
-            .onExitCommand {
-                search.clear()
-                isFocused.wrappedValue = false
-            }
             if !search.tokens.isEmpty {
                 FlowLayout(spacing: 6) {
                     ForEach(search.tokens) { token in
@@ -52,6 +56,14 @@ struct SearchFieldView: View {
         .padding(.horizontal, 18)
         .padding(.top, 10)
         .padding(.bottom, 8)
+        .onChange(of: fieldFocused) { _, focused in isFocused = focused }
+        // ⌥⌘F: atende o pedido quando ele chega e também quando o campo aparece depois dele (barra estava escondida ou no
+        // modo Desenhar). Roda depois da view entrar na janela, quando o campo já pode receber o teclado.
+        .task(id: tabs.searchFocusRequest) {
+            guard tabs.searchFocusRequest > tabs.handledSearchFocusRequest else { return }
+            tabs.handledSearchFocusRequest = tabs.searchFocusRequest
+            fieldFocused = true
+        }
     }
 
     private func tagColor(of token: SearchToken) -> Color? {

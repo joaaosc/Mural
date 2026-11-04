@@ -199,6 +199,10 @@ final class MuralTabs {
         searchFocusRequest += 1
     }
 
+    /// O último pedido de foco já atendido pelo campo. Com a barra escondida ou no modo Desenhar o campo ainda não existe quando
+    /// o pedido chega: ele fica pendente e o campo o atende ao aparecer.
+    @ObservationIgnored var handledSearchFocusRequest = 0
+
     /// A lista de murais da barra lateral, que sobrevive a ela ser escondida e mostrada de novo.
     @ObservationIgnored let sidebarLibrary = SidebarLibrary()
     /// Muda quando o mural da aba ativa deve ficar com o teclado (⌘V, Esc), por exemplo depois de um

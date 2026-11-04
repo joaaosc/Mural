@@ -17,7 +17,8 @@ struct MuralsSidebar: View {
 
     @State private var isShowingUnreadable = false
     /// O foco do campo de busca: com ele e o campo vazio a barra mostra as sugestões; ele também dispara a montagem do índice.
-    @FocusState private var isSearchFocused: Bool
+    /// Se o campo de busca tem o teclado; quem guarda o foco de verdade é o próprio campo (`SearchFieldView`).
+    @State private var isSearchFocused = false
     /// A pasta de murais sendo renomeada e o nome em edição.
     @State private var renamingFolder: BoardFolder?
     @State private var folderNameDraft = ""
@@ -47,7 +48,9 @@ struct MuralsSidebar: View {
         ).sections
         // Botões, e não uma `List` com seleção: a lista ficaria com o teclado a cada clique e o ⌘V
         // deixaria de chegar ao mural aberto.
-        Group {
+        // Um contêiner de verdade, e não um `Group`: os modificadores de um `Group` valem para cada filho, e a barra de cima
+        // (com o campo de busca) seria montada de novo a cada troca entre a lista e os resultados, levando o foco embora.
+        ZStack(alignment: .top) {
             switch tabs.sidebarMode {
             case .murals:
                 if let search = tabs.search, search.isActive || isSearchFocused {
@@ -117,9 +120,6 @@ struct MuralsSidebar: View {
         .onChange(of: isSearchFocused) { _, focused in
             guard focused else { return }
             Task { await tabs.search?.prepareIndex(entries: entries, tabs: tabs) }
-        }
-        .onChange(of: tabs.searchFocusRequest) {
-            isSearchFocused = true
         }
     }
 
