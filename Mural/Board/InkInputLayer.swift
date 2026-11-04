@@ -1,3 +1,4 @@
+import AppKit
 import MuralKit
 import SwiftUI
 
@@ -11,6 +12,8 @@ struct InkInputLayer: View {
     let mode: InkToolbox.Mode
     let color: InkColor
     let width: Double
+    /// O estilo das formas: a última ferramenta de desenho (`InkToolbox.strokeTool`).
+    let shapeTool: InkTool
     /// O alcance do apagador além da linha do traço, em pontos da tela.
     let eraserReach: Double
     let zoom: CGFloat
@@ -57,6 +60,42 @@ struct InkInputLayer: View {
         reach / max(zoom, 0.01)
     }
 
+    /// Os pontos da forma arrastada de `start` a `end`, prontos para o traço (sem simplificar). `peak` é o ponto do arrasto mais
+    /// longe da linha entre as pontas: a curva de Bézier passa por ele no meio do caminho. Com `constrained` (Shift), o retângulo
+    /// vira quadrado, a elipse vira círculo, e a linha e a seta param em ângulos de 45°.
+    static func shapePoints(
+        _ kind: InkShapes.Kind, from start: BoardPoint, to end: BoardPoint, peak: BoardPoint?, constrained: Bool,
+        width: Double
+    ) -> [BoardPoint] {
+        switch kind {
+        case .line:
+            return InkShapes.line(from: start, to: constrained ? InkShapes.snappedEnd(from: start, to: end) : end)
+        case .arrow:
+            let tip = constrained ? InkShapes.snappedEnd(from: start, to: end) : end
+            return InkShapes.arrow(from: start, to: tip, headLength: max(10, width * 4))
+        case .rectangle:
+            return InkShapes.rectangle(from: start, to: constrained ? InkShapes.squaredCorner(from: start, to: end) : end)
+        case .ellipse:
+            return InkShapes.ellipse(from: start, to: constrained ? InkShapes.squaredCorner(from: start, to: end) : end)
+        case .curve:
+            // B(½) = ¼ início + ½ controle + ¼ fim: o controle que faz a curva passar pelo pico é 2·pico − (início + fim)/2.
+            let top = peak ?? BoardPoint(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2)
+            let control = BoardPoint(x: 2 * top.x - (start.x + end.x) / 2, y: 2 * top.y - (start.y + end.y) / 2)
+            return InkShapes.quadraticCurve(from: start, control: control, to: end)
+        }
+    }
+
+    /// O ponto de `samples` mais longe da linha de `start` a `end` (o "alto" da curva que a pessoa fez com o arrasto).
+    static func peak(of samples: [CGPoint], from start: CGPoint, to end: CGPoint) -> CGPoint? {
+        let dx = end.x - start.x
+        let dy = end.y - start.y
+        let length = hypot(dx, dy)
+        guard length > 0 else { return nil }
+        return samples.max { first, second in
+            abs((first.x - start.x) * dy - (first.y - start.y) * dx) < abs((second.x - start.x) * dy - (second.y - start.y) * dx)
+        }
+    }
+
     /// Os traços que o apagador encosta indo de `origin` a `point`, em passos menores que o alcance: um arrasto rápido não
     /// pula um traço fino entre dois eventos do ponteiro.
     static func strokesTouched(
@@ -93,8 +132,8 @@ struct InkInputLayer: View {
                 // O cursor em cruz do macOS: o ponto exato onde a tinta cai.
                 .pointerStyle(.rectSelection)
             InkLivePreview(
-                mode: mode, color: color, width: width, eraserRadius: Self.eraserRadius(reach: eraserReach, zoom: zoom),
-                zoom: zoom, state: state)
+                mode: mode, color: color, width: width, shapeTool: shapeTool,
+                eraserRadius: Self.eraserRadius(reach: eraserReach, zoom: zoom), zoom: zoom, state: state)
         }
         // Uma ferramenta desligada no meio do arrasto (Esc, menu) não deixa traço pela metade nem traços escondidos.
         .onDisappear {
@@ -127,6 +166,7 @@ struct InkInputLayer: View {
                 guard !state.isGestureInvalidated else { return }
                 switch mode {
                 case .draw: state.extendStroke(from: value.startLocation, to: value.location, zoom: zoom)
+                case .shape(let kind): previewShape(kind, from: value.startLocation, to: value.location)
                 case .erase: erase(from: value.startLocation, to: value.location)
                 }
             }
@@ -139,6 +179,9 @@ struct InkInputLayer: View {
                 case .draw(let tool):
                     state.extendStroke(from: value.startLocation, to: value.location, zoom: zoom)
                     finishStroke(tool: tool)
+                case .shape(let kind):
+                    previewShape(kind, from: value.startLocation, to: value.location)
+                    finishShape()
                 case .erase:
                     erase(from: value.startLocation, to: value.location)
                     finishErasing()
@@ -156,6 +199,34 @@ struct InkInputLayer: View {
         let stroke = InkStroke(
             points: InkGeometry.simplified(points, tolerance: Self.simplifyTolerance), width: width, color: color, tool: tool)
         onAddStroke(stroke)
+    }
+
+    // MARK: Formas
+
+    /// Refaz a forma até o ponteiro: a prévia já é o traço final (`livePoints`). Para a curva, guarda por onde o arrasto passou,
+    /// porque o "alto" dela é o ponto mais longe da linha entre as pontas de agora.
+    private func previewShape(_ kind: InkShapes.Kind, from start: CGPoint, to point: CGPoint) {
+        let start = Self.clamped(start)
+        let point = Self.clamped(point)
+        var peak: BoardPoint?
+        if kind == .curve {
+            state.shapeSamples.append(point)
+            peak = Self.peak(of: state.shapeSamples, from: start, to: point).map { BoardPoint(x: $0.x, y: $0.y) }
+        }
+        let points = Self.shapePoints(
+            kind, from: BoardPoint(x: start.x, y: start.y), to: BoardPoint(x: point.x, y: point.y), peak: peak,
+            constrained: NSEvent.modifierFlags.contains(.shift), width: width)
+        state.livePoints = points.map { CGPoint(x: $0.x, y: $0.y) }
+    }
+
+    /// Soltar grava a forma como um traço comum, com os pontos densos como estão: simplificar tiraria os pontos das arestas e
+    /// a suavização do desenho arredondaria as quinas.
+    private func finishShape() {
+        let points = state.livePoints.map { BoardPoint(x: $0.x, y: $0.y) }
+        state.livePoints = []
+        state.shapeSamples = []
+        guard points.count > 1 else { return }
+        onAddStroke(InkStroke(points: points, width: width, color: color, tool: shapeTool))
     }
 
     // MARK: Apagar
@@ -204,6 +275,7 @@ private struct InkLivePreview: View {
     let mode: InkToolbox.Mode
     let color: InkColor
     let width: Double
+    let shapeTool: InkTool
     /// O alcance do apagador, em pontos do mural.
     let eraserRadius: CGFloat
     let zoom: CGFloat
@@ -215,6 +287,8 @@ private struct InkLivePreview: View {
         ZStack(alignment: .topLeading) {
             if case .draw(let tool) = mode, !state.livePoints.isEmpty {
                 liveStroke(tool: tool, points: state.livePoints)
+            } else if case .shape = mode, !state.livePoints.isEmpty {
+                liveStroke(tool: shapeTool, points: state.livePoints)
             }
             if mode == .erase, let pointer = state.eraserPointer {
                 Circle()

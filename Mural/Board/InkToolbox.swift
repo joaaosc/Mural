@@ -118,9 +118,11 @@ extension InkColor {
 /// começa com o que a pessoa usou por último.
 @Observable
 final class InkToolbox {
-    /// O que o ponteiro faz no mural: desenha com uma ferramenta ou apaga traços.
+    /// O que o ponteiro faz no mural: desenha com uma ferramenta, desenha uma forma ou apaga traços. A forma usa o estilo da
+    /// última ferramenta de desenho (`lastTool`): uma seta de marca-texto é larga e translúcida como ele.
     enum Mode: Equatable {
         case draw(InkTool)
+        case shape(InkShapes.Kind)
         case erase
     }
 
@@ -166,8 +168,17 @@ final class InkToolbox {
 
     var isErasing: Bool { mode == .erase }
 
+    /// A forma ativa; `nil` fora das formas.
+    var shape: InkShapes.Kind? {
+        if case .shape(let kind) = mode { return kind }
+        return nil
+    }
+
+    /// A ferramenta que dá o estilo ao traço de agora: a ativa ou, numa forma, a última ferramenta de desenho.
+    var strokeTool: InkTool { tool ?? lastTool }
+
     /// A largura do traço da ferramenta ativa (ou da última), em pontos do mural.
-    var width: Double { widthLevel.width(for: tool ?? lastTool) }
+    var width: Double { widthLevel.width(for: strokeTool) }
 
     /// O alcance do apagador além da linha do traço, em pontos da tela: metade da espessura escolhida, na escala do marcador
     /// (3, 6 ou 9 pontos), mais 4 pontos.
@@ -177,6 +188,10 @@ final class InkToolbox {
         mode = .draw(tool)
         lastTool = tool
         defaults.set(tool.rawValue, forKey: Key.lastTool)
+    }
+
+    func select(_ shape: InkShapes.Kind) {
+        mode = .shape(shape)
     }
 
     func selectEraser() {
@@ -223,6 +238,59 @@ extension InkTool {
         case .highlighter: "h"
         }
     }
+
+    /// O símbolo do menu Desenhar e do painel.
+    var systemImage: String {
+        switch self {
+        case .pen: "pencil.tip"
+        case .marker: "paintbrush.pointed"
+        case .highlighter: "highlighter"
+        }
+    }
+}
+
+extension InkShapes.Kind {
+    /// O nome no menu Desenhar e no painel.
+    var menuTitle: String {
+        switch self {
+        case .line: "Linha"
+        case .arrow: "Seta"
+        case .rectangle: "Retângulo"
+        case .ellipse: "Elipse"
+        case .curve: "Curva"
+        }
+    }
+
+    /// A tecla que escolhe a forma, sem modificador, com o mural em foco. Não repete as das ferramentas (P, M, H, E).
+    var shortcutKey: Character {
+        switch self {
+        case .line: "l"
+        case .arrow: "s"
+        case .rectangle: "r"
+        case .ellipse: "o"
+        case .curve: "b"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .line: "line.diagonal"
+        case .arrow: "arrow.up.right"
+        case .rectangle: "rectangle"
+        case .ellipse: "circle"
+        case .curve: "point.topleft.down.to.point.bottomright.curvepath"
+        }
+    }
+
+    /// Como desenhar, para a dica do menu e do painel: o que o arrasto faz e o que o Shift trava.
+    var hint: String {
+        switch self {
+        case .line, .arrow: "Arraste de uma ponta à outra; com Shift, em ângulos de 45°"
+        case .rectangle: "Arraste de um canto ao oposto; com Shift, quadrado"
+        case .ellipse: "Arraste de um canto ao oposto; com Shift, círculo"
+        case .curve: "Arraste do começo ao fim passando pelo ponto mais alto da curva"
+        }
+    }
 }
 
 /// Os textos do desenho que o menu Desenhar, o painel da barra lateral e o VoiceOver compartilham.
@@ -254,6 +322,7 @@ enum InkWording {
     static func announcement(for mode: InkToolbox.Mode?) -> String {
         switch mode {
         case .draw(let tool): "\(tool.menuTitle) ligado"
+        case .shape(let kind): "\(kind.menuTitle) ligada"
         case .erase: "\(eraser) ligado"
         case nil: "Ferramenta de desenho desligada"
         }

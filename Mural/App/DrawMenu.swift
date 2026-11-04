@@ -18,21 +18,33 @@ struct DrawMenuContent: View {
         let canDraw = actions?.canDraw ?? false
         Section {
             ForEach(InkTool.allCases, id: \.self) { tool in
-                Toggle(
-                    tool.menuTitle,
-                    isOn: Binding(get: { ink?.tool == tool }, set: { _ in actions?.selectInkTool(tool) })
-                )
+                Toggle(isOn: Binding(get: { ink?.tool == tool }, set: { _ in actions?.selectInkTool(tool) })) {
+                    Label(tool.menuTitle, systemImage: tool.systemImage)
+                }
                 .keyboardShortcut(KeyEquivalent(tool.shortcutKey), modifiers: [])
             }
-            Toggle(InkWording.eraser, isOn: Binding(get: { ink?.isErasing ?? false }, set: { _ in actions?.selectEraser() }))
-                .keyboardShortcut(KeyEquivalent(InkWording.eraserKey), modifiers: [])
+            Toggle(isOn: Binding(get: { ink?.isErasing ?? false }, set: { _ in actions?.selectEraser() })) {
+                Label(InkWording.eraser, systemImage: "eraser")
+            }
+            .keyboardShortcut(KeyEquivalent(InkWording.eraserKey), modifiers: [])
         }
         .disabled(!canDraw)
-        Button(InkWording.noTool) { actions?.deactivateInk() }
+        // As formas viram traços comuns, no estilo da última ferramenta: o apagador e o desfazer as tratam como um traço.
+        Section("Formas") {
+            ForEach(InkShapes.Kind.allCases) { shape in
+                Toggle(isOn: Binding(get: { ink?.shape == shape }, set: { _ in actions?.selectInkShape(shape) })) {
+                    Label(shape.menuTitle, systemImage: shape.systemImage)
+                }
+                .keyboardShortcut(KeyEquivalent(shape.shortcutKey), modifiers: [])
+                .help(shape.hint)
+            }
+        }
+        .disabled(!canDraw)
+        Button(InkWording.noTool, systemImage: "pointer.arrow") { actions?.deactivateInk() }
             .keyboardShortcut(.escape, modifiers: [])
             .disabled(!(ink?.isActive ?? false))
         Divider()
-        Menu("Cor") {
+        Menu("Cor", systemImage: "paintpalette") {
             ForEach(InkPalette.swatches) { swatch in
                 colorToggle(swatch.name, swatch.color, current: ink?.color)
             }
@@ -47,7 +59,7 @@ struct DrawMenuContent: View {
             Button("Outra Cor…") { actions?.requestCustomInkColor() }
         }
         .disabled(ink == nil)
-        Menu("Espessura") {
+        Menu("Espessura", systemImage: "lineweight") {
             ForEach(InkWidthLevel.allCases) { level in
                 Toggle(
                     level.title,
@@ -57,7 +69,7 @@ struct DrawMenuContent: View {
         }
         .disabled(ink == nil)
         Divider()
-        Button("Limpar Desenhos…") { actions?.requestClearInk() }
+        Button("Limpar Desenhos…", systemImage: "trash") { actions?.requestClearInk() }
             .disabled(!(actions?.canClearInk ?? false))
     }
 

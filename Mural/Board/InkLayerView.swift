@@ -376,6 +376,8 @@ final class InkCanvasState {
     /// O último ponto onde o apagador encostou no arrasto atual: o próximo trecho parte dele. Nenhuma view o mostra, então não
     /// é observado.
     @ObservationIgnored var lastEraserPoint: CGPoint?
+    /// Por onde o arrasto da curva passou: o "alto" dela é o ponto mais longe da linha entre as pontas. Só serve à conta.
+    @ObservationIgnored var shapeSamples: [CGPoint] = []
     /// A ferramenta mudou com o botão apertado: o resto do arrasto não desenha nem apaga, até o botão soltar (`endGesture`).
     @ObservationIgnored private(set) var isGestureInvalidated = false
 
@@ -385,6 +387,7 @@ final class InkCanvasState {
         if !erasing.isEmpty { erasing = [] }
         if eraserPointer != nil { eraserPointer = nil }
         lastEraserPoint = nil
+        shapeSamples = []
     }
 
     /// Esquece o arrasto em andamento e ignora o resto dele: a ferramenta foi trocada com o botão apertado.

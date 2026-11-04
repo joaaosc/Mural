@@ -163,6 +163,10 @@ final class FocusedBoardActions {
         session?.selectInkTool(tool)
     }
 
+    func selectInkShape(_ shape: InkShapes.Kind) {
+        session?.selectInkShape(shape)
+    }
+
     func selectEraser() {
         session?.selectEraser()
     }

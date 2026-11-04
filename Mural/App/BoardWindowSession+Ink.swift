@@ -22,6 +22,13 @@ extension BoardWindowSession {
         ink.select(tool)
     }
 
+    /// Liga uma forma (linha, seta, retângulo, elipse, curva), como `selectInkTool(_:)`.
+    func selectInkShape(_ shape: InkShapes.Kind) {
+        guard canDraw else { return }
+        clearSelection()
+        ink.select(shape)
+    }
+
     /// Liga o apagador, como `selectInkTool(_:)`.
     func selectEraser() {
         guard canDraw else { return }

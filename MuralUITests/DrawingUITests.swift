@@ -215,8 +215,8 @@ final class DrawingUITests: XCTestCase {
         }
     }
 
-    /// P, M, H e E digitados num campo de texto chegam ao campo e não ligam ferramenta nenhuma: na busca da barra lateral e na
-    /// folha de legenda de um cartão.
+    /// P, M, H e E (ferramentas) e L, S, R, O e B (formas) digitados num campo de texto chegam ao campo e não ligam ferramenta
+    /// nenhuma: na busca da barra lateral e na folha de legenda de um cartão.
     @MainActor
     func testToolKeysTypeIntoTextFields() throws {
         let app = launchWithSidebar()
@@ -225,8 +225,8 @@ final class DrawingUITests: XCTestCase {
         let search = element("sidebar-search", in: app)
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.click()
-        search.typeText("pmhe")
-        XCTAssertTrue(wait(for: search) { $0.value as? String == "pmhe" }, "a busca recebe as letras: \(search.value ?? "")")
+        search.typeText("pmhelsrob")
+        XCTAssertTrue(wait(for: search) { $0.value as? String == "pmhelsrob" }, "a busca recebe as letras: \(search.value ?? "")")
         expectTool("ink-tool-none", in: app, "digitar na busca não liga ferramenta")
         search.typeKey("a", modifierFlags: .command)
         search.typeKey(.delete, modifierFlags: [])
@@ -238,8 +238,8 @@ final class DrawingUITests: XCTestCase {
         let caption = app.textFields["Legenda"].firstMatch
         XCTAssertTrue(caption.waitForExistence(timeout: 5), "adicionar legenda abre a folha")
         caption.click()
-        caption.typeText("pmhe")
-        XCTAssertTrue(wait(for: caption) { $0.value as? String == "pmhe" }, "a legenda recebe as letras: \(caption.value ?? "")")
+        caption.typeText("pmhelsrob")
+        XCTAssertTrue(wait(for: caption) { $0.value as? String == "pmhelsrob" }, "a legenda recebe as letras: \(caption.value ?? "")")
         app.buttons["Cancelar"].firstMatch.click()
         XCTAssertTrue(caption.waitForNonExistence(timeout: 5))
         expectTool("ink-tool-none", in: app, "digitar na legenda não liga ferramenta")

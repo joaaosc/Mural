@@ -4,12 +4,12 @@ import SwiftUI
 /// Quando o painel de desenho aparece no rodapé da barra lateral.
 nonisolated enum InkToolsPanelVisibility {
     /// A altura mínima, em pontos, do topo da janela até a linha "N murais" para o painel aberto aparecer. Aberto, o painel ocupa
-    /// uns 230 pt (título, ferramentas, espessura, três linhas de cores e "Limpar Desenhos…"); com 520 pt sobram perto de 250 pt
-    /// para a busca e a lista de murais, umas quatro linhas. Abaixo disso a lista vale mais que o painel, e o menu Desenhar
-    /// continua com tudo.
-    static let minimumSidebarHeight: CGFloat = 520
+    /// uns 258 pt (título, ferramentas, formas, espessura, três linhas de cores e "Limpar Desenhos…"); com 548 pt sobram perto
+    /// de 250 pt para a busca e a lista de murais, umas quatro linhas. Abaixo disso a lista vale mais que o painel, e o menu
+    /// Desenhar continua com tudo.
+    static let minimumSidebarHeight: CGFloat = 548
     /// O mesmo limiar com o painel recolhido: ele ocupa só a linha do título (uns 40 pt), então a lista fica com os mesmos
-    /// ~250 pt numa janela 190 pt mais baixa.
+    /// ~250 pt numa janela 218 pt mais baixa.
     static let minimumCollapsedSidebarHeight: CGFloat = 330
 
     /// Se a barra lateral é alta o bastante para o painel aberto e para o recolhido. Muda só quando a altura cruza um dos dois
@@ -49,13 +49,15 @@ enum InkPanelTool: Hashable, CaseIterable, Identifiable {
 
     var id: Self { self }
 
-    init(mode: InkToolbox.Mode?) {
+    /// O item do seletor para o modo da caixa de ferramentas; `nil` com uma forma ativa (ela fica marcada na fileira das formas).
+    init?(mode: InkToolbox.Mode?) {
         switch mode {
         case nil: self = .noTool
         case .erase: self = .eraser
         case .draw(.pen): self = .pen
         case .draw(.marker): self = .marker
         case .draw(.highlighter): self = .highlighter
+        case .shape: return nil
         }
     }
 
@@ -89,10 +91,8 @@ enum InkPanelTool: Hashable, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .noTool: "pointer.arrow"
-        case .pen: "pencil.tip"
-        case .marker: "paintbrush.pointed"
-        case .highlighter: "highlighter"
         case .eraser: "eraser"
+        case .pen, .marker, .highlighter: inkTool?.systemImage ?? "pencil.tip"
         }
     }
 
@@ -144,6 +144,7 @@ struct InkToolsPanel: View {
                             if let inkTool = tool.inkTool { session.selectInkTool(inkTool) }
                         }
                     },
+                    chooseShape: { session.selectInkShape($0) },
                     // Cada ação de desenho devolve o teclado ao mural, para P, M, H, E e Esc agirem nele logo depois do clique.
                     // Recolher o painel não: é mexer na barra lateral, não no desenho.
                     focusBoard: { tabs.focusBoard() }
@@ -177,6 +178,8 @@ private struct InkToolsPanelContent: View {
     @Binding var isCollapsed: Bool
     /// Liga a ferramenta pela sessão, que confere `canDraw` e desliga o modo de marcar cartões.
     let choose: (InkPanelTool) -> Void
+    /// Liga uma forma pela sessão, com as mesmas conferências.
+    var chooseShape: (InkShapes.Kind) -> Void = { _ in }
     /// Devolve o teclado ao mural depois de uma ação de desenho.
     let focusBoard: () -> Void
 
@@ -188,6 +191,7 @@ private struct InkToolsPanelContent: View {
             if !isCollapsed {
                 VStack(alignment: .leading, spacing: 10) {
                     toolPicker(ink)
+                    shapePicker(ink)
                     widthPicker(ink)
                     colorGrid(ink)
                     Button("Limpar Desenhos…", systemImage: "trash") { perform { ink.isConfirmingClear = true } }
@@ -254,6 +258,25 @@ private struct InkToolsPanelContent: View {
                         .symbolVariant(selected == tool && tool != .noTool ? .fill : .none)
                 }
                 .accessibilityIdentifier(tool.accessibilityIdentifier)
+            }
+        }
+    }
+
+    /// Linha, seta, retângulo, elipse e curva, só com ícones, na mesma barra segmentada das ferramentas.
+    private func shapePicker(_ ink: InkToolbox) -> some View {
+        SegmentRow(label: "Formas") {
+            ForEach(InkShapes.Kind.allCases) { shape in
+                let isSelected = ink.shape == shape
+                SegmentButton(
+                    isSelected: isSelected, title: shape.menuTitle,
+                    help: InkWording.help(shape.menuTitle, key: String(shape.shortcutKey).uppercased())
+                ) {
+                    perform { chooseShape(shape) }
+                } content: {
+                    Image(systemName: shape.systemImage)
+                        .symbolVariant(isSelected ? .fill : .none)
+                }
+                .accessibilityIdentifier("ink-shape-\(shape.rawValue)")
             }
         }
     }
