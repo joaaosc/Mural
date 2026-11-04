@@ -703,7 +703,7 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(popover.waitForNonExistence(timeout: 5), "Esc fecha o popover")
     }
 
-    /// O botão de ajuda abre o tutorial; as setas passam pelas seis páginas, e Fechar o dispensa.
+    /// O botão de ajuda abre o tutorial; as setas passam pelas sete páginas, e Fechar o dispensa.
     @MainActor
     func testTutorialSheetPagesThrough() throws {
         let app = launch()
@@ -716,11 +716,11 @@ final class MuralUITests: XCTestCase {
         let next = app.buttons["tutorial-next"].firstMatch
         let previous = app.buttons["tutorial-previous"].firstMatch
         XCTAssertFalse(previous.isEnabled, "na primeira página não há para onde voltar")
-        for _ in 0..<5 {
+        for _ in 0..<6 {
             XCTAssertTrue(next.isEnabled)
             next.click()
         }
-        XCTAssertFalse(next.isEnabled, "a sexta página é a última")
+        XCTAssertFalse(next.isEnabled, "a sétima página é a última")
         XCTAssertTrue(previous.isEnabled)
 
         app.buttons["tutorial-close"].firstMatch.click()

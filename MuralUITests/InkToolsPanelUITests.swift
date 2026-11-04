@@ -14,7 +14,7 @@ final class InkToolsPanelUITests: XCTestCase {
         app.terminate()
         // Os pares "-chave valor" vêm antes de "-uiTesting" (depois dele o macOS os leria como valor daquele argumento). O painel
         // começa aberto mesmo que um teste anterior o tenha recolhido.
-        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-inkPanelCollapsed", "NO", "-uiTesting"]
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"]
         app.launch()
         app.activate()
         let draftEntry = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
@@ -23,6 +23,17 @@ final class InkToolsPanelUITests: XCTestCase {
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10), "o rascunho deveria abrir no mural")
         app.assertDefaultWindowSize()
         return app
+    }
+
+    /// Abre a aba Desenhar da barra lateral: o painel de desenho só existe nela. O segmento do seletor é achado pelo rótulo,
+    /// porque os segmentos de um `Picker` segmentado saem com o nome do símbolo como identificador.
+    @MainActor
+    private func openDrawMode(in app: XCUIApplication) {
+        let label = NSPredicate(format: "label == %@", "Desenhar")
+        var segment = app.radioButtons.matching(label).firstMatch
+        if !segment.waitForExistence(timeout: 5) { segment = app.segmentedControls.buttons.matching(label).firstMatch }
+        XCTAssertTrue(segment.waitForExistence(timeout: 5), "o seletor da barra lateral tem o segmento Desenhar")
+        segment.click()
     }
 
     @MainActor
@@ -36,11 +47,31 @@ final class InkToolsPanelUITests: XCTestCase {
         return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: condition, object: nil)], timeout: timeout) == .completed
     }
 
+    /// O painel de desenho só existe na aba Desenhar: no modo Murais não há, e a instrução do topo muda com a ferramenta.
+    @MainActor
+    func testDrawPanelOnlyInDrawMode() throws {
+        let app = launch()
+        XCTAssertFalse(element("ink-panel", in: app).exists, "no modo Murais não há painel de desenho")
+        XCTAssertFalse(element("ink-tool-pen", in: app).exists)
+        openDrawMode(in: app)
+        XCTAssertTrue(element("ink-panel", in: app).waitForExistence(timeout: 5), "no modo Desenhar há")
+        let instruction = element("ink-instruction", in: app)
+        XCTAssertTrue(instruction.waitForExistence(timeout: 5))
+        XCTAssertTrue(instruction.label.contains("Escolha uma ferramenta"), "sem ferramenta: \(instruction.label)")
+        element("ink-tool-pen", in: app).click()
+        XCTAssertTrue(
+            wait(for: instruction) { $0.label.contains("Mantenha o botão pressionado") },
+            "com o lápis a instrução manda manter o botão pressionado: \(instruction.label)")
+        XCTAssertTrue(element("ink-tool-pen", in: app).isHittable, "as ferramentas continuam achadas dentro do contêiner")
+    }
+
     @MainActor
     func testPanelDrawsUndoesChangesColorAndDisablesInsideFolder() throws {
         let app = launch()
+        XCTAssertFalse(element("ink-panel", in: app).exists, "no modo Murais não há painel de desenho")
+        openDrawMode(in: app)
         let panel = element("ink-panel", in: app)
-        XCTAssertTrue(panel.waitForExistence(timeout: 5), "com um mural aberto e a janela alta, o painel aparece na barra lateral")
+        XCTAssertTrue(panel.waitForExistence(timeout: 5), "com um mural aberto, a aba Desenhar mostra o painel")
         let canvas = element("board-canvas", in: app)
         XCTAssertTrue(canvas.waitForExistence(timeout: 5))
         XCTAssertEqual(canvas.value as? String ?? "", "", "a fixture começa sem tinta (valor vazio)")
@@ -89,10 +120,12 @@ final class InkToolsPanelUITests: XCTestCase {
         let back = app.buttons["Voltar"].firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 5), "sem ferramenta, o clique abre a pasta")
 
-        // Dentro da pasta o painel continua na tela, desabilitado: desenhar só vale no mural.
+        // Dentro da pasta o painel continua na tela, mas só explica: desenhar só vale no mural.
         XCTAssertTrue(panel.exists, "o painel não some ao entrar numa pasta")
-        XCTAssertTrue(wait(for: pen) { !$0.isEnabled }, "as ferramentas ficam desabilitadas dentro da pasta")
-        XCTAssertFalse(red.isEnabled, "e as cores também")
+        XCTAssertTrue(wait(for: pen) { !$0.exists }, "as ferramentas saem de cena dentro da pasta")
+        XCTAssertTrue(
+            app.staticTexts["O desenho fica no mural, fora de pastas e páginas."].firstMatch.waitForExistence(timeout: 5),
+            "o painel diz por que não há ferramentas")
 
         let inFolder = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         inFolder.name = "painel-desabilitado-na-pasta"
@@ -100,6 +133,7 @@ final class InkToolsPanelUITests: XCTestCase {
         add(inFolder)
 
         back.click()
-        XCTAssertTrue(wait(for: pen) { $0.isEnabled }, "de volta ao mural, o painel volta a valer")
+        XCTAssertTrue(pen.waitForExistence(timeout: 5), "de volta ao mural, as ferramentas voltam")
+        XCTAssertTrue(wait(for: pen) { $0.isEnabled }, "e valem")
     }
 }

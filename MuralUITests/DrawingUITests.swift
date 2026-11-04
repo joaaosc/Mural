@@ -198,13 +198,13 @@ final class DrawingUITests: XCTestCase {
 
     // MARK: Teclas das ferramentas x campos de texto
 
-    /// Abre o rascunho de exemplo e deixa a barra lateral aberta: nela ficam a busca e o painel de desenho, que mostra qual
-    /// ferramenta está ligada.
+    /// Abre o rascunho de exemplo e deixa a barra lateral aberta no modo Murais, com a busca; o painel de desenho, que mostra qual
+    /// ferramenta está ligada, fica no modo Desenhar (`openDrawMode`).
     @MainActor
     private func launchWithSidebar() -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
-        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-inkPanelCollapsed", "NO", "-uiTesting"]
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"]
         app.launch()
         app.activate()
         let draftEntry = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
@@ -212,8 +212,25 @@ final class DrawingUITests: XCTestCase {
         draftEntry.click()
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10), "o rascunho deveria abrir no mural")
         app.assertDefaultWindowSize()
-        XCTAssertTrue(element("ink-panel", in: app).waitForExistence(timeout: 5), "o painel de desenho mostra a ferramenta")
         return app
+    }
+
+    /// Troca o modo da barra lateral ("Murais" ou "Desenhar"). O painel de desenho só existe no Desenhar e a busca só nos outros;
+    /// a ferramenta é da janela e continua ligada ao voltar. O segmento é achado pelo rótulo, porque os segmentos de um `Picker`
+    /// segmentado saem com o nome do símbolo como identificador.
+    @MainActor
+    private func openSidebarMode(_ name: String, in app: XCUIApplication) {
+        let label = NSPredicate(format: "label == %@", name)
+        var segment = app.radioButtons.matching(label).firstMatch
+        if !segment.waitForExistence(timeout: 5) { segment = app.segmentedControls.buttons.matching(label).firstMatch }
+        XCTAssertTrue(segment.waitForExistence(timeout: 5), "o seletor da barra lateral tem o segmento \(name)")
+        segment.click()
+    }
+
+    @MainActor
+    private func openDrawMode(in app: XCUIApplication) {
+        openSidebarMode("Desenhar", in: app)
+        XCTAssertTrue(element("ink-panel", in: app).waitForExistence(timeout: 5), "a aba Desenhar mostra o painel")
     }
 
     @MainActor
@@ -248,21 +265,23 @@ final class DrawingUITests: XCTestCase {
     @MainActor
     func testToolKeysTypeIntoTextFields() throws {
         let app = launchWithSidebar()
+        openDrawMode(in: app)
         expectTool("ink-tool-none", in: app, "o mural abre sem ferramenta")
+        openSidebarMode("Murais", in: app)
 
         let search = element("sidebar-search", in: app)
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.click()
         search.typeText("pmhelsrob")
         XCTAssertTrue(wait(for: search) { $0.value as? String == "pmhelsrob" }, "a busca recebe as letras: \(search.value ?? "")")
-        expectTool("ink-tool-none", in: app, "digitar na busca não liga ferramenta")
         // O C (ligar cartões) à parte: a digitação simulada deste Mac perde o "c" minúsculo nos campos de texto, também na versão
         // sem essa ferramenta (conferido em 04/11), então só se confere que a tecla não liga a ferramenta.
         search.typeText("c")
-        XCTAssertFalse(element("ink-shape-connect", in: app).isSelected, "digitar C na busca não liga a ferramenta de ligar cartões")
-        expectTool("ink-tool-none", in: app, "digitar C na busca não liga ferramenta")
         search.typeKey("a", modifierFlags: .command)
         search.typeKey(.delete, modifierFlags: [])
+        openDrawMode(in: app)
+        XCTAssertFalse(element("ink-shape-connect", in: app).isSelected, "digitar C na busca não liga a ferramenta de ligar cartões")
+        expectTool("ink-tool-none", in: app, "digitar na busca não liga ferramenta")
 
         let card = app.buttons["Running list of stuff"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 5))
@@ -280,28 +299,36 @@ final class DrawingUITests: XCTestCase {
         XCTAssertFalse(element("ink-shape-connect", in: app).isSelected, "digitar C na legenda não liga a ferramenta de ligar cartões")
     }
 
-    /// Com uma ferramenta ligada, as letras digitadas na busca não trocam a ferramenta, e Esc numa folha fecha a folha sem
-    /// desligá-la.
+    /// Com uma ferramenta ligada, as letras digitadas na busca não trocam a ferramenta, e o painel de cores do sistema abre e
+    /// fecha (⌘W) sem mudar a cor nem desligá-la.
     @MainActor
-    func testToolStaysWhileTypingAndEscapeClosesSheet() throws {
+    func testToolStaysWhileTypingAndSystemColorPanelCloses() throws {
         let app = launchWithSidebar()
+        openDrawMode(in: app)
         element("ink-tool-pen", in: app).click()
         expectTool("ink-tool-pen", in: app, "o lápis liga pelo painel")
 
+        // A busca fica nos outros modos da barra lateral: a ferramenta é da janela e continua ligada quando se volta a ela.
+        openSidebarMode("Murais", in: app)
         let search = element("sidebar-search", in: app)
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.click()
         search.typeText("mhe")
         XCTAssertTrue(wait(for: search) { $0.value as? String == "mhe" }, "a busca recebe as letras: \(search.value ?? "")")
-        expectTool("ink-tool-pen", in: app, "digitar na busca não troca a ferramenta")
         search.typeKey("a", modifierFlags: .command)
         search.typeKey(.delete, modifierFlags: [])
+        openDrawMode(in: app)
+        expectTool("ink-tool-pen", in: app, "digitar na busca não troca a ferramenta")
 
+        // "Outras Cores…" abre o painel de cores do sistema (uma janela à parte); fechá-lo não muda a cor nem a ferramenta.
+        let before = InkColorProbe.selectedColorIdentifier(in: app)
         element("ink-color-other", in: app).click()
-        let useColor = app.buttons["Usar Cor"].firstMatch
-        XCTAssertTrue(useColor.waitForExistence(timeout: 5), "Outra Cor… abre a folha")
-        app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(useColor.waitForNonExistence(timeout: 5), "Esc fecha a folha")
-        expectTool("ink-tool-pen", in: app, "Esc na folha não desliga a ferramenta")
+        let colorPanel = app.windows.matching(NSPredicate(format: "title IN %@", ["Cores", "Colors"])).firstMatch
+        XCTAssertTrue(colorPanel.waitForExistence(timeout: 5), "Outras Cores… abre o painel de cores do sistema")
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(colorPanel.waitForNonExistence(timeout: 5), "⌘W fecha o painel de cores")
+        XCTAssertEqual(InkColorProbe.selectedColorIdentifier(in: app), before, "fechar sem mexer não muda a cor")
+        expectTool("ink-tool-pen", in: app, "o painel de cores não desliga a ferramenta")
     }
 
     /// Capturas na aparência escura: a tinta "Preto" sai clara, como o texto, e o marca-texto clareia o cartão em vez de
@@ -311,7 +338,7 @@ final class DrawingUITests: XCTestCase {
         let app = XCUIApplication()
         app.terminate()
         app.launchArguments = [
-            "-ApplePersistenceIgnoreState", "YES", "-AppleInterfaceStyle", "Dark", "-inkPanelCollapsed", "NO", "-uiTesting",
+            "-ApplePersistenceIgnoreState", "YES", "-AppleInterfaceStyle", "Dark", "-uiTesting",
         ]
         app.launch()
         app.activate()
@@ -320,7 +347,7 @@ final class DrawingUITests: XCTestCase {
         draftEntry.click()
         let sticky = app.buttons["The idea is this"].firstMatch
         XCTAssertTrue(sticky.waitForExistence(timeout: 10))
-        XCTAssertTrue(element("ink-panel", in: app).waitForExistence(timeout: 5))
+        openDrawMode(in: app)
 
         element("ink-color-000000", in: app).click()
         element("ink-tool-marker", in: app).click()
@@ -396,5 +423,15 @@ final class DrawingUITests: XCTestCase {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+    }
+}
+
+/// Descobre qual bolinha de cor do painel está marcada.
+private enum InkColorProbe {
+    @MainActor
+    static func selectedColorIdentifier(in app: XCUIApplication) -> String? {
+        let dots = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH 'ink-color-' AND identifier != 'ink-color-other'"))
+        return dots.allElementsBoundByIndex.first { $0.isSelected }?.identifier
     }
 }
