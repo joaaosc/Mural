@@ -98,6 +98,11 @@ final class LibraryOrganizationModel {
         await apply { $0.moving(board, to: folderID) }
     }
 
+    /// Dá a cor à etiqueta com nome em todos os murais deste Mac; `nil` tira a cor.
+    func setTagColor(_ color: TagColor?, for name: String) async {
+        await apply { $0.settingTagColor(color, for: name) }
+    }
+
     func setSection(_ section: String, collapsed: Bool) async {
         await apply { $0.settingSection(section, collapsed: collapsed) }
     }

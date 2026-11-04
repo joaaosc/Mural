@@ -18,6 +18,35 @@ struct LibraryOrganizationTests {
         #expect(try JSONDecoder().decode(LibraryOrganization.self, from: data) == organization)
     }
 
+    @Test("Cores das etiquetas vão e voltam pelo JSON; o arquivo de antes delas lê com a lista vazia")
+    func tagColorsRoundTrip() throws {
+        let organization = LibraryOrganization.empty.settingFavorite(a, true).settingTagColor(.green, for: "Viagem")
+        let data = try JSONEncoder().encode(organization)
+        let decoded = try JSONDecoder().decode(LibraryOrganization.self, from: data)
+        #expect(decoded == organization)
+        #expect(decoded.tagColors == [TagColorAssignment(name: "Viagem", color: .green)])
+
+        let older = Data(#"{"collapsedSections":[],"favorites":[],"folders":[],"schemaVersion":1}"#.utf8)
+        let legacy = try JSONDecoder().decode(LibraryOrganization.self, from: older)
+        #expect(legacy.tagColors.isEmpty && legacy.schemaVersion == 1)
+    }
+
+    @Test("Cor da etiqueta: acha sem diferenciar maiúsculas e acentos, troca no lugar, e nil tira")
+    func tagColors() {
+        let colored = LibraryOrganization.empty.settingTagColor(.blue, for: "  #Viágem ").settingTagColor(.red, for: "Praia")
+        #expect(colored.tagColors == [TagColorAssignment(name: "Viágem", color: .blue), TagColorAssignment(name: "Praia", color: .red)])
+        #expect(colored.tagColor(for: "VIAGEM") == .blue)
+        #expect(colored.tagColor(for: "Trabalho") == nil)
+
+        let recolored = colored.settingTagColor(.purple, for: "viagem")
+        #expect(recolored.tagColors.map(\.name) == ["viagem", "Praia"], "a troca fica no lugar da entrada antiga")
+        #expect(recolored.tagColor(for: "Viágem") == .purple)
+
+        let removed = recolored.settingTagColor(nil, for: "VIAGEM")
+        #expect(removed.tagColors == [TagColorAssignment(name: "Praia", color: .red)])
+        #expect(removed.settingTagColor(.green, for: "  #  ") == removed, "nome vazio não muda nada")
+    }
+
     @Test("Favoritar e desfavoritar não repete")
     func favorites() {
         let once = LibraryOrganization.empty.settingFavorite(a, true).settingFavorite(a, true)

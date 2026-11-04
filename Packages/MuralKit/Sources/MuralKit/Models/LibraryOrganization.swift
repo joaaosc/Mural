@@ -17,12 +17,26 @@ public struct BoardFolder: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
-/// Favoritos e pastas de murais. É só organização da barra lateral: mora num JSON local na raiz da biblioteca, fora dos
-/// pacotes dos murais, e não vai na exportação nem no iCloud. Os tipos são valores e as mutações são puras (devolvem a cópia
-/// nova), para as regras serem testadas sem disco.
+/// A cor de uma etiqueta com nome (`BoardItem.tags`). Mora na organização da biblioteca, e não no cartão, porque o mesmo nome
+/// aparece em vários cartões e murais e tem uma cor só, como as tags do Finder.
+public struct TagColorAssignment: Codable, Equatable, Sendable {
+    /// O nome como os cartões o guardam (`TagName.normalize`).
+    public var name: String
+    public var color: TagColor
+
+    public init(name: String, color: TagColor) {
+        self.name = name
+        self.color = color
+    }
+}
+
+/// Favoritos, pastas de murais e cores das etiquetas com nome. É só organização da barra lateral: mora num JSON local na raiz
+/// da biblioteca, fora dos pacotes dos murais, e não vai na exportação nem no iCloud. Os tipos são valores e as mutações são
+/// puras (devolvem a cópia nova), para as regras serem testadas sem disco.
 ///
-/// Invariantes: `favorites` não repete id; um mural está em no máximo uma pasta. Listas, e não dicionários por `BoardID`,
-/// porque o `Codable` sintetizado de um dicionário com chave struct vira lista plana sem ordem fixa.
+/// Invariantes: `favorites` não repete id; um mural está em no máximo uma pasta; uma etiqueta tem no máximo uma cor. Listas, e
+/// não dicionários por `BoardID` ou por nome, porque o `Codable` sintetizado de um dicionário com chave struct vira lista plana
+/// sem ordem fixa.
 public struct LibraryOrganization: Codable, Equatable, Sendable {
     /// Versão do formato do arquivo; o app recusa gravar por cima de uma versão maior que esta.
     public static let currentSchemaVersion = 1
@@ -37,15 +51,30 @@ public struct LibraryOrganization: Codable, Equatable, Sendable {
     public var folders: [BoardFolder]
     /// Seções da barra lateral recolhidas (identificadores definidos por quem desenha a barra).
     public var collapsedSections: [String]
+    /// A cor de cada etiqueta com nome, no máximo uma entrada por nome (comparado por `TagName.key`). Etiqueta sem entrada fica
+    /// sem cor. Como o resto deste arquivo, vale só neste Mac.
+    public var tagColors: [TagColorAssignment]
 
     public init(
         schemaVersion: Int = LibraryOrganization.currentSchemaVersion, favorites: [BoardID] = [],
-        folders: [BoardFolder] = [], collapsedSections: [String] = []
+        folders: [BoardFolder] = [], collapsedSections: [String] = [], tagColors: [TagColorAssignment] = []
     ) {
         self.schemaVersion = schemaVersion
         self.favorites = favorites
         self.folders = folders
         self.collapsedSections = collapsedSections
+        self.tagColors = tagColors
+    }
+
+    /// Igual ao `Codable` sintetizado, menos as cores das etiquetas, que podem faltar: um arquivo gravado antes delas continua
+    /// lendo, sem precisar de outra versão do esquema.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        favorites = try container.decode([BoardID].self, forKey: .favorites)
+        folders = try container.decode([BoardFolder].self, forKey: .folders)
+        collapsedSections = try container.decode([String].self, forKey: .collapsedSections)
+        tagColors = try container.decodeIfPresent([TagColorAssignment].self, forKey: .tagColors) ?? []
     }
 
     // MARK: Consulta
@@ -60,6 +89,13 @@ public struct LibraryOrganization: Codable, Equatable, Sendable {
     public func folder(withID id: UUID) -> BoardFolder? { folders.first { $0.id == id } }
 
     public func isCollapsed(_ section: String) -> Bool { collapsedSections.contains(section) }
+
+    /// A cor da etiqueta, sem diferenciar maiúsculas, acentos e largura; `nil` se ela não tem cor. O nome entra como os cartões o
+    /// guardam (`TagName.normalize`).
+    public func tagColor(for name: String) -> TagColor? {
+        let key = TagName.key(name)
+        return tagColors.first { TagName.key($0.name) == key }?.color
+    }
 
     /// Aparar espaços; sem texto sobra o nome padrão.
     public static func normalizedFolderName(_ name: String) -> String {
@@ -125,6 +161,21 @@ public struct LibraryOrganization: Codable, Equatable, Sendable {
             if !copy.collapsedSections.contains(section) { copy.collapsedSections.append(section) }
         } else {
             copy.collapsedSections.removeAll { $0 == section }
+        }
+        return copy
+    }
+
+    /// Dá a cor à etiqueta; `nil` tira a cor. O nome é normalizado como nos cartões, e um nome que fica vazio não muda nada. A
+    /// troca de cor fica no lugar da entrada antiga, com a grafia nova, para o arquivo não mudar de ordem a cada troca.
+    public func settingTagColor(_ color: TagColor?, for name: String) -> LibraryOrganization {
+        guard let name = TagName.normalize([name]).first else { return self }
+        let key = TagName.key(name)
+        var copy = self
+        let index = copy.tagColors.firstIndex { TagName.key($0.name) == key }
+        switch (color, index) {
+        case (let color?, let index?): copy.tagColors[index] = TagColorAssignment(name: name, color: color)
+        case (let color?, nil): copy.tagColors.append(TagColorAssignment(name: name, color: color))
+        case (nil, _): copy.tagColors.removeAll { TagName.key($0.name) == key }
         }
         return copy
     }
