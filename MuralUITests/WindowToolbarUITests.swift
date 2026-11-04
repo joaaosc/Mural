@@ -257,10 +257,10 @@ final class WindowToolbarUITests: XCTestCase {
         app.terminate()
     }
 
-    /// O mesmo no escuro, sem tocar na preferência do app: o argumento de lançamento vale só para este processo.
+    /// O mesmo no escuro, sem tocar na preferência do app: nos testes ela mora num domínio próprio e o argumento a sobrepõe só neste processo.
     @MainActor
     func testTabStripGlassInDarkAppearance() throws {
-        let app = launchBoards(["Mural 01"], extra: ["-AppleInterfaceStyle", "Dark"])
+        let app = launchBoards(["Mural 01"], extra: ["-appAppearance", "dark"])
         XCTAssertTrue(app.descendants(matching: .any)["board-tab"].firstMatch.waitForExistence(timeout: 5))
         attachWindow(app, "vidro-1-aba-escuro")
         app.buttons.matching(NSPredicate(format: "label == 'Mural 02'")).firstMatch.click()
