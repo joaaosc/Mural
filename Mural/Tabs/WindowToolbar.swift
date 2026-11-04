@@ -63,14 +63,23 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     /// Item escondido não é revalidado pelo sistema (nem por `validateVisibleItems`): quem o escondeu tem de mostrá-lo. Por
     /// isso a casa e os botões de grade e lista são trocados aqui, direto, e não só no `validate()` de cada um.
     private func updateHomeAndGalleryItems() {
+        toolbar.items.forEach(applyHomeOrGalleryVisibility)
+    }
+
+    private func applyHomeOrGalleryVisibility(to item: NSToolbarItem) {
         let showsHome = tabs.hasVisibleBoard
-        for item in toolbar.items {
-            switch item.itemIdentifier {
-            case .home: if item.isHidden == showsHome { item.isHidden = !showsHome }
-            case .galleryGrid, .galleryList: if item.isHidden != showsHome { item.isHidden = showsHome }
-            default: break
-            }
+        switch item.itemIdentifier {
+        case .home: if item.isHidden == showsHome { item.isHidden = !showsHome }
+        case .galleryGrid, .galleryList: if item.isHidden != showsHome { item.isHidden = showsHome }
+        default: break
         }
+    }
+
+    /// Item posto na barra depois da instalação (personalizar, arrastar da paleta): nasce com a regra da casa já aplicada,
+    /// porque o `validate()` não roda para item escondido. A paleta usa cópias e não passa por aqui.
+    func toolbarWillAddItem(_ notification: Notification) {
+        guard let item = notification.userInfo?["item"] as? NSToolbarItem else { return }
+        applyHomeOrGalleryVisibility(to: item)
     }
 
     /// A casa e os botões de grade e lista trocam de lugar quando a galeria abre ou fecha, ou a aba muda: o sistema só
@@ -342,9 +351,10 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             .home, title: "Todos os Murais", symbol: "house", accessibilityID: "toolbar-home", help: "Ver todos os murais",
             action: #selector(showAllBoards)
         ) { [weak self] _, item in
-            item.isHidden = self?.tabs.hasVisibleBoard != true
+            let hidden = self?.tabs.hasVisibleBoard != true
+            if item.isHidden != hidden { item.isHidden = hidden }
         }
-        item.visibilityPriority = .low
+        item.visibilityPriority = .standard
         return item
     }
 
@@ -358,7 +368,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         ) { [weak self] button, item in
             guard let self else { return }
             // Com um mural na frente a casa toma o lugar de grade e lista.
-            item.isHidden = tabs.hasVisibleBoard
+            if item.isHidden != tabs.hasVisibleBoard { item.isHidden = tabs.hasVisibleBoard }
             button.state = isGalleryShown(as: layout) ? .on : .off
         }
         (item.view as? NSButton)?.setButtonType(.pushOnPushOff)
