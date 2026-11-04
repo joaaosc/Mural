@@ -63,13 +63,28 @@ final class EditorHelperUITests: XCTestCase {
         editor.activate()
     }
 
-    /// Escreve no campo do auxiliar: o texto guardado da vez anterior volta ao abrir, então limpa o campo antes de digitar.
+    /// Os testes usam o mesmo contêiner do Editor do Mural de verdade: o Mural, em sandbox, não consegue passar `-uiTesting` ao
+    /// auxiliar (`NSWorkspace.OpenConfiguration.arguments` é ignorado para quem roda em sandbox), e esvaziar o campo apaga o rascunho
+    /// guardado. Se o auxiliar abriu com texto, o rascunho pode ser da pessoa: o teste para sem tocar em nada.
+    @MainActor
+    private func skipIfTheHelperKeepsADraft(_ field: XCUIElement) throws {
+        let hasText = NSPredicate { _, _ in !((field.value as? String) ?? "").isEmpty }
+        guard XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: hasText, object: nil)], timeout: 2) == .completed else { return }
+        throw XCTSkip("o Editor do Mural abriu com um rascunho guardado, talvez da pessoa: esvazie-o à mão antes destes testes")
+    }
+
+    /// Escreve no campo do auxiliar: o texto guardado da vez anterior volta ao abrir, então limpa o campo antes de digitar. A
+    /// digitação simulada às vezes perde uma tecla com o Mac ocupado: confere o campo e escreve de novo, uma vez, se faltou alguma.
     @MainActor
     private func write(_ text: String, in editor: XCUIApplication, field: XCUIElement) {
-        field.click()
-        editor.typeKey("a", modifierFlags: .command)
-        editor.typeKey(.delete, modifierFlags: [])
-        field.typeText(text)
+        for _ in 0..<2 {
+            field.click()
+            editor.typeKey("a", modifierFlags: .command)
+            editor.typeKey(.delete, modifierFlags: [])
+            field.typeText(text)
+            if fieldShows(text, field) { return }
+        }
+        XCTFail("o campo deveria mostrar o texto digitado: \(field.value as? String ?? "sem valor")")
     }
 
     /// O campo mostra o texto; o rascunho guardado volta um instante depois de a janela abrir.
@@ -141,6 +156,7 @@ final class EditorHelperUITests: XCTestCase {
         XCTAssertTrue(window.descendants(matching: .any)["text-editor-window"].firstMatch.waitForExistence(timeout: 5))
         let field = window.textViews.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5), "o campo de texto do editor")
+        try skipIfTheHelperKeepsADraft(field)
         write("Visita à obra", in: editor, field: field)
         let count = window.descendants(matching: .any)["text-editor-word-count"].firstMatch
         let threeWords = NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", "3 palavras", "3 palavras")
@@ -171,7 +187,10 @@ final class EditorHelperUITests: XCTestCase {
         XCTAssertTrue(window.waitForExistence(timeout: 10))
         let field = window.textViews.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        write("Ligar para o Marcos às 15h", in: editor, field: field)
+        try skipIfTheHelperKeepsADraft(field)
+        // Sem "Marcos": a digitação simulada perdia sempre o "c" dessa palavra (provável previsão de texto do sistema, que sugere
+        // "Março" depois de "Mar"), e o teste é da gravação, não da digitação.
+        write("Ligar para a Bia às 15h", in: editor, field: field)
 
         // ⌘Q no Mural: o auxiliar guarda o texto e sai junto, sem perguntar nada.
         mural.activate()
@@ -186,7 +205,7 @@ final class EditorHelperUITests: XCTestCase {
         // Aberto de novo, sozinho (o Mural continua fechado): o texto da vez anterior voltou.
         launchAlone(editor)
         XCTAssertTrue(window.waitForExistence(timeout: 10), "a janela do auxiliar abre de novo")
-        XCTAssertTrue(fieldShows("Ligar para o Marcos às 15h", field), "o texto voltou: \(field.value as? String ?? "sem valor")")
+        XCTAssertTrue(fieldShows("Ligar para a Bia às 15h", field), "o texto voltou: \(field.value as? String ?? "sem valor")")
         attachScreen("Auxiliar com o texto de volta")
 
         // Sem texto, nada fica guardado: a abertura seguinte é em branco.
@@ -212,6 +231,7 @@ final class EditorHelperUITests: XCTestCase {
         XCTAssertTrue(window.waitForExistence(timeout: 10))
         let field = window.textViews.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
+        try skipIfTheHelperKeepsADraft(field)
         write("Comprar pão", in: editor, field: field)
 
         // ⌘↩ no auxiliar (Arquivo › Colar no Mural…): o rascunho vai para a pasta do grupo e o Mural abre a galeria.
@@ -252,15 +272,17 @@ final class EditorHelperUITests: XCTestCase {
         closeEmpty(editor, field: field)
     }
 
-    /// Com o Mural fechado (o auxiliar aberto sozinho), "Colar no Mural…" do auxiliar abre o Mural pelo endereço
-    /// (`mural://paste?draft=<id>`): ele mostra só a galeria, sem a janela dos murais atrás. Fechar a galeria sem colar avisa o auxiliar, que sai da espera e diz "Cancelado no
-    /// Mural". O Mural aberto assim recebe os argumentos de teste pelo auxiliar (`MuralLink.testArguments`).
+    /// "Colar no Mural…" do auxiliar (⌘↩) mostra a galeria no Mural aberto; fechar a galeria sem colar avisa o auxiliar, que sai da
+    /// espera e diz "Cancelado no Mural".
+    ///
+    /// O caso do Mural FECHADO (o endereço o abre só com a galeria) não tem teste de interface: o auxiliar roda em sandbox, e o
+    /// sistema ignora os argumentos que um app em sandbox passa a outro (`NSWorkspace.OpenConfiguration.arguments`). Sem
+    /// `-uiTesting`, o Mural aberto assim seria o de verdade, com a biblioteca e o iCloud da pessoa. Nenhum teste deve abrir o
+    /// Mural fechado a partir do auxiliar.
     @MainActor
-    func testHelperOpensTheClosedMuralWithOnlyTheGalleryAndHearsTheCancel() throws {
+    func testHelperHearsTheCancelFromTheMuralGallery() throws {
         let mural = launch()
         let editor = try helper()
-        let muralURL = try XCTUnwrap(
-            NSRunningApplication.runningApplications(withBundleIdentifier: "com.joaocosta.Mural").first?.bundleURL)
 
         openEditorFromMenu(in: mural)
         XCTAssertTrue(editor.wait(for: .runningForeground, timeout: 15), "o auxiliar deveria abrir na frente")
@@ -268,35 +290,21 @@ final class EditorHelperUITests: XCTestCase {
         XCTAssertTrue(window.waitForExistence(timeout: 10))
         let field = window.textViews.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
+        try skipIfTheHelperKeepsADraft(field)
         write("Ligar para a obra", in: editor, field: field)
 
-        // O Mural sai e o auxiliar sai junto; aberto sozinho de novo, com o Mural fechado, ele traz o texto de volta.
-        mural.terminate()
-        XCTAssertTrue(mural.wait(for: .notRunning, timeout: 15), "o Mural deveria sair")
-        XCTAssertTrue(editor.wait(for: .notRunning, timeout: 15), "o auxiliar sai junto com o Mural")
-        launchAlone(editor)
-        XCTAssertTrue(window.waitForExistence(timeout: 10), "a janela do auxiliar abre de novo")
-        XCTAssertTrue(fieldShows("Ligar para a obra", field), "o texto voltou: \(field.value as? String ?? "sem valor")")
-
-        // ⌘↩ no auxiliar: o endereço abre o Mural que o contém.
+        // ⌘↩ no auxiliar: o endereço chega ao Mural em teste, já aberto, que mostra a galeria.
         editor.activate()
         editor.typeKey(.return, modifierFlags: .command)
-        let relaunched = XCUIApplication(url: muralURL)
-        let gallery = relaunched.windows["Colar no Mural"].firstMatch
-        XCTAssertTrue(gallery.waitForExistence(timeout: 30), "o Mural aberto pelo endereço deveria mostrar a galeria")
+        let gallery = mural.windows["Colar no Mural"].firstMatch
+        XCTAssertTrue(gallery.waitForExistence(timeout: 30), "o Mural deveria mostrar a galeria")
         let waiting = window.descendants(matching: .any)["editor-paste-status"].firstMatch
         XCTAssertTrue(waiting.waitForExistence(timeout: 5), "o auxiliar diz que espera a escolha do mural")
-
-        // Bem depois da conferência de janela do lançamento: só a galeria, sem a janela dos murais.
-        _ = relaunched.windows["sem-janela-esperada"].waitForExistence(timeout: 3)
-        let titles = relaunched.windows.allElementsBoundByIndex.map(\.title)
-        attachText(titles.joined(separator: "\n"), "Janelas do Mural aberto pelo endereço")
-        attachScreen("Mural aberto pelo endereço do auxiliar")
-        XCTAssertEqual(titles, ["Colar no Mural"], "só a galeria, sem a janela dos murais: \(titles)")
+        attachScreen("Galeria aberta pelo auxiliar")
 
         // Esc fecha a galeria sem colar: o auxiliar recebe o cancelamento.
-        relaunched.activate()
-        relaunched.typeKey(.escape, modifierFlags: [])
+        mural.activate()
+        mural.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(gallery.waitForNonExistence(timeout: 10), "Esc fecha a galeria")
         let helperStatus = window.descendants(matching: .any)["editor-paste-status"].firstMatch
         let cancelled = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Cancelado no Mural", "Cancelado no Mural")
@@ -308,6 +316,5 @@ final class EditorHelperUITests: XCTestCase {
 
         // O auxiliar sai primeiro (por ⌘Q, com o campo vazio); se fosse o Mural, o auxiliar sairia junto, no meio da limpeza.
         closeEmpty(editor, field: field)
-        relaunched.terminate()
     }
 }
