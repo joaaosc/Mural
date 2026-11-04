@@ -180,7 +180,8 @@ private struct LoadedRootView: View {
             backgroundMenu: backgroundMenu,
             inkTools: session.canDraw ? session.ink : nil,
             onAddStroke: session.addStroke,
-            onRemoveStrokes: session.removeStrokes
+            onRemoveStrokes: session.removeStrokes,
+            connectors: path.isEmpty ? ConnectorActions(session: session) : nil
         )
     }
 
@@ -590,7 +591,7 @@ private struct LoadedRootView: View {
             session.ink.deactivate()
             return .handled
         }
-        if session.isMarkingMode || !session.currentSelection.isEmpty {
+        if session.isMarkingMode || !session.currentSelection.isEmpty || session.selectedConnectorID != nil {
             session.clearSelection()
             return .handled
         }
@@ -773,8 +774,12 @@ private struct LoadedRootView: View {
         }
     }
 
-    /// ⌫ só age com algo marcado; sem nada, o comando Apagar fica desligado.
+    /// ⌫ só age com algo marcado; sem nada, o comando Apagar fica desligado. A ligação marcada vem antes dos cartões e sai sem
+    /// confirmação: é uma linha só, e o desfazer a devolve.
     private var selectionDeleteAction: (() -> Void)? {
+        if path.isEmpty, session.canEdit, session.selectedConnectorID != nil {
+            return { session.deleteSelectedConnector() }
+        }
         guard !session.currentSelection.isEmpty else { return nil }
         return { isConfirmingSelectionDelete = true }
     }

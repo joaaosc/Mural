@@ -56,6 +56,8 @@ struct BoardCanvasView: View {
     var onAddStroke: ((InkStroke) -> Void)? = nil
     /// Apaga os traços de uma passada do apagador, com desfazer; `nil` fala direto com o modelo.
     var onRemoveStrokes: ((Set<UUID>) -> Void)? = nil
+    /// Clique, menu e ferramenta das ligações entre cartões; `nil` deixa as ligações só desenhadas (prévias, nível coberto).
+    var connectors: ConnectorActions? = nil
 
     @State private var hoveredFolder: UUID?
     /// Pasta sob o ponteiro agora (o cartão dela ou a prévia), atualizada mesmo durante um arrasto; vira o foco ao soltar.
@@ -88,6 +90,8 @@ struct BoardCanvasView: View {
     @State private var inkCache = InkRenderCache()
     /// O traço em andamento e a passada do apagador, lidos só pelas camadas de tinta.
     @State private var inkState = InkCanvasState()
+    /// As ligações com as pontas nos cartões soltos, refeitas só quando o mural muda: o arrasto só corta retângulos.
+    @State private var connectorCache = ConnectorLayoutCache()
     /// Volta sozinho a falso, inclusive quando o gesto é cancelado sem `onEnded`.
     @GestureState private var isDragging = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -173,9 +177,17 @@ struct BoardCanvasView: View {
                 for: folderID, among: renderedItems, visualIDs: rendered.visualItemIDs, sizes: itemSizes, override: itemSizeOverride,
                 freeTexts: renderedFreeTexts, freeTextSizes: freeTextSizes, freeTextOverride: freeTextSizeOverride)
         }
+        let connectorLines = connectorLines(sizes: itemSizes, override: itemSizeOverride)
 
         ScrollView([.horizontal, .vertical]) {
             ZStack(alignment: .topLeading) {
+                // As ligações ficam por baixo de todos os cartões, inclusive das fotos (que descem a -1 e -2), com os mesmos quadros
+                // deles: a seta acompanha o cartão arrastado ou redimensionado.
+                ConnectorLayer(
+                    lines: connectorLines, viewport: renderViewport, zoom: zoom.zoom, actions: connectors,
+                    title: { model.item(id: $0)?.title ?? "" }
+                )
+                .zIndex(-10)
                 ForEach(renderedItems) { item in
                     let itemEmphasis = currentFocus.emphasis(for: item)
                     let itemSize = displayedSize(for: item, cachedSizes: itemSizes, override: itemSizeOverride)
@@ -262,7 +274,9 @@ struct BoardCanvasView: View {
             // Shift + arrastar no vazio marca os cartões cruzados; o contorno fica com um ponto na tela.
             .marqueeSelecting(
                 in: Self.space + ".background", selection: selection, lineWidth: 1 / zoom.zoom, isActive: $isMarqueeActive,
-                onPan: { zoom.pan($0) }, backgroundMenu: backgroundMenu
+                onPan: { zoom.pan($0) }, backgroundMenu: backgroundMenu,
+                // O clique no fundo vazio tira a marcação da ligação.
+                onBackgroundTap: connectors.map { actions in { if actions.selectedID != nil { actions.select(nil) } } }
             ) {
                 cardFrames(of: items, displayedSizes: itemSizes, sizeOverride: itemSizeOverride)
                     .mapValues { $0.offsetBy(dx: area.slack, dy: area.slack) }
@@ -993,6 +1007,22 @@ struct BoardCanvasView: View {
                 insertion: AnyTransition(PeekReveal(side: side)).combined(with: .scale(scale: 0.85, anchor: PeekReveal.anchor(for: side))),
                 removal: .opacity
             )
+    }
+
+    /// As linhas das ligações com os quadros de agora: a posição com o arrasto em andamento ou o redimensionamento por um canto
+    /// (`offset(for:)`) e o tamanho mostrado. Sem ligação no mural, não faz conta nenhuma.
+    private func connectorLines(
+        sizes: [UUID: BoardSize], override: CanvasRenderCulling.SizeOverride?
+    ) -> [ConnectorGeometry.Line] {
+        guard !model.board.connectors.isEmpty else { return [] }
+        connectorCache.update(for: model)
+        let roots = connectorCache.rootItems
+        return ConnectorGeometry.lines(for: connectorCache.resolved) { id in
+            guard let item = roots[id] else { return nil }
+            let size = displayedSize(for: item, cachedSizes: sizes, override: override)
+            let origin = offset(for: item)
+            return CGRect(x: origin.width, y: origin.height, width: size.width, height: size.height)
+        }
     }
 
     /// Quadro de cada cartão solto, em pontos do mural, no tamanho mostrado; a pasta conta só o cartão, sem o leque.

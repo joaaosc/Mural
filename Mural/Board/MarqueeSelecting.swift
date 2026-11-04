@@ -22,6 +22,7 @@ extension View {
     ///   - isActive: avisa enquanto o retângulo existe (o mural não abre a prévia de pasta nesse tempo).
     ///   - onPan: translação total em pontos da tela; `nil` ao terminar ou cancelar.
     ///   - backgroundMenu: menu de contexto do fundo vazio; `nil` não oferece nenhum.
+    ///   - onBackgroundTap: clique simples no fundo vazio (sem arrastar); `nil` não escuta o clique.
     ///   - frames: quadros dos cartões, capturados no início da seleção.
     func marqueeSelecting(
         in space: String,
@@ -31,12 +32,14 @@ extension View {
         isActive: Binding<Bool> = .constant(false),
         onPan: ((CGSize?) -> Void)? = nil,
         backgroundMenu: BoardBackgroundMenu? = nil,
+        onBackgroundTap: (() -> Void)? = nil,
         frames: @escaping () -> [UUID: CGRect]
     ) -> some View {
         modifier(
             MarqueeSelecting(
                 space: space, selection: selection, origin: origin, lineWidth: lineWidth,
-                isActive: isActive, onPan: onPan, backgroundMenu: backgroundMenu, frames: frames))
+                isActive: isActive, onPan: onPan, backgroundMenu: backgroundMenu, onBackgroundTap: onBackgroundTap,
+                frames: frames))
     }
 }
 
@@ -48,6 +51,7 @@ private struct MarqueeSelecting: ViewModifier {
     @Binding var isActive: Bool
     let onPan: ((CGSize?) -> Void)?
     let backgroundMenu: BoardBackgroundMenu?
+    let onBackgroundTap: (() -> Void)?
     let frames: () -> [UUID: CGRect]
 
     @State private var marquee: MarqueeSelection?
@@ -67,6 +71,8 @@ private struct MarqueeSelecting: ViewModifier {
                 Color.clear
                     .contentShape(.rect)
                     .gesture(gesture, isEnabled: selection != nil)
+                    // Simultâneo: o clique não atrasa nem disputa o arrasto, que só começa depois de 3 pt.
+                    .simultaneousGesture(TapGesture().onEnded { onBackgroundTap?() }, isEnabled: onBackgroundTap != nil)
                     .contextMenu {
                         if let backgroundMenu {
                             Button("Colar", action: backgroundMenu.onPaste)
