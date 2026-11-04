@@ -52,7 +52,7 @@ final class WindowToolbarUITests: XCTestCase {
 
     @MainActor
     private func attach(_ app: XCUIApplication, _ state: ToolbarState, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
@@ -179,6 +179,33 @@ final class WindowToolbarUITests: XCTestCase {
             app.descendants(matching: .any)["toolbar-home"].firstMatch.click()
             XCTAssertTrue(grid.waitForExistence(timeout: 5))
         }
+        app.terminate()
+    }
+
+    /// Com dois murais abertos a faixa tem duas abas (`board-tab`, com o nome no rótulo) e trocar de aba pelo clique funciona
+    /// com o vidro da aba selecionada por trás do botão. A captura anexada serve para ver o vidro.
+    @MainActor
+    func testTabStripKeepsTabsAccessibleWithGlass() throws {
+        let app = XCUIApplication()
+        app.terminate()
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTestingBoards", "3", "-uiTesting"]
+        app.launch()
+        app.activate()
+        for name in ["Mural 01", "Mural 02"] {
+            let row = app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10))
+            row.click()
+        }
+        let tabs = app.descendants(matching: .any).matching(identifier: "board-tab")
+        XCTAssertTrue(tabs.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(tabs.count, 2)
+        let first = tabs.element(boundBy: 0)
+        XCTAssertEqual(first.label, "Mural 01")
+        first.click()
+        XCTAssertTrue(first.isSelected, "o clique seleciona a aba")
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.lifetime = .keepAlways
+        add(attachment)
         app.terminate()
     }
 }

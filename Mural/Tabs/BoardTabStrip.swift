@@ -11,6 +11,8 @@ struct BoardTabStrip: View {
     @State private var visibleTabID: UUID?
     /// Quanto a barra deu à faixa, medido pelo próprio layout (não é palpite: muda junto com a janela e a barra lateral).
     @State private var width: CGFloat = 0
+    /// Une o vidro da aba selecionada ao das outras: ao trocar de aba o vidro escorrega de uma para a outra.
+    @Namespace private var glassNamespace
 
     static let spacing: CGFloat = 4
     static let minimumTabWidth: CGFloat = 90
@@ -30,23 +32,28 @@ struct BoardTabStrip: View {
         let tabWidth = Self.tabWidth(count: count, available: inner)
         let fits = CGFloat(count) * tabWidth + Self.spacing * CGFloat(max(0, count - 1)) <= inner + 0.5
         ScrollView(.horizontal) {
-            HStack(spacing: Self.spacing) {
-                ForEach(tabs.tabs) { tab in
-                    BoardTabButton(
-                        title: tab.title,
-                        isSelected: tab.id == tabs.selectedID,
-                        canCloseOthers: count > 1,
-                        onSelect: { tabs.select(tab.id) },
-                        onClose: { tabs.close(tab.id) },
-                        onCloseOthers: { tabs.closeOthers(tab.id) },
-                        deleteTitle: BoardDeletionRequest.menuTitle(role: tabs.role(for: tab.session.cloud)),
-                        onDelete: { Task { await tabs.requestDelete(tab.route, name: tab.title) } }
-                    )
-                    .frame(width: tabWidth, height: Self.height)
-                    .id(tab.id)
+            GlassEffectContainer(spacing: Self.spacing) {
+                HStack(spacing: Self.spacing) {
+                    ForEach(tabs.tabs) { tab in
+                        BoardTabButton(
+                            title: tab.title,
+                            isSelected: tab.id == tabs.selectedID,
+                            glassNamespace: glassNamespace,
+                            canCloseOthers: count > 1,
+                            onSelect: { tabs.select(tab.id) },
+                            onClose: { tabs.close(tab.id) },
+                            onCloseOthers: { tabs.closeOthers(tab.id) },
+                            deleteTitle: BoardDeletionRequest.menuTitle(role: tabs.role(for: tab.session.cloud)),
+                            onDelete: { Task { await tabs.requestDelete(tab.route, name: tab.title) } }
+                        )
+                        .frame(width: tabWidth, height: Self.height)
+                        .id(tab.id)
+                    }
                 }
             }
             .scrollTargetLayout()
+            // Sem animação com Reduzir Movimento: o vidro troca de aba na hora.
+            .animation(reduceMotion ? nil : .smooth(duration: 0.28), value: tabs.selectedID)
         }
         .scrollPosition(id: $visibleTabID, anchor: .leading)
         .scrollIndicators(.never)
@@ -91,6 +98,8 @@ struct BoardTabStrip: View {
 struct BoardTabButton: View {
     let title: String
     let isSelected: Bool
+    /// Do vidro compartilhado da faixa; sem ele (pré-visualização) a aba selecionada fica com o preenchimento plano.
+    var glassNamespace: Namespace.ID?
     var canCloseOthers = true
     var onSelect: () -> Void
     var onClose: () -> Void
@@ -113,7 +122,7 @@ struct BoardTabButton: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .background(background, in: .capsule)
+        .background { selectionBackground }
         .overlay(alignment: .leading) {
             if isHovering {
                 Button("Fechar aba \(title)", systemImage: "xmark", action: onClose)
@@ -142,10 +151,22 @@ struct BoardTabButton: View {
         .accessibilityAction(named: "Fechar aba", onClose)
     }
 
-    private var background: AnyShapeStyle {
-        if isSelected, canCloseOthers { return AnyShapeStyle(.fill.secondary) }
-        if isHovering { return AnyShapeStyle(.fill.quaternary) }
-        return AnyShapeStyle(.clear)
+    /// A aba selecionada é uma cápsula de vidro interativa (só com mais de uma aba: com uma, nada a distinguir); o ponteiro numa
+    /// aba comum dá um preenchimento leve. O vidro fica por trás do botão, e não em volta dele: o elemento de acessibilidade
+    /// (`board-tab`, com o rótulo) continua sendo o botão, por fora do vidro.
+    @ViewBuilder
+    private var selectionBackground: some View {
+        if isSelected, canCloseOthers {
+            if let glassNamespace {
+                Color.clear
+                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .glassEffectID("selected-tab", in: glassNamespace)
+            } else {
+                Capsule().fill(.fill.secondary)
+            }
+        } else if isHovering {
+            Capsule().fill(.fill.quaternary)
+        }
     }
 }
 
