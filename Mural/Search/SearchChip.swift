@@ -42,3 +42,23 @@ struct SearchChip: View {
         .contentShape(.capsule)
     }
 }
+
+#if DEBUG
+#Preview("Fichas e sugestões, 240 pt") {
+    VStack(alignment: .leading, spacing: 12) {
+        FlowLayout(spacing: 6) {
+            SearchChip(token: .tag("urgente"), count: 2, tagColor: .red)
+            SearchChip(token: .tag("ideias para a casa nova"), count: 14)
+            ForEach(SearchTokenCatalog.types.prefix(4)) { SearchChip(token: $0) }
+            ForEach(SearchTokenCatalog.colors.prefix(3)) { SearchChip(token: $0) }
+        }
+        FlowLayout(spacing: 6) {
+            SearchChip(token: SearchTokenCatalog.types[0], isActive: true)
+            SearchChip(token: SearchTokenCatalog.colors[4], isActive: true)
+        }
+    }
+    .padding(18)
+    .frame(width: 240)
+    .background(.background)
+}
+#endif
