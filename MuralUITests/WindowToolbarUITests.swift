@@ -64,44 +64,68 @@ final class WindowToolbarUITests: XCTestCase {
         add(text)
     }
 
-    /// Nas larguras 1240 e 1024: a faixa e os botões são os mesmos com a barra lateral aberta e fechada (a barra é uma faixa
-    /// só sobre a janela), os controles ficam na mesma linha e nada vai ao menu de transbordo a 1240 pt. Na janela maior, a
-    /// faixa é maior.
+    /// Nas larguras 1240 e 1024: com a lista aberta o botão da lista encosta na borda dela e todo o resto começa depois; com a
+    /// lista fechada o botão fica logo depois dos semáforos. Os controles são os mesmos nos dois estados, ficam na mesma linha
+    /// e nada vai ao menu de transbordo a 1240 pt.
     @MainActor
-    func testTabStripIsElasticAndButtonsDoNotDependOnTheSidebar() throws {
-        var stripWidths: [Int: CGFloat] = [:]
+    func testToolbarFollowsTheSidebarEdge() throws {
         for width in [1240, 1024] {
             let app = launch(width: width)
             let window = app.windows.firstMatch
             XCTAssertEqual(window.frame.width, CGFloat(width), accuracy: 2, "a janela abre na largura pedida")
+            let edge = window.frame.minX + 241
 
             let open = state(of: app)
             attach(app, open, "barra-\(width)-aberta")
+            let openButton = try XCTUnwrap(open.buttons["murals-sidebar-button"], "o botão da lista existe, aberta")
+            XCTAssertGreaterThanOrEqual(openButton.maxX, edge - 16, "o botão encosta na borda da lista a \(width) pt")
+            XCTAssertLessThanOrEqual(openButton.maxX, edge, "o botão não invade a lista a \(width) pt")
+            for (key, frame) in open.buttons where key != "murals-sidebar-button" {
+                XCTAssertGreaterThanOrEqual(frame.minX, edge, "\(key) começa depois da borda a \(width) pt")
+            }
+            XCTAssertGreaterThanOrEqual(open.strip.minX, edge, "a faixa de abas começa depois da borda a \(width) pt")
+
             app.typeKey("s", modifierFlags: [.command, .control])
             let sidebarSearch = app.descendants(matching: .any)["sidebar-search"].firstMatch
             XCTAssertTrue(sidebarSearch.waitForNonExistence(timeout: 5), "⌃⌘S fecha a barra lateral")
             let closed = state(of: app)
             attach(app, closed, "barra-\(width)-fechada")
 
+            let closedButton = try XCTUnwrap(closed.buttons["murals-sidebar-button"], "o botão da lista existe, fechada")
+            let green = window.buttons[XCUIIdentifierFullScreenWindow]
+            XCTAssertTrue(green.exists, "o botão verde existe")
+            let distance = closedButton.minX - green.frame.maxX
+            XCTAssertTrue((4...24).contains(distance), "botão da lista a \(distance) pt do botão verde, esperado de 4 a 24")
+
             XCTAssertEqual(
                 Set(open.buttons.keys), Set(closed.buttons.keys),
                 "os mesmos controles com a barra lateral aberta e fechada a \(width) pt")
-            XCTAssertEqual(open.strip.width, closed.strip.width, accuracy: 2, "a faixa não depende da barra lateral")
+            let growth = closed.strip.width - open.strip.width
+            XCTAssertTrue((80...180).contains(growth), "a faixa cresce \(growth) pt ao fechar a lista, esperado de 80 a 180")
             if width == 1240 {
                 XCTAssertFalse(
                     app.toolbars.firstMatch.popUpButtons["more toolbar items"].isHittable,
                     "a 1240 pt nada fica no menu de transbordo")
             }
             // Os glifos ficam na mesma linha: todos os controles com o mesmo centro vertical.
-            let centers = closed.buttons.values.map(\.midY) + [closed.strip.midY]
-            if let top = centers.max(), let bottom = centers.min() {
-                XCTAssertLessThanOrEqual(top - bottom, 1, "controles alinhados na vertical a \(width) pt")
+            for state in [open, closed] {
+                let centers = state.buttons.values.map(\.midY) + [state.strip.midY]
+                if let top = centers.max(), let bottom = centers.min() {
+                    XCTAssertLessThanOrEqual(top - bottom, 1, "controles alinhados na vertical a \(width) pt")
+                }
             }
-            stripWidths[width] = closed.strip.width
+            // O grupo da esquerda (histórico) vem antes da faixa e o da direita (galeria, criar) depois.
+            for key in ["toolbar-undo", "toolbar-redo"] {
+                if let frame = closed.buttons[key] {
+                    XCTAssertLessThan(frame.maxX, closed.strip.minX, "\(key) antes da faixa a \(width) pt")
+                }
+            }
+            for key in ["new-board-button", "gallery-grid"] {
+                if let frame = closed.buttons[key] {
+                    XCTAssertGreaterThan(frame.minX, closed.strip.maxX, "\(key) depois da faixa a \(width) pt")
+                }
+            }
             app.terminate()
         }
-        let wide = try XCTUnwrap(stripWidths[1240])
-        let narrow = try XCTUnwrap(stripWidths[1024])
-        XCTAssertGreaterThan(wide, narrow + 150, "a faixa acompanha a largura da janela")
     }
 }
