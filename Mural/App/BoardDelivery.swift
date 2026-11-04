@@ -115,6 +115,18 @@ final class BoardDelivery {
         return try result.get()
     }
 
+    /// Renomeia um mural salvo, aberto ou não, pelo mesmo caminho do nome que chega do iCloud: a sessão do mural grava (a aba,
+    /// se houver; senão uma avulsa). `true` se o nome ficou como pedido.
+    func rename(_ id: BoardID, to requested: String) async -> Bool {
+        // A sessão apara os espaços; compara com o nome já aparado.
+        let name = requested.trimmingCharacters(in: .whitespacesAndNewlines)
+        let renamed = try? await withSession(for: .saved(id)) { session, _ in
+            await session.rename(to: name)
+            return session.manifestName == name
+        }
+        return renamed == true
+    }
+
     /// Roda `work` depois de tudo o que entrou na fila antes e antes de tudo o que entrar depois. A fila é só desta instância.
     func serially<Value: Sendable>(_ work: @escaping @MainActor () async -> Value) async -> Value {
         let previous = lane

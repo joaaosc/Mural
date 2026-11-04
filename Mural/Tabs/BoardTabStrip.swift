@@ -44,6 +44,7 @@ struct BoardTabStrip: View {
                             onSelect: { tabs.select(tab.id) },
                             onClose: { tabs.close(tab.id) },
                             onCloseOthers: { tabs.closeOthers(tab.id) },
+                            onRename: tabs.canRename(tab) ? { tabs.requestRename(tab) } : nil,
                             deleteTitle: BoardDeletionRequest.menuTitle(role: tabs.role(for: tab.session.cloud)),
                             onDelete: { Task { await tabs.requestDelete(tab.route, name: tab.title) } }
                         )
@@ -106,6 +107,8 @@ struct BoardTabButton: View {
     var onSelect: () -> Void
     var onClose: () -> Void
     var onCloseOthers: () -> Void = {}
+    /// "Renomear…"; `nil` esconde o item (rascunho de exemplo, mural só para leitura).
+    var onRename: (() -> Void)?
     /// O rótulo do item que exclui o mural: o de quem recebeu o convite é "Sair do Mural Compartilhado…".
     var deleteTitle = "Excluir Mural…"
     var onDelete: () -> Void = {}
@@ -139,6 +142,11 @@ struct BoardTabButton: View {
         }
         .onHover { isHovering = $0 }
         .contextMenu {
+            if let onRename {
+                Button("Renomear…", action: onRename)
+                    .accessibilityIdentifier("board-tab-rename")
+                Divider()
+            }
             Button("Fechar aba", action: onClose)
             Button("Fechar outras abas", action: onCloseOthers)
                 .disabled(!canCloseOthers)

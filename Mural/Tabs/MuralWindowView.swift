@@ -117,6 +117,19 @@ struct MuralWindowView: View {
                 title: "Nova Pasta de Murais", actionTitle: "Criar", onCancel: { isNewFolderPresented = false },
                 onConfirm: createBoardFolder)
         }
+        .sheet(item: Binding(get: { tabs.renameRequest }, set: { tabs.renameRequest = $0 })) { request in
+            BoardRenameSheet(
+                request: request, onCancel: { tabs.renameRequest = nil },
+                onConfirm: { name in
+                    tabs.renameRequest = nil
+                    Task {
+                        if await tabs.rename(request, to: name) { return }
+                        alert = WindowAlert(
+                            title: "Não foi possível renomear o mural",
+                            message: "O nome não pôde ser gravado. Confira o mural e tente de novo.")
+                    }
+                })
+        }
         .sheet(isPresented: $isTutorialPresented) {
             TutorialView { isTutorialPresented = false }
         }
@@ -387,5 +400,26 @@ private struct BoardTabContent: View {
             }
         }
         .navigationTitle(tab.title)
+    }
+}
+
+/// A folha de "Renomear…" de um mural: o nome de agora, com a mesma regra do nome de mural novo.
+private struct BoardRenameSheet: View {
+    let request: BoardRenameRequest
+    let onCancel: () -> Void
+    let onConfirm: (String) -> Void
+    @State private var name: String
+
+    init(request: BoardRenameRequest, onCancel: @escaping () -> Void, onConfirm: @escaping (String) -> Void) {
+        self.request = request
+        self.onCancel = onCancel
+        self.onConfirm = onConfirm
+        _name = State(initialValue: request.name)
+    }
+
+    var body: some View {
+        NameSheet(
+            title: "Renomear mural", text: $name, actionTitle: "Renomear", validate: BoardName.issue(in:), onCancel: onCancel,
+            onConfirm: { onConfirm(name) })
     }
 }

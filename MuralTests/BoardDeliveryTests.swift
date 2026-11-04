@@ -184,6 +184,61 @@ struct BoardDeliveryTests {
         await workspace.finish()
     }
 
+    @Test("Renomear mural fechado grava o nome no disco, apara espaços e não deixa sessão; nome inválido não muda nada")
+    func renamesClosedBoard() async throws {
+        let workspace = try DeliveryWorkspace()
+        defer { workspace.removeFiles() }
+        let entry = try await workspace.makeEntry("Antigo")
+        let id = entry.manifest.id
+
+        #expect(await workspace.delivery.rename(id, to: "  Novo nome "))
+        let renamed = try #require(try await workspace.library.listSaved().first { $0.route == entry.route })
+        #expect(renamed.manifest.name == "Novo nome")
+        #expect(workspace.liveSessions(of: id).isEmpty)
+
+        #expect(await !workspace.delivery.rename(id, to: "A/B"), "barra no nome é recusada")
+        let unchanged = try #require(try await workspace.library.listSaved().first { $0.route == entry.route })
+        #expect(unchanged.manifest.name == "Novo nome")
+        #expect(await !workspace.delivery.rename(BoardID(), to: "Fantasma"), "mural inexistente")
+        await workspace.finish()
+    }
+
+    @Test("Renomear mural aberto numa aba usa a sessão da aba e o título da aba acompanha")
+    func renamesOpenBoard() async throws {
+        let workspace = try DeliveryWorkspace()
+        defer { workspace.removeFiles() }
+        let entry = try await workspace.makeEntry("Aberto")
+        let id = entry.manifest.id
+        let tab = try #require(workspace.tabs.open(entry.route, title: "Aberto"))
+        await waitUntil("a aba carregar") { tab.session.model != nil }
+
+        #expect(await workspace.delivery.rename(id, to: "Renomeado"))
+
+        #expect(tab.session.manifestName == "Renomeado")
+        #expect(workspace.liveSessions(of: id).count == 1, "continua uma sessão só")
+        let saved = try #require(try await workspace.library.listSaved().first { $0.route == entry.route })
+        #expect(saved.manifest.name == "Renomeado")
+        await workspace.finish()
+    }
+
+    @Test("Quem pode renomear: mural salvo e editável; rascunho e mural só para leitura não")
+    func renameRule() async throws {
+        let workspace = try DeliveryWorkspace()
+        defer { workspace.removeFiles() }
+        let entry = try await workspace.makeEntry("Meu")
+        #expect(workspace.tabs.canRename(entry))
+
+        let id = BoardID()
+        let draft = BoardLibraryEntry(manifest: BoardManifest(id: id, name: "Rascunho"), route: .welcomeDraft(id))
+        #expect(!workspace.tabs.canRename(draft))
+
+        let cloud = BoardCloudInfo(
+            database: .shared, zoneName: "z", zoneOwnerName: "o", ownerDisplayName: "Ana", permission: .readOnly)
+        let readOnly = BoardLibraryEntry(manifest: BoardManifest(id: id, name: "Dela", cloud: cloud), route: .saved(id))
+        #expect(!workspace.tabs.canRename(readOnly))
+        await workspace.finish()
+    }
+
     @Test("Aba de fundo ainda não carregada: a entrega carrega a aba uma vez só, e escolhê-la depois não abre outra")
     func deliversIntoBackgroundTabOnce() async throws {
         let workspace = try DeliveryWorkspace()

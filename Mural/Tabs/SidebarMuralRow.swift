@@ -21,6 +21,8 @@ struct SidebarMuralRow: View {
     var loadSummary: () async -> BoardSummary? = { nil }
     var onToggleExpanded: () -> Void = {}
     var action: () -> Void
+    /// "Renomear…"; `nil` esconde o item (rascunho, mural só para leitura).
+    var onRename: (() -> Void)?
     var onDelete: () -> Void
     var onRemoveFromICloud: () -> Void
 
@@ -106,7 +108,7 @@ struct SidebarMuralRow: View {
         .accessibilityValue(Self.spokenValue(updatedAt: entry.manifest.updatedAt, role: role))
         .contextMenu {
             BoardEntryMenu(
-                entry: entry, role: role, organization: organization, onOpen: action, onDelete: onDelete,
+                entry: entry, role: role, organization: organization, onOpen: action, onRename: onRename, onDelete: onDelete,
                 onRemoveFromICloud: onRemoveFromICloud, onNewFolder: { isNamingFolder = true })
         }
         .newFolderSheet(isPresented: $isNamingFolder, boardID: entry.manifest.id, organization: organization)

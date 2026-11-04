@@ -144,6 +144,7 @@ struct MuralsSidebar: View {
                             loadSummary: { await tabs.summaries.summary(for: entry, tabs: tabs) },
                             onToggleExpanded: { tabs.toggleSidebarRow(entry.manifest.id, section: row.section) },
                             action: { open(entry) },
+                            onRename: tabs.canRename(entry) ? { tabs.requestRename(entry) } : nil,
                             onDelete: { Task { await tabs.requestDelete(entry.route, name: entry.manifest.name) } },
                             onRemoveFromICloud: {
                                 Task { await tabs.requestRemoveFromICloud(entry.route, name: entry.manifest.name) }

@@ -12,6 +12,8 @@ struct BoardEntryMenu: View {
     /// Favoritos e pastas; `nil` nos testes e nas prévias que não têm o índice.
     let organization: LibraryOrganizationModel?
     var onOpen: () -> Void
+    /// "Renomear…"; `nil` esconde o item (rascunho, mural só para leitura, prévias).
+    var onRename: (() -> Void)?
     var onDelete: () -> Void
     var onRemoveFromICloud: () -> Void
     /// "Mover para ▸ Nova Pasta…": quem mostra o menu abre a folha de nome (`newFolderSheet`); um menu não hospeda folhas.
@@ -19,6 +21,10 @@ struct BoardEntryMenu: View {
 
     var body: some View {
         Button("Abrir", action: onOpen)
+        if let onRename {
+            Button("Renomear…", action: onRename)
+                .accessibilityIdentifier("board-menu-rename")
+        }
         if let organization, organization.isLoaded, !organization.isReadOnly {
             let boardID = entry.manifest.id
             let isFavorite = organization.isFavorite(boardID)

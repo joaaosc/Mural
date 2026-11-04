@@ -32,6 +32,12 @@ enum MuralWindowRequest: Equatable, Sendable {
     case tutorial
 }
 
+/// Mural a renomear: a folha de nome da janela parte do nome de agora.
+struct BoardRenameRequest: Identifiable, Equatable, Sendable {
+    let id: BoardID
+    let name: String
+}
+
 /// Pedido de excluir um mural, à espera da confirmação na janela.
 struct BoardDeletionRequest: Identifiable, Equatable, Sendable {
     /// O que a confirmação faz, conforme o papel da pessoa no mural (o `cloud` do manifesto).
@@ -175,6 +181,10 @@ final class MuralTabs {
     var isSharePresented = false
     /// Mural a excluir, esperando a confirmação na janela.
     var deletionRequest: BoardDeletionRequest?
+    /// Mural a renomear, esperando o nome na folha da janela.
+    var renameRequest: BoardRenameRequest?
+    /// Grava o novo nome de um mural salvo, aberto ou não (`BoardDelivery`, ligado pela raiz do app); `true` se o nome pegou.
+    @ObservationIgnored var renameBoard: (@MainActor (BoardID, String) async -> Bool)?
     /// Há um rascunho de exemplo para retomar.
     private(set) var resumeDraftAvailable = false
     /// Muda quando a lista de murais pode ter mudado: a barra lateral relê.
@@ -400,6 +410,36 @@ final class MuralTabs {
     /// Devolve o teclado ao mural da aba ativa.
     func focusBoard() {
         boardFocusRequest &+= 1
+    }
+
+    /// Só mural salvo e que a pessoa pode editar: o rascunho de exemplo não tem nome próprio e o mural recebido só para leitura
+    /// recusaria a gravação.
+    func canRename(_ entry: BoardLibraryEntry) -> Bool {
+        !entry.route.isDraft && entry.manifest.cloud?.isReadOnly != true
+    }
+
+    /// Abre a folha de nome para o mural; ignora o que não pode ser renomeado.
+    func requestRename(_ entry: BoardLibraryEntry) {
+        guard canRename(entry) else { return }
+        renameRequest = BoardRenameRequest(id: entry.manifest.id, name: entry.manifest.name)
+    }
+
+    func canRename(_ tab: BoardTab) -> Bool {
+        if case .saved = tab.route { return tab.session.cloud?.isReadOnly != true }
+        return false
+    }
+
+    /// O mesmo para a aba (o mural aberto), que sabe o título e a permissão pela sessão.
+    func requestRename(_ tab: BoardTab) {
+        guard canRename(tab), case .saved(let id) = tab.route else { return }
+        renameRequest = BoardRenameRequest(id: id, name: tab.title)
+    }
+
+    /// Grava o nome e manda a barra lateral reler a lista; `false` se não pegou.
+    func rename(_ request: BoardRenameRequest, to name: String) async -> Bool {
+        guard await renameBoard?(request.id, name) == true else { return false }
+        libraryDidChange()
+        return true
     }
 
     /// Mural renomeado, criado ou importado: a barra lateral relê a lista.
