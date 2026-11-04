@@ -1,3 +1,4 @@
+import Foundation
 import MuralKit
 
 /// Uma ficha da busca: um filtro comum (etiqueta, tipo de cartão ou cor) que a pessoa escolhe com um clique, sem digitar o

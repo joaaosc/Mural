@@ -1,0 +1,83 @@
+import MuralKit
+import MuralSearch
+import SwiftUI
+
+/// O que a busca mostra com o campo em foco e vazio: as etiquetas em uso (com a contagem de cartões), os tipos de cartão e as
+/// cores. Um clique vira uma ficha e a busca roda; nada exige digitar operador.
+struct SearchSuggestionsView: View {
+    let search: LibrarySearchModel
+    @Environment(MuralTabs.self) private var tabs
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            section("Etiquetas") {
+                if search.tags.isEmpty {
+                    if case .indexing(let done, let total) = search.phase {
+                        ProgressView("Indexando \(done) de \(total) murais…")
+                            .controlSize(.small)
+                            .accessibilityIdentifier("search-indexing")
+                    } else {
+                        Text("Nenhuma etiqueta ainda. Use Etiquetas… no menu de um cartão.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                } else {
+                    chips(search.tags.map { (SearchToken.tag($0.name), $0.count) })
+                }
+            }
+            section("Tipos") { chips(SearchTokenCatalog.types.map { ($0, nil) }) }
+            section("Cores") { chips(SearchTokenCatalog.colors.map { ($0, nil) }) }
+            advanced
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            content()
+        }
+    }
+
+    private func chips(_ items: [(SearchToken, Int?)]) -> some View {
+        FlowLayout(spacing: 6) {
+            ForEach(items, id: \.0.id) { token, count in
+                Button {
+                    search.toggle(token)
+                } label: {
+                    SearchChip(token: token, count: count, tagColor: tagColor(of: token))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(count.map { "\(token.title), \($0) cartões" } ?? token.title)
+                .accessibilityIdentifier("search-suggestion-\(token.kind.rawValue)-\(token.value)")
+            }
+        }
+    }
+
+    /// Explica, em português simples, o que dá para digitar. Recolhido: quem não precisa nem o vê.
+    private var advanced: some View {
+        DisclosureGroup("Busca avançada") {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Aspas para uma frase exata: \"café da manhã\"")
+                Text("Um menos antes da palavra exclui: -rascunho")
+                Text("etiqueta:nome mostra os cartões com a etiqueta")
+                Text("tipo:foto, tipo:nota, tipo:link…")
+                Text("cor:azul mostra os cartões dessa cor")
+                Text("mural:nome e pasta:nome limitam a busca")
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 4)
+        }
+        .font(.subheadline)
+        .accessibilityIdentifier("search-advanced")
+    }
+
+    private func tagColor(of token: SearchToken) -> Color? {
+        guard token.kind == .tag else { return nil }
+        return tabs.organization?.organization.tagColor(for: token.value)?.color
+    }
+}

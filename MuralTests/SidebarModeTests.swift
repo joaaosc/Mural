@@ -5,20 +5,19 @@ import Testing
 @Suite("Modos da barra lateral")
 @MainActor
 struct SidebarModeTests {
-    @Test("São três, com identificadores estáveis")
+    @Test("São dois, com identificadores estáveis")
     func identifiers() {
-        #expect(SidebarMode.allCases.count == 3)
+        #expect(SidebarMode.allCases.count == 2)
         #expect(
             SidebarMode.allCases.map(\.accessibilityIdentifier) == [
-                "sidebar-mode-murals", "sidebar-mode-search", "sidebar-mode-draw",
+                "sidebar-mode-murals", "sidebar-mode-draw",
             ])
     }
 
     @Test("Títulos e textos de busca por modo")
     func titlesAndPrompts() {
-        #expect(SidebarMode.allCases.map(\.title) == ["Murais", "Buscar", "Desenhar"])
-        #expect(SidebarMode.murals.searchPrompt == "Buscar mural")
-        #expect(SidebarMode.search.searchPrompt == "Buscar em todos os murais")
+        #expect(SidebarMode.allCases.map(\.title) == ["Murais", "Desenhar"])
+        #expect(SidebarMode.murals.searchPrompt == "Buscar nos murais")
         #expect(SidebarMode.draw.searchPrompt.isEmpty)
     }
 }

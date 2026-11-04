@@ -184,14 +184,21 @@ final class MuralTabs {
     private(set) var showsGallery = false
     /// Quais murais a galeria mostra: escolhido ao clicar nos cabeçalhos da barra lateral.
     var galleryFilter = GalleryFilter.all
-    /// O texto da busca da barra lateral; filtra a barra e a galeria.
-    var libraryQuery = ""
+    /// Cada pedido (⌥⌘F) sobe o contador; a barra lateral percebe e põe o foco no campo de busca.
+    private(set) var searchFocusRequest = 0
     /// Qual painel a barra lateral mostra; volta a Murais ao abrir o app.
     var sidebarMode: SidebarMode = .murals
     /// Murais com a linha expandida na barra lateral (o resumo por tipo). Vale enquanto o app está aberto.
     private(set) var expandedSidebarRows: Set<BoardID> = []
     /// Os resumos já lidos dos murais fechados.
     @ObservationIgnored let summaries = BoardSummaryCache()
+    /// Mostra a barra lateral, passa ao modo Murais e pede o foco no campo de busca.
+    func focusSearchField() {
+        isSidebarVisible = true
+        sidebarMode = .murals
+        searchFocusRequest += 1
+    }
+
     /// A lista de murais da barra lateral, que sobrevive a ela ser escondida e mostrada de novo.
     @ObservationIgnored let sidebarLibrary = SidebarLibrary()
     /// Muda quando o mural da aba ativa deve ficar com o teclado (⌘V, Esc), por exemplo depois de um

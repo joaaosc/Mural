@@ -38,20 +38,30 @@ struct BoardGalleryView: View {
     static let eagerCoverLimit = 30
     static let listCoverSize = CGSize(width: 56, height: 35)
 
-    /// No modo Buscar da barra lateral o texto procura conteúdo, não nomes de mural: a galeria não filtra por ele.
-    private var galleryQuery: String { tabs.sidebarMode == .search ? "" : tabs.libraryQuery }
+    /// A busca da barra lateral (texto ou fichas) deixa na galeria só os murais com algum resultado, pelo nome ou pelo conteúdo;
+    /// `nil` sem busca.
+    private var matchingIDs: Set<BoardID>? { tabs.search?.matchingBoardIDs(in: entries) }
+    private var searchText: String { tabs.search?.query.trimmingCharacters(in: .whitespacesAndNewlines) ?? "" }
+
+    /// "3 murais com “cadeira”": diz que a galeria está filtrada e por quê. Só fichas: "3 murais com os filtros".
+    private func filteredTitle(count: Int) -> String {
+        let boards = count == 1 ? "1 mural" : "\(count) murais"
+        return searchText.isEmpty ? "\(boards) com os filtros" : "\(boards) com “\(searchText)”"
+    }
 
     var body: some View {
         let organization = tabs.organization?.organization ?? .empty
         let filter = tabs.galleryFilter
+        let matching = matchingIDs
         let shown = filter.entries(
-            from: entries, openRoutes: tabs.tabs.map(\.route), query: galleryQuery, organization: organization)
+            from: entries, openRoutes: tabs.tabs.map(\.route), query: "", organization: organization
+        ).filter { matching?.contains($0.manifest.id) ?? true }
         ScrollViewReader { proxy in
             // As células são identificadas pelo `BoardID` (o `id` do `ForEach`): é por ele que `scrollTo` as acha, mesmo as que o
             // contêiner preguiçoso ainda não criou.
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    header(title: filter.title(in: organization), count: shown.count)
+                    header(title: matching == nil ? filter.title(in: organization) : filteredTitle(count: shown.count), count: shown.count)
                     switch layout {
                     case .grid: grid(shown)
                     case .list: list(shown)
@@ -199,14 +209,14 @@ struct BoardGalleryView: View {
                     .accessibilityIdentifier("gallery-new-board")
             }
         } else if isLoaded, shown.isEmpty {
-            if galleryQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if matchingIDs == nil {
                 ContentUnavailableView {
                     Label("Nenhum mural aqui", systemImage: "rectangle.on.rectangle")
                 } description: {
                     Text("Arraste murais da barra lateral para uma pasta, ou favorite um mural pelo coração.")
                 }
             } else {
-                ContentUnavailableView.search(text: galleryQuery)
+                ContentUnavailableView.search(text: searchText)
             }
         }
     }

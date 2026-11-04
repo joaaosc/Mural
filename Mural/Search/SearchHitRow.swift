@@ -28,6 +28,12 @@ struct SearchHitRow: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
+                    if let place = Self.locationDescription(of: hit) {
+                        Text(place)
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                     if let snippet = hit.snippet {
                         Text(Self.highlighted(snippet.text, snippet.matches))
                             .font(.caption)
@@ -89,7 +95,15 @@ struct SearchHitRow: View {
 
     private var accessibilityText: String {
         let place = ([document.boardName] + document.path).joined(separator: " › ")
-        return "\(document.title), em \(place)"
+        let found = Self.locationDescription(of: hit).map { ", achado \($0)" } ?? ""
+        return "\(document.title), em \(place)\(found)"
+    }
+
+    /// Onde a consulta apareceu neste resultado. Sem campo e sem realce no título, a consulta era só de filtros: nada a dizer.
+    static func locationDescription(of hit: SearchHit) -> String? {
+        if let field = hit.field { return field.foundDescription }
+        guard !hit.titleMatches.isEmpty else { return nil }
+        return hit.document.kind == .board ? "no nome do mural" : SearchField.title.foundDescription
     }
 
     /// O texto com os intervalos achados em negrito e fundo amarelo.
