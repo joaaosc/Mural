@@ -38,11 +38,14 @@ struct BoardGalleryView: View {
     static let eagerCoverLimit = 30
     static let listCoverSize = CGSize(width: 56, height: 35)
 
+    /// No modo Buscar da barra lateral o texto procura conteúdo, não nomes de mural: a galeria não filtra por ele.
+    private var galleryQuery: String { tabs.sidebarMode == .search ? "" : tabs.libraryQuery }
+
     var body: some View {
         let organization = tabs.organization?.organization ?? .empty
         let filter = tabs.galleryFilter
         let shown = filter.entries(
-            from: entries, openRoutes: tabs.tabs.map(\.route), query: tabs.libraryQuery, organization: organization)
+            from: entries, openRoutes: tabs.tabs.map(\.route), query: galleryQuery, organization: organization)
         ScrollViewReader { proxy in
             // As células são identificadas pelo `BoardID` (o `id` do `ForEach`): é por ele que `scrollTo` as acha, mesmo as que o
             // contêiner preguiçoso ainda não criou.
@@ -196,14 +199,14 @@ struct BoardGalleryView: View {
                     .accessibilityIdentifier("gallery-new-board")
             }
         } else if isLoaded, shown.isEmpty {
-            if tabs.libraryQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if galleryQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 ContentUnavailableView {
                     Label("Nenhum mural aqui", systemImage: "rectangle.on.rectangle")
                 } description: {
                     Text("Arraste murais da barra lateral para uma pasta, ou favorite um mural pelo coração.")
                 }
             } else {
-                ContentUnavailableView.search(text: tabs.libraryQuery)
+                ContentUnavailableView.search(text: galleryQuery)
             }
         }
     }
