@@ -9,6 +9,8 @@ import MuralKit
 enum CanvasRenderCulling {
     // A margem excede a histerese de 0,25 janela para atualizar o recorte antes de expor cartões novos.
     static let defaultOverscan: CGFloat = 0.5
+    /// Fração da largura (ou da altura) do recorte atual abaixo da qual a viewport conta como encolhida de verdade.
+    static let shrinkThreshold: CGFloat = 0.75
     struct SizeOverride: Equatable {
         let id: UUID
         let size: BoardSize
@@ -114,10 +116,15 @@ enum CanvasRenderCulling {
     /// Só troca a seleção renderizada quando a viewport sai da faixa de pré-carregamento.
     /// Isso evita refazer a árvore a cada pixel de rolagem, mas garante que a próxima
     /// região já esteja pronta antes de entrar na tela.
+    ///
+    /// Mudar de tamanho dentro da faixa também não atualiza: a animação da barra lateral muda a largura do canvas a cada quadro, e
+    /// refazer o recorte em todos custaria o `body` de todos os cartões e a tinta inteira. Nada fica sem prévia por isso, porque o
+    /// pré-carregamento (`defaultOverscan`, 0,5) é maior que a faixa (0,25). Só encolher de verdade (abaixo de `shrinkThreshold` da
+    /// largura ou da altura) atualiza, para largar o que a janela menor não mostra mais.
     static func shouldUpdateViewport(current: CGRect, next: CGRect) -> Bool {
         guard !next.isEmpty else { return false }
         guard !current.isEmpty else { return true }
-        guard abs(current.width - next.width) <= 1, abs(current.height - next.height) <= 1 else { return true }
+        guard next.width >= current.width * shrinkThreshold, next.height >= current.height * shrinkThreshold else { return true }
 
         let hysteresis = current.insetBy(dx: -max(current.width * 0.25, 1), dy: -max(current.height * 0.25, 1))
         return !hysteresis.contains(next)

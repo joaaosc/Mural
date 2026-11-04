@@ -155,6 +155,64 @@ struct CanvasRenderCullingTests {
         #expect(CanvasRenderCulling.shouldUpdateViewport(current: current, next: CGRect(x: 60, y: 0, width: 200, height: 200)))
     }
 
+    @Test("Mudar de tamanho dentro da faixa não atualiza; encolher abaixo de 75 % ou crescer além da faixa atualiza")
+    func viewportResizeUpdatesOnlyOutsideTheBand() {
+        let current = CGRect(x: 0, y: 0, width: 1_000, height: 700)
+
+        #expect(!CanvasRenderCulling.shouldUpdateViewport(current: current, next: CGRect(x: 0, y: 0, width: 1_240, height: 700)))
+        #expect(!CanvasRenderCulling.shouldUpdateViewport(current: current, next: CGRect(x: 0, y: 0, width: 800, height: 700)))
+        #expect(CanvasRenderCulling.shouldUpdateViewport(current: current, next: CGRect(x: 0, y: 0, width: 740, height: 700)))
+        #expect(CanvasRenderCulling.shouldUpdateViewport(current: current, next: CGRect(x: 0, y: 0, width: 1_000, height: 500)))
+        #expect(CanvasRenderCulling.shouldUpdateViewport(current: current, next: CGRect(x: 0, y: 0, width: 2_000, height: 700)))
+    }
+
+    @Test("A animação da barra lateral (240 pt em passos de 8) quase não refaz o recorte e nunca deixa um cartão visível sem prévia")
+    func sidebarAnimationBarelyRefreshesViewport() {
+        let items = (0..<2_000).map { index in
+            BoardItem(
+                id: UUID(), kind: .sticky, title: "\(index)",
+                position: BoardPoint(x: Double(index % 50) * 50, y: Double(index / 50) * 50))
+        }
+        // Largura do canvas com a barra à mostra e escondida, em janelas pequena, média e grande, nos dois sentidos e com a borda
+        // esquerda ou a direita parada (a animação mexe na borda do lado da barra).
+        let widths = [
+            (1_000.0, 1_240.0), (1_240.0, 1_000.0), (700.0, 940.0), (940.0, 700.0), (1_600.0, 1_840.0), (1_840.0, 1_600.0),
+        ]
+        for (start, end) in widths {
+            for trailingEdgeFixed in [false, true] {
+                let refreshes = refreshCount(
+                    items: items, from: start, to: end, trailingEdgeFixed: trailingEdgeFixed)
+                #expect(refreshes <= 3, "de \(start) a \(end): \(refreshes) recortes refeitos")
+            }
+        }
+    }
+
+    /// Muda a largura do recorte em passos de 8 pt, como a animação da barra lateral, e devolve quantas vezes ele foi refeito.
+    /// Em cada passo sem refazer, tudo o que cruza o retângulo novo tem de estar no que o recorte atual já carregou.
+    private func refreshCount(items: [BoardItem], from start: Double, to end: Double, trailingEdgeFixed: Bool) -> Int {
+        func viewport(width: Double) -> CGRect {
+            CGRect(x: 300 + (trailingEdgeFixed ? start - width : 0), y: 300, width: width, height: 700)
+        }
+        var current = viewport(width: start)
+        var loaded = Set(CanvasRenderCulling.visibleItems(items, in: current).map(\.id))
+        var refreshes = 0
+        var width = start
+        let step = end > start ? 8.0 : -8.0
+        while width != end {
+            width = step > 0 ? min(width + step, end) : max(width + step, end)
+            let next = viewport(width: width)
+            if CanvasRenderCulling.shouldUpdateViewport(current: current, next: next) {
+                refreshes += 1
+                current = next
+                loaded = Set(CanvasRenderCulling.visibleItems(items, in: current).map(\.id))
+            } else {
+                let visible = Set(CanvasRenderCulling.visibleItems(items, in: next, overscan: 0).map(\.id))
+                #expect(visible.isSubset(of: loaded), "largura \(width): cartão visível fora do conjunto carregado")
+            }
+        }
+        return refreshes
+    }
+
     @Test("A árvore acessível mantém itens distantes, mas suas prévias visuais são recortadas")
     func accessibleItemsKeepIndependentVisualVisibility() {
         let visible = BoardItem(id: UUID(), kind: .text, title: "Visível", position: BoardPoint(x: 20, y: 20))
