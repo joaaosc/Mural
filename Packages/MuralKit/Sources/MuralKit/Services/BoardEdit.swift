@@ -1,11 +1,14 @@
 import Foundation
 
-/// Uma alteração de cartões, textos livres e traços de tinta, guardada como o antes e o depois só do que ela tocou, para desfazer e
-/// refazer.
+/// Uma alteração de cartões, textos livres, traços de tinta e ligações entre cartões, guardada como o antes e o depois só do que
+/// ela tocou, para desfazer e refazer.
 ///
 /// Não é uma cópia do mural inteiro: desfazer (`BoardModel.revert(_:)`) volta só os campos que a alteração mudou e que continuam
 /// como ela os deixou. Uma mudança chegada do iCloud, ou feita depois, em outro cartão ou em outro campo do mesmo cartão continua
 /// valendo, e um cartão mexido de novo depois fica onde a pessoa o deixou.
+///
+/// As ligações dos cartões citados entram sozinhas no instante (`BoardModel.snapshot`): apagar um cartão leva as ligações dele, e
+/// desfazer devolve as duas coisas sem quem chama precisar lembrar delas.
 public struct BoardEdit: Equatable, Sendable {
     /// Um valor e o lugar dele na lista do mural (a ordem da lista é quem fica por cima no mural).
     struct Placed<Value: Equatable & Sendable>: Equatable, Sendable {
@@ -13,19 +16,25 @@ public struct BoardEdit: Equatable, Sendable {
         var index: Int
     }
 
-    /// Os cartões, textos e traços citados num instante: os presentes, com o lugar na lista; os ausentes ficam só nos ids.
+    /// Os cartões, textos, traços e ligações citados num instante: os presentes, com o lugar na lista; os ausentes ficam só nos
+    /// ids.
     public struct Snapshot: Equatable, Sendable {
         public let itemIDs: Set<UUID>
         public let freeTextIDs: Set<UUID>
         public let strokeIDs: Set<UUID>
+        public let connectorIDs: Set<UUID>
         var items: [UUID: Placed<BoardItem>]
         var freeTexts: [UUID: Placed<BoardFreeText>]
         var strokes: [UUID: Placed<InkStroke>]
+        var connectors: [UUID: Placed<BoardConnector>]
 
-        init(board: Board, itemIDs: Set<UUID>, freeTextIDs: Set<UUID>, strokeIDs: Set<UUID> = []) {
+        init(
+            board: Board, itemIDs: Set<UUID>, freeTextIDs: Set<UUID>, strokeIDs: Set<UUID> = [], connectorIDs: Set<UUID> = []
+        ) {
             self.itemIDs = itemIDs
             self.freeTextIDs = freeTextIDs
             self.strokeIDs = strokeIDs
+            self.connectorIDs = connectorIDs
             var items: [UUID: Placed<BoardItem>] = [:]
             if !itemIDs.isEmpty {
                 for (index, item) in board.items.enumerated() where itemIDs.contains(item.id) {
@@ -44,14 +53,24 @@ public struct BoardEdit: Equatable, Sendable {
                     strokes[stroke.id] = Placed(value: stroke, index: index)
                 }
             }
+            var connectors: [UUID: Placed<BoardConnector>] = [:]
+            if !connectorIDs.isEmpty {
+                for (index, connector) in board.connectors.enumerated() where connectorIDs.contains(connector.id) {
+                    connectors[connector.id] = Placed(value: connector, index: index)
+                }
+            }
             self.items = items
             self.freeTexts = freeTexts
             self.strokes = strokes
+            self.connectors = connectors
         }
 
-        /// Cartões, textos e traços que ainda não existem: o "antes" de uma criação (um traço desenhado, por exemplo).
-        public static func absent(itemIDs: Set<UUID> = [], freeTextIDs: Set<UUID> = [], strokeIDs: Set<UUID> = []) -> Snapshot {
-            Snapshot(board: Board(), itemIDs: itemIDs, freeTextIDs: freeTextIDs, strokeIDs: strokeIDs)
+        /// Cartões, textos, traços e ligações que ainda não existem: o "antes" de uma criação (um traço desenhado ou uma ligação
+        /// nova, por exemplo).
+        public static func absent(
+            itemIDs: Set<UUID> = [], freeTextIDs: Set<UUID> = [], strokeIDs: Set<UUID> = [], connectorIDs: Set<UUID> = []
+        ) -> Snapshot {
+            Snapshot(board: Board(), itemIDs: itemIDs, freeTextIDs: freeTextIDs, strokeIDs: strokeIDs, connectorIDs: connectorIDs)
         }
 
         /// O cartão como estava neste instante; `nil` se não existia.
@@ -62,6 +81,9 @@ public struct BoardEdit: Equatable, Sendable {
 
         /// O traço como estava neste instante; `nil` se não existia.
         public func stroke(id: UUID) -> InkStroke? { strokes[id]?.value }
+
+        /// A ligação como estava neste instante; `nil` se não existia.
+        public func connector(id: UUID) -> BoardConnector? { connectors[id]?.value }
     }
 
     public let before: Snapshot
@@ -72,10 +94,10 @@ public struct BoardEdit: Equatable, Sendable {
         self.after = after
     }
 
-    /// A alteração criou ou apagou algum cartão, texto ou traço, em vez de só mudar campos.
+    /// A alteração criou ou apagou algum cartão, texto, traço ou ligação, em vez de só mudar campos.
     public var changesPresence: Bool {
         Set(before.items.keys) != Set(after.items.keys) || Set(before.freeTexts.keys) != Set(after.freeTexts.keys)
-            || Set(before.strokes.keys) != Set(after.strokes.keys)
+            || Set(before.strokes.keys) != Set(after.strokes.keys) || Set(before.connectors.keys) != Set(after.connectors.keys)
     }
 
     /// Os arquivos dos cartões citados, antes e depois: o que precisa ficar no disco enquanto der para desfazer.
@@ -93,11 +115,15 @@ public struct BoardEdit: Equatable, Sendable {
 }
 
 extension BoardModel {
-    /// O estado atual destes cartões, textos livres e traços, para comparar depois de uma alteração (`edit(since:)`).
+    /// O estado atual destes cartões, textos livres, traços e ligações, para comparar depois de uma alteração (`edit(since:)`).
     /// Com `includingContents`, uma pasta leva junto tudo que há nela, em qualquer nível: é o que apagar uma pasta remove.
     /// Para limpar a tinta, cite todos os traços (`board.ink`): desfazer devolve cada um ao seu lugar.
+    ///
+    /// As ligações que tocam os cartões citados (com o conteúdo das pastas, quando `includingContents`) entram sozinhas, além das
+    /// de `connectorIDs`: apagar um cartão leva as ligações dele (`Board.remove(id:)`), e desfazer devolve as duas coisas.
     public func snapshot(
-        itemIDs: Set<UUID> = [], freeTextIDs: Set<UUID> = [], strokeIDs: Set<UUID> = [], includingContents: Bool = false
+        itemIDs: Set<UUID> = [], freeTextIDs: Set<UUID> = [], strokeIDs: Set<UUID> = [], connectorIDs: Set<UUID> = [],
+        includingContents: Bool = false
     ) -> BoardEdit.Snapshot {
         var ids = itemIDs
         if includingContents {
@@ -105,14 +131,17 @@ extension BoardModel {
                 ids.formUnion(board.descendants(of: id).map(\.id))
             }
         }
-        return BoardEdit.Snapshot(board: board, itemIDs: ids, freeTextIDs: freeTextIDs, strokeIDs: strokeIDs)
+        return BoardEdit.Snapshot(
+            board: board, itemIDs: ids, freeTextIDs: freeTextIDs, strokeIDs: strokeIDs,
+            connectorIDs: connectorIDs.union(board.connectorIDs(touching: ids)))
     }
 
-    /// O que mudou nos cartões, textos e traços de `before` desde aquele instante.
+    /// O que mudou nos cartões, textos, traços e ligações de `before` desde aquele instante.
     /// - Returns: `nil` se nada mudou neles.
     public func edit(since before: BoardEdit.Snapshot) -> BoardEdit? {
         let after = BoardEdit.Snapshot(
-            board: board, itemIDs: before.itemIDs, freeTextIDs: before.freeTextIDs, strokeIDs: before.strokeIDs)
+            board: board, itemIDs: before.itemIDs, freeTextIDs: before.freeTextIDs, strokeIDs: before.strokeIDs,
+            connectorIDs: before.connectorIDs)
         guard after != before else { return nil }
         return BoardEdit(before: before, after: after)
     }
@@ -128,6 +157,9 @@ extension BoardModel {
     /// - Textos livres seguem as mesmas regras, com posição, tamanho e texto.
     /// - Traços: o desenhado sai e o apagado volta ao lugar que tinha na lista (quem fica por cima). Um traço não muda depois de
     ///   desenhado, então não há campo para voltar.
+    /// - Ligações, depois dos cartões (as pontas precisam ter voltado): a criada sai; a apagada volta ao lugar que tinha na lista,
+    ///   se as duas pontas estão no mural e o par continua livre; a alterada volta a ponta de seta, a cor e o sentido que
+    ///   continuam como a alteração deixou. Uma ligação que saiu junto com um cartão tirado aqui entra no inverso, para refazer.
     ///
     /// O desfazer de cartões com arquivo exige `persistence: .deferred`: só a remoção adiada espera os arquivos segurados
     /// (`setHeldFiles`); no modo imediato, apagar remove o arquivo na hora e desfazer devolveria o cartão sem ele.
@@ -143,15 +175,21 @@ extension BoardModel {
         let removed = Self.revertItems(edit, in: &candidate)
         Self.revertFreeTexts(edit, in: &candidate)
         Self.revertStrokes(edit, in: &candidate)
+        // Depois dos cartões: uma ligação só volta com as duas pontas no mural.
+        Self.revertConnectors(edit, in: &candidate)
         candidate.formatVersion = candidate.requiredFormatVersion
         guard candidate != original else { return nil }
 
         let itemIDs = edit.before.itemIDs.union(removed.map(\.id))
         let freeTextIDs = edit.before.freeTextIDs
         let strokeIDs = edit.before.strokeIDs
+        // Como em `snapshot`: as ligações dos cartões citados entram, inclusive as que saíram junto com um cartão tirado aqui.
+        let connectorIDs = edit.before.connectorIDs.union(original.connectorIDs(touching: itemIDs))
         let inverse = BoardEdit(
-            before: BoardEdit.Snapshot(board: original, itemIDs: itemIDs, freeTextIDs: freeTextIDs, strokeIDs: strokeIDs),
-            after: BoardEdit.Snapshot(board: candidate, itemIDs: itemIDs, freeTextIDs: freeTextIDs, strokeIDs: strokeIDs))
+            before: BoardEdit.Snapshot(
+                board: original, itemIDs: itemIDs, freeTextIDs: freeTextIDs, strokeIDs: strokeIDs, connectorIDs: connectorIDs),
+            after: BoardEdit.Snapshot(
+                board: candidate, itemIDs: itemIDs, freeTextIDs: freeTextIDs, strokeIDs: strokeIDs, connectorIDs: connectorIDs))
         board = candidate
         let saved = persist()
         var names = Set<String>()
@@ -324,6 +362,48 @@ extension BoardModel {
         // Em ordem crescente de lugar: cada um entra na posição de antes, contando os que já voltaram na frente dele.
         for entry in placing.sorted(by: { $0.index < $1.index }) {
             board.ink.insert(entry.stroke, at: min(entry.index, board.ink.count))
+        }
+    }
+
+    /// Ligações: tira as criadas, devolve as apagadas e volta ponta de seta, cor e sentido. Roda depois de `revertItems`, porque
+    /// uma ligação apagada junto com um cartão só pode voltar depois dele.
+    ///
+    /// A apagada volta ao lugar que tinha na lista (ou ao fim, se a lista encurtou) só se continua dentro das regras
+    /// (`Board.isValidConnector`): as duas pontas no mural e o par livre. Uma ponta apagada depois, ou outra ligação feita no mesmo
+    /// par, deixa a ligação de fora. Como na tinta, a volta não olha o teto de ligações: desfazer devolve o que a pessoa tinha.
+    private static func revertConnectors(_ edit: BoardEdit, in board: inout Board) {
+        guard !edit.before.connectorIDs.isEmpty else { return }
+        var indexByID: [UUID: Int] = [:]
+        for (index, connector) in board.connectors.enumerated() where edit.before.connectorIDs.contains(connector.id) {
+            indexByID[connector.id] = index
+        }
+        var removing = Set<UUID>()
+        var placing: [(connector: BoardConnector, index: Int)] = []
+        for id in edit.before.connectorIDs {
+            switch (edit.before.connectors[id], edit.after.connectors[id], indexByID[id]) {
+            case (nil, .some, .some):
+                removing.insert(id)
+            case (.some(let target), nil, nil):
+                placing.append((target.value, target.index))
+            case (.some(let target), .some(let made), .some(let index)):
+                var connector = board.connectors[index]
+                restore(\.head, of: &connector, made: made.value, target: target.value)
+                restore(\.color, of: &connector, made: made.value, target: target.value)
+                // As pontas voltam juntas e só se a ligação continua valendo com elas: inverter não muda o par, mas trocar o
+                // cartão de uma ponta pode cair num par que outra ligação ocupou depois.
+                var ends = connector
+                restore(\.from, of: &ends, made: made.value, target: target.value)
+                restore(\.to, of: &ends, made: made.value, target: target.value)
+                if ends != connector, board.isValidConnector(ends) { connector = ends }
+                board.connectors[index] = connector
+            default:
+                continue
+            }
+        }
+        board.connectors.removeAll { removing.contains($0.id) }
+        // Em ordem crescente de lugar, como os traços; cada uma confere as regras contra as que já voltaram na frente dela.
+        for entry in placing.sorted(by: { $0.index < $1.index }) where board.isValidConnector(entry.connector) {
+            board.connectors.insert(entry.connector, at: min(entry.index, board.connectors.count))
         }
     }
 }
