@@ -41,7 +41,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         self.tabs = tabs
         self.undoState = undoState
         self.liveShare = liveShare
-        toolbar = NSToolbar(identifier: "mural.window.2")
+        toolbar = NSToolbar(identifier: "mural.window.3")
         super.init()
         toolbar.delegate = self
         toolbar.displayMode = .iconOnly
@@ -56,6 +56,20 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         window.toolbar = toolbar
         window.toolbarStyle = .unified
         window.titleVisibility = .hidden
+        watchGalleryVisibility()
+    }
+
+    /// A casa e os botões de grade e lista trocam de lugar quando a galeria abre ou fecha, ou a aba muda: o sistema só
+    /// revalida a barra por eventos da janela, e a troca não pode esperar o próximo. A observação se rearma a cada disparo.
+    private func watchGalleryVisibility() {
+        withObservationTracking {
+            _ = tabs.hasVisibleBoard
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.toolbar.validateVisibleItems()
+                self?.watchGalleryVisibility()
+            }
+        }
     }
 
     /// Fecha o popover aberto (tema ou informações): ele é do mural da aba, e trocar de aba o encerra.
@@ -66,15 +80,17 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
 
     // MARK: Conjunto
 
-    /// O conjunto padrão: barra lateral | abas | zoom | histórico | o mural | a galeria | criar. O `.space` separa as cápsulas.
+    /// O conjunto padrão: barra lateral | histórico | zoom | o mural | abas | a galeria | criar. O `.space` separa as cápsulas; o
+    /// duplo entre a lista e o histórico dá um vão visível entre o botão da lista e a cápsula de desfazer.
     static let defaultIdentifiers: [NSToolbarItem.Identifier] = [
-        .sidebarEdge, .sidebar, .space, .undo, .redo, .space, .zoom, .space, .theme, .favorite, .space, .tabs, .space,
-        .info, .export, .help, .iCloudShare, .space, .galleryGrid, .galleryList, .panel, .space, .newBoardFolder, .newBoard,
+        .sidebarEdge, .sidebar, .space, .space, .undo, .redo, .space, .zoom, .space, .theme, .textEditor, .favorite, .space,
+        .tabs, .space,
+        .info, .export, .help, .iCloudShare, .space, .home, .galleryGrid, .galleryList, .panel, .space, .newBoardFolder, .newBoard,
     ]
 
     /// Os que ficam na paleta de personalização, fora do padrão.
     static let optionalIdentifiers: [NSToolbarItem.Identifier] = [
-        .fit, .minimap, .newNote, .newSticky, .textEditor, .appearance,
+        .fit, .minimap, .newNote, .newSticky, .appearance,
     ]
 
     /// A borda e o botão da lista ficam sempre nas duas primeiras posições: personalizar não os move.
@@ -122,6 +138,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         case .export: hostedItem(.export, title: "Compartilhar ou Exportar", content: ShareExportToolbarMenu(tabs: tabs))
         case .help: helpItem()
         case .iCloudShare: iCloudShareItem()
+        case .home: homeItem()
         case .galleryGrid: galleryItem(.grid)
         case .galleryList: galleryItem(.list)
         case .newBoardFolder: newBoardFolderItem()
@@ -304,6 +321,18 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         return item
     }
 
+    /// A casa leva de volta à galeria (o formato guardado). Ela toma o lugar de grade e lista enquanto um mural está na frente.
+    private func homeItem() -> NSToolbarItem {
+        let item = buttonItem(
+            .home, title: "Todos os Murais", symbol: "house", accessibilityID: "toolbar-home", help: "Ver todos os murais",
+            action: #selector(showAllBoards)
+        ) { [weak self] _, item in
+            item.isHidden = self?.tabs.hasVisibleBoard != true
+        }
+        item.visibilityPriority = .low
+        return item
+    }
+
     private func galleryItem(_ layout: BoardGalleryLayout) -> NSToolbarItem {
         let isGrid = layout == .grid
         let item = buttonItem(
@@ -311,8 +340,10 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             symbol: isGrid ? "square.grid.2x2" : "list.bullet", accessibilityID: isGrid ? "gallery-grid" : "gallery-list",
             help: isGrid ? "Mostrar os murais em grade" : "Mostrar os murais em lista",
             action: isGrid ? #selector(toggleGalleryGrid) : #selector(toggleGalleryList)
-        ) { [weak self] button, _ in
+        ) { [weak self] button, item in
             guard let self else { return }
+            // Com um mural na frente a casa toma o lugar de grade e lista.
+            item.isHidden = tabs.hasVisibleBoard
             button.state = isGalleryShown(as: layout) ? .on : .off
         }
         (item.view as? NSButton)?.setButtonType(.pushOnPushOff)
@@ -431,6 +462,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     @objc private func newNote() { tabs.selected?.session.actions.newNote() }
     @objc private func newSticky() { tabs.selected?.session.actions.newSticky() }
     @objc private func openTextEditor() { EditorHelperLauncher.openEditor() }
+    @objc private func showAllBoards() { tabs.setGalleryShown(true) }
     @objc private func toggleGalleryGrid() { toggleGallery(.grid) }
     @objc private func toggleGalleryList() { toggleGallery(.list) }
 
@@ -612,6 +644,7 @@ extension NSToolbarItem.Identifier {
     static let export = Self("export")
     static let help = Self("help")
     static let iCloudShare = Self("icloud-share")
+    static let home = Self("home")
     static let galleryGrid = Self("gallery-grid")
     static let galleryList = Self("gallery-list")
     static let newBoardFolder = Self("new-board-folder")

@@ -46,6 +46,21 @@ struct SidebarEdgeMetricsTests {
         #expect(WindowToolbar.defaultIdentifiers.contains(.panel))
     }
 
+    @Test("O editor de texto fica entre o tema e o favorito, a casa antes da grade, e nenhum dos dois está na paleta")
+    func editorAndHomePlacement() {
+        let ids = WindowToolbar.defaultIdentifiers
+        #expect(ids.firstIndex(of: .textEditor) == ids.firstIndex(of: .theme)! + 1)
+        #expect(ids.firstIndex(of: .favorite) == ids.firstIndex(of: .textEditor)! + 1)
+        #expect(ids.firstIndex(of: .galleryGrid) == ids.firstIndex(of: .home)! + 1)
+        #expect(!WindowToolbar.optionalIdentifiers.contains(.textEditor))
+    }
+
+    @Test("Há um vão duplo entre o botão da lista e a cápsula de desfazer")
+    func gapBetweenSidebarAndUndo() {
+        let ids = WindowToolbar.defaultIdentifiers
+        #expect(Array(ids[1...4]) == [.sidebar, .space, .space, .undo])
+    }
+
     @Test("Só a borda e o botão são imóveis, e nada mais entra antes do índice 2")
     func immovableAndInsertion() {
         #expect(WindowToolbar.immovableIdentifiers == [.sidebarEdge, .sidebar])
