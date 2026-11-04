@@ -264,7 +264,8 @@ private struct LoadedRootView: View {
         .onChange(of: isCanvasFocused) { _, isFocused in
             guard !isFocused, session.ink.hasPendingShape else { return }
             Task { @MainActor in
-                if !isCanvasFocused { session.ink.commitPendingShape() }
+                guard session.ink.hasPendingShape, !isCanvasFocused else { return }
+                session.ink.commitPendingShape()
             }
         }
         // Depois de escolher o mural na barra lateral, o teclado volta para ele (⌘V, Esc).

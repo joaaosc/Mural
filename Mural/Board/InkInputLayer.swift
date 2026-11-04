@@ -295,7 +295,8 @@ struct InkInputLayer: View {
         state.shapeConstrained = false
         switch drag {
         case .handle?:
-            if state.handlePointer == .dragging { state.handlePointer = .over }
+            // A alça veio junto com o ponteiro; se a forma saiu das alças no meio do arrasto (Return, ⌘Z), não há mais alça ali.
+            if state.handlePointer == .dragging { state.handlePointer = ink.hasPendingShape ? .over : .none }
         case .newShape?, nil:
             guard let draft, isShape else { return }
             ink.beginPendingShape(draft)
