@@ -7,8 +7,6 @@ import SwiftUI
 /// Não recebe cliques (`allowsHitTesting(false)`): fica por cima do mural sem atrapalhar o desenho.
 struct InkStatusHint: View {
     let ink: InkToolbox
-    /// Acrescenta ao aviso o estado de uma forma já começada (a frente das formas preenche); vazio, nada muda.
-    var pending: String?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -16,7 +14,9 @@ struct InkStatusHint: View {
         ZStack {
             if let mode = ink.mode {
                 // O lembrete de manter o botão pressionado é decidido pela caixa de ferramentas ao ligar a ferramenta (não a
-                // cada redesenho), e o texto não muda no meio do uso.
+                // cada redesenho). Com uma forma nas alças o aviso diz como ajustá-la e concluí-la; ele só lê se há forma, e
+                // não a forma, para arrastar uma alça não refazer o aviso.
+                let pending = ink.hasPendingShape ? InkWording.pendingShapeHint : nil
                 let text = InkWording.statusHint(for: mode, showsHowTo: ink.showsHowToHint, pending: pending)
                 Text(text)
                     .font(.callout)

@@ -34,6 +34,13 @@ private struct InkDialogs: ViewModifier {
                 }
                 return .handled
             }
+            // Return conclui a forma nas alças. Sem forma a tecla segue adiante (o botão padrão de uma folha, um campo de texto):
+            // por isso é uma tecla do mural, e não um item de menu com Return puro, que a tiraria de todos.
+            .onKeyPress(.return) {
+                guard session.ink.hasPendingShape else { return .ignored }
+                session.ink.commitPendingShape()
+                return .handled
+            }
             // A permissão caiu, a sessão fechou ou o mural ficou só para ver com a ferramenta ligada: ela se desliga.
             .onChange(of: session.canDraw) { _, canDraw in
                 if !canDraw { session.deactivateInkIfDrawingUnavailable() }

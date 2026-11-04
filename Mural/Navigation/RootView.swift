@@ -258,6 +258,15 @@ private struct LoadedRootView: View {
             .containerCornerOffset(.top)
         }
         .onAppear { isCanvasFocused = true }
+        // O mural perdeu o teclado (um campo de texto, a barra lateral): a forma nas alças é concluída, porque Return e ⌫ não
+        // chegariam mais a ela. O pedido de foco logo abaixo (e o painel Desenhar, a cada clique) tira e devolve o teclado num
+        // instante: só a perda que continua depois desse instante conclui.
+        .onChange(of: isCanvasFocused) { _, isFocused in
+            guard !isFocused, session.ink.hasPendingShape else { return }
+            Task { @MainActor in
+                if !isCanvasFocused { session.ink.commitPendingShape() }
+            }
+        }
         // Depois de escolher o mural na barra lateral, o teclado volta para ele (⌘V, Esc).
         .onChange(of: tabs?.boardFocusRequest) { _, _ in
             // Já marcado como focado, o SwiftUI não tiraria o teclado da lista: desliga e liga de novo.
@@ -592,6 +601,11 @@ private struct LoadedRootView: View {
     }
 
     private func handleEscape() -> KeyPress.Result {
+        // A forma nas alças é concluída primeiro, e a ferramenta continua ligada para a próxima: um segundo Esc a desliga.
+        if session.ink.hasPendingShape {
+            session.ink.commitPendingShape()
+            return .handled
+        }
         // A ferramenta de desenho só existe no mural, sem marcação, edição ou pasta aberta: desligá-la vem primeiro e não
         // muda a ordem do resto.
         if session.ink.isActive {
@@ -784,6 +798,10 @@ private struct LoadedRootView: View {
     /// ⌫ só age com algo marcado; sem nada, o comando Apagar fica desligado. A ligação marcada vem antes dos cartões e sai sem
     /// confirmação: é uma linha só, e o desfazer a devolve.
     private var selectionDeleteAction: (() -> Void)? {
+        // A forma nas alças vem antes de tudo: ainda fora do mural, ela sai sem confirmação e leva junto a entrada no desfazer.
+        if session.ink.hasPendingShape {
+            return { session.ink.discardPendingShape() }
+        }
         if path.isEmpty, session.canEdit, session.selectedConnectorID != nil {
             return { session.deleteSelectedConnector() }
         }
