@@ -635,4 +635,175 @@ struct BoardWindowSessionUndoTests {
         session.deactivateInkIfDrawingUnavailable()
         #expect(!session.ink.isActive)
     }
+
+    // MARK: Formas nas alças
+
+    /// Solta um retângulo nas alças, como o fim do arrasto faz, num grupo de desfazer (um evento da interface).
+    private func dropRectangle(_ fixture: Fixture, at x: Double = 0) throws -> UUID {
+        fixture.session.selectInkShape(.rectangle)
+        fixture.undo.beginUndoGrouping()
+        fixture.session.ink.beginPendingShape(
+            InkShapes.Draft(.rectangle, from: BoardPoint(x: x, y: 40), to: BoardPoint(x: x + 160, y: 120)))
+        fixture.undo.endUndoGrouping()
+        return try #require(fixture.session.ink.pendingShape?.id)
+    }
+
+    @Test("A forma solta já está no desfazer como Desenhar, fora do mural; concluí-la grava sem outra entrada")
+    func pendingShapeIsOneDrawEntry() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let before = fixture.model.board
+        let id = try dropRectangle(fixture)
+        #expect(fixture.model.board == before, "nas alças a forma não está no mural")
+        #expect(fixture.undo.canUndo && fixture.undo.undoActionName == "Desenhar")
+
+        // Concluir não registra nada: fora de um grupo, como no app, onde o grupo do evento só abre quando algo é registrado (um
+        // grupo aberto à mão e fechado vazio ficaria na pilha como um passo que não desfaz nada).
+        fixture.session.ink.commitPendingShape()
+        #expect(fixture.model.board.ink.map(\.id) == [id])
+        // Uma entrada só: desfazer volta ao mural de antes, refazer devolve a forma.
+        fixture.undo.undo()
+        #expect(fixture.model.board == before)
+        #expect(!fixture.undo.canUndo)
+        fixture.undo.redo()
+        #expect(fixture.model.board.ink.map(\.id) == [id])
+    }
+
+    @Test("Desfazer com a forma nas alças a conclui e a tira; refazer a devolve como estava ajustada")
+    func undoWhilePending() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let before = fixture.model.board
+        let id = try dropRectangle(fixture)
+        let ink = fixture.session.ink
+        let draft = try #require(ink.pendingShape?.draft)
+        ink.updatePendingShape(id, to: draft.moving(.end, to: BoardPoint(x: 400, y: 300), constrained: false))
+
+        fixture.undo.undo()
+        #expect(!ink.hasPendingShape, "desfazer conclui a forma")
+        #expect(fixture.model.board == before, "e a tira do mural")
+        #expect(fixture.undo.redoActionName == "Desenhar")
+        fixture.undo.redo()
+        let stroke = try #require(fixture.model.board.ink.first { $0.id == id })
+        #expect(stroke.points.contains { abs($0.x - 400) < 0.01 && abs($0.y - 300) < 0.01 }, "refazer devolve a forma ajustada")
+        #expect(ink.isActive, "a ferramenta continua ligada")
+    }
+
+    @Test("⌫ apaga a forma das alças e só a entrada dela no desfazer")
+    func discardRemovesOnlyItsEntry() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let freehand = Self.stroke(at: 600)
+        fixture.undo.beginUndoGrouping()
+        fixture.session.addStroke(freehand)
+        fixture.undo.endUndoGrouping()
+        let before = fixture.model.board
+        _ = try dropRectangle(fixture)
+        let state = UndoState(undoManager: fixture.undo)
+
+        fixture.session.ink.discardPendingShape()
+        #expect(fixture.model.board == before, "nada é gravado")
+        #expect(fixture.undo.canUndo && fixture.undo.undoActionName == "Desenhar", "fica a entrada do traço de antes")
+        fixture.undo.undo()
+        #expect(fixture.model.board.ink.isEmpty, "e desfazer tira o traço de antes, não a forma apagada")
+        #expect(!fixture.undo.canUndo)
+        #expect(!state.canUndo, "a barra acompanha")
+    }
+
+    @Test("Duas formas seguidas são duas entradas Desenhar, desfeitas na ordem")
+    func twoShapesTwoEntries() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let first = try dropRectangle(fixture)
+        // Escolher a forma de novo, como começar outro arrasto, conclui a primeira.
+        let second = try dropRectangle(fixture, at: 400)
+        #expect(fixture.model.board.ink.map(\.id) == [first])
+        fixture.session.ink.commitPendingShape()
+        #expect(fixture.model.board.ink.map(\.id) == [first, second])
+        fixture.undo.undo()
+        #expect(fixture.model.board.ink.map(\.id) == [first])
+        fixture.undo.undo()
+        #expect(fixture.model.board.ink.isEmpty)
+    }
+
+    @Test("Trocar de aba conclui a forma no mural da aba que sai")
+    func tabSwitchCommits() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let id = try dropRectangle(fixture)
+        fixture.session.suspendPresentation()
+        #expect(fixture.model.board.ink.map(\.id) == [id])
+        #expect(!fixture.session.ink.hasPendingShape)
+    }
+
+    @Test("Abrir uma pasta conclui a forma no mural de onde ela saiu e desliga a ferramenta; o desfazer a tira de lá")
+    func openingAFolderCommitsOnTheBoard() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let id = try dropRectangle(fixture)
+        fixture.session.setNavigation(path: [.collection(fixture.folder.id)], filter: nil)
+        #expect(fixture.model.board.ink.map(\.id) == [id])
+        #expect(!fixture.session.ink.isActive && !fixture.session.ink.hasPendingShape)
+        fixture.undo.undo()
+        #expect(fixture.model.board.ink.isEmpty)
+    }
+
+    @Test("Limpar Desenhos conclui a forma e a leva junto; desfazer devolve tudo")
+    func clearingTakesThePendingShape() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let freehand = Self.stroke(at: 600)
+        fixture.undo.beginUndoGrouping()
+        fixture.session.addStroke(freehand)
+        fixture.undo.endUndoGrouping()
+        let id = try dropRectangle(fixture)
+        #expect(fixture.session.canClearInk)
+        fixture.undo.beginUndoGrouping()
+        fixture.session.clearInk()
+        fixture.undo.endUndoGrouping()
+        #expect(fixture.model.board.ink.isEmpty)
+        #expect(fixture.undo.undoActionName == "Limpar Desenhos")
+        fixture.undo.undo()
+        #expect(Set(fixture.model.board.ink.map(\.id)) == [freehand.id, id])
+    }
+
+    @Test("A gravação de saída (exportar, enviar o arquivo, sair do app) leva a forma das alças, e a ferramenta continua")
+    func leavingFlushCommits() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let id = try dropRectangle(fixture)
+        await fixture.session.flushAndPrepareToLeave()
+        #expect(fixture.model.board.ink.map(\.id) == [id])
+        #expect(!fixture.session.ink.hasPendingShape)
+        #expect(fixture.session.ink.isActive)
+    }
+
+    @Test("Fechar a janela grava a forma das alças e não deixa entrada dela no desfazer")
+    func closingCommitsWithoutOrphanEntry() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let id = try dropRectangle(fixture)
+        let state = UndoState(undoManager: fixture.undo)
+        await fixture.session.handleWindowWillClose()
+        #expect(fixture.session.isClosed)
+        #expect(!fixture.undo.canUndo, "a entrada da forma saiu com as outras")
+        #expect(!state.canUndo)
+        let reopened = try #require(try await BoardLibrary(rootDirectory: fixture.directory).open(fixture.route))
+        #expect(reopened.board.ink.contains { $0.id == id }, "a forma foi gravada com o mural")
+    }
+
+    @Test("Num mural que ficou só para ver, a forma das alças some em silêncio e sem entrada no desfazer")
+    func readOnlyDiscardsSilently() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let before = fixture.model.board
+        _ = try dropRectangle(fixture)
+        let error = fixture.model.lastError
+        fixture.model.isReadOnly = true
+        fixture.session.deactivateInkIfDrawingUnavailable()
+        #expect(!fixture.session.ink.isActive && !fixture.session.ink.hasPendingShape)
+        #expect(fixture.model.board == before)
+        #expect(!fixture.undo.canUndo)
+        #expect(fixture.model.lastError == error, "sem aviso")
+    }
 }

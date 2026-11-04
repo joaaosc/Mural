@@ -1,0 +1,206 @@
+import Foundation
+import MuralKit
+import Observation
+import SwiftUI
+import Testing
+
+@testable import Mural
+
+/// A forma recém-desenhada nas alças, sem interface: o que a caixa de ferramentas guarda, quando ela vira traço e o que avisa.
+@Suite("Forma nas alças")
+@MainActor
+struct InkPendingShapeTests {
+    /// A caixa de ferramentas com preferências só deste teste e o que ela avisou à sessão.
+    @MainActor
+    private final class Harness {
+        let ink: InkToolbox
+        let defaults: UserDefaults
+        let name: String
+        var begun: [UUID] = []
+        var committed: [InkStroke] = []
+        var discarded: [UUID] = []
+
+        init() throws {
+            name = "MuralInkPendingTests-\(UUID().uuidString)"
+            defaults = try #require(UserDefaults(suiteName: name))
+            ink = InkToolbox(defaults: defaults)
+            ink.onBeginShape = { [unowned self] in begun.append($0) }
+            ink.onCommitShape = { [unowned self] in committed.append($0) }
+            ink.onDiscardShape = { [unowned self] in discarded.append($0) }
+        }
+
+        isolated deinit {
+            defaults.removePersistentDomain(forName: name)
+        }
+    }
+
+    /// Conta os avisos de `hasPendingShape` a quem o observa. O `onChange` do Observation roda antes da mudança, no Main Actor, e
+    /// aqui se arma de novo na hora para não perder o seguinte.
+    @MainActor
+    private final class PendingObserver {
+        private(set) var changes = 0
+        private let ink: InkToolbox
+
+        init(_ ink: InkToolbox) {
+            self.ink = ink
+            watch()
+        }
+
+        private func watch() {
+            withObservationTracking {
+                _ = ink.hasPendingShape
+            } onChange: { [self] in
+                MainActor.assumeIsolated {
+                    changes += 1
+                    watch()
+                }
+            }
+        }
+    }
+
+    private static func rectangle(_ x: Double = 0) -> InkShapes.Draft {
+        InkShapes.Draft(.rectangle, from: BoardPoint(x: x, y: 0), to: BoardPoint(x: x + 120, y: 80))
+    }
+
+    @Test("Concluir grava uma vez só, com a cor, a espessura e o estilo de quando a forma foi solta")
+    func commitsOnceWithTheStyleAtRelease() throws {
+        let harness = try Harness()
+        let ink = harness.ink
+        ink.select(.marker)
+        ink.choose(InkColor(red: 0xE5, green: 0x39, blue: 0x35))
+        ink.setWidthLevel(.thick)
+        ink.select(.rectangle)
+        ink.beginPendingShape(Self.rectangle())
+        let pending = try #require(ink.pendingShape)
+        #expect(ink.hasPendingShape)
+        #expect(harness.begun == [pending.id])
+
+        // Mudar a cor e a espessura depois vale para a próxima forma.
+        ink.choose(.black)
+        ink.setWidthLevel(.fine)
+        ink.commitPendingShape()
+        ink.commitPendingShape()
+        #expect(harness.committed.count == 1, "concluída uma vez só")
+        let stroke = try #require(harness.committed.first)
+        #expect(stroke.id == pending.id)
+        #expect(stroke.color == InkColor(red: 0xE5, green: 0x39, blue: 0x35))
+        #expect(stroke.width == InkWidthLevel.thick.width(for: .marker))
+        #expect(stroke.tool == .marker)
+        #expect(stroke.points.count > 4, "o retângulo inteiro, com os alfinetes das quinas")
+        #expect(ink.pendingShape == nil && !ink.hasPendingShape)
+        #expect(ink.mode == .shape(.rectangle), "concluir não desliga a forma escolhida")
+    }
+
+    @Test("⌫ apaga a forma sem gravar nada e avisa a sessão para tirar a entrada dela")
+    func discardDropsTheShape() throws {
+        let harness = try Harness()
+        harness.ink.select(.ellipse)
+        harness.ink.beginPendingShape(InkShapes.Draft(.ellipse, from: BoardPoint(x: 0, y: 0), to: BoardPoint(x: 90, y: 60)))
+        let id = try #require(harness.ink.pendingShape?.id)
+        harness.ink.discardPendingShape()
+        #expect(harness.committed.isEmpty)
+        #expect(harness.discarded == [id])
+        #expect(!harness.ink.hasPendingShape)
+        harness.ink.commitPendingShape()
+        #expect(harness.committed.isEmpty, "depois de apagada não há o que concluir")
+    }
+
+    @Test("Uma forma nova conclui a anterior")
+    func secondShapeCommitsTheFirst() throws {
+        let harness = try Harness()
+        harness.ink.select(.rectangle)
+        harness.ink.beginPendingShape(Self.rectangle())
+        let first = try #require(harness.ink.pendingShape?.id)
+        harness.ink.beginPendingShape(Self.rectangle(400))
+        #expect(harness.committed.map(\.id) == [first])
+        #expect(harness.ink.pendingShape?.id != first)
+        #expect(harness.begun.count == 2)
+    }
+
+    @Test(
+        "Escolher outra ferramenta, o apagador, ligar cartões ou desligar concluem a forma",
+        arguments: ["lápis", "forma", "apagador", "ligar", "desligar"])
+    func switchingToolsCommits(action: String) throws {
+        let harness = try Harness()
+        let ink = harness.ink
+        ink.select(.arrow)
+        ink.beginPendingShape(InkShapes.Draft(.arrow, from: BoardPoint(x: 0, y: 0), to: BoardPoint(x: 200, y: 0)))
+        switch action {
+        case "lápis": ink.select(.pen)
+        case "forma": ink.select(.arrow)
+        case "apagador": ink.selectEraser()
+        case "ligar": ink.selectConnect()
+        default: ink.deactivate()
+        }
+        #expect(harness.committed.count == 1, "\(action) conclui a forma")
+        #expect(!ink.hasPendingShape)
+    }
+
+    @Test("Ajustar só vale para a mesma forma: um arrasto que sobrou não mexe na próxima")
+    func updateNeedsTheSameShape() throws {
+        let harness = try Harness()
+        harness.ink.select(.rectangle)
+        harness.ink.beginPendingShape(Self.rectangle())
+        let id = try #require(harness.ink.pendingShape?.id)
+        let moved = Self.rectangle().moving(.end, to: BoardPoint(x: 300, y: 200), constrained: false)
+        harness.ink.updatePendingShape(UUID(), to: moved)
+        #expect(harness.ink.pendingShape?.draft == Self.rectangle())
+        harness.ink.updatePendingShape(id, to: moved)
+        #expect(harness.ink.pendingShape?.draft == moved)
+    }
+
+    @Test("Só o começo e o fim da forma avisam quem observa haver forma; mover as alças, não")
+    func hasPendingShapeChangesOnlyAtTheEnds() throws {
+        let harness = try Harness()
+        let ink = harness.ink
+        ink.select(.curve)
+        let observer = PendingObserver(ink)
+        let draft = InkShapes.Draft(.curve, from: BoardPoint(x: 0, y: 0), to: BoardPoint(x: 300, y: 0))
+        ink.beginPendingShape(draft)
+        #expect(observer.changes == 1, "o começo avisa")
+        let id = try #require(ink.pendingShape?.id)
+        for step in 1...5 {
+            let height = Double(step) * -10
+            ink.updatePendingShape(id, to: draft.moving(.firstThrough, to: BoardPoint(x: 100, y: height), constrained: false))
+        }
+        #expect(observer.changes == 1, "mover as alças não avisa")
+        #expect(ink.pendingShape?.draft.point(of: .firstThrough) == BoardPoint(x: 100, y: -50), "mas a forma muda")
+        ink.commitPendingShape()
+        #expect(observer.changes == 2, "o fim avisa")
+    }
+
+    @Test("O alcance da pegada de uma alça é o mesmo na tela em qualquer zoom")
+    func handleReachFollowsZoom() {
+        #expect(InkInputLayer.handleRadius(zoom: 1) == 12)
+        #expect(InkInputLayer.handleRadius(zoom: 2) == 6)
+        #expect(InkInputLayer.handleRadius(zoom: 0.5) == 24)
+        // Na tela, sempre 12 pt.
+        for zoom: CGFloat in [0.1, 0.25, 1, 3, 8] {
+            #expect(abs(InkInputLayer.handleRadius(zoom: zoom) * zoom - InkInputLayer.handleReach) < 1e-9)
+        }
+    }
+
+    @Test("O aviso no mural e a instrução do painel dizem como ajustar e concluir a forma nas alças")
+    func pendingTexts() {
+        #expect(
+            InkWording.statusHint(for: .shape(.rectangle), showsHowTo: false, pending: InkWording.pendingShapeHint)
+                == "Retângulo · Esc sai · Arraste as alças · Return conclui · ⌫ apaga")
+        #expect(InkWording.instruction(for: .shape(.curve), pendingShape: true) == InkWording.pendingShapeInstruction)
+        #expect(InkWording.instruction(for: .shape(.curve), pendingShape: false).hasPrefix(InkShapes.Kind.curve.hint))
+        #expect(InkWording.instruction(for: .draw(.pen), pendingShape: true) == InkWording.instruction(for: .draw(.pen)))
+    }
+
+    @Test("Uma forma que ficou pequena demais nas alças não vira traço: é apagada")
+    func degenerateShapeIsDiscarded() throws {
+        let harness = try Harness()
+        harness.ink.select(.line)
+        let draft = InkShapes.Draft(.line, from: BoardPoint(x: 0, y: 0), to: BoardPoint(x: 100, y: 0))
+        harness.ink.beginPendingShape(draft)
+        let id = try #require(harness.ink.pendingShape?.id)
+        // A ponta levada até a outra: uma linha de comprimento zero.
+        harness.ink.updatePendingShape(id, to: draft.moving(.end, to: BoardPoint(x: 0.5, y: 0), constrained: false))
+        harness.ink.commitPendingShape()
+        #expect(harness.committed.isEmpty)
+        #expect(harness.discarded == [id])
+    }
+}

@@ -196,6 +196,82 @@ final class DrawingUITests: XCTestCase {
         XCTAssertTrue(connector.waitForNonExistence(timeout: 5), "⌘Z tira a ligação")
     }
 
+    // MARK: Formas nas alças
+
+    /// Confere que o valor do mural continua o mesmo por um instante: a forma solta fica nas alças, fora do mural, e só entra
+    /// nele ao ser concluída.
+    @MainActor
+    private func expectStrokesStay(
+        _ expected: String, in app: XCUIApplication, _ message: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let canvas = board(app)
+        let changed = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in (canvas.value as? String ?? "") != expected }, object: nil)
+        changed.isInverted = true
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [changed], timeout: 1), .completed,
+            "\(message): esperado \(expected), veio \(String(describing: canvas.value))", file: file, line: line)
+    }
+
+    /// O retângulo solto fica nas alças, fora do mural; arrastar um canto o ajusta; Return o grava. ⌘Z e ⇧⌘Z o tiram e o
+    /// devolvem; com outra forma ainda nas alças, ⌘Z a conclui e a tira, e ⇧⌘Z a devolve.
+    @MainActor
+    func testRectangleWaitsInHandlesUntilReturn() throws {
+        let app = launch()
+        expectStrokes(Self.noStrokes, in: app, "o mural de exemplo não tem tinta")
+        app.typeKey("r", modifierFlags: [])
+        let start = emptySpot(app)
+        let size = CGVector(dx: 150, dy: -80)
+        stroke(from: start, by: size)
+        expectStrokesStay(Self.noStrokes, in: app, "o retângulo solto fica nas alças, fora do mural")
+        let hint = element("ink-status-hint", in: app)
+        XCTAssertTrue(wait(for: hint) { $0.label.contains("Return conclui") }, "o aviso diz como concluir: \(hint.label)")
+
+        // O canto onde o arrasto terminou é uma alça: arrastá-lo aumenta o retângulo, que continua nas alças.
+        stroke(from: start.withOffset(size), by: CGVector(dx: 40, dy: -30))
+        expectStrokesStay(Self.noStrokes, in: app, "ajustar o canto não grava")
+
+        app.typeKey(.return, modifierFlags: [])
+        expectStrokes("1 traço", in: app, "Return grava o retângulo")
+        app.typeKey("z", modifierFlags: .command)
+        expectStrokes(Self.noStrokes, in: app, "⌘Z tira o retângulo")
+        app.typeKey("z", modifierFlags: [.command, .shift])
+        expectStrokes("1 traço", in: app, "⇧⌘Z devolve o retângulo")
+
+        // Outro retângulo nas alças, à esquerda do primeiro e acima da barra de criar: ⌘Z o conclui e o tira, e o primeiro fica.
+        stroke(from: start.withOffset(CGVector(dx: -260, dy: 0)), by: CGVector(dx: 120, dy: -60))
+        expectStrokesStay("1 traço", in: app, "o segundo retângulo fica nas alças")
+        app.typeKey("z", modifierFlags: .command)
+        expectStrokesStay("1 traço", in: app, "⌘Z tira o retângulo das alças, não o gravado")
+        app.typeKey("z", modifierFlags: [.command, .shift])
+        expectStrokes("2 traços", in: app, "⇧⌘Z devolve o retângulo que estava nas alças")
+    }
+
+    /// A curva solta tem duas alças sobre ela; puxar uma faz um arco. Esc conclui a curva e deixa a ferramenta ligada; o
+    /// segundo Esc a desliga.
+    @MainActor
+    func testCurveEscapeConcludesThenLeaves() throws {
+        let app = launchWithSidebar()
+        openDrawMode(in: app)
+        let curve = element("ink-shape-curve", in: app)
+        curve.click()
+        XCTAssertTrue(wait(for: curve) { $0.isSelected }, "a curva liga pelo painel")
+
+        let start = spot(app, 0.62, 0.78)
+        stroke(from: start, by: CGVector(dx: 210, dy: 0))
+        expectStrokesStay(Self.noStrokes, in: app, "a curva solta fica nas alças")
+        // A alça a ⅓ do caminho, puxada para cima: um arco.
+        stroke(from: start.withOffset(CGVector(dx: 70, dy: 0)), by: CGVector(dx: 0, dy: -70))
+        expectStrokesStay(Self.noStrokes, in: app, "curvar não grava")
+
+        app.typeKey(.escape, modifierFlags: [])
+        expectStrokes("1 traço", in: app, "Esc grava a curva")
+        XCTAssertTrue(wait(for: curve) { $0.isSelected }, "e a curva continua escolhida")
+        app.typeKey(.escape, modifierFlags: [])
+        expectTool("ink-tool-none", in: app, "o segundo Esc desliga a ferramenta")
+        expectStrokes("1 traço", in: app, "a curva continua no mural")
+    }
+
     // MARK: Teclas das ferramentas x campos de texto
 
     /// Abre o rascunho de exemplo e deixa a barra lateral aberta no modo Murais, com a busca; o painel de desenho, que mostra qual
