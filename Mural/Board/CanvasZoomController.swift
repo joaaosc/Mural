@@ -9,6 +9,57 @@ struct CanvasScrollRequest: Equatable {
     let point: CGPoint
 }
 
+/// A área do mural que a janela mostra, para o minimapa, em pontos do mural (sem zoom nem folga).
+///
+/// `CanvasZoomController.visibleRect` fica fora da observação de propósito: rolar não pode redesenhar o canvas. Este objeto é a
+/// ponte para o único lugar que precisa acompanhar a rolagem, o retângulo do minimapa; só ele lê `rect`. O controlador entrega
+/// a área a cada mudança, mas ela só é publicada com o minimapa na tela (`isActive`) e quando muda de verdade (ao menos
+/// `minimumChange` em alguma borda), então a rolagem lenta e o ruído de fração de ponto não geram atualização.
+@MainActor
+@Observable
+final class MinimapViewport {
+    /// Quanto uma borda precisa andar, em pontos do mural, para a área nova ser publicada. No minimapa a escala é de poucos
+    /// centésimos, então 1 ponto do mural vira uma fração de ponto lá: ninguém vê a diferença.
+    nonisolated static let minimumChange: CGFloat = 1
+
+    /// A área visível publicada; `.zero` até a primeira.
+    private(set) var rect: CGRect = .zero
+    /// Verdadeiro enquanto o minimapa está na tela. Fora da observação: ninguém precisa redesenhar por isso.
+    @ObservationIgnored private(set) var isActive = false
+    /// A última área recebida, mesmo com o minimapa fora da tela: quem aparece depois já nasce no lugar certo.
+    @ObservationIgnored private var latest: CGRect = .zero
+
+    /// Chamado pelo controlador a cada mudança da área visível.
+    func receive(_ visible: CGRect) {
+        // Uma área vazia (janela ainda sem medida, zoom inválido) não vale como "a última": não apaga a anterior.
+        guard !visible.isEmpty else { return }
+        latest = visible
+        guard isActive else { return }
+        publish(visible)
+    }
+
+    /// O minimapa entrou na tela: passa a publicar, já com a área de agora.
+    func activate() {
+        isActive = true
+        publish(latest)
+    }
+
+    func deactivate() {
+        isActive = false
+    }
+
+    private func publish(_ visible: CGRect) {
+        guard !visible.isEmpty, Self.differs(visible, from: rect) else { return }
+        rect = visible
+    }
+
+    /// Se alguma das quatro bordas andou o mínimo que vale publicar.
+    nonisolated static func differs(_ lhs: CGRect, from rhs: CGRect) -> Bool {
+        abs(lhs.minX - rhs.minX) >= minimumChange || abs(lhs.minY - rhs.minY) >= minimumChange
+            || abs(lhs.maxX - rhs.maxX) >= minimumChange || abs(lhs.maxY - rhs.maxY) >= minimumChange
+    }
+}
+
 /// Estado do zoom do mural, compartilhado entre a tela, o menu de zoom da barra da janela e o
 /// menu Visualizar (via `focusedSceneValue`).
 ///
@@ -43,7 +94,12 @@ final class CanvasZoomController {
     /// da observação para não notificar a cada quadro de rolagem.
     @ObservationIgnored var contentInsets: EdgeInsets = EdgeInsets()
     /// Retângulo visível em coordenadas do conteúdo, fornecido pelo ScrollGeometry.
-    @ObservationIgnored var visibleRect: CGRect = .zero
+    @ObservationIgnored var visibleRect: CGRect = .zero {
+        // Todo caminho que muda a área visível (a rolagem, o zoom, o ajustar à janela, o arrasto) passa por aqui.
+        didSet { publishMinimapViewport() }
+    }
+    /// A área visível em pontos do mural, para o minimapa (ver `MinimapViewport`).
+    let minimapViewport = MinimapViewport()
 
     /// Lido a cada rolagem; não precisa redesenhar nada, por isso fica fora da observação.
     @ObservationIgnored var scrollOffset: CGPoint = .zero
@@ -314,6 +370,39 @@ final class CanvasZoomController {
     func requestScroll(to point: CGPoint) {
         scrollRequestID &+= 1
         scrollRequest = CanvasScrollRequest(id: scrollRequestID, point: point)
+    }
+
+    // MARK: Minimapa
+
+    /// Leva o centro da janela a `center` (pontos do mural): o clique e o arrasto no minimapa. Sem animação (a rolagem do
+    /// canvas nunca anima), então vale igual com Reduzir Movimento ligado.
+    ///
+    /// Como o arrasto da mão (`pan`), já mexe em `scrollOffset` e `visibleRect`: o retângulo do minimapa acompanha o ponteiro
+    /// sem esperar a geometria do `ScrollView` voltar, que depois só confirma. Um pedido a menos de meio ponto do anterior
+    /// (o ponteiro parado, o arrasto minúsculo) não repete a rolagem.
+    func scroll(toCenter center: CGPoint) {
+        guard viewport.width > 0, viewport.height > 0 else { return }
+        if pendingTargetZoom != nil { _ = prepareToLeave() }
+        let offset = MinimapGeometry.scrollTarget(
+            center: center, zoom: zoom, viewport: viewport, origin: canvasOrigin,
+            contentSize: contentSize == .zero ? nil : contentSize)
+        guard abs(offset.x - scrollOffset.x) > 0.5 || abs(offset.y - scrollOffset.y) > 0.5 else { return }
+        scrollOffset = offset
+        visibleRect = CGRect(origin: offset, size: viewport)
+        configuredAtOrigin = false
+        requestScroll(to: offset)
+    }
+
+    /// Fim de um clique ou arrasto no minimapa: grava a posição nova no estado do mural, como o fim do arrasto da mão.
+    func finishMinimapNavigation() {
+        onWorkspaceChange?(confirmedWorkspace())
+    }
+
+    /// Entrega ao minimapa a área visível em pontos do mural (tira a folga e o zoom).
+    private func publishMinimapViewport() {
+        let logical = CanvasRenderCulling.logicalVisibleRect(
+            visibleRect.offsetBy(dx: -canvasOrigin.x, dy: -canvasOrigin.y), zoom: zoom)
+        minimapViewport.receive(logical)
     }
 
     private func invalidatePendingSettle() {
