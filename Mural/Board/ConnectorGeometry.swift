@@ -13,6 +13,10 @@ nonisolated enum ConnectorGeometry {
     static let gap: CGFloat = 4
     /// O comprimento da ponta de seta, da ponta até o meio da base.
     static let headLength: CGFloat = 12
+    /// O quanto cada linha sai do eixo dos centros quando as duas direções existem entre os mesmos cartões, em pontos do mural: as
+    /// duas ficam 10 pt uma da outra, a largura da área de clique (`ConnectorHitTarget.hitWidth`), então as áreas se encostam sem se
+    /// sobrepor e cada clique acerta só a sua linha. Em pontos do mural, como o resto: o par se aproxima junto com o zoom.
+    static let parallelOffset: CGFloat = 5
     /// A abertura da ponta de seta: 30°, metade para cada lado da linha.
     static let headAngle: CGFloat = .pi / 6
 
@@ -22,6 +26,15 @@ nonisolated enum ConnectorGeometry {
         var end: CGPoint
 
         var length: CGFloat { hypot(end.x - start.x, end.y - start.y) }
+
+        /// O mesmo trecho deslocado `distance` para a direita de quem anda de `start` a `end` (na tela, com o y para baixo).
+        func shiftedRight(by distance: CGFloat) -> Segment {
+            let length = length
+            guard length > 0 else { return self }
+            let shift = CGPoint(x: -(end.y - start.y) / length * distance, y: (end.x - start.x) / length * distance)
+            return Segment(
+                start: CGPoint(x: start.x + shift.x, y: start.y + shift.y), end: CGPoint(x: end.x + shift.x, y: end.y + shift.y))
+        }
 
         /// O menor retângulo que contém o trecho (sem largura numa linha reta na horizontal ou na vertical).
         var bounds: CGRect {
@@ -95,11 +108,19 @@ nonisolated enum ConnectorGeometry {
 
     /// As linhas das ligações com os quadros de agora (`frame` devolve o quadro de um cartão solto, em pontos do mural, ou `nil`
     /// quando ele não está na tela). Ficam de fora as ligações sem quadro numa ponta e as de cartões que se tocam.
+    ///
+    /// Quando existem A→B e B→A (depois de trocar as pontas pelos cartões soltos), cada linha é deslocada `parallelOffset` para a
+    /// direita do próprio sentido, então as duas ficam paralelas, as setas não se sobrepõem e cada uma tem a sua área de clique. O
+    /// deslocamento vem depois do corte na borda: as pontas continuam a `gap` da borda (a menos de 3,6 pt, no pior ângulo). Uma
+    /// ligação sem a contrária fica exatamente no eixo dos centros.
     static func lines(for connectors: [Resolved], frame: (UUID) -> CGRect?) -> [Line] {
-        connectors.compactMap { resolved in
+        var directions = Set<[UUID]>()
+        for resolved in connectors { directions.insert([resolved.from, resolved.to]) }
+        return connectors.compactMap { resolved in
             guard let start = frame(resolved.from), let end = frame(resolved.to),
-                let segment = segment(from: start, to: end)
+                var segment = segment(from: start, to: end)
             else { return nil }
+            if directions.contains([resolved.to, resolved.from]) { segment = segment.shiftedRight(by: parallelOffset) }
             return Line(connector: resolved.connector, segment: segment)
         }
     }

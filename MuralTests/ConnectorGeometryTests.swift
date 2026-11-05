@@ -111,6 +111,37 @@ struct ConnectorGeometryTests {
         #expect(abs(ConnectorGeometry.distance(from: CGPoint(x: 4, y: 5), to: point) - 5) < Self.tolerance)
     }
 
+    @Test("Sozinha, a ligação fica no eixo dos centros; com a contrária, cada uma sai 5 pt para a direita do próprio sentido")
+    func oppositeDirectionsRunParallel() throws {
+        let a = BoardItem(kind: .text, title: "A")
+        let b = BoardItem(kind: .text, title: "B")
+        let frames = [a.id: CGRect(x: 0, y: 0, width: 100, height: 50), b.id: CGRect(x: 300, y: 0, width: 100, height: 50)]
+        let forward = BoardConnector(from: a.id, to: b.id)
+        let back = BoardConnector(from: b.id, to: a.id)
+        func lines(_ connectors: [BoardConnector]) -> [ConnectorGeometry.Line] {
+            let resolved = connectors.map { ConnectorGeometry.Resolved(connector: $0, from: $0.from, to: $0.to) }
+            return ConnectorGeometry.lines(for: resolved) { frames[$0] }
+        }
+
+        let alone = try #require(lines([forward]).first)
+        expectClose(alone.segment.start, CGPoint(x: 104, y: 25))
+        expectClose(alone.segment.end, CGPoint(x: 296, y: 25))
+
+        let pair = lines([forward, back])
+        let ida = try #require(pair.first { $0.id == forward.id })
+        let volta = try #require(pair.first { $0.id == back.id })
+        // Na tela (y para baixo), a direita de quem vai para o leste é o sul, e a de quem volta é o norte.
+        expectClose(ida.segment.start, CGPoint(x: 104, y: 30))
+        expectClose(ida.segment.end, CGPoint(x: 296, y: 30))
+        expectClose(volta.segment.start, CGPoint(x: 296, y: 20))
+        expectClose(volta.segment.end, CGPoint(x: 104, y: 20))
+
+        // Toque: o ponto sobre uma linha está a 10 pt da outra, então só a certa fica dentro da área de clique.
+        let onForward = CGPoint(x: 200, y: 30)
+        #expect(ConnectorGeometry.distance(from: onForward, to: ida.segment) < Self.tolerance)
+        #expect(ConnectorGeometry.distance(from: onForward, to: volta.segment) >= ConnectorHitTarget.hitWidth - Self.tolerance)
+    }
+
     @Test("A ponta dentro de pasta vai para a pasta solta que a contém; no mesmo cartão solto a ligação não aparece")
     func endpointsInsideFoldersUseTheRootCard() {
         let note = BoardItem(kind: .text, title: "Nota")
