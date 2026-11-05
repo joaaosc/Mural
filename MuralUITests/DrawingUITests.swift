@@ -196,6 +196,37 @@ final class DrawingUITests: XCTestCase {
         XCTAssertTrue(connector.waitForNonExistence(timeout: 5), "⌘Z tira a ligação")
     }
 
+    /// Ligar de A para B e depois de B para A cria duas ligações (uma por sentido), cada uma com o seu nome para a leitura de tela;
+    /// ⌘Z tira a de volta e deixa a de ida.
+    @MainActor
+    func testConnectToolLinksBothDirections() throws {
+        let app = launch()
+        let today = app.buttons["Today"].firstMatch
+        let alpha = app.buttons["Alpha"].firstMatch
+        XCTAssertTrue(today.waitForExistence(timeout: 10), "o rascunho de exemplo tem o cartão Today")
+        XCTAssertTrue(alpha.waitForExistence(timeout: 5), "e o cartão Alpha")
+        let connectors = app.buttons.matching(identifier: "board-connector")
+
+        app.typeKey("c", modifierFlags: [])
+        let todayPoint = today.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let alphaPoint = alpha.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        todayPoint.click(forDuration: 0.1, thenDragTo: alphaPoint, withVelocity: XCUIGestureVelocity(300), thenHoldForDuration: 0.1)
+        XCTAssertTrue(connectors.firstMatch.waitForExistence(timeout: 5), "a ligação de ida entra")
+        alphaPoint.click(forDuration: 0.1, thenDragTo: todayPoint, withVelocity: XCUIGestureVelocity(300), thenHoldForDuration: 0.1)
+
+        let predicate = NSPredicate(format: "count == 2")
+        expectation(for: predicate, evaluatedWith: connectors)
+        waitForExpectations(timeout: 5)
+        let labels = connectors.allElementsBoundByIndex.map(\.label)
+        XCTAssertEqual(labels.count, 2, "as duas direções existem juntas: \(labels)")
+        XCTAssertEqual(Set(labels).count, 2, "cada ligação tem o seu nome: \(labels)")
+
+        app.typeKey("z", modifierFlags: .command)
+        let single = NSPredicate(format: "count == 1")
+        expectation(for: single, evaluatedWith: connectors)
+        waitForExpectations(timeout: 5)
+    }
+
     // MARK: Formas nas alças
 
     /// Confere que o valor do mural continua o mesmo por um instante: a forma solta fica nas alças, fora do mural, e só entra
