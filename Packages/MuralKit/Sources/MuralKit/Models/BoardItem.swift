@@ -34,6 +34,8 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
     public var music: MusicSnapshot?
     /// Último estado conhecido da pessoa ou empresa, quando `kind == .contact`. Murais anteriores à versão 14 não têm o campo.
     public var contact: ContactSnapshot?
+    /// O arquivo ou a pasta do Mac que o cartão aponta, quando `kind == .fileReference`; murais anteriores à versão 18 não têm o campo.
+    public var fileReference: FileReferenceInfo?
     /// Cor escolhida pela pessoa no menu do cartão, como as tags do Finder.
     public var colorTag: TagColor?
     /// Etiquetas com nome, como as tags do Finder: várias por cartão ou pasta, na forma de `TagName.normalize`. A cor de cada nome
@@ -69,6 +71,7 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
         reminder: ReminderSnapshot? = nil,
         music: MusicSnapshot? = nil,
         contact: ContactSnapshot? = nil,
+        fileReference: FileReferenceInfo? = nil,
         colorTag: TagColor? = nil,
         tags: [String] = [],
         attachments: [NoteAttachment]? = nil,
@@ -93,6 +96,7 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
         self.reminder = reminder
         self.music = music
         self.contact = contact
+        self.fileReference = fileReference
         self.colorTag = colorTag
         self.tags = tags
         self.attachments = attachments
@@ -104,7 +108,7 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
 extension BoardItem {
     private enum CodingKeys: String, CodingKey {
         case id, kind, title, createdAt, parentID, position, fileName, text, caption
-        case checklist, stickyColor, imageMetadata, tag, keySentences, link, reminder, music, contact
+        case checklist, stickyColor, imageMetadata, tag, keySentences, link, reminder, music, contact, fileReference
         case colorTag, tags, attachments, folderPosition, size
     }
 
@@ -132,6 +136,7 @@ extension BoardItem {
             reminder: try container.decodeIfPresent(ReminderSnapshot.self, forKey: .reminder),
             music: try container.decodeIfPresent(MusicSnapshot.self, forKey: .music),
             contact: try container.decodeIfPresent(ContactSnapshot.self, forKey: .contact),
+            fileReference: try container.decodeIfPresent(FileReferenceInfo.self, forKey: .fileReference),
             colorTag: try container.decodeIfPresent(TagColor.self, forKey: .colorTag),
             tags: try container.decodeIfPresent([String].self, forKey: .tags) ?? [],
             attachments: try container.decodeIfPresent([NoteAttachment].self, forKey: .attachments),
@@ -159,6 +164,7 @@ extension BoardItem {
         try container.encodeIfPresent(reminder, forKey: .reminder)
         try container.encodeIfPresent(music, forKey: .music)
         try container.encodeIfPresent(contact, forKey: .contact)
+        try container.encodeIfPresent(fileReference, forKey: .fileReference)
         try container.encodeIfPresent(colorTag, forKey: .colorTag)
         // Sem etiqueta, a chave fica de fora: o cartão grava os mesmos bytes de antes da versão 16.
         if !tags.isEmpty {
@@ -175,7 +181,7 @@ extension BoardItem {
     /// o cartão campo a campo, e uma propriedade nova precisa de um caso aqui (o teste das chaves do JSON avisa quando falta).
     public enum Field: String, CaseIterable, Sendable {
         case kind, title, createdAt, parentID, position, fileName, text, caption
-        case checklist, stickyColor, imageMetadata, tag, keySentences, link, reminder, music, contact
+        case checklist, stickyColor, imageMetadata, tag, keySentences, link, reminder, music, contact, fileReference
         case colorTag, tags, attachments, folderPosition, size
     }
 
@@ -204,6 +210,7 @@ extension BoardItem {
         case .reminder: reminder != other.reminder
         case .music: music != other.music
         case .contact: contact != other.contact
+        case .fileReference: fileReference != other.fileReference
         case .colorTag: colorTag != other.colorTag
         case .tags: tags != other.tags
         case .attachments: attachments != other.attachments

@@ -56,6 +56,10 @@ enum CardAccessibilityValue {
             parts += item.music?.spokenDetails ?? []
         case .contact:
             parts += item.contact?.spokenDetails ?? []
+        case .fileReference:
+            parts += item.fileReference?.spokenDetails ?? []
+        case .audio:
+            parts.append("Áudio")
         case .video:
             parts.append("Vídeo")
             if let preview = videoPreview.spokenText { parts.append(preview) }

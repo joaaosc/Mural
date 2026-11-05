@@ -7,6 +7,7 @@ extension ItemKind {
         switch self {
         case .image: ("imagem", "imagens")
         case .video: ("vídeo", "vídeos")
+        case .audio: ("áudio", "áudios")
         case .pdf: ("PDF", "PDFs")
         case .text: ("nota", "notas")
         case .checklist: ("lista", "listas")
@@ -15,6 +16,7 @@ extension ItemKind {
         case .reminder: ("lembrete", "lembretes")
         case .music: ("música", "músicas")
         case .contact: ("contato", "contatos")
+        case .fileReference: ("referência a arquivo", "referências a arquivo")
         case .folder: ("pasta", "pastas")
         }
     }
@@ -53,6 +55,9 @@ extension ItemKind {
         }
         if item.kind == .music {
             return "O cartão será removido. O item no app Música não é afetado."
+        }
+        if item.kind == .fileReference {
+            return "O cartão será removido. O arquivo original não é tocado."
         }
         guard item.kind == .folder else {
             return "O cartão e o arquivo guardado pelo Mural serão removidos. O arquivo original não é tocado."

@@ -115,6 +115,14 @@ public enum CloudSchemaSample {
                     givenName: "Fulana", familyName: "de Tal", organization: "Empresa de exemplo",
                     phones: [LabeledValue(label: "celular", value: "+55 21 99999-0000")],
                     emails: [LabeledValue(label: "trabalho", value: "fulana@example.com")])),
+            BoardItem(
+                kind: .fileReference, title: "Relatório.zip", createdAt: date(12), position: place(4, 0),
+                fileReference: FileReferenceInfo(
+                    displayName: "Relatório.zip", byteCount: 123_456, typeIdentifier: "public.zip-archive")),
+            // O áudio não traz chave nova (o arquivo iria num registro `MediaFile`, como o vídeo); entra para o exemplo ter um de cada.
+            BoardItem(
+                kind: .audio, title: "Gravação de exemplo", createdAt: date(13), position: place(5, 0),
+                fileName: "\(UUID().uuidString).m4a"),
         ]
     }
 }

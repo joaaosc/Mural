@@ -43,7 +43,8 @@ struct SearchQueryTests {
             ("vídeo", .card(.video)), ("video", .card(.video)), ("pdf", .card(.pdf)), ("link", .card(.link)),
             ("música", .card(.music)), ("musica", .card(.music)), ("music", .card(.music)), ("contato", .card(.contact)),
             ("contact", .card(.contact)), ("pasta", .card(.folder)), ("folder", .card(.folder)), ("texto", .freeText),
-            ("text", .freeText),
+            ("text", .freeText), ("áudio", .card(.audio)), ("audio", .card(.audio)), ("arquivo", .card(.fileReference)),
+            ("file", .card(.fileReference)),
         ]
         for (value, filter) in expected {
             #expect(terms("\(name):\(value)") == [.kind(filter)], "\(name):\(value)")

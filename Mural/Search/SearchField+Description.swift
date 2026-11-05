@@ -13,6 +13,7 @@ extension SearchField {
         case .reminder: "no lembrete"
         case .music: "na música"
         case .contact: "no contato"
+        case .fileReference: "no arquivo"
         case .embedded: "no cartão embutido"
         }
     }

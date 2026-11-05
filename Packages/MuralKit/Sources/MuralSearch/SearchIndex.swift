@@ -26,7 +26,7 @@ public actor SearchIndex {
     private static let snippetLength = 80
     /// Ordem em que um campo vira o "onde achou" mostrado na linha do resultado.
     private static let snippetPriority: [SearchField] = [
-        .caption, .text, .tags, .label, .checklist, .link, .reminder, .music, .contact, .embedded,
+        .caption, .text, .tags, .label, .checklist, .link, .reminder, .music, .contact, .fileReference, .embedded,
     ]
     private static let highlightOptions: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]
 

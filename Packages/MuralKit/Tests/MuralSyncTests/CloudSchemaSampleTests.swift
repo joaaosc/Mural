@@ -92,7 +92,7 @@ struct CloudSchemaSampleTests {
             #expect(try CardRecordMapping.fields(for: card.item, layer: card.layer ?? 0) == card.record.fields)
         }
         let kinds = Set(cards.map(\.item.kind))
-        #expect(kinds.isSuperset(of: [.folder, .text, .checklist, .sticky, .link, .image, .reminder, .music]))
+        #expect(kinds.isSuperset(of: [.folder, .text, .checklist, .sticky, .link, .image, .reminder, .music, .fileReference, .audio]))
     }
 
     @Test("O cartão dentro da pasta aponta para a pasta do exemplo")
@@ -139,7 +139,7 @@ struct CloudSchemaSampleTests {
         #expect(cardIDs.contains(connector.from) && cardIDs.contains(connector.to) && connector.from != connector.to)
         #expect(connector.head == .both && connector.color != nil, "a seta e a cor não são as padrão, para o esquema ter os dois campos")
         #expect(CardRecordMapping.fields(for: connector) == connectorRecord.fields, "reenviá-la não mudaria nenhum campo")
-        #expect(CardRecordMapping.boardFormatVersion(from: muralRecord) == 17)
+        #expect(CardRecordMapping.boardFormatVersion(from: muralRecord) == 18, "o exemplo tem os cartões da versão 18")
     }
 
     @Test("O registro de mídia traz o arquivo dado e o cartão da imagem, com o nome do arquivo")

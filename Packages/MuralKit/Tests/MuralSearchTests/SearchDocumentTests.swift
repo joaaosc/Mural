@@ -92,6 +92,10 @@ struct SearchDocumentTests {
             BoardItem(kind: .reminder, title: "R", reminder: reminder),
             BoardItem(kind: .music, title: "M", music: music),
             BoardItem(kind: .contact, title: "C", contact: contact),
+            BoardItem(
+                kind: .fileReference, title: "F",
+                fileReference: FileReferenceInfo(displayName: "Relatório.zip", path: "/Users/ana/Projeto X/Relatório.zip")),
+            BoardItem(kind: .audio, title: "Gravação", caption: "Reunião"),
             note,
         ])
         #expect(try document(titled: "L", in: board).fields[.link] == "https://exemplo.com/a\nPágina\nExemplo\nResumo")
@@ -99,6 +103,9 @@ struct SearchDocumentTests {
         #expect(try document(titled: "M", in: board).fields[.music] == "Canção\nArtista\nDisco")
         #expect(try document(titled: "C", in: board).fields[.contact] == "Ana Silva\nAcme\n123\na@b.c")
         #expect(try document(titled: "Com anexo", in: board).fields[.embedded] == "Canção")
+        #expect(try document(titled: "F", in: board).fields[.fileReference] == "Relatório.zip\n/Users/ana/Projeto X/Relatório.zip")
+        let audio = try document(titled: "Gravação", in: board)
+        #expect(audio.fields == [.title: "Gravação", .caption: "Reunião"], "áudio: só título e legenda")
     }
 
     @Test func fotoComLegendaEPastaComEtiquetas() throws {

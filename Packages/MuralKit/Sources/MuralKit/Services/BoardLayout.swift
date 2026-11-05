@@ -21,10 +21,12 @@ public enum BoardLayout {
     public static func cardSize(for kind: ItemKind) -> (width: Double, height: Double) {
         switch kind {
         case .image, .video: (150, 190)
+        case .audio: (240, 88)
         case .text, .checklist, .pdf: (120, 150)
         case .sticky: (110, 110)
         case .link: (150, 170)
         case .reminder, .contact: (160, 96)
+        case .fileReference: (280, 72)
         case .music: (150, 210)
         case .folder: (120, 160)
         }
@@ -154,11 +156,13 @@ public enum BoardLayout {
         return switch item.kind {
         case .image: 0.75
         case .video: 0.8
+        case .audio: 2.7
         case .pdf: 0.77
         case .text, .checklist, .folder: 0.72
         case .sticky: 1.25
         case .link: 0.85
         case .reminder, .contact: 1.6
+        case .fileReference: 3.9
         case .music: 0.71
         }
     }

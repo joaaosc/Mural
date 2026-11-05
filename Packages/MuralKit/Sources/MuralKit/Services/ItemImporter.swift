@@ -19,11 +19,13 @@ public struct ItemImporter: Sendable {
         return itemsDirectory.appendingPathComponent(name)
     }
 
-    /// Importa um arquivo do disco: copia para a pasta de itens e devolve o cartão.
+    /// Importa um arquivo do disco: copia para a pasta de itens e devolve o cartão. Pasta e arquivo de tipo que o mural não mostra
+    /// (zip, planilha, app...) não são copiados: viram referência ao original (`makeFileReference(at:parentID:)`).
     public func importFile(at source: URL, parentID: UUID? = nil) throws -> BoardItem {
         guard fileManager.fileExists(atPath: source.path) else { throw ImportError.fileNotFound(source) }
-        guard let kind = ContentClassifier.kind(forFileAt: source) else {
-            throw ImportError.unsupportedType(source.pathExtension)
+        let isDirectory = (try? source.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+        guard !isDirectory, let kind = ContentClassifier.kind(forFileAt: source) else {
+            return makeFileReference(at: source, parentID: parentID)
         }
         if kind == .text {
             let text = try Self.readText(at: source)
@@ -47,6 +49,26 @@ public struct ItemImporter: Sendable {
             item.imageMetadata = ImageInspector.inspect(itemsDirectory.appendingPathComponent(fileName))
         }
         return item
+    }
+
+    /// Cartão que aponta para o arquivo ou a pasta sem copiá-lo: nome, tamanho e tipo do alvo, mais o marcador de acesso e o caminho
+    /// deste Mac (partes locais, `SharedFieldPolicy`).
+    ///
+    /// O marcador com escopo de segurança precisa ser criado enquanto o acesso de sandbox à origem está aberto: o painel de abrir, o
+    /// ⌘V e o soltar já o dão durante a importação. Se a criação falhar, o cartão nasce com `bookmark == nil` e o caminho fica só
+    /// informativo (sem marcador, a sandbox não deixa abrir o alvo depois).
+    public func makeFileReference(at source: URL, parentID: UUID? = nil) -> BoardItem {
+        let values = try? source.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey, .contentTypeKey])
+        let isDirectory = values?.isDirectory == true
+        let reference = FileReferenceInfo(
+            displayName: fileManager.displayName(atPath: source.path),
+            byteCount: isDirectory ? nil : values?.fileSize.map(Int64.init),
+            typeIdentifier: values?.contentType?.identifier,
+            isDirectory: isDirectory,
+            bookmark: try? source.bookmarkData(
+                options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess], includingResourceValuesForKeys: nil, relativeTo: nil),
+            path: source.path)
+        return BoardItem(kind: .fileReference, title: reference.displayName, parentID: parentID, fileReference: reference)
     }
 
     /// Imports a file with an explicit uniform type. This keeps providers with

@@ -119,11 +119,11 @@ public struct ReadingLayout: Equatable, Sendable {
         switch kind {
         case .text: Column(width: noteWidth)
         case .sticky: Column(width: stickySide, maxHeight: stickySide)
-        case .checklist, .reminder, .contact: Column(width: formWidth)
+        case .checklist, .reminder, .contact, .fileReference: Column(width: formWidth)
         case .pdf: Column(width: pdfWidth)
         case .image: Column(width: imageMaxWidth, maxHeight: imageMaxHeight)
         case .music: Column(width: musicTracksWidth)
-        case .link, .video, .folder: Column(width: nil)
+        case .link, .video, .audio, .folder: Column(width: nil)
         }
     }
 

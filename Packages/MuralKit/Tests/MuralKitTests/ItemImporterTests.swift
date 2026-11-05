@@ -59,7 +59,7 @@ struct ItemImporterTests {
         #expect(!FileManager.default.fileExists(atPath: copied.path))
     }
 
-    @Test("Arquivo inexistente e tipo desconhecido lançam erro")
+    @Test("Arquivo inexistente lança erro; extensão desconhecida vira referência ao original, sem cópia")
     func errors() throws {
         let importer = makeImporter()
         #expect(throws: ImportError.fileNotFound(URL(fileURLWithPath: "/nada/aqui.png"))) {
@@ -69,7 +69,9 @@ struct ItemImporterTests {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let weird = dir.appendingPathComponent("x.zzz")
         try Data().write(to: weird)
-        #expect(throws: ImportError.unsupportedType("zzz")) { try importer.importFile(at: weird) }
+        let reference = try importer.importFile(at: weird)
+        #expect(reference.kind == .fileReference && reference.fileName == nil)
+        #expect(reference.fileReference?.path == weird.path)
         #expect(throws: ImportError.emptyText) { try importer.importText("   \n") }
     }
 
@@ -94,6 +96,58 @@ struct ItemImporterTests {
         let list = try importer.importText("Obra\n- cimento\n- areia")
         #expect(list.kind == .checklist)
         #expect(list.checklist?.sections.first?.entries.count == 2)
+    }
+
+    @Test("Zip vira referência com nome, tamanho, tipo e marcador; nada é copiado para Items/")
+    func zipBecomesReference() throws {
+        let importer = makeImporter()
+        let dir = importer.itemsDirectory.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let zip = dir.appendingPathComponent("Relatório.zip")
+        try Data(repeating: 7, count: 1_234).write(to: zip)
+
+        let item = try importer.importFile(at: zip)
+        let reference = try #require(item.fileReference)
+        #expect(item.kind == .fileReference && item.fileName == nil && importer.fileURL(for: item) == nil)
+        #expect(item.title == reference.displayName)
+        #expect(reference.displayName.hasPrefix("Relatório"))
+        #expect(reference.byteCount == 1_234)
+        #expect(reference.typeIdentifier == UTType.zip.identifier)
+        #expect(!reference.isDirectory && !reference.isMissing)
+        #expect(reference.bookmark != nil)
+        #expect(!FileManager.default.fileExists(atPath: importer.itemsDirectory.path), "nada foi copiado")
+    }
+
+    @Test("Pasta vira referência marcada como pasta, sem tamanho")
+    func folderBecomesReference() throws {
+        let importer = makeImporter()
+        let dir = importer.itemsDirectory.deletingLastPathComponent()
+        let folder = dir.appendingPathComponent("Projeto", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let item = try importer.importFile(at: folder)
+        #expect(item.kind == .fileReference)
+        #expect(item.fileReference?.isDirectory == true)
+        #expect(item.fileReference?.byteCount == nil)
+        #expect(item.fileReference?.displayName == "Projeto")
+    }
+
+    @Test("Áudio é copiado para Items/ como o vídeo e vira cartão de áudio")
+    func audioIsCopied() throws {
+        let importer = makeImporter()
+        let dir = importer.itemsDirectory.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let recording = dir.appendingPathComponent("Gravação.m4a")
+        try Data([0, 1, 2, 3]).write(to: recording)
+
+        let item = try importer.importFile(at: recording)
+        #expect(item.kind == .audio)
+        #expect(item.title == "Gravação")
+        #expect(item.fileName?.hasSuffix(".m4a") == true)
+        #expect(FileManager.default.fileExists(atPath: try #require(importer.fileURL(for: item)).path))
     }
 
     @Test("Dados em memória são gravados como arquivo")

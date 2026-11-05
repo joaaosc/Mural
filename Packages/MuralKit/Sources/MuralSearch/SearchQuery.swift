@@ -28,6 +28,7 @@ public struct SearchQuery: Equatable, Sendable {
         "lembrete": .card(.reminder), "foto": .card(.image), "imagem": .card(.image), "image": .card(.image),
         "video": .card(.video), "pdf": .card(.pdf), "link": .card(.link), "musica": .card(.music),
         "music": .card(.music), "contato": .card(.contact), "contact": .card(.contact), "pasta": .card(.folder),
+        "audio": .card(.audio), "arquivo": .card(.fileReference), "file": .card(.fileReference),
         "folder": .card(.folder), "texto": .freeText, "text": .freeText,
     ]
 

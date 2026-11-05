@@ -56,6 +56,7 @@ public enum BoardPortablePackageError: Error, Equatable, Sendable {
     case invalidReminder(UUID)
     case invalidMusic(UUID)
     case invalidContact(UUID)
+    case invalidFileReference(UUID)
     case missingAsset(String)
     case duplicateAsset(String)
     case unreferencedAsset(String)
@@ -397,6 +398,7 @@ public actor BoardPortablePackageService {
             try validateReminder(of: item)
             try validateMusic(of: item, forImport: forImport)
             try validateContact(of: item, forImport: forImport)
+            try validateFileReference(of: item)
             if item.kind.storesFile {
                 guard let fileName = item.fileName else {
                     throw BoardPortablePackageError.missingAsset("\(item.id.uuidString):fileName")
@@ -485,6 +487,20 @@ public actor BoardPortablePackageService {
         guard let contact = item.contact, item.fileName == nil, item.title.count <= 1_000,
             isValid(contact, forImport: forImport)
         else { throw BoardPortablePackageError.invalidContact(item.id) }
+    }
+
+    /// Uma referência a arquivo não traz arquivo nenhum no pacote: só o nome, o tamanho e o tipo do alvo. O marcador e o caminho, se
+    /// vierem, têm tamanho razoável (a importação os descarta de qualquer jeito).
+    private func validateFileReference(of item: BoardItem) throws {
+        guard item.kind == .fileReference else {
+            if item.fileReference != nil { throw BoardPortablePackageError.invalidFileReference(item.id) }
+            return
+        }
+        guard let reference = item.fileReference, item.fileName == nil, item.title.count <= 1_000,
+            reference.displayName.count <= 255, (reference.typeIdentifier?.count ?? 0) <= 1_000,
+            (reference.path?.utf8.count ?? 0) <= 4_096, (reference.bookmark?.count ?? 0) <= 64 * 1024,
+            (reference.byteCount ?? 0) >= 0
+        else { throw BoardPortablePackageError.invalidFileReference(item.id) }
     }
 
     private func isValid(_ contact: ContactSnapshot, forImport: Bool) -> Bool {

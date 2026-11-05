@@ -58,5 +58,8 @@ public enum CloudSchema {
         // Ligação (desde o formato 17; ela também usa `createdAt` e `formatVersion`): os ids dos dois cartões, em texto; a ponta da
         // seta (`BoardConnector.Head`, pelo nome); e a cor da linha (`#RRGGBBAA`), que fica de fora quando é a padrão.
         case fromID, toID, head, color
+        // Cartão, desde o formato 18: a referência a arquivo, em JSON de `FileReferenceInfo` já sem as partes locais (marcador,
+        // caminho e "não encontrado"). O cartão de áudio não tem chave própria: o arquivo vai num registro `MediaFile`, como o vídeo.
+        case fileReference
     }
 }

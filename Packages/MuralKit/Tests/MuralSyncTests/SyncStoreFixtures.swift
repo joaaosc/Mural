@@ -55,9 +55,14 @@ extension SyncFixtures {
             kind: .contact, title: "Fulana de Tal",
             contact: ContactSnapshot(
                 givenName: "Fulana", familyName: "de Tal", phones: [LabeledValue(label: "celular", value: "+55 21 99999-0000")]))
+        let audio = BoardItem(kind: .audio, title: "Gravação", fileName: "AAAAAAAA-0000-4000-8000-000000000005.m4a")
+        let reference = BoardItem(
+            kind: .fileReference, title: "Relatório.zip",
+            fileReference: FileReferenceInfo(displayName: "Relatório.zip", byteCount: 1_234, typeIdentifier: "public.zip-archive"))
         let freeText = BoardFreeText(text: "Oi", position: BoardPoint(x: 5, y: 6), createdAt: fractionalDate)
         return Board(
-            items: [folder, subfolder, sticky, note, image, video, pdf, list, link, reminder, music, contact], freeTexts: [freeText])
+            items: [folder, subfolder, sticky, note, image, video, pdf, list, link, reminder, music, contact, audio, reference],
+            freeTexts: [freeText])
     }
 
     /// O estado de um mural já enviado, com tudo preenchido.

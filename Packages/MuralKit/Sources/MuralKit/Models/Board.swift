@@ -24,7 +24,10 @@ public struct Board: Codable, Equatable, Sendable {
     /// - 17: ligações entre cartões (`Board.connectors`). Sincronizam pelo iCloud, num registro por ligação: o registro do mural
     ///   declara a versão com elas (`syncFormatVersion`), e uma build anterior deixa o mural como está em vez de regravá-lo sem
     ///   as ligações.
-    public static let currentFormatVersion = 17
+    /// - 18: cartão de referência a arquivo (`ItemKind.fileReference`, `BoardItem.fileReference`), cartão de áudio
+    ///   (`ItemKind.audio`) e cartão de app; builds antigas recusam o mural como ilegível, como na 14, porque leem o tipo do cartão
+    ///   antes de conferir a versão.
+    public static let currentFormatVersion = 18
 
     /// A versão que as etiquetas com nome exigem. Fica num literal só, usado pela regra e pelos testes, porque outro trabalho em
     /// paralelo também sobe o formato: se ele entrar antes, este número vira 17 num lugar só.
@@ -33,6 +36,10 @@ public struct Board: Codable, Equatable, Sendable {
     /// A versão que as ligações entre cartões exigem. Também num literal só, pelo mesmo motivo das etiquetas: se outro trabalho
     /// subir o formato antes, este número muda aqui e em `currentFormatVersion`.
     static let connectorsFormatVersion = 17
+
+    /// A versão que os cartões ligados ao Mac e aos apps da Apple exigem (referência a arquivo, áudio e cartão de app). Num literal
+    /// só, pelo mesmo motivo das etiquetas e das ligações.
+    static let integrationsFormatVersion = 18
 
     /// Quantos níveis de pasta podem ficar uns dentro dos outros. Uma pasta solta no mural é o nível 1;
     /// uma pasta nunca fica abaixo do nível 8. Cartões que não são pasta cabem em qualquer pasta.
@@ -150,6 +157,9 @@ public struct Board: Codable, Equatable, Sendable {
         if items.contains(where: { ($0.attachments ?? []).contains(where: \.isCard) }) { version = max(version, 13) }
         if items.contains(where: Self.usesContact) { version = max(version, 14) }
         if items.contains(where: { !$0.tags.isEmpty }) { version = max(version, tagsFormatVersion) }
+        if items.contains(where: { $0.kind == .audio || $0.kind == .fileReference }) {
+            version = max(version, integrationsFormatVersion)
+        }
         return version
     }
 

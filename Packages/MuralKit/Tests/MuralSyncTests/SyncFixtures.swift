@@ -103,6 +103,9 @@ enum SyncFixtures {
                 givenName: "Fulana", familyName: "de Tal", organization: "Empresa",
                 phones: [LabeledValue(label: "celular", value: "+55 21 99999-0000")],
                 emails: [LabeledValue(label: "trabalho", value: "fulana@example.com")], thumbnailFile: "foto.png"),
+            fileReference: FileReferenceInfo(
+                displayName: "Relatório.zip", byteCount: 123_456, typeIdentifier: "public.zip-archive", isDirectory: false,
+                bookmark: Data([1, 2, 3]), path: "/Users/fulana/Documentos/Relatório.zip", isMissing: true),
             colorTag: .purple,
             tags: ["Viagem", "Cliente 001"],
             attachments: [NoteAttachment(fileName: "AAAAAAAA-0000-4000-8000-000000000002.png", pixelWidth: 640, pixelHeight: 480)],

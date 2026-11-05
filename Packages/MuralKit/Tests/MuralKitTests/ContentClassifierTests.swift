@@ -10,6 +10,7 @@ struct ContentClassifierTests {
         arguments: [
             ("foto.jpeg", ItemKind.image), ("foto.PNG", .image), ("foto.heic", .image),
             ("clip.mov", .video), ("clip.mp4", .video),
+            ("gravacao.m4a", .audio), ("faixa.mp3", .audio), ("som.wav", .audio),
             ("doc.pdf", .pdf), ("nota.txt", .text), ("nota.md", .text),
         ])
     func classifiesFiles(name: String, expected: ItemKind) {
@@ -21,6 +22,7 @@ struct ContentClassifierTests {
         #expect(ContentClassifier.kind(forFileAt: URL(fileURLWithPath: "/tmp/x.xyz123")) == nil)
         #expect(ContentClassifier.kind(forFileAt: URL(fileURLWithPath: "/tmp/x.rtf")) == nil, "viraria nota com o código RTF")
         #expect(ContentClassifier.kind(forFileAt: URL(fileURLWithPath: "/tmp/x.html")) == nil)
+        #expect(ContentClassifier.kind(forFileAt: URL(fileURLWithPath: "/tmp/x.zip")) == nil, "zip vira referência, não cartão")
     }
 
     @Test("Texto curto vira post-it, longo vira nota, com marcadores vira lista")

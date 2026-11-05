@@ -4,7 +4,8 @@ import Foundation
 ///
 /// As frases curtas são escolhidas por cada Mac, com o modelo do aparelho, então ficam locais. A prévia de um link e a capa de uma
 /// música são arquivos guardados fora de `Items/`, com o nome que cada Mac deu: se subissem, os Macs se sobrescreveriam. Por isso
-/// link e música são compartilhados, mas cada um tem partes locais, declaradas aqui pelas chaves do JSON.
+/// link e música são compartilhados, mas cada um tem partes locais, declaradas aqui pelas chaves do JSON. Na referência a arquivo, o
+/// marcador de acesso da sandbox só vale no Mac que o criou e o caminho só diz algo nele: também são locais.
 public enum SharedFieldPolicy {
     /// Se o campo viaja para as outras pessoas (`shared`) ou fica no Mac (`local`).
     public enum Scope: Sendable {
@@ -18,7 +19,7 @@ public enum SharedFieldPolicy {
         case .keySentences:
             .local
         case .kind, .title, .createdAt, .parentID, .position, .fileName, .text, .caption, .checklist, .stickyColor, .imageMetadata,
-            .tag, .link, .reminder, .music, .contact, .colorTag, .tags, .attachments, .folderPosition, .size:
+            .tag, .link, .reminder, .music, .contact, .fileReference, .colorTag, .tags, .attachments, .folderPosition, .size:
             .shared
         }
     }
@@ -45,6 +46,12 @@ public enum SharedFieldPolicy {
 
     /// Chaves do JSON de `ContactSnapshot` que vão para as outras pessoas.
     public static let sharedContactKeys: Set<String> = ["givenName", "familyName", "organization", "phones", "emails"]
+
+    /// Chaves do JSON de `FileReferenceInfo` que são de cada Mac: o marcador de acesso, o caminho e o estado "não encontrado".
+    public static let localFileReferenceKeys: Set<String> = ["bookmark", "path", "isMissing"]
+
+    /// Chaves do JSON de `FileReferenceInfo` que vão para as outras pessoas.
+    public static let sharedFileReferenceKeys: Set<String> = ["displayName", "byteCount", "typeIdentifier", "isDirectory"]
 
     /// Tipos que só o Mac de quem criou o cartão atualiza a partir do Lembretes ou do Música; os outros mostram o último estado
     /// guardado.
@@ -122,13 +129,21 @@ public enum SharedFieldPolicy {
             music.libraryID = nil
             copy.music = music
         }
+        if var reference = copy.fileReference {
+            reference.bookmark = nil
+            reference.path = nil
+            reference.isMissing = false
+            copy.fileReference = reference
+        }
         return copy
     }
 
     /// O cartão que chegou, com as partes locais do que este Mac já tinha quando elas ainda fazem sentido:
     /// - as frases curtas, se o registro ainda vale para o texto que chegou;
     /// - os arquivos e o estado da prévia, se os dois são link para o mesmo endereço;
-    /// - a capa e o id da biblioteca, se os dois são o mesmo item de música (mesmo tipo, `catalogID` e `libraryPlaylistName`).
+    /// - a capa e o id da biblioteca, se os dois são o mesmo item de música (mesmo tipo, `catalogID` e `libraryPlaylistName`);
+    /// - o marcador, o caminho e o "não encontrado" da referência a arquivo, se os dois apontam o mesmo alvo (`dedupeKey`). Sem isso, o
+    ///   marcador sumiria a cada chegada do cartão pelo iCloud.
     ///
     /// O que não se mantém fica como em `shared(_:)`, mesmo que o cartão que chegou trouxesse algo ali. Os campos compartilhados
     /// são sempre os de `incoming`.
@@ -153,6 +168,14 @@ public enum SharedFieldPolicy {
             music.artworkFile = localMusic.artworkFile
             music.libraryID = localMusic.libraryID
             result.music = music
+        }
+        if let localReference = local.fileReference, var reference = result.fileReference,
+            localReference.dedupeKey == reference.dedupeKey
+        {
+            reference.bookmark = localReference.bookmark
+            reference.path = localReference.path
+            reference.isMissing = localReference.isMissing
+            result.fileReference = reference
         }
         if let localAttachments = local.attachments, var attachments = result.attachments {
             for index in attachments.indices {

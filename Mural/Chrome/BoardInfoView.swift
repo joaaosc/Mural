@@ -160,6 +160,7 @@ struct BoardInfoView: View {
         switch kind {
         case .image: ("photo", .blue, "Fotos", "foto")
         case .video: ("film", .purple, "Vídeos", "vídeo")
+        case .audio: ("waveform", .purple, "Áudios", "áudio")
         case .text: ("text.document", .gray, "Notas", "nota")
         case .sticky: ("square.text.square", .yellow, "Post-its", "post-it")
         case .link: ("link", .teal, "Links", "link")
@@ -168,6 +169,7 @@ struct BoardInfoView: View {
         case .reminder: ("bell", .orange, "Lembretes", "lembrete")
         case .pdf: ("richtext.page", .red, "PDFs", "PDF")
         case .contact: ("person.crop.circle", .indigo, "Contatos", "contato")
+        case .fileReference: ("document", .gray, "Referências a arquivo", "referência a arquivo")
         case .folder: ("folder", .brown, "Pastas", "pasta")
         }
     }

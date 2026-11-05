@@ -13,10 +13,10 @@ enum DetailZoomTarget: Equatable {
     init(kind: ItemKind, isEditing: Bool) {
         switch kind {
         case .text: self = isEditing ? .none : .text
-        case .checklist, .reminder, .contact: self = .text
+        case .checklist, .reminder, .contact, .fileReference: self = .text
         case .image: self = .image
         case .pdf: self = .pdf
-        case .sticky, .link, .video, .music, .folder: self = .none
+        case .sticky, .link, .video, .audio, .music, .folder: self = .none
         }
     }
 }

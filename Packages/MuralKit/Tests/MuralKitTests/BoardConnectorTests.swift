@@ -84,7 +84,8 @@ struct BoardConnectorTests {
     @Test("Com ligação o mural exige a versão das ligações, também no iCloud; sem a última, volta à de antes")
     func connectorsRequireTheirVersion() {
         // A constante, e não o número, para a renumeração ao juntar com outro trabalho mudar um lugar só.
-        #expect(Board.connectorsFormatVersion == Board.currentFormatVersion)
+        #expect(Board.integrationsFormatVersion == Board.currentFormatVersion)
+        #expect(Board.connectorsFormatVersion < Board.integrationsFormatVersion)
         #expect(Board.connectorsFormatVersion > Board.tagsFormatVersion)
 
         var board = Board(items: [sticky(1), sticky(2)])

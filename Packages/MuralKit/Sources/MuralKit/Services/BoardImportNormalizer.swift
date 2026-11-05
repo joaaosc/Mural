@@ -136,6 +136,13 @@ enum BoardImportNormalizer {
             contact.thumbnailFile = nil
             item.contact = contact
         }
+        // O marcador de acesso e o caminho são do Mac de quem exportou: aqui não abrem nada, e o caminho não diz nada.
+        if var reference = item.fileReference {
+            reference.bookmark = nil
+            reference.path = nil
+            reference.isMissing = false
+            item.fileReference = reference
+        }
         // O lembrete chega desligado do app Lembretes: sem identificador, nenhum arquivo consegue ler nem marcar um lembrete real.
         if var reminder = item.reminder {
             reminder.identifier = ""

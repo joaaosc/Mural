@@ -9,12 +9,14 @@ extension ItemKind {
         case .checklist: "Lista"
         case .image: "Imagem"
         case .video: "Vídeo"
+        case .audio: "Áudio"
         case .pdf: "PDF"
         case .folder: "Pasta"
         case .link: "Link"
         case .reminder: "Lembrete"
         case .music: "Apple Music"
         case .contact: "Contato"
+        case .fileReference: "Referência a arquivo"
         }
     }
 
@@ -26,12 +28,14 @@ extension ItemKind {
         case .checklist: "checklist"
         case .image: "photo"
         case .video: "film"
+        case .audio: "waveform"
         case .pdf: "richtext.page"
         case .folder: "folder"
         case .link: "link"
         case .reminder: "checklist.checked"
         case .music: "music.note"
         case .contact: "person.crop.circle"
+        case .fileReference: "document"
         }
     }
 }

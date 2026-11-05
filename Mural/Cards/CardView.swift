@@ -38,7 +38,10 @@ struct CardView: View {
                 ContactCard(contact: contact)
                     .colorTagDot(item.colorTag)
             }
-        case .image, .video, .pdf:
+        case .fileReference:
+            CardTitleFallback(title: item.title)
+                .colorTagDot(item.colorTag)
+        case .image, .video, .audio, .pdf:
             let url = model.fileURL(for: item)
             // A foto sempre preenche o cartão. No tamanho com a proporção do arquivo ("Foto inteira"), preencher já mostra a
             // imagem toda; em qualquer outro, o recorte é o mesmo durante o arrasto do canto e depois dele.

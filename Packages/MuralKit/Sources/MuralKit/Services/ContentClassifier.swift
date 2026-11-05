@@ -19,6 +19,8 @@ public enum ContentClassifier {
     public static func kind(for type: UTType) -> ItemKind? {
         if type.conforms(to: .image) { return .image }
         if type.conforms(to: .movie) { return .video }
+        // Depois do vídeo: `public.movie` não inclui áudio puro (m4a, mp3, wav), que vira cartão de áudio.
+        if type.conforms(to: .audio) { return .audio }
         if type.conforms(to: .pdf) { return .pdf }
         if type.conforms(to: .plainText) { return .text }
         return nil

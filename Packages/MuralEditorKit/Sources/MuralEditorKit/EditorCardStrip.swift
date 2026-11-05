@@ -129,12 +129,14 @@ nonisolated enum EditorSymbols {
         case .checklist: "checklist"
         case .image: "photo"
         case .video: "film"
+        case .audio: "waveform"
         case .pdf: "richtext.page"
         case .folder: "folder"
         case .link: "link"
         case .reminder: "checklist.checked"
         case .music: "music.note"
         case .contact: "person.crop.circle"
+        case .fileReference: "document"
         }
     }
 
