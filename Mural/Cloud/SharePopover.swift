@@ -20,13 +20,14 @@ nonisolated struct ShareDisplay: Equatable {
     struct Participant: Identifiable, Equatable {
         var id: String
         var name: String
-        /// "pode ver" ou "convite pendente".
+        /// "pode editar", "pode ver" ou "convite pendente".
         var detail: String
 
         init(_ participant: ShareSummary.Participant, index: Int) {
             id = participant.userRecordName ?? "participante-\(index)"
             name = participant.displayName ?? "Convidado"
-            detail = participant.isAccepted ? "pode ver" : "convite pendente"
+            // A permissão real: convites antigos criados com edição continuam assim no servidor.
+            detail = !participant.isAccepted ? "convite pendente" : participant.permission == .readWrite ? "pode editar" : "pode ver"
         }
     }
 
@@ -34,6 +35,8 @@ nonisolated struct ShareDisplay: Equatable {
     var role: Role
     /// Quem foi convidado. Só o dono tem a lista; o convidado e o mural local ficam com ela vazia.
     var participants: [Participant]
+    /// Qualquer pessoa com o link entra no mural (só o dono vê isso).
+    var hasPublicLink = false
     var status: SyncStatusDisplay
     var accountAvailable: Bool
 
@@ -52,24 +55,27 @@ nonisolated struct ShareDisplay: Equatable {
         status = SyncStatusDisplay(issue: issue, isInCloud: cloud != nil, isSending: isSending, accountAvailable: accountAvailable)
         var role = Role.local
         var participants: [Participant] = []
+        var hasPublicLink = false
         if let cloud {
             switch cloud.database {
             case .private:
                 role = .owner
                 participants = (share?.participants ?? []).enumerated().map { Participant($0.element, index: $0.offset) }
+                hasPublicLink = share.map { $0.publicPermission != .none } ?? false
             case .shared:
                 role = .guest(ownerName: cloud.ownerDisplayName ?? share?.ownerDisplayName)
             }
         }
         self.role = role
         self.participants = participants
+        self.hasPublicLink = hasPublicLink
     }
 
     /// O mural está compartilhado: foi recebido por convite, ou o convite tem ao menos uma pessoa (aceita ou pendente).
     var isShared: Bool {
         switch role {
         case .local: false
-        case .owner: !participants.isEmpty
+        case .owner: !participants.isEmpty || hasPublicLink
         case .guest: true
         }
     }
@@ -146,13 +152,18 @@ struct SharePopover: View {
             .font(.callout)
             .accessibilityIdentifier("share-access")
         case .local, .owner:
-            if display.participants.isEmpty {
+            if display.participants.isEmpty && !display.hasPublicLink {
                 Text("Só você tem acesso")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("share-access")
             } else {
-                VStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: 6) {
+                    if display.hasPublicLink {
+                        Text("Qualquer pessoa com o link pode ver")
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("share-public-link")
+                    }
                     ForEach(display.participants) { participant in
                         HStack(alignment: .firstTextBaseline) {
                             Text(participant.name)

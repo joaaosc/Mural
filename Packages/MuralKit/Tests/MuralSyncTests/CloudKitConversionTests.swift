@@ -569,6 +569,16 @@ struct CloudKitConversionTests {
         #expect(!summary.isDeleted)
     }
 
+    @Test("O acesso de quem tem o link vem do CKShare: sem link é nenhum, e ver e editar passam")
+    func publicPermissionMapsFromTheShare() {
+        let share = ckShare(title: "Casa")
+        #expect(ShareSummary(share).publicPermission == .none)
+        share.publicPermission = .readOnly
+        #expect(ShareSummary(share).publicPermission == .readOnly)
+        share.publicPermission = .readWrite
+        #expect(ShareSummary(share).publicPermission == .readWrite)
+    }
+
     @Test("O resumo do convite copia o nome do registro de usuário do dono, como o CloudKit o dá")
     func shareSummaryCopiesTheOwnerUserRecordName() {
         let share = ckShare(title: "Casa", owner: "_dono")

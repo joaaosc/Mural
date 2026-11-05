@@ -45,11 +45,11 @@ struct BoardDeletionRequest: Identifiable, Equatable, Sendable {
         /// Mural só deste Mac (ou o rascunho de exemplo): vai para o Lixo.
         case local
         /// Mural do dono no iCloud: sai do iCloud e de todos os Macs dele. `participants` são os convidados que já aceitaram.
-        case everywhere(participants: Int)
+        case everywhere(participants: Int, publicLink: Bool = false)
         /// Mural recebido por convite: a pessoa sai dele, e quem compartilhou continua com o mural.
         case leave
         /// Mural do dono no iCloud que fica só neste Mac (não é uma exclusão, mas passa pela mesma confirmação).
-        case removeFromICloud(participants: Int)
+        case removeFromICloud(participants: Int, publicLink: Bool = false)
     }
 
     let route: BoardRoute
@@ -81,23 +81,32 @@ struct BoardDeletionRequest: Identifiable, Equatable, Sendable {
             isDraft
                 ? "O rascunho de exemplo será descartado e não poderá ser recuperado."
                 : "O mural e os arquivos guardados nele vão para o Lixo do Mac."
-        case .everywhere(let participants):
-            "O mural sai do iCloud e de todos os seus Macs." + Self.lostAccess(participants)
+        case .everywhere(let participants, let publicLink):
+            "O mural sai do iCloud e de todos os seus Macs." + Self.lostAccess(participants, publicLink: publicLink)
         case .leave:
             "O mural sai deste Mac e você deixa de recebê-lo. Quem compartilhou continua com ele."
-        case .removeFromICloud(let participants):
+        case .removeFromICloud(let participants, let publicLink):
             "O mural continua neste Mac, mas sai dos seus outros Macs"
-                + (participants == 0 ? "" : " e as pessoas convidadas perdem o acesso") + "."
+                + (participants == 0 && !publicLink
+                    ? ""
+                    : " e "
+                        + Self.accessLosers(participants > 0 ? "as pessoas convidadas" : nil, count: participants, publicLink: publicLink))
+                + "."
         }
     }
 
-    /// Quantas pessoas perdem o acesso, no singular ou no plural; nada quando ninguém aceitou o convite.
-    private static func lostAccess(_ participants: Int) -> String {
-        switch participants {
-        case 0: ""
-        case 1: " 1 pessoa perde o acesso."
-        default: " \(participants) pessoas perdem o acesso."
-        }
+    /// Quantas pessoas perdem o acesso, no singular ou no plural, e quem tem o link público; nada quando ninguém aceitou o convite.
+    private static func lostAccess(_ participants: Int, publicLink: Bool) -> String {
+        guard participants > 0 || publicLink else { return "" }
+        let people = participants == 0 ? nil : participants == 1 ? "1 pessoa" : "\(participants) pessoas"
+        return " " + accessLosers(people, count: participants, publicLink: publicLink) + "."
+    }
+
+    /// "<quem> perde/perdem o acesso": verbo no singular só quando há um único sujeito singular.
+    private static func accessLosers(_ people: String?, count: Int, publicLink: Bool) -> String {
+        let subjects = [people, publicLink ? "quem tem o link" : nil].compactMap { $0 }
+        let plural = subjects.count > 1 || count > 1 || (count == 1 && people == "as pessoas convidadas")
+        return subjects.joined(separator: " e ") + (plural ? " perdem" : " perde") + " o acesso"
     }
 
     /// O texto do botão que confirma.
@@ -620,8 +629,8 @@ final class MuralTabs {
         let kind: BoardDeletionRequest.Kind
         switch await cloudRole(of: route) {
         case nil: kind = .local
-        case (.shared, _)?: kind = .leave
-        case (.private, let participants)?: kind = .everywhere(participants: participants)
+        case (.shared, _, _)?: kind = .leave
+        case (.private, let participants, let publicLink)?: kind = .everywhere(participants: participants, publicLink: publicLink)
         }
         deletionRequest = BoardDeletionRequest(route: route, name: name, kind: kind)
         showWindow()
@@ -636,8 +645,9 @@ final class MuralTabs {
     /// Pede a confirmação para tirar do iCloud o mural do dono: ele continua neste Mac e sai dos outros. Não faz nada para o mural
     /// que não é do dono no iCloud.
     func requestRemoveFromICloud(_ route: BoardRoute, name: String) async {
-        guard case (.private, let participants)? = await cloudRole(of: route) else { return }
-        deletionRequest = BoardDeletionRequest(route: route, name: name, kind: .removeFromICloud(participants: participants))
+        guard case (.private, let participants, let publicLink)? = await cloudRole(of: route) else { return }
+        deletionRequest = BoardDeletionRequest(
+            route: route, name: name, kind: .removeFromICloud(participants: participants, publicLink: publicLink))
         showWindow()
     }
 
@@ -667,11 +677,12 @@ final class MuralTabs {
 
     /// O banco do `cloud` do manifesto do mural, lido agora, e quantos convidados já aceitaram o convite (de `shareStates`). `nil`
     /// para o rascunho, o mural só deste Mac ou sem sincronização ligada.
-    private func cloudRole(of route: BoardRoute) async -> (database: BoardCloudInfo.Database, participants: Int)? {
+    private func cloudRole(of route: BoardRoute) async -> (database: BoardCloudInfo.Database, participants: Int, publicLink: Bool)? {
         guard case .saved(let id) = route, let sync = cloudSync(),
             let database = role(for: (try? await registry.library.open(route))?.manifest.cloud)
         else { return nil }
-        return (database, sync.shareStates[id]?.participants.count { $0.isAccepted } ?? 0)
+        let share = sync.shareStates[id]
+        return (database, share?.participants.count { $0.isAccepted } ?? 0, share.map { $0.publicPermission != .none } ?? false)
     }
 
     /// Exclui o mural: fecha a aba dele gravando o que faltava, aposenta a sessão (nenhuma gravação tardia

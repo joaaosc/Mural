@@ -420,7 +420,7 @@ final class CloudSyncController {
         notices.append(notice)
         // Teto de avisos: os mais antigos saem, para a lista não crescer sem fim se a pessoa não os dispensar.
         if notices.count > Self.maxNotices { notices.removeFirst(notices.count - Self.maxNotices) }
-        // O aviso é de um mural que deixou o iCloud neste Mac: o convite dele já não vale,.
+        // O aviso é de um mural que deixou o iCloud neste Mac: o convite dele já não vale.
         guard let id = notice.boardID else { return }
         if shareStates[id] != nil { shareStates[id] = nil }
     }
@@ -503,9 +503,11 @@ final class CloudSyncController {
         await refreshIssues()
     }
 
-    /// No banco compartilhado, o convite diz quem é o dono. O mural adotado começa só leitura (sempre, o convite não dá edição) e
-    /// sem o nome do dono; quando o convite traz algo diferente do `cloud` do manifesto, o manifesto (pela sessão, que o grava,
-    /// como `putInCloud`) e o coordenador (`startTracking`) passam a valer o novo, e o que estava pendente vai ao motor.
+    /// No banco compartilhado, o convite diz quem é o dono. O mural adotado é sempre só leitura (o app não dá edição a convidado):
+    /// o manifesto passa a gravar `.readOnly` mesmo que o convite do servidor, criado antes, diga `readWrite`, e o coordenador
+    /// (`canSend` segue `isReadOnly`) para de enviar. Pendências locais antigas de um convidado que já editou deixam de subir; é o
+    /// comportamento desejado. Quando o `cloud` muda (permissão ou nome do dono), o manifesto (pela sessão, que o grava, como
+    /// `putInCloud`) e o coordenador (`startTracking`) passam a valer o novo; o que o coordenador devolver como pendente vai ao motor.
     ///
     /// Se o coordenador não aceita, o manifesto volta ao que era: o próximo convite tenta de novo, e os dois não ficam em desacordo.
     private func adoptGrantedAccess(from share: ShareSummary, id: BoardID, channel: Channel) async {
@@ -513,6 +515,7 @@ final class CloudSyncController {
         guard let current = (try? await registry.library.open(route))?.manifest.cloud, current.database == .shared else { return }
         var updated = current
         if let owner = share.ownerDisplayName { updated.ownerDisplayName = owner }
+        updated.permission = .readOnly
         guard updated != current else { return }
 
         do {
@@ -681,9 +684,9 @@ final class CloudSyncController {
     }
 
     /// Adota neste Mac o mural do convite aceito: a zona recusada antes (a pessoa tinha saído do mural) volta a valer; o pacote
-    /// provisório nasce com o título do convite e a permissão que ele dá; a busca traz o conteúdo; e o mural abre numa aba. Se o
-    /// motor do banco compartilhado já adotou a zona por conta própria, `adoptZone` a reconhece (`.alreadyTracked`) e a permissão
-    /// certa chega com o convite buscado (`adoptGrantedAccess`).
+    /// provisório nasce com o título do convite e sempre só leitura (`ShareAcceptance.cloudInfo`); a busca traz o conteúdo; e o mural
+    /// abre numa aba. Se o motor do banco compartilhado já adotou a zona por conta própria, `adoptZone` a reconhece
+    /// (`.alreadyTracked`) e o `.readOnly` é gravado com o convite buscado (`adoptGrantedAccess`).
     private func adoptInvited(_ metadata: CKShare.Metadata, zone: CloudZoneID, id: BoardID) async throws {
         let channel = try channel(for: .shared)
         let summary = ShareSummary(metadata.share)

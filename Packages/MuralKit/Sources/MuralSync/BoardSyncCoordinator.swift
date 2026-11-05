@@ -237,7 +237,7 @@ public actor BoardSyncCoordinator {
     /// - Parameters:
     ///   - zone: a zona como este Mac a vê; o id do mural vem do nome dela.
     ///   - cloud: onde o mural vive e o que esta pessoa pode fazer nele; descreve a mesma zona. No banco compartilhado a permissão só
-    ///     chega com o convite, então quem adota pode começar com `.readOnly` e corrigi-la depois por `startTracking`.
+    ///     chega com o convite, então quem adota começa com `.readOnly`, que o convite buscado reafirma por `startTracking` (o app não dá edição a convidado).
     ///   - name: o nome provisório do pacote; `nil` deixa o host escolher.
     /// - Throws: `BoardSyncCoordinatorError.wrongDatabase` se `cloud.database` não é o banco deste coordenador;
     ///   `BoardSyncAdoptionError.unsupported` se o host não cria pacotes de murais do iCloud.

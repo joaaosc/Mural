@@ -519,6 +519,39 @@ struct CloudSyncControllerTests {
         #expect(model.board.item(id: card.id)?.text == "da dona")
         #expect(tab.session.manifestName == "Da Ana")
         #expect(model.importText("do convidado", as: .text) == nil, "quem só vê não escreve")
+        #expect(guest.controller.issues.isEmpty)
+        let ownerBefore = await owner.cloud.records(inZone: zoneName, owner: "ana")
+        await guest.controller.send()
+        let ownerAfter = await owner.cloud.records(inZone: zoneName, owner: "ana")
+        #expect(ownerAfter == ownerBefore, "a tentativa de edição não subiu ao iCloud do dono")
+        await guest.finish()
+    }
+
+    @Test("Convidado com manifesto compartilhado gravado como edição: depois do convite o manifesto e o modelo passam a só leitura")
+    func guestManifestWithWritePermissionIsDowngradedToReadOnly() async throws {
+        let owner = try SyncEnvironment(user: "ana")
+        defer { owner.removeFiles() }
+        let guest = try SyncEnvironment(cloud: owner.cloud, user: "bia")
+        defer { guest.removeFiles() }
+        await guest.controller.start()
+        let id = try await owner.seed(name: "Da Ana", items: [Self.note("da dona")])
+        try await owner.uploadToCloud(id)
+        let zoneName = CloudSchema.zoneName(for: id)
+        try await owner.cloud.share(zone: zoneName, owner: "ana", with: "bia", permission: .readWrite)
+
+        let adoptedAs = BoardCloudInfo(database: .shared, zoneName: zoneName, zoneOwnerName: "ana", permission: .readWrite)
+        let coordinator = try #require(guest.controller.coordinator(for: .shared))
+        #expect(try await coordinator.adoptZone(CloudZoneID(name: zoneName, ownerName: "ana"), cloud: adoptedAs, name: nil) == .adopted)
+        await guest.controller.send()
+        let tab = try #require(guest.tabs.open(.saved(id), title: "Mural do iCloud"))
+        await waitUntil("a aba carregar") { tab.session.model != nil }
+        let model = try #require(tab.session.model)
+
+        await guest.controller.fetch()
+
+        await waitUntil("o convite rebaixar a permissão") { (try? await guest.diskManifest(id))?.cloud?.permission == .readOnly }
+        #expect(tab.session.cloud?.permission == .readOnly)
+        #expect(model.isReadOnly)
         await guest.finish()
     }
 
@@ -946,6 +979,15 @@ struct CloudSyncControllerTests {
         #expect(everywhere.message == base)
         #expect(request(.everywhere(participants: 1)).message == base + " 1 pessoa perde o acesso.")
         #expect(request(.everywhere(participants: 3)).message == base + " 3 pessoas perdem o acesso.")
+        #expect(request(.everywhere(participants: 0, publicLink: true)).message == base + " quem tem o link perde o acesso.")
+        #expect(
+            request(.everywhere(participants: 2, publicLink: true)).message == base + " 2 pessoas e quem tem o link perdem o acesso.")
+        #expect(
+            request(.removeFromICloud(participants: 0, publicLink: true)).message
+                == "O mural continua neste Mac, mas sai dos seus outros Macs e quem tem o link perde o acesso.")
+        #expect(
+            request(.removeFromICloud(participants: 1, publicLink: true)).message
+                == "O mural continua neste Mac, mas sai dos seus outros Macs e as pessoas convidadas e quem tem o link perdem o acesso.")
         #expect(everywhere.confirmTitle == "Excluir" && everywhere.isDestructive)
 
         let leave = request(.leave)

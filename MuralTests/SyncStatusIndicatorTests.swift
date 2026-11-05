@@ -126,7 +126,7 @@ struct SyncStatusIndicatorTests {
 
         #expect(display.role == .owner)
         #expect(display.participants.map(\.name) == ["Bia", "Caio", "Convidado"])
-        #expect(display.participants.map(\.detail) == ["pode ver", "pode ver", "convite pendente"])
+        #expect(display.participants.map(\.detail) == ["pode editar", "pode ver", "convite pendente"])
         #expect(Set(display.participants.map(\.id)).count == 3, "cada linha tem identidade própria")
         #expect(display.isShared)
         #expect(display.buttonSymbolName == "person.2.fill")
@@ -145,6 +145,18 @@ struct SyncStatusIndicatorTests {
             #expect(display.buttonSymbolName == "person.crop.circle.badge.plus")
         }
         #expect(local.status.text == "Só neste Mac")
+    }
+
+    @Test func ownerWithOnlyAPublicLinkIsSharedAndShowsTheLinkLine() {
+        let linkOnly = ShareSummary(zone: Self.zone, publicPermission: .readOnly)
+
+        let display = shareDisplay(cloud: owner(), share: linkOnly)
+
+        #expect(display.participants.isEmpty)
+        #expect(display.hasPublicLink)
+        #expect(display.isShared)
+        #expect(display.buttonSymbolName == "person.2.fill")
+        #expect(!shareDisplay(cloud: owner(), share: share([])).hasPublicLink)
     }
 
     @Test func guestIsSharedAndKnowsWhoShared() {

@@ -11,7 +11,7 @@ public struct RemoteBoardChanges: Equatable, Sendable {
     public var deletedFreeTextIDs: Set<UUID>
     /// Ligações criadas ou alteradas por outro Mac, inteiras.
     public var savedConnectors: [BoardConnector]
-    /// Ligações apagadas por outras pessoas. Quem apaga um cartão apaga também as ligações dele, e cada uma vem listada aqui.
+    /// Ligações apagadas em outro Mac. Quem apaga um cartão apaga também as ligações dele, e cada uma vem listada aqui.
     public var deletedConnectorIDs: Set<UUID>
     /// O número de empilhamento de cada cartão (`StackingOrder`). Quem não tem número fica no fim da lista.
     public var layers: [UUID: Double]
@@ -134,22 +134,22 @@ public enum BoardMerge {
     /// Aplica ao mural deste Mac o que outro Mac fez, sem perder o que esta pessoa fez e o iCloud ainda não recebeu.
     ///
     /// `base` é o mural como o iCloud o conhecia antes desta mudança, com os cartões na forma `SharedFieldPolicy.shared`. Para cada
-    /// cartão gravado por outra pessoa:
+    /// cartão gravado em outro Mac:
     /// - Se este Mac não o tem e o iCloud também não, é um cartão novo e entra.
     /// - Se este Mac o apagou e a base o tem, ele continua apagado. Mas se o texto ou a lista mudaram lá, o que chegou entra como
     ///   cópia de conflito, para ninguém perder o que escreveu.
     /// - Se o cartão daqui é igual ao da base (não há nada a enviar), vale o que chegou. Senão, os dois são juntos por `mergeItem`.
     ///
-    /// Para cada cartão que outra pessoa apagou: sai daqui, a não ser que o texto ou a lista tenham mudado neste Mac, e então o
+    /// Para cada cartão que outro Mac apagou: sai daqui, a não ser que o texto ou a lista tenham mudado neste Mac, e então o
     /// cartão daqui vira uma cópia de conflito. Se um id vem gravado e apagado ao mesmo tempo, vale o apagado.
     ///
     /// Os textos livres e as ligações entre cartões (`Board.connectors`) seguem a mesma ideia, sem juntar por dentro: o apagado aqui
-    /// continua apagado, o que mudou aqui fica como está e o resto vale o que chegou. Apagado por outra pessoa, sai. A ligação que
-    /// perde uma ponta sai no conserto da estrutura (`Board.repairStructure`): a de um cartão que outra pessoa apagou e também a do
+    /// continua apagado, o que mudou aqui fica como está e o resto vale o que chegou. Apagado em outro Mac, sai. A ligação que
+    /// perde uma ponta sai no conserto da estrutura (`Board.repairStructure`): a de um cartão que outro Mac apagou e também a do
     /// cartão que virou cópia de conflito, porque a cópia é um cartão novo, com outro id, e não herda as ligações. O mesmo conserto
     /// deixa uma só ligação por sentido de cada par de cartões, a mais antiga, quando dois Macs ligam o mesmo par no mesmo sentido ao mesmo tempo.
     ///
-    /// A tinta (`Board.ink`) não vai ao iCloud: fica sempre a daqui, inteira, chegue o que chegar. Um mural de outra pessoa sem
+    /// A tinta (`Board.ink`) não vai ao iCloud: fica sempre a daqui, inteira, chegue o que chegar. Um mural de outro Mac sem
     /// tinta não apaga a deste Mac.
     ///
     /// As cópias de conflito entram no fim da lista, por cima. Depois a lista segue a ordem dos números de empilhamento que

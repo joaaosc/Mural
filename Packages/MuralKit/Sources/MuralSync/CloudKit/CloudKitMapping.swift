@@ -31,17 +31,26 @@ public struct ShareSummary: Equatable, Sendable {
         }
     }
 
+    /// O acesso de quem tem o link, sem tipos do CloudKit.
+    public enum PublicPermission: Equatable, Sendable {
+        case none, readOnly, readWrite
+    }
+
     /// A zona do mural, como este Mac a vê (o convite mora nela).
     public var zone: CloudZoneID
     public var title: String?
     public var url: URL?
-    /// O que esta pessoa pode fazer no mural; `nil` quando o convite não a lista ou o CloudKit não disse.
+    /// O que esta pessoa pode fazer no mural; `nil` quando o convite não a lista ou o CloudKit não disse. O app não lê este campo
+    /// (o papel vem do `cloud` do manifesto); fica porque os testes de conversão e de dois Macs conferem a permissão do convite.
     public var currentUserPermission: BoardCloudInfo.Permission?
     public var ownerDisplayName: String?
     /// O nome do registro de usuário do dono no CloudKit. No Mac do próprio dono o CloudKit pode dar `CKCurrentUserDefaultName` no
     /// lugar do nome real.
     public var ownerUserRecordName: String?
     public var participants: [Participant]
+    /// O que qualquer pessoa com o link pode fazer, sem ser convidada. O app só oferece "ver", mas links criados antes (ou por outra
+    /// interface) podem estar abertos.
+    public var publicPermission: PublicPermission
     /// O convite foi apagado: o dono parou de compartilhar o mural. Os outros campos ficam vazios.
     public var isDeleted: Bool
 
@@ -53,6 +62,7 @@ public struct ShareSummary: Equatable, Sendable {
         ownerDisplayName: String? = nil,
         ownerUserRecordName: String? = nil,
         participants: [Participant] = [],
+        publicPermission: PublicPermission = .none,
         isDeleted: Bool = false
     ) {
         self.zone = zone
@@ -62,6 +72,7 @@ public struct ShareSummary: Equatable, Sendable {
         self.ownerDisplayName = ownerDisplayName
         self.ownerUserRecordName = ownerUserRecordName
         self.participants = participants
+        self.publicPermission = publicPermission
         self.isDeleted = isDeleted
     }
 }
@@ -77,7 +88,20 @@ extension ShareSummary {
             currentUserPermission: CloudKitMapping.permission(of: share.currentUserParticipant),
             ownerDisplayName: CloudKitMapping.displayName(from: share.owner.userIdentity.nameComponents),
             ownerUserRecordName: share.owner.userIdentity.userRecordID?.recordName,
-            participants: share.participants.filter { $0.role != .owner }.map { Participant($0) })
+            participants: share.participants.filter { $0.role != .owner }.map { Participant($0) },
+            publicPermission: PublicPermission(share.publicPermission))
+    }
+}
+
+extension ShareSummary.PublicPermission {
+    /// `.unknown` vale como sem acesso: só o que o CloudKit afirma abre o mural a quem tem o link.
+    init(_ permission: CKShare.ParticipantPermission) {
+        switch permission {
+        case .readOnly: self = .readOnly
+        case .readWrite: self = .readWrite
+        case .none, .unknown: self = .none
+        @unknown default: self = .none
+        }
     }
 }
 
