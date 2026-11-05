@@ -157,7 +157,10 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 ## Fotos e integrações nativas
 
 - **Fotos…**, na barra de criação, abre o seletor do sistema para imagens e vídeos. A seleção é múltipla, preserva a âncora e a pasta capturadas antes do seletor e não pede acesso global à biblioteca. O Mural recebe arquivos por staging cancelável dentro do sandbox, preserva HEIC/HEIF quando a representação fornece esse tipo e mostra falhas parciais sem desfazer os itens concluídos.
-- Arquivos, Lembretes e Apple Music seguem os caminhos públicos já implementados. Calendário e Contatos continuam como snapshots planejados, sem sincronização viva. Notas, Mail, Mensagens e outros apps sem API pública de leitura geral só entram por copiar/colar, compartilhar, arrastar ou arquivos fornecidos pelo usuário.
+- Arquivos, Lembretes e Apple Music seguem os caminhos públicos já implementados. Contatos continua como snapshot planejado. Mail, Mensagens e outros apps sem API pública de leitura geral só entram por copiar/colar, compartilhar, arrastar ou arquivos fornecidos pelo usuário.
+- **Cartões de apps da Apple**: a barra de criação tem Notas (título e link), Atalhos (abrir; "Rodar" só em mural próprio), Mapas (mapa e endereço), Calendário (evento escolhido, com permissão pedida só ao usar) e Tempo (previsão do WeatherKit, com a marca e as fontes de dados da Apple). Colar ou soltar o link do app também cria o cartão. Murais com esses cartões usam a versão 18 do formato.
+- **Referência a arquivo**: qualquer arquivo ou pasta de tipo não suportado vira um cartão que aponta para o original, sem copiá-lo; vale só neste Mac e mostra "não encontrado" (com botão para apagar) quando o arquivo some.
+- **Áudio**: arquivos de som (por exemplo, `.m4a` do Gravador) viram um cartão que toca no próprio mural.
 - O inventário completo de permissões, limites do sandbox e alternativas está em [`Docs/NativeIntegrations.md`](Docs/NativeIntegrations.md). O protocolo de baseline e os signposts de performance estão em [`Docs/PerformanceBaseline.md`](Docs/PerformanceBaseline.md).
 
 ## Barra de menus
@@ -230,7 +233,7 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   pessoa; os recebidos de outras pessoas não. Só o Mac onde o mural mudou regrava a cópia, e ela só sai da
   pasta quando a pessoa exclui o mural. Abrir uma cópia pelo Finder abre o mural, se ele está no Mac. Dá para
   desligar em Ajustes › Geral (as cópias que já existem ficam).
-- **Duas edições ao mesmo tempo** (a mesma pessoa em dois Macs) se juntam campo a campo: texto por linha, lista por item; o que não
+- **Mudanças da mesma pessoa em dois Macs** se juntam campo a campo: texto por linha, lista por item; o que não
   dá para juntar vira uma cópia de conflito, sem perder o que cada pessoa escreveu.
 - **Só leitura**: quem recebe o link só vê e recebe as mudanças do dono, mas nada do que faz muda o
   mural compartilhado. Frases curtas, prévias de link e capas de música continuam de cada Mac.

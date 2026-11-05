@@ -37,6 +37,21 @@ Text editor helper app ("Editor do Mural"):
   como app separado".
 - The editor connects to the network only for the Apple Music catalog search ("Inserir" > "Música...").
 
+Apple app cards and file references:
+- Cards for Notes, Shortcuts, Maps, Calendar and Weather are created only when the user pastes or drops an
+  app link or picks an item. Apple apps are opened by URL (applenotes://, shortcuts://, maps.apple.com), never by
+  reading their data. "Run" for a shortcut is offered only on the user's own boards, never on a board that was
+  shared or imported from a file.
+- Calendar: the system permission (full access, needed to find the chosen event again) is requested only when the
+  user taps "Permitir acesso" in the event picker. Events are only read, never changed.
+- Weather: forecasts come from Apple WeatherKit, with the Apple Weather mark and the "Fontes de dados" link
+  (legal attribution) shown on the card. They are fetched only when remote content is allowed for the board, are not
+  saved in the board, and the device location is not used.
+- File references: a card for a file or folder the user picked stores a sandbox bookmark
+  (com.apple.security.files.bookmarks.app-scope) and opens it read-only. It works only on that Mac; if the file is
+  gone the card says so and offers a button to delete it.
+- Shared boards are view-only: invitations and public links never allow editing.
+
 No account, login or server of our own is used; all data stays in the user's iCloud.
 ```
 
@@ -64,5 +79,14 @@ No account, login or server of our own is used; all data stays in the user's iCl
   estáticos, o auxiliar não tem `Contents/Frameworks`, e `codesign --verify --deep --strict` no `Mural.app` passa ("valid
   on disk", "satisfies its Designated Requirement"). Antes de enviar: arquivar, repetir o `codesign` no `.app` exportado e
   validar no Organizer.
+
+## Cartões de apps da Apple: o que conferir antes de enviar
+
+- **WeatherKit**: ligar o serviço no App ID `com.joaocosta.Mural` no portal e recolocar `com.apple.developer.weatherkit` nos
+  entitlements (foi retirado porque o perfil atual não tem a capability; sem ela o cartão mostra "Previsão indisponível").
+  A atribuição (marca e "Fontes de dados") já aparece no cartão.
+- **Calendário**: `NSCalendarsFullAccessUsageDescription` já está no `Info.plist`; a permissão só é pedida ao clicar em "Permitir acesso".
+- **Bookmarks de arquivo**: o entitlement `com.apple.security.files.bookmarks.app-scope` está no app; conferir no `.app` exportado.
+- **Compartilhamento somente leitura**: popover e convite não oferecem edição; a revisão testa com duas contas.
 
 Antes de enviar: publicar o esquema do iCloud em produção (README, "Murais compartilhados pelo iCloud").

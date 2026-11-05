@@ -24,11 +24,22 @@ O Mural usa EventKit para listar os lembretes escolhidos e guardar um snapshot n
 
 Links, pasteboard e arrastar do Música alimentam os cards de Apple Music. Catálogo, biblioteca/playback, ausência de assinatura, autorização negada, item removido, rede indisponível e falha de artwork são estados distintos. O serviço MusicKit precisa estar habilitado no App ID para playback e catálogo.
 
+### Cartões de apps da Apple
+
+Todos usam o mesmo tipo de cartão (`appLink`) e só guardam o que a pessoa colou ou escolheu. Os formatos de link de Notas, Gravador, Calendário e Tempo são observados, não documentados pela Apple: o Mural os reconhece pelo que foi visto na área de transferência e, se o app mudar o formato, o link vira um cartão de link comum. Os de Atalhos e Mapas são documentados.
+
+- **Notas**: título e link `applenotes://` (ou do iCloud). Não lê o conteúdo da nota (o app não tem API pública para isso); o clique abre a nota no app.
+- **Atalhos**: links `shortcuts://` e do iCloud. O botão "Rodar" só aparece em mural próprio: não compartilhado e não importado de arquivo. Mural recebido ou importado só abre o atalho, nunca o executa; permitir buscas na internet no mural não libera a execução.
+- **Gravador**: o app não tem esquema de URL. O cartão de áudio nasce do arquivo `.m4a` arrastado ou escolhido, que é copiado para dentro do mural. Ao exportar, o áudio é regravado sem metadados (localização).
+- **Mapas**: aceita links unificados (`maps.apple.com/place?…`), os antigos (`ll`, `q`, `address`) e os curtos (`maps.apple/p/`), estes seguidos à mão, em poucos saltos e só para hosts do Mapas. O mapa vem de `MKMapSnapshotter` e o endereço de `MKGeocodingRequest` (macOS 26+). A rede só é usada com o consentimento de conteúdo remoto do mural; sem ele o cartão mostra apenas o que veio no link.
+- **Calendário**: EventKit com Acesso Total, pedido só ao clicar em "Permitir acesso" na folha de eventos (`NSCalendarsFullAccessUsageDescription`). O cartão guarda um snapshot; evento apagado vira faixa "não encontrado" e a repetição é procurada pela ocorrência perto da data guardada. O Mural não altera nem apaga eventos.
+- **Tempo**: WeatherKit, que exige o entitlement e a capability no App ID do portal (hoje pendente: sem eles o cartão mostra "Previsão indisponível"). Exibe a marca da Apple e o link "Fontes de dados" (atribuição obrigatória). A previsão não é gravada no mural: fica em memória, com cache de 1 h por coordenada, só com conteúdo remoto liberado. Não usa a localização do aparelho; as coordenadas vêm do link ou da cidade informada.
+
+### Referência a arquivo e áudio
+
+Arquivos de tipo não suportado e pastas viram um cartão de referência: o Mural guarda um bookmark de sandbox (`com.apple.security.files.bookmarks.app-scope`) e o caminho, nada mais é copiado. O acesso é de leitura e abre pelo sistema. Bookmark e caminho valem só neste Mac e não sobem ao iCloud; em outro Mac, ou se o arquivo sumir, o cartão mostra "não encontrado" com um botão para apagá-lo. Áudio (`.m4a` e similares) é copiado para o mural e toca no próprio cartão.
+
 ## Roadmap controlado
-
-### Calendário
-
-Uma futura importação será um snapshot textual: calendários e intervalo escolhidos pelo usuário, recorrências materializadas somente nesse intervalo, título, data/hora, fuso, dia inteiro e nome do calendário. Não haverá sincronização viva nem consulta automática de todo o histórico. Antes de implementar, será usado um fake de EventKit para autorização negada/revogada, store indisponível, calendário removido, recorrência e alteração durante o commit.
 
 ### Contatos
 
@@ -36,9 +47,9 @@ Uma futura importação será um snapshot textual dos contatos escolhidos, com n
 
 ## Fontes sem API pública de leitura apropriada
 
-Notas, Mail, Mensagens, histórico/abas do Safari, Livros, Voice Memos, Podcasts, TV, Mapas, Casa, Saúde e Carteira não são lidos por containers privados ou scraping. Os caminhos suportados são copiar/colar, arrastar anexos, `NSSharingService`, `fileImporter`, abrir o app de origem e importar links ou formatos públicos já suportados.
+Mail, Mensagens, histórico/abas do Safari, Livros, Podcasts, TV, Casa, Saúde e Carteira não são lidos (Notas, Gravador e Mapas só entram pelos cartões descritos acima, sem ler o conteúdo dos apps) por containers privados ou scraping. Os caminhos suportados são copiar/colar, arrastar anexos, `NSSharingService`, `fileImporter`, abrir o app de origem e importar links ou formatos públicos já suportados.
 
-O produto não promete áudio, EPUB, `.ics` ou `.vcf` enquanto o `ContentClassifier` não tiver suporte explícito a esses formatos.
+O produto não promete EPUB, `.ics` ou `.vcf` enquanto o `ContentClassifier` não tiver suporte explícito a esses formatos.
 
 ## Permissões e sandbox
 
