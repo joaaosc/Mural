@@ -36,6 +36,8 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     /// Distância entre o fim do espaçador e o começo do botão: medida com o espaçador à mostra e mantida enquanto ele está
     /// escondido.
     private var measuredGap = SidebarEdgeMetrics.defaultGap
+    /// Ouve a mudança das preferências para mostrar ou esconder o botão de ajuda assim que a pessoa mexe nos Ajustes.
+    private var defaultsObserver: (any NSObjectProtocol)?
 
     init(tabs: MuralTabs, undoState: UndoState, liveShare: LiveShareController?) {
         self.tabs = tabs
@@ -58,6 +60,11 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         window.titleVisibility = .hidden
         updateHomeAndGalleryItems()
         watchGalleryVisibility()
+        defaultsObserver = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateHomeAndGalleryItems() }
+        }
     }
 
     /// Item escondido não é revalidado pelo sistema (nem por `validateVisibleItems`): quem o escondeu tem de mostrá-lo. Por
@@ -71,6 +78,10 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         switch item.itemIdentifier {
         case .home: if item.isHidden == showsHome { item.isHidden = !showsHome }
         case .galleryGrid, .galleryList: if item.isHidden != showsHome { item.isHidden = showsHome }
+        case .help:
+            // Escondido, o `validate()` do botão não roda mais: sem isto, religar o ajuste só o traria de volta ao reabrir o app.
+            let hidden = !TutorialPreference.showsButton()
+            if item.isHidden != hidden { item.isHidden = hidden }
         default: break
         }
     }
