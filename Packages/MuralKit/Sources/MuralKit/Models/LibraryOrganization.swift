@@ -68,15 +68,35 @@ public struct BoardFolder: Codable, Equatable, Identifiable, Sendable {
         self.boardIDs = boardIDs
     }
 
-    /// Igual ao `Codable` sintetizado, mas `color` e `icon` podem faltar (arquivos antigos, pasta automática ou sem ícone) e
-    /// um ícone ilegível vira `nil`: a organização não perde as pastas por causa de um ícone.
+    private enum CodingKeys: String, CodingKey { case id, name, color, automaticColor, icon, boardIDs }
+
+    /// Igual ao `Codable` sintetizado, mas `color` e `icon` podem faltar (arquivos antigos, pasta automática ou sem ícone).
+    /// Cor ou ícone ilegível (valor que esta versão não conhece) vira `nil` só naquela pasta: a organização não perde as
+    /// pastas, favoritos e cores de etiqueta por causa de um enfeite.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(UUID.self, forKey: .id)
         name = try container.decode(String.self, forKey: .name)
-        color = try container.decodeIfPresent(TagColor.self, forKey: .color)
-        icon = try? container.decodeIfPresent(BoardFolderIcon.self, forKey: .icon)
+        if (try? container.decodeIfPresent(Bool.self, forKey: .automaticColor)) == true {
+            color = nil
+        } else {
+            color = (try? container.decodeIfPresent(TagColor.self, forKey: .color)) ?? nil
+        }
+        icon = (try? container.decodeIfPresent(BoardFolderIcon.self, forKey: .icon)) ?? nil
         boardIDs = try container.decode([BoardID].self, forKey: .boardIDs)
+    }
+
+    /// Grava SEMPRE `color`: a v2.0.5 publicada exige a chave (`keyNotFound` faria o app antigo mover o arquivo para
+    /// `.corrupt` e gravar por cima). Pasta automática grava `"blue"` (o que o app antigo mostra) mais `automaticColor: true`,
+    /// que manda na leitura. O app antigo ignora `icon` e `automaticColor`.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        try container.encode(color ?? .blue, forKey: .color)
+        if color == nil { try container.encode(true, forKey: .automaticColor) }
+        try container.encodeIfPresent(icon, forKey: .icon)
+        try container.encode(boardIDs, forKey: .boardIDs)
     }
 }
 

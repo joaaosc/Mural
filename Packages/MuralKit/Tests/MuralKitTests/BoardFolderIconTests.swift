@@ -52,9 +52,10 @@ struct BoardFolderIconTests {
         #expect(json.contains(#""icon":{"emoji":"🎓"}"#))
         #expect(c.folder(withID: symbol.id)?.color == .red)
         #expect(c.folder(withID: emoji.id)?.color == nil)
-        // A pasta comum não grava nem `color` nem `icon`.
+        // A pasta comum não grava `icon`; grava `color` ("blue", para o app antigo) e a marca de automática.
         let plainOnly = try encode(a)
-        #expect(!plainOnly.contains("color") && !plainOnly.contains("icon"))
+        #expect(!plainOnly.contains("icon"))
+        #expect(plainOnly.contains(#""color":"blue""#) && plainOnly.contains(#""automaticColor":true"#))
     }
 
     @Test("Arquivo antigo (com cor, sem ícone) lê igual e regrava os mesmos bytes")
@@ -94,5 +95,56 @@ struct BoardFolderIconTests {
         #expect(edited.folder(withID: folder.id)?.icon == .symbol("hammer.fill"))
         #expect(made.recoloringFolder(folder.id, to: nil).folder(withID: folder.id)?.color == nil)
         #expect(made.editingFolder(UUID(), name: "Z", color: .red, icon: nil) == made)
+    }
+
+    @Test("Cor desconhecida ou de tipo errado vira nil só naquela pasta")
+    func unreadableColorBecomesNil() throws {
+        let one = UUID()
+        let two = UUID()
+        let json = """
+            {"schemaVersion":1,"favorites":[],"collapsedSections":[],"folders":[
+            {"id":"\(one)","name":"A","color":"magenta","boardIDs":[]},
+            {"id":"\(two)","name":"B","color":7,"boardIDs":[]}]}
+            """
+        let read = try decode(json)
+        #expect(read.folders.count == 2)
+        #expect(read.folders.allSatisfy { $0.color == nil })
+    }
+
+    @Test("A marca de automática manda sobre a cor gravada")
+    func automaticFlagWins() throws {
+        let id = UUID()
+        let json = """
+            {"schemaVersion":1,"favorites":[],"collapsedSections":[],"folders":[
+            {"id":"\(id)","name":"A","color":"red","automaticColor":true,"boardIDs":[]}]}
+            """
+        #expect(try decode(json).folder(withID: id)?.color == nil)
+    }
+
+    /// Cópia do `BoardFolder` da v2.0.5 publicada: `color` obrigatória, `Codable` sintetizado.
+    private struct LegacyFolder: Codable {
+        let id: UUID
+        var name: String
+        var color: TagColor
+        var boardIDs: [BoardID]
+    }
+
+    private struct LegacyOrganization: Codable {
+        var schemaVersion: Int
+        var favorites: [BoardID]
+        var folders: [LegacyFolder]
+        var collapsedSections: [String]
+    }
+
+    @Test("O app v2.0.5 lê o arquivo novo (automática, símbolo e emoji) sem erro")
+    func legacyAppReadsNewFile() throws {
+        let (a, auto) = LibraryOrganization.empty.addingFolder(named: "Auto")
+        let (b, symbol) = a.addingFolder(named: "Sim", color: .red, icon: .symbol("star.fill"))
+        let (c, emoji) = b.addingFolder(named: "Emo", icon: BoardFolderIcon(emoji: "🎓"))
+        let old = try JSONDecoder().decode(LegacyOrganization.self, from: Data(try encode(c).utf8))
+        #expect(old.folders.count == 3)
+        #expect(old.folders.first { $0.id == auto.id }?.color == .blue)
+        #expect(old.folders.first { $0.id == symbol.id }?.color == .red)
+        #expect(old.folders.first { $0.id == emoji.id }?.color == .blue)
     }
 }
