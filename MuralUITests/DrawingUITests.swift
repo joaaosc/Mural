@@ -326,6 +326,7 @@ final class DrawingUITests: XCTestCase {
         // A ponta nova fica 150 pt adiante e é uma alça: arrastá-la não grava nada (um arrasto fora das alças concluiria a curva).
         stroke(from: start.withOffset(CGVector(dx: 300, dy: 0)), by: CGVector(dx: 0, dy: -60))
         expectStrokesStay(Self.noStrokes, in: app, "arrastar a ponta nova ajusta a curva")
+        attach(app, "curva-continuada")
 
         app.typeKey(.escape, modifierFlags: [])
         expectStrokes("1 traço", in: app, "Esc grava a curva de dois trechos como um traço só")

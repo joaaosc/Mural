@@ -186,6 +186,7 @@ final class LibraryOrganizationUITests: XCTestCase {
         XCTAssertTrue(
             wait { header.label.contains("cor Vermelho") && header.label.contains("ícone Estrela") },
             "o rótulo diz a cor e o ícone: \(header.label)")
+        capture(app, "pasta-na-barra-lateral")
 
         // Editar: nome novo, cor automática e sem ícone.
         header.rightClick()
