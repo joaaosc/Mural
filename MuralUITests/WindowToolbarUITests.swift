@@ -251,6 +251,9 @@ final class WindowToolbarUITests: XCTestCase {
         XCTAssertEqual(tabs.count, 2)
         let first = tabs.element(boundBy: 0)
         XCTAssertEqual(first.label, "Mural 01")
+        // Com o vidro unido entre as abas, todas expunham o quadro da selecionada e o clique caía nela.
+        XCTAssertLessThanOrEqual(
+            first.frame.maxX, tabs.element(boundBy: 1).frame.minX, "cada aba tem o próprio quadro, lado a lado")
         first.click()
         XCTAssertTrue(first.isSelected, "o clique seleciona a aba")
         attachWindow(app, "vidro-2-abas-claro")
