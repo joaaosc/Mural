@@ -49,6 +49,7 @@ public enum FileReferenceResolver {
     /// Roda `body` com o acesso de sandbox ao alvo aberto e o fecha logo depois (para abrir ou revelar no Finder). `nil`, sem rodar
     /// `body`, quando o alvo não foi encontrado. Sem marcador também devolve `nil`: o caminho guardado serve só para `resolve`
     /// conferir que existe algo ali (`.found` sem acesso), e a sandbox não deixaria abri-lo.
+    @discardableResult
     public static func withAccess<T>(to info: FileReferenceInfo, _ body: (URL) throws -> T) rethrows -> T? {
         guard let bookmark = info.bookmark else { return nil }
         guard case (let url, _)? = resolvedURL(bookmark) else { return nil }

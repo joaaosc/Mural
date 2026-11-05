@@ -50,9 +50,9 @@ struct AppLinkSnapshotTests {
         #expect(throws: DecodingError.self) { try JSONDecoder().decode(AppLinkSnapshot.self, from: Data(unknown.utf8)) }
     }
 
-    @Test("A identidade do evento é o id entre aparelhos; a dos outros, o endereço")
+    @Test("A identidade do evento é o id entre aparelhos mais o dia; a dos outros, o endereço")
     func dedupeKey() throws {
-        #expect(try #require(Self.calendarItem().appLink).dedupeKey == "EV-EXT")
+        #expect(try #require(Self.calendarItem().appLink).dedupeKey == "EV-EXT|2026-05-09")
         let maps = try #require(Self.mapsItem().appLink)
         #expect(maps.dedupeKey == WebLink.dedupeKey(for: Self.mapsURL))
         let notes = AppLinkSnapshot(app: .notes, url: URL(string: "applenotes:note/1")!, title: " ")
@@ -183,5 +183,48 @@ struct AppLinkSnapshotTests {
         #expect(model.updateAppLinkPlace(itemID: created[0], place: place, subtitle: "Rua B"))
         #expect(model.item(id: created[0])?.appLink?.place == place)
         #expect(!model.updateAppLinkPlace(itemID: created[0], place: place, subtitle: "Rua B"), "nada mudou")
+    }
+
+    @Test("Evento repetido: cada ocorrência (dia civil no fuso do evento) tem a sua chave")
+    func recurringDedupeKey() throws {
+        let first = Self.date
+        func snapshot(_ start: Date, zone: String? = nil) -> AppLinkSnapshot {
+            let info = EventInfo(identifier: "A", externalIdentifier: "EXT", start: start, end: start, timeZone: zone)
+            return AppLinkSnapshot(app: .calendar, url: URL(string: "ical://ekevent/1/A")!, title: "R", event: info)
+        }
+        #expect(snapshot(first).dedupeKey != snapshot(first.addingTimeInterval(7 * 86_400)).dedupeKey)
+        #expect(snapshot(first).dedupeKey == snapshot(first.addingTimeInterval(3_600)).dedupeKey, "mesmo dia, mesma chave")
+        // 06:13 UTC é 18:13 do dia anterior em Honolulu (UTC−10).
+        #expect(snapshot(first, zone: "Pacific/Honolulu").dedupeKey == "EXT|2026-05-08")
+    }
+
+    @Test("Fuso do evento: ida e volta, e fuso desconhecido vira nil sem derrubar o evento")
+    func eventTimeZone() throws {
+        var info = Self.event()
+        info.timeZone = "America/Sao_Paulo"
+        let snapshot = AppLinkSnapshot(app: .calendar, url: URL(string: "ical://ekevent/1/A")!, title: "R", event: info)
+        #expect(try JSONDecoder().decode(AppLinkSnapshot.self, from: JSONEncoder().encode(snapshot)).event?.timeZone == "America/Sao_Paulo")
+        info.timeZone = "Nao/Existe"
+        let bad = AppLinkSnapshot(app: .calendar, url: URL(string: "ical://ekevent/1/A")!, title: "R", event: info)
+        let decoded = try JSONDecoder().decode(AppLinkSnapshot.self, from: JSONEncoder().encode(bad))
+        #expect(decoded.event != nil && decoded.event?.timeZone == nil)
+        #expect(decoded.event?.eventTimeZone.identifier == "GMT" || decoded.event?.eventTimeZone.identifier == "UTC")
+    }
+
+    @Test("Conferir o evento mantém o identificador local guardado quando o externo é o mesmo")
+    @MainActor
+    func updateKeepsIdentifier() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MuralAppLinkEvent-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let item = Self.calendarItem(isMissing: false)
+        let model = BoardModel(board: Board(items: [item]), store: BoardStore(directory: directory), persistence: .deferred)
+        var seen = Self.event()
+        seen.identifier = "EV-OUTRO-MAC"
+        #expect(!model.updateCalendarEvent(itemID: item.id, event: seen), "só o identificador mudou: nada a gravar")
+        #expect(model.item(id: item.id)?.appLink?.event?.identifier == "EV-LOCAL")
+        seen.location = "Sala 9"
+        #expect(model.updateCalendarEvent(itemID: item.id, event: seen))
+        #expect(model.item(id: item.id)?.appLink?.event?.identifier == "EV-LOCAL")
+        #expect(model.item(id: item.id)?.appLink?.event?.location == "Sala 9")
     }
 }

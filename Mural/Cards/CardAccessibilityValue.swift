@@ -41,7 +41,7 @@ enum CardAccessibilityValue {
     static func text(
         for item: BoardItem, childCount: Int = 0, videoPreview: VideoPreviewPhase = .idle,
         audioDuration: TimeInterval? = nil, isTargetMissing: Bool = false, now: Date = .now, calendar: Calendar = .current,
-        weather: WeatherCardData? = nil, locale: Locale = .current, timeZone: TimeZone = .current
+        weather: WeatherCardData? = nil, weatherStatus: WeatherStatus = .loading, locale: Locale = .current, timeZone: TimeZone = .current
     ) -> String {
         var parts: [String] = []
         if let caption = item.caption, !caption.isEmpty { parts.append(caption) }
@@ -68,7 +68,7 @@ enum CardAccessibilityValue {
             }
             if let snapshot = item.appLink, snapshot.app == .weather {
                 let city = snapshot.place?.name ?? snapshot.displayName
-                parts.append(weather.map { WeatherFormat.spoken($0, city: city) } ?? WeatherFormat.unavailable(city: city))
+                parts.append(weather.map { WeatherFormat.spoken($0, city: city) } ?? WeatherFormat.spoken(weatherStatus, city: city))
             }
         case .audio:
             parts.append("Áudio")

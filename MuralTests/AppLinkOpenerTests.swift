@@ -72,4 +72,19 @@ struct AppLinkOpenerTests {
         #expect(message.contains("não abriu"))
         #expect(launched == [.notes])
     }
+
+    @Test("Tempo: com lugar abre o app nas coordenadas; sem lugar, o link original")
+    func weatherURL() throws {
+        let located = AppLinkSnapshot(
+            app: .weather, url: try #require(URL(string: "weather://")), title: "Lisboa",
+            place: PlaceInfo(latitude: 38.72, longitude: -9.14, name: "Lisboa"))
+        let url = AppLinkOpener.openURL(for: located)
+        #expect(url.scheme == "weather")
+        #expect(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.map(\.name) == ["lat", "lng"])
+        let typed = AppLinkSnapshot(app: .weather, url: try #require(URL(string: "weather://?city=Lisboa")), title: "Lisboa")
+        #expect(AppLinkOpener.openURL(for: typed) == typed.url)
+        let invalid = AppLinkSnapshot(
+            app: .weather, url: typed.url, title: "X", place: PlaceInfo(latitude: 999, longitude: 0))
+        #expect(AppLinkOpener.openURL(for: invalid) == typed.url)
+    }
 }

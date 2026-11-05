@@ -45,12 +45,20 @@ extension BoardModel {
 
     /// Troca o estado guardado do evento do Calendário; o título do cartão não muda (é o que a pessoa vê e pode ter editado).
     /// Num mural só para ver (`isReadOnly`) fica como está: quem mantém o cartão é o Mac de quem o criou.
+    /// O `identifier` (deste Mac) guardado é mantido quando o evento é o mesmo (`externalIdentifier` igual): senão dois Macs com
+    /// ids locais diferentes trocariam o valor a cada conferência, em ida e volta pelo iCloud.
     /// - Returns: `false`, sem gravar, se o cartão não é de app ou nada mudou.
     @discardableResult
     public func updateCalendarEvent(itemID: UUID, event: EventInfo) -> Bool {
         guard !isReadOnly else { return false }
-        guard var item = item(id: itemID), item.kind == .appLink, var snapshot = item.appLink, snapshot.event != event
-        else { return false }
+        guard var item = item(id: itemID), item.kind == .appLink, var snapshot = item.appLink else { return false }
+        var event = event
+        if let old = snapshot.event, !old.identifier.isEmpty, let external = old.externalIdentifier,
+            external == event.externalIdentifier
+        {
+            event.identifier = old.identifier
+        }
+        guard snapshot.event != event else { return false }
         snapshot.event = event
         item.appLink = snapshot
         board.update(item)

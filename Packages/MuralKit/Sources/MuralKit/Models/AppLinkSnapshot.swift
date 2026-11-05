@@ -53,6 +53,9 @@ public struct EventInfo: Codable, Hashable, Sendable {
     public var calendarTitle: String?
     /// Cor do calendário, no formato `#RRGGBB`.
     public var calendarColorHex: String?
+    /// Identificador do fuso do evento (`America/Sao_Paulo`). Campo opcional do formato 18: cartões sem ele valem como antes. Só o
+    /// dia inteiro o usa (o dia civil não muda de lugar); `nil` vale UTC.
+    public var timeZone: String?
     /// `true` quando o evento não foi encontrado no Calendário deste Mac. Parte local de cada Mac (`SharedFieldPolicy`).
     public var isMissing: Bool
 
@@ -65,6 +68,7 @@ public struct EventInfo: Codable, Hashable, Sendable {
         location: String? = nil,
         calendarTitle: String? = nil,
         calendarColorHex: String? = nil,
+        timeZone: String? = nil,
         isMissing: Bool = false
     ) {
         self.identifier = identifier
@@ -75,7 +79,21 @@ public struct EventInfo: Codable, Hashable, Sendable {
         self.location = location
         self.calendarTitle = calendarTitle
         self.calendarColorHex = calendarColorHex
+        self.timeZone = timeZone
         self.isMissing = isMissing
+    }
+}
+
+extension EventInfo {
+    /// O fuso do evento: o guardado, ou UTC se faltar ou for desconhecido.
+    public var eventTimeZone: TimeZone { timeZone.flatMap { TimeZone(identifier: $0) } ?? TimeZone(identifier: "UTC") ?? .gmt }
+
+    /// O dia civil do início, `yyyy-MM-dd`, no fuso do evento.
+    public var startDayKey: String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = eventTimeZone
+        let c = calendar.dateComponents([.year, .month, .day], from: start)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
 }
 
@@ -139,6 +157,8 @@ public struct AppLinkSnapshot: Codable, Hashable, Sendable {
             value.location = value.location.map(cut)
             value.calendarTitle = value.calendarTitle.map(cut)
             value.calendarColorHex = value.calendarColorHex.map(cut)
+            // Fuso desconhecido vira `nil` (UTC) em vez de derrubar o evento.
+            value.timeZone = value.timeZone.flatMap { TimeZone(identifier: $0) != nil ? $0 : nil }
             decodedEvent = value
         }
         event = decodedEvent
@@ -158,12 +178,12 @@ public struct AppLinkSnapshot: Codable, Hashable, Sendable {
         try container.encodeIfPresent(event, forKey: .event)
     }
 
-    /// Chave para reconhecer o mesmo item copiado duas vezes: no Calendário, o evento (o id entre aparelhos, senão o deste Mac); nos
-    /// outros, o endereço (`WebLink.dedupeKey`, que devolve o próprio texto para esquemas que não são da web).
+    /// Chave para reconhecer o mesmo item copiado duas vezes: no Calendário, o evento (o id entre aparelhos, senão o deste Mac) mais o
+    /// dia do início, porque um evento repetido tem o mesmo id em todas as ocorrências; nos outros, o endereço (`WebLink.dedupeKey`, que devolve o próprio texto para esquemas que não são da web).
     public var dedupeKey: String {
         // Um evento desligado (pacote de fora: id vazio) não tem identidade própria e cai no endereço, como os outros.
         if app == .calendar, let event, let id = event.externalIdentifier ?? (event.identifier.isEmpty ? nil : event.identifier) {
-            return id
+            return "\(id)|\(event.startDayKey)"
         }
         return WebLink.dedupeKey(for: url)
     }

@@ -11,6 +11,8 @@ struct AppLinkDetailView: View {
 
     @Environment(\.isOwnBoard) private var isOwnBoard
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var mark: NSImage?
 
     var body: some View {
         if let snapshot = item.appLink {
@@ -41,6 +43,7 @@ struct AppLinkDetailView: View {
                 if let subtitle = snapshot.subtitle {
                     Text(subtitle).foregroundStyle(.secondary).lineLimit(3)
                 }
+                if snapshot.app == .weather { weatherAttribution }
                 HStack {
                     Button("Abrir no \(name)") { report(AppLinkOpener.open(snapshot, ownBoard: isOwnBoard)) }
                         .accessibilityIdentifier("app-link-open-in-app")
@@ -62,6 +65,26 @@ struct AppLinkDetailView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             Text(item.title)
+        }
+    }
+
+    /// A atribuição exigida pela Apple: a marca Apple Weather (ou o nome em texto) e o link das fontes de dados.
+    @ViewBuilder
+    private var weatherAttribution: some View {
+        let attribution = WeatherCenter.shared.attribution
+        VStack(spacing: 4) {
+            if let mark {
+                Image(nsImage: mark).resizable().scaledToFit().frame(height: 14).accessibilityLabel("Apple Weather")
+            } else {
+                Text(attribution?.serviceName ?? "Apple Weather").font(.footnote.weight(.medium))
+            }
+            if let legal = attribution?.legalURL, legal.scheme?.lowercased() == "https" {
+                Link("Fontes de dados", destination: legal).font(.footnote)
+            }
+        }
+        .task(id: colorScheme == .dark ? attribution?.markDarkURL : attribution?.markLightURL) {
+            let url = colorScheme == .dark ? attribution?.markDarkURL : attribution?.markLightURL
+            mark = if let url { await WeatherCenter.shared.mark(at: url) } else { nil }
         }
     }
 

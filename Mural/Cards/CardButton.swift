@@ -232,6 +232,17 @@ struct CardButton: View {
                     MapResolveRetry.shared.request(itemID: item.id)
                 }
             }
+            if snapshot.app == .weather, remoteContentAllowed {
+                // Tira o aviso de lugar não achado (se houver) e força nova busca da previsão, sem esperar os 60 s da falha.
+                Button("Atualizar") {
+                    if snapshot.place == nil, !model.isReadOnly { model.updateAppLinkPlace(itemID: item.id, place: nil, subtitle: nil) }
+                    MapResolveRetry.shared.request(itemID: item.id)
+                    WeatherCenter.shared.refresh(snapshot.place)
+                }
+                if let legal = WeatherCenter.shared.attribution?.legalURL, legal.scheme?.lowercased() == "https" {
+                    Button("Fontes de dados do tempo…") { NSWorkspace.shared.open(legal) }
+                }
+            }
         }
     }
 
@@ -240,7 +251,18 @@ struct CardButton: View {
         CardAccessibilityValue.text(
             for: item, childCount: item.kind == .folder ? model.children(of: item.id).count : 0, videoPreview: videoPreview,
             audioDuration: audioDuration, isTargetMissing: isMediaMissing,
-            weather: item.appLink?.app == .weather ? item.appLink?.place.flatMap { WeatherCenter.shared.cached(for: $0) } : nil)
+            weather: weatherForecast, weatherStatus: weatherStatus)
+    }
+
+    private var weatherForecast: WeatherCardData? {
+        item.appLink?.app == .weather ? item.appLink?.place.flatMap { WeatherCenter.shared.cached(for: $0) } : nil
+    }
+
+    private var weatherStatus: WeatherStatus {
+        let place = item.appLink?.place
+        return WeatherFormat.status(
+            place: place, subtitle: item.appLink?.subtitle, remoteAllowed: remoteContentAllowed,
+            failed: place.map { WeatherCenter.shared.failed(for: $0) } ?? false)
     }
 
     /// Com o seletor aberto (ou ⌘ segurado no clique), o clique marca o cartão em vez de abrir.

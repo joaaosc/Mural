@@ -11,7 +11,6 @@ final class FakeCalendar: CalendarProviding {
     /// Quando `true`, `access` passa a `granted` ao pedir.
     var grantsOnRequest = true
     private(set) var requestAccessCalls = 0
-    private(set) var openedIdentifiers: [String] = []
     private(set) var events: [CalendarEvent]
     private var missing: Set<String> = []
 
@@ -47,6 +46,12 @@ final class FakeCalendar: CalendarProviding {
         changeCount += 1
     }
 
+    /// Acrescenta um evento (por exemplo, outra ocorrência de um evento repetido, com o mesmo identificador).
+    func add(_ event: CalendarEvent) {
+        events.append(event)
+        changeCount += 1
+    }
+
     /// Troca o estado de um evento (por exemplo, nova hora) e simula a mudança.
     func replace(_ info: EventInfo) {
         if let index = events.firstIndex(where: { $0.info.identifier == info.identifier }) { events[index].info = info }
@@ -68,8 +73,10 @@ final class FakeCalendar: CalendarProviding {
     func lookup(_ info: EventInfo) -> EventLookup {
         guard access == .granted else { return .unavailable }
         if missing.contains(info.identifier) { return .missing }
-        return events.first { $0.info.identifier == info.identifier }.map { .found($0.info) } ?? .missing
+        // Como o real: pelo identificador local e, se ele se perdeu, pelo externo; repetido: a ocorrência mais perto do guardado.
+        let candidates = events.map(\.info).filter {
+            $0.identifier == info.identifier || (info.externalIdentifier != nil && $0.externalIdentifier == info.externalIdentifier)
+        }
+        return CalendarEventMatching.closest(to: info, in: candidates).map { .found($0) } ?? .missing
     }
-
-    func open(_ info: EventInfo) { openedIdentifiers.append(info.identifier) }
 }

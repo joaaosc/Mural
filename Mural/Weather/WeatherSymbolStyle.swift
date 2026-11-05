@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Degradês do cartão do Tempo por tipo de tempo e dia ou noite. O texto é sempre branco: os tons são escuros o bastante para isso.
@@ -18,6 +19,15 @@ enum WeatherSymbolStyle {
         case (.mist, true): ([0.43, 0.46, 0.50], [0.30, 0.33, 0.37])
         case (.mist, false): ([0.23, 0.25, 0.29], [0.13, 0.14, 0.17])
         }
+    }
+
+    /// O símbolo que o serviço mandou, só se o nome tem a forma de um símbolo SF (`[a-z0-9.]{1,64}`) e o sistema o conhece; senão
+    /// `cloud.fill`. O nome vem da rede: não vai direto para a interface.
+    static func safeSymbolName(_ name: String) -> String {
+        let valid =
+            (1...64).contains(name.utf8.count) && name.utf8.allSatisfy { ($0 >= 97 && $0 <= 122) || ($0 >= 48 && $0 <= 57) || $0 == 46 }
+        guard valid, NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil else { return "cloud.fill" }
+        return name
     }
 
     static func gradient(_ kind: WeatherKind, isDaylight: Bool) -> LinearGradient {

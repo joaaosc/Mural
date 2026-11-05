@@ -22,17 +22,25 @@ struct WeatherKitService: WeatherProviding {
     }
 }
 
-/// A atribuição vale para o serviço todo: busca uma vez só.
+/// A atribuição vale para o serviço todo: busca uma vez só. O ator é reentrante, então a busca em voo fica guardada: dois
+/// pedidos simultâneos esperam a mesma `Task`.
 private actor AttributionStore {
     static let shared = AttributionStore()
     private var cached: WeatherAttributionData?
+    private var loading: Task<WeatherAttributionData, any Error>?
 
     func value() async throws -> WeatherAttributionData {
         if let cached { return cached }
-        let attribution = try await WeatherService.shared.attribution
-        let value = WeatherAttributionData(
-            markLightURL: attribution.combinedMarkLightURL, markDarkURL: attribution.combinedMarkDarkURL,
-            legalURL: attribution.legalPageURL, serviceName: attribution.serviceName)
+        if let loading { return try await loading.value }
+        let task = Task {
+            let attribution = try await WeatherService.shared.attribution
+            return WeatherAttributionData(
+                markLightURL: attribution.combinedMarkLightURL, markDarkURL: attribution.combinedMarkDarkURL,
+                legalURL: attribution.legalPageURL, serviceName: attribution.serviceName)
+        }
+        loading = task
+        defer { loading = nil }
+        let value = try await task.value
         cached = value
         return value
     }

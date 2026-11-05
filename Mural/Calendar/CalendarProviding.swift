@@ -29,19 +29,30 @@ protocol CalendarProviding: AnyObject {
     /// Eventos de todos os calendários nos próximos `days` dias, em ordem de início (no máximo `CalendarEventLimits.maximum`).
     func upcomingEvents(days: Int) -> [CalendarEvent]
     func lookup(_ info: EventInfo) -> EventLookup
-    func open(_ info: EventInfo)
 }
 
 enum CalendarEventLimits {
     static let maximum = 500
 }
 
+/// Escolhe, entre as ocorrências de um evento repetido (mesmo identificador), a que o cartão guardou: a de início mais perto do
+/// guardado, a menos de um dia. Compartilhada pela ponte real e pela falsa, para os testes cobrirem a regra.
+enum CalendarEventMatching {
+    static func closest(to info: EventInfo, in candidates: [EventInfo]) -> EventInfo? {
+        let day: TimeInterval = 86_400
+        func distance(_ other: EventInfo) -> TimeInterval { abs(other.start.timeIntervalSince(info.start)) }
+        return candidates.filter { distance($0) < day }.min { distance($0) < distance($1) }
+    }
+}
+
 extension EventInfo {
-    /// O endereço do evento no Calendário. Formato observado em fontes não oficiais (não documentado pela Apple): se o app não
-    /// o entender, `CalendarEventOpener` abre só o Calendário.
+    /// O endereço do evento no Calendário (`ical://ekevent/<dia>/<id>`), usado como link do cartão. Formato observado em fontes
+    /// não oficiais (não documentado pela Apple): se o app não o entender, `AppLinkOpener` abre só o Calendário. O dia segue o
+    /// fuso do evento no dia inteiro e o do Mac nos demais; a barra do identificador é escapada.
     var calendarURL: URL? {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = CalendarEventFormat.zone(for: self, default: .current)
         formatter.dateFormat = "yyyyMMdd"
         let day = formatter.string(from: start)
         var allowed = CharacterSet.urlPathAllowed

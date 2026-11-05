@@ -55,16 +55,9 @@ final class EventKitCalendar: CalendarProviding {
         let day: TimeInterval = 86_400
         let predicate = store.predicateForEvents(
             withStart: info.start.addingTimeInterval(-day), end: info.end.addingTimeInterval(day), calendars: nil)
-        let match = store.events(matching: predicate).first {
-            $0.calendarItemIdentifier == event.calendarItemIdentifier
-                && abs($0.startDate.timeIntervalSince(info.start)) < day
-        }
-        return match.map { .found(Self.info(of: $0)) } ?? .missing
-    }
-
-    func open(_ info: EventInfo) {
-        if let url = info.calendarURL, NSWorkspace.shared.open(url) { return }
-        NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Calendar.app"))
+        let candidates = store.events(matching: predicate)
+            .filter { $0.calendarItemIdentifier == event.calendarItemIdentifier }.map(Self.info(of:))
+        return CalendarEventMatching.closest(to: info, in: candidates).map { .found($0) } ?? .missing
     }
 
     // MARK: Apoio
@@ -87,6 +80,7 @@ final class EventKitCalendar: CalendarProviding {
             isAllDay: event.isAllDay,
             location: event.location.flatMap { $0.isEmpty ? nil : $0 },
             calendarTitle: event.calendar?.title,
-            calendarColorHex: EventKitReminders.hex(event.calendar?.cgColor))
+            calendarColorHex: EventKitReminders.hex(event.calendar?.cgColor),
+            timeZone: event.timeZone?.identifier)
     }
 }

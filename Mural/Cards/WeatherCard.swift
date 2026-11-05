@@ -18,6 +18,8 @@ struct WeatherCard: View {
 
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
     @State private var mark: NSImage?
+    /// A busca do lugar falhou de forma passageira (sem rede); "Atualizar" tenta de novo.
+    @State private var gaveUp = false
 
     private var city: String { snapshot.place?.name ?? title }
     private var forecast: WeatherCardData? { snapshot.place.flatMap { center.cached(for: $0) } }
@@ -37,7 +39,7 @@ struct WeatherCard: View {
                     forecastBody(data)
                 } else {
                     Spacer(minLength: 0)
-                    Text(statusText).font(.caption).foregroundStyle(.secondary)
+                    Text(status.text).font(.caption).foregroundStyle(.secondary)
                     Spacer(minLength: 0)
                 }
             }
@@ -47,15 +49,18 @@ struct WeatherCard: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: Theme.cardCorner, style: .continuous))
         .cardShadow()
-        .task(id: needsResolution) { await resolveIfNeeded() }
-        .task(id: PlaceKey(place: snapshot.place, allowed: remoteContentAllowed)) { await keepForecastFresh() }
+        .task(id: ResolveKey(needed: needsResolution, retry: MapResolveRetry.shared.tick)) { await resolveIfNeeded() }
+        .task(id: PlaceKey(place: snapshot.place, allowed: remoteContentAllowed, refresh: center.refreshRevision)) {
+            await keepForecastFresh()
+        }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(data.map { WeatherFormat.spoken($0, city: city) } ?? WeatherFormat.unavailable(city: city))
+        .accessibilityLabel(data.map { WeatherFormat.spoken($0, city: city) } ?? WeatherFormat.spoken(status, city: city))
     }
 
-    private var statusText: String {
-        needsResolution || (snapshot.place == nil && snapshot.subtitle != MapLinkResolver.failureSubtitle)
-            ? "Localizando…" : "Previsão indisponível"
+    private var status: WeatherStatus {
+        WeatherFormat.status(
+            place: snapshot.place, subtitle: snapshot.subtitle, remoteAllowed: remoteContentAllowed,
+            failed: snapshot.place.map { center.failed(for: $0) } ?? gaveUp)
     }
 
     @ViewBuilder
@@ -72,7 +77,7 @@ struct WeatherCard: View {
             HStack(alignment: .center) {
                 Text(WeatherFormat.degrees(data.temperature)).font(.system(size: 34, weight: .light))
                 Spacer(minLength: 0)
-                Image(systemName: data.symbolName)
+                Image(systemName: WeatherSymbolStyle.safeSymbolName(data.symbolName))
                     .symbolRenderingMode(.multicolor)
                     .font(.system(size: 28))
                     .accessibilityHidden(true)
@@ -84,7 +89,8 @@ struct WeatherCard: View {
         }
     }
 
-    /// A marca é baixada uma vez no `WeatherCenter`; sem ela, o nome do serviço em texto.
+    /// A marca é baixada uma vez no `WeatherCenter`; sem ela, o nome do serviço em texto. O link das fontes está na página e no
+    /// menu do cartão (o cartão inteiro já é um botão).
     @ViewBuilder
     private func attribution(_ data: WeatherAttributionData) -> some View {
         if let mark {
@@ -99,26 +105,42 @@ struct WeatherCard: View {
     private struct PlaceKey: Hashable {
         var place: PlaceInfo?
         var allowed: Bool
+        var refresh: Int
     }
 
+    private struct ResolveKey: Hashable {
+        var needed: Bool
+        var retry: Int
+    }
+
+    /// Busca a previsão e a renova. Sem sucesso, dorme 60 s e tenta de novo (a tarefa é cancelada quando o cartão sai da tela).
     private func keepForecastFresh() async {
         guard remoteContentAllowed, let place = snapshot.place, place.hasValidCoordinates else { return }
         while !Task.isCancelled {
-            guard let data = await center.forecast(for: place) else { return }
-            mark = await center.mark(at: data.attribution.markDarkURL)
-            // Dorme até a previsão vencer e pede de novo (no mínimo 1 min, para não girar em falso).
-            try? await Task.sleep(for: .seconds(max(60, data.expires.timeIntervalSinceNow)))
+            var wait: TimeInterval = 60
+            if let data = await center.forecast(for: place) {
+                mark = await center.mark(at: data.attribution.markDarkURL)
+                // Até a previsão vencer (no mínimo 1 min, para não girar em falso).
+                wait = max(60, data.expires.timeIntervalSinceNow)
+            }
+            try? await Task.sleep(for: .seconds(wait))
         }
     }
 
     private func resolveIfNeeded() async {
+        gaveUp = false
         guard needsResolution, let model else { return }
-        let found = await MapLinkResolver().resolve(snapshot)
+        // Falha passageira não grava nada: uma nova aparição só tenta depois de `retryInterval`.
+        guard MapLinkResolver.shouldAttempt(itemID: itemID) else {
+            gaveUp = true
+            return
+        }
+        let result = await MapLinkResolver.shared.resolve(snapshot)
         guard !Task.isCancelled else { return }
-        if let found {
-            model.updateAppLinkPlace(itemID: itemID, place: found.place, subtitle: found.place.address)
-        } else {
-            model.updateAppLinkPlace(itemID: itemID, place: nil, subtitle: MapLinkResolver.failureSubtitle)
+        switch result {
+        case .found(let found): model.updateAppLinkPlace(itemID: itemID, place: found.place, subtitle: found.place.address)
+        case .notFound: model.updateAppLinkPlace(itemID: itemID, place: nil, subtitle: MapLinkResolver.failureSubtitle)
+        case .unavailable: gaveUp = true
         }
     }
 }

@@ -51,4 +51,72 @@ struct CalendarEventPickerTests {
         #expect(await fresh.requestAccess() == .granted)
         #expect(fresh.upcomingEvents(days: 60).count == 3)
     }
+
+    @Test("Evento repetido: o lookup acha a ocorrência mais perto, pelo id local ou pelo externo")
+    func recurringLookup() {
+        let fake = FakeCalendar()
+        let base = event("rep", "Semanal", hour: 9, day: 6).info
+        func occurrence(_ days: Int, id: String = "rep") -> CalendarEvent {
+            var info = base
+            info.identifier = id
+            info.externalIdentifier = "ext-rep"
+            info.start = base.start.addingTimeInterval(Double(days) * 86_400)
+            info.end = info.start.addingTimeInterval(5_400)
+            return CalendarEvent(title: "Semanal", info: info)
+        }
+        fake.add(occurrence(0))
+        fake.add(occurrence(7))
+        var saved = occurrence(7).info
+        #expect(fake.lookup(saved) == .found(occurrence(7).info))
+        saved.identifier = "id-perdido"
+        #expect(fake.lookup(saved) == .found(occurrence(7).info), "pelo externo")
+        saved.start = saved.start.addingTimeInterval(3 * 86_400)
+        #expect(fake.lookup(saved) == .missing, "a ocorrência saiu do lugar")
+    }
+
+    @Test("Eventos repetidos marcados em dois dias viram dois cartões, e o mesmo dia não duplica")
+    func recurringCards() throws {
+        let base = event("rep", "Semanal", hour: 9, day: 6).info
+        func card(_ days: Int) -> AppLinkDraft {
+            var info = base
+            info.externalIdentifier = "ext-rep"
+            info.start = base.start.addingTimeInterval(Double(days) * 86_400)
+            info.end = info.start.addingTimeInterval(5_400)
+            return AppLinkDraft(app: .calendar, url: info.calendarURL!, title: "Semanal", event: info)
+        }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MuralRecurring-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = BoardModel(board: Board(items: []), store: BoardStore(directory: directory), persistence: .deferred)
+        #expect(model.importAppLinks([card(0), card(7), card(0)]).count == 2)
+    }
+
+    @Test("calendarURL: dia, escape da barra e identificador vazio")
+    func calendarURL() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let noon = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 6, hour: 12)))
+        let plain = EventInfo(identifier: "AB-12", start: noon, end: noon)
+        #expect(plain.calendarURL?.absoluteString == "ical://ekevent/20261106/AB-12?method=show&options=more")
+        let tricky = EventInfo(identifier: "a/b c", start: noon, end: noon)
+        #expect(tricky.calendarURL?.absoluteString == "ical://ekevent/20261106/a%2Fb%20c?method=show&options=more")
+        #expect(EventInfo(identifier: "", start: noon, end: noon).calendarURL == nil)
+        // Dia inteiro: vale o dia no fuso guardado, não o do Mac.
+        let allDayStart = try #require(utc.date(from: DateComponents(year: 2026, month: 11, day: 6)))
+        #expect(
+            EventInfo(identifier: "X", start: allDayStart, end: allDayStart, isAllDay: true).calendarURL?.path.hasPrefix("/20261106/")
+                == true)
+    }
+
+    @Test("Dia inteiro formata no fuso guardado, com hora no fuso do Mac")
+    func zones() throws {
+        let locale = Locale(identifier: "pt_BR")
+        let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
+        let utcZone = try #require(TimeZone(identifier: "UTC"))
+        let start = try #require(utc.date(from: DateComponents(year: 2026, month: 11, day: 6)))
+        let allDay = EventInfo(identifier: "1", start: start, end: start, isAllDay: true)
+        #expect(CalendarEventFormat.dayText(allDay, locale: locale, timeZone: tokyo) == "6", "sem fuso guardado vale UTC")
+        let timed = EventInfo(identifier: "2", start: start.addingTimeInterval(20 * 3_600), end: start.addingTimeInterval(21 * 3_600))
+        #expect(CalendarEventFormat.dayText(timed, locale: locale, timeZone: tokyo) == "7", "20:00 UTC já é dia 7 em Tóquio")
+        #expect(CalendarEventFormat.dayText(timed, locale: locale, timeZone: utcZone) == "6")
+    }
 }

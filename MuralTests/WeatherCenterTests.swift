@@ -53,6 +53,65 @@ struct WeatherCenterTests {
         #expect(await fake.calls == 2)
     }
 
+    @Test("Coordenada inválida não chama o serviço")
+    func invalidCoordinates() async {
+        let (center, fake, _) = make()
+        #expect(await center.forecast(for: PlaceInfo(latitude: 91, longitude: 0)) == nil)
+        #expect(await center.forecast(for: PlaceInfo(latitude: .nan, longitude: 0)) == nil)
+        #expect(await fake.calls == 0)
+    }
+
+    @Test("Falha aparece em failed e some com refresh; valor vencido não volta em erro")
+    func failedState() async {
+        let (center, fake, clock) = make()
+        _ = await center.forecast(for: saoPaulo)
+        clock.now = clock.now.addingTimeInterval(2 * 3_600)
+        await fake.setFails(true)
+        #expect(await center.forecast(for: saoPaulo) == nil, "não devolve a previsão vencida")
+        #expect(center.failed(for: saoPaulo))
+        center.refresh(saoPaulo)
+        #expect(!center.failed(for: saoPaulo))
+        await fake.setFails(false)
+        #expect(await center.forecast(for: saoPaulo) != nil)
+        #expect(center.attribution?.serviceName == "Apple Weather")
+    }
+
+    @Test("Marca: uma busca por endereço, falha lembrada por 60 s e imagem inválida não é guardada")
+    func mark() async throws {
+        final class Counter: @unchecked Sendable { var calls = 0 }
+        let counter = Counter()
+        let clock = Clock()
+        let center = WeatherCenter(
+            provider: FakeWeather(), now: { clock.now },
+            loadImage: { _ in
+                counter.calls += 1
+                return Data("não é imagem".utf8)
+            })
+        let url = try #require(URL(string: "https://example.invalid/mark.png"))
+        async let a = center.mark(at: url)
+        async let b = center.mark(at: url)
+        let results = await (a, b)
+        #expect(results.0 == nil && results.1 == nil)
+        #expect(counter.calls == 1, "pedidos simultâneos dividem a busca")
+        _ = await center.mark(at: url)
+        #expect(counter.calls == 1, "falha lembrada")
+        clock.now = clock.now.addingTimeInterval(61)
+        _ = await center.mark(at: url)
+        #expect(counter.calls == 2)
+    }
+
+    @Test("Estados do cartão do Tempo")
+    func statuses() {
+        let place = saoPaulo
+        let failure = MapLinkResolver.failureSubtitle
+        #expect(WeatherFormat.status(place: place, subtitle: nil, remoteAllowed: true, failed: false) == .loading)
+        #expect(WeatherFormat.status(place: place, subtitle: nil, remoteAllowed: true, failed: true) == .unavailable)
+        #expect(WeatherFormat.status(place: place, subtitle: nil, remoteAllowed: false, failed: false) == .blocked)
+        #expect(WeatherFormat.status(place: nil, subtitle: failure, remoteAllowed: true, failed: false) == .noLocation)
+        #expect(WeatherFormat.status(place: nil, subtitle: nil, remoteAllowed: true, failed: false) == .loading)
+        #expect(WeatherFormat.status(place: nil, subtitle: nil, remoteAllowed: false, failed: false) == .blocked)
+    }
+
     @Test("Pedidos simultâneos viram um só")
     func coalesce() async {
         let (center, fake, _) = make()

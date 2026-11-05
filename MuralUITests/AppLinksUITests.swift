@@ -162,7 +162,8 @@ final class AppLinksUITests: XCTestCase {
         let button = app.descendants(matching: .any)["create-app-calendar"].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 10), "a barra tem o botão do Calendário")
         button.click()
-        let row = app.descendants(matching: .any)["calendar-picker-event-ev-1"].firstMatch
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "calendar-picker-event-ev-1-"))
+            .firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "a folha lista os eventos do calendário falso")
         row.click()
         attach(app, "folha-calendario")

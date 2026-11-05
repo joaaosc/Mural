@@ -113,7 +113,8 @@ struct CalendarEventPickerSheet: View {
         }
         .toggleStyle(.checkbox)
         .accessibilityLabel("\(event.title), \(CalendarEventFormat.timeText(event.info))")
-        .accessibilityIdentifier("calendar-picker-event-\(event.info.identifier)")
+        .accessibilityIdentifier(
+            "calendar-picker-event-\(event.info.identifier)-\(Int(event.info.start.timeIntervalSinceReferenceDate))")
     }
 
     private func binding(for event: CalendarEvent) -> Binding<Bool> {

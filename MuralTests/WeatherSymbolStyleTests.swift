@@ -22,4 +22,12 @@ struct WeatherSymbolStyleTests {
         for condition in WeatherCondition.allCases { _ = WeatherKind(condition) }
         #expect(!WeatherCondition.allCases.isEmpty)
     }
+
+    @Test("Nome de símbolo vindo da rede: só forma válida e conhecida; senão nuvem")
+    func safeSymbol() {
+        #expect(WeatherSymbolStyle.safeSymbolName("cloud.sun.fill") == "cloud.sun.fill")
+        for bad in ["", "Cloud.Sun", "a b", "../x", String(repeating: "a", count: 65), "simbolo.que.nao.existe.mesmo"] {
+            #expect(WeatherSymbolStyle.safeSymbolName(bad) == "cloud.fill", "\(bad)")
+        }
+    }
 }

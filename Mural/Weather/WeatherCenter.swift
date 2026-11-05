@@ -25,8 +25,12 @@ final class WeatherCenter {
 
     static let failureBackoff: TimeInterval = 10
 
-    /// Sobe a cada previsão nova: quem leu `cached` é reavaliado.
+    /// Sobe a cada previsão nova ou falha: quem leu `cached` ou `failed` é reavaliado.
     private(set) var revision = 0
+    /// Sobe quando a pessoa pede "Atualizar": os cartões do Tempo refazem a busca sem esperar o sono.
+    private(set) var refreshRevision = 0
+    /// A atribuição da última previsão (a Apple exige a marca e o link das fontes junto dela); a página e o menu a usam.
+    private(set) var attribution: WeatherAttributionData?
     @ObservationIgnored private let provider: any WeatherProviding
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let loadImage: @Sendable (URL) async -> Data?
@@ -34,6 +38,8 @@ final class WeatherCenter {
     @ObservationIgnored private var failures: [Key: Date] = [:]
     @ObservationIgnored private var inFlight: [Key: Task<WeatherCardData?, Never>] = [:]
     @ObservationIgnored private var images: [URL: NSImage] = [:]
+    @ObservationIgnored private var imageTasks: [URL: Task<NSImage?, Never>] = [:]
+    @ObservationIgnored private var imageFailures: [URL: Date] = [:]
 
     init(
         provider: any WeatherProviding, now: @escaping () -> Date = { .now },
@@ -51,13 +57,31 @@ final class WeatherCenter {
         return data
     }
 
-    /// A previsão do lugar: do cache se vale; senão da rede. `nil` se não deu (e então não tenta de novo por 10 s).
+    /// A última busca deste lugar falhou e ainda não houve sucesso depois.
+    func failed(for place: PlaceInfo) -> Bool {
+        _ = revision
+        return failures[Key(place)] != nil
+    }
+
+    /// Esquece a falha e a previsão do lugar e avisa os cartões para buscar de novo (menu "Atualizar").
+    func refresh(_ place: PlaceInfo?) {
+        if let place {
+            let key = Key(place)
+            failures[key] = nil
+            entries[key] = nil
+        }
+        revision += 1
+        refreshRevision += 1
+    }
+
+    /// A previsão do lugar: do cache se vale; senão da rede. `nil` se não deu (e então não tenta de novo por 10 s). Um valor
+    /// vencido nunca é devolvido: o cartão mostra o estado de falha em vez de uma previsão velha sem aviso.
     func forecast(for place: PlaceInfo) async -> WeatherCardData? {
         guard place.hasValidCoordinates else { return nil }
         if let data = cached(for: place) { return data }
         let key = Key(place)
         if let task = inFlight[key] { return await task.value }
-        if let failed = failures[key], now().timeIntervalSince(failed) < Self.failureBackoff { return entries[key] }
+        if let failed = failures[key], now().timeIntervalSince(failed) < Self.failureBackoff { return nil }
         let provider = self.provider
         let location = CLLocation(latitude: place.latitude, longitude: place.longitude)
         let task = Task { try? await provider.forecast(for: location) }
@@ -67,28 +91,60 @@ final class WeatherCenter {
         if let data {
             entries[key] = data
             failures[key] = nil
-            revision += 1
+            attribution = data.attribution
         } else {
             failures[key] = now()
         }
-        // Falhou: o último valor conhecido (já vencido) ainda é melhor que nada.
-        return data ?? entries[key]
+        revision += 1
+        return data
     }
 
-    /// A marca da Apple, baixada uma vez por endereço.
+    /// A marca da Apple, baixada uma vez por endereço: pedidos simultâneos dividem a mesma busca e uma falha é lembrada por 60 s.
     func mark(at url: URL) async -> NSImage? {
         if let image = images[url] { return image }
-        guard let data = await loadImage(url), let image = NSImage(data: data) else { return nil }
-        images[url] = image
+        if let task = imageTasks[url] { return await task.value }
+        if let failed = imageFailures[url], now().timeIntervalSince(failed) < Self.markFailureBackoff { return nil }
+        let load = loadImage
+        let task = Task { () -> NSImage? in
+            guard let data = await load(url) else { return nil }
+            // Decodifica fora do ator principal; a imagem volta embrulhada porque `NSImage` não é `Sendable`.
+            let box = await Task.detached(priority: .utility) { ImageBox(image: NSImage(data: data)) }.value
+            return box.image
+        }
+        imageTasks[url] = task
+        let image = await task.value
+        imageTasks[url] = nil
+        if let image { images[url] = image } else { imageFailures[url] = now() }
         return image
+    }
+
+    private struct ImageBox: @unchecked Sendable {
+        var image: NSImage?
     }
 
     nonisolated static let noImage: @Sendable (URL) async -> Data? = { _ in nil }
 
+    static let markFailureBackoff: TimeInterval = 60
+    nonisolated static let maximumMarkBytes = 512 * 1_024
+
+    /// Baixa a marca: só https, resposta 200, no máximo 512 KB e 10 s por pedido.
     nonisolated static func downloadImage(_ url: URL) async -> Data? {
-        guard url.scheme?.lowercased() == "https", let (data, response) = try? await URLSession.shared.data(from: url),
-            (response as? HTTPURLResponse)?.statusCode == 200
+        guard url.scheme?.lowercased() == "https" else { return nil }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 10
+        configuration.timeoutIntervalForResource = 10
+        let session = URLSession(configuration: configuration)
+        defer { session.finishTasksAndInvalidate() }
+        guard let (bytes, response) = try? await session.bytes(from: url), (response as? HTTPURLResponse)?.statusCode == 200,
+            response.expectedContentLength <= Int64(maximumMarkBytes)
         else { return nil }
+        var data = Data()
+        do {
+            for try await byte in bytes {
+                data.append(byte)
+                if data.count > maximumMarkBytes { return nil }
+            }
+        } catch { return nil }
         return data
     }
 }

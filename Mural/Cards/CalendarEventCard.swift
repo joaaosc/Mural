@@ -45,10 +45,10 @@ struct CalendarEventCard: View {
     /// Mês em vermelho do sistema (cinza se o evento passou) e o dia grande.
     private var dateBlock: some View {
         VStack(spacing: 0) {
-            Text(CalendarEventFormat.monthText(event.start))
+            Text(CalendarEventFormat.monthText(event))
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(isPast ? Color.secondary : Color(nsColor: .systemRed))
-            Text(CalendarEventFormat.dayText(event.start))
+            Text(CalendarEventFormat.dayText(event))
                 .font(.title.bold())
                 .foregroundStyle(isPast ? Color.secondary : Color.primary)
         }
