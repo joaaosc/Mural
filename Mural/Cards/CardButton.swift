@@ -70,7 +70,11 @@ struct CardButton: View {
                 if rendersContent {
                     CardView(item: item, model: model)
                         .environment(\.hoverVideoPreviewEnabled, allowsHoverVideo)
-                    CardCaptionView(caption: item.caption)
+                    // A legenda e as etiquetas dividem o canto de baixo: as etiquetas ficam acima da legenda.
+                    VStack(alignment: .leading, spacing: 0) {
+                        CardTagsRow(tags: item.tags)
+                        CardCaptionView(caption: item.caption)
+                    }
                 } else {
                     Color.clear
                 }

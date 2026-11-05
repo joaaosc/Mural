@@ -203,6 +203,7 @@ private struct LoadedRootView: View {
         .environment(\.remoteContentAllowed, !isRemoteContentBlocked)
         .environment(\.canvasIndicatorTopInset, toolbarInset)
         .environment(detailZoom)
+        .modifier(TagColorsProvider(organization: tabs?.organization))
         // Passa por baixo da barra da janela, mas não da barra lateral: um cartão atrás dela não
         // teria como ser clicado.
         .ignoresSafeArea(edges: .vertical)
@@ -1033,7 +1034,7 @@ private struct LoadedRootView: View {
             if let item = model.item(id: id) {
                 // A página mede a própria área: a coluna de leitura de cada tipo acompanha a largura da janela.
                 ReadingLayoutReader {
-                    ItemDetailView(item: item, model: model, session: session, onClose: goBack)
+                    ItemDetailView(item: item, model: model, session: session, onClose: goBack, onEditTags: beginEditingTags)
                 }
             }
         }

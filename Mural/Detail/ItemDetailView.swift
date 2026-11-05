@@ -8,6 +8,8 @@ struct ItemDetailView: View {
     let model: BoardModel
     let session: BoardWindowSession?
     var onClose: () -> Void
+    /// Abre o editor de etiquetas do cartão (o mesmo de "Adicionar/Editar etiquetas…"); `nil` nas prévias.
+    var onEditTags: ((UUID) -> Void)?
 
     @State private var isConfirmingDelete = false
     /// Zoom da janela; `nil` nas prévias.
@@ -17,6 +19,11 @@ struct ItemDetailView: View {
         content
             .environment(\.detailTextScale, zoom?.textScale ?? 1)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if item.kind != .folder, !item.tags.isEmpty {
+                    DetailTagsRow(tags: item.tags) { onEditTags?(item.id) }
+                }
+            }
             .overlay(alignment: .bottom) {
                 if item.kind != .link {
                     ActionPill(actions: actions)
@@ -115,5 +122,34 @@ struct ItemDetailView: View {
         }
         actions.append(PillAction(title: "Apagar", symbol: "trash", role: .destructive) { isConfirmingDelete = true })
         return actions
+    }
+}
+
+/// As etiquetas do cartão na página, abaixo da barra da janela e antes do conteúdo: todas, quebrando linha, na cor de cada uma.
+/// Clicar numa cápsula abre o editor de etiquetas.
+private struct DetailTagsRow: View {
+    let tags: [String]
+    var onEdit: () -> Void
+    @Environment(\.tagColors) private var tagColors
+
+    var body: some View {
+        FlowLayout(spacing: 6) {
+            ForEach(tags, id: \.self) { name in
+                Button(action: onEdit) {
+                    TagCapsule(name: name, color: tagColors.color(for: name), isCompact: false)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // Texto no RÓTULO de um elemento só; o clique fica nas cápsulas (escondidas da leitura, que já tem o rótulo).
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(CardAccessibilityValue.tagsText(tags))
+        .accessibilityIdentifier("detail-tags")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: "Editar etiquetas", onEdit)
     }
 }
