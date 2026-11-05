@@ -1,7 +1,7 @@
 import AppKit
 import XCTest
 
-/// As etiquetas visíveis: a fileira de cápsulas no cartão do mural (`card-tags`) e na página do cartão (`detail-tags`).
+/// As etiquetas visíveis: a fileira de cápsulas no cartão do mural (valor do cartão) e na página do cartão (`detail-tags`).
 /// As etiquetas não levam "c" minúsculo: a digitação simulada deste Mac perde essa letra nos campos de texto.
 final class CardTagsUITests: XCTestCase {
     override func setUpWithError() throws {
@@ -37,6 +37,11 @@ final class CardTagsUITests: XCTestCase {
     }
 
     @MainActor
+    private func cardValue(_ card: XCUIElement) -> String {
+        card.value as? String ?? ""
+    }
+
+    @MainActor
     private func attach(_ app: XCUIApplication, named name: String) {
         let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         shot.name = name
@@ -49,7 +54,7 @@ final class CardTagsUITests: XCTestCase {
         let app = launch()
         let card = app.buttons["Running list of stuff"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 10))
-        XCTAssertFalse(element("card-tags", in: app).exists, "sem etiqueta, o cartão não desenha a fileira")
+        XCTAssertFalse(cardValue(card).contains("Etiquetas"), "sem etiqueta, o cartão não fala de etiquetas")
 
         card.rightClick()
         app.menuItems["Adicionar etiquetas…"].firstMatch.click()
@@ -61,9 +66,12 @@ final class CardTagsUITests: XCTestCase {
         element("tag-editor-add", in: app).click()
         element("tag-editor-save", in: app).click()
 
-        let row = element("card-tags", in: app)
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "o cartão deveria mostrar a fileira de etiquetas")
-        XCTAssertTrue(row.label.contains("viagem") && row.label.contains("praia"), "as duas etiquetas no rótulo: \(row.label)")
+        let value = NSPredicate { _, _ in
+            let text = self.cardValue(card)
+            return text.contains("viagem") && text.contains("praia")
+        }
+        wait(for: [XCTNSPredicateExpectation(predicate: value, object: nil)], timeout: 5)
+        XCTAssertTrue(cardValue(card).contains("viagem") && cardValue(card).contains("praia"), "as duas etiquetas no valor: \(cardValue(card))")
         attach(app, named: "cartao-com-etiquetas")
 
         card.click()
@@ -82,6 +90,8 @@ final class CardTagsUITests: XCTestCase {
 
         app.buttons["Voltar"].firstMatch.click()
         XCTAssertTrue(card.waitForExistence(timeout: 10))
-        XCTAssertTrue(element("card-tags", in: app).waitForNonExistence(timeout: 5), "sem etiquetas, a fileira some do cartão")
+        let gone = NSPredicate { _, _ in !self.cardValue(card).contains("Etiquetas") }
+        wait(for: [XCTNSPredicateExpectation(predicate: gone, object: nil)], timeout: 5)
+        XCTAssertFalse(cardValue(card).contains("Etiquetas"), "sem etiquetas, o valor do cartão não as cita")
     }
 }

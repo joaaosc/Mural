@@ -104,9 +104,6 @@ struct CardButton: View {
                     .accessibilityHidden(true)
             }
         }
-        .overlay(alignment: .bottomLeading) {
-            if rendersContent, !item.tags.isEmpty { CardTagsAccessibility(tags: item.tags) }
-        }
         .overlay(alignment: .topLeading) { reminderToggle }
         .overlay(alignment: .topLeading) { musicToggle }
         .onHover { if item.kind == .music { isHovering = $0 } }
