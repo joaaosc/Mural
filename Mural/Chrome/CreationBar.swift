@@ -15,6 +15,9 @@ struct CreationBar: View {
     var onAddFiles: () -> Void
     var onAddPhotos: () -> Void = {}
     var onAddReminders: () -> Void = {}
+    var onAddAppLink: (AppLinkApp) -> Void = { _ in }
+    var onAddAudio: () -> Void = {}
+    var catalog: AppleAppCatalog = .shared
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -28,12 +31,15 @@ struct CreationBar: View {
             }
             .labelStyle(.iconOnly)
 
-            Menu {
-                actionButtons
-            } label: {
-                Label("Criar", systemImage: "plus")
+            // Nunca um `Menu`: ele tira os botões da árvore de acessibilidade. Sem espaço, a barra rola.
+            ScrollView(.horizontal) {
+                HStack(spacing: 2) {
+                    actionButtons
+                }
+                .labelStyle(.iconOnly)
             }
-            .help("Criar ou adicionar conteúdo ao mural")
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
         }
         .buttonStyle(CreationBarButtonStyle())
         .padding(4)
@@ -62,6 +68,31 @@ struct CreationBar: View {
             .help("Adicionar fotos e vídeos do app Fotos")
         Button("Arquivos…", systemImage: "paperclip", action: onAddFiles)
             .help("Adicionar arquivos (⇧⌘I) — ou cole com ⌘V")
+        Divider().frame(height: 16)
+        ForEach(AppleApp.allCases) { app in
+            appButton(app)
+        }
+    }
+
+    private func appButton(_ app: AppleApp) -> some View {
+        let installed = catalog.isInstalled(app)
+        let name = catalog.displayName(for: app)
+        return Button {
+            if let linkApp = app.appLinkApp { onAddAppLink(linkApp) } else { onAddAudio() }
+        } label: {
+            Label {
+                Text(name)
+            } icon: {
+                if let icon = catalog.icon(for: app) {
+                    Image(nsImage: icon)
+                } else {
+                    Image(systemName: app.fallbackSymbol).foregroundStyle(app.tint)
+                }
+            }
+        }
+        .disabled(!installed)
+        .accessibilityIdentifier("create-app-\(app.rawValue)")
+        .help(installed ? app.helpText : "\(name) não está instalado neste Mac")
     }
 }
 

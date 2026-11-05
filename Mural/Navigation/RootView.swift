@@ -44,6 +44,8 @@ private struct LoadedRootView: View {
     @State private var isNewFolderPresented = false
     @State private var isReminderPickerPresented = false
     @State private var isPhotoPickerPresented = false
+    /// App da Apple cujo link está sendo colado (folha mínima; a Fase C a enriquece).
+    @State private var appLinkRequest: AppLinkApp?
     @State private var selectedPhotoItems: [PhotosPickerItem] = []
     @State private var freeTextEditor: BoardFreeTextEditorRequest?
     @State private var folderNameDraft = ""
@@ -778,7 +780,8 @@ private struct LoadedRootView: View {
                             session.beginPhotoImport(folderID: currentFolderID)
                             isPhotoPickerPresented = true
                         },
-                        onAddReminders: { isReminderPickerPresented = true })
+                        onAddReminders: { isReminderPickerPresented = true },
+                        onAddAppLink: { appLinkRequest = $0 })
                 }
             }
             .nowPlayingObstacle()
@@ -869,6 +872,9 @@ private struct LoadedRootView: View {
             }
             .sheet(isPresented: $isReminderPickerPresented) {
                 ReminderPickerSheet(session: session)
+            }
+            .sheet(item: $appLinkRequest) { app in
+                AppLinkSheet(app: app) { text in session.addAppLink(from: text, into: currentFolderID) }
             }
             .sheet(isPresented: $session.isSaveCopyOptionsPresented) {
                 SaveCopyOptionsSheet(

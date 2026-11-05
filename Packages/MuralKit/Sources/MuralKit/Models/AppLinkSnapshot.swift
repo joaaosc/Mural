@@ -2,8 +2,10 @@ import Foundation
 
 /// O app da Apple que um cartão de app abre. O `rawValue` é contrato (está nos murais e no iCloud): nunca renomear. Um caso novo
 /// exige subir o formato (`Board.currentFormatVersion`): uma build anterior não lê o cartão com um app que não conhece.
-public enum AppLinkApp: String, Codable, Sendable, CaseIterable {
+public enum AppLinkApp: String, Codable, Sendable, CaseIterable, Identifiable {
     case notes, shortcuts, maps, calendar, weather
+
+    public var id: String { rawValue }
 
     /// Nome em português, reserva para a busca e para quando não há o nome localizado do sistema.
     public var displayName: String {
