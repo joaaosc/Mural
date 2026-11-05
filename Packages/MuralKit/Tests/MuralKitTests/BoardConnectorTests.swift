@@ -287,6 +287,15 @@ struct BoardConnectorTests {
         #expect(clean == untouched, "nada a consertar, nada muda")
     }
 
+    @Test("As ligações dos dois sentidos ficam, mesmo com a de volta mais antiga, nas duas ordens da lista")
+    func oppositeDirectionsBothSurviveInAnyOrder() {
+        let items = Set([id(1), id(2)])
+        let forward = connector(10, from: 1, to: 2, createdAt: 5)
+        let back = connector(11, from: 2, to: 1, createdAt: 1)
+        #expect(Board.validConnectors([forward, back], itemIDs: items) == [forward, back])
+        #expect(Board.validConnectors([back, forward], itemIDs: items) == [back, forward])
+    }
+
     // MARK: Importação
 
     @Test("A importação aplica as regras e o teto, e dá um id novo à ligação de id repetido")
@@ -463,6 +472,25 @@ struct BoardConnectorTests {
         let secondRemoval = try #require(model.edit(since: removeSecond))
         model.delete(id(3))
         #expect(model.revert(secondRemoval) == nil, "o cartão 3 não está mais no mural")
+    }
+
+    @Test("Desfazer um Inverter cujo sentido original foi ocupado depois não restaura nada daquela ligação (tudo ou nada)")
+    @MainActor
+    func undoReverseIsAllOrNothing() throws {
+        let red = InkColor(red: 255, green: 0, blue: 0)
+        let (model, _) = makeModel(Board(items: [sticky(1), sticky(2)], connectors: [connector(10, from: 1, to: 2)]))
+        let before = model.snapshot(connectorIDs: [id(10)])
+        #expect(model.reverseConnector(id: id(10)))
+        #expect(model.setConnectorHead(.both, id: id(10)))
+        #expect(model.setConnectorColor(red, id: id(10)))
+        let edit = try #require(model.edit(since: before))
+        let occupying = try #require(model.addConnector(from: id(1), to: id(2)), "o sentido 1→2 ficou livre")
+        let current = model.board
+
+        _ = model.revert(edit)
+        #expect(model.board == current, "sentido, ponta e cor ficam como estavam")
+        #expect(model.board.connector(id: id(10))?.from == id(2))
+        #expect(model.board.connector(id: occupying.id) != nil)
     }
 
     // MARK: Modelo

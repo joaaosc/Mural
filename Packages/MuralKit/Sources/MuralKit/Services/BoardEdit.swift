@@ -369,7 +369,7 @@ extension BoardModel {
     /// uma ligação apagada junto com um cartão só pode voltar depois dele.
     ///
     /// A apagada volta ao lugar que tinha na lista (ou ao fim, se a lista encurtou) só se continua dentro das regras
-    /// (`Board.isValidConnector`): as duas pontas no mural e o par livre. Uma ponta apagada depois, ou outra ligação feita no mesmo
+    /// (`Board.isValidConnector`): as duas pontas no mural e o sentido livre. Uma ponta apagada depois, ou outra ligação feita no mesmo
     /// par, deixa a ligação de fora. Como na tinta, a volta não olha o teto de ligações: desfazer devolve o que a pessoa tinha.
     private static func revertConnectors(_ edit: BoardEdit, in board: inout Board) {
         guard !edit.before.connectorIDs.isEmpty else { return }
@@ -389,13 +389,11 @@ extension BoardModel {
                 var connector = board.connectors[index]
                 restore(\.head, of: &connector, made: made.value, target: target.value)
                 restore(\.color, of: &connector, made: made.value, target: target.value)
-                // As pontas voltam juntas e só se a ligação continua valendo com elas: inverter não muda o par, mas trocar o
-                // cartão de uma ponta pode cair num par que outra ligação ocupou depois.
-                var ends = connector
-                restore(\.from, of: &ends, made: made.value, target: target.value)
-                restore(\.to, of: &ends, made: made.value, target: target.value)
-                if ends != connector, board.isValidConnector(ends) { connector = ends }
-                board.connectors[index] = connector
+                restore(\.from, of: &connector, made: made.value, target: target.value)
+                restore(\.to, of: &connector, made: made.value, target: target.value)
+                // Tudo ou nada: se as pontas de antes não valem mais (o sentido original foi ocupado por outra ligação, ou um
+                // cartão sumiu), a ligação fica como está, sem ponta de seta nem cor restauradas.
+                if connector != board.connectors[index], board.isValidConnector(connector) { board.connectors[index] = connector }
             default:
                 continue
             }

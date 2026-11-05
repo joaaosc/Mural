@@ -485,6 +485,27 @@ struct TwoMacsTests {
         #expect(await connectorRecords(macs).map(\.id.name) == [older.id.uuidString])
     }
 
+    @Test("Cada Mac cria um sentido do mesmo par ao mesmo tempo (A→B e B→A): as duas ligações ficam nos dois Macs e no iCloud")
+    func oppositeDirectionsLinkedAtTheSameTimeBothSurvive() async throws {
+        let first = note("A", x: 10)
+        let second = note("B", x: 200)
+        let macs = try await TwoMacs.make(board: board(first, second))
+        defer { macs.cleanUp() }
+        try await macs.settle()
+        let forward = connector(first, second, createdAt: 2)
+        let back = connector(second, first, createdAt: 1)
+
+        try await macs.owner.edit { succeeds($0.addConnector(forward)) }
+        try await macs.guest.edit { succeeds($0.addConnector(back)) }
+        try await macs.settle()
+
+        await macs.expectConverged()
+        for mac in [macs.owner, macs.guest] {
+            #expect(Set(await mac.board.connectors) == [forward, back])
+        }
+        #expect(Set(await connectorRecords(macs).map(\.id.name)) == [forward.id.uuidString, back.id.uuidString])
+    }
+
     @Test(
         "Ligação mudada num Mac enquanto o outro apaga um cartão dela: a ligação sai nos dois, seja qual for o primeiro a enviar",
         arguments: [true, false])
