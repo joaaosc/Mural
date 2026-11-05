@@ -40,7 +40,8 @@ enum CardAccessibilityValue {
     /// Partes separadas por vírgula; vazio quando o cartão não tem nada além do título. `childCount` só vale para pasta.
     static func text(
         for item: BoardItem, childCount: Int = 0, videoPreview: VideoPreviewPhase = .idle,
-        audioDuration: TimeInterval? = nil, isTargetMissing: Bool = false, now: Date = .now, calendar: Calendar = .current
+        audioDuration: TimeInterval? = nil, isTargetMissing: Bool = false, now: Date = .now, calendar: Calendar = .current,
+        weather: WeatherCardData? = nil, locale: Locale = .current, timeZone: TimeZone = .current
     ) -> String {
         var parts: [String] = []
         if let caption = item.caption, !caption.isEmpty { parts.append(caption) }
@@ -60,7 +61,15 @@ enum CardAccessibilityValue {
         case .fileReference:
             parts += item.fileReference?.spokenDetails ?? []
         case .appLink:
-            parts += item.appLink?.spokenDetails ?? []
+            if let snapshot = item.appLink, snapshot.app == .calendar, let event = snapshot.event {
+                parts += CalendarEventFormat.spokenParts(event, locale: locale, timeZone: timeZone)
+            } else {
+                parts += item.appLink?.spokenDetails ?? []
+            }
+            if let snapshot = item.appLink, snapshot.app == .weather {
+                let city = snapshot.place?.name ?? snapshot.displayName
+                parts.append(weather.map { WeatherFormat.spoken($0, city: city) } ?? WeatherFormat.unavailable(city: city))
+            }
         case .audio:
             parts.append("Áudio")
             if let audioDuration { parts.append(NowPlayingTime.spoken(audioDuration)) }

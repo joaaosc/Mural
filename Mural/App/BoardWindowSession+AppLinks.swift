@@ -12,7 +12,8 @@ extension BoardWindowSession {
     /// Cria um cartão de app para cada rascunho, na pasta pedida, com uma entrada de desfazer só.
     @discardableResult
     func importAppLinks(
-        _ drafts: [AppLinkDraft], into folderID: UUID?, at anchor: BoardPoint? = nil, animation: Animation? = nil
+        _ drafts: [AppLinkDraft], into folderID: UUID?, at anchor: BoardPoint? = nil, animation: Animation? = nil,
+        undoName: String? = nil
     ) -> [UUID] {
         guard acceptsPersistence(for: boardID, generation: presentationGeneration), !isClosed, let model, !drafts.isEmpty else {
             return []
@@ -20,7 +21,7 @@ extension BoardWindowSession {
         let created = withAnimation(animation) { model.importAppLinks(drafts, into: folderID, at: anchor) }
         guard !created.isEmpty else { return [] }
         let apps = Set(drafts.map(\.app))
-        let name = apps.count == 1 ? "Adicionar \(apps.first?.displayName ?? "Cartão de App")" : "Adicionar Cartões de App"
+        let name = undoName ?? (apps.count == 1 ? "Adicionar \(apps.first?.displayName ?? "Cartão de App")" : "Adicionar Cartões de App")
         recordCreation(name, items: Set(created))
         captureBoardIfNeeded()
         return created

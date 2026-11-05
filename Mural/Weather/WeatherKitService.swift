@@ -1,0 +1,53 @@
+import CoreLocation
+import Foundation
+import WeatherKit
+
+/// A previsão real, pelo WeatherKit. Precisa da capability WeatherKit no App ID: sem ela o serviço lança `permissionDenied` e o
+/// cartão mostra "Previsão indisponível".
+struct WeatherKitService: WeatherProviding {
+    func forecast(for location: CLLocation) async throws -> WeatherCardData {
+        let (current, daily) = try await WeatherService.shared.weather(for: location, including: .current, .daily)
+        guard let today = daily.first else { throw URLError(.cannotParseResponse) }
+        let attribution = try await AttributionStore.shared.value()
+        return WeatherCardData(
+            condition: current.condition.description,
+            kind: WeatherKind(current.condition),
+            symbolName: current.symbolName,
+            temperature: current.temperature,
+            high: today.highTemperature,
+            low: today.lowTemperature,
+            isDaylight: current.isDaylight,
+            attribution: attribution,
+            expires: current.metadata.expirationDate)
+    }
+}
+
+/// A atribuição vale para o serviço todo: busca uma vez só.
+private actor AttributionStore {
+    static let shared = AttributionStore()
+    private var cached: WeatherAttributionData?
+
+    func value() async throws -> WeatherAttributionData {
+        if let cached { return cached }
+        let attribution = try await WeatherService.shared.attribution
+        let value = WeatherAttributionData(
+            markLightURL: attribution.combinedMarkLightURL, markDarkURL: attribution.combinedMarkDarkURL,
+            legalURL: attribution.legalPageURL, serviceName: attribution.serviceName)
+        cached = value
+        return value
+    }
+}
+
+extension WeatherKind {
+    init(_ condition: WeatherCondition) {
+        switch condition {
+        case .clear, .mostlyClear, .hot, .sunShowers, .sunFlurries, .partlyCloudy: self = .clear
+        case .cloudy, .mostlyCloudy, .breezy, .windy: self = .cloudy
+        case .drizzle, .rain, .heavyRain, .freezingDrizzle, .freezingRain, .sleet, .hail, .wintryMix: self = .rain
+        case .snow, .heavySnow, .flurries, .blizzard, .blowingSnow, .frigid: self = .snow
+        case .thunderstorms, .isolatedThunderstorms, .scatteredThunderstorms, .strongStorms, .tropicalStorm, .hurricane: self = .storm
+        case .foggy, .haze, .smoky, .blowingDust: self = .mist
+        @unknown default: self = .cloudy
+        }
+    }
+}

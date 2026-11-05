@@ -1,0 +1,75 @@
+import Foundation
+import MuralKit
+import Observation
+
+/// Calendário em memória, para testes e para os testes de interface: três eventos fixos (amanhã, depois de amanhã e um dia inteiro).
+@MainActor
+@Observable
+final class FakeCalendar: CalendarProviding {
+    var access: RemindersAccess
+    private(set) var changeCount = 0
+    /// Quando `true`, `access` passa a `granted` ao pedir.
+    var grantsOnRequest = true
+    private(set) var requestAccessCalls = 0
+    private(set) var openedIdentifiers: [String] = []
+    private(set) var events: [CalendarEvent]
+    private var missing: Set<String> = []
+
+    init(access: RemindersAccess = .granted, now: Date = .now) {
+        self.access = access
+        let calendar = Calendar.current
+        func day(_ offset: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+            let base = calendar.startOfDay(for: now)
+            let shifted = calendar.date(byAdding: .day, value: offset, to: base) ?? base
+            return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: shifted) ?? shifted
+        }
+        func make(
+            _ id: String, _ title: String, _ start: Date, _ end: Date, allDay: Bool = false, place: String? = nil
+        ) -> CalendarEvent {
+            CalendarEvent(
+                title: title,
+                info: EventInfo(
+                    identifier: id, externalIdentifier: "ext-\(id)", start: start, end: end, isAllDay: allDay, location: place,
+                    calendarTitle: "Trabalho", calendarColorHex: "#007AFF"))
+        }
+        events = [
+            make("ev-1", "Reunião de planejamento", day(1, 14), day(1, 15, 30), place: "Sala 3"),
+            make("ev-2", "Almoço com a equipe", day(2, 12), day(2, 13)),
+            make("ev-3", "Feriado", day(3, 0), day(3, 23, 59), allDay: true),
+        ]
+    }
+
+    // MARK: Ajustes de teste
+
+    /// Simula um evento apagado no Calendário.
+    func markMissing(identifier: String) {
+        missing.insert(identifier)
+        changeCount += 1
+    }
+
+    /// Troca o estado de um evento (por exemplo, nova hora) e simula a mudança.
+    func replace(_ info: EventInfo) {
+        if let index = events.firstIndex(where: { $0.info.identifier == info.identifier }) { events[index].info = info }
+        changeCount += 1
+    }
+
+    // MARK: CalendarProviding
+
+    func requestAccess() async -> RemindersAccess {
+        requestAccessCalls += 1
+        if access == .notDetermined { access = grantsOnRequest ? .granted : .denied }
+        return access
+    }
+
+    func upcomingEvents(days: Int) -> [CalendarEvent] {
+        access == .granted ? events.filter { !missing.contains($0.info.identifier) } : []
+    }
+
+    func lookup(_ info: EventInfo) -> EventLookup {
+        guard access == .granted else { return .unavailable }
+        if missing.contains(info.identifier) { return .missing }
+        return events.first { $0.info.identifier == info.identifier }.map { .found($0.info) } ?? .missing
+    }
+
+    func open(_ info: EventInfo) { openedIdentifiers.append(info.identifier) }
+}

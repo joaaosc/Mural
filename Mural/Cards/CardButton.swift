@@ -239,7 +239,8 @@ struct CardButton: View {
     private var accessibilityDetail: String {
         CardAccessibilityValue.text(
             for: item, childCount: item.kind == .folder ? model.children(of: item.id).count : 0, videoPreview: videoPreview,
-            audioDuration: audioDuration, isTargetMissing: isMediaMissing)
+            audioDuration: audioDuration, isTargetMissing: isMediaMissing,
+            weather: item.appLink?.app == .weather ? item.appLink?.place.flatMap { WeatherCenter.shared.cached(for: $0) } : nil)
     }
 
     /// Com o seletor aberto (ou ⌘ segurado no clique), o clique marca o cartão em vez de abrir.
@@ -282,6 +283,7 @@ struct CardButton: View {
         switch item.kind {
         case .fileReference: item.fileReference.flatMap(FileReferenceCard.missingMessage(for:))
         case .reminder: item.reminder?.isMissing == true ? "Apagado no Lembretes" : nil
+        case .appLink: item.appLink?.event?.isMissing == true ? "Apagado no Calendário" : nil
         case .image, .video, .audio, .pdf: isMediaMissing ? "Arquivo não encontrado" : nil
         default: nil
         }

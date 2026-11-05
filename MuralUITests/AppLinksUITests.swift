@@ -155,4 +155,56 @@ final class AppLinksUITests: XCTestCase {
         XCTAssertTrue(app.buttons[shortcut].waitForExistence(timeout: 5))
         attach(app, "notas-atalhos-escuro")
     }
+
+    @MainActor
+    func testCalendarPickerCreatesEventCard() throws {
+        let app = launch()
+        let button = app.descendants(matching: .any)["create-app-calendar"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "a barra tem o botão do Calendário")
+        button.click()
+        let row = app.descendants(matching: .any)["calendar-picker-event-ev-1"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "a folha lista os eventos do calendário falso")
+        row.click()
+        attach(app, "folha-calendario")
+        let add = app.descendants(matching: .any)["calendar-picker-add"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "a folha tem o botão Adicionar")
+        XCTAssertTrue(add.isEnabled, "com um evento marcado, Adicionar habilita")
+        add.click()
+        let card = app.buttons["Reunião de planejamento"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "o cartão do evento deveria aparecer")
+        XCTAssertTrue((card.value as? String ?? "").contains("Evento do Calendário"), "valor: \(String(describing: card.value))")
+        attach(app, "calendario-claro")
+    }
+
+    @MainActor
+    private func addWeatherCard(in app: XCUIApplication) {
+        let button = app.descendants(matching: .any)["create-app-weather"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "a barra tem o botão do Tempo")
+        button.click()
+        let field = app.textFields["app-link-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.click()
+        field.typeText("São Paulo")
+        app.buttons["app-link-add"].click()
+        let card = app.buttons["São Paulo"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "o cartão do Tempo deveria aparecer")
+        let hasForecast = NSPredicate(format: "value CONTAINS %@", "23 graus")
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: hasForecast, object: card)], timeout: 10), .completed,
+            "a previsão falsa deveria chegar ao cartão: \(String(describing: card.value))")
+    }
+
+    @MainActor
+    func testWeatherSheetCreatesForecastCard() throws {
+        let app = launch()
+        addWeatherCard(in: app)
+        attach(app, "tempo-claro")
+    }
+
+    @MainActor
+    func testWeatherDarkCapture() throws {
+        let app = launch(dark: true)
+        addWeatherCard(in: app)
+        attach(app, "tempo-escuro")
+    }
 }

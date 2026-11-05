@@ -33,4 +33,48 @@ struct AppLinkCardTests {
         #expect(item.title == "Resumo")
         #expect(CardAccessibilityValue.text(for: item) == "Atalhos")
     }
+
+    private func calendarItem(allDay: Bool) throws -> BoardItem {
+        let start = Calendar(identifier: .gregorian).date(
+            from: DateComponents(timeZone: TimeZone(identifier: "UTC"), year: 2026, month: 11, day: 6, hour: 14))!
+        let event = EventInfo(
+            identifier: "ev", start: start, end: start.addingTimeInterval(5_400), isAllDay: allDay, location: "Sala 3")
+        let url = try #require(URL(string: "ical://ekevent/20261106/ev"))
+        let snapshot = AppLinkSnapshot(app: .calendar, url: url, title: "Reunião", event: event)
+        return BoardItem(kind: .appLink, title: "Reunião", appLink: snapshot)
+    }
+
+    @Test("Calendário: o valor traz data, hora e local")
+    func calendarValue() throws {
+        let value = CardAccessibilityValue.text(
+            for: try calendarItem(allDay: false), locale: Locale(identifier: "pt_BR"), timeZone: TimeZone(identifier: "UTC")!)
+        #expect(value == "Evento do Calendário, sexta-feira, 6 de novembro, 14:00 – 15:30, Sala 3")
+    }
+
+    @Test("Calendário: dia inteiro")
+    func calendarAllDay() throws {
+        let value = CardAccessibilityValue.text(
+            for: try calendarItem(allDay: true), locale: Locale(identifier: "pt_BR"), timeZone: TimeZone(identifier: "UTC")!)
+        #expect(value.contains("Dia inteiro"))
+    }
+
+    private var forecast: WeatherCardData {
+        WeatherCardData(
+            condition: "Parcialmente nublado", kind: .clear, symbolName: "cloud.sun.fill",
+            temperature: Measurement(value: 23, unit: .celsius), high: Measurement(value: 27, unit: .celsius),
+            low: Measurement(value: 18, unit: .celsius), isDaylight: true,
+            attribution: WeatherAttributionData(
+                markLightURL: URL(string: "https://example.invalid/l")!, markDarkURL: URL(string: "https://example.invalid/d")!,
+                legalURL: URL(string: "https://example.invalid/legal")!, serviceName: "Apple Weather"),
+            expires: .distantFuture)
+    }
+
+    @Test("Tempo: previsão falada e indisponível")
+    func weather() {
+        #expect(
+            WeatherFormat.spoken(forecast, city: "São Paulo", fahrenheit: false)
+                == "Previsão do tempo em São Paulo: 23 graus, parcialmente nublado, máxima 27, mínima 18")
+        #expect(WeatherFormat.unavailable(city: "São Paulo").hasSuffix("indisponível"))
+        #expect(WeatherFormat.degrees(forecast.temperature, fahrenheit: true) == "73°")
+    }
 }

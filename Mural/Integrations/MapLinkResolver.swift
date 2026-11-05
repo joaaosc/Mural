@@ -37,7 +37,13 @@ struct MapLinkResolver: Sendable {
     /// `place-id` → lugar (`MKMapItemRequest`).
     var lookup: @Sendable (String) async -> MapResolveResult = { await MapKitLookup.item(identifier: $0) }
     /// Endereço escrito → lugar (`MKGeocodingRequest`).
-    var geocode: @Sendable (String) async -> MapResolveResult = { await MapKitLookup.geocode($0) }
+    var geocode: @Sendable (String) async -> MapResolveResult = {
+        await LaunchConfiguration.isUITesting ? MapLinkResolver.uiTestingGeocode($0) : MapKitLookup.geocode($0)
+    }
+    /// Nos testes de interface não há rede: o geocódigo devolve sempre o mesmo lugar (centro de São Paulo).
+    static let uiTestingGeocode: @Sendable (String) async -> MapResolveResult = { _ in
+        .found(MapResolution(place: PlaceInfo(latitude: -23.5505, longitude: -46.6333, address: "São Paulo, SP")))
+    }
 
     /// Teto de redirecionamentos seguidos do link curto.
     static let maximumRedirects = 3
@@ -61,9 +67,11 @@ struct MapLinkResolver: Sendable {
     @MainActor
     static func forgetAttempt(itemID: UUID) { lastAttempts[itemID] = nil }
 
-    /// Falta o lugar, ainda não falhou (o aviso gravado vale até "Atualizar"), é permitido buscar na rede e o mural aceita gravar.
+    /// Falta o lugar (Mapas ou Tempo com cidade digitada), ainda não falhou (o aviso gravado vale até "Atualizar"), é permitido
+    /// buscar na rede e o mural aceita gravar.
     static func needsResolution(_ snapshot: AppLinkSnapshot, remoteAllowed: Bool, isReadOnly: Bool) -> Bool {
-        snapshot.app == .maps && snapshot.place == nil && snapshot.subtitle != failureSubtitle && remoteAllowed && !isReadOnly
+        (snapshot.app == .maps || snapshot.app == .weather) && snapshot.place == nil && snapshot.subtitle != failureSubtitle
+            && remoteAllowed && !isReadOnly
     }
 
     static func makeSession() -> URLSession {
@@ -100,11 +108,11 @@ struct MapLinkResolver: Sendable {
         }
         let query = Self.query(of: url)
         if let identifier = query["place-id"] { return await lookup(identifier) }
-        guard let text = query["address"] ?? query["q"] ?? query["name"] else { return .notFound }
+        guard let text = query["address"] ?? query["q"] ?? query["name"] ?? query["city"] else { return .notFound }
         let geocoded = await geocode(text)
         guard case .found(var found) = geocoded else { return geocoded }
-        // O nome do link vale mais que o do mapa, que pode ser uma rua.
-        if let name = query["name"] { found.place.name = name }
+        // O nome do link vale mais que o do mapa, que pode ser uma rua; no Tempo, a cidade digitada.
+        if let name = query["name"] ?? query["city"] { found.place.name = name }
         return .found(found)
     }
 

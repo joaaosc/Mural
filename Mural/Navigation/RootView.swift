@@ -46,6 +46,7 @@ private struct LoadedRootView: View {
     @State private var isPhotoPickerPresented = false
     /// App da Apple cujo link está sendo colado (folha mínima; a Fase C a enriquece).
     @State private var appLinkRequest: AppLinkRequest?
+    @State private var calendarRequest: AppLinkRequest?
     @State private var selectedPhotoItems: [PhotosPickerItem] = []
     @State private var freeTextEditor: BoardFreeTextEditorRequest?
     @State private var folderNameDraft = ""
@@ -703,7 +704,7 @@ private struct LoadedRootView: View {
 
     /// Confere os cartões que apontam para fora do mural (lembretes e referências a arquivo) ao ficar pronto e ao voltar ao app.
     private func withSystemSync(_ content: some View) -> some View {
-        withReminderSync(content)
+        withCalendarSync(withReminderSync(content))
             .task(id: session.restorationPhase == .ready) {
                 guard session.restorationPhase == .ready else { return }
                 session.requestFileReferenceRefresh()
@@ -731,6 +732,25 @@ private struct LoadedRootView: View {
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 guard session.restorationPhase == .ready, !model.reminderItems.isEmpty else { return }
                 Task { await session.refreshReminders() }
+            }
+    }
+
+    /// Confere os cartões de evento com o Calendário ao ficar pronto, ao mudar e ao voltar ao app.
+    private func withCalendarSync(_ content: some View) -> some View {
+        content
+            .task(id: session.restorationPhase == .ready) {
+                guard session.restorationPhase == .ready, session.hasCalendarEventCards else { return }
+                await session.refreshCalendarEvents()
+            }
+            .task(id: session.calendar.changeCount) {
+                guard session.restorationPhase == .ready else { return }
+                try? await Task.sleep(for: .milliseconds(500))
+                guard !Task.isCancelled, session.hasCalendarEventCards else { return }
+                await session.refreshCalendarEvents()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                guard session.restorationPhase == .ready, session.hasCalendarEventCards else { return }
+                Task { await session.refreshCalendarEvents() }
             }
     }
 
@@ -810,8 +830,9 @@ private struct LoadedRootView: View {
                         },
                         onAddReminders: { isReminderPickerPresented = true },
                         onAddAppLink: {
-                            appLinkRequest = AppLinkRequest(
-                                app: $0, folderID: currentFolderID, anchor: session.visibleBoardAnchor)
+                            let request = AppLinkRequest(app: $0, folderID: currentFolderID, anchor: session.visibleBoardAnchor)
+                            // O Calendário escolhe eventos numa lista; os outros apps pedem o link.
+                            if $0 == .calendar { calendarRequest = request } else { appLinkRequest = request }
                         },
                         onAddAudio: { session.beginFileImport(folderID: currentFolderID, types: [.audio]) })
                 }
@@ -904,6 +925,9 @@ private struct LoadedRootView: View {
             }
             .sheet(isPresented: $isReminderPickerPresented) {
                 ReminderPickerSheet(session: session)
+            }
+            .sheet(item: $calendarRequest) { request in
+                CalendarEventPickerSheet(session: session, folderID: request.folderID, anchor: request.anchor)
             }
             .sheet(item: $appLinkRequest) { request in
                 AppLinkSheet(app: request.app) { draft in

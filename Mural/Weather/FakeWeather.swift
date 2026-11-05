@@ -1,0 +1,30 @@
+import CoreLocation
+import Foundation
+
+/// Previsão determinística para os testes: "Parcialmente nublado", 23°, máxima 27° e mínima 18°, e a contagem de pedidos.
+actor FakeWeather: WeatherProviding {
+    struct Failure: Error {}
+
+    private(set) var calls = 0
+    private(set) var locations: [CLLocation] = []
+    var fails = false
+    var validFor: TimeInterval = 3_600
+
+    func setFails(_ value: Bool) { fails = value }
+    func setValidFor(_ value: TimeInterval) { validFor = value }
+
+    func forecast(for location: CLLocation) async throws -> WeatherCardData {
+        calls += 1
+        locations.append(location)
+        if fails { throw Failure() }
+        return WeatherCardData(
+            condition: "Parcialmente nublado", kind: .clear, symbolName: "cloud.sun.fill",
+            temperature: Measurement(value: 23, unit: .celsius), high: Measurement(value: 27, unit: .celsius),
+            low: Measurement(value: 18, unit: .celsius), isDaylight: true,
+            attribution: WeatherAttributionData(
+                markLightURL: URL(string: "https://example.invalid/light.png")!,
+                markDarkURL: URL(string: "https://example.invalid/dark.png")!,
+                legalURL: URL(string: "https://example.invalid/legal")!, serviceName: "Apple Weather"),
+            expires: Date.now.addingTimeInterval(validFor))
+    }
+}

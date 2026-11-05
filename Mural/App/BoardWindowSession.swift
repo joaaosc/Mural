@@ -1226,6 +1226,11 @@ final class BoardWindowSession {
     /// Tocador do Apple Music; os testes trocam por um com a ponte falsa.
     @ObservationIgnored var musicPlayback: MusicPlayback = .shared
 
+    // MARK: Calendário
+
+    /// Ponte com o app Calendário; os testes trocam por uma versão falsa.
+    @ObservationIgnored var calendar: any CalendarProviding = CalendarCenter.shared
+
     // MARK: Lembretes
 
     /// Ponte com o app Lembretes; os testes trocam por uma versão falsa.

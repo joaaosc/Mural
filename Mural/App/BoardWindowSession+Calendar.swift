@@ -1,0 +1,43 @@
+import Foundation
+import MuralKit
+
+extension BoardWindowSession {
+    /// Cria um cartão de evento para cada escolhido, na pasta pedida, com uma entrada de desfazer só.
+    @discardableResult
+    func addCalendarEvents(_ events: [CalendarEvent], into folderID: UUID?, at anchor: BoardPoint? = nil) -> [UUID] {
+        let drafts = events.compactMap { event -> AppLinkDraft? in
+            guard let url = event.info.calendarURL else { return nil }
+            return AppLinkDraft(app: .calendar, url: url, title: event.title.isEmpty ? nil : event.title, event: event.info)
+        }
+        return importAppLinks(drafts, into: folderID, at: anchor, undoName: "Adicionar Eventos")
+    }
+
+    /// Os cartões de evento ligados ao Calendário deste Mac (evento importado de pacote não tem identificador).
+    var hasCalendarEventCards: Bool {
+        model?.board.items.contains { $0.appLink?.event.map { !$0.identifier.isEmpty } ?? false } ?? false
+    }
+
+    /// Confere cada cartão de evento com o Calendário e atualiza o que mudou ou sumiu.
+    func refreshCalendarEvents() async {
+        guard let model, !isClosed else { return }
+        let epoch = presentationEpoch
+        var results: [(UUID, EventLookup)] = []
+        for item in model.board.items {
+            guard let event = item.appLink?.event, !event.identifier.isEmpty else { continue }
+            results.append((item.id, calendar.lookup(event)))
+        }
+        guard !isClosed, presentationEpoch == epoch else { return }
+        var changed = false
+        for (id, lookup) in results {
+            switch lookup {
+            case .found(let info):
+                if model.updateCalendarEvent(itemID: id, event: info) { changed = true }
+            case .missing:
+                if model.markCalendarEventMissing(id) { changed = true }
+            case .unavailable:
+                break
+            }
+        }
+        if changed { captureBoardIfNeeded() }
+    }
+}

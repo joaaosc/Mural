@@ -15,6 +15,16 @@ enum AppLinkOpener {
 
     /// O endereço que "Abrir" usa: o do cartão, mas um `run-shortcut` abre o atalho para ver, não o roda.
     static func openURL(for snapshot: AppLinkSnapshot) -> URL {
+        // Tempo: `weather://?lat=…&lng=…` é o formato observado (a Apple não documenta parâmetros); se o app não o entender, `send`
+        // abre só o app. Cidade digitada, sem lugar resolvido, abre o link original.
+        if snapshot.app == .weather, let place = snapshot.place, place.hasValidCoordinates,
+            var components = URLComponents(string: "weather://")
+        {
+            components.queryItems = [
+                URLQueryItem(name: "lat", value: String(place.latitude)), URLQueryItem(name: "lng", value: String(place.longitude)),
+            ]
+            if let url = components.url { return url }
+        }
         guard snapshot.app == .shortcuts, var components = URLComponents(url: snapshot.url, resolvingAgainstBaseURL: false),
             components.scheme?.lowercased() == "shortcuts", components.host?.lowercased() == "run-shortcut"
         else { return snapshot.url }

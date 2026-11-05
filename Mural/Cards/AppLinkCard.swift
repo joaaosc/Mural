@@ -17,7 +17,9 @@ struct AppLinkCard: View {
         case .notes: notes
         case .shortcuts: shortcuts
         case .maps: MapPlaceCard(snapshot: snapshot, title: title, itemID: itemID, model: model)
-        default: generic
+        case .weather: WeatherCard(snapshot: snapshot, title: title, itemID: itemID, model: model)
+        case .calendar:
+            if let event = snapshot.event { CalendarEventCard(event: event, title: title) } else { generic }
         }
     }
 
@@ -69,7 +71,7 @@ struct AppLinkCard: View {
         .accessibilityLabel(title)
     }
 
-    /// Os apps que ainda não têm corpo próprio (Mapas sem lugar, Calendário, Tempo): nome e subtítulo.
+    /// O Calendário sem evento (link colado de fora): nome e subtítulo.
     private var generic: some View {
         VStack(alignment: .leading, spacing: 6) {
             AppLinkHeader(app: appleApp)
