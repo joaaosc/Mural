@@ -89,6 +89,21 @@ struct NoteCardPreviewTests {
         #expect(tight.hiddenLines > 0)
     }
 
+    @Test("A altura da imagem acompanha a fração do título, com piso")
+    func imageHeightFollowsTitleFraction() {
+        func lines(_ title: String) -> Int {
+            Self.measure("![](a.png\(title))", height: Self.unlimited).visibleLines
+        }
+        let full = lines("")
+        let half = lines(" \"50%\"")
+        let small = lines(" \"20%\"")
+        #expect(half < full)
+        #expect(small >= 2)
+        #expect(small <= half)
+        // Título que não é de tamanho vale a largura toda.
+        #expect(lines(" \"foto\"") == full)
+    }
+
     @Test("Texto vazio ou só de espaços não tem blocos nem selo")
     func emptyText() {
         for text in ["", "  \n \n\t\n"] {

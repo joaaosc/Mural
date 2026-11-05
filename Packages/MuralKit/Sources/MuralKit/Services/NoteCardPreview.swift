@@ -30,8 +30,11 @@ public enum NoteCardPreview {
         var listItemSpacing: Double
         /// Largura que a lista perde com o recuo e o marcador.
         var listIndent: Double
-        /// Altura de um bloco de imagem `![](…)`: fixa, porque o tamanho da figura não está no texto.
+        /// Altura de um bloco de imagem `![](…)` na largura inteira; a proporção real não está no texto, então é fixa e só
+        /// encolhe com a fração do título (`"50%"`), nunca abaixo de `minimumImageHeight`.
         var imageHeight: Double
+        /// Piso da altura da imagem encolhida: abaixo disso a miniatura deixa de ser legível.
+        var minimumImageHeight: Double = 14
 
         /// O desenho de `PaperCard` com `StretchMarkdownStyle.paperCard`: corpo de 5,5 pt (linha de 7 pt, medida no desenho),
         /// título de 9 pt semibold (linha de 11 pt) com no máximo 2 linhas, títulos do texto de 7 pt (linha de 9 pt).
@@ -201,7 +204,8 @@ extension NoteCardPreview {
         private static func geometry(of block: Block, width: Double, metrics: Metrics) -> (lines: Int, lineHeight: Double) {
             switch block.kind {
             case .image:
-                (Int((metrics.imageHeight / metrics.bodyLineHeight).rounded(.up)), metrics.bodyLineHeight)
+                // `characters` carrega, no bloco de imagem, a porcentagem de largura.
+                (imageLines(percent: block.characters, metrics: metrics), metrics.bodyLineHeight)
             case .heading:
                 (wrap(block.characters, width: width, characterWidth: metrics.headingCharacterWidth), metrics.headingLineHeight)
             case .listItem:
@@ -212,6 +216,11 @@ extension NoteCardPreview {
             case .paragraph, .code:
                 (wrap(block.characters, width: width, characterWidth: metrics.bodyCharacterWidth), metrics.bodyLineHeight)
             }
+        }
+
+        private static func imageLines(percent: Int, metrics: Metrics) -> Int {
+            let height = max(metrics.minimumImageHeight, metrics.imageHeight * Double(percent) / 100)
+            return Int((height / metrics.bodyLineHeight).rounded(.up))
         }
 
         private static func wrap(_ characters: Int, width: Double, characterWidth: Double) -> Int {
@@ -269,10 +278,12 @@ extension NoteCardPreview.Outline {
                 return
             }
             if first == 0x21,
-                MarkdownImage.parse(String(decoding: UnsafeBufferPointer(rebasing: bytes[lineStart..<lineEnd]), as: UTF8.self)) != nil
+                let image = MarkdownImage.parse(
+                    String(decoding: UnsafeBufferPointer(rebasing: bytes[lineStart..<lineEnd]), as: UTF8.self))
             {
                 endParagraph()
-                blocks.append(Block(kind: .image, characters: 0, endOffset: lineEnd))
+                let percent = Int((NoteImageMarkup.sizeFraction(of: image) * 100).rounded())
+                blocks.append(Block(kind: .image, characters: percent, endOffset: lineEnd))
                 return
             }
             paragraph.add(bytes, from: start, to: lineEnd)
