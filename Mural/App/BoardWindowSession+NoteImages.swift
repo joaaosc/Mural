@@ -26,7 +26,22 @@ extension BoardWindowSession {
         guard let undoManager, !isClosed else { return }
         undoManager.registerUndo(withTarget: self) { session in
             session.revealForUndo?()
-            guard session.model?.replaceNoteText(itemID, from: current, to: target) == true else { return }
+            let verb = undoManager.isRedoing ? "refazer" : "desfazer"
+            // Com a nota em edição ou com rascunho, o rascunho é a fonte do texto e gravaria por cima do desfazer.
+            guard session.editingItemID != itemID, session.noteDrafts[itemID] == nil else {
+                session.model?.lastError =
+                    "Nada para \(verb) em “\(Self.resizeActionName)”: a nota está em edição. Termine a edição primeiro."
+                return
+            }
+            guard let model = session.model else { return }
+            guard model.replaceNoteText(itemID, from: current, to: target) else {
+                // Só o mural para ver já avisou pelo próprio `replaceNoteText`.
+                if !model.isReadOnly {
+                    model.lastError =
+                        "Nada para \(verb) em “\(Self.resizeActionName)”: o texto da nota mudou depois do tamanho."
+                }
+                return
+            }
             session.carryOpenStretches(of: itemID, from: current, to: target)
             session.registerNoteTextUndo(itemID, restoring: current, replacing: target)
             session.captureBoardIfNeeded()

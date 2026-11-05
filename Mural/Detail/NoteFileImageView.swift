@@ -15,9 +15,9 @@ struct NoteFileImageView: View {
     let maxPixelSize: Int
     let session: BoardWindowSession?
 
-    /// Largura ao vivo durante o arrasto, em %. Só vira texto ao soltar.
-    @State private var dragPercent: Int?
-    @State private var startPercent = 100
+    /// Largura ao vivo durante o arrasto, em %. Só vira texto ao soltar. `@GestureState` volta a `nil` sozinho se o gesto for
+    /// interrompido (mural só para ver, nota em edição, cancelamento do sistema): a imagem não fica presa na largura do arrasto.
+    @GestureState private var dragPercent: Int?
     @State private var isHovering = false
     @State private var columnWidth: CGFloat = 0
 
@@ -50,7 +50,6 @@ struct NoteFileImageView: View {
         } action: {
             columnWidth = $0
         }
-        .onDisappear { dragPercent = nil }
     }
 
     @ViewBuilder
@@ -64,20 +63,23 @@ struct NoteFileImageView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityText)
             .accessibilityAddTraits(.isImage)
-        if isResizable {
-            base
-                .accessibilityAction(named: "Aumentar imagem") { apply(percent + Self.accessibilityStep) }
-                .accessibilityAction(named: "Diminuir imagem") { apply(percent - Self.accessibilityStep) }
-                .overlay(alignment: .bottomTrailing) {
-                    if isHovering || dragPercent != nil {
-                        handle
-                    }
+        // Um ramo só: trocar de estrutura recriaria a miniatura (pisca e recarrega) ao alternar leitura/edição.
+        base
+            .accessibilityActions {
+                if isResizable {
+                    Button("Aumentar imagem") { apply(percent + Self.accessibilityStep) }
+                    Button("Diminuir imagem") { apply(percent - Self.accessibilityStep) }
                 }
-                .onHover { isHovering = $0 }
-                .contextMenu { sizeMenu }
-        } else {
-            base
-        }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if isResizable, isHovering || dragPercent != nil {
+                    handle
+                }
+            }
+            .onHover { isHovering = $0 }
+            .contextMenu {
+                if isResizable { sizeMenu }
+            }
     }
 
     private var accessibilityText: String {
@@ -118,23 +120,33 @@ struct NoteFileImageView: View {
 
     private var resizeGesture: some Gesture {
         DragGesture(minimumDistance: 1, coordinateSpace: .named(Self.columnSpace))
-            .onChanged { value in
-                guard columnWidth > 0 else { return }
-                if dragPercent == nil { startPercent = storedPercent }
-                let delta = 2 * value.translation.width / columnWidth * 100
-                dragPercent = NoteImageMarkup.clampedPercent(startPercent + Int(delta.rounded()))
+            .updating($dragPercent) { value, state, _ in
+                state = draggedPercent(for: value)
             }
-            .onEnded { _ in
-                guard let final = dragPercent else { return }
-                dragPercent = nil
-                apply(final)
+            .onEnded { value in
+                guard isResizable else { return }
+                apply(draggedPercent(for: value))
             }
     }
 
-    /// Grava pela sessão, que registra o desfazer; nada muda se o tamanho é o mesmo.
+    private func draggedPercent(for value: DragGesture.Value) -> Int {
+        guard columnWidth > 0 else { return storedPercent }
+        let delta = 2 * value.translation.width / columnWidth * 100
+        return NoteImageMarkup.clampedPercent(storedPercent + Int(delta.rounded()))
+    }
+
+    /// Grava pela sessão, que registra o desfazer, e anuncia o resultado; nada muda se o tamanho é o mesmo.
     private func apply(_ newPercent: Int) {
-        session?.resizeNoteImage(
-            item.id, source: image.source, toPercent: NoteImageMarkup.clampedPercent(newPercent))
+        let target = NoteImageMarkup.clampedPercent(newPercent)
+        if target == storedPercent {
+            // Só os pedidos que passaram da faixa (botões de VoiceOver) merecem aviso de limite.
+            if newPercent > target { AccessibilityNotification.Announcement("A imagem já está no tamanho máximo").post() }
+            if newPercent < target { AccessibilityNotification.Announcement("A imagem já está no tamanho mínimo").post() }
+            return
+        }
+        if session?.resizeNoteImage(item.id, source: image.source, toPercent: target) == true {
+            AccessibilityNotification.Announcement("Imagem em \(target) % da largura").post()
+        }
     }
 }
 

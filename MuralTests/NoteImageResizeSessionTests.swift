@@ -99,4 +99,66 @@ struct NoteImageResizeSessionTests {
         #expect(session.model?.item(id: id)?.text == Self.body)
         await session.handleWindowWillClose()
     }
+
+    @Test("Desfazer depois de editar o texto da nota avisa e não passa por cima")
+    func undoAfterTextEditWarns() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, id) = try await makeSession(directory: directory)
+        let undo = withUndo(session)
+        undo.beginUndoGrouping()
+        #expect(session.resizeNoteImage(id, source: Self.name, toPercent: 50))
+        undo.endUndoGrouping()
+        let edited = Self.half + "\n\nmais"
+        session.model?.updateNote(id, title: "Obra", text: edited)
+        undo.undo()
+        #expect(session.model?.item(id: id)?.text == edited)
+        #expect(session.model?.lastError?.contains("desfazer") == true)
+        await session.handleWindowWillClose()
+    }
+
+    @Test("Com rascunho aberto o desfazer não aplica e avisa")
+    func undoWithDraftWarns() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, id) = try await makeSession(directory: directory)
+        let undo = withUndo(session)
+        undo.beginUndoGrouping()
+        #expect(session.resizeNoteImage(id, source: Self.name, toPercent: 50))
+        undo.endUndoGrouping()
+        session.setNoteDraft(NoteDraft(title: "Obra", text: Self.half + "x"), for: id)
+        undo.undo()
+        #expect(session.model?.item(id: id)?.text == Self.half)
+        #expect(session.model?.lastError?.contains("em edição") == true)
+        await session.handleWindowWillClose()
+    }
+
+    @Test("Dois redimensionamentos seguidos desfazem um a um")
+    func twoResizes() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, id) = try await makeSession(directory: directory)
+        let undo = withUndo(session)
+        for percent in [50, 25] {
+            undo.beginUndoGrouping()
+            #expect(session.resizeNoteImage(id, source: Self.name, toPercent: percent))
+            undo.endUndoGrouping()
+        }
+        undo.undo()
+        #expect(session.model?.item(id: id)?.text == Self.half)
+        undo.undo()
+        #expect(session.model?.item(id: id)?.text == Self.body)
+        await session.handleWindowWillClose()
+    }
+
+    @Test("Sem mudança real não grava nem empilha desfazer")
+    func noChangeNoUndo() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, id) = try await makeSession(directory: directory)
+        let undo = withUndo(session)
+        #expect(!session.resizeNoteImage(id, source: Self.name, toPercent: 100))
+        #expect(!undo.canUndo)
+        await session.handleWindowWillClose()
+    }
 }
