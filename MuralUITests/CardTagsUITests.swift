@@ -71,7 +71,8 @@ final class CardTagsUITests: XCTestCase {
             return text.contains("viagem") && text.contains("praia")
         }
         wait(for: [XCTNSPredicateExpectation(predicate: value, object: nil)], timeout: 5)
-        XCTAssertTrue(cardValue(card).contains("viagem") && cardValue(card).contains("praia"), "as duas etiquetas no valor: \(cardValue(card))")
+        let text = cardValue(card)
+        XCTAssertTrue(text.contains("viagem") && text.contains("praia"), "as duas etiquetas no valor: \(text)")
         attach(app, named: "cartao-com-etiquetas")
 
         card.click()
