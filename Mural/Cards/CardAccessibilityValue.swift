@@ -39,7 +39,8 @@ enum VideoPreviewPhase: Equatable {
 enum CardAccessibilityValue {
     /// Partes separadas por vírgula; vazio quando o cartão não tem nada além do título. `childCount` só vale para pasta.
     static func text(
-        for item: BoardItem, childCount: Int = 0, videoPreview: VideoPreviewPhase = .idle, now: Date = .now, calendar: Calendar = .current
+        for item: BoardItem, childCount: Int = 0, videoPreview: VideoPreviewPhase = .idle,
+        audioDuration: TimeInterval? = nil, now: Date = .now, calendar: Calendar = .current
     ) -> String {
         var parts: [String] = []
         if let caption = item.caption, !caption.isEmpty { parts.append(caption) }
@@ -62,6 +63,7 @@ enum CardAccessibilityValue {
             parts += item.appLink?.spokenDetails ?? []
         case .audio:
             parts.append("Áudio")
+            if let audioDuration { parts.append(NowPlayingTime.spoken(audioDuration)) }
         case .video:
             parts.append("Vídeo")
             if let preview = videoPreview.spokenText { parts.append(preview) }

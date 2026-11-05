@@ -4,6 +4,7 @@ import Observation
 import PhotosUI
 import StretchText
 import SwiftUI
+import UniformTypeIdentifiers
 import os
 
 struct BoardImportDestination: Equatable, Sendable {
@@ -128,6 +129,8 @@ final class BoardWindowSession {
     private(set) var themePalette: String?
     private(set) var captionDrafts: [UUID: String] = [:]
     private(set) var importDestination: BoardImportDestination?
+    /// Os tipos que o painel de arquivos aceita neste pedido: qualquer arquivo em "Arquivos…", só áudio no Gravador.
+    private(set) var importContentTypes: [UTType] = PasteboardImporter.importableTypes
     private(set) var exportTransfer: MuralExportTransfer?
     private(set) var exportDocument: MuralPackageDocument?
     private(set) var isPreparingExport = false
@@ -824,6 +827,7 @@ final class BoardWindowSession {
         keySentences?.cancelAll()
         contactThumbnails?.cancelAll()
         finishEditing()
+        if let model { AudioPlaybackController.shared.stop(ownedBy: ObjectIdentifier(model)) }
         // Depois de concluir a edição e publicar as legendas (que ainda podem registrar entradas) e antes da última gravação: a
         // gravação de saída publica as legendas de novo, mas aí já não há o que mudar nem o que registrar.
         commitCaptionDrafts()
@@ -836,8 +840,9 @@ final class BoardWindowSession {
     /// Captures the destination before the system panel opens. Focus and
     /// navigation are allowed to change while the panel is visible, but they
     /// must not redirect the files to another folder or board.
-    func beginFileImport(folderID: UUID? = nil) {
+    func beginFileImport(folderID: UUID? = nil, types: [UTType] = PasteboardImporter.importableTypes) {
         guard !isClosed else { return }
+        importContentTypes = types
         importDestination = BoardImportDestination(
             route: route,
             boardID: boardID,

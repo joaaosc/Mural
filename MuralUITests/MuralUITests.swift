@@ -597,6 +597,72 @@ final class MuralUITests: XCTestCase {
         )
     }
 
+    /// Abre o rascunho de exemplo numa janela de `width` pt (a barra de criação rola quando os botões não cabem).
+    @MainActor
+    private func launchNarrow(width: Int, extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.terminate()
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES"] + extra + ["-uiTestingWindowWidth", "\(width)", "-uiTesting"]
+        app.launch()
+        app.activate()
+        openExampleBoardIfNeeded(in: app)
+        return app
+    }
+
+    @MainActor
+    private func attachWindow(of app: XCUIApplication, named name: String) {
+        let attachment = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// Com a janela estreita a barra de criação rola em vez de virar menu: nenhum botão sai da árvore de acessibilidade.
+    @MainActor
+    func testCreationBarKeepsButtonsWhenNarrow() throws {
+        let app = launchNarrow(width: 600)
+        XCTAssertTrue(app.buttons["create-app-weather"].firstMatch.waitForExistence(timeout: 10), "o botão do Tempo existe")
+        XCTAssertTrue(app.buttons["Card de texto"].firstMatch.exists, "o botão Card de texto existe")
+        let photos = app.buttons["photos-import-button"].firstMatch
+        XCTAssertTrue(photos.exists, "o botão Fotos existe")
+        attachWindow(of: app, named: "barra-600")
+        // Rolando para um lado e para o outro até o botão ficar ao alcance do clique.
+        let anchor = app.buttons["create-app-notes"].firstMatch
+        for step in 0..<4 where !photos.isHittable {
+            if step.isMultiple(of: 2) { anchor.swipeRight() } else { anchor.swipeLeft() }
+        }
+        XCTAssertTrue(photos.isHittable, "o botão Fotos pode ser clicado depois de rolar a barra")
+        attachWindow(of: app, named: "barra-600-rolada")
+    }
+
+    /// Arquivo de tipo que o Mural não abre vira cartão de referência; apagado, o cartão avisa e oferece apagar.
+    @MainActor
+    func testUnsupportedFileBecomesReferenceCard() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        let name = "referencia-\(UUID().uuidString.prefix(8)).zip"
+        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(name)
+        try Data(repeating: 7, count: 2_048).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.writeObjects([url as NSURL])
+        app.typeKey("v", modifierFlags: .command)
+
+        let card = app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "⌘V com um .zip deveria criar um cartão de referência")
+        XCTAssertTrue(String(describing: card.value ?? "").contains("KB"), "o valor traz o tamanho: \(String(describing: card.value))")
+        attachWindow(of: app, named: "referencia-encontrada")
+
+        try FileManager.default.removeItem(at: url)
+        // A conferência roda quando o app volta a ficar ativo: sai para o Finder e volta.
+        XCUIApplication(bundleIdentifier: "com.apple.finder").activate()
+        app.activate()
+        let delete = app.buttons["card-missing-delete"].firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 10), "sem o arquivo, o cartão oferece apagar")
+        XCTAssertTrue(String(describing: card.value ?? "").contains("não encontrado"), "o valor avisa: \(String(describing: card.value))")
+        attachWindow(of: app, named: "referencia-nao-encontrada")
+    }
+
     /// Defeito relatado: um clique perto da borda do botão Voltar (fora do desenho da seta)
     /// acendia o vidro, mas não voltava. O clique simulado no centro nunca mostrava o problema.
     @MainActor

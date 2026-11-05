@@ -44,6 +44,8 @@ struct CardButton: View {
     @State private var isHovering = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var videoPreview = VideoPreviewPhase.idle
+    @State private var isMediaMissing = false
+    @State private var audioDuration: TimeInterval?
     @Environment(\.linkPreviewCoordinator) private var linkPreviewCoordinator
 
     private var isSelected: Bool { selection?.selected.contains(item.id) ?? false }
@@ -81,8 +83,10 @@ struct CardButton: View {
             }
             .overlay { CardFocusRing() }
             .onPreferenceChange(VideoPreviewPhaseKey.self) { videoPreview = $0 }
+            .onPreferenceChange(CardTargetMissingKey.self) { isMediaMissing = $0 }
         }
         .buttonStyle(.plain)
+        .missingTarget(missingMessage) { isConfirmingDelete = true }
         // Só no botão do cartão: aplicado depois das sobreposições, o rótulo cobriria também o da bolinha.
         .accessibilityLabel(item.title)
         .accessibilityValue(detail, isEnabled: !detail.isEmpty)
@@ -106,7 +110,12 @@ struct CardButton: View {
         }
         .overlay(alignment: .topLeading) { reminderToggle }
         .overlay(alignment: .topLeading) { musicToggle }
+        .overlay(alignment: .trailing) { audioToggle }
         .onHover { if item.kind == .music { isHovering = $0 } }
+        .task(id: item.kind == .audio ? model.fileURL(for: item) : nil) {
+            guard item.kind == .audio, let url = model.fileURL(for: item) else { return }
+            audioDuration = await AudioDurationCache.shared.duration(for: url)
+        }
         .contextMenu {
             DeferredMenu {
                 Button("Abrir", action: onOpen)
@@ -124,6 +133,7 @@ struct CardButton: View {
                     }
                 }
                 linkMenu
+                fileReferenceMenu
                 musicMenu
                 notesMenu
                 moveMenu
@@ -165,10 +175,19 @@ struct CardButton: View {
         }
     }
 
+    /// Tocar/pausar do cartão de áudio, sempre visível à direita; some com o seletor de ⌘ aberto e com o arquivo ausente.
+    @ViewBuilder
+    private var audioToggle: some View {
+        if item.kind == .audio, !isMediaMissing, selection?.isActive != true, let url = model.fileURL(for: item) {
+            AudioToggleButton(itemID: item.id, url: url, owner: ObjectIdentifier(model))
+        }
+    }
+
     /// Legenda, detalhes do tipo (site, contagem, prazo, artista) e cor, separados por vírgula; vazio sem nenhum deles.
     private var accessibilityDetail: String {
         CardAccessibilityValue.text(
-            for: item, childCount: item.kind == .folder ? model.children(of: item.id).count : 0, videoPreview: videoPreview)
+            for: item, childCount: item.kind == .folder ? model.children(of: item.id).count : 0, videoPreview: videoPreview,
+            audioDuration: audioDuration)
     }
 
     /// Com o seletor aberto (ou ⌘ segurado no clique), o clique marca o cartão em vez de abrir.
@@ -188,6 +207,31 @@ struct CardButton: View {
             Button("Copiar link") { PasteboardExporter.copy(item, from: model) }
             Button("Atualizar prévia") { linkPreviewCoordinator?.request([item.id], force: true) }
                 .disabled(linkPreviewCoordinator == nil)
+        }
+    }
+
+    /// Só para referência a arquivo: mostrar no Finder, abrir e copiar o caminho (cada um precisa do alvo ao alcance).
+    @ViewBuilder
+    private var fileReferenceMenu: some View {
+        if item.kind == .fileReference, let reference = item.fileReference {
+            let available = !reference.isMissing && reference.bookmark != nil
+            Button("Mostrar no Finder") { FileReferenceOpener.reveal(item) }
+                .disabled(!available)
+            Button("Abrir no app padrão") { FileReferenceOpener.open(item) }
+                .disabled(!available)
+            if reference.path != nil {
+                Button("Copiar caminho") { PasteboardExporter.copy(item, from: model) }
+            }
+        }
+    }
+
+    /// Aviso da faixa quando o alvo do cartão sumiu; `nil` com o alvo ao alcance.
+    private var missingMessage: String? {
+        switch item.kind {
+        case .fileReference: item.fileReference.flatMap(FileReferenceCard.missingMessage(for:))
+        case .reminder: item.reminder?.isMissing == true ? "Apagado no Lembretes" : nil
+        case .image, .video, .audio, .pdf: isMediaMissing ? "Arquivo não encontrado" : nil
+        default: nil
         }
     }
 
@@ -370,6 +414,37 @@ private struct MusicToggleButton: View {
         .padding(6)
         .accessibilityLabel(title)
         .accessibilityIdentifier("music-toggle")
+        .help(title)
+    }
+}
+
+/// Tocar/pausar do cartão de áudio. Segue o tocador único do app (`AudioPlaybackController`): tocar este para o outro.
+private struct AudioToggleButton: View {
+    let itemID: UUID
+    let url: URL
+    let owner: ObjectIdentifier
+
+    @Environment(\.canvasZoom) private var canvasZoom
+    private static let side: CGFloat = 26
+
+    var body: some View {
+        let player = AudioPlaybackController.shared
+        let playing = player.isPlaying(itemID)
+        let title = playing ? "Pausar" : "Tocar"
+        Button {
+            player.toggle(itemID: itemID, url: url, owner: owner)
+        } label: {
+            Image(systemName: playing ? "pause.fill" : "play.fill")
+                .font(.system(size: 12, weight: .semibold))
+                .frame(width: Self.side, height: Self.side)
+                .glassEffect(.regular, in: .circle)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .scaleEffect(max(1, 20 / (Self.side * canvasZoom)), anchor: .trailing)
+        .padding(8)
+        .accessibilityLabel(title)
+        .accessibilityIdentifier("audio-toggle")
         .help(title)
     }
 }

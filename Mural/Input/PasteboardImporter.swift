@@ -8,8 +8,8 @@ enum PasteboardImporter {
     /// Tipos que habilitam o comando Colar no mural.
     static let acceptedTypes: [UTType] = [.fileURL, .image, .pdf, .plainText, .url]
 
-    /// Tipos aceitos por Arquivo › Importar… (os mesmos que viram cartão).
-    static let importableTypes: [UTType] = [.image, .movie, .pdf, .plainText]
+    /// Tipos aceitos por Arquivos…: qualquer arquivo ou pasta (o que o app não abre vira cartão de referência).
+    static let importableTypes: [UTType] = [.item]
 
     /// O que foi lido da área de transferência. A leitura é feita na hora, porque o
     /// conteúdo pode mudar; cópia, conversão e gravação acontecem fora do Main Actor.

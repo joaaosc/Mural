@@ -2,6 +2,9 @@ import Foundation
 
 @MainActor
 extension BoardModel {
+    /// Todos os cartões de referência a arquivo do mural, de qualquer nível.
+    public var fileReferenceItems: [BoardItem] { board.items.filter { $0.kind == .fileReference } }
+
     /// Cria um cartão de referência para cada alvo e grava uma vez ao final, se criou algo. O título do cartão é o nome do alvo.
     /// - Returns: os cartões criados, na ordem do lote.
     @discardableResult

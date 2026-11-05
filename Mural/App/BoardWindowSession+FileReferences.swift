@@ -1,0 +1,43 @@
+import AppKit
+import MuralKit
+
+extension BoardWindowSession {
+    /// Confere todas as referências a arquivo do mural com o disco: relê nome, tamanho e caminho de quem existe e marca quem sumiu.
+    /// A resolução dos marcadores toca o disco, então roda fora do ator principal, com cópias; só grava quando algo mudou.
+    func refreshFileReferences() async {
+        guard let model, !isClosed else { return }
+        let epoch = presentationEpoch
+        let pending = model.fileReferenceItems.compactMap { item in item.fileReference.map { (item.id, $0) } }
+        guard !pending.isEmpty else { return }
+        let results = await Task.detached(priority: .utility) {
+            pending.map { ($0.0, $0.1, FileReferenceResolver.resolve($0.1)) }
+        }.value
+        guard !isClosed, presentationEpoch == epoch else { return }
+        var changed = false
+        for (id, before, resolution) in results {
+            // Se o cartão mudou enquanto o disco era lido, esta rodada já está velha: a próxima confere de novo.
+            guard model.item(id: id)?.fileReference == before else { continue }
+            switch resolution {
+            case .found(let refreshed, _):
+                if model.refreshFileReference(itemID: id, with: refreshed) { changed = true }
+            case .missing:
+                if model.markFileReferenceMissing(itemID: id) { changed = true }
+            }
+        }
+        if changed { captureBoardIfNeeded() }
+    }
+}
+
+/// Mostrar no Finder e abrir uma referência a arquivo. O acesso de sandbox vem do marcador e dura só a chamada; sem marcador
+/// (cartão de outro Mac) ou com o alvo ausente, não faz nada. Não depende da sessão: o menu do cartão e a página usam igual.
+enum FileReferenceOpener {
+    static func reveal(_ item: BoardItem) {
+        guard let info = item.fileReference else { return }
+        FileReferenceResolver.withAccess(to: info) { NSWorkspace.shared.activateFileViewerSelecting([$0]) }
+    }
+
+    static func open(_ item: BoardItem) {
+        guard let info = item.fileReference else { return }
+        FileReferenceResolver.withAccess(to: info) { NSWorkspace.shared.open($0) }
+    }
+}

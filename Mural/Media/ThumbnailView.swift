@@ -23,6 +23,8 @@ struct ThumbnailView: View {
     @State private var imageRequest: ThumbnailRequest?
     @State private var loadState: ThumbnailLoadPhase = .loading
     @State private var retryAttempt = 0
+    /// A miniatura falhou E o arquivo não existe mais. Checado só no ramo de falha: quem carrega não paga nada.
+    @State private var isFileMissing = false
 
     private var request: ThumbnailRequest? {
         url.map { ThumbnailRequest(url: $0, kind: kind, maxPixelSize: maxPixelSize) }
@@ -41,7 +43,7 @@ struct ThumbnailView: View {
                 Color.clear
             } else if imageRequest == currentRequest, loadState == .failed {
                 VStack(spacing: 8) {
-                    Label("Prévia indisponível", systemImage: "photo")
+                    Label(isFileMissing ? "Arquivo não encontrado" : "Prévia indisponível", systemImage: "photo")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                     if showsRetry {
@@ -57,11 +59,13 @@ struct ThumbnailView: View {
                     .accessibilityLabel("Carregando prévia")
             }
         }
+        .preference(key: CardTargetMissingKey.self, value: isFileMissing && loadState == .failed)
         .task(id: ThumbnailTaskID(request: currentRequest, retryAttempt: retryAttempt)) {
             guard !Task.isCancelled, request == currentRequest else { return }
             image = nil
             imageRequest = currentRequest
             loadState = currentRequest == nil ? .failed : .loading
+            isFileMissing = false
             guard let currentRequest, !Task.isCancelled else { return }
 
             let loadedImage = await ThumbnailCache.shared.image(for: currentRequest)
@@ -70,6 +74,7 @@ struct ThumbnailView: View {
             image = loadedImage
             imageRequest = currentRequest
             loadState = .result(hasImage: loadedImage != nil)
+            isFileMissing = loadedImage == nil && !FileManager.default.fileExists(atPath: currentRequest.url.path)
         }
     }
 

@@ -46,9 +46,13 @@ struct ItemDetailView: View {
         switch item.kind {
         case .image:
             ImageDetailView(item: item, model: model, session: session)
-        case .video, .audio:
+        case .video:
             VideoDetailView(url: model.fileURL(for: item), title: item.title)
-        case .fileReference, .appLink:
+        case .audio:
+            AudioDetailView(itemID: item.id, url: model.fileURL(for: item), title: item.title, owner: ObjectIdentifier(model))
+        case .fileReference:
+            FileReferenceDetailView(item: item)
+        case .appLink:
             Text(item.title)
         case .pdf:
             PDFDetailView(itemID: item.id, url: model.fileURL(for: item), session: session)

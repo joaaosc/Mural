@@ -113,7 +113,7 @@ private struct LoadedRootView: View {
     }
 
     var body: some View {
-        withReminderSync(withDialogs(withSelection(withDetailZoom(boardContent))))
+        withSystemSync(withDialogs(withSelection(withDetailZoom(boardContent))))
             .musicSubscriptionOffer(
                 isPresented: musicOfferBinding,
                 options: MusicSubscriptionOffer.Options(
@@ -290,7 +290,7 @@ private struct LoadedRootView: View {
         )
         .fileImporter(
             isPresented: $session.isImporterPresented,
-            allowedContentTypes: PasteboardImporter.importableTypes,
+            allowedContentTypes: session.importContentTypes,
             allowsMultipleSelection: true
         ) { result in
             importFilesResult(result)
@@ -686,6 +686,19 @@ private struct LoadedRootView: View {
         Task { await session.toggleReminder(id) }
     }
 
+    /// Confere os cartões que apontam para fora do mural (lembretes e referências a arquivo) ao ficar pronto e ao voltar ao app.
+    private func withSystemSync(_ content: some View) -> some View {
+        withReminderSync(content)
+            .task(id: session.restorationPhase == .ready) {
+                guard session.restorationPhase == .ready else { return }
+                await session.refreshFileReferences()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                guard session.restorationPhase == .ready else { return }
+                Task { await session.refreshFileReferences() }
+            }
+    }
+
     /// Confere os cartões de lembrete com o app Lembretes ao ficar pronto, ao mudar e ao voltar ao app.
     private func withReminderSync(_ content: some View) -> some View {
         content
@@ -781,7 +794,8 @@ private struct LoadedRootView: View {
                             isPhotoPickerPresented = true
                         },
                         onAddReminders: { isReminderPickerPresented = true },
-                        onAddAppLink: { appLinkRequest = $0 })
+                        onAddAppLink: { appLinkRequest = $0 },
+                        onAddAudio: { session.beginFileImport(folderID: currentFolderID, types: [.audio]) })
                 }
             }
             .nowPlayingObstacle()
