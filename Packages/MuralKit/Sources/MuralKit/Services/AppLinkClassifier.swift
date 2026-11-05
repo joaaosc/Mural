@@ -1,0 +1,113 @@
+import Foundation
+
+/// Reconhece os links que os apps da Apple dão em "Compartilhar › Copiar Link" (Notas, Atalhos, Mapas, Calendário, Tempo) e tira deles
+/// o que já dá para mostrar sem rede.
+///
+/// O link pode vir de qualquer lugar (área de transferência, pacote de outra pessoa, iCloud): o host é comparado inteiro, em minúsculas
+/// (`maps.apple.com.evil.com` não passa), só `https` vale entre os endereços da web e os textos tirados do link têm teto.
+public enum AppLinkClassifier {
+    static let maximumTitleLength = 200
+    static let maximumDetailLength = 500
+
+    /// O rascunho do cartão, ou `nil` quando o endereço não é de um desses apps. `title` é o nome que veio junto (por exemplo, o
+    /// `public.url-name` da área de transferência).
+    public static func classify(_ url: URL, title: String? = nil) -> AppLinkDraft? {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+            let scheme = components.scheme?.lowercased()
+        else { return nil }
+        let host = components.host?.lowercased()
+        let query = queryValues(of: components)
+        let given = clipped(title, to: maximumTitleLength)
+
+        switch scheme {
+        case "applenotes", "notes":
+            return AppLinkDraft(app: .notes, url: url, title: given ?? "Nota")
+        case "shortcuts":
+            guard host == "run-shortcut" || host == "open-shortcut", let name = clipped(query["name"], to: maximumTitleLength)
+            else { return nil }
+            return AppLinkDraft(app: .shortcuts, url: url, title: name)
+        case "weather":
+            return weather(url, query: query, title: given)
+        case "ical", "webcal":
+            return AppLinkDraft(app: .calendar, url: url, title: given ?? AppLinkApp.calendar.displayName)
+        case "https":
+            return web(url, host: host, path: components.path, query: query, title: given)
+        default:
+            return nil
+        }
+    }
+
+    /// Se o endereço é de um dos apps reconhecidos.
+    public static func isAppLink(_ url: URL) -> Bool {
+        classify(url) != nil
+    }
+
+    // MARK: Por app
+
+    private static func web(_ url: URL, host: String?, path: String, query: [String: String], title: String?) -> AppLinkDraft? {
+        switch host {
+        case "www.icloud.com", "icloud.com":
+            if path.hasPrefix("/notes") { return AppLinkDraft(app: .notes, url: url, title: title ?? "Nota") }
+            if path.hasPrefix("/shortcuts/") { return AppLinkDraft(app: .shortcuts, url: url, title: title ?? "Atalho do iCloud") }
+            return nil
+        case "maps.apple.com":
+            return maps(url, query: query, title: title)
+        case "maps.apple":
+            // Link curto (`/p/<id>`): o lugar só sai seguindo o redirecionamento, o que fica para quem abre o cartão.
+            return path.hasPrefix("/p/") ? AppLinkDraft(app: .maps, url: url, title: title ?? AppLinkApp.maps.displayName) : nil
+        case "weather.apple.com":
+            return weather(url, query: query, title: title)
+        default:
+            return nil
+        }
+    }
+
+    /// Formato unificado (`/place?coordinate=…&name=…&address=…`, macOS 15.4+) e os antigos (`?ll=`, `?q=`, `?address=`).
+    private static func maps(_ url: URL, query: [String: String], title: String?) -> AppLinkDraft {
+        let label = clipped(query["name"], to: maximumTitleLength) ?? clipped(query["q"], to: maximumTitleLength)
+        let address = clipped(query["address"], to: maximumDetailLength)
+        let place = coordinates(query["coordinate"] ?? query["ll"]).map {
+            PlaceInfo(latitude: $0.latitude, longitude: $0.longitude, name: label, address: address)
+        }
+        return AppLinkDraft(
+            app: .maps, url: url, title: label ?? title ?? AppLinkApp.maps.displayName, subtitle: address, place: place)
+    }
+
+    private static func weather(_ url: URL, query: [String: String], title: String?) -> AppLinkDraft {
+        let city = clipped(query["city"], to: maximumTitleLength) ?? clipped(query["name"], to: maximumTitleLength)
+        let latitude = query["lat"] ?? query["latitude"]
+        let longitude = query["lng"] ?? query["longitude"]
+        let place = latitude.flatMap { lat in longitude.flatMap { coordinates("\(lat),\($0)") } }.map {
+            PlaceInfo(latitude: $0.latitude, longitude: $0.longitude, name: city)
+        }
+        return AppLinkDraft(app: .weather, url: url, title: city ?? title ?? AppLinkApp.weather.displayName, place: place)
+    }
+
+    // MARK: Leitura
+
+    /// Os parâmetros já decodificados, com o nome em minúsculas; de um nome repetido vale o primeiro.
+    private static func queryValues(of components: URLComponents) -> [String: String] {
+        var values: [String: String] = [:]
+        for item in components.queryItems ?? [] {
+            guard let value = item.value, values[item.name.lowercased()] == nil else { continue }
+            values[item.name.lowercased()] = value
+        }
+        return values
+    }
+
+    /// "lat,lon" com números finitos dentro da faixa da Terra.
+    private static func coordinates(_ text: String?) -> (latitude: Double, longitude: Double)? {
+        guard let parts = text?.split(separator: ",", omittingEmptySubsequences: false), parts.count == 2,
+            let latitude = Double(parts[0].trimmingCharacters(in: .whitespaces)),
+            let longitude = Double(parts[1].trimmingCharacters(in: .whitespaces)),
+            PlaceInfo(latitude: latitude, longitude: longitude).hasValidCoordinates
+        else { return nil }
+        return (latitude, longitude)
+    }
+
+    /// Sem espaços nas pontas, `nil` quando fica vazio e cortado em `limit` caracteres, com "…" no fim do corte.
+    static func clipped(_ text: String?, to limit: Int) -> String? {
+        guard let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
+        return trimmed.count <= limit ? trimmed : String(trimmed.prefix(limit - 1)) + "…"
+    }
+}

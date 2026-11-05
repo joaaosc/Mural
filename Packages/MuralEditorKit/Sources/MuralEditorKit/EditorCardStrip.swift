@@ -137,6 +137,7 @@ nonisolated enum EditorSymbols {
         case .music: "music.note"
         case .contact: "person.crop.circle"
         case .fileReference: "document"
+        case .appLink: "app"
         }
     }
 

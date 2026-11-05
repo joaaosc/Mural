@@ -62,6 +62,7 @@ private func fullItem() -> BoardItem {
         music: MusicSnapshot(kind: .album, title: "Álbum"),
         contact: ContactSnapshot(givenName: "Fulana", familyName: "de Tal"),
         fileReference: FileReferenceInfo(displayName: "Relatório.zip", byteCount: 10, typeIdentifier: "public.zip-archive"),
+        appLink: AppLinkSnapshot(app: .notes, url: URL(string: "applenotes:note/1")!, title: "Nota"),
         colorTag: .red,
         tags: ["Viagem", "Cliente 001"],
         attachments: [attachment(34)],
@@ -80,7 +81,7 @@ struct BoardItemFieldTests {
         let expected = Set(BoardItem.Field.allCases.map(\.rawValue)).union(["id"])
         let difference = Set(object.keys).symmetricDifference(expected)
         #expect(difference.isEmpty, "propriedade de BoardItem sem BoardItem.Field (ou o contrário): \(difference.sorted())")
-        #expect(BoardItem.Field.allCases.count == 23)
+        #expect(BoardItem.Field.allCases.count == 24)
     }
 
     @Test("Os nomes das propriedades guardadas também são o id e os campos, mesmo que o cartão do teste não as preencha")
@@ -123,6 +124,7 @@ struct BoardItemFieldTests {
         edit(.music) { $0.music?.title = "Outro álbum" }
         edit(.contact) { $0.contact?.givenName = "Outra" }
         edit(.fileReference) { $0.fileReference?.byteCount = 99 }
+        edit(.appLink) { $0.appLink?.title = "Outra nota" }
         edit(.colorTag) { $0.colorTag = .blue }
         edit(.tags) { $0.tags = ["Outra"] }
         edit(.attachments) { $0.attachments = [] }

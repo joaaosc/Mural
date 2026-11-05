@@ -27,8 +27,19 @@ public enum BoardLayout {
         case .link: (150, 170)
         case .reminder, .contact: (160, 96)
         case .fileReference: (280, 72)
+        case .appLink: (240, 120)
         case .music: (150, 210)
         case .folder: (120, 160)
+        }
+    }
+
+    /// Tamanho padrão de um cartão que já existe: o do tipo, menos no cartão de app, que muda com o app (o mapa pede mais espaço).
+    public static func cardSize(for item: BoardItem) -> (width: Double, height: Double) {
+        guard item.kind == .appLink, let appLink = item.appLink else { return cardSize(for: item.kind) }
+        switch appLink.app {
+        case .maps where appLink.place != nil: return (320, 220)
+        case .weather: return (240, 160)
+        default: return cardSize(for: .appLink)
         }
     }
 
@@ -75,7 +86,7 @@ public enum BoardLayout {
     /// uma versão com outros limites: um cartão sem largura ou sem altura ficaria invisível e impossível de pegar de novo. Uma foto
     /// fora da caixa é encaixada, com a proporção mantida (1200 × 900 aparece 480 × 360); o post-it é limitado por lado.
     public static func size(of item: BoardItem) -> (width: Double, height: Double) {
-        guard let limits = limits(for: item.kind), let stored = item.size else { return cardSize(for: item.kind) }
+        guard let limits = limits(for: item.kind), let stored = item.size else { return cardSize(for: item) }
         let shown = bounded(stored, kind: item.kind, limits: limits)
         return (width: shown.width, height: shown.height)
     }
@@ -163,6 +174,7 @@ public enum BoardLayout {
         case .link: 0.85
         case .reminder, .contact: 1.6
         case .fileReference: 3.9
+        case .appLink: cardSize(for: item).width / cardSize(for: item).height
         case .music: 0.71
         }
     }
@@ -330,16 +342,22 @@ public enum BoardLayout {
     public static func importPositions(
         kinds: [ItemKind], anchor: BoardPoint?, avoiding items: [BoardItem], gap: Double = 24
     ) -> [BoardPoint] {
+        importPositions(sizes: kinds.map { cardSize(for: $0) }, anchor: anchor, avoiding: items, gap: gap)
+    }
+
+    /// O mesmo de `importPositions(kinds:anchor:avoiding:gap:)` com o tamanho de cada cartão do lote (`cardSize(for:)` do item).
+    public static func importPositions(
+        sizes: [(width: Double, height: Double)], anchor: BoardPoint?, avoiding items: [BoardItem], gap: Double = 24
+    ) -> [BoardPoint] {
         guard let anchor else {
             var occupied: [(BoardPoint, (width: Double, height: Double))] = []
-            occupied.reserveCapacity(items.count + kinds.count)
+            occupied.reserveCapacity(items.count + sizes.count)
             for item in items {
                 occupied.append((item.position, size(of: item)))
             }
             var result: [BoardPoint] = []
-            result.reserveCapacity(kinds.count)
-            for kind in kinds {
-                let newSize = cardSize(for: kind)
+            result.reserveCapacity(sizes.count)
+            for newSize in sizes {
                 let position = freePosition(size: newSize, avoiding: occupied, origin: BoardPoint(x: 80, y: 80), gap: gap)
                 result.append(position)
                 occupied.append((position, newSize))
@@ -347,14 +365,13 @@ public enum BoardLayout {
             return result
         }
         var occupied: [(BoardPoint, (width: Double, height: Double))] = []
-        occupied.reserveCapacity(items.count + kinds.count)
+        occupied.reserveCapacity(items.count + sizes.count)
         for item in items {
             occupied.append((item.position, size(of: item)))
         }
         var result: [BoardPoint] = []
-        result.reserveCapacity(kinds.count)
-        for (index, kind) in kinds.enumerated() {
-            let newSize = cardSize(for: kind)
+        result.reserveCapacity(sizes.count)
+        for (index, newSize) in sizes.enumerated() {
             let candidates = importCandidates(anchor: anchor, size: newSize, index: index)
             var position: BoardPoint?
             for candidate in candidates {

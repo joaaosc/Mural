@@ -157,7 +157,7 @@ public struct Board: Codable, Equatable, Sendable {
         if items.contains(where: { ($0.attachments ?? []).contains(where: \.isCard) }) { version = max(version, 13) }
         if items.contains(where: Self.usesContact) { version = max(version, 14) }
         if items.contains(where: { !$0.tags.isEmpty }) { version = max(version, tagsFormatVersion) }
-        if items.contains(where: { $0.kind == .audio || $0.kind == .fileReference }) {
+        if items.contains(where: { $0.kind == .audio || $0.kind == .fileReference || $0.kind == .appLink }) {
             version = max(version, integrationsFormatVersion)
         }
         return version

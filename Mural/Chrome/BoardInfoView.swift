@@ -170,6 +170,7 @@ struct BoardInfoView: View {
         case .pdf: ("richtext.page", .red, "PDFs", "PDF")
         case .contact: ("person.crop.circle", .indigo, "Contatos", "contato")
         case .fileReference: ("document", .gray, "Referências a arquivo", "referência a arquivo")
+        case .appLink: ("app", .blue, "Cartões de app", "cartão de app")
         case .folder: ("folder", .brown, "Pastas", "pasta")
         }
     }

@@ -96,6 +96,11 @@ struct SearchDocumentTests {
                 kind: .fileReference, title: "F",
                 fileReference: FileReferenceInfo(displayName: "Relatório.zip", path: "/Users/ana/Projeto X/Relatório.zip")),
             BoardItem(kind: .audio, title: "Gravação", caption: "Reunião"),
+            BoardItem(
+                kind: .appLink, title: "A",
+                appLink: AppLinkSnapshot(
+                    app: .maps, url: URL(string: "https://maps.apple.com/?q=Cristo")!, title: "Cristo", subtitle: "Rio",
+                    place: PlaceInfo(latitude: 1, longitude: 2, name: "Corcovado", address: "Parque Nacional"))),
             note,
         ])
         #expect(try document(titled: "L", in: board).fields[.link] == "https://exemplo.com/a\nPágina\nExemplo\nResumo")
@@ -104,6 +109,7 @@ struct SearchDocumentTests {
         #expect(try document(titled: "C", in: board).fields[.contact] == "Ana Silva\nAcme\n123\na@b.c")
         #expect(try document(titled: "Com anexo", in: board).fields[.embedded] == "Canção")
         #expect(try document(titled: "F", in: board).fields[.fileReference] == "Relatório.zip\n/Users/ana/Projeto X/Relatório.zip")
+        #expect(try document(titled: "A", in: board).fields[.appLink] == "Cristo\nRio\nCorcovado\nParque Nacional\nMapas")
         let audio = try document(titled: "Gravação", in: board)
         #expect(audio.fields == [.title: "Gravação", .caption: "Reunião"], "áudio: só título e legenda")
     }

@@ -17,6 +17,7 @@ extension ItemKind {
         case .music: ("música", "músicas")
         case .contact: ("contato", "contatos")
         case .fileReference: ("referência a arquivo", "referências a arquivo")
+        case .appLink: ("cartão de app", "cartões de app")
         case .folder: ("pasta", "pastas")
         }
     }
@@ -58,6 +59,9 @@ extension ItemKind {
         }
         if item.kind == .fileReference {
             return "O cartão será removido. O arquivo original não é tocado."
+        }
+        if item.kind == .appLink {
+            return "O cartão será removido. O item no app de origem não é afetado."
         }
         guard item.kind == .folder else {
             return "O cartão e o arquivo guardado pelo Mural serão removidos. O arquivo original não é tocado."

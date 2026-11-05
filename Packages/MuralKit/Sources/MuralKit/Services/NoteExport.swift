@@ -37,7 +37,7 @@ public enum NoteExport {
             return isBlank(text) ? [] : [.paragraph(text)]
         case .checklist:
             return checklistBlocks(item.checklistDocument)
-        case .image, .video, .audio, .pdf, .folder, .link, .reminder, .music, .contact, .fileReference:
+        case .image, .video, .audio, .pdf, .folder, .link, .reminder, .music, .contact, .fileReference, .appLink:
             return []
         }
     }

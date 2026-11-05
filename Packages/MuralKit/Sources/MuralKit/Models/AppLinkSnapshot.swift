@@ -1,0 +1,152 @@
+import Foundation
+
+/// O app da Apple que um cartão de app abre. O `rawValue` é contrato (está nos murais e no iCloud): nunca renomear. Um caso novo
+/// exige subir o formato (`Board.currentFormatVersion`): uma build anterior não lê o cartão com um app que não conhece.
+public enum AppLinkApp: String, Codable, Sendable, CaseIterable {
+    case notes, shortcuts, maps, calendar, weather
+
+    /// Nome em português, reserva para a busca e para quando não há o nome localizado do sistema.
+    public var displayName: String {
+        switch self {
+        case .notes: "Notas"
+        case .shortcuts: "Atalhos"
+        case .maps: "Mapas"
+        case .calendar: "Calendário"
+        case .weather: "Tempo"
+        }
+    }
+}
+
+/// Um lugar de Mapas ou do Tempo, como veio no próprio link.
+public struct PlaceInfo: Codable, Hashable, Sendable {
+    public var latitude: Double
+    public var longitude: Double
+    public var name: String?
+    public var address: String?
+
+    public init(latitude: Double, longitude: Double, name: String? = nil, address: String? = nil) {
+        self.latitude = latitude
+        self.longitude = longitude
+        self.name = name
+        self.address = address
+    }
+
+    /// Coordenadas finitas e dentro da faixa da Terra (−90…90, −180…180).
+    public var hasValidCoordinates: Bool {
+        latitude.isFinite && longitude.isFinite && (-90...90).contains(latitude) && (-180...180).contains(longitude)
+    }
+}
+
+/// Último estado conhecido de um evento do Calendário, guardado no cartão.
+public struct EventInfo: Codable, Hashable, Sendable {
+    /// Identificador do evento neste Mac (`calendarItemIdentifier`). Como o do lembrete, viaja pelo iCloud e o pacote exportado o zera.
+    public var identifier: String
+    /// Identificador que sobrevive entre aparelhos (`calendarItemExternalIdentifier`): sem ele, outro Mac marcaria o evento como
+    /// apagado.
+    public var externalIdentifier: String?
+    public var start: Date
+    public var end: Date
+    public var isAllDay: Bool
+    public var location: String?
+    public var calendarTitle: String?
+    /// Cor do calendário, no formato `#RRGGBB`.
+    public var calendarColorHex: String?
+    /// `true` quando o evento não foi encontrado no Calendário deste Mac. Parte local de cada Mac (`SharedFieldPolicy`).
+    public var isMissing: Bool
+
+    public init(
+        identifier: String,
+        externalIdentifier: String? = nil,
+        start: Date,
+        end: Date,
+        isAllDay: Bool = false,
+        location: String? = nil,
+        calendarTitle: String? = nil,
+        calendarColorHex: String? = nil,
+        isMissing: Bool = false
+    ) {
+        self.identifier = identifier
+        self.externalIdentifier = externalIdentifier
+        self.start = start
+        self.end = end
+        self.isAllDay = isAllDay
+        self.location = location
+        self.calendarTitle = calendarTitle
+        self.calendarColorHex = calendarColorHex
+        self.isMissing = isMissing
+    }
+}
+
+/// O cartão de um app da Apple (Notas, Atalhos, Mapas, Calendário, Tempo): o link que o app deu ao "Copiar Link" e o que já se sabe
+/// dele. O que muda por app fica nos subcampos opcionais; a previsão do tempo não é guardada (é buscada ao vivo).
+public struct AppLinkSnapshot: Codable, Hashable, Sendable {
+    public var app: AppLinkApp
+    public var url: URL
+    public var title: String
+    public var subtitle: String?
+    /// Lugar de Mapas e do Tempo, quando o link traz coordenadas.
+    public var place: PlaceInfo?
+    /// Evento do Calendário.
+    public var event: EventInfo?
+
+    public init(
+        app: AppLinkApp, url: URL, title: String, subtitle: String? = nil, place: PlaceInfo? = nil, event: EventInfo? = nil
+    ) {
+        self.app = app
+        self.url = url
+        self.title = title
+        self.subtitle = subtitle
+        self.place = place
+        self.event = event
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case app, url, title, subtitle, place, event
+    }
+
+    /// App, endereço e título são obrigatórios. Um lugar ou um evento ilegível vira `nil` em vez de derrubar o cartão: o link continua
+    /// abrindo o app.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        app = try container.decode(AppLinkApp.self, forKey: .app)
+        url = try container.decode(URL.self, forKey: .url)
+        title = try container.decode(String.self, forKey: .title)
+        subtitle = try container.decodeIfPresent(String.self, forKey: .subtitle)
+        place = (try? container.decodeIfPresent(PlaceInfo.self, forKey: .place)) ?? nil
+        event = (try? container.decodeIfPresent(EventInfo.self, forKey: .event)) ?? nil
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(app, forKey: .app)
+        try container.encode(url, forKey: .url)
+        try container.encode(title, forKey: .title)
+        try container.encodeIfPresent(subtitle, forKey: .subtitle)
+        try container.encodeIfPresent(place, forKey: .place)
+        try container.encodeIfPresent(event, forKey: .event)
+    }
+
+    /// Chave para reconhecer o mesmo item copiado duas vezes: no Calendário, o evento (o id entre aparelhos, senão o deste Mac); nos
+    /// outros, o endereço (`WebLink.dedupeKey`, que devolve o próprio texto para esquemas que não são da web).
+    public var dedupeKey: String {
+        // Um evento desligado (pacote de fora: id vazio) não tem identidade própria e cai no endereço, como os outros.
+        if app == .calendar, let event, let id = event.externalIdentifier ?? (event.identifier.isEmpty ? nil : event.identifier) {
+            return id
+        }
+        return WebLink.dedupeKey(for: url)
+    }
+
+    /// O título, ou o nome do app quando ele está em branco.
+    public var displayName: String {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? app.displayName : trimmed
+    }
+
+    /// O app, o subtítulo e o aviso de não encontrado, na ordem em que a voz os lê; o título fica por conta do rótulo do cartão.
+    public var spokenDetails: [String] {
+        var parts = [app.displayName]
+        if let subtitle, !subtitle.isEmpty { parts.append(subtitle) }
+        if event?.isMissing == true { parts.append("não encontrado") }
+        return parts
+    }
+}

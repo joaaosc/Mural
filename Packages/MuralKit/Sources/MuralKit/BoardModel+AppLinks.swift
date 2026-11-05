@@ -1,0 +1,77 @@
+import Foundation
+
+@MainActor
+extension BoardModel {
+    /// Cria um cartão de app para cada link e grava uma vez ao final, se criou algo.
+    ///
+    /// Repetidos (mesma `AppLinkSnapshot.dedupeKey`) dentro do lote ou já presentes na mesma pasta (ou soltos no mural, com
+    /// `parentID == nil`) não viram cartão de novo. O título do cartão é o nome do item.
+    /// - Returns: os ids dos cartões criados, na ordem do lote.
+    @discardableResult
+    public func importAppLinks(_ drafts: [AppLinkDraft], into parentID: UUID? = nil, at anchor: BoardPoint? = nil) -> [UUID] {
+        guard !isReadOnly else { return refuseEdit([]) }
+        var seen = Set(board.items.filter { $0.parentID == parentID }.compactMap { $0.appLink?.dedupeKey })
+        let now = Date.now
+        var pending: [BoardItem] = []
+        for draft in drafts {
+            let snapshot = draft.snapshot
+            guard seen.insert(snapshot.dedupeKey).inserted else { continue }
+            pending.append(
+                BoardItem(
+                    kind: .appLink, title: snapshot.displayName, createdAt: now.addingTimeInterval(Double(pending.count) * 0.001),
+                    parentID: parentID, appLink: snapshot))
+        }
+        let created = insertBatch(pending, anchor: anchor)
+        if !created.isEmpty { persist() }
+        return created.map(\.id)
+    }
+
+    /// Guarda o lugar resolvido de um cartão de Mapas (por exemplo, o do link curto) e o subtítulo, como o endereço.
+    /// Num mural só para ver (`isReadOnly`) fica como está: o lugar vai para as outras pessoas.
+    /// - Returns: `false`, sem gravar, se o cartão não é de app ou nada mudou.
+    @discardableResult
+    public func updateAppLinkPlace(itemID: UUID, place: PlaceInfo?, subtitle: String?) -> Bool {
+        guard !isReadOnly else { return false }
+        guard var item = item(id: itemID), item.kind == .appLink, var snapshot = item.appLink,
+            snapshot.place != place || snapshot.subtitle != subtitle
+        else { return false }
+        snapshot.place = place
+        snapshot.subtitle = subtitle
+        item.appLink = snapshot
+        board.update(item)
+        persist()
+        return true
+    }
+
+    /// Troca o estado guardado do evento do Calendário; o título do cartão não muda (é o que a pessoa vê e pode ter editado).
+    /// Num mural só para ver (`isReadOnly`) fica como está: quem mantém o cartão é o Mac de quem o criou.
+    /// - Returns: `false`, sem gravar, se o cartão não é de app ou nada mudou.
+    @discardableResult
+    public func updateCalendarEvent(itemID: UUID, event: EventInfo) -> Bool {
+        guard !isReadOnly else { return false }
+        guard var item = item(id: itemID), item.kind == .appLink, var snapshot = item.appLink, snapshot.event != event
+        else { return false }
+        snapshot.event = event
+        item.appLink = snapshot
+        board.update(item)
+        persist()
+        return true
+    }
+
+    /// Marca o evento como não encontrado no Calendário deste Mac, mantendo o último estado conhecido.
+    ///
+    /// Vale mesmo num mural só para ver: o estado é deste Mac (`SharedFieldPolicy`) e não muda o que as outras pessoas veem.
+    /// - Returns: `false`, sem gravar, se o cartão não tem evento ou já estava marcado.
+    @discardableResult
+    public func markCalendarEventMissing(_ itemID: UUID) -> Bool {
+        guard var item = item(id: itemID), item.kind == .appLink, var snapshot = item.appLink, var event = snapshot.event,
+            !event.isMissing
+        else { return false }
+        event.isMissing = true
+        snapshot.event = event
+        item.appLink = snapshot
+        board.update(item)
+        persist()
+        return true
+    }
+}

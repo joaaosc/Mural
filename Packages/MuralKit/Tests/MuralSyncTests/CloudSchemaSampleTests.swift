@@ -92,7 +92,8 @@ struct CloudSchemaSampleTests {
             #expect(try CardRecordMapping.fields(for: card.item, layer: card.layer ?? 0) == card.record.fields)
         }
         let kinds = Set(cards.map(\.item.kind))
-        #expect(kinds.isSuperset(of: [.folder, .text, .checklist, .sticky, .link, .image, .reminder, .music, .fileReference, .audio]))
+        #expect(
+            kinds.isSuperset(of: [.folder, .text, .checklist, .sticky, .link, .image, .reminder, .music, .fileReference, .audio, .appLink]))
     }
 
     @Test("O cartão dentro da pasta aponta para a pasta do exemplo")

@@ -36,6 +36,9 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
     public var contact: ContactSnapshot?
     /// O arquivo ou a pasta do Mac que o cartão aponta, quando `kind == .fileReference`; murais anteriores à versão 18 não têm o campo.
     public var fileReference: FileReferenceInfo?
+    /// O link e o último estado conhecido do item do app da Apple, quando `kind == .appLink`; murais anteriores à versão 18 não têm o
+    /// campo.
+    public var appLink: AppLinkSnapshot?
     /// Cor escolhida pela pessoa no menu do cartão, como as tags do Finder.
     public var colorTag: TagColor?
     /// Etiquetas com nome, como as tags do Finder: várias por cartão ou pasta, na forma de `TagName.normalize`. A cor de cada nome
@@ -72,6 +75,7 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
         music: MusicSnapshot? = nil,
         contact: ContactSnapshot? = nil,
         fileReference: FileReferenceInfo? = nil,
+        appLink: AppLinkSnapshot? = nil,
         colorTag: TagColor? = nil,
         tags: [String] = [],
         attachments: [NoteAttachment]? = nil,
@@ -97,6 +101,7 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
         self.music = music
         self.contact = contact
         self.fileReference = fileReference
+        self.appLink = appLink
         self.colorTag = colorTag
         self.tags = tags
         self.attachments = attachments
@@ -108,7 +113,7 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
 extension BoardItem {
     private enum CodingKeys: String, CodingKey {
         case id, kind, title, createdAt, parentID, position, fileName, text, caption
-        case checklist, stickyColor, imageMetadata, tag, keySentences, link, reminder, music, contact, fileReference
+        case checklist, stickyColor, imageMetadata, tag, keySentences, link, reminder, music, contact, fileReference, appLink
         case colorTag, tags, attachments, folderPosition, size
     }
 
@@ -137,6 +142,7 @@ extension BoardItem {
             music: try container.decodeIfPresent(MusicSnapshot.self, forKey: .music),
             contact: try container.decodeIfPresent(ContactSnapshot.self, forKey: .contact),
             fileReference: try container.decodeIfPresent(FileReferenceInfo.self, forKey: .fileReference),
+            appLink: try container.decodeIfPresent(AppLinkSnapshot.self, forKey: .appLink),
             colorTag: try container.decodeIfPresent(TagColor.self, forKey: .colorTag),
             tags: try container.decodeIfPresent([String].self, forKey: .tags) ?? [],
             attachments: try container.decodeIfPresent([NoteAttachment].self, forKey: .attachments),
@@ -165,6 +171,7 @@ extension BoardItem {
         try container.encodeIfPresent(music, forKey: .music)
         try container.encodeIfPresent(contact, forKey: .contact)
         try container.encodeIfPresent(fileReference, forKey: .fileReference)
+        try container.encodeIfPresent(appLink, forKey: .appLink)
         try container.encodeIfPresent(colorTag, forKey: .colorTag)
         // Sem etiqueta, a chave fica de fora: o cartão grava os mesmos bytes de antes da versão 16.
         if !tags.isEmpty {
@@ -181,7 +188,7 @@ extension BoardItem {
     /// o cartão campo a campo, e uma propriedade nova precisa de um caso aqui (o teste das chaves do JSON avisa quando falta).
     public enum Field: String, CaseIterable, Sendable {
         case kind, title, createdAt, parentID, position, fileName, text, caption
-        case checklist, stickyColor, imageMetadata, tag, keySentences, link, reminder, music, contact, fileReference
+        case checklist, stickyColor, imageMetadata, tag, keySentences, link, reminder, music, contact, fileReference, appLink
         case colorTag, tags, attachments, folderPosition, size
     }
 
@@ -211,6 +218,7 @@ extension BoardItem {
         case .music: music != other.music
         case .contact: contact != other.contact
         case .fileReference: fileReference != other.fileReference
+        case .appLink: appLink != other.appLink
         case .colorTag: colorTag != other.colorTag
         case .tags: tags != other.tags
         case .attachments: attachments != other.attachments

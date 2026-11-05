@@ -1359,7 +1359,7 @@ public final class BoardModel {
         let rootIndices = placed.indices.filter { placed[$0].parentID == nil }
         if !rootIndices.isEmpty {
             let positions = BoardLayout.importPositions(
-                kinds: rootIndices.map { placed[$0].kind }, anchor: anchor, avoiding: board.rootItems)
+                sizes: rootIndices.map { BoardLayout.cardSize(for: placed[$0]) }, anchor: anchor, avoiding: board.rootItems)
             for (index, position) in zip(rootIndices, positions) {
                 placed[index].position = position
             }

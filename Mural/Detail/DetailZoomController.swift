@@ -16,7 +16,7 @@ enum DetailZoomTarget: Equatable {
         case .checklist, .reminder, .contact, .fileReference: self = .text
         case .image: self = .image
         case .pdf: self = .pdf
-        case .sticky, .link, .video, .audio, .music, .folder: self = .none
+        case .sticky, .link, .video, .audio, .music, .folder, .appLink: self = .none
         }
     }
 }

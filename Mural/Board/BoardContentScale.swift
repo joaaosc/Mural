@@ -16,7 +16,7 @@ extension View {
     /// Dá ao conteúdo do cartão a escala do tamanho em que ele é mostrado, em relação ao tamanho padrão do tipo dele. Um tipo
     /// que não muda de tamanho tem sempre o padrão e, portanto, escala 1.
     func contentScaled(for item: BoardItem, width: Double, height: Double) -> some View {
-        let standard = BoardLayout.cardSize(for: item.kind)
+        let standard = BoardLayout.cardSize(for: item)
         return environment(
             \.boardContentScale,
             BoardLayout.contentScale(width: width, height: height, defaultWidth: standard.width, defaultHeight: standard.height))

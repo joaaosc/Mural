@@ -57,6 +57,7 @@ public enum BoardPortablePackageError: Error, Equatable, Sendable {
     case invalidMusic(UUID)
     case invalidContact(UUID)
     case invalidFileReference(UUID)
+    case invalidAppLink(UUID)
     case missingAsset(String)
     case duplicateAsset(String)
     case unreferencedAsset(String)
@@ -399,6 +400,7 @@ public actor BoardPortablePackageService {
             try validateMusic(of: item, forImport: forImport)
             try validateContact(of: item, forImport: forImport)
             try validateFileReference(of: item)
+            try validateAppLink(of: item)
             if item.kind.storesFile {
                 guard let fileName = item.fileName else {
                     throw BoardPortablePackageError.missingAsset("\(item.id.uuidString):fileName")
@@ -501,6 +503,29 @@ public actor BoardPortablePackageService {
             (reference.path?.utf8.count ?? 0) <= 4_096, (reference.bookmark?.count ?? 0) <= 64 * 1024,
             (reference.byteCount ?? 0) >= 0
         else { throw BoardPortablePackageError.invalidFileReference(item.id) }
+    }
+
+    /// Um cartão de app guarda só o link e o último estado, sem arquivo. O link é de um app reconhecido e do mesmo app que o cartão
+    /// diz (um pacote adulterado não troca um link qualquer por "Notas"); os textos têm teto e as coordenadas ficam na faixa da Terra.
+    private func validateAppLink(of item: BoardItem) throws {
+        guard item.kind == .appLink else {
+            if item.appLink != nil { throw BoardPortablePackageError.invalidAppLink(item.id) }
+            return
+        }
+        guard let appLink = item.appLink, item.fileName == nil, item.title.count <= 1_000,
+            AppLinkClassifier.classify(appLink.url)?.app == appLink.app,
+            appLink.title.count <= 1_000, (appLink.subtitle?.count ?? 0) <= 500,
+            appLink.place.map(isValid) ?? true, appLink.event.map(isValid) ?? true
+        else { throw BoardPortablePackageError.invalidAppLink(item.id) }
+    }
+
+    private func isValid(_ place: PlaceInfo) -> Bool {
+        place.hasValidCoordinates && (place.name?.count ?? 0) <= 1_000 && (place.address?.count ?? 0) <= 500
+    }
+
+    private func isValid(_ event: EventInfo) -> Bool {
+        [event.identifier, event.externalIdentifier, event.location, event.calendarTitle, event.calendarColorHex]
+            .allSatisfy { ($0?.count ?? 0) <= 1_000 }
     }
 
     private func isValid(_ contact: ContactSnapshot, forImport: Bool) -> Bool {

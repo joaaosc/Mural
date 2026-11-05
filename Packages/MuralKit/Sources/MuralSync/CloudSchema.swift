@@ -61,5 +61,7 @@ public enum CloudSchema {
         // Cartão, desde o formato 18: a referência a arquivo, em JSON de `FileReferenceInfo` já sem as partes locais (marcador,
         // caminho e "não encontrado"). O cartão de áudio não tem chave própria: o arquivo vai num registro `MediaFile`, como o vídeo.
         case fileReference
+        // Cartão, desde o formato 18: o cartão de app, em JSON de `AppLinkSnapshot` já sem o "não encontrado" do evento.
+        case appLink
     }
 }

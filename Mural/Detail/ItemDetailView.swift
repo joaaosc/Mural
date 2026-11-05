@@ -48,7 +48,7 @@ struct ItemDetailView: View {
             ImageDetailView(item: item, model: model, session: session)
         case .video, .audio:
             VideoDetailView(url: model.fileURL(for: item), title: item.title)
-        case .fileReference:
+        case .fileReference, .appLink:
             Text(item.title)
         case .pdf:
             PDFDetailView(itemID: item.id, url: model.fileURL(for: item), session: session)

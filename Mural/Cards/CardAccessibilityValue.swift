@@ -58,6 +58,8 @@ enum CardAccessibilityValue {
             parts += item.contact?.spokenDetails ?? []
         case .fileReference:
             parts += item.fileReference?.spokenDetails ?? []
+        case .appLink:
+            parts += item.appLink?.spokenDetails ?? []
         case .audio:
             parts.append("Áudio")
         case .video:

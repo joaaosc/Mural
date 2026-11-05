@@ -248,7 +248,7 @@ struct CardButton: View {
         if let onResize, item.kind == .sticky {
             BoardSizeMenu(
                 sides: BoardLayout.stickyPresetSides,
-                isStandard: isStandardSize ?? (BoardLayout.size(of: item) == BoardLayout.cardSize(for: item.kind))
+                isStandard: isStandardSize ?? (BoardLayout.size(of: item) == BoardLayout.cardSize(for: item))
             ) { size in
                 withAnimation(reduceMotion ? nil : .smooth) { onResize(item.id, size) }
             }

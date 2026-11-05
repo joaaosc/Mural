@@ -3,11 +3,13 @@ import AppKit
 /// Os painéis de Privacidade dos Ajustes do Sistema que o Mural e o Editor do Mural sabem abrir.
 public enum SystemSettingsPane: Sendable {
     case reminders
+    case calendars
     case media
 
     private var url: URL? {
         switch self {
         case .reminders: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Reminders")
+        case .calendars: URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Calendars")
         case .media: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Media")
         }
     }

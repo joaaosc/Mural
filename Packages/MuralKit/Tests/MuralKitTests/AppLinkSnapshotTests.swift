@@ -1,0 +1,157 @@
+import Foundation
+import Testing
+
+@testable import MuralKit
+
+@Suite("Cartão de app no formato 18")
+struct AppLinkSnapshotTests {
+    private static let date = Date(timeIntervalSinceReferenceDate: 800_000_000.25)
+    private static let mapsURL = URL(string: "https://maps.apple.com/place?coordinate=1,2&name=Lugar")!
+
+    private static func event(isMissing: Bool = false) -> EventInfo {
+        EventInfo(
+            identifier: "EV-LOCAL", externalIdentifier: "EV-EXT", start: date, end: date.addingTimeInterval(3_600), isAllDay: false,
+            location: "Sala 2", calendarTitle: "Trabalho", calendarColorHex: "#336699", isMissing: isMissing)
+    }
+
+    private static func calendarItem(isMissing: Bool = true) -> BoardItem {
+        BoardItem(
+            kind: .appLink, title: "Reunião", createdAt: date,
+            appLink: AppLinkSnapshot(
+                app: .calendar, url: URL(string: "ical://ekevent/EV-LOCAL")!, title: "Reunião", event: event(isMissing: isMissing)))
+    }
+
+    private static func mapsItem() -> BoardItem {
+        BoardItem(
+            kind: .appLink, title: "Lugar", createdAt: date,
+            appLink: AppLinkSnapshot(
+                app: .maps, url: mapsURL, title: "Lugar", subtitle: "Rua A",
+                place: PlaceInfo(latitude: 1, longitude: 2, name: "Lugar", address: "Rua A")))
+    }
+
+    // MARK: Codificação
+
+    @Test("Ida e volta pelo JSON; o app é gravado pelo nome, que é contrato")
+    func codingRoundTrip() throws {
+        for item in [Self.calendarItem(), Self.mapsItem()] {
+            #expect(try JSONDecoder().decode(BoardItem.self, from: JSONEncoder().encode(item)) == item)
+        }
+        #expect(AppLinkApp.allCases.map(\.rawValue) == ["notes", "shortcuts", "maps", "calendar", "weather"])
+        #expect(AppLinkApp.allCases.map(\.displayName) == ["Notas", "Atalhos", "Mapas", "Calendário", "Tempo"])
+    }
+
+    @Test("Lugar ou evento ilegível vira nil sem derrubar o cartão; app desconhecido não é lido")
+    func tolerantDecoding() throws {
+        let json = #"{"app":"maps","url":"https://maps.apple.com/?q=x","title":"x","place":{"latitude":"norte"},"event":7}"#
+        let snapshot = try JSONDecoder().decode(AppLinkSnapshot.self, from: Data(json.utf8))
+        #expect(snapshot.app == .maps && snapshot.place == nil && snapshot.event == nil)
+
+        let unknown = #"{"app":"music","url":"https://example.com","title":"x"}"#
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode(AppLinkSnapshot.self, from: Data(unknown.utf8)) }
+    }
+
+    @Test("A identidade do evento é o id entre aparelhos; a dos outros, o endereço")
+    func dedupeKey() throws {
+        #expect(try #require(Self.calendarItem().appLink).dedupeKey == "EV-EXT")
+        let maps = try #require(Self.mapsItem().appLink)
+        #expect(maps.dedupeKey == WebLink.dedupeKey(for: Self.mapsURL))
+        let notes = AppLinkSnapshot(app: .notes, url: URL(string: "applenotes:note/1")!, title: " ")
+        #expect(notes.dedupeKey == "applenotes:note/1")
+        #expect(notes.displayName == "Notas", "título em branco usa o nome do app")
+    }
+
+    // MARK: Partes locais
+
+    @Test("Só o não encontrado do evento é local; o id do evento viaja pelo iCloud, como o do lembrete")
+    func sharedDropsOnlyIsMissing() throws {
+        let shared = try #require(SharedFieldPolicy.shared(Self.calendarItem()).appLink?.event)
+        #expect(!shared.isMissing)
+        #expect(shared.identifier == "EV-LOCAL" && shared.externalIdentifier == "EV-EXT")
+        #expect(SharedFieldPolicy.scope(of: .appLink) == .shared)
+        #expect(SharedFieldPolicy.localAppLinkKeys == ["isMissing"])
+    }
+
+    @Test("O cartão que chega mantém o não encontrado deste Mac só quando é o mesmo evento")
+    func preservingLocalFieldsNeedsTheSameEvent() throws {
+        let local = Self.calendarItem(isMissing: true)
+        let incoming = SharedFieldPolicy.shared(local)
+        #expect(SharedFieldPolicy.preservingLocalFields(of: local, in: incoming).appLink?.event?.isMissing == true)
+
+        var other = incoming
+        other.appLink?.event?.externalIdentifier = "OUTRO"
+        #expect(SharedFieldPolicy.preservingLocalFields(of: local, in: other).appLink?.event?.isMissing == false)
+    }
+
+    @Test("A importação de um pacote e a cópia para outras pessoas desligam o evento do Calendário")
+    func importAndShareExportDetachTheEvent() throws {
+        let board = Board(items: [Self.calendarItem()])
+        let imported = try BoardImportNormalizer.normalize(board, itemsURL: FileManager.default.temporaryDirectory)
+        let normalized = try #require(imported.items.first?.appLink?.event)
+        #expect(normalized.identifier.isEmpty && normalized.externalIdentifier == nil && !normalized.isMissing)
+
+        let exported = try #require(
+            BoardShareExporter.sharedItem(board.items[0], embedded: [], sizes: [:], now: Self.date).appLink?.event)
+        #expect(exported.identifier.isEmpty && exported.externalIdentifier == nil && !exported.isMissing)
+    }
+
+    // MARK: Versão e pacote
+
+    @Test("Cartão de app exige a versão 18, também no iCloud; sem ele, o mural volta à versão de antes")
+    func requiresIntegrationsVersion() {
+        var board = Board(items: [BoardItem(kind: .sticky, title: "p", createdAt: Self.date)])
+        #expect(board.formatVersion == 1)
+        board.items.append(Self.mapsItem())
+        #expect(board.requiredFormatVersion == Board.integrationsFormatVersion)
+        #expect(board.syncFormatVersion == Board.integrationsFormatVersion)
+        board.items.removeLast()
+        #expect(board.requiredFormatVersion == 1)
+        #expect(!ItemKind.appLink.storesFile)
+    }
+
+    @Test("Pacote recusa link que não é de app, app trocado, texto longo e coordenada fora da faixa")
+    func packageValidation() async throws {
+        let items = FileManager.default.temporaryDirectory.appendingPathComponent("MuralAppLink-\(UUID().uuidString)/Items")
+        try FileManager.default.createDirectory(at: items, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: items.deletingLastPathComponent()) }
+        let service = BoardPortablePackageService()
+        try await service.validateBoard(Board(items: [Self.mapsItem(), Self.calendarItem()]), itemsURL: items)
+
+        var web = Self.mapsItem()
+        web.appLink?.url = URL(string: "https://example.com")!
+        var swapped = Self.mapsItem()
+        swapped.appLink?.app = .notes
+        var long = Self.mapsItem()
+        long.appLink?.subtitle = String(repeating: "a", count: 501)
+        var farAway = Self.mapsItem()
+        farAway.appLink?.place?.latitude = 95
+        let stray = BoardItem(kind: .sticky, title: "p", appLink: Self.mapsItem().appLink)
+        for item in [web, swapped, long, farAway, stray] {
+            await #expect(throws: BoardPortablePackageError.invalidAppLink(item.id)) {
+                try await service.validateBoard(Board(items: [item]), itemsURL: items)
+            }
+        }
+    }
+
+    // MARK: Modelo
+
+    @Test("Importar links de app pula os repetidos do lote e os que já estão na mesma pasta")
+    @MainActor
+    func importSkipsDuplicates() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MuralAppLinkModel-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = BoardModel(board: Board(items: [Self.mapsItem()]), store: BoardStore(directory: directory), persistence: .deferred)
+        let notes = AppLinkDraft(app: .notes, url: URL(string: "applenotes:note/1")!, title: "Compras")
+        let maps = try #require(AppLinkClassifier.classify(Self.mapsURL))
+
+        let created = model.importAppLinks([notes, notes, maps])
+        #expect(created.count == 1, "a nota repetida e o lugar que já estava no mural ficam de fora")
+        let item = try #require(model.item(id: created[0]))
+        #expect(item.kind == .appLink && item.title == "Compras" && item.appLink?.app == .notes)
+        #expect(model.board.formatVersion == Board.integrationsFormatVersion)
+
+        let place = PlaceInfo(latitude: 3, longitude: 4, name: "Novo")
+        #expect(model.updateAppLinkPlace(itemID: created[0], place: place, subtitle: "Rua B"))
+        #expect(model.item(id: created[0])?.appLink?.place == place)
+        #expect(!model.updateAppLinkPlace(itemID: created[0], place: place, subtitle: "Rua B"), "nada mudou")
+    }
+}

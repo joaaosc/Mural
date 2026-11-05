@@ -17,6 +17,7 @@ extension ItemKind {
         case .music: "Apple Music"
         case .contact: "Contato"
         case .fileReference: "Referência a arquivo"
+        case .appLink: "Cartão de app"
         }
     }
 
@@ -36,6 +37,7 @@ extension ItemKind {
         case .music: "music.note"
         case .contact: "person.crop.circle"
         case .fileReference: "document"
+        case .appLink: "app"
         }
     }
 }

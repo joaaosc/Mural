@@ -106,6 +106,12 @@ enum SyncFixtures {
             fileReference: FileReferenceInfo(
                 displayName: "Relatório.zip", byteCount: 123_456, typeIdentifier: "public.zip-archive", isDirectory: false,
                 bookmark: Data([1, 2, 3]), path: "/Users/fulana/Documentos/Relatório.zip", isMissing: true),
+            appLink: AppLinkSnapshot(
+                app: .calendar, url: URL(string: "ical://ekevent/EV-1")!, title: "Reunião", subtitle: "Sala 2",
+                place: PlaceInfo(latitude: -22.9, longitude: -43.2, name: "Escritório", address: "Rua A, 1"),
+                event: EventInfo(
+                    identifier: "EV-1", externalIdentifier: "EV-EXT-1", start: otherFractionalDate, end: thirdFractionalDate,
+                    isAllDay: false, location: "Sala 2", calendarTitle: "Trabalho", calendarColorHex: "#336699", isMissing: true)),
             colorTag: .purple,
             tags: ["Viagem", "Cliente 001"],
             attachments: [NoteAttachment(fileName: "AAAAAAAA-0000-4000-8000-000000000002.png", pixelWidth: 640, pixelHeight: 480)],

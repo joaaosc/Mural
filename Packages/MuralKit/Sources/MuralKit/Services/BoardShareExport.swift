@@ -63,6 +63,9 @@ struct BoardShareExporter {
             reminder.externalIdentifier = nil
             copy.reminder = reminder
         }
+        // O evento do cartão de app também vai sem vínculo com o Calendário de quem exporta.
+        copy.appLink?.event?.identifier = ""
+        copy.appLink?.event?.externalIdentifier = nil
         if var link = copy.link, let original = item.link {
             link.url = WebLink.removingTrackingParameters(from: link.url)
             link.previewImageFile = original.previewImageFile.flatMap { embedded.contains($0) ? $0 : nil }

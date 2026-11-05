@@ -84,6 +84,7 @@ public enum CardRecordMapping {
         values[.music] = try shared.music.map { .data(try SyncJSON.encode($0)) }
         values[.contact] = try shared.contact.map { .data(try SyncJSON.encode($0)) }
         values[.fileReference] = try shared.fileReference.map { .data(try SyncJSON.encode($0)) }
+        values[.appLink] = try shared.appLink.map { .data(try SyncJSON.encode($0)) }
         values[.attachments] = try shared.attachments.map { .data(try SyncJSON.encode($0)) }
         // Sem etiqueta não há campo, como no arquivo: o registro de um cartão sem etiquetas fica igual ao de antes.
         values[.tags] = shared.tags.isEmpty ? nil : .data(try SyncJSON.encode(shared.tags))
@@ -171,6 +172,7 @@ public enum CardRecordMapping {
             music: try reader.json(MusicSnapshot.self, .music),
             contact: try reader.json(ContactSnapshot.self, .contact),
             fileReference: try reader.json(FileReferenceInfo.self, .fileReference),
+            appLink: try reader.json(AppLinkSnapshot.self, .appLink),
             colorTag: colorTag,
             tags: try reader.json([String].self, .tags) ?? [],
             attachments: attachments,

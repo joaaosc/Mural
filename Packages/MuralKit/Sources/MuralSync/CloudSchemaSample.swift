@@ -123,6 +123,12 @@ public enum CloudSchemaSample {
             BoardItem(
                 kind: .audio, title: "Gravação de exemplo", createdAt: date(13), position: place(5, 0),
                 fileName: "\(UUID().uuidString).m4a"),
+            BoardItem(
+                kind: .appLink, title: "Lugar de exemplo", createdAt: date(14), position: place(5, 1),
+                appLink: AppLinkSnapshot(
+                    app: .maps, url: URL(string: "https://maps.apple.com/place?coordinate=-22.95,-43.21&name=Exemplo")!,
+                    title: "Lugar de exemplo", subtitle: "Rua de exemplo",
+                    place: PlaceInfo(latitude: -22.95, longitude: -43.21, name: "Exemplo", address: "Rua de exemplo"))),
         ]
     }
 }

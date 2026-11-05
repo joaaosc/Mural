@@ -38,7 +38,7 @@ struct CardView: View {
                 ContactCard(contact: contact)
                     .colorTagDot(item.colorTag)
             }
-        case .fileReference:
+        case .fileReference, .appLink:
             CardTitleFallback(title: item.title)
                 .colorTagDot(item.colorTag)
         case .image, .video, .audio, .pdf:

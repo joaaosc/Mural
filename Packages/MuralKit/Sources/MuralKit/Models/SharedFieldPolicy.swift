@@ -5,7 +5,8 @@ import Foundation
 /// As frases curtas são escolhidas por cada Mac, com o modelo do aparelho, então ficam locais. A prévia de um link e a capa de uma
 /// música são arquivos guardados fora de `Items/`, com o nome que cada Mac deu: se subissem, os Macs se sobrescreveriam. Por isso
 /// link e música são compartilhados, mas cada um tem partes locais, declaradas aqui pelas chaves do JSON. Na referência a arquivo, o
-/// marcador de acesso da sandbox só vale no Mac que o criou e o caminho só diz algo nele: também são locais.
+/// marcador de acesso da sandbox só vale no Mac que o criou e o caminho só diz algo nele: também são locais. No cartão de app, o
+/// "não encontrado" do evento do Calendário é de cada Mac (o id do evento viaja, como o do lembrete).
 public enum SharedFieldPolicy {
     /// Se o campo viaja para as outras pessoas (`shared`) ou fica no Mac (`local`).
     public enum Scope: Sendable {
@@ -19,7 +20,8 @@ public enum SharedFieldPolicy {
         case .keySentences:
             .local
         case .kind, .title, .createdAt, .parentID, .position, .fileName, .text, .caption, .checklist, .stickyColor, .imageMetadata,
-            .tag, .link, .reminder, .music, .contact, .fileReference, .colorTag, .tags, .attachments, .folderPosition, .size:
+            .tag, .link, .reminder, .music, .contact, .fileReference, .appLink, .colorTag, .tags, .attachments, .folderPosition,
+            .size:
             .shared
         }
     }
@@ -52,6 +54,10 @@ public enum SharedFieldPolicy {
 
     /// Chaves do JSON de `FileReferenceInfo` que vão para as outras pessoas.
     public static let sharedFileReferenceKeys: Set<String> = ["displayName", "byteCount", "typeIdentifier", "isDirectory"]
+
+    /// Chaves do JSON de `EventInfo` (em `AppLinkSnapshot.event`) que são de cada Mac: o "não encontrado". O id do evento viaja,
+    /// como o do lembrete; quem o zera é a exportação do pacote.
+    public static let localAppLinkKeys: Set<String> = ["isMissing"]
 
     /// Tipos que só o Mac de quem criou o cartão atualiza a partir do Lembretes ou do Música; os outros mostram o último estado
     /// guardado.
@@ -135,6 +141,7 @@ public enum SharedFieldPolicy {
             reference.isMissing = false
             copy.fileReference = reference
         }
+        copy.appLink?.event?.isMissing = false
         return copy
     }
 
@@ -143,7 +150,8 @@ public enum SharedFieldPolicy {
     /// - os arquivos e o estado da prévia, se os dois são link para o mesmo endereço;
     /// - a capa e o id da biblioteca, se os dois são o mesmo item de música (mesmo tipo, `catalogID` e `libraryPlaylistName`);
     /// - o marcador, o caminho e o "não encontrado" da referência a arquivo, se os dois apontam o mesmo alvo (`dedupeKey`). Sem isso, o
-    ///   marcador sumiria a cada chegada do cartão pelo iCloud.
+    ///   marcador sumiria a cada chegada do cartão pelo iCloud;
+    /// - o "não encontrado" do evento do cartão de app, se os dois são o mesmo item (`AppLinkSnapshot.dedupeKey`).
     ///
     /// O que não se mantém fica como em `shared(_:)`, mesmo que o cartão que chegou trouxesse algo ali. Os campos compartilhados
     /// são sempre os de `incoming`.
@@ -176,6 +184,11 @@ public enum SharedFieldPolicy {
             reference.path = localReference.path
             reference.isMissing = localReference.isMissing
             result.fileReference = reference
+        }
+        if let localAppLink = local.appLink, let localEvent = localAppLink.event, result.appLink?.event != nil,
+            localAppLink.dedupeKey == result.appLink?.dedupeKey
+        {
+            result.appLink?.event?.isMissing = localEvent.isMissing
         }
         if let localAttachments = local.attachments, var attachments = result.attachments {
             for index in attachments.indices {

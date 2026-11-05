@@ -26,6 +26,19 @@ struct ExternalURLPolicyTests {
         #expect(!ExternalURLPolicy.allowsOpening(try #require(URL(string: text))))
     }
 
+    @Test("Rodar um atalho só num mural próprio; abrir o atalho, as notas e o mapa sempre; o que não é de app, nunca")
+    func appLinks() throws {
+        let run = try #require(URL(string: "shortcuts://run-shortcut?name=Foco"))
+        #expect(!ExternalURLPolicy.allowsOpeningAppLink(run, ownBoard: false))
+        #expect(ExternalURLPolicy.allowsOpeningAppLink(run, ownBoard: true))
+        for text in ["shortcuts://open-shortcut?name=Foco", "applenotes:note/1", "https://maps.apple.com/?q=x"] {
+            #expect(ExternalURLPolicy.allowsOpeningAppLink(try #require(URL(string: text)), ownBoard: false), "\(text)")
+        }
+        for text in ["file:///etc/passwd", "https://example.com", "javascript:alert(1)"] {
+            #expect(!ExternalURLPolicy.allowsOpeningAppLink(try #require(URL(string: text)), ownBoard: true), "\(text)")
+        }
+    }
+
     @Test(
         "Reconhece links https do Apple Music",
         arguments: [

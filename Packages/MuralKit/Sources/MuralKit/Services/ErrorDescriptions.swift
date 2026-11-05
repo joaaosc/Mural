@@ -123,6 +123,8 @@ extension BoardPortablePackageError: LocalizedError {
             "O pacote tem um cartão de contato inválido."
         case .invalidFileReference:
             "O pacote tem um cartão de referência a arquivo inválido."
+        case .invalidAppLink:
+            "O pacote tem um cartão de app inválido."
         case .missingAsset(let name):
             "Falta um arquivo de mídia no pacote (\(name))."
         case .duplicateAsset(let name):

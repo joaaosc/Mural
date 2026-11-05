@@ -59,9 +59,14 @@ extension SyncFixtures {
         let reference = BoardItem(
             kind: .fileReference, title: "Relatório.zip",
             fileReference: FileReferenceInfo(displayName: "Relatório.zip", byteCount: 1_234, typeIdentifier: "public.zip-archive"))
+        let appLink = BoardItem(
+            kind: .appLink, title: "Padaria",
+            appLink: AppLinkSnapshot(
+                app: .maps, url: URL(string: "https://maps.apple.com/?ll=1,2&q=Padaria")!, title: "Padaria",
+                place: PlaceInfo(latitude: 1, longitude: 2, name: "Padaria")))
         let freeText = BoardFreeText(text: "Oi", position: BoardPoint(x: 5, y: 6), createdAt: fractionalDate)
         return Board(
-            items: [folder, subfolder, sticky, note, image, video, pdf, list, link, reminder, music, contact, audio, reference],
+            items: [folder, subfolder, sticky, note, image, video, pdf, list, link, reminder, music, contact, audio, reference, appLink],
             freeTexts: [freeText])
     }
 

@@ -14,6 +14,7 @@ extension SearchField {
         case .music: "na música"
         case .contact: "no contato"
         case .fileReference: "no arquivo"
+        case .appLink: "no cartão de app"
         case .embedded: "no cartão embutido"
         }
     }

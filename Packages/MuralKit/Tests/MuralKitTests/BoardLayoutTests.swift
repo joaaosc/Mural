@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import MuralKit
@@ -63,6 +64,26 @@ struct BoardLayoutTests {
         photo.imageMetadata = ImageMetadata(pixelWidth: 1600, pixelHeight: 900, fileSizeBytes: 1, colorProfile: nil, palette: [])
         #expect(BoardLayout.aspectRatio(for: photo) == 1600.0 / 900.0)
         #expect(BoardLayout.aspectRatio(for: BoardItem(kind: .sticky, title: "p")) == 1.25)
+    }
+
+    @Test("Cartão de app: Mapas com lugar é maior, Tempo é médio e os outros são horizontais; o tamanho segue o do item")
+    func appLinkSizes() throws {
+        func item(_ link: String, title: String = "x") throws -> BoardItem {
+            let url = try #require(URL(string: link))
+            let draft = try #require(AppLinkClassifier.classify(url, title: title))
+            return BoardItem(kind: .appLink, title: title, appLink: draft.snapshot)
+        }
+        let map = try item("https://maps.apple.com/?ll=1,2&q=Lugar")
+        let search = try item("https://maps.apple.com/?q=Lugar")
+        let weather = try item("weather://?lat=1&lng=2&city=Rio")
+        let note = try item("applenotes:note/1")
+        func sides(_ size: (width: Double, height: Double)) -> [Double] { [size.width, size.height] }
+        #expect(sides(BoardLayout.cardSize(for: map)) == [320, 220] && sides(BoardLayout.size(of: map)) == [320, 220])
+        #expect(sides(BoardLayout.cardSize(for: search)) == [240, 120], "sem lugar, o mapa não aparece")
+        #expect(sides(BoardLayout.cardSize(for: weather)) == [240, 160])
+        #expect(sides(BoardLayout.cardSize(for: note)) == [240, 120] && sides(BoardLayout.cardSize(for: .appLink)) == [240, 120])
+        #expect(BoardLayout.aspectRatio(for: map) == 320.0 / 220.0)
+        #expect(BoardLayout.aspectRatio(for: note) == 2)
     }
 
     @Test("Link tem tamanho e proporção próprios")

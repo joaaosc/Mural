@@ -36,7 +36,8 @@ public struct BoardSummary: Equatable, Sendable {
 
     /// Ordem de listagem dos tipos: mídia, texto, o resto e, por último, as pastas.
     public static let displayOrder: [ItemKind] = [
-        .image, .video, .audio, .pdf, .text, .sticky, .link, .music, .checklist, .reminder, .contact, .fileReference, .folder,
+        .image, .video, .audio, .pdf, .text, .sticky, .link, .music, .checklist, .reminder, .contact, .appLink, .fileReference,
+        .folder,
     ]
 
     public static func make(from board: Board) -> BoardSummary {

@@ -1,0 +1,128 @@
+import Foundation
+import Testing
+
+@testable import MuralKit
+
+@Suite("Reconhecimento dos links de apps da Apple")
+struct AppLinkClassifierTests {
+    private func classify(_ text: String, title: String? = nil) throws -> AppLinkDraft? {
+        AppLinkClassifier.classify(try #require(URL(string: text)), title: title)
+    }
+
+    // MARK: Notas
+
+    @Test("Link do Notas, com e sem o nome que veio junto")
+    func notes() throws {
+        let titled = try #require(try classify("applenotes:note/1A2B3C?ownerIdentifier=x", title: "  Compras  "))
+        #expect(titled.app == .notes && titled.title == "Compras")
+        #expect(try classify("notes://showNote?identifier=1")?.title == "Nota")
+        #expect(try classify("applenotes:note/1")?.snapshot.title == "Nota")
+    }
+
+    @Test("Nota compartilhada pelo iCloud")
+    func iCloudNotes() throws {
+        let draft = try #require(try classify("https://www.icloud.com/notes/0abcDEF#Lista"))
+        #expect(draft.app == .notes && draft.title == "Nota")
+        #expect(try classify("https://icloud.com/notes/0abc")?.app == .notes)
+    }
+
+    // MARK: Atalhos
+
+    @Test("Atalho para rodar ou abrir, com o nome decodificado")
+    func shortcuts() throws {
+        let run = try #require(try classify("shortcuts://run-shortcut?name=Modo%20Foco"))
+        #expect(run.app == .shortcuts && run.title == "Modo Foco")
+        let open = try #require(try classify("shortcuts://open-shortcut?name=Di%C3%A1rio"))
+        #expect(open.title == "Diário")
+        #expect(try classify("shortcuts://run-shortcut") == nil, "sem nome não há atalho")
+        #expect(try classify("shortcuts://gallery") == nil)
+    }
+
+    @Test("Atalho compartilhado pelo iCloud")
+    func iCloudShortcuts() throws {
+        let draft = try #require(try classify("https://www.icloud.com/shortcuts/abc123"))
+        #expect(draft.app == .shortcuts && draft.title == "Atalho do iCloud")
+        #expect(try classify("https://www.icloud.com/shortcuts/abc123", title: "Ligar")?.title == "Ligar")
+        #expect(try classify("https://www.icloud.com/photos/abc") == nil)
+    }
+
+    // MARK: Mapas
+
+    @Test("Mapas no formato unificado: coordenada, nome e endereço")
+    func mapsUnified() throws {
+        let draft = try #require(
+            try classify(
+                "https://maps.apple.com/place?coordinate=-22.9519,-43.2105&name=Cristo%20Redentor&address=Parque%20Nacional%20da%20Tijuca"
+            ))
+        #expect(draft.app == .maps && draft.title == "Cristo Redentor" && draft.subtitle == "Parque Nacional da Tijuca")
+        let place = try #require(draft.place)
+        #expect(place.latitude == -22.9519 && place.longitude == -43.2105)
+        #expect(place.name == "Cristo Redentor" && place.address == "Parque Nacional da Tijuca")
+    }
+
+    @Test("Mapas nos formatos antigos: ll, q e place-id")
+    func mapsLegacy() throws {
+        let ll = try #require(try classify("https://maps.apple.com/?ll=48.8584,2.2945&q=Torre%20Eiffel"))
+        #expect(ll.title == "Torre Eiffel" && ll.place?.latitude == 48.8584 && ll.place?.name == "Torre Eiffel")
+
+        let search = try #require(try classify("https://maps.apple.com/?q=padaria"))
+        #expect(search.title == "padaria" && search.place == nil)
+
+        let placeID = try #require(try classify("https://maps.apple.com/place?place-id=I1234&name=Caf%C3%A9"))
+        #expect(placeID.title == "Café" && placeID.place == nil, "sem coordenada, o lugar fica para quem abre o cartão")
+
+        let outOfRange = try #require(try classify("https://maps.apple.com/?ll=91,10"))
+        #expect(outOfRange.place == nil && outOfRange.title == "Mapas")
+    }
+
+    @Test("Link curto de Mapas é reconhecido sem lugar")
+    func mapsShort() throws {
+        let draft = try #require(try classify("https://maps.apple/p/AbC123"))
+        #expect(draft.app == .maps && draft.place == nil && draft.title == "Mapas")
+        #expect(try classify("https://maps.apple/x/AbC123") == nil)
+    }
+
+    // MARK: Tempo e Calendário
+
+    @Test("Tempo pelo site e pelo esquema, com coordenadas e cidade")
+    func weather() throws {
+        let web = try #require(try classify("https://weather.apple.com/?lat=-23.55&lng=-46.63&city=S%C3%A3o%20Paulo"))
+        #expect(web.app == .weather && web.title == "São Paulo")
+        #expect(web.place == PlaceInfo(latitude: -23.55, longitude: -46.63, name: "São Paulo"))
+
+        let scheme = try #require(try classify("weather://?latitude=40.7&longitude=-74.0&name=Nova%20York"))
+        #expect(scheme.app == .weather && scheme.title == "Nova York" && scheme.place?.longitude == -74.0)
+        #expect(try classify("weather://")?.title == "Tempo")
+    }
+
+    @Test("Calendário por ical e webcal, sem evento")
+    func calendar() throws {
+        let ical = try #require(try classify("ical://ekevent/ABC?method=show"))
+        #expect(ical.app == .calendar && ical.snapshot.event == nil)
+        #expect(try classify("webcal://example.com/feriados.ics")?.app == .calendar)
+    }
+
+    // MARK: Recusas e tetos
+
+    @Test(
+        "Recusa o que não é link de app",
+        arguments: [
+            "http://maps.apple.com/?q=x", "https://example.com/notes", "javascript:alert(1)", "file:///Users/a/b.txt",
+            "https://maps.apple.com.evil.com/?q=x", "https://evil.com/maps.apple.com", "https://music.apple.com/br/album/x/1",
+            "https://www.icloud.com.evil.com/notes/x", "mailto:a@b.com",
+        ])
+    func rejects(_ text: String) throws {
+        let url = try #require(URL(string: text))
+        #expect(AppLinkClassifier.classify(url) == nil)
+        #expect(!AppLinkClassifier.isAppLink(url))
+    }
+
+    @Test("Título passa de 200 caracteres e endereço de 500: cortados com reticências")
+    func textsAreClipped() throws {
+        let longName = String(repeating: "a", count: 300)
+        let longAddress = String(repeating: "r", count: 900)
+        let draft = try #require(try classify("https://maps.apple.com/?q=\(longName)&address=\(longAddress)"))
+        #expect(draft.title?.count == 200 && draft.title?.hasSuffix("…") == true)
+        #expect(draft.subtitle?.count == 500 && draft.subtitle?.hasSuffix("…") == true)
+    }
+}

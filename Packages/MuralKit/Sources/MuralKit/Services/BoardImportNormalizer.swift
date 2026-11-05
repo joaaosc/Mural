@@ -143,6 +143,10 @@ enum BoardImportNormalizer {
             reference.isMissing = false
             item.fileReference = reference
         }
+        // O evento do cartão de app chega desligado do Calendário, como o lembrete logo abaixo.
+        item.appLink?.event?.identifier = ""
+        item.appLink?.event?.externalIdentifier = nil
+        item.appLink?.event?.isMissing = false
         // O lembrete chega desligado do app Lembretes: sem identificador, nenhum arquivo consegue ler nem marcar um lembrete real.
         if var reminder = item.reminder {
             reminder.identifier = ""

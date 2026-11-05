@@ -1,8 +1,10 @@
 import Foundation
 
-/// Quais endereços vindos de conteúdo importado (lembrete, música, link dentro de PDF) podem ser entregues ao sistema.
+/// Quais endereços vindos de conteúdo importado (lembrete, música, link dentro de PDF, cartão de app) podem ser entregues ao sistema.
 ///
-/// Um `.mural` de outra pessoa não é confiável: um clique não pode abrir `file:`, `smb:`, `shortcuts:` nem esquemas de apps.
+/// Um `.mural` de outra pessoa não é confiável: um clique não pode abrir `file:`, `smb:` nem esquemas de apps quaisquer. Do cartão de
+/// app só abrem os links que `AppLinkClassifier` reconhece, e `shortcuts://run-shortcut`, que roda um atalho sem perguntar, só num
+/// mural próprio: num mural recebido, o atalho só abre no app Atalhos.
 public enum ExternalURLPolicy {
     /// Esquemas de fora da web que o sistema pode abrir: e-mail, ligação, mensagem e FaceTime.
     public static let systemSchemes: Set<String> = ["mailto", "tel", "sms", "facetime", "facetime-audio"]
@@ -14,6 +16,16 @@ public enum ExternalURLPolicy {
         if WebLink.isWeb(url) { return true }
         guard let scheme = url.scheme?.lowercased() else { return false }
         return systemSchemes.contains(scheme)
+    }
+
+    /// Indica se o link de um cartão de app pode ser aberto: só os que `AppLinkClassifier` reconhece, e rodar um atalho
+    /// (`shortcuts://run-shortcut`) só num mural próprio (`ownBoard`).
+    public static func allowsOpeningAppLink(_ url: URL, ownBoard: Bool) -> Bool {
+        guard AppLinkClassifier.classify(url) != nil,
+            let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        else { return false }
+        let runsShortcut = components.scheme?.lowercased() == "shortcuts" && components.host?.lowercased() == "run-shortcut"
+        return ownBoard || !runsShortcut
     }
 
     /// Indica se o endereço é um link `https` do Apple Music (host exato, sem diferenciar maiúsculas).

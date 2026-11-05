@@ -475,7 +475,7 @@ struct BoardCanvasView: View {
             onEditTags: onEditTags,
             onResize: { id, size in commitResize(.item(id), to: size) },
             isStandardSize: size.map { displayedSize in
-                let standard = BoardLayout.cardSize(for: item.kind)
+                let standard = BoardLayout.cardSize(for: item)
                 return displayedSize.width == standard.width && displayedSize.height == standard.height
             },
             onToggleReminder: onToggleReminder,

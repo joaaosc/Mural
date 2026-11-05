@@ -10,6 +10,8 @@ public enum SearchField: String, CaseIterable, Sendable {
     case tags, checklist, link, reminder, music, contact, embedded
     /// Nome e caminho do alvo de uma referência a arquivo (o caminho é o deste Mac).
     case fileReference
+    /// Título, subtítulo, lugar e nome do app de um cartão de app.
+    case appLink
 }
 
 /// Uma unidade pesquisável: o próprio mural, um cartão (pasta inclusa) ou um texto livre. É um valor simples e `Sendable`
@@ -79,6 +81,10 @@ public struct SearchDocument: Identifiable, Sendable, Equatable {
             }
             if let reference = item.fileReference {
                 fields[.fileReference] = joined([reference.displayName, reference.path])
+            }
+            if let appLink = item.appLink {
+                fields[.appLink] = joined(
+                    [appLink.title, appLink.subtitle, appLink.place?.name, appLink.place?.address, appLink.app.displayName])
             }
             fields[.embedded] = joined(item.embeddedCards.compactMap { $0.card?.title })
 

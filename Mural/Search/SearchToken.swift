@@ -47,7 +47,7 @@ enum SearchTokenCatalog {
         type("Listas", "lista", .checklist), type("Links", "link", .link), type("PDFs", "pdf", .pdf),
         type("Músicas", "musica", .music), type("Contatos", "contato", .contact),
         type("Lembretes", "lembrete", .reminder), type("Áudios", "audio", .audio), type("Arquivos", "arquivo", .fileReference),
-        type("Pastas", "pasta", .folder),
+        type("Apps", "app", .appLink), type("Pastas", "pasta", .folder),
     ]
 
     static let colors: [SearchToken] = [
