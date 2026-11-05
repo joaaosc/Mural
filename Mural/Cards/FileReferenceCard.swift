@@ -14,9 +14,9 @@ struct FileReferenceCard: View {
                 .resizable()
                 .frame(width: 32, height: 32)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(reference.displayName)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 11.5, weight: .semibold))
                     .lineLimit(1)
                     .truncationMode(.middle)
                 if let path = reference.path {

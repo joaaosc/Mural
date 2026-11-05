@@ -43,7 +43,7 @@ struct MissingTargetStrip: View {
         .padding(.leading, 8)
         .padding(.trailing, 2)
         .background(Color(nsColor: .windowBackgroundColor).opacity(0.85), in: .capsule)
-        .padding(4)
+        .padding(3)
     }
 }
 
