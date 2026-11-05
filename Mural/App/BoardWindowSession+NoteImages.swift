@@ -2,23 +2,41 @@ import Foundation
 import MuralKit
 
 extension BoardWindowSession {
+    private static let resizeActionName = "Redimensionar Imagem"
+
     /// Muda a largura de uma imagem da nota aberta na leitura, com uma entrada de desfazer ("Redimensionar Imagem").
     /// Recusa em mural só para ver, com a nota em edição (o rascunho é a fonte do texto) ou fora do mural.
     /// - Returns: `true` se o texto mudou.
     @discardableResult
     func resizeNoteImage(_ itemID: UUID, source: String, toPercent percent: Int) -> Bool {
         guard canEdit, let model, editingItemID != itemID, noteDrafts[itemID] == nil,
-            let before = model.item(id: itemID)?.text
+            let before = model.item(id: itemID)?.text,
+            model.resizeNoteImage(itemID, source: source, toPercent: percent),
+            let after = model.item(id: itemID)?.text
         else { return false }
-        let open = openStretchIDs(for: itemID, source: before)
-        let changed = recordUndo("Redimensionar Imagem", items: [itemID]) {
-            model.resizeNoteImage(itemID, source: source, toPercent: percent)
-        }
-        guard changed else { return false }
-        if !open.isEmpty, let updated = model.item(id: itemID)?.text {
-            recordOpenStretches(Set(open), for: itemID, source: updated)
-        }
+        carryOpenStretches(of: itemID, from: before, to: after)
+        registerNoteTextUndo(itemID, restoring: before, replacing: after)
         captureBoardIfNeeded()
         return true
+    }
+
+    /// O desfazer da imagem troca só o texto da nota, e só se ele continua como a ação o deixou: uma edição feita depois
+    /// vale mais que a entrada. O refazer nasce aqui mesmo, ao desfazer.
+    private func registerNoteTextUndo(_ itemID: UUID, restoring target: String, replacing current: String) {
+        guard let undoManager, !isClosed else { return }
+        undoManager.registerUndo(withTarget: self) { session in
+            session.revealForUndo?()
+            guard session.model?.replaceNoteText(itemID, from: current, to: target) == true else { return }
+            session.carryOpenStretches(of: itemID, from: current, to: target)
+            session.registerNoteTextUndo(itemID, restoring: current, replacing: target)
+            session.captureBoardIfNeeded()
+        }
+        undoManager.setActionName(Self.resizeActionName)
+    }
+
+    /// Os parágrafos abertos da página continuam abertos no texto novo, como em `toggleNoteTask`.
+    private func carryOpenStretches(of itemID: UUID, from old: String, to new: String) {
+        let open = openStretchIDs(for: itemID, source: old)
+        if !open.isEmpty { recordOpenStretches(Set(open), for: itemID, source: new) }
     }
 }
