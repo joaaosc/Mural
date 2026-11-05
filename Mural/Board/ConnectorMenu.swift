@@ -10,6 +10,7 @@ struct ConnectorMenu: View {
     var body: some View {
         Group {
             Button("Inverter Direção", systemImage: "arrow.left.arrow.right", action: reverse)
+                .disabled(!actions.canReverse(connector.id))
             Menu("Ponta") {
                 headToggle("Nenhuma", BoardConnector.Head.none)
                 headToggle("No Fim", .end)

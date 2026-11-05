@@ -108,17 +108,43 @@ struct ConnectorSessionTests {
         #expect(fixture.model.board.connectors == [connector])
     }
 
-    @Test("Ligar de novo o mesmo par não cria outra ligação nem entra no desfazer")
-    func connectingTheSamePairAgainIsRefused() async throws {
+    @Test("Ligar de novo no mesmo sentido não cria outra ligação nem entra no desfazer")
+    func connectingTheSameDirectionAgainIsRefused() async throws {
         let fixture = try await makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
         let connector = try connect(fixture)
         fixture.undo.removeAllActions()
         // Fora de um grupo, como em `inkReadOnly`: um grupo vazio já contaria como algo a desfazer.
-        let again = fixture.session.connect(from: fixture.second.id, to: fixture.first.id)
+        let again = fixture.session.connect(from: fixture.first.id, to: fixture.second.id)
         #expect(again == nil)
         #expect(fixture.model.board.connectors == [connector])
+        #expect(fixture.model.lastError == "Estes cartões já estão ligados neste sentido.")
         #expect(!fixture.undo.canUndo)
+    }
+
+    @Test("Ligar de volta cria B→A junto com A→B; inverter uma delas é recusado com aviso; desfazer e refazer valem")
+    func connectingBackAndReverseRefused() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let forward = try connect(fixture)
+        let back = try #require(
+            grouped(fixture) { fixture.session.connect(from: fixture.second.id, to: fixture.first.id) })
+        #expect(fixture.model.board.connectors == [forward, back])
+        #expect(!fixture.session.canReverseConnector(id: forward.id))
+
+        fixture.undo.removeAllActions()
+        fixture.model.lastError = nil
+        fixture.session.reverseConnector(id: forward.id)
+        #expect(fixture.model.board.connectors == [forward, back])
+        #expect(fixture.model.lastError == "Já existe uma ligação neste sentido entre estes cartões.")
+        #expect(!fixture.undo.canUndo)
+
+        grouped(fixture) { fixture.session.deleteConnector(id: back.id) }
+        #expect(fixture.session.canReverseConnector(id: forward.id), "sem a contrária, inverter volta a valer")
+        fixture.undo.undo()
+        #expect(fixture.model.board.connectors == [forward, back])
+        fixture.undo.redo()
+        #expect(fixture.model.board.connectors == [forward])
     }
 
     @Test("Apagar um cartão ligado leva a ligação, e desfazer devolve os dois de uma vez")

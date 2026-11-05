@@ -3,7 +3,7 @@ import MuralKit
 
 /// Ligações entre cartões no mural: ligar, apagar, inverter e mudar a ponta ou a cor, sempre com desfazer.
 ///
-/// As regras (cartões diferentes, um par por ligação, teto) ficam no domínio (`BoardModel.addConnector(from:to:)`); aqui só entra o
+/// As regras (cartões diferentes, uma ligação por sentido de cada par, teto) ficam no domínio (`BoardModel.addConnector(from:to:)`); aqui só entra o
 /// que é da janela: o nome no menu Editar, a ligação marcada e a gravação.
 extension BoardWindowSession {
     /// Ligar cartões vale onde as ligações aparecem: no mural solto (não dentro de uma pasta nem na página de um cartão), com ele
@@ -43,6 +43,12 @@ extension BoardWindowSession {
     /// Inverte o sentido da ligação: a seta passa a apontar para o cartão de onde ela saía.
     func reverseConnector(id: UUID) {
         changeConnector(named: "Inverter Ligação", id: id) { $0.reverseConnector(id: id) }
+    }
+
+    /// Se a ligação pode ser invertida: não quando o sentido contrário entre os mesmos cartões já tem outra ligação (uma por sentido).
+    func canReverseConnector(id: UUID) -> Bool {
+        guard let board = model?.board, let connector = board.connector(id: id) else { return false }
+        return board.isValidConnector(connector.reversed())
     }
 
     /// Muda onde a ligação tem seta: em nenhuma ponta, só na chegada ou nas duas.

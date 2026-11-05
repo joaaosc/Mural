@@ -35,7 +35,7 @@ struct ConnectorHitTarget: View {
         .accessibilityActions {
             if actions.canEdit {
                 Button("Apagar Ligação", action: delete)
-                Button("Inverter Direção", action: reverse)
+                if actions.canReverse(line.id) { Button("Inverter Direção", action: reverse) }
             }
         }
         .offset(x: bounds.minX, y: bounds.minY)

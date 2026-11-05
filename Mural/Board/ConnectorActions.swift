@@ -12,6 +12,8 @@ struct ConnectorActions {
     var select: @MainActor (UUID?) -> Void
     var delete: @MainActor (UUID) -> Void
     var reverse: @MainActor (UUID) -> Void
+    /// Se inverter a ligação é possível: não, quando o sentido contrário entre os mesmos cartões já tem a sua ligação.
+    var canReverse: @MainActor (UUID) -> Bool
     var setHead: @MainActor (BoardConnector.Head, UUID) -> Void
     var setColor: @MainActor (InkColor?, UUID) -> Void
     /// Liga o primeiro cartão ao segundo (a ferramenta Ligar Cartões).
@@ -25,6 +27,7 @@ extension ConnectorActions {
         self.init(
             selectedID: session.selectedConnectorID, canEdit: session.canEdit, select: session.selectConnector,
             delete: { session.deleteConnector(id: $0) }, reverse: { session.reverseConnector(id: $0) },
+            canReverse: { session.canReverseConnector(id: $0) },
             setHead: { session.setConnectorHead($0, id: $1) }, setColor: { session.setConnectorColor($0, id: $1) },
             connect: { _ = session.connect(from: $0, to: $1) })
     }
