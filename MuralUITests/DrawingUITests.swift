@@ -221,6 +221,9 @@ final class DrawingUITests: XCTestCase {
         XCTAssertEqual(labels.count, 2, "as duas direções existem juntas: \(labels)")
         XCTAssertEqual(Set(labels).count, 2, "cada ligação tem o seu nome: \(labels)")
 
+        // A janela (não a tela) com as duas setas paralelas, para conferir a olho que as pontas encostam na borda dos cartões.
+        attach(app, "ligacoes-dois-sentidos")
+
         app.typeKey("z", modifierFlags: .command)
         let single = NSPredicate(format: "count == 1")
         expectation(for: single, evaluatedWith: connectors)
