@@ -209,6 +209,55 @@ final class DetailPageUITests: XCTestCase {
         XCTAssertEqual(actual.width, 1600, accuracy: 2, "⌘0 mostra a foto em 100 %: \(actual)")
     }
 
+    /// Menu de contexto Tamanho ▸ Média: a imagem da nota vai a 50 % (rótulo e largura), e ⌘Z a devolve a 100 %.
+    @MainActor
+    func testNoteImageSizeMenuHalvesTheImageAndUndoRestoresIt() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons["Card de texto"].firstMatch.click()
+        app.typeText("Imagem na nota")
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(app.textViews["Texto da nota em Markdown"].waitForExistence(timeout: 5), "o foco vai para o corpo")
+        app.typeText("Texto antes da imagem.")
+        app.typeKey(.return, modifierFlags: .command)
+        XCTAssertTrue(app.buttons["Editar"].firstMatch.waitForExistence(timeout: 5), "a nota volta para a leitura")
+
+        let rep = try XCTUnwrap(
+            NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: 640, pixelsHigh: 360, bitsPerSample: 8, samplesPerPixel: 4,
+                hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 640 * 4, bitsPerPixel: 32))
+        let pixels = try XCTUnwrap(rep.bitmapData)
+        for index in 0..<(640 * 360) {
+            pixels[index * 4] = 20
+            pixels[index * 4 + 1] = 90
+            pixels[index * 4 + 2] = 220
+            pixels[index * 4 + 3] = 255
+        }
+        let png = try XCTUnwrap(rep.representation(using: .png, properties: [:]))
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setData(png, forType: .png)
+        app.typeKey("v", modifierFlags: .command)
+
+        let full = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Imagem colada'")).firstMatch
+        XCTAssertTrue(full.waitForExistence(timeout: 10), "a imagem colada aparece na página, na largura toda")
+        let fullWidth = settledFrame(of: full).width
+        attachScreenshot(of: app, named: "imagem-100")
+        XCTAssertGreaterThan(fullWidth, 200)
+
+        full.rightClick()
+        app.menuItems["Tamanho"].firstMatch.click()
+        app.menuItems["Média (50 %)"].firstMatch.click()
+        let half = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == 'Imagem colada, 50 % da largura'")).firstMatch
+        XCTAssertTrue(half.waitForExistence(timeout: 5), "o rótulo diz 50 % da largura")
+        XCTAssertEqual(settledFrame(of: half).width, fullWidth / 2, accuracy: 3, "a imagem ocupa metade da coluna")
+        attachScreenshot(of: app, named: "imagem-50")
+
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(full.waitForExistence(timeout: 5), "⌘Z devolve a imagem à largura toda")
+        XCTAssertEqual(settledFrame(of: full).width, fullWidth, accuracy: 3)
+    }
+
     /// PNG listrado gerado no teste (as listras deixam o zoom visível na captura); nenhuma imagem é versionada.
     private static func makeStripedPNG(named name: String, width: Int, height: Int) throws -> URL {
         let rep = try XCTUnwrap(
