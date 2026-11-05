@@ -57,7 +57,8 @@ struct CardEmphasisEffect: ViewModifier {
     if let data = PreviewImages.png(colors: colors, size: CGSize(width: 300, height: 220)) {
         try? data.write(to: url)
     }
-    func sample(caption: String) -> some View {
+    // O corpo do `#Preview` é sintetizado sem isolamento; a função local precisa do ator principal para criar o `MediaCard`.
+    @MainActor func sample(caption: String) -> some View {
         HStack(spacing: 14) {
             MediaCard(url: url, kind: .image)
                 .overlay(alignment: .bottomLeading) { CardCaptionView(caption: caption) }
