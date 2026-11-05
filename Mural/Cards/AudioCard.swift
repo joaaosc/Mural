@@ -36,12 +36,25 @@ struct AudioCard: View {
         .paperSheet()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
+        .dimmedWhenMissing(isMissing)
+        // Sobem ao `CardButton`: o aviso da faixa, o valor de acessibilidade e a ausência do botão de tocar.
         .preference(key: CardTargetMissingKey.self, value: isMissing)
+        .preference(key: CardAudioDurationKey.self, value: duration)
         .task(id: url) {
             guard let url else { return }
-            duration = AudioDurationCache.shared.cachedDuration(for: url)
-            isMissing = !FileManager.default.fileExists(atPath: url.path)
-            if duration == nil, !isMissing { duration = await AudioDurationCache.shared.duration(for: url) }
+            if let cached = AudioDurationCache.shared.cachedState(for: url) { apply(cached) }
+            apply(await AudioDurationCache.shared.state(for: url))
+        }
+    }
+
+    private func apply(_ state: AudioFileState) {
+        switch state {
+        case .missing:
+            isMissing = true
+            duration = nil
+        case .ready(let value):
+            isMissing = false
+            duration = value
         }
     }
 }

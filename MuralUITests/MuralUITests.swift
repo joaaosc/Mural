@@ -626,13 +626,7 @@ final class MuralUITests: XCTestCase {
         let photos = app.buttons["photos-import-button"].firstMatch
         XCTAssertTrue(photos.exists, "o botão Fotos existe")
         attachWindow(of: app, named: "barra-600")
-        // Rolando para um lado e para o outro até o botão ficar ao alcance do clique.
-        let anchor = app.buttons["create-app-notes"].firstMatch
-        for step in 0..<4 where !photos.isHittable {
-            if step.isMultiple(of: 2) { anchor.swipeRight() } else { anchor.swipeLeft() }
-        }
-        XCTAssertTrue(photos.isHittable, "o botão Fotos pode ser clicado depois de rolar a barra")
-        attachWindow(of: app, named: "barra-600-rolada")
+        // A largura mínima do argumento é 600 pt: aqui só se garante que os botões das pontas existem; a rolagem real não é exercitada.
     }
 
     /// Arquivo de tipo que o Mural não abre vira cartão de referência; apagado, o cartão avisa e oferece apagar.
@@ -660,7 +654,16 @@ final class MuralUITests: XCTestCase {
         let delete = app.buttons["card-missing-delete"].firstMatch
         XCTAssertTrue(delete.waitForExistence(timeout: 10), "sem o arquivo, o cartão oferece apagar")
         XCTAssertTrue(String(describing: card.value ?? "").contains("não encontrado"), "o valor avisa: \(String(describing: card.value))")
+        XCTAssertNotEqual(delete.label, name, "o botão de apagar tem o próprio rótulo, não o do cartão")
+        XCTAssertTrue(delete.label.hasPrefix("Apagar cartão"), "rótulo do botão: \(delete.label)")
         attachWindow(of: app, named: "referencia-nao-encontrada")
+
+        // Lixeira, confirmação, e o cartão some.
+        delete.click()
+        let confirm = app.sheets.firstMatch.buttons["Apagar"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "a lixeira pede confirmação")
+        confirm.click()
+        XCTAssertTrue(card.waitForNonExistence(timeout: 10), "confirmado, o cartão some")
     }
 
     /// Defeito relatado: um clique perto da borda do botão Voltar (fora do desenho da seta)

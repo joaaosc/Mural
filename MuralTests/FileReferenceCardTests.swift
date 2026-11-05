@@ -34,6 +34,23 @@ struct FileReferenceCardTests {
         #expect(FileReferenceCard.missingMessage(for: folder) == "Pasta não encontrada")
     }
 
+    @Test("Mídia ausente diz \"arquivo não encontrado\" no valor falado")
+    func mediaMissingSpoken() {
+        for kind in [ItemKind.image, .video, .pdf, .audio] {
+            let item = BoardItem(kind: kind, title: "m")
+            #expect(CardAccessibilityValue.text(for: item, isTargetMissing: true).contains("arquivo não encontrado"))
+            #expect(!CardAccessibilityValue.text(for: item).contains("arquivo não encontrado"))
+        }
+    }
+
+    @Test("Caminho abrevia a casa real e deixa o resto")
+    func displayPath() {
+        #expect(FileReferenceCard.displayPath("/Users/ana/Docs/a.txt", home: "/Users/ana") == "~/Docs/a.txt")
+        #expect(FileReferenceCard.displayPath("/Users/ana", home: "/Users/ana") == "~")
+        #expect(FileReferenceCard.displayPath("/Users/anabela/a.txt", home: "/Users/ana") == "/Users/anabela/a.txt")
+        #expect(FileReferenceCard.displayPath("/Volumes/X/a.txt", home: "/Users/ana") == "/Volumes/X/a.txt")
+    }
+
     @Test("Áudio fala a duração quando ela é conhecida")
     func audioValue() {
         let item = BoardItem(kind: .audio, title: "voz.m4a")

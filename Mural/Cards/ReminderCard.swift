@@ -106,8 +106,9 @@ struct ReminderCard: View {
                 listRow
             }
         }
-        // O esmaecimento e a faixa "Apagado no Lembretes" vêm do `CardButton` (`missingTarget`).
         .paperSheet()
+        // A faixa "Apagado no Lembretes" com o botão de apagar vem do `CardButton`.
+        .dimmedWhenMissing(reminder.isMissing)
     }
 
     private var checkmark: some View {

@@ -40,7 +40,7 @@ enum CardAccessibilityValue {
     /// Partes separadas por vírgula; vazio quando o cartão não tem nada além do título. `childCount` só vale para pasta.
     static func text(
         for item: BoardItem, childCount: Int = 0, videoPreview: VideoPreviewPhase = .idle,
-        audioDuration: TimeInterval? = nil, now: Date = .now, calendar: Calendar = .current
+        audioDuration: TimeInterval? = nil, isTargetMissing: Bool = false, now: Date = .now, calendar: Calendar = .current
     ) -> String {
         var parts: [String] = []
         if let caption = item.caption, !caption.isEmpty { parts.append(caption) }
@@ -70,6 +70,7 @@ enum CardAccessibilityValue {
         default:
             break
         }
+        if isTargetMissing, [.image, .video, .pdf, .audio].contains(item.kind) { parts.append("arquivo não encontrado") }
         if let color = item.colorTag { parts.append("Cor: \(color.displayName)") }
         if !item.tags.isEmpty { parts.append(tagsText(item.tags)) }
         return parts.joined(separator: ", ")

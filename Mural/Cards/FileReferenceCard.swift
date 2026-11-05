@@ -1,10 +1,11 @@
 import AppKit
+import Darwin
 import MuralKit
 import SwiftUI
 import UniformTypeIdentifiers
 
 /// Referência a um arquivo ou pasta do Mac: ícone do tipo, nome, caminho abreviado e tamanho. Horizontal (280 × 72), como a
-/// ficha de um arquivo; o estado "não encontrado" (esmaecido, com faixa) vem do `CardButton`, que também lê o rótulo.
+/// ficha de um arquivo; o estado "não encontrado" esmaece o cartão e reserva embaixo o espaço da faixa que o `CardButton` põe por cima.
 struct FileReferenceCard: View {
     let reference: FileReferenceInfo
 
@@ -20,36 +21,64 @@ struct FileReferenceCard: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
                 if let path = reference.path {
-                    Text((path as NSString).abbreviatingWithTildeInPath)
+                    Text(Self.displayPath(path))
                         .font(.system(size: 9))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
-                Text(Self.sizeText(for: reference))
-                    .font(.system(size: 9))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                // Com a faixa de aviso embaixo, a linha de tamanho não cabe (e o aviso já diz o essencial).
+                if !reference.isMissing {
+                    Text(Self.sizeText(for: reference))
+                        .font(.system(size: 9))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
             Spacer(minLength: 0)
         }
+        // A faixa tem `MissingTargetStrip.height`; o `paperSheet` já deixa 10 pt de margem.
+        .padding(.bottom, reference.isMissing ? MissingTargetStrip.height - 10 : 0)
         .paperSheet()
+        .dimmedWhenMissing(reference.isMissing)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(reference.displayName)
     }
 
     /// O ícone do tipo guardado: não toca o disco (o alvo pode estar fora do alcance ou sem acesso nesta sandbox).
+    /// Memorizado por tipo: o `body` roda a cada mudança e `NSWorkspace.icon(for:)` não é de graça.
     static func icon(for reference: FileReferenceInfo) -> NSImage {
-        if reference.isDirectory { return NSWorkspace.shared.icon(for: .folder) }
-        let type = reference.typeIdentifier.flatMap { UTType($0) } ?? .data
-        return NSWorkspace.shared.icon(for: type)
+        let key = reference.isDirectory ? "public.folder" : (reference.typeIdentifier ?? "public.data")
+        if let cached = iconCache[key] { return cached }
+        let type: UTType = reference.isDirectory ? .folder : (reference.typeIdentifier.flatMap { UTType($0) } ?? .data)
+        let icon = NSWorkspace.shared.icon(for: type)
+        iconCache[key] = icon
+        return icon
     }
+
+    private static var iconCache: [String: NSImage] = [:]
+
+    /// A casa REAL da pessoa: na sandbox `NSHomeDirectory()` é o contêiner do app, então o `~` abreviado não aparece.
+    private static let realHome: String? = getpwuid(getuid()).map { String(cString: $0.pointee.pw_dir) }
+
+    /// O caminho com `~` no lugar da pasta pessoal.
+    static func displayPath(_ path: String, home: String? = realHome) -> String {
+        guard let home, !home.isEmpty else { return path }
+        if path == home { return "~" }
+        return path.hasPrefix(home + "/") ? "~" + path.dropFirst(home.count) : path
+    }
+
+    private static let byteFormatter: ByteCountFormatter = {
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        return formatter
+    }()
 
     /// "2,3 MB" ou "Pasta".
     static func sizeText(for reference: FileReferenceInfo) -> String {
         if reference.isDirectory { return "Pasta" }
         guard let byteCount = reference.byteCount else { return "Arquivo" }
-        return ByteCountFormatter.string(fromByteCount: byteCount, countStyle: .file)
+        return byteFormatter.string(fromByteCount: byteCount)
     }
 
     /// Mensagem da faixa quando o alvo sumiu; `nil` quando está ao alcance.

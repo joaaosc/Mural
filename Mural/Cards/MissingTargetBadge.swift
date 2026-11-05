@@ -1,25 +1,35 @@
+import AppKit
 import SwiftUI
 
 extension View {
-    /// Cartão cujo alvo (arquivo, lembrete…) não existe mais: esmaecido, sem cor, com uma faixa de aviso e o botão de apagar.
-    /// Com `message == nil` nada muda. Um ramo só (sem `if` em volta de efeitos): trocar de ramo recriaria o cartão.
-    ///
-    /// Vai por FORA do botão do cartão, como a bolinha do lembrete: botão dentro de botão não recebe o clique. A faixa fica
-    /// depois do esmaecimento para não esmaecer junto.
-    func missingTarget(_ message: String?, onDelete: @escaping () -> Void) -> some View {
-        self
-            .opacity(message == nil ? 1 : 0.55)
-            .saturation(message == nil ? 1 : 0)
-            .overlay(alignment: .bottom) {
-                if let message { MissingTargetStrip(message: message, onDelete: onDelete) }
-            }
+    /// Esmaece e tira a cor do cartão cujo alvo (arquivo, lembrete…) não existe mais. Fica DENTRO das views de cartão que podem
+    /// ficar sem alvo, sempre presente (um ramo só: trocar de ramo recriaria o cartão); os outros tipos não pagam o filtro.
+    func dimmedWhenMissing(_ isMissing: Bool) -> some View {
+        opacity(isMissing ? 0.55 : 1)
+            .saturation(isMissing ? 0 : 1)
     }
 }
 
 /// A faixa de baixo do cartão sem alvo. Fundo sólido em vez de material: o material não desenha sob o shader de esmaecer.
+/// Vai por FORA do botão do cartão (sobreposição do `CardButton`, depois do rótulo): botão dentro de botão não recebe o clique,
+/// e antes do rótulo o botão de apagar herdaria o nome do cartão.
 struct MissingTargetStrip: View {
+    /// Altura da faixa (botão de 22 pt mais a folga de 3 pt de cada lado); o cartão de arquivo reserva esse espaço.
+    static let height: CGFloat = 28
+
+    static let deleteIdentifier = "card-missing-delete"
+
+    static func deleteLabel(for message: String) -> String { "Apagar cartão: \(message)" }
+
+    /// Só onde há seletor (mural e pasta aberta) e com ele fechado: a prévia de pasta não apaga, e com o seletor aberto o clique marca.
+    static func isShown(message: String?, hasSelector: Bool, selectorIsActive: Bool) -> Bool {
+        message != nil && hasSelector && !selectorIsActive
+    }
+
     let message: String
     var onDelete: () -> Void
+
+    @Environment(\.canvasZoom) private var canvasZoom
 
     var body: some View {
         HStack(spacing: 4) {
@@ -36,9 +46,11 @@ struct MissingTargetStrip: View {
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            // Com o mural reduzido, o alvo continua com o tamanho de um botão (como o de tocar do cartão de áudio).
+            .scaleEffect(max(1, 20 / (22 * canvasZoom)), anchor: .trailing)
             .help("Apagar cartão")
-            .accessibilityLabel("Apagar cartão: \(message)")
-            .accessibilityIdentifier("card-missing-delete")
+            .accessibilityLabel(Self.deleteLabel(for: message))
+            .accessibilityIdentifier(Self.deleteIdentifier)
         }
         .padding(.leading, 8)
         .padding(.trailing, 2)
@@ -51,4 +63,10 @@ struct MissingTargetStrip: View {
 struct CardTargetMissingKey: PreferenceKey {
     static let defaultValue = false
     static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
+/// Sobe do cartão de áudio até o `CardButton`: a duração lida uma vez, para o valor de acessibilidade.
+struct CardAudioDurationKey: PreferenceKey {
+    static let defaultValue: TimeInterval? = nil
+    static func reduce(value: inout TimeInterval?, nextValue: () -> TimeInterval?) { value = nextValue() ?? value }
 }

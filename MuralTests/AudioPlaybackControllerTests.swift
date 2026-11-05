@@ -21,6 +21,17 @@ struct AudioPlaybackControllerTests {
         #expect(player.currentItemID == b)
     }
 
+    @Test("Arquivo inexistente não fica tocando: o tocador para e avisa")
+    func missingFileStops() async {
+        let player = AudioPlaybackController()
+        var failures = 0
+        player.toggle(itemID: UUID(), url: url, owner: ObjectIdentifier(player)) { failures += 1 }
+        for _ in 0..<100 where player.currentItemID != nil { try? await Task.sleep(for: .milliseconds(50)) }
+        #expect(player.currentItemID == nil)
+        #expect(!player.isPlaying)
+        #expect(failures == 1)
+    }
+
     @Test("Tocar de novo o mesmo pausa e retoma")
     func pauseResume() {
         let player = AudioPlaybackController()

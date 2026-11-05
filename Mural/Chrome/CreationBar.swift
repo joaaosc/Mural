@@ -38,8 +38,11 @@ struct CreationBar: View {
                 }
                 .labelStyle(.iconOnly)
             }
-            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
+            .scrollIndicators(.automatic)
             .scrollBounceBehavior(.basedOnSize)
+            // Sem isto o `ScrollView` ocupa toda a largura oferecida e estica a cápsula além dos botões.
+            .fixedSize(horizontal: true, vertical: false)
         }
         .buttonStyle(CreationBarButtonStyle())
         .padding(4)

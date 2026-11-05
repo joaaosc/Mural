@@ -84,9 +84,9 @@ struct CardButton: View {
             .overlay { CardFocusRing() }
             .onPreferenceChange(VideoPreviewPhaseKey.self) { videoPreview = $0 }
             .onPreferenceChange(CardTargetMissingKey.self) { isMediaMissing = $0 }
+            .onPreferenceChange(CardAudioDurationKey.self) { audioDuration = $0 }
         }
         .buttonStyle(.plain)
-        .missingTarget(missingMessage) { isConfirmingDelete = true }
         // Só no botão do cartão: aplicado depois das sobreposições, o rótulo cobriria também o da bolinha.
         .accessibilityLabel(item.title)
         .accessibilityValue(detail, isEnabled: !detail.isEmpty)
@@ -108,14 +108,11 @@ struct CardButton: View {
                     .accessibilityHidden(true)
             }
         }
+        .overlay(alignment: .bottom) { missingStrip }
         .overlay(alignment: .topLeading) { reminderToggle }
         .overlay(alignment: .topLeading) { musicToggle }
         .overlay(alignment: .trailing) { audioToggle }
         .onHover { if item.kind == .music { isHovering = $0 } }
-        .task(id: item.kind == .audio ? model.fileURL(for: item) : nil) {
-            guard item.kind == .audio, let url = model.fileURL(for: item) else { return }
-            audioDuration = await AudioDurationCache.shared.duration(for: url)
-        }
         .contextMenu {
             DeferredMenu {
                 Button("Abrir", action: onOpen)
@@ -175,11 +172,24 @@ struct CardButton: View {
         }
     }
 
-    /// Tocar/pausar do cartão de áudio, sempre visível à direita; some com o seletor de ⌘ aberto e com o arquivo ausente.
+    /// Tocar/pausar do cartão de áudio, sempre visível à direita; some com o seletor de ⌘ aberto, na prévia de pasta (sem
+    /// seletor), fora da região desenhada e com o arquivo ausente.
     @ViewBuilder
     private var audioToggle: some View {
-        if item.kind == .audio, !isMediaMissing, selection?.isActive != true, let url = model.fileURL(for: item) {
-            AudioToggleButton(itemID: item.id, url: url, owner: ObjectIdentifier(model))
+        if item.kind == .audio, rendersContent, !isMediaMissing, selection != nil, selection?.isActive != true,
+            let url = model.fileURL(for: item)
+        {
+            AudioToggleButton(itemID: item.id, url: url, model: model)
+        }
+    }
+
+    /// Faixa de aviso com o botão de apagar para o cartão sem alvo; some com o seletor aberto e na prévia de pasta.
+    @ViewBuilder
+    private var missingStrip: some View {
+        if let message = missingMessage,
+            MissingTargetStrip.isShown(message: message, hasSelector: selection != nil, selectorIsActive: selection?.isActive == true)
+        {
+            MissingTargetStrip(message: message) { isConfirmingDelete = true }
         }
     }
 
@@ -187,7 +197,7 @@ struct CardButton: View {
     private var accessibilityDetail: String {
         CardAccessibilityValue.text(
             for: item, childCount: item.kind == .folder ? model.children(of: item.id).count : 0, videoPreview: videoPreview,
-            audioDuration: audioDuration)
+            audioDuration: audioDuration, isTargetMissing: isMediaMissing)
     }
 
     /// Com o seletor aberto (ou ⌘ segurado no clique), o clique marca o cartão em vez de abrir.
@@ -422,7 +432,7 @@ private struct MusicToggleButton: View {
 private struct AudioToggleButton: View {
     let itemID: UUID
     let url: URL
-    let owner: ObjectIdentifier
+    let model: BoardModel
 
     @Environment(\.canvasZoom) private var canvasZoom
     private static let side: CGFloat = 26
@@ -432,7 +442,9 @@ private struct AudioToggleButton: View {
         let playing = player.isPlaying(itemID)
         let title = playing ? "Pausar" : "Tocar"
         Button {
-            player.toggle(itemID: itemID, url: url, owner: owner)
+            player.toggle(itemID: itemID, url: url, owner: ObjectIdentifier(model)) { [model] in
+                model.lastError = "Não foi possível tocar este áudio."
+            }
         } label: {
             Image(systemName: playing ? "pause.fill" : "play.fill")
                 .font(.system(size: 12, weight: .semibold))

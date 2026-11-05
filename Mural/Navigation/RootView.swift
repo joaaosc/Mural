@@ -691,11 +691,11 @@ private struct LoadedRootView: View {
         withReminderSync(content)
             .task(id: session.restorationPhase == .ready) {
                 guard session.restorationPhase == .ready else { return }
-                await session.refreshFileReferences()
+                session.requestFileReferenceRefresh()
             }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 guard session.restorationPhase == .ready else { return }
-                Task { await session.refreshFileReferences() }
+                session.requestFileReferenceRefresh()
             }
     }
 

@@ -2,6 +2,15 @@ import AppKit
 import MuralKit
 
 extension BoardWindowSession {
+    /// Pede a conferência sem empilhar: ficar pronto e voltar ao app em seguida dividem a mesma rodada em andamento.
+    func requestFileReferenceRefresh() {
+        guard fileReferenceRefreshTask == nil else { return }
+        fileReferenceRefreshTask = Task { [weak self] in
+            await self?.refreshFileReferences()
+            self?.fileReferenceRefreshTask = nil
+        }
+    }
+
     /// Confere todas as referências a arquivo do mural com o disco: relê nome, tamanho e caminho de quem existe e marca quem sumiu.
     /// A resolução dos marcadores toca o disco, então roda fora do ator principal, com cópias; só grava quando algo mudou.
     func refreshFileReferences() async {

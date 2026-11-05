@@ -25,14 +25,23 @@ extension BoardModel {
 
     /// Troca o que o cartão guarda do alvo pelo que `FileReferenceResolver` releu (nome, tamanho, tipo, caminho, marcador renovado);
     /// o título acompanha o nome quando ainda era o nome antigo.
-    /// Num mural só para ver (`isReadOnly`) fica como está: nome, tamanho e tipo vão para as outras pessoas.
+    /// Num mural só para ver (`isReadOnly`) muda só a parte local deste Mac (marcador, caminho e "não encontrado", como em
+    /// `markFileReferenceMissing`): nome, tamanho e tipo vão para as outras pessoas e ficam como estão.
     /// - Returns: `false`, sem gravar, se o cartão não é uma referência ou nada mudou.
     @discardableResult
     public func refreshFileReference(itemID: UUID, with reference: FileReferenceInfo) -> Bool {
-        guard !isReadOnly else { return false }
-        guard var item = item(id: itemID), item.kind == .fileReference, item.fileReference != reference else { return false }
-        if item.title == item.fileReference?.displayName { item.title = reference.displayName }
-        item.fileReference = reference
+        guard var item = item(id: itemID), item.kind == .fileReference, let current = item.fileReference else { return false }
+        var updated = reference
+        if isReadOnly {
+            updated = current
+            updated.bookmark = reference.bookmark
+            updated.path = reference.path
+            updated.isMissing = reference.isMissing
+        } else if item.title == current.displayName {
+            item.title = reference.displayName
+        }
+        guard updated != current else { return false }
+        item.fileReference = updated
         board.update(item)
         persist()
         return true

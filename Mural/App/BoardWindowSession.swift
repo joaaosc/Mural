@@ -120,6 +120,8 @@ final class BoardWindowSession {
     @ObservationIgnored var contactThumbnails: ContactThumbnailStore?
     private(set) var restorationPhase: CanvasRestorationPhase = .loading
     private(set) var error: String?
+    /// A conferência das referências a arquivo em andamento: uma por vez (ver `requestFileReferenceRefresh`).
+    @ObservationIgnored var fileReferenceRefreshTask: Task<Void, Never>?
     private(set) var isDirty = false
     private(set) var isSaving = false
     private(set) var navigationGeneration: UInt64 = 0
@@ -826,6 +828,8 @@ final class BoardWindowSession {
         keySentenceDebounce = nil
         keySentences?.cancelAll()
         contactThumbnails?.cancelAll()
+        fileReferenceRefreshTask?.cancel()
+        fileReferenceRefreshTask = nil
         finishEditing()
         if let model { AudioPlaybackController.shared.stop(ownedBy: ObjectIdentifier(model)) }
         // Depois de concluir a edição e publicar as legendas (que ainda podem registrar entradas) e antes da última gravação: a
@@ -1790,6 +1794,7 @@ final class BoardWindowSession {
         let remainingIDs = Set(merged.items.map(\.id))
         for removedID in Set(before.items.map(\.id)).subtracting(remainingIDs) { forgetSessionState(of: removedID) }
         musicPlayback.stopIfMissing(in: model, boardID: boardID)
+        AudioPlaybackController.shared.stopIfMissing(in: model)
         canonicalizeWorkspaceAfterContentMutation()
         captureBoardIfNeeded()
 
@@ -2054,6 +2059,7 @@ final class BoardWindowSession {
         model.delete(itemID)
         guard model.item(id: itemID) == nil else { return }
         musicPlayback.stopIfMissing(in: model, boardID: boardID)
+        AudioPlaybackController.shared.stopIfMissing(in: model)
         canonicalizeWorkspaceAfterContentMutation()
         forgetSessionState(of: itemID)
         captureBoardIfNeeded()
@@ -2273,6 +2279,7 @@ final class BoardWindowSession {
             }
         }
         musicPlayback.stopIfMissing(in: model, boardID: boardID)
+        AudioPlaybackController.shared.stopIfMissing(in: model)
         canonicalizeWorkspaceAfterContentMutation()
         captureBoardIfNeeded()
         registerUndo(inverse, named: name)

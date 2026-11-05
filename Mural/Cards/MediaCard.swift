@@ -16,6 +16,8 @@ struct MediaCard: View {
     @State private var isPreviewReady = false
     /// O ponteiro está sobre o cartão (só escrito quando há vídeo de prévia).
     @State private var isPointerInside = false
+    /// A miniatura falhou porque o arquivo sumiu (publicado pela `ThumbnailView`): o cartão esmaece.
+    @State private var isTargetMissing = false
 
     private var isShowingPreview: Bool { preview.player != nil && isPreviewReady }
 
@@ -57,6 +59,8 @@ struct MediaCard: View {
             // sem esta forma, uma foto deitada num cartão em pé recebe cliques e arrastos fora do cartão, e o quadro dele na
             // acessibilidade fica do tamanho da foto inteira.
             .contentShape(.rect(cornerRadius: kind == .pdf ? Theme.cardCorner : Theme.mediaCorner))
+            .onPreferenceChange(CardTargetMissingKey.self) { isTargetMissing = $0 }
+            .dimmedWhenMissing(isTargetMissing)
             .onHover { inside in
                 // Foto e PDF sem vídeo junto não têm prévia: nada a começar nem a parar, e nenhum estado é escrito.
                 guard let previewVideoURL else { return }
