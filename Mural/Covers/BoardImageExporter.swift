@@ -42,6 +42,8 @@ struct BoardExportView: View {
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .clipped()
+        // A imagem exportada nunca busca nada na rede: o cartão de lugar desenha o mapa do cache ou o pino.
+        .environment(\.remoteContentAllowed, false)
     }
 
     /// Onde um ponto do mural cai na imagem: o canto do conteúdo vai para a margem.

@@ -10,6 +10,7 @@ struct AppLinkDetailView: View {
     let model: BoardModel
 
     @Environment(\.isOwnBoard) private var isOwnBoard
+    @Environment(\.remoteContentAllowed) private var remoteContentAllowed
 
     var body: some View {
         if let snapshot = item.appLink {
@@ -18,7 +19,13 @@ struct AppLinkDetailView: View {
             VStack(spacing: 14) {
                 AppLinkHeader(app: app)
                     .accessibilityHidden(true)
-                if let place = snapshot.place, place.hasValidCoordinates {
+                if let place = snapshot.place, place.hasValidCoordinates, !remoteContentAllowed {
+                    // O `Map` busca os blocos do mapa na rede: sem permissão (mural importado), só o pino. O endereço aparece abaixo.
+                    Image(systemName: "mappin.and.ellipse")
+                        .font(.system(size: 40))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                } else if let place = snapshot.place, place.hasValidCoordinates {
                     // Na página o mapa é ao vivo: aqui não há o filtro de esmaecer do mural.
                     let coordinate = CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
                     Map(initialPosition: .region(MKCoordinateRegion(center: coordinate, latitudinalMeters: 800, longitudinalMeters: 800))) {

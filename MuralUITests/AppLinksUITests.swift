@@ -6,15 +6,31 @@ import XCTest
 final class AppLinksUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
+        // Nenhum teste herda o link copiado pelo anterior.
+        NSPasteboard.general.clearContents()
+    }
+
+    /// Nome único por teste: o cartão repetido na mesma pasta não vira outro (dedupe) e esconderia uma criação que falhou.
+    private func uniqueName(_ base: String) -> String {
+        "\(base)-\(UUID().uuidString.prefix(6))"
+    }
+
+    private func copyToPasteboard(_ address: String, name: String? = nil) {
+        let entry = NSPasteboardItem()
+        entry.setString(address, forType: .URL)
+        if let name { entry.setString(name, forType: NSPasteboard.PasteboardType("public.url-name")) }
+        entry.setString(address, forType: .string)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.writeObjects([entry])
     }
 
     @MainActor
-    private func launch(dark: Bool = false) -> XCUIApplication {
+    private func launch(dark: Bool = false, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
         // O par vem antes de "-uiTesting": depois dele, o macOS o leria como valor daquele argumento.
         app.launchArguments =
-            ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"] + (dark ? ["-appAppearance", "dark"] : [])
+            ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"] + (dark ? ["-appAppearance", "dark"] : []) + extra
         app.launch()
         app.activate()
         openExampleBoardIfNeeded(in: app)
@@ -39,12 +55,7 @@ final class AppLinksUITests: XCTestCase {
     }
 
     private func pasteLink(_ address: String, name: String? = nil, in app: XCUIApplication) {
-        let entry = NSPasteboardItem()
-        entry.setString(address, forType: .URL)
-        if let name { entry.setString(name, forType: NSPasteboard.PasteboardType("public.url-name")) }
-        entry.setString(address, forType: .string)
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.writeObjects([entry])
+        copyToPasteboard(address, name: name)
         app.typeKey("v", modifierFlags: .command)
     }
 
@@ -58,8 +69,9 @@ final class AppLinksUITests: XCTestCase {
     @MainActor
     func testPastedNotesLinkBecomesNotesCard() throws {
         let app = launch()
-        pasteLink("applenotes://showNote?identifier=ABC", name: "Lista de compras", in: app)
-        let card = app.buttons["Lista de compras"]
+        let name = uniqueName("Lista")
+        pasteLink("applenotes://showNote?identifier=ABC", name: name, in: app)
+        let card = app.buttons[name]
         XCTAssertTrue(card.waitForExistence(timeout: 5), "⌘V com um link do Notas deveria criar o cartão")
         XCTAssertTrue((card.value as? String ?? "").contains("Notas"), "o valor do cartão diz o app: \(String(describing: card.value))")
         attach(app, "notas-claro")
@@ -68,52 +80,79 @@ final class AppLinksUITests: XCTestCase {
     @MainActor
     func testPastedShortcutLinkShowsRunButtonOnOwnBoard() throws {
         let app = launch()
-        pasteLink("shortcuts://run-shortcut?name=Resumo", in: app)
-        XCTAssertTrue(app.buttons["Resumo"].waitForExistence(timeout: 5), "⌘V com um link do Atalhos deveria criar o cartão")
-        XCTAssertTrue(
-            app.descendants(matching: .any)["shortcut-run"].firstMatch.waitForExistence(timeout: 5),
-            "no mural próprio o cartão do Atalhos tem o botão Rodar")
+        let name = uniqueName("Resumo")
+        pasteLink("shortcuts://run-shortcut?name=\(name)", in: app)
+        XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 5), "⌘V com um link do Atalhos deveria criar o cartão")
+        let run = app.buttons["Rodar \(name)"]
+        XCTAssertTrue(run.waitForExistence(timeout: 5), "no mural próprio o cartão do Atalhos tem o botão Rodar, com o nome do atalho")
+        XCTAssertEqual(run.identifier, "shortcut-run")
         attach(app, "atalhos-claro")
+    }
+
+    @MainActor
+    func testShortcutCardOnImportedBoardHasNoRunButton() throws {
+        let app = launch(extra: ["-uiTestingImportedBoard"])
+        let name = uniqueName("Resumo")
+        pasteLink("shortcuts://run-shortcut?name=\(name)", in: app)
+        XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 5), "o cartão é criado também no mural importado")
+        XCTAssertTrue(
+            app.descendants(matching: .any)["shortcut-run"].firstMatch.waitForNonExistence(timeout: 2),
+            "mural importado de arquivo nunca roda atalho")
     }
 
     @MainActor
     func testPastedMapsLinkShowsNameAndAddress() throws {
         let app = launch()
-        pasteLink("https://maps.apple.com/place?coordinate=-23.5505,-46.6333&name=Centro&address=S%C3%A3o%20Paulo", in: app)
-        let card = app.buttons["Centro"]
+        let name = uniqueName("Centro")
+        pasteLink("https://maps.apple.com/place?coordinate=-23.5505,-46.6333&name=\(name)&address=S%C3%A3o%20Paulo", in: app)
+        let card = app.buttons[name]
         XCTAssertTrue(card.waitForExistence(timeout: 5), "⌘V com um link do Mapas deveria criar o cartão")
         let hasAddress = NSPredicate(format: "value CONTAINS %@", "São Paulo")
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: hasAddress, object: card)], timeout: 5), .completed)
-        // Dá tempo ao MapKit; sem rede a imagem não vem e o cartão mostra o pino de reserva.
-        Thread.sleep(forTimeInterval: 3)
+        // Sem rede a imagem não vem e o cartão mostra o pino de reserva: a captura vale nos dois casos.
         attach(app, "mapas-claro")
     }
 
     @MainActor
     func testNotesSheetCreatesCard() throws {
         let app = launch()
+        copyToPasteboard("applenotes://showNote?identifier=XYZ-\(UUID().uuidString)")
         let button = app.descendants(matching: .any)["create-app-notes"].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 10), "a barra tem o botão do Notas")
         button.click()
         let field = app.textFields["app-link-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5), "a folha abre com o campo do link")
         let add = app.buttons["app-link-add"]
-        XCTAssertFalse(add.isEnabled, "sem link, Adicionar fica desabilitado")
-        field.click()
-        field.typeText("applenotes://showNote?identifier=XYZ")
-        XCTAssertTrue(add.isEnabled, "com um link do Notas, Adicionar habilita")
+        XCTAssertFalse(add.isEnabled, "a folha não lê a área de transferência sozinha: sem link, Adicionar fica desabilitado")
+        app.buttons["app-link-paste"].click()
+        let enabled = NSPredicate(format: "isEnabled == true")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: add)], timeout: 5), .completed)
         attach(app, "folha-notas")
         add.click()
         XCTAssertTrue(app.buttons["Nota"].waitForExistence(timeout: 5), "o cartão da nota deveria aparecer")
     }
 
     @MainActor
+    func testEscapeClosesSheet() throws {
+        let app = launch()
+        let button = app.descendants(matching: .any)["create-app-notes"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        button.click()
+        let field = app.textFields["app-link-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5), "Esc fecha a folha")
+    }
+
+    @MainActor
     func testDarkAppearanceCaptures() throws {
         let app = launch(dark: true)
-        pasteLink("applenotes://showNote?identifier=ABC", name: "Lista de compras", in: app)
-        XCTAssertTrue(app.buttons["Lista de compras"].waitForExistence(timeout: 5))
-        pasteLink("shortcuts://run-shortcut?name=Resumo", in: app)
-        XCTAssertTrue(app.buttons["Resumo"].waitForExistence(timeout: 5))
+        let note = uniqueName("Lista")
+        let shortcut = uniqueName("Resumo")
+        pasteLink("applenotes://showNote?identifier=ABC", name: note, in: app)
+        XCTAssertTrue(app.buttons[note].waitForExistence(timeout: 5))
+        pasteLink("shortcuts://run-shortcut?name=\(shortcut)", in: app)
+        XCTAssertTrue(app.buttons[shortcut].waitForExistence(timeout: 5))
         attach(app, "notas-atalhos-escuro")
     }
 }

@@ -26,4 +26,12 @@ struct AppLinkInputTests {
         #expect(city?.app == .weather)
         #expect(city?.title == "São Paulo")
     }
+
+    @Test("Texto com dois-pontos sem esquema conhecido vira busca no Mapas e no Tempo; endereço web não")
+    func colonText() {
+        #expect(AppLinkInput.evaluate("Paris:França", for: .maps).draft?.app == .maps)
+        #expect(AppLinkInput.evaluate("Lisboa:PT", for: .weather).draft?.app == .weather)
+        #expect(AppLinkInput.evaluate("https://example.com", for: .maps) == .invalid)
+        #expect(AppLinkInput.evaluate("Paris:França", for: .notes) == .invalid)
+    }
 }

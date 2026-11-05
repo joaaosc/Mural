@@ -2,7 +2,8 @@ import AppKit
 import MapKit
 
 /// Imagens de mapa dos cartões de lugar, em cache de memória. Uma tarefa por chave, no máximo `maxConcurrent` ao mesmo tempo:
-/// um mural com muitos lugares não dispara dezenas de pedidos ao MapKit de uma vez.
+/// um mural com muitos lugares não dispara dezenas de pedidos ao MapKit de uma vez. Quando o último cartão que esperava por uma
+/// imagem sai da tela, o pedido é cancelado; uma falha fica registrada por `failureInterval`, para a rolagem não repetir o pedido.
 @MainActor
 final class MapSnapshotCache {
     static let shared = MapSnapshotCache()
@@ -14,20 +15,33 @@ final class MapSnapshotCache {
         var width: Int
         var height: Int
         var isDark: Bool
+        /// Escala da tela: o pino é rasterizado nela, e trocar de tela refaz a imagem.
+        var scale: Int
 
-        init(latitude: Double, longitude: Double, width: Double, height: Double, isDark: Bool) {
+        init(latitude: Double, longitude: Double, width: Double, height: Double, isDark: Bool, scale: Double = 2) {
             latitudeE4 = Int((latitude * 10_000).rounded())
             longitudeE4 = Int((longitude * 10_000).rounded())
             self.width = Int(width.rounded())
             self.height = Int(height.rounded())
             self.isDark = isDark
+            self.scale = max(1, Int(scale.rounded()))
         }
 
-        fileprivate var cacheName: NSString { "\(latitudeE4),\(longitudeE4),\(width)x\(height),\(isDark)" as NSString }
+        fileprivate var cacheName: NSString { "\(latitudeE4),\(longitudeE4),\(width)x\(height),\(isDark),\(scale)" as NSString }
     }
 
+    /// Um pedido em andamento e quantos cartões esperam por ele.
+    private final class Pending {
+        var task: Task<NSImage?, Never>?
+        var waiters = 0
+    }
+
+    /// Quanto tempo uma falha vale antes de o MapKit ser perguntado de novo.
+    static let failureInterval: TimeInterval = 60
+
     private let cache = NSCache<NSString, NSImage>()
-    private var inFlight: [Key: Task<NSImage?, Never>] = [:]
+    private var inFlight: [Key: Pending] = [:]
+    private var failures: [Key: Date] = [:]
     private var running = 0
     private var waiters: [CheckedContinuation<Void, Never>] = []
     private let maxConcurrent: Int
@@ -41,20 +55,42 @@ final class MapSnapshotCache {
 
     func cachedImage(for key: Key) -> NSImage? { cache.object(forKey: key.cacheName) }
 
-    func image(for key: Key) async -> NSImage? {
+    func image(for key: Key, now: Date = Date()) async -> NSImage? {
         if let cached = cachedImage(for: key) { return cached }
-        if let task = inFlight[key] { return await task.value }
-        // Tarefa solta de quem pediu: cancelar a view que pediu não deve derrubar a de quem também espera.
-        let task = Task { @MainActor [self] () -> NSImage? in
+        if let failed = failures[key], now.timeIntervalSince(failed) < Self.failureInterval { return nil }
+        let pending = inFlight[key] ?? start(key)
+        pending.waiters += 1
+        return await withTaskCancellationHandler {
+            await pending.task?.value
+        } onCancel: {
+            Task { @MainActor [self] in abandon(pending, key: key) }
+        }
+    }
+
+    /// Tarefa solta de quem pediu: cancelar uma view não derruba a de quem também espera; só o último a sair cancela o render.
+    private func start(_ key: Key) -> Pending {
+        let pending = Pending()
+        pending.task = Task { @MainActor [self] () -> NSImage? in
             await acquire()
             defer { release() }
-            let image = await render(key)
-            if let image { cache.setObject(image, forKey: key.cacheName) }
-            inFlight[key] = nil
+            let image = Task.isCancelled ? nil : await render(key)
+            if inFlight[key] === pending { inFlight[key] = nil }
+            if let image {
+                cache.setObject(image, forKey: key.cacheName)
+            } else if !Task.isCancelled {
+                failures[key] = Date()
+            }
             return image
         }
-        inFlight[key] = task
-        return await task.value
+        inFlight[key] = pending
+        return pending
+    }
+
+    private func abandon(_ pending: Pending, key: Key) {
+        pending.waiters -= 1
+        guard pending.waiters <= 0 else { return }
+        pending.task?.cancel()
+        if inFlight[key] === pending { inFlight[key] = nil }
     }
 
     private func acquire() async {
@@ -71,16 +107,23 @@ final class MapSnapshotCache {
 
     // MARK: MapKit
 
-    /// Região de ~600 m ao redor do ponto, com o pino por cima, no centro. Falha (sem rede, sem mapa) devolve `nil`.
+    /// Região de ~600 m ao redor do ponto, com o pino por cima, no centro. Falha (sem rede, sem mapa) devolve `nil`. No macOS o
+    /// `MKMapSnapshotter.Options` não tem `scale`: o MapKit usa a escala da tela, e o pino é rasterizado na mesma (`key.scale`).
     static func renderWithMapKit(_ key: Key) async -> NSImage? {
         let center = CLLocationCoordinate2D(latitude: Double(key.latitudeE4) / 10_000, longitude: Double(key.longitudeE4) / 10_000)
         let options = MKMapSnapshotter.Options()
         options.region = MKCoordinateRegion(center: center, latitudinalMeters: 600, longitudinalMeters: 600)
         options.size = NSSize(width: key.width, height: key.height)
         options.appearance = NSAppearance(named: key.isDark ? .darkAqua : .aqua)
-        let snapshotter = MKMapSnapshotter(options: options)
-        let result: ImageBox = await withCheckedContinuation { continuation in
-            snapshotter.start { snapshot, _ in continuation.resume(returning: ImageBox(image: snapshot.map { withPin($0.image) })) }
+        let snapshotter = SnapshotterBox(snapshotter: MKMapSnapshotter(options: options))
+        let result: ImageBox = await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                snapshotter.snapshotter.start { snapshot, _ in
+                    continuation.resume(returning: ImageBox(image: snapshot.map { withPin($0.image, scale: key.scale) }))
+                }
+            }
+        } onCancel: {
+            Task { @MainActor in snapshotter.snapshotter.cancel() }
         }
         return result.image
     }
@@ -90,17 +133,36 @@ final class MapSnapshotCache {
         var image: NSImage?
     }
 
-    /// O pino vermelho com a ponta no centro da imagem (o centro é o ponto pedido).
-    private static func withPin(_ map: NSImage) -> NSImage {
+    /// O `MKMapSnapshotter` só é tocado no ator principal (iniciar e cancelar).
+    private struct SnapshotterBox: @unchecked Sendable {
+        var snapshotter: MKMapSnapshotter
+    }
+
+    /// O pino vermelho com a ponta no centro da imagem (o centro é o ponto pedido). Rasteriza UMA vez, numa imagem de bitmap na
+    /// escala da tela: um `NSImage(drawingHandler:)` redesenharia o mapa e o símbolo a cada exibição.
+    private static func withPin(_ map: NSImage, scale: Int) -> NSImage {
         let configuration = NSImage.SymbolConfiguration(pointSize: 26, weight: .semibold)
             .applying(.init(paletteColors: [.systemRed]))
         let pin = NSImage(systemSymbolName: "mappin", accessibilityDescription: nil)?.withSymbolConfiguration(configuration)
-        return NSImage(size: map.size, flipped: false) { rect in
-            map.draw(in: rect)
-            if let pin {
-                pin.draw(in: NSRect(x: rect.midX - pin.size.width / 2, y: rect.midY, width: pin.size.width, height: pin.size.height))
-            }
-            return true
+        let size = map.size
+        guard
+            let rep = NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: Int(size.width) * scale, pixelsHigh: Int(size.height) * scale, bitsPerSample: 8,
+                samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+            let context = NSGraphicsContext(bitmapImageRep: rep)
+        else { return map }
+        // O tamanho em pontos diferente do em pixels faz o contexto desenhar em pontos.
+        rep.size = size
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        let rect = NSRect(origin: .zero, size: size)
+        map.draw(in: rect)
+        if let pin {
+            pin.draw(in: NSRect(x: rect.midX - pin.size.width / 2, y: rect.midY, width: pin.size.width, height: pin.size.height))
         }
+        NSGraphicsContext.restoreGraphicsState()
+        let image = NSImage(size: size)
+        image.addRepresentation(rep)
+        return image
     }
 }

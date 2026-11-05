@@ -17,7 +17,10 @@ struct MapPlaceCard: View {
 
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.displayScale) private var displayScale
     @State private var image: NSImage?
+    /// A última tentativa de localizar não deu (falha passageira) ou foi adiada: sem spinner até a próxima aparição ou "Atualizar".
+    @State private var gaveUp = false
 
     private static let mapHeight: CGFloat = 140
     private static let mapWidth: CGFloat = 300
@@ -26,8 +29,8 @@ struct MapPlaceCard: View {
 
     var body: some View {
         content
-            .task(id: needsResolution) { await resolveIfNeeded() }
-            .task(id: snapshotKey) { await loadImage() }
+            .task(id: ResolveTrigger(needed: needsResolution, retry: MapResolveRetry.shared.tick)) { await resolveIfNeeded() }
+            .task(id: ImageTrigger(key: snapshotKey, isAllowed: remoteContentAllowed)) { await loadImage() }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(title)
     }
@@ -54,11 +57,15 @@ struct MapPlaceCard: View {
                 Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(2)
                 if snapshot.subtitle == MapLinkResolver.failureSubtitle {
                     Text(MapLinkResolver.failureSubtitle).font(.system(size: 9)).foregroundStyle(.secondary)
-                } else {
+                } else if needsResolution && !gaveUp {
                     HStack(spacing: 4) {
                         LoadingIndicator()
                         Text("Localizando…").font(.system(size: 9)).foregroundStyle(.secondary)
                     }
+                } else {
+                    // Sem spinner quando nada está sendo feito: sem permissão, mural só leitura ou tentativa que não deu.
+                    Text(remoteContentAllowed ? "Sem localização" : "Permita buscas na internet")
+                        .font(.system(size: 9)).foregroundStyle(.secondary)
                 }
             }
             .paperSheet()
@@ -84,20 +91,36 @@ struct MapPlaceCard: View {
 
     // MARK: Tarefas
 
+    /// Muda quando o lugar, a aparência, a tela ou a permissão mudam: a imagem antiga deixa de valer.
+    private struct ImageTrigger: Equatable {
+        var key: MapSnapshotCache.Key?
+        var isAllowed: Bool
+    }
+
+    private struct ResolveTrigger: Equatable {
+        var needed: Bool
+        var retry: Int
+    }
+
     private var snapshotKey: MapSnapshotCache.Key? {
         guard let place = snapshot.place, place.hasValidCoordinates else { return nil }
         return MapSnapshotCache.Key(
             latitude: place.latitude, longitude: place.longitude, width: Self.mapWidth, height: Self.mapHeight,
-            isDark: colorScheme == .dark)
+            isDark: colorScheme == .dark, scale: displayScale)
     }
 
+    /// Mostra o que há no cache sempre; só vai à rede com permissão. A tarefa é cancelada quando o cartão sai ou o `id` muda,
+    /// e o cache cancela o render se ninguém mais espera por ele.
     private func loadImage() async {
-        guard let key = snapshotKey, remoteContentAllowed else { return }
+        image = nil
+        guard let key = snapshotKey else { return }
         if let cached = MapSnapshotCache.shared.cachedImage(for: key) {
             image = cached
             return
         }
-        image = await MapSnapshotCache.shared.image(for: key)
+        guard remoteContentAllowed else { return }
+        let loaded = await MapSnapshotCache.shared.image(for: key)
+        if !Task.isCancelled { image = loaded }
     }
 
     /// Falta o lugar, ainda não falhou e é permitido buscar na rede (mural recebido de arquivo pede permissão antes).
@@ -107,13 +130,19 @@ struct MapPlaceCard: View {
     }
 
     private func resolveIfNeeded() async {
+        gaveUp = false
         guard needsResolution, let model else { return }
-        let found = await MapLinkResolver().resolve(snapshot)
+        // Falha passageira não grava nada: uma nova aparição só tenta depois de `retryInterval`.
+        guard MapLinkResolver.shouldAttempt(itemID: itemID) else {
+            gaveUp = true
+            return
+        }
+        let result = await MapLinkResolver.shared.resolve(snapshot)
         guard !Task.isCancelled else { return }
-        if let found {
-            model.updateAppLinkPlace(itemID: itemID, place: found.place, subtitle: found.place.address)
-        } else {
-            model.updateAppLinkPlace(itemID: itemID, place: nil, subtitle: MapLinkResolver.failureSubtitle)
+        switch result {
+        case .found(let found): model.updateAppLinkPlace(itemID: itemID, place: found.place, subtitle: found.place.address)
+        case .notFound: model.updateAppLinkPlace(itemID: itemID, place: nil, subtitle: MapLinkResolver.failureSubtitle)
+        case .unavailable: gaveUp = true
         }
     }
 }

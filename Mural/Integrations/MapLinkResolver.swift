@@ -2,31 +2,64 @@ import CoreLocation
 import Foundation
 import MapKit
 import MuralKit
+import Observation
 
 /// O lugar que um link do Mapas acabou apontando.
 struct MapResolution: Equatable, Sendable {
     var place: PlaceInfo
 }
 
+/// O resultado de tentar localizar: só `.notFound` é definitivo (o link não aponta para lugar nenhum) e vira o aviso gravado no
+/// cartão; `.unavailable` (sem rede, servidor fora do ar, limite do MapKit) não grava nada e o cartão tenta de novo depois.
+enum MapResolveResult: Equatable, Sendable {
+    case found(MapResolution)
+    case notFound
+    case unavailable
+}
+
 /// Descobre o lugar de um cartão de Mapas que veio sem coordenadas: link curto (`maps.apple/p/…`), `place-id` ou só um endereço.
 /// Tudo vai à rede (Apple), então quem chama só pede com a permissão de conteúdo remoto. Link que já traz as coordenadas não faz
 /// nada.
 struct MapLinkResolver: Sendable {
+    /// O resolvedor do app: sessão e teto de resoluções em voo compartilhados por todos os cartões.
+    static let shared = MapLinkResolver()
+    /// Uma sessão só (efêmera: sem cookies nem cache), em vez de uma por cartão.
+    static let sharedSession = makeSession()
+    /// No máximo 3 resoluções ao mesmo tempo: um mural com muitos lugares não dispara dezenas de pedidos de uma vez.
+    static let limiter = ResolveLimiter(limit: 3)
+
     /// Hosts de link curto: o único tipo de endereço que pede rede para virar um lugar.
     var shortLinkHosts: Set<String> = ["maps.apple"]
     /// Hosts para os quais um redirecionamento do link curto pode levar.
     var allowedHosts: Set<String> = ["maps.apple", "maps.apple.com"]
     var isAllowedAddress: @Sendable (URL) -> Bool = { NetworkAddressPolicy.isPublicWebAddress($0) }
-    var session: URLSession = MapLinkResolver.makeSession()
+    var session: URLSession = MapLinkResolver.sharedSession
     /// `place-id` → lugar (`MKMapItemRequest`).
-    var lookup: @Sendable (String) async -> MapResolution? = { await MapKitLookup.item(identifier: $0) }
+    var lookup: @Sendable (String) async -> MapResolveResult = { await MapKitLookup.item(identifier: $0) }
     /// Endereço escrito → lugar (`MKGeocodingRequest`).
-    var geocode: @Sendable (String) async -> MapResolution? = { await MapKitLookup.geocode($0) }
+    var geocode: @Sendable (String) async -> MapResolveResult = { await MapKitLookup.geocode($0) }
 
     /// Teto de redirecionamentos seguidos do link curto.
     static let maximumRedirects = 3
-    /// Subtítulo gravado quando não deu para localizar; o cartão não tenta de novo até a pessoa pedir "Atualizar".
+    /// Subtítulo gravado quando o link não aponta para lugar nenhum; o cartão não tenta de novo até a pessoa pedir "Atualizar".
     static let failureSubtitle = "Não foi possível localizar"
+    /// Espera mínima entre duas tentativas de um mesmo cartão depois de uma falha passageira.
+    static let retryInterval: TimeInterval = 60
+
+    /// Última tentativa por cartão, só em memória: falha passageira não grava nada, então sem isto cada aparição do cartão
+    /// (rolagem, troca de aba) repetiria o pedido.
+    @MainActor private static var lastAttempts: [UUID: Date] = [:]
+
+    /// Diz se o cartão pode tentar agora e já registra a tentativa.
+    @MainActor
+    static func shouldAttempt(itemID: UUID, now: Date = Date()) -> Bool {
+        if let last = lastAttempts[itemID], now.timeIntervalSince(last) < retryInterval { return false }
+        lastAttempts[itemID] = now
+        return true
+    }
+
+    @MainActor
+    static func forgetAttempt(itemID: UUID) { lastAttempts[itemID] = nil }
 
     /// Falta o lugar, ainda não falhou (o aviso gravado vale até "Atualizar"), é permitido buscar na rede e o mural aceita gravar.
     static func needsResolution(_ snapshot: AppLinkSnapshot, remoteAllowed: Bool, isReadOnly: Bool) -> Bool {
@@ -37,51 +70,69 @@ struct MapLinkResolver: Sendable {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 10
         configuration.timeoutIntervalForResource = 10
+        configuration.httpCookieStorage = nil
+        configuration.urlCache = nil
         return URLSession(configuration: configuration)
     }
 
-    func resolve(_ snapshot: AppLinkSnapshot) async -> MapResolution? {
-        if let place = snapshot.place, place.hasValidCoordinates { return MapResolution(place: place) }
+    /// Falha de dentro do seguimento do link curto.
+    private enum Stop: Error {
+        case notFound
+        case unavailable
+    }
+
+    func resolve(_ snapshot: AppLinkSnapshot) async -> MapResolveResult {
+        if let place = snapshot.place, place.hasValidCoordinates { return .found(MapResolution(place: place)) }
+        await Self.limiter.acquire()
+        let result = Task.isCancelled ? MapResolveResult.unavailable : await resolveUncapped(snapshot)
+        await Self.limiter.release()
+        return result
+    }
+
+    private func resolveUncapped(_ snapshot: AppLinkSnapshot) async -> MapResolveResult {
         var url = snapshot.url
         if let host = url.host(percentEncoded: false)?.lowercased(), shortLinkHosts.contains(host) {
-            guard let final = await followShortLink(url), let draft = AppLinkClassifier.classify(final), draft.app == .maps else {
-                return nil
-            }
-            if let place = draft.place { return MapResolution(place: place) }
+            let final: URL
+            do { final = try await followShortLink(url) } catch Stop.unavailable { return .unavailable } catch { return .notFound }
+            guard let draft = AppLinkClassifier.classify(final), draft.app == .maps else { return .notFound }
+            if let place = draft.place { return .found(MapResolution(place: place)) }
             url = final
         }
         let query = Self.query(of: url)
         if let identifier = query["place-id"] { return await lookup(identifier) }
-        guard let text = query["address"] ?? query["q"] ?? query["name"] else { return nil }
-        guard var found = await geocode(text) else { return nil }
+        guard let text = query["address"] ?? query["q"] ?? query["name"] else { return .notFound }
+        let geocoded = await geocode(text)
+        guard case .found(var found) = geocoded else { return geocoded }
         // O nome do link vale mais que o do mapa, que pode ser uma rua.
         if let name = query["name"] { found.place.name = name }
-        return found
+        return .found(found)
     }
 
     /// Segue o link curto à mão, até `maximumRedirects` saltos, só para hosts permitidos: nenhum salto automático do sistema. Para no
-    /// primeiro endereço que não é mais de link curto (o do Mapas completo), sem pedi-lo.
-    private func followShortLink(_ start: URL) async -> URL? {
+    /// primeiro endereço que não é mais de link curto (o do Mapas completo), sem pedi-lo. Erro de rede e resposta 429/5xx são
+    /// passageiros; o resto (host recusado, sem `Location`, teto de saltos) é definitivo.
+    private func followShortLink(_ start: URL) async throws -> URL {
         var current = start
         for _ in 0...Self.maximumRedirects {
             guard current.scheme?.lowercased() == "https", let host = current.host(percentEncoded: false)?.lowercased(),
                 allowedHosts.contains(host), isAllowedAddress(current)
-            else { return nil }
+            else { throw Stop.notFound }
             var request = URLRequest(url: current, timeoutInterval: 10)
             request.httpMethod = "HEAD"
-            guard let (_, response) = try? await session.data(for: request, delegate: NoRedirects()),
-                let http = response as? HTTPURLResponse
-            else { return nil }
+            let response: URLResponse
+            do { (_, response) = try await session.data(for: request, delegate: NoRedirects()) } catch { throw Stop.unavailable }
+            guard let http = response as? HTTPURLResponse else { throw Stop.unavailable }
+            if http.statusCode == 429 || http.statusCode >= 500 { throw Stop.unavailable }
             guard (300..<400).contains(http.statusCode) else { return current }
             guard let location = http.value(forHTTPHeaderField: "Location"),
                 let next = URL(string: location, relativeTo: current)?.absoluteURL,
                 next.scheme?.lowercased() == "https", let nextHost = next.host(percentEncoded: false)?.lowercased(),
                 allowedHosts.contains(nextHost)
-            else { return nil }
+            else { throw Stop.notFound }
             if !shortLinkHosts.contains(nextHost) { return next }
             current = next
         }
-        return nil
+        throw Stop.notFound
     }
 
     private static func query(of url: URL) -> [String: String] {
@@ -93,8 +144,43 @@ struct MapLinkResolver: Sendable {
     }
 }
 
-/// Recusa todo redirecionamento automático: o resolvedor lê o `Location` e decide por conta própria.
-private final class NoRedirects: NSObject, URLSessionTaskDelegate {
+/// "Atualizar" do menu do cartão: esquece a espera e faz os cartões de lugar tentarem de novo.
+@MainActor
+@Observable
+final class MapResolveRetry {
+    static let shared = MapResolveRetry()
+    private(set) var tick = 0
+
+    func request(itemID: UUID) {
+        MapLinkResolver.forgetAttempt(itemID: itemID)
+        tick &+= 1
+    }
+}
+
+/// Contador de resoluções em voo: quem passa do teto espera a vez.
+actor ResolveLimiter {
+    private let limit: Int
+    private var running = 0
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    init(limit: Int) { self.limit = limit }
+
+    func acquire() async {
+        if running < limit {
+            running += 1
+        } else {
+            await withCheckedContinuation { waiters.append($0) }
+        }
+    }
+
+    func release() {
+        if waiters.isEmpty { running -= 1 } else { waiters.removeFirst().resume() }
+    }
+}
+
+/// Recusa todo redirecionamento automático: o resolvedor lê o `Location` e decide por conta própria. `nonisolated`: o `URLSession`
+/// chama o delegado numa fila de fundo, e o alvo é `MainActor` por padrão (um delegado isolado ao ator principal derruba o app).
+nonisolated final class NoRedirects: NSObject, URLSessionTaskDelegate, Sendable {
     func urlSession(
         _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
         newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
@@ -106,19 +192,26 @@ private final class NoRedirects: NSObject, URLSessionTaskDelegate {
 /// As consultas ao MapKit, no ator principal (as chamadas respondem nele).
 @MainActor
 enum MapKitLookup {
-    static func item(identifier: String) async -> MapResolution? {
-        guard let id = MKMapItem.Identifier(rawValue: identifier) else { return nil }
+    static func item(identifier: String) async -> MapResolveResult {
+        guard let id = MKMapItem.Identifier(rawValue: identifier) else { return .notFound }
         let request = MKMapItemRequest(mapItemIdentifier: id)
         return await withCheckedContinuation { continuation in
-            request.getMapItem { item, _ in continuation.resume(returning: item.flatMap(resolution(from:))) }
+            request.getMapItem { item, error in continuation.resume(returning: result(item.map { [$0] }, error)) }
         }
     }
 
-    static func geocode(_ address: String) async -> MapResolution? {
-        guard let request = MKGeocodingRequest(addressString: address) else { return nil }
+    static func geocode(_ address: String) async -> MapResolveResult {
+        guard let request = MKGeocodingRequest(addressString: address) else { return .notFound }
         return await withCheckedContinuation { continuation in
-            request.getMapItems { items, _ in continuation.resume(returning: items?.first.flatMap(resolution(from:))) }
+            request.getMapItems { items, error in continuation.resume(returning: result(items, error)) }
         }
+    }
+
+    /// Erro que não é "lugar inexistente" (rede, limite de pedidos) é passageiro; resposta sem coordenada válida é definitiva.
+    private static func result(_ items: [MKMapItem]?, _ error: Error?) -> MapResolveResult {
+        if let first = items?.first { return resolution(from: first).map(MapResolveResult.found) ?? .notFound }
+        guard let error else { return .notFound }
+        return (error as? MKError)?.code == .placemarkNotFound ? .notFound : .unavailable
     }
 
     private static func resolution(from item: MKMapItem) -> MapResolution? {

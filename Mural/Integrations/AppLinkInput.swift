@@ -17,8 +17,9 @@ enum AppLinkInput: Equatable {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return .empty }
         if trimmed.rangeOfCharacter(from: .whitespacesAndNewlines) == nil, let url = URL(string: trimmed), url.scheme != nil {
-            guard let draft = AppLinkClassifier.classify(url) else { return .invalid }
-            return draft.app == app ? .ready(draft) : .otherApp(draft.app)
+            if let draft = AppLinkClassifier.classify(url) { return draft.app == app ? .ready(draft) : .otherApp(draft.app) }
+            // Texto com ":" sem esquema reconhecido ("Paris:França") é busca no Mapas e no Tempo; um endereço web não é.
+            guard app == .maps || app == .weather, !["http", "https"].contains(url.scheme?.lowercased()) else { return .invalid }
         }
         var components: URLComponents?
         switch app {

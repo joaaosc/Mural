@@ -1,3 +1,4 @@
+import AppKit
 import MuralKit
 import SwiftUI
 
@@ -55,6 +56,9 @@ struct AppLinkSheet: View {
             HStack {
                 Button("Abrir \(name)") { AppleAppCatalog.shared.open(appleApp) }
                     .accessibilityIdentifier("app-link-open")
+                // Leitura explícita, por gesto: ler a área de transferência ao abrir faria o macOS pedir permissão sem contexto.
+                Button("Colar", action: paste)
+                    .accessibilityIdentifier("app-link-paste")
                 Spacer()
                 Button("Cancelar", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
@@ -68,12 +72,14 @@ struct AppLinkSheet: View {
         .frame(width: 420)
         .onExitCommand { dismiss() }
         .onChange(of: text) { errorMessage = nil }
-        .task {
-            // Lido uma vez ao abrir: o link já copiado daquele app vem preenchido.
-            guard text.isEmpty,
-                let draft = AppLinkPasteboardReader.drafts(from: .general).first(where: { $0.app == app })
-            else { return }
+    }
+
+    /// O link já copiado daquele app (ou, sem ele, o texto copiado) preenche o campo.
+    private func paste() {
+        if let draft = AppLinkPasteboardReader.drafts(from: .general).first(where: { $0.app == app }) {
             text = draft.url.absoluteString
+        } else if let copied = NSPasteboard.general.string(forType: .string) {
+            text = copied.trimmingCharacters(in: .whitespacesAndNewlines)
         }
     }
 
@@ -86,6 +92,11 @@ struct AppLinkSheet: View {
 
     private func add() {
         guard let draft = input.draft else { return }
-        if let message = onAdd(draft) { errorMessage = message } else { dismiss() }
+        if let message = onAdd(draft) {
+            errorMessage = message
+            AccessibilityNotification.Announcement(message).post()
+        } else {
+            dismiss()
+        }
     }
 }

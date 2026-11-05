@@ -48,6 +48,7 @@ struct CardButton: View {
     @State private var audioDuration: TimeInterval?
     @Environment(\.linkPreviewCoordinator) private var linkPreviewCoordinator
     @Environment(\.isOwnBoard) private var isOwnBoard
+    @Environment(\.remoteContentAllowed) private var remoteContentAllowed
 
     private var isSelected: Bool { selection?.selected.contains(item.id) ?? false }
 
@@ -203,7 +204,7 @@ struct CardButton: View {
         if item.kind == .appLink, let snapshot = item.appLink, selection?.isActive != true,
             AppLinkOpener.canRun(snapshot, ownBoard: isOwnBoard)
         {
-            ShortcutRunButton { reportAppLink(AppLinkOpener.run(snapshot, ownBoard: isOwnBoard)) }
+            ShortcutRunButton(title: item.title) { reportAppLink(AppLinkOpener.run(snapshot, ownBoard: isOwnBoard)) }
         }
     }
 
@@ -223,9 +224,13 @@ struct CardButton: View {
                 Button("Rodar Atalho") { reportAppLink(AppLinkOpener.run(snapshot, ownBoard: isOwnBoard)) }
             }
             Button("Copiar Link") { PasteboardExporter.copy(item, from: model) }
-            if snapshot.app == .maps, snapshot.place == nil {
-                // Limpa o aviso gravado: o cartão tenta localizar de novo.
-                Button("Atualizar") { model.updateAppLinkPlace(itemID: item.id, place: nil, subtitle: nil) }
+            if snapshot.app == .maps, snapshot.place == nil, !model.isReadOnly, remoteContentAllowed {
+                // Limpa o aviso gravado e a espera entre tentativas: o cartão localiza de novo. Sem entrada de desfazer de
+                // propósito: só apaga um aviso local, e o lugar achado depois não é uma ação da pessoa.
+                Button("Atualizar") {
+                    model.updateAppLinkPlace(itemID: item.id, place: nil, subtitle: nil)
+                    MapResolveRetry.shared.request(itemID: item.id)
+                }
             }
         }
     }
@@ -467,6 +472,7 @@ private struct MusicToggleButton: View {
 
 /// "Rodar" do cartão do Atalhos: botão de vidro no canto de baixo à direita, no tamanho mínimo de 20 pt na tela.
 private struct ShortcutRunButton: View {
+    let title: String
     let action: () -> Void
 
     @Environment(\.canvasZoom) private var canvasZoom
@@ -483,7 +489,7 @@ private struct ShortcutRunButton: View {
         .buttonStyle(.plain)
         .scaleEffect(max(1, 20 / (Self.side * canvasZoom)), anchor: .bottomTrailing)
         .padding(6)
-        .accessibilityLabel("Rodar")
+        .accessibilityLabel("Rodar \(title)")
         .accessibilityIdentifier("shortcut-run")
         .help("Rodar o atalho")
     }

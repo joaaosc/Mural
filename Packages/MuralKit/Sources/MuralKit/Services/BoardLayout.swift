@@ -37,6 +37,8 @@ public enum BoardLayout {
     public static func cardSize(for item: BoardItem) -> (width: Double, height: Double) {
         guard item.kind == .appLink, let appLink = item.appLink else { return cardSize(for: item.kind) }
         switch appLink.app {
+        // O tamanho muda quando o lugar é resolvido (240 × 120 → 320 × 220): o cartão ganha espaço para o mapa só quando há o que
+        // mostrar, e um link que nunca resolve não ocupa a área de um mapa vazio. Aceito: o cartão cresce uma vez, sobre o vizinho.
         case .maps where appLink.place != nil: return (320, 220)
         case .weather: return (240, 160)
         default: return cardSize(for: .appLink)

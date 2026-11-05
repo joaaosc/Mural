@@ -53,8 +53,8 @@ struct MapSnapshotCacheTests {
         #expect(peak == 2)
     }
 
-    @Test("Falha do render não vai para o cache")
-    func failureNotCached() async {
+    @Test("Falha não vai para o cache de imagens, mas vale por 60 s antes de perguntar de novo")
+    func failureIsRememberedBriefly() async {
         var renders = 0
         let cache = MapSnapshotCache { _ in
             renders += 1
@@ -62,6 +62,32 @@ struct MapSnapshotCacheTests {
         }
         #expect(await cache.image(for: key()) == nil)
         #expect(await cache.image(for: key()) == nil)
+        #expect(renders == 1)
+        #expect(await cache.image(for: key(), now: Date().addingTimeInterval(MapSnapshotCache.failureInterval + 1)) == nil)
         #expect(renders == 2)
+    }
+
+    @Test("Cancelar o último que espera cancela o render e não conta como falha")
+    func cancelStopsRender() async {
+        var started = false
+        var wasCancelled = false
+        let cache = MapSnapshotCache { _ in
+            started = true
+            try? await Task.sleep(for: .seconds(10))
+            wasCancelled = Task.isCancelled
+            return nil
+        }
+        let waiting = Task { await cache.image(for: key()) }
+        while !started { await Task.yield() }
+        waiting.cancel()
+        _ = await waiting.value
+        #expect(wasCancelled)
+        var retried = 0
+        let again = MapSnapshotCache { _ in
+            retried += 1
+            return NSImage(size: NSSize(width: 1, height: 1))
+        }
+        #expect(await again.image(for: key()) != nil)
+        #expect(retried == 1)
     }
 }
