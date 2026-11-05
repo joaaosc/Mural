@@ -20,6 +20,12 @@ final class RemoteContentConsent {
         return store.isBlocked(id)
     }
 
+    /// O mural veio de um arquivo, mesmo depois de a pessoa permitir as buscas: nunca roda atalho.
+    func isImported(_ id: BoardID) -> Bool {
+        _ = revision
+        return store.isImported(id)
+    }
+
     /// Mural recém-importado de um arquivo: sem permissão até a pessoa dar.
     func block(_ id: BoardID) {
         store.block(id)
@@ -45,9 +51,9 @@ extension EnvironmentValues {
 }
 
 extension EnvironmentValues {
-    /// O mural é do próprio usuário: não é zona compartilhada por outra pessoa nem arquivo importado ainda sem permissão. Só nele um
-    /// cartão de Atalhos pode rodar o atalho. `true` fora do app (nas prévias do Xcode).
-    @Entry var isOwnBoard = true
+    /// O mural é do próprio usuário: não é zona compartilhada por outra pessoa nem arquivo importado (com ou sem permissão). Só nele
+    /// um cartão de Atalhos pode rodar o atalho. `false` por padrão (falha fechada); as prévias do Xcode põem `true`.
+    @Entry var isOwnBoard = false
 }
 
 /// Os dois ambientes de confiança do mural juntos (um modificador só no `RootView`, que já tem uma cadeia longa).

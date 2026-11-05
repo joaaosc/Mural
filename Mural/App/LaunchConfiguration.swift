@@ -8,6 +8,12 @@ enum LaunchConfiguration {
         return arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep")
     }
 
+    /// `-uiTestingImportedBoard` (junto de `-uiTesting`): todo mural da janela vale como importado de arquivo, para conferir o que
+    /// um mural que não é "próprio" não faz (rodar atalho).
+    static var treatsBoardsAsImported: Bool {
+        isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingImportedBoard")
+    }
+
     /// Execuções de teste (de interface, manuais ou de desempenho) não restauram a janela do lançamento anterior: o tamanho
     /// guardado por capturas ou conferências manuais faria cada rodada começar com um quadro diferente.
     static var restoresWindows: Bool {

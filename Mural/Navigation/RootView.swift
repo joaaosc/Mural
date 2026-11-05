@@ -79,8 +79,9 @@ private struct LoadedRootView: View {
 
     /// O mural veio de um arquivo e a pessoa ainda não permitiu buscas na internet.
     private var trustEnvironment: BoardTrustEnvironment {
-        BoardTrustEnvironment(
-            consentBlocked: isRemoteContentBlocked, isOwnBoard: session.isOwnBoard(consentBlocked: isRemoteContentBlocked))
+        let imported = LaunchConfiguration.treatsBoardsAsImported || (consent?.isImported(session.boardID) ?? false)
+        return BoardTrustEnvironment(
+            consentBlocked: isRemoteContentBlocked, isOwnBoard: session.isOwnBoard(imported: imported))
     }
 
     private var isRemoteContentBlocked: Bool { consent?.isBlocked(session.boardID) ?? false }

@@ -3,10 +3,10 @@ import MuralKit
 import SwiftUI
 
 extension BoardWindowSession {
-    /// O mural é do próprio usuário: nem zona compartilhada por outra pessoa, nem arquivo importado que ainda não ganhou permissão
-    /// (`consentBlocked`, de `RemoteContentConsent`). Só num mural assim um cartão de Atalhos roda o atalho.
-    func isOwnBoard(consentBlocked: Bool) -> Bool {
-        cloud?.database != .shared && !consentBlocked
+    /// O mural é do próprio usuário: nem zona compartilhada por outra pessoa, nem arquivo importado (`imported`, de
+    /// `RemoteContentConsent`, que não some quando a pessoa permite as buscas). Só num mural assim um cartão de Atalhos roda o atalho.
+    func isOwnBoard(imported: Bool) -> Bool {
+        cloud?.database != .shared && !imported
     }
 
     /// Cria um cartão de app para cada rascunho, na pasta pedida, com uma entrada de desfazer só.

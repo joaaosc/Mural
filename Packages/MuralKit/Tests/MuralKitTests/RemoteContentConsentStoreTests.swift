@@ -72,4 +72,27 @@ struct RemoteContentConsentStoreTests {
         store.forget(BoardID())
         #expect(!FileManager.default.fileExists(atPath: directory.appendingPathComponent(RemoteContentConsentStore.fileName).path))
     }
+
+    @Test("Importado continua importado depois de allow; forget limpa os dois; arquivo antigo sem a chave lê")
+    func importedSurvivesAllow() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let id = BoardID()
+        var store = RemoteContentConsentStore(directory: directory)
+        #expect(!store.isImported(id))
+        store.block(id)
+        store.allow(id)
+        var reloaded = RemoteContentConsentStore(directory: directory)
+        #expect(!reloaded.isBlocked(id) && reloaded.isImported(id))
+        reloaded.forget(id)
+        let final = RemoteContentConsentStore(directory: directory)
+        #expect(!final.isBlocked(id) && !final.isImported(id))
+
+        let other = BoardID()
+        // O formato do app já publicado: só a chave `blocked`.
+        let old = try JSONEncoder().encode(["blocked": [other]])
+        try old.write(to: directory.appendingPathComponent(RemoteContentConsentStore.fileName))
+        let legacy = RemoteContentConsentStore(directory: directory)
+        #expect(legacy.isBlocked(other) && !legacy.isImported(other))
+    }
 }

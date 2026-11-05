@@ -68,15 +68,15 @@ struct BoardWindowSessionAppLinkTests {
         #expect(session.addAppLink(draft: one, into: nil, at: nil) == "Este item já está no mural.")
     }
 
-    @Test("Mural próprio só sem zona compartilhada e sem permissão pendente")
+    @Test("Mural próprio só sem zona compartilhada e sem ter vindo de arquivo, com ou sem permissão")
     func ownBoard() async throws {
         let directory = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let session = try await makeSession(directory)
-        #expect(session.isOwnBoard(consentBlocked: false))
-        #expect(!session.isOwnBoard(consentBlocked: true))
+        #expect(session.isOwnBoard(imported: false))
+        #expect(!session.isOwnBoard(imported: true))
         try await session.setCloud(
             BoardCloudInfo(database: .shared, zoneName: "z", zoneOwnerName: "o", ownerDisplayName: "Ana", permission: .readOnly))
-        #expect(!session.isOwnBoard(consentBlocked: false))
+        #expect(!session.isOwnBoard(imported: false))
     }
 }
