@@ -22,13 +22,14 @@ final class ShareService {
         self.sync = sync
     }
 
-    /// As opções do convite, decisões do dono do Mural: só pessoas convidadas (sem link aberto a qualquer um) e a permissão escolhida
-    /// por pessoa (editar ou só ver). Quem recebe o convite não convida outras pessoas, e quem não foi convidado pode pedir acesso.
+    /// As opções do convite, decisões do dono do Mural: quem recebe só vê (a edição simultânea por duas pessoas não existe), e a
+    /// folha do sistema deixa escolher entre convidar pessoas ou compartilhar por link com qualquer pessoa. Quem recebe o convite
+    /// não convida outras pessoas, e não há pedido de acesso.
     nonisolated static func allowedOptions() -> CKAllowedSharingOptions {
         let options = CKAllowedSharingOptions(
-            allowedParticipantPermissionOptions: .any, allowedParticipantAccessOptions: .specifiedRecipientsOnly)
+            allowedParticipantPermissionOptions: .readOnly, allowedParticipantAccessOptions: .any)
         options.allowsParticipantsToInviteOthers = false
-        options.allowsAccessRequests = true
+        options.allowsAccessRequests = false
         return options
     }
 

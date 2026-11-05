@@ -12,21 +12,21 @@ nonisolated struct ShareDisplay: Equatable {
         case local
         /// Mural da própria pessoa no iCloud (banco privado): ela convida e pode tirá-lo do iCloud.
         case owner
-        /// Mural recebido por convite. `ownerName` é quem compartilhou, se o iCloud disse; `canEdit` é o que o convite permite.
-        case guest(ownerName: String?, canEdit: Bool)
+        /// Mural recebido por convite. `ownerName` é quem compartilhou, se o iCloud disse. Quem recebe só vê.
+        case guest(ownerName: String?)
     }
 
     /// Uma pessoa convidada, como a lista do popover a mostra.
     struct Participant: Identifiable, Equatable {
         var id: String
         var name: String
-        /// "pode editar", "só vê" ou "convite pendente".
+        /// "pode ver" ou "convite pendente".
         var detail: String
 
         init(_ participant: ShareSummary.Participant, index: Int) {
             id = participant.userRecordName ?? "participante-\(index)"
             name = participant.displayName ?? "Convidado"
-            detail = participant.isAccepted ? (participant.permission == .readOnly ? "só vê" : "pode editar") : "convite pendente"
+            detail = participant.isAccepted ? "pode ver" : "convite pendente"
         }
     }
 
@@ -58,7 +58,7 @@ nonisolated struct ShareDisplay: Equatable {
                 role = .owner
                 participants = (share?.participants ?? []).enumerated().map { Participant($0.element, index: $0.offset) }
             case .shared:
-                role = .guest(ownerName: cloud.ownerDisplayName ?? share?.ownerDisplayName, canEdit: !cloud.isReadOnly)
+                role = .guest(ownerName: cloud.ownerDisplayName ?? share?.ownerDisplayName)
             }
         }
         self.role = role
@@ -137,10 +137,10 @@ struct SharePopover: View {
     @ViewBuilder
     private var access: some View {
         switch display.role {
-        case .guest(let ownerName, let canEdit):
+        case .guest(let ownerName):
             VStack(alignment: .leading, spacing: 4) {
                 Text(ownerName.map { "Compartilhado por \($0)" } ?? "Compartilhado com você")
-                Text(canEdit ? "Você pode editar" : "Você só pode ver")
+                Text("Você só pode ver")
                     .foregroundStyle(.secondary)
             }
             .font(.callout)

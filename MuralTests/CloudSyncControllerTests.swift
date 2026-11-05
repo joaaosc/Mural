@@ -483,8 +483,8 @@ struct CloudSyncControllerTests {
         #expect(await first.cloud.records(inZone: zone, owner: CloudSyncController.testUser) == cloudBefore, "nada subiu ao iCloud")
     }
 
-    @Test("Convidado: o mural do convite é adotado só para ver e, depois da busca, manifesto e aba passam a editar, com o nome do dono")
-    func guestAdoptsTheInvitedBoardAndGetsTheGrantedPermission() async throws {
+    @Test("Convidado: o mural do convite é adotado só para ver e, depois da busca, recebe o nome do dono e continua só leitura")
+    func guestAdoptsTheInvitedBoardAndStaysReadOnly() async throws {
         let owner = try SyncEnvironment(user: "ana")
         defer { owner.removeFiles() }
         let guest = try SyncEnvironment(cloud: owner.cloud, user: "bia")
@@ -497,7 +497,7 @@ struct CloudSyncControllerTests {
         let zoneName = CloudSchema.zoneName(for: id)
         try await owner.cloud.share(zone: zoneName, owner: "ana", with: "bia", permission: .readWrite)
 
-        // O motor adota a zona nova com o menos que se pode dar: a permissão de verdade só vem com o convite.
+        // O motor adota a zona nova só para ver; o convite traz depois o nome do dono, nunca a edição.
         let adoptedAs = BoardCloudInfo(database: .shared, zoneName: zoneName, zoneOwnerName: "ana", permission: .readOnly)
         let coordinator = try #require(guest.controller.coordinator(for: .shared))
         let adoption = try await coordinator.adoptZone(CloudZoneID(name: zoneName, ownerName: "ana"), cloud: adoptedAs, name: nil)
@@ -512,23 +512,13 @@ struct CloudSyncControllerTests {
         await guest.controller.fetch()
 
         let granted = BoardCloudInfo(
-            database: .shared, zoneName: zoneName, zoneOwnerName: "ana", ownerDisplayName: "ana", permission: .readWrite)
+            database: .shared, zoneName: zoneName, zoneOwnerName: "ana", ownerDisplayName: "ana", permission: .readOnly)
         await waitUntil("o convite chegar ao manifesto") { (try? await guest.diskManifest(id))?.cloud == granted }
-        await waitUntil("a aba deixar de ser só leitura") { !model.isReadOnly }
+        #expect(model.isReadOnly, "o convite não dá edição")
         #expect(tab.session.cloud == granted)
         #expect(model.board.item(id: card.id)?.text == "da dona")
         #expect(tab.session.manifestName == "Da Ana")
-        #expect(guest.controller.shareStates[id]?.currentUserPermission == .readWrite)
-        #expect(guest.controller.issues.isEmpty)
-
-        // A permissão nova vale também para o envio: o que o convidado escreve chega à dona.
-        let added = try #require(model.importText("do convidado", as: .text))
-        tab.session.captureBoardIfNeeded()
-        await tab.session.flushAndPrepareToLeave()
-        await waitUntil("a dona receber a edição do convidado") {
-            await owner.controller.fetch()
-            return (try? await owner.diskBoard(id))?.item(id: added.id) != nil
-        }
+        #expect(model.importText("do convidado", as: .text) == nil, "quem só vê não escreve")
         await guest.finish()
     }
 
@@ -1511,7 +1501,7 @@ final class SyncEnvironment {
         case .shared:
             BoardCloudInfo(
                 database: .shared, zoneName: CloudSchema.zoneName(for: id), zoneOwnerName: "ana", ownerDisplayName: "Ana",
-                permission: permission ?? .readWrite)
+                permission: permission ?? .readOnly)
         }
     }
 

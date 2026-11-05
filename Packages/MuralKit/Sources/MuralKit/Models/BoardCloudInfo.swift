@@ -31,6 +31,10 @@ public struct BoardCloudInfo: Codable, Equatable, Sendable {
     /// `true` quando esta pessoa só pode ver o mural.
     public var isReadOnly: Bool { permission == .readOnly }
 
+    /// `true` quando a interface não deixa editar: todo mural recebido é só para ver, mesmo que um manifesto antigo diga `readWrite`.
+    /// O coordenador segue `isReadOnly` (a permissão que o servidor deu), para o segundo Mac de quem escreve continuar enviando.
+    public var isViewOnly: Bool { database == .shared || isReadOnly }
+
     public init(
         database: Database,
         zoneName: String,

@@ -59,20 +59,15 @@ struct ShareAcceptanceTests {
         #expect(ShareAcceptance.Rejection.accessRemoved.message == "Quem compartilhou este mural tirou o seu acesso a ele.")
     }
 
-    @Test("O cloud do mural recebido: banco compartilhado, zona e dono do convite, e só editar quando o convite deixa")
+    @Test("O cloud do mural recebido: banco compartilhado, zona e dono do convite, e sempre só ver")
     func cloudInfoOfAnInvitedBoard() {
         let zone = CloudZoneID(name: CloudSchema.zoneName(for: board), ownerName: "_dono")
 
-        let editor = ShareAcceptance.cloudInfo(zone: zone, ownerName: "Ana Lima", permission: .readWrite)
+        let info = ShareAcceptance.cloudInfo(zone: zone, ownerName: "Ana Lima")
         #expect(
-            editor
+            info
                 == BoardCloudInfo(
-                    database: .shared, zoneName: zone.name, zoneOwnerName: "_dono", ownerDisplayName: "Ana Lima", permission: .readWrite))
-
-        for permission in [CKShare.ParticipantPermission.readOnly, .none, .unknown] {
-            let info = ShareAcceptance.cloudInfo(zone: zone, ownerName: nil, permission: permission)
-            #expect(info.permission == .readOnly, "sem permissão de edição conhecida vale só ver")
-            #expect(info.ownerDisplayName == nil)
-        }
+                    database: .shared, zoneName: zone.name, zoneOwnerName: "_dono", ownerDisplayName: "Ana Lima", permission: .readOnly))
+        #expect(ShareAcceptance.cloudInfo(zone: zone, ownerName: nil).ownerDisplayName == nil)
     }
 }

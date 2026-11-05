@@ -409,7 +409,7 @@ final class MuralTabs {
     /// Só mural salvo e que a pessoa pode editar: o rascunho de exemplo não tem nome próprio e o mural recebido só para leitura
     /// recusaria a gravação.
     func canRename(_ entry: BoardLibraryEntry) -> Bool {
-        !entry.route.isDraft && entry.manifest.cloud?.isReadOnly != true
+        !entry.route.isDraft && entry.manifest.cloud?.isViewOnly != true
     }
 
     /// Abre a folha de nome para o mural; ignora o que não pode ser renomeado.
@@ -419,7 +419,7 @@ final class MuralTabs {
     }
 
     func canRename(_ tab: BoardTab) -> Bool {
-        if case .saved = tab.route { return tab.session.cloud?.isReadOnly != true }
+        if case .saved = tab.route { return tab.session.cloud?.isViewOnly != true }
         return false
     }
 

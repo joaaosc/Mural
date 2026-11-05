@@ -258,8 +258,7 @@ public actor InMemorySyncEngine {
 
     /// Um convite por zona que esta pessoa vê, como o `CKShare` que a busca do CloudKit traz junto dos registros:
     /// - no banco compartilhado, a permissão que o dono deu a ela, o nome do dono no iCloud falso (também o `ownerUserRecordName`) e
-    ///   todos os convidados da zona como participantes (todos aceitos): é por essa lista que o convidado confere as outras pessoas
-    ///   do Live Share;
+    ///   todos os convidados da zona como participantes (todos aceitos);
     /// - no privado, `.owner`, ele mesmo como dono (`ownerUserRecordName`) e os convidados como participantes (todos aceitos);
     /// - no privado, a zona sem nenhum convidado sai como apagada: no CloudKit, parar de compartilhar apaga o convite.
     private func deliverShares(for visible: [CloudZoneID]) async {

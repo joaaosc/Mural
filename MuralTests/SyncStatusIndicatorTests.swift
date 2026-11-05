@@ -126,7 +126,7 @@ struct SyncStatusIndicatorTests {
 
         #expect(display.role == .owner)
         #expect(display.participants.map(\.name) == ["Bia", "Caio", "Convidado"])
-        #expect(display.participants.map(\.detail) == ["pode editar", "só vê", "convite pendente"])
+        #expect(display.participants.map(\.detail) == ["pode ver", "pode ver", "convite pendente"])
         #expect(Set(display.participants.map(\.id)).count == 3, "cada linha tem identidade própria")
         #expect(display.isShared)
         #expect(display.buttonSymbolName == "person.2.fill")
@@ -147,14 +147,15 @@ struct SyncStatusIndicatorTests {
         #expect(local.status.text == "Só neste Mac")
     }
 
-    @Test func guestIsSharedAndKnowsWhoSharedAndWhatItCanDo() {
-        let editor = shareDisplay(cloud: guest(.readWrite))
+    @Test func guestIsSharedAndKnowsWhoShared() {
+        let oldManifest = shareDisplay(cloud: guest(.readWrite))
         let viewer = shareDisplay(cloud: guest(.readOnly, ownerName: nil), share: share([], ownerName: "Ana"), issue: .readOnly)
 
-        #expect(editor.role == .guest(ownerName: "Ana", canEdit: true))
-        #expect(viewer.role == .guest(ownerName: "Ana", canEdit: false), "sem o nome no manifesto vale o do convite")
-        #expect(editor.isShared && viewer.isShared)
-        #expect(editor.participants.isEmpty)
+        #expect(oldManifest.role == .guest(ownerName: "Ana"))
+        #expect(viewer.role == .guest(ownerName: "Ana"), "sem o nome no manifesto vale o do convite")
+        #expect(oldManifest.isShared && viewer.isShared)
+        #expect(oldManifest.participants.isEmpty)
+        #expect(guest(.readWrite).isViewOnly, "manifesto antigo com readWrite num mural recebido vale só ver")
         #expect(viewer.status.text == "Você só pode ver este mural")
     }
 }

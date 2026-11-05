@@ -61,11 +61,11 @@ nonisolated enum ShareAcceptance {
         }
     }
 
-    /// O `cloud` do mural recebido por este convite, como o coordenador do banco compartilhado o adota. Sem permissão de edição
-    /// conhecida vale o menos que se pode dar: só ver. A permissão exata chega depois, com o convite buscado.
-    static func cloudInfo(zone: CloudZoneID, ownerName: String?, permission: CKShare.ParticipantPermission) -> BoardCloudInfo {
+    /// O `cloud` do mural recebido por este convite, como o coordenador do banco compartilhado o adota. Quem recebe só vê: o convite
+    /// nunca dá edição.
+    static func cloudInfo(zone: CloudZoneID, ownerName: String?) -> BoardCloudInfo {
         BoardCloudInfo(
             database: .shared, zoneName: zone.name, zoneOwnerName: zone.ownerName, ownerDisplayName: ownerName,
-            permission: permission == .readWrite ? .readWrite : .readOnly)
+            permission: .readOnly)
     }
 }

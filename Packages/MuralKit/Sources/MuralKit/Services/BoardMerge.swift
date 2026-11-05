@@ -1,15 +1,15 @@
 import Foundation
 
-/// O que chegou do iCloud para um mural: cartões, textos livres e ligações entre cartões gravados ou apagados por outras pessoas (os
+/// O que chegou do iCloud para um mural: cartões, textos livres e ligações entre cartões gravados ou apagados por outro Mac (os
 /// cartões na forma de `SharedFieldPolicy.shared`) e a ordem de empilhamento conhecida de cada cartão.
 public struct RemoteBoardChanges: Equatable, Sendable {
-    /// Cartões criados ou alterados por outras pessoas, inteiros.
+    /// Cartões criados ou alterados por outro Mac, inteiros.
     public var savedItems: [BoardItem]
-    /// Cartões apagados por outras pessoas. Apagar uma pasta lista também tudo que havia dentro dela.
+    /// Cartões apagados por outro Mac. Apagar uma pasta lista também tudo que havia dentro dela.
     public var deletedItemIDs: Set<UUID>
     public var savedFreeTexts: [BoardFreeText]
     public var deletedFreeTextIDs: Set<UUID>
-    /// Ligações criadas ou alteradas por outras pessoas, inteiras.
+    /// Ligações criadas ou alteradas por outro Mac, inteiras.
     public var savedConnectors: [BoardConnector]
     /// Ligações apagadas por outras pessoas. Quem apaga um cartão apaga também as ligações dele, e cada uma vem listada aqui.
     public var deletedConnectorIDs: Set<UUID>
@@ -50,7 +50,7 @@ public struct BoardMergeResult: Equatable, Sendable {
     }
 }
 
-/// Junta o que outras pessoas fizeram no mural com o que a pessoa fez neste Mac antes de ver as mudanças delas.
+/// Junta o que outro Mac fez no mural com o que a pessoa fez neste Mac antes de ver as mudanças delas.
 ///
 /// Dois Macs mexendo no mesmo cartão ao mesmo tempo é o caso comum, não a exceção, e nenhuma das duas pessoas deve perder o que
 /// escreveu. Por isso a junção é campo a campo, e o que não dá para juntar (o mesmo trecho do texto, ou a mesma linha de uma lista)
@@ -131,7 +131,7 @@ public enum BoardMerge {
 
     // MARK: O mural
 
-    /// Aplica ao mural deste Mac o que outras pessoas fizeram, sem perder o que esta pessoa fez e o iCloud ainda não recebeu.
+    /// Aplica ao mural deste Mac o que outro Mac fez, sem perder o que esta pessoa fez e o iCloud ainda não recebeu.
     ///
     /// `base` é o mural como o iCloud o conhecia antes desta mudança, com os cartões na forma `SharedFieldPolicy.shared`. Para cada
     /// cartão gravado por outra pessoa:
@@ -147,7 +147,7 @@ public enum BoardMerge {
     /// continua apagado, o que mudou aqui fica como está e o resto vale o que chegou. Apagado por outra pessoa, sai. A ligação que
     /// perde uma ponta sai no conserto da estrutura (`Board.repairStructure`): a de um cartão que outra pessoa apagou e também a do
     /// cartão que virou cópia de conflito, porque a cópia é um cartão novo, com outro id, e não herda as ligações. O mesmo conserto
-    /// deixa uma só ligação por sentido de cada par de cartões, a mais antiga, quando duas pessoas ligam o mesmo par no mesmo sentido ao mesmo tempo.
+    /// deixa uma só ligação por sentido de cada par de cartões, a mais antiga, quando dois Macs ligam o mesmo par no mesmo sentido ao mesmo tempo.
     ///
     /// A tinta (`Board.ink`) não vai ao iCloud: fica sempre a daqui, inteira, chegue o que chegar. Um mural de outra pessoa sem
     /// tinta não apaga a deste Mac.

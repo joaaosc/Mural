@@ -91,6 +91,15 @@ struct BoardCloudManifestTests {
         #expect(Self.receivedInfo.isReadOnly)
     }
 
+    @Test("Mural recebido é só para ver na interface, mesmo com readWrite gravado por um manifesto antigo")
+    func receivedBoardIsAlwaysViewOnly() {
+        var info = Self.receivedInfo
+        info.permission = .readWrite
+        #expect(info.isViewOnly)
+        #expect(!info.isReadOnly, "o coordenador segue a permissão do servidor")
+        #expect(!Self.ownInfo.isViewOnly)
+    }
+
     // MARK: Versão do manifest
 
     @Test("Manifest sem cloud é gravado com as mesmas chaves de antes, na versão 1")

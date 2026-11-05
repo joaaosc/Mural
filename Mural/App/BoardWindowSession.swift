@@ -339,7 +339,7 @@ final class BoardWindowSession {
 
     /// O modelo só deixa ver: o mural espera o iCloud, ou esta pessoa só tem permissão de leitura nele.
     private var isReadOnlyByCloud: Bool {
-        isAwaitingCloud || (cloud?.isReadOnly ?? false)
+        isAwaitingCloud || (cloud?.isViewOnly ?? false)
     }
 
     /// Liga ou desliga o modo "aguardando o iCloud" e põe o modelo em só leitura, ou volta ao que a permissão do `cloud` manda.

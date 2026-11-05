@@ -11,14 +11,8 @@ Sharing a board (CloudKit):
 1. On Mac A, create a board ("Arquivo" > "Novo Mural...") and add a card (paste any text with Command-V and
    press Return).
 2. Click the Share button in the window toolbar (or "Arquivo" > "Compartilhar..."), then "Convidar pessoas...".
-3. Send the invitation to the Apple Account used on Mac B and let that person make changes.
-4. On Mac B, open the link. The board opens in Mural; edits on either Mac appear on the other within seconds.
-
-Live Share (SharePlay):
-1. With the board shared as above, start a FaceTime call between the two accounts.
-2. On Mac A, open the Share popover and click "Live Share...".
-3. Both people see each other's pointer, dragged cards and open card on the board. People in the call who were
-   not invited to the board see nothing from it and can ask the owner for access.
+3. Send the invitation to the Apple Account used on Mac B (view-only: people who receive a board can see it and follow its changes, but cannot edit it).
+4. On Mac B, open the link. The board opens in Mural in read-only mode; edits made on Mac A appear on Mac B within seconds.
 
 iCloud Drive copies:
 - Boards created on the account appear as .mural packages in the "Mural" folder of iCloud Drive. This can be

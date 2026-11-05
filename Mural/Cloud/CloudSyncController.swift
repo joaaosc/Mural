@@ -503,8 +503,8 @@ final class CloudSyncController {
         await refreshIssues()
     }
 
-    /// No banco compartilhado, o convite diz o que esta pessoa pode fazer no mural e quem é o dono. O mural adotado começa só leitura
-    /// e sem o nome do dono; quando o convite traz algo diferente do `cloud` do manifesto, o manifesto (pela sessão, que o grava,
+    /// No banco compartilhado, o convite diz quem é o dono. O mural adotado começa só leitura (sempre, o convite não dá edição) e
+    /// sem o nome do dono; quando o convite traz algo diferente do `cloud` do manifesto, o manifesto (pela sessão, que o grava,
     /// como `putInCloud`) e o coordenador (`startTracking`) passam a valer o novo, e o que estava pendente vai ao motor.
     ///
     /// Se o coordenador não aceita, o manifesto volta ao que era: o próximo convite tenta de novo, e os dois não ficam em desacordo.
@@ -512,7 +512,6 @@ final class CloudSyncController {
         let route = BoardRoute.saved(id)
         guard let current = (try? await registry.library.open(route))?.manifest.cloud, current.database == .shared else { return }
         var updated = current
-        if let permission = share.currentUserPermission, permission != .owner { updated.permission = permission }
         if let owner = share.ownerDisplayName { updated.ownerDisplayName = owner }
         guard updated != current else { return }
 
@@ -689,8 +688,7 @@ final class CloudSyncController {
         let channel = try channel(for: .shared)
         let summary = ShareSummary(metadata.share)
         let cloud = ShareAcceptance.cloudInfo(
-            zone: zone, ownerName: Self.displayName(of: metadata.ownerIdentity) ?? summary.ownerDisplayName,
-            permission: metadata.participantPermission)
+            zone: zone, ownerName: Self.displayName(of: metadata.ownerIdentity) ?? summary.ownerDisplayName)
         try await channel.coordinator.undeclineZone(zone)
         switch try await channel.coordinator.adoptZone(zone, cloud: cloud, name: summary.title) {
         case .adopted, .alreadyTracked:
