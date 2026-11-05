@@ -444,4 +444,15 @@ struct NoteImageSizeTests {
         #expect(result == text.replacingOccurrences(of: "![a](\(name))", with: "![a](\(name) \"40%\")"))
         #expect(NoteImageMarkup.resizing(source: NoteImageMarkup.cardScheme + id.uuidString, toPercent: 40, in: text) == nil)
     }
+
+    @Test("Reescreve só o título: <…>, recuo, CRLF e título que não é de tamanho")
+    func rewritesOnlyTitle() {
+        let angle = "![Foto](<\(name)>)"
+        #expect(NoteImageMarkup.resizing(source: name, toPercent: 50, in: angle) == "![Foto](<\(name)> \"50%\")")
+        let indented = "  ![Foto](\(name))  \r\n"
+        #expect(NoteImageMarkup.resizing(source: name, toPercent: 50, in: indented) == "  ![Foto](\(name) \"50%\")  \r\n")
+        let other = "![Foto](\(name) \"legenda\")"
+        #expect(NoteImageMarkup.resizing(source: name, toPercent: 100, in: other) == nil)
+        #expect(NoteImageMarkup.resizing(source: name, toPercent: 50, in: "![Foto](\(name) \"50%\")") == nil)
+    }
 }

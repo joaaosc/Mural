@@ -197,15 +197,23 @@ public enum NoteImageMarkup {
 
     // MARK: Interno
 
-    /// A linha de imagem com o título de tamanho trocado; a indentação, o alt e os espaços do fim ficam como estavam.
-    /// Um título que não é de tamanho só é substituído quando há um tamanho a gravar.
+    /// A linha de imagem com só o trecho do título trocado: recuo, alt, endereço (com ou sem `<…>`) e o fim da linha ficam como
+    /// estavam, e a linha volta intacta quando nada muda. Um título que não é de tamanho só é substituído quando há um tamanho
+    /// a gravar. Título com outras aspas (`'x'`, `(x)`) cai na reescrita completa, que o normaliza.
     private static func rewrite(_ line: String, image: MarkdownImage, percent: Int) -> String {
         let isSizeTitle = sizeFraction(fromTitle: image.title) != nil
-        let title: String? = percent == sizeRange.upperBound ? (isSizeTitle ? nil : image.title) : "\(percent)%"
+        let newTitle: String? = percent == sizeRange.upperBound ? (isSizeTitle ? nil : image.title) : "\(percent)%"
+        if newTitle == image.title { return line }
+        let trailing = String(line.reversed().prefix { $0.isWhitespace }.reversed())
+        let body = line.dropLast(trailing.count)
+        let suffix = image.title.map { " \"\($0)\")" }
+        if body.hasSuffix(")"), suffix == nil || body.hasSuffix(suffix!) {
+            let head = body.dropLast(suffix?.count ?? 1)
+            return head + (newTitle.map { " \"\($0)\")" } ?? ")") + trailing
+        }
         let indent = String(line.prefix { $0 == " " })
-        let trailing = String(line.reversed().prefix { $0 == " " || $0 == "\t" }.reversed())
         let destination = image.source.contains(where: \.isWhitespace) ? "<\(image.source)>" : image.source
-        return "\(indent)![\(image.alt)](\(destination)\(title.map { " \"\($0)\"" } ?? ""))\(trailing)"
+        return "\(indent)![\(image.alt)](\(destination)\(newTitle.map { " \"\($0)\"" } ?? ""))\(trailing)"
     }
 
     private static func isBlank(_ text: some StringProtocol) -> Bool {
