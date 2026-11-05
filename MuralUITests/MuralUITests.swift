@@ -763,6 +763,15 @@ final class MuralUITests: XCTestCase {
         return element
     }
 
+    /// Rola o formulário da janela de Ajustes até o controle ficar à vista (a aba Geral é mais alta que a janela).
+    private func scrollSettingsToShow(_ element: XCUIElement, in app: XCUIApplication) {
+        let form = app.windows.containing(.any, identifier: element.identifier).firstMatch.scrollViews.firstMatch
+        for _ in 0..<12 where !element.isHittable {
+            form.swipeUp()
+        }
+        XCTAssertTrue(element.isHittable, "\(element.identifier) deveria ficar à vista depois de rolar: \(element.frame)")
+    }
+
     /// O ajuste do ícone da barra de menus alterna e volta. O ícone em si (`NSStatusItem`) não aparece na árvore de acessibilidade
     /// do app, então a evidência é o valor do controle; a regra que esconde o ícone é coberta no teste de unidade do coordenador.
     @MainActor
@@ -784,10 +793,9 @@ final class MuralUITests: XCTestCase {
         let app = launch()
         XCTAssertTrue(app.buttons["toolbar-help"].firstMatch.waitForExistence(timeout: 10))
         let toggle = openSettings(tab: "Geral", element: "settings-tutorial-button", in: app)
-        // A aba Geral é alta: em tela pequena a janela de Ajustes passa da borda e o interruptor fica fora da tela, onde o clique
-        // não chega (e o teclado não tem como achá-lo na árvore). O efeito do ajuste é coberto por
-        // `testHiddenTutorialButtonPreferenceRemovesTheToolbarHelp`.
-        try XCTSkipUnless(toggle.isHittable, "o interruptor está fora da tela: \(toggle.frame)")
+        // A aba Geral é alta: em tela pequena o interruptor fica abaixo da dobra do formulário. Rola a janela de Ajustes até ele
+        // ficar à vista, como a pessoa faria.
+        scrollSettingsToShow(toggle, in: app)
         toggle.click()
         XCTAssertTrue(app.buttons["toolbar-help"].firstMatch.waitForNonExistence(timeout: 5), "o botão de ajuda deveria sumir da barra")
         app.typeKey("w", modifierFlags: .command)
@@ -799,9 +807,10 @@ final class MuralUITests: XCTestCase {
         XCTAssertFalse(reopened.buttons["toolbar-help"].firstMatch.exists, "o botão de ajuda continua escondido depois de reabrir")
 
         let reopenedToggle = openSettings(tab: "Geral", element: "settings-tutorial-button", in: reopened)
+        scrollSettingsToShow(reopenedToggle, in: reopened)
         reopenedToggle.click()
-        XCTAssertTrue(reopened.buttons["toolbar-help"].firstMatch.waitForExistence(timeout: 5), "o botão de ajuda deveria voltar")
         reopened.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(reopened.buttons["toolbar-help"].firstMatch.waitForExistence(timeout: 10), "o botão de ajuda deveria voltar")
     }
 
     /// O menu Visualizar tem exatamente um "Personalizar Barra de Ferramentas…" (o do app e o do sistema não se duplicam), e ele
