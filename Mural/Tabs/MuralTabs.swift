@@ -247,9 +247,6 @@ final class MuralTabs {
     }
     /// O controlador da sincronização com o iCloud; `nil` com ela desligada. Os testes trocam.
     @ObservationIgnored var cloudSync: @MainActor () -> CloudSyncController? = { CloudSyncController.current }
-    /// Chamado com o mural de cada aba que sai (`close`, `closeAll` e `replace`, que tira a aba antiga): o Live Share sai da sessão do
-    /// mural que deixou de estar aberto. Um ouvinte só.
-    @ObservationIgnored var onBoardClosed: (@MainActor (BoardID) -> Void)?
     /// Chamado com o mural que a pessoa excluiu neste Mac ("Excluir" só daqui ou em todos os Macs), depois de a exclusão terminar sem
     /// erro; nunca ao sair de mural recebido nem ao tirar do iCloud. A cópia do iCloud Drive sai junto. Um ouvinte só.
     @ObservationIgnored var onBoardDeletedByUser: (@MainActor (BoardID) -> Void)?
@@ -345,7 +342,6 @@ final class MuralTabs {
         guard let closing = removeTab(id) else { return }
         // A expansão em "Abertos" some com a aba; a de uma pasta continua, porque a linha segue lá.
         if expandedSidebarRows[closing.boardID] == SidebarSections.openID { expandedSidebarRows[closing.boardID] = nil }
-        onBoardClosed?(closing.boardID)
         Task { await closing.session.handleWindowWillClose() }
         if tabs.isEmpty {
             closeWindow()
@@ -373,7 +369,6 @@ final class MuralTabs {
         selectedID = nil
         loadStarted = []
         libraryRevision &+= 1
-        for tab in closing { onBoardClosed?(tab.boardID) }
         // Uma tarefa por mural: as gravações avançam juntas, cada uma na sua fila.
         let closes = closing.map { tab in Task { await tab.session.handleWindowWillClose() } }
         for close in closes { await close.value }
@@ -391,7 +386,6 @@ final class MuralTabs {
             activate(tab)
         }
         libraryRevision &+= 1
-        onBoardClosed?(old.boardID)
         Task { await old.session.handleWindowWillClose() }
     }
 

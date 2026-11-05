@@ -71,8 +71,6 @@ private struct LoadedRootView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// As abas da janela: novo mural, importação e rascunho promovido passam por elas.
     @Environment(MuralTabs.self) private var tabs: MuralTabs?
-    /// O Live Share do app; `nil` fora dele (nas prévias, por exemplo).
-    @Environment(LiveShareController.self) private var liveShare: LiveShareController?
     /// Quais murais importados de arquivo ainda não podem buscar na internet; `nil` fora do app.
     @Environment(RemoteContentConsent.self) private var consent: RemoteContentConsent?
     @Environment(\.undoManager) private var undoManager
@@ -82,13 +80,6 @@ private struct LoadedRootView: View {
 
     private var path: [Destination] { session.path }
     private var filter: BoardFilter? { session.filter }
-
-    /// O cartão que esta pessoa abriu, para o Live Share: a nota ou o post-it em edição; senão a página de cartão no topo; senão nada.
-    private var liveFocus: LiveFocus? {
-        if let editingID = session.editingItemID { return LiveFocus(itemID: editingID, isEditing: true) }
-        if case .item(let id)? = path.last { return LiveFocus(itemID: id, isEditing: false) }
-        return nil
-    }
 
     private var hero: HeroContext {
         HeroContext(namespace: heroNamespace, isEnabled: !reduceMotion, presented: Set(path.map(\.id)))
@@ -325,8 +316,6 @@ private struct LoadedRootView: View {
         .onChange(of: session.editingItemID) { _, editingItemID in
             restoreCanvasFocus(afterEditing: editingItemID)
         }
-        // Live Share: o cartão que esta pessoa abriu, para as outras verem o selo dela nele.
-        .onChange(of: liveFocus, initial: true) { _, focus in liveShare?.focusChanged(focus, in: session.boardID) }
         // Desfazer e refazer do menu Editar agem pela sessão: ela registra cada alteração no desfazer desta janela.
         .onChange(of: undoManager, initial: true) { _, manager in connectUndo(manager) }
         .onChange(of: reduceMotion) { _, _ in connectUndo(undoManager) }
@@ -338,9 +327,6 @@ private struct LoadedRootView: View {
             InkColorPanel.shared.detach(from: session.ink)
             linkPreviewCoordinator?.cancelAll()
             musicArtworkCoordinator?.cancelAll()
-            // Live Share: sem o mural na janela, o ponteiro e o cartão aberto daqui deixam de valer.
-            liveShare?.pointerMoved(to: nil, in: session.boardID)
-            liveShare?.focusChanged(nil, in: session.boardID)
         }
     }
 

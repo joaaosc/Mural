@@ -52,7 +52,7 @@ if ent.get('com.apple.developer.aps-environment') != 'production':
     errors.append('com.apple.developer.aps-environment deveria ser "production" na distribuição.')
 if ent.get('com.apple.developer.icloud-container-environment') == 'Development':
     errors.append('O iCloud está no ambiente Development; a distribuição usa Production.')
-# Murais compartilhados (CloudKit), cópias na pasta Mural do iCloud Drive (CloudDocuments) e Live Share (SharePlay).
+# Murais compartilhados (CloudKit), cópias na pasta Mural do iCloud Drive (CloudDocuments).
 container = 'iCloud.com.joaocosta.Mural'
 for service in ('CloudKit', 'CloudDocuments'):
     if service not in (ent.get('com.apple.developer.icloud-services') or []):
@@ -60,8 +60,6 @@ for service in ('CloudKit', 'CloudDocuments'):
 for key in ('com.apple.developer.icloud-container-identifiers', 'com.apple.developer.ubiquity-container-identifiers'):
     if container not in (ent.get(key) or []):
         errors.append(f'{key} deveria trazer {container}.')
-if ent.get('com.apple.developer.group-session') is not True:
-    errors.append('Permissão do SharePlay ausente: com.apple.developer.group-session.')
 if 'Authority=Apple Distribution:' not in signature and 'Authority=3rd Party Mac Developer Application:' not in signature:
     errors.append('Exige assinatura Mac App Store de distribuição; desenvolvimento/Developer ID/ad hoc não servem.')
 if 'TeamIdentifier=33FPG9442W' not in signature:

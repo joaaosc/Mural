@@ -21,7 +21,6 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     let toolbar: NSToolbar
     private let tabs: MuralTabs
     private let undoState: UndoState
-    private let liveShare: LiveShareController?
     private var popover: NSPopover?
     /// A janela do mural (em tela cheia a barra mora em outra janela: a borda da lista é medida pela do mural).
     private weak var mainWindow: NSWindow?
@@ -39,10 +38,9 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     /// Ouve a mudança das preferências para mostrar ou esconder o botão de ajuda assim que a pessoa mexe nos Ajustes.
     private var defaultsObserver: (any NSObjectProtocol)?
 
-    init(tabs: MuralTabs, undoState: UndoState, liveShare: LiveShareController?) {
+    init(tabs: MuralTabs, undoState: UndoState) {
         self.tabs = tabs
         self.undoState = undoState
-        self.liveShare = liveShare
         toolbar = NSToolbar(identifier: "mural.window.3")
         super.init()
         toolbar.delegate = self
@@ -347,8 +345,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     /// O Compartilhar do iCloud (a view SwiftUI de sempre, com o popover dela). Só aparece com mural salvo e sincronização ligada.
     private func iCloudShareItem() -> NSToolbarItem {
         let item = hostedItem(
-            .iCloudShare, title: "Compartilhar", content: ICloudShareToolbarContent(tabs: tabs),
-            environment: liveShare)
+            .iCloudShare, title: "Compartilhar", content: ICloudShareToolbarContent(tabs: tabs))
         item.visibilityPriority = .high
         if let validated = item as? ValidatedToolbarItem {
             validated.onValidate = { [weak self] item in item.isHidden = self?.tabs.shareTarget == nil }
@@ -625,9 +622,9 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
 
     /// Uma view SwiftUI como item da barra, do tamanho dela.
     private func hostedItem<Content: View>(
-        _ identifier: NSToolbarItem.Identifier, title: String, content: Content, environment liveShare: LiveShareController? = nil
+        _ identifier: NSToolbarItem.Identifier, title: String, content: Content
     ) -> NSToolbarItem {
-        let host = NSHostingView(rootView: content.environment(tabs).environment(liveShare))
+        let host = NSHostingView(rootView: content.environment(tabs))
         host.sizingOptions = [.intrinsicContentSize]
         let item = ValidatedToolbarItem(itemIdentifier: identifier)
         item.label = title

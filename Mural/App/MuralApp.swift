@@ -8,8 +8,6 @@ struct MuralApp: App {
     /// Segura o ⌘Q até todas as abas de mural gravarem.
     @NSApplicationDelegateAdaptor(MuralAppDelegate.self) private var appDelegate
     @State private var tabs: MuralTabs
-    /// O Live Share. Existe com o iCloud de verdade e, só em desenvolvimento, na demonstração (`-uiTesting -liveShareDemo`).
-    @State private var liveShare: LiveShareController?
     /// As cópias dos murais na pasta Mural do iCloud Drive. Existe com o entitlement do iCloud Drive; os Ajustes o recebem daqui.
     @State private var driveMirror: DriveMirrorController?
     /// Murais importados de arquivo que ainda não podem buscar prévias e capas na internet.
@@ -117,9 +115,7 @@ struct MuralApp: App {
 
         // A sincronização com o iCloud. Sem o entitlement de CloudKit e fora dos testes de interface ela fica desligada: nenhum
         // controlador, nenhum motor, e o app se comporta como sempre. O delegado do app (buscar ao ativar) o encontra em `current`.
-        // O Live Share depende dela: só existe com ela ligada.
         let cloudMode = LaunchConfiguration.cloudSync()
-        var live: LiveShareController?
         var syncController: CloudSyncController?
         if cloudMode != .off {
             // Com o iCloud de verdade, o estado fica na pasta do ambiente desta cópia (desenvolvimento ou produção): as duas cópias
@@ -137,10 +133,8 @@ struct MuralApp: App {
                 await sync.start()
                 if isOtherEnvironment { await sync.reportBoardsFromAnotherEnvironment() }
             }
-            live = Self.makeLiveShare(mode: cloudMode, sync: sync, tabs: tabs)
             syncController = sync
         }
-        _liveShare = State(initialValue: live)
 
         // As cópias dos murais na pasta Mural do iCloud Drive. As gravações locais vêm do controlador do iCloud, as exclusões e a
         // lista de murais, das abas. Sem o entitlement do iCloud Drive (e nos testes) não existe: o app se comporta como sempre.
@@ -202,30 +196,6 @@ struct MuralApp: App {
         }
     }
 
-    /// O Live Share do app. Com o iCloud de verdade, passa a receber as sessões do SharePlay. No iCloud falso dos testes de interface
-    /// só existe na demonstração (`-liveShareDemo`, só em desenvolvimento), que começa sem chamada do FaceTime e não escuta o sistema.
-    /// Sem iCloud, não existe.
-    private static func makeLiveShare(mode: CloudSyncMode, sync: CloudSyncController, tabs: MuralTabs) -> LiveShareController? {
-        switch mode {
-        case .off:
-            return nil
-        case .cloudKit:
-            let live = LiveShareController(sync: sync, tabs: tabs)
-            live.listen()
-            return live
-        case .inMemory:
-            #if DEBUG
-            guard LaunchConfiguration.isLiveShareDemo() else { return nil }
-            let demo = LiveShareDemoStarter(tabs: tabs)
-            let live = LiveShareController(sync: sync, tabs: tabs, starter: demo)
-            demo.controller = live
-            return live
-            #else
-            return nil
-            #endif
-        }
-    }
-
     var body: some Scene {
         // Uma janela só, com as abas dentro dela. `WindowGroup`, e não `Window`: com `Window` como cena
         // principal, o app sairia ao fechar a janela.
@@ -233,8 +203,6 @@ struct MuralApp: App {
             MuralWindowView(tabs: tabs)
                 .environment(remoteContent)
                 .environment(organization)
-                // O Live Share para as telas que o leem; `nil` sem ele.
-                .environment(liveShare)
                 // Material fino do sistema atrás de tudo: o mural deixa ver o que está atrás da janela, como
                 // vidro, e acompanha a janela ativa ou inativa. O mural e as páginas o cobrem em parte (`SurfaceFill`).
                 .containerBackground(Material.thin, for: .window)

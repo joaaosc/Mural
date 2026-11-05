@@ -24,9 +24,6 @@ struct CloudSyncNotice: Identifiable, Equatable, Sendable {
     var message: String
     /// O título do alerta. O padrão é o de um mural que saiu do iCloud.
     var title = "Mural fora do iCloud"
-    /// O endereço do convite cujo acesso a pessoa pode pedir ao dono (`CloudSyncController.requestAccess(to:)`); `nil` nos demais
-    /// avisos. A interface mostra o botão de pedir acesso quando há um.
-    var requestAccessURL: URL?
 }
 
 /// O controlador da sincronização no app: monta, para cada banco do iCloud (privado e compartilhado), o coordenador e o motor, liga
@@ -42,9 +39,6 @@ final class CloudSyncController {
 
     /// O nome do usuário no iCloud falso dos testes.
     nonisolated static let testUser = "ui-test"
-
-    /// O nome do convidado de teste no iCloud falso (`inviteTestGuest(to:)`).
-    nonisolated static let testGuest = "convidado-teste"
 
     private static let log = Logger(subsystem: "com.joaocosta.Mural", category: "Sincronização")
     /// Quantos avisos a lista guarda; ao passar, o mais antigo sai.
@@ -86,10 +80,6 @@ final class CloudSyncController {
     /// Quanto se espera, depois da última gravação de um mural, para enviar: gravações em sequência (digitação) viram um envio só.
     static let defaultSendDelay: Duration = .seconds(1)
 
-    /// A espera de envio de um mural em Live Share com outra pessoa (`liveBoards`): menor que a de uso, para as mudanças chegarem
-    /// antes aos outros.
-    static let liveSendDelay: Duration = .milliseconds(300)
-
     private let registry: BoardSessionRegistry
     private let delivery: BoardDelivery
     private let openSessions: OpenBoardSessions
@@ -107,8 +97,6 @@ final class CloudSyncController {
     /// Quantos `sendPending` de cada mural estão em andamento: um envio lento pode ainda estar rodando quando o seguinte começa, e o
     /// mural só sai de `sendingBoards` quando o último volta.
     @ObservationIgnored private var sendsInFlight: [BoardID: Int] = [:]
-    /// O iCloud falso e o usuário deste Mac nele; só com `.inMemory`. O convite de teste (`inviteTestGuest(to:)`) mexe nele direto.
-    @ObservationIgnored private let fakeCloud: (cloud: InMemoryCloud, user: String)?
     /// Os murais que esperam a primeira busca, como o último `refreshIssues` os leu dos coordenadores. A sessão que se abre depois
     /// recebe daqui.
     @ObservationIgnored private var awaitingFirstFetch = Set<BoardID>()
@@ -121,24 +109,9 @@ final class CloudSyncController {
     @ObservationIgnored private var cloudContainer: CKContainer?
     /// O convite de pessoas pelo iCloud (`CKShare`); só existe no modo `.cloudKit`. A interface o usa para montar o botão Convidar.
     @ObservationIgnored private(set) var shareService: ShareService?
-    /// Os murais em Live Share com outra pessoa conferida; quem define é o controlador do Live Share. O envio deles espera só
-    /// `liveSendDelay` (se for menor que a espera comum).
-    @ObservationIgnored var liveBoards: Set<BoardID> = []
-    /// Chamado com o mural depois de um envio dele que levou mudanças ao iCloud e voltou sem erro (`sendPending`, com os avisos já
-    /// relidos): o Live Share avisa as outras pessoas para buscarem já. Um ouvinte só.
-    @ObservationIgnored var onBoardSent: (@MainActor (BoardID) -> Void)?
-    /// Chamado com o mural que saiu do iCloud neste Mac: o aviso de um mural removido (`post`, quando traz o mural) ou a saída da
-    /// própria pessoa (`didLeave`). O Live Share sai da sessão desse mural. Um ouvinte só.
-    @ObservationIgnored var onBoardLeftCloud: (@MainActor (BoardID) -> Void)?
     /// Chamado com o mural a cada gravação local dele (nunca a junção do que veio do iCloud): as cópias do iCloud Drive regravam o
     /// mural. Um ouvinte só.
     @ObservationIgnored var onLocalSave: (@MainActor (BoardID) -> Void)?
-    /// A busca pedida por `requestFetch()`, enquanto ela existe, e se chegou outro pedido durante ela.
-    @ObservationIgnored private var fetchTask: Task<Void, Never>?
-    @ObservationIgnored private var fetchAgain = false
-    /// O `userRecordName` da pessoa deste Mac no iCloud de verdade, guardado depois da primeira leitura que deu certo
-    /// (`currentUserRecordName()`). Uma troca de conta (`CKAccountChanged`) o esquece.
-    @ObservationIgnored private var cachedUserRecordName: String?
 
     /// Há motores: a sincronização está ligada.
     var isEnabled: Bool { !channels.isEmpty }
@@ -168,7 +141,6 @@ final class CloudSyncController {
         self.delivery = delivery
         self.openSessions = openSessions
         self.sendDelay = sendDelay
-        self.fakeCloud = effective == .inMemory ? (cloud, user) : nil
         guard effective != .off else { return }
 
         let store = SyncMetadataStore(directory: directory)
@@ -353,25 +325,6 @@ final class CloudSyncController {
         await refreshIssues()
     }
 
-    /// Pede uma busca (`fetch()`) sem esperar a volta: o Live Share a usa quando outra pessoa avisa que enviou. Pedidos durante uma
-    /// busca em andamento viram uma só, logo depois dela, como em `scheduleRefresh()`.
-    func requestFetch() {
-        guard fetchTask == nil else {
-            fetchAgain = true
-            return
-        }
-        fetchTask = Task { @MainActor [weak self] in
-            while let self {
-                self.fetchAgain = false
-                await self.fetch()
-                guard self.fetchAgain else {
-                    self.fetchTask = nil
-                    return
-                }
-            }
-        }
-    }
-
     /// Envia agora, nos dois bancos, o que está pendente. Espera o início (`start()`), se ele estiver em andamento.
     func send() async {
         await startTask?.value
@@ -406,11 +359,10 @@ final class CloudSyncController {
         session.setAwaitingCloud(awaitingFirstFetch.contains(id))
     }
 
-    /// Agenda o envio do mural para daqui a `sendDelay` (a menor entre ela e `liveSendDelay`, se o mural está em `liveBoards`); uma
-    /// gravação nova antes disso cancela este e agenda outro.
+    /// Agenda o envio do mural para daqui a `sendDelay`; uma gravação nova antes disso cancela este e agenda outro.
     private func scheduleSend(for id: BoardID) {
         sendTasks[id]?.cancel()
-        let delay = liveBoards.contains(id) ? min(sendDelay, Self.liveSendDelay) : sendDelay
+        let delay = sendDelay
         sendTasks[id] = Task { [weak self] in
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
@@ -421,14 +373,10 @@ final class CloudSyncController {
     /// Pede ao coordenador o que falta enviar do mural (lê o que está gravado, não a janela), entrega ao motor e envia. Mural que
     /// nenhum banco acompanha não tem pendência e não faz nada. O mural fica em `sendingBoards` até os avisos serem relidos, para a
     /// interface passar de "Enviando…" direto ao estado final.
-    ///
-    /// No fim, depois de reler os avisos, chama `onBoardSent` se algum banco tinha mudanças e o envio dele voltou sem erro. Sem
-    /// pendência (uma gravação só de zoom ou rolagem, por exemplo) ou com o envio falhando, não chama.
     private func sendPending(for id: BoardID) async {
         await startTask?.value
         beginSending(id)
         defer { endSending(id) }
-        var sent = false
         for scope in Self.scopes {
             guard let channel = channels[scope] else { continue }
             do {
@@ -436,14 +384,12 @@ final class CloudSyncController {
                 guard !changes.isEmpty else { continue }
                 try await channel.engine.add(changes)
                 try await channel.engine.send()
-                sent = true
             } catch {
                 Self.log.error(
                     "Envio do mural no banco \(scope.rawValue, privacy: .public): \(String(describing: error), privacy: .public)")
             }
         }
         await refreshIssues()
-        if sent { onBoardSent?(id) }
     }
 
     /// Só toca em `sendingBoards` quando o mural entra no primeiro envio em andamento, para a interface não ser avisada à toa.
@@ -474,10 +420,9 @@ final class CloudSyncController {
         notices.append(notice)
         // Teto de avisos: os mais antigos saem, para a lista não crescer sem fim se a pessoa não os dispensar.
         if notices.count > Self.maxNotices { notices.removeFirst(notices.count - Self.maxNotices) }
-        // O aviso é de um mural que deixou o iCloud neste Mac: o convite dele já não vale, e o Live Share sai da sessão dele.
+        // O aviso é de um mural que deixou o iCloud neste Mac: o convite dele já não vale,.
         guard let id = notice.boardID else { return }
         if shareStates[id] != nil { shareStates[id] = nil }
-        onBoardLeftCloud?(id)
     }
 
     /// Avisa a pessoa de um convite que não deu certo (preparar, aceitar ou abrir). Não é de um mural que saiu do iCloud: o convite
@@ -486,15 +431,8 @@ final class CloudSyncController {
         post(CloudSyncNotice(message: message, title: "Convite do iCloud"))
     }
 
-    /// Avisa a pessoa de um problema do Live Share. Não traz mural: não é um mural saindo do iCloud, então nada sai de `shareStates` e
-    /// o Live Share não é chamado (`onBoardLeftCloud`).
-    /// - Parameter requestAccessURL: o convite cujo acesso a pessoa pode pedir ao dono, quando o aviso é de falta de acesso.
-    func postLiveShareNotice(_ message: String, requestAccessURL: URL? = nil) {
-        post(CloudSyncNotice(message: message, title: "Live Share", requestAccessURL: requestAccessURL))
-    }
-
     #if DEBUG
-    /// Avisa a pessoa do resultado de `prepareSchema()`. Não traz mural, como o aviso do Live Share.
+    /// Avisa a pessoa do resultado de `prepareSchema()`. Não traz mural.
     func postSchemaNotice(_ message: String) {
         post(CloudSyncNotice(message: message, title: "Esquema do iCloud"))
     }
@@ -693,12 +631,10 @@ final class CloudSyncController {
     }
 
     /// O mural já não é acompanhado aqui: o convite dele sai de `shareStates` (depois dos que já estavam a caminho, para nenhum o
-    /// devolver), `onBoardLeftCloud` avisa e os avisos são relidos. O aviso vem antes da releitura, que pode esperar um evento do
-    /// coordenador em andamento: o Live Share não precisa esperar por ela para sair da sessão.
+    /// devolver) e os avisos são relidos.
     private func didLeave(_ id: BoardID) async {
         await shareChain?.value
         if shareStates[id] != nil { shareStates[id] = nil }
-        onBoardLeftCloud?(id)
         await refreshIssues()
     }
 
@@ -785,80 +721,6 @@ final class CloudSyncController {
         return name
     }
 
-    // MARK: Entrar pelo Live Share
-
-    private static let noAccessMessage = "Você ainda não tem acesso a este mural. Peça acesso a quem compartilhou."
-
-    /// A pessoa entrou num Live Share de um mural que não está neste Mac, e a atividade trouxe o endereço do convite do iCloud. Lê o
-    /// convite: quem não está nele (ou foi removido) recebe o aviso com o pedido de acesso (`requestAccess(to:)`); quem está aceita o
-    /// convite e adota o mural (`acceptShare(_:)`, que também abre a aba).
-    ///
-    /// Só com o iCloud de verdade (`.cloudKit`); nos outros modos devolve `false`. Não tem teste automático: o convite é do CloudKit e
-    /// só se confere com duas contas do iCloud.
-    /// - Returns: o mural do convite ficou neste Mac, no iCloud.
-    func acceptShare(at url: URL) async -> Bool {
-        guard mode == .cloudKit, let container = cloudContainer else { return false }
-        let metadata: CKShare.Metadata
-        do {
-            metadata = try await container.shareMetadata(for: url)
-        } catch {
-            Self.log.error("Convite do Live Share não lido: \(String(describing: error), privacy: .public)")
-            postLiveShareNotice(Self.noAccessMessage, requestAccessURL: url)
-            return false
-        }
-        guard metadata.participantStatus != .unknown, metadata.participantStatus != .removed else {
-            postLiveShareNotice(Self.noAccessMessage, requestAccessURL: url)
-            return false
-        }
-        await acceptShare(metadata)
-        guard let id = CloudSchema.boardID(fromZoneName: metadata.share.recordID.zoneID.zoneName) else { return false }
-        return (try? await registry.library.open(.saved(id)))?.manifest.cloud != nil
-    }
-
-    /// Pede ao dono do mural acesso ao convite (a pessoa que abriu o Live Share não está nele) e avisa o resultado. Só com o iCloud de
-    /// verdade; nos outros modos não faz nada. Também sem teste automático: o pedido é do CloudKit.
-    func requestAccess(to url: URL) async {
-        guard mode == .cloudKit, let container = cloudContainer else { return }
-        switch await Self.requestAccessResult(for: url, in: container) {
-        case .success:
-            postLiveShareNotice("Pedido de acesso enviado. Quando quem compartilhou aceitar, o convite chega a você.")
-        case .failure(let error):
-            Self.log.error("Pedido de acesso não enviado: \(String(describing: error), privacy: .public)")
-            postLiveShareNotice("Não foi possível pedir acesso: \(error.localizedDescription)")
-        }
-    }
-
-    /// Roda o pedido de acesso e espera o resultado. Fora do Main Actor: o bloco do CloudKit volta numa fila qualquer.
-    private nonisolated static func requestAccessResult(for url: URL, in container: CKContainer) async -> Result<Void, any Error> {
-        await withCheckedContinuation { continuation in
-            let operation = CKShareRequestAccessOperation(shareURLs: [url])
-            operation.shareAccessRequestResultBlock = { continuation.resume(returning: $0) }
-            container.add(operation)
-        }
-    }
-
-    // MARK: Convite de teste
-
-    /// **Só do iCloud falso** (`.inMemory`, os testes de interface): convida o `testGuest` para editar o mural, para esses testes terem
-    /// um mural compartilhado sem o CloudKit. Mural ainda só deste Mac é posto no iCloud antes (`putInCloud`). Depois busca de novo,
-    /// e `shareStates` passa a ter o convite. Chamar de novo não muda nada.
-    /// - Throws: `CloudSyncControllerError.testOnly` fora do iCloud falso, `.notASavedBoard` para o rascunho de exemplo, `.notOwner`
-    ///   para mural recebido de outra pessoa, ou o que `putInCloud` e o iCloud falso lançarem.
-    func inviteTestGuest(to route: BoardRoute) async throws {
-        guard let fakeCloud, isEnabled else { throw CloudSyncControllerError.testOnly }
-        guard case .saved(let id) = route else { throw CloudSyncControllerError.notASavedBoard }
-        await startTask?.value
-        guard let snapshot = try await registry.library.open(route) else { throw BoardLibraryError.unavailableRoute(route) }
-        if let cloud = snapshot.manifest.cloud {
-            guard cloud.database == .private else { throw CloudSyncControllerError.notOwner }
-        } else {
-            try await putInCloud(route)
-        }
-        try await fakeCloud.cloud.share(
-            zone: CloudSchema.zoneName(for: id), owner: fakeCloud.user, with: Self.testGuest, permission: .readWrite)
-        await fetch()
-    }
-
     // MARK: Conta do iCloud
 
     /// Lê a conta agora e de novo a cada `CKAccountChanged` (entrar ou sair do iCloud nos Ajustes do Sistema). O fim do controlador
@@ -877,29 +739,12 @@ final class CloudSyncController {
     }
 
     private func refreshAccount(of container: CKContainer) async {
-        // Outra conta pode ter entrado: o `userRecordName` guardado talvez já não seja desta pessoa.
-        cachedUserRecordName = nil
         do {
             let available = try await container.accountStatus() == .available
             if accountAvailable != available { accountAvailable = available }
         } catch {
             Self.log.error("Conta do iCloud não lida: \(String(describing: error), privacy: .public)")
         }
-    }
-
-    /// O `userRecordName` da pessoa deste Mac no iCloud: o Live Share o manda aos outros para conferirem quem entra. Com o iCloud
-    /// falso é o usuário dele; com o de verdade vem de `CKContainer.userRecordID()`, lido uma vez e guardado (uma troca de conta o
-    /// esquece). `nil` com a sincronização desligada ou se o iCloud não o deu agora (sem conta, sem rede): a próxima chamada tenta de
-    /// novo.
-    ///
-    /// O caminho do iCloud de verdade não tem teste automático: o registro de usuário é do CloudKit e só se confere com uma conta do
-    /// iCloud.
-    func currentUserRecordName() async -> String? {
-        if let fakeCloud { return fakeCloud.user }
-        if let cachedUserRecordName { return cachedUserRecordName }
-        guard let container = cloudContainer, let recordName = try? await container.userRecordID().recordName else { return nil }
-        cachedUserRecordName = recordName
-        return recordName
     }
 
     // MARK: Compartilhamento do sistema
@@ -941,40 +786,10 @@ final class CloudSyncController {
         receive([ShareSummary(zone: zone, isDeleted: true)], scope: Self.scope(of: zone))
     }
 
-    /// A interface do sistema gravou o convite (alguém foi convidado, ou a permissão mudou), ou o `ShareService` o criou ou o releu:
+    /// A interface do sistema gravou o convite (alguém foi convidado, ou a permissão mudou), ou o `ShareService` o criou:
     /// `shareStates` passa a ter o resumo dele.
     func systemSharingDidSave(_ share: ShareSummary) {
         receive([share], scope: Self.scope(of: share.zone))
-    }
-
-    /// Relê o convite do mural agora (quem foi convidado, a permissão e o endereço), sem esperar a próxima busca: o Live Share confere
-    /// com ele quem pode entrar na sessão. Quando volta, `shareStates` já tem o convite relido, porque a fila dos convites foi esperada.
-    ///
-    /// Com o iCloud falso é uma busca (`fetch()`). Com o de verdade, lê o `cloud` do manifesto e busca o `CKShare` da zona (o registro
-    /// `CKRecordNameZoneWideShare`) no banco do papel da pessoa: o privado para o dono, o compartilhado para quem recebeu o convite;
-    /// ele segue o mesmo caminho do convite que a interface do sistema grava (`systemSharingDidSave`). Mural sem `cloud` no manifesto,
-    /// ou zona sem convite, não muda nada. Um erro do iCloud vai ao registro do sistema, nunca a quem chama. Com a sincronização
-    /// desligada, não faz nada.
-    ///
-    /// O caminho do iCloud de verdade não tem teste automático: o convite é do CloudKit e só se confere com duas contas do iCloud.
-    func refreshShare(for id: BoardID) async {
-        if fakeCloud != nil {
-            await fetch()
-            return
-        }
-        guard let container = cloudContainer else { return }
-        await startTask?.value
-        guard let cloud = (try? await registry.library.open(.saved(id)))?.manifest.cloud else { return }
-        let zoneID = CKRecordZone.ID(zoneName: cloud.zoneName, ownerName: cloud.zoneOwnerName)
-        let recordID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zoneID)
-        let database = cloud.database == .private ? container.privateCloudDatabase : container.sharedCloudDatabase
-        do {
-            guard let share = try await database.record(for: recordID) as? CKShare else { return }
-            systemSharingDidSave(ShareSummary(share))
-            await shareChain?.value
-        } catch {
-            Self.log.error("Convite do mural não relido: \(String(describing: error), privacy: .public)")
-        }
     }
 
     /// O banco de uma zona pelo dono dela: a própria pessoa é o dono no privado; no compartilhado, outra.
@@ -1118,8 +933,6 @@ enum CloudSyncControllerError: LocalizedError, Equatable {
     case notOwner
     /// A ação é de quem recebeu o convite (banco compartilhado), e este mural é do dono.
     case notGuest
-    /// O convidado de teste só existe no iCloud falso dos testes de interface.
-    case testOnly
 
     /// O texto que o alerta da janela mostra.
     var errorDescription: String? {
@@ -1130,7 +943,6 @@ enum CloudSyncControllerError: LocalizedError, Equatable {
         case .notInCloud: "Este mural não está no iCloud."
         case .notOwner: "Só quem criou o mural pode fazer isso."
         case .notGuest: "Este mural é seu, e não um convite recebido."
-        case .testOnly: "O convidado de teste só existe no iCloud falso dos testes."
         }
     }
 }
