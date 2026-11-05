@@ -6,7 +6,8 @@ import SwiftUI
 /// Imagem colada numa nota, no lugar da linha `![alt](arquivo)` do Markdown; para `mural-card:`, o cartão embutido.
 ///
 /// A moldura tem a proporção do anexo desde o primeiro layout, para que a altura
-/// da página não dependa do carregamento (a restauração da rolagem depende dela).
+/// da página não dependa do carregamento (a restauração da rolagem depende dela). A largura é a fração que o título da
+/// imagem manda (`NoteFileImageView`).
 struct NoteImageView: View {
     let image: MarkdownImage
     let item: BoardItem
@@ -28,15 +29,8 @@ struct NoteImageView: View {
                     .foregroundStyle(.secondary)
             }
         } else if let url = fileURL {
-            Color.clear
-                .aspectRatio(aspectRatio, contentMode: .fit)
-                .overlay {
-                    ThumbnailView(url: url, kind: .image, maxPixelSize: maxPixelSize, contentMode: .fit)
-                }
-                .clipShape(.rect(cornerRadius: Theme.cardCorner))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(image.alt.isEmpty ? "Imagem" : image.alt)
-                .accessibilityAddTraits(.isImage)
+            NoteFileImageView(
+                image: image, item: item, url: url, aspectRatio: aspectRatio, maxPixelSize: maxPixelSize, session: session)
         } else {
             Label(image.alt, systemImage: "photo")
                 .foregroundStyle(.secondary)
