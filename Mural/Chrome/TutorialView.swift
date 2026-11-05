@@ -6,7 +6,8 @@ enum TutorialPreference {
 
     /// O botão de ajuda à mostra na barra (ligado até a pessoa desligar nos Ajustes).
     static func showsButton(in defaults: UserDefaults = .standard) -> Bool {
-        defaults.object(forKey: showsButtonKey) as? Bool ?? true
+        // `bool(forKey:)` também entende o texto "NO" de um argumento de lançamento (`-showsTutorialButton NO`), que `as? Bool` ignora.
+        defaults.object(forKey: showsButtonKey) == nil ? true : defaults.bool(forKey: showsButtonKey)
     }
 }
 
