@@ -16,6 +16,13 @@ enum PasteboardExporter {
             entry.setString(item.title, forType: urlNameType)
             entry.setString(address, forType: .string)
             pasteboard.writeObjects([entry])
+        } else if item.kind == .appLink, let appLink = item.appLink {
+            let address = appLink.url.absoluteString
+            let entry = NSPasteboardItem()
+            entry.setString(address, forType: .URL)
+            entry.setString(item.title, forType: urlNameType)
+            entry.setString(address, forType: .string)
+            pasteboard.writeObjects([entry])
         } else if item.kind == .music, let music = item.music {
             if let url = music.url, ExternalURLPolicy.isAppleMusicWebLink(url) {
                 let address = url.absoluteString

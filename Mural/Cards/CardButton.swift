@@ -47,6 +47,7 @@ struct CardButton: View {
     @State private var isMediaMissing = false
     @State private var audioDuration: TimeInterval?
     @Environment(\.linkPreviewCoordinator) private var linkPreviewCoordinator
+    @Environment(\.isOwnBoard) private var isOwnBoard
 
     private var isSelected: Bool { selection?.selected.contains(item.id) ?? false }
 
@@ -112,6 +113,7 @@ struct CardButton: View {
         .overlay(alignment: .topLeading) { reminderToggle }
         .overlay(alignment: .topLeading) { musicToggle }
         .overlay(alignment: .trailing) { audioToggle }
+        .overlay(alignment: .bottomTrailing) { shortcutRun }
         .onHover { if item.kind == .music { isHovering = $0 } }
         .contextMenu {
             DeferredMenu {
@@ -131,6 +133,7 @@ struct CardButton: View {
                 }
                 linkMenu
                 fileReferenceMenu
+                appLinkMenu
                 musicMenu
                 notesMenu
                 moveMenu
@@ -190,6 +193,36 @@ struct CardButton: View {
             MissingTargetStrip.isShown(message: message, hasSelector: selection != nil, selectorIsActive: selection?.isActive == true)
         {
             MissingTargetStrip(message: message) { isConfirmingDelete = true }
+        }
+    }
+
+    /// "Rodar" sobre o canto do cartão do Atalhos: só num mural próprio e para um atalho `shortcuts://`. Fora do botão do cartão
+    /// (botão dentro de botão não recebe o clique).
+    @ViewBuilder
+    private var shortcutRun: some View {
+        if item.kind == .appLink, let snapshot = item.appLink, selection?.isActive != true,
+            AppLinkOpener.canRun(snapshot, ownBoard: isOwnBoard)
+        {
+            ShortcutRunButton { reportAppLink(AppLinkOpener.run(snapshot, ownBoard: isOwnBoard)) }
+        }
+    }
+
+    /// Avisa quando o sistema não abriu o link do cartão de app.
+    private func reportAppLink(_ outcome: AppLinkOpener.Outcome) {
+        if case .failed(let message) = outcome { model.lastError = message }
+    }
+
+    /// Só para cartão de app: abrir no app da Apple, copiar o link e, no Atalhos de um mural próprio, rodar.
+    @ViewBuilder
+    private var appLinkMenu: some View {
+        if item.kind == .appLink, let snapshot = item.appLink {
+            Button("Abrir no \(AppleAppCatalog.shared.displayName(for: AppleApp(snapshot.app)))") {
+                reportAppLink(AppLinkOpener.open(snapshot, ownBoard: isOwnBoard))
+            }
+            if AppLinkOpener.canRun(snapshot, ownBoard: isOwnBoard) {
+                Button("Rodar Atalho") { reportAppLink(AppLinkOpener.run(snapshot, ownBoard: isOwnBoard)) }
+            }
+            Button("Copiar Link") { PasteboardExporter.copy(item, from: model) }
         }
     }
 
@@ -425,6 +458,30 @@ private struct MusicToggleButton: View {
         .accessibilityLabel(title)
         .accessibilityIdentifier("music-toggle")
         .help(title)
+    }
+}
+
+/// "Rodar" do cartão do Atalhos: botão de vidro no canto de baixo à direita, no tamanho mínimo de 20 pt na tela.
+private struct ShortcutRunButton: View {
+    let action: () -> Void
+
+    @Environment(\.canvasZoom) private var canvasZoom
+    private static let side: CGFloat = 26
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "play.fill")
+                .font(.system(size: 12, weight: .semibold))
+                .frame(width: Self.side, height: Self.side)
+                .glassEffect(.regular, in: .circle)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .scaleEffect(max(1, 20 / (Self.side * canvasZoom)), anchor: .bottomTrailing)
+        .padding(6)
+        .accessibilityLabel("Rodar")
+        .accessibilityIdentifier("shortcut-run")
+        .help("Rodar o atalho")
     }
 }
 

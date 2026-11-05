@@ -46,8 +46,12 @@ struct CardView: View {
                 CardTitleFallback(title: item.title)
             }
         case .appLink:
-            CardTitleFallback(title: item.title)
-                .colorTagDot(item.colorTag)
+            if let snapshot = item.appLink {
+                AppLinkCard(snapshot: snapshot, title: item.title)
+                    .colorTagDot(item.colorTag)
+            } else {
+                CardTitleFallback(title: item.title)
+            }
         case .audio:
             AudioCard(url: model.fileURL(for: item), title: item.title)
                 .colorTagDot(item.colorTag)
