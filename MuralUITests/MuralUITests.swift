@@ -764,6 +764,7 @@ final class MuralUITests: XCTestCase {
     }
 
     /// Rola o formulário da janela de Ajustes até o controle ficar à vista (a aba Geral é mais alta que a janela).
+    @MainActor
     private func scrollSettingsToShow(_ element: XCUIElement, in app: XCUIApplication) {
         let form = app.windows.containing(.any, identifier: element.identifier).firstMatch.scrollViews.firstMatch
         for _ in 0..<12 where !element.isHittable {

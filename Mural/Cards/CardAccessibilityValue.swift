@@ -63,7 +63,12 @@ enum CardAccessibilityValue {
             break
         }
         if let color = item.colorTag { parts.append("Cor: \(color.displayName)") }
-        if !item.tags.isEmpty { parts.append("Etiquetas: \(item.tags.joined(separator: ", "))") }
+        if !item.tags.isEmpty { parts.append(tagsText(item.tags)) }
         return parts.joined(separator: ", ")
+    }
+
+    /// "Etiquetas: A, B": o mesmo texto vai no valor do cartão e no rótulo da fileira de cápsulas.
+    static func tagsText(_ tags: [String]) -> String {
+        "Etiquetas: \(tags.joined(separator: ", "))"
     }
 }
