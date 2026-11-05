@@ -1,44 +1,91 @@
 import MuralKit
 import SwiftUI
 
-/// Folha mínima para colar o link copiado de um app da Apple e criar o cartão (a Fase C a enriquece).
+/// O pedido de uma folha de app. O destino (pasta e ponto do mural) é o de quando a folha abriu, como `beginFileImport` faz: a
+/// navegação pode mudar enquanto a folha está aberta, e o cartão não pode ir parar em outro lugar.
+struct AppLinkRequest: Identifiable {
+    let id = UUID()
+    let app: AppLinkApp
+    let folderID: UUID?
+    let anchor: BoardPoint?
+}
+
+/// Folha para colar, soltar ou digitar o link de um app da Apple e criar o cartão.
 struct AppLinkSheet: View {
     let app: AppLinkApp
     /// Devolve a mensagem de erro, ou `nil` quando o cartão foi criado.
-    var onAdd: (String) -> String?
+    var onAdd: (AppLinkDraft) -> String?
 
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
     @State private var errorMessage: String?
 
+    private var appleApp: AppleApp { AppleApp(app) }
+    private var name: String { AppleAppCatalog.shared.displayName(for: appleApp) }
+    private var input: AppLinkInput { AppLinkInput.evaluate(text, for: app) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Adicionar do \(app.displayName)")
-                .font(.headline)
-            Text("Cole o link copiado em Compartilhar › Copiar Link.")
+            HStack(spacing: 8) {
+                Group {
+                    if let icon = AppleAppCatalog.shared.icon(for: appleApp) {
+                        Image(nsImage: icon)
+                    } else {
+                        Image(systemName: appleApp.fallbackSymbol).foregroundStyle(appleApp.tint)
+                    }
+                }
+                .accessibilityHidden(true)
+                Text("Adicionar do \(name)").font(.headline)
+            }
+            Text(app.sheetInstruction)
                 .font(.callout)
                 .foregroundStyle(.secondary)
             TextField("Link", text: $text)
                 .textFieldStyle(.roundedBorder)
                 .accessibilityIdentifier("app-link-field")
                 .onSubmit(add)
-            if let errorMessage {
-                Text(errorMessage).font(.callout).foregroundStyle(.red)
+                .dropDestination(for: URL.self) { urls, _ in
+                    guard let url = urls.first else { return false }
+                    text = url.absoluteString
+                    return true
+                }
+            if let message = errorMessage ?? inlineError {
+                Text(message).font(.callout).foregroundStyle(.red)
             }
             HStack {
+                Button("Abrir \(name)") { AppleAppCatalog.shared.open(appleApp) }
+                    .accessibilityIdentifier("app-link-open")
                 Spacer()
                 Button("Cancelar", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button("Adicionar", action: add)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(input.draft == nil)
+                    .accessibilityIdentifier("app-link-add")
             }
         }
         .padding(20)
-        .frame(width: 380)
+        .frame(width: 420)
+        .onExitCommand { dismiss() }
+        .onChange(of: text) { errorMessage = nil }
+        .task {
+            // Lido uma vez ao abrir: o link já copiado daquele app vem preenchido.
+            guard text.isEmpty,
+                let draft = AppLinkPasteboardReader.drafts(from: .general).first(where: { $0.app == app })
+            else { return }
+            text = draft.url.absoluteString
+        }
+    }
+
+    /// Erro enquanto se digita: o link é de outro app.
+    private var inlineError: String? {
+        if case .otherApp = input { return "Este link não é do \(name)." }
+        if case .invalid = input { return "Este texto não é um link do \(name)." }
+        return nil
     }
 
     private func add() {
-        if let message = onAdd(text) { errorMessage = message } else { dismiss() }
+        guard let draft = input.draft else { return }
+        if let message = onAdd(draft) { errorMessage = message } else { dismiss() }
     }
 }

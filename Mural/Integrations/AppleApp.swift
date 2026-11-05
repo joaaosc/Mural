@@ -65,6 +65,17 @@ enum AppleApp: String, CaseIterable, Identifiable {
         }
     }
 
+    /// O app da Apple que gera cartões deste tipo de link.
+    init(_ app: AppLinkApp) {
+        switch app {
+        case .notes: self = .notes
+        case .shortcuts: self = .shortcuts
+        case .maps: self = .maps
+        case .calendar: self = .calendar
+        case .weather: self = .weather
+        }
+    }
+
     var helpText: String {
         switch self {
         case .notes: "Adicionar uma nota do Notas (cole o link copiado)"
@@ -119,6 +130,14 @@ final class AppleAppCatalog {
         }
         names[app] = name
         return name
+    }
+
+    /// Abre o app (sem o link). Sem o app neste Mac, não faz nada e devolve `false`.
+    @discardableResult
+    func open(_ app: AppleApp) -> Bool {
+        guard let url = installedURL(for: app) else { return false }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        return true
     }
 
     /// O ícone real do app em 18 pt; `nil` sem o app instalado.

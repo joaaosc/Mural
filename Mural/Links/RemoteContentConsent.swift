@@ -43,3 +43,21 @@ extension EnvironmentValues {
     /// O mural da janela pode buscar prévias e capas na internet. `true` fora do app (nas prévias do Xcode).
     @Entry var remoteContentAllowed = true
 }
+
+extension EnvironmentValues {
+    /// O mural é do próprio usuário: não é zona compartilhada por outra pessoa nem arquivo importado ainda sem permissão. Só nele um
+    /// cartão de Atalhos pode rodar o atalho. `true` fora do app (nas prévias do Xcode).
+    @Entry var isOwnBoard = true
+}
+
+/// Os dois ambientes de confiança do mural juntos (um modificador só no `RootView`, que já tem uma cadeia longa).
+struct BoardTrustEnvironment: ViewModifier {
+    let consentBlocked: Bool
+    let isOwnBoard: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.remoteContentAllowed, !consentBlocked)
+            .environment(\.isOwnBoard, isOwnBoard)
+    }
+}

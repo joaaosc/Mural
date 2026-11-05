@@ -1,7 +1,7 @@
 import AppKit
 import Foundation
 
-// TODO: Conferir no Notas, Mapas e Tempo o que "Copiar Link" põe de fato na área de transferência.
+// TODO: NÃO MEDIDO: conferir no Notas, Mapas e Tempo o que "Copiar Link" põe de fato na área de transferência; este leitor é defensivo (public.url, public.url-name e texto).
 /// Lê da área de transferência os links de apps da Apple (Notas, Atalhos, Mapas, Calendário, Tempo) que "Copiar Link" deixa nela.
 ///
 /// Formatos observados nos navegadores e esperados dos apps: `WebURLsWithTitlesPboardType`, itens com `public.url` (o título em

@@ -45,7 +45,7 @@ private struct LoadedRootView: View {
     @State private var isReminderPickerPresented = false
     @State private var isPhotoPickerPresented = false
     /// App da Apple cujo link está sendo colado (folha mínima; a Fase C a enriquece).
-    @State private var appLinkRequest: AppLinkApp?
+    @State private var appLinkRequest: AppLinkRequest?
     @State private var selectedPhotoItems: [PhotosPickerItem] = []
     @State private var freeTextEditor: BoardFreeTextEditorRequest?
     @State private var folderNameDraft = ""
@@ -78,6 +78,11 @@ private struct LoadedRootView: View {
     @Environment(\.undoManager) private var undoManager
 
     /// O mural veio de um arquivo e a pessoa ainda não permitiu buscas na internet.
+    private var trustEnvironment: BoardTrustEnvironment {
+        BoardTrustEnvironment(
+            consentBlocked: isRemoteContentBlocked, isOwnBoard: session.isOwnBoard(consentBlocked: isRemoteContentBlocked))
+    }
+
     private var isRemoteContentBlocked: Bool { consent?.isBlocked(session.boardID) ?? false }
 
     private var path: [Destination] { session.path }
@@ -193,7 +198,7 @@ private struct LoadedRootView: View {
         .environment(\.linkPreviewFiles, linkPreviewFiles)
         .environment(\.linkPreviewCoordinator, linkPreviewCoordinator)
         .environment(\.musicArtworkCoordinator, musicArtworkCoordinator)
-        .environment(\.remoteContentAllowed, !isRemoteContentBlocked)
+        .modifier(trustEnvironment)
         .environment(\.canvasIndicatorTopInset, toolbarInset)
         .environment(detailZoom)
         .modifier(TagColorsProvider(organization: tabs?.organization))
@@ -531,11 +536,14 @@ private struct LoadedRootView: View {
         if !files.isEmpty {
             Task { await session.importPasted(.files(files), into: folder, anchor: anchor, animation: animation) }
         }
-        let music = urls.filter { !$0.isFileURL }.compactMap {
-            AppleMusicLink.snapshot(from: $0, title: nil).map { MusicDraft(snapshot: $0) }
-        }
+        let remote = urls.filter { !$0.isFileURL }
+        let music = remote.compactMap { AppleMusicLink.snapshot(from: $0, title: nil).map { MusicDraft(snapshot: $0) } }
         if !music.isEmpty { importMusic(music, into: folder, anchor: anchor, animation: animation) }
-        return !files.isEmpty || !music.isEmpty
+        // Link do Notas, Atalhos, Mapas, Calendário ou Tempo: cartão de app.
+        var seen = Set<String>()
+        let apps = remote.compactMap { AppLinkClassifier.classify($0) }.filter { seen.insert($0.snapshot.dedupeKey).inserted }
+        if !apps.isEmpty { session.importAppLinks(apps, into: folder, at: anchor, animation: animation) }
+        return !files.isEmpty || !music.isEmpty || !apps.isEmpty
     }
 
     private func handleMusicDrop(_ drafts: [MusicDraft], location: CGPoint) -> Bool {
@@ -574,6 +582,12 @@ private struct LoadedRootView: View {
         let contacts = ContactVCardReader.drafts(from: .general)
         if !contacts.isEmpty {
             session.importContacts(contacts, into: currentFolderID, at: session.visibleBoardAnchor, animation: importAnimation)
+            return
+        }
+        // De um app da Apple (Copiar Link no Notas, Atalhos, Mapas…): cartão de app. Um link comum segue como link.
+        let appLinks = AppLinkPasteboardReader.drafts(from: .general)
+        if !appLinks.isEmpty {
+            session.importAppLinks(appLinks, into: currentFolderID, at: session.visibleBoardAnchor, animation: importAnimation)
             return
         }
         let content = PasteboardImporter.read()
@@ -794,7 +808,10 @@ private struct LoadedRootView: View {
                             isPhotoPickerPresented = true
                         },
                         onAddReminders: { isReminderPickerPresented = true },
-                        onAddAppLink: { appLinkRequest = $0 },
+                        onAddAppLink: {
+                            appLinkRequest = AppLinkRequest(
+                                app: $0, folderID: currentFolderID, anchor: session.visibleBoardAnchor)
+                        },
                         onAddAudio: { session.beginFileImport(folderID: currentFolderID, types: [.audio]) })
                 }
             }
@@ -887,8 +904,10 @@ private struct LoadedRootView: View {
             .sheet(isPresented: $isReminderPickerPresented) {
                 ReminderPickerSheet(session: session)
             }
-            .sheet(item: $appLinkRequest) { app in
-                AppLinkSheet(app: app) { text in session.addAppLink(from: text, into: currentFolderID) }
+            .sheet(item: $appLinkRequest) { request in
+                AppLinkSheet(app: request.app) { draft in
+                    session.addAppLink(draft: draft, into: request.folderID, at: request.anchor)
+                }
             }
             .sheet(isPresented: $session.isSaveCopyOptionsPresented) {
                 SaveCopyOptionsSheet(
