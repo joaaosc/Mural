@@ -27,15 +27,6 @@ nonisolated enum ConnectorGeometry {
 
         var length: CGFloat { hypot(end.x - start.x, end.y - start.y) }
 
-        /// O mesmo trecho deslocado `distance` para a direita de quem anda de `start` a `end` (na tela, com o y para baixo).
-        func shiftedRight(by distance: CGFloat) -> Segment {
-            let length = length
-            guard length > 0 else { return self }
-            let shift = CGPoint(x: -(end.y - start.y) / length * distance, y: (end.x - start.x) / length * distance)
-            return Segment(
-                start: CGPoint(x: start.x + shift.x, y: start.y + shift.y), end: CGPoint(x: end.x + shift.x, y: end.y + shift.y))
-        }
-
         /// O menor retângulo que contém o trecho (sem largura numa linha reta na horizontal ou na vertical).
         var bounds: CGRect {
             CGRect(
@@ -109,53 +100,61 @@ nonisolated enum ConnectorGeometry {
     /// As linhas das ligações com os quadros de agora (`frame` devolve o quadro de um cartão solto, em pontos do mural, ou `nil`
     /// quando ele não está na tela). Ficam de fora as ligações sem quadro numa ponta e as de cartões que se tocam.
     ///
-    /// Quando existem A→B e B→A (depois de trocar as pontas pelos cartões soltos), cada linha é deslocada `parallelOffset` para a
-    /// direita do próprio sentido, então as duas ficam paralelas, as setas não se sobrepõem e cada uma tem a sua área de clique. O
-    /// deslocamento vem depois do corte na borda: as pontas continuam a `gap` da borda (a menos de 3,6 pt, no pior ângulo). Uma
-    /// ligação sem a contrária fica exatamente no eixo dos centros.
+    /// Quando existem A→B e B→A (depois de trocar as pontas pelos cartões soltos), a reta dos centros de cada uma é deslocada
+    /// `parallelOffset` para a direita do próprio sentido ANTES de cortar nos quadros: as duas ficam paralelas, as setas não se
+    /// sobrepõem, cada uma tem a sua área de clique e as pontas ficam a `gap` da borda, medido ao longo da linha, em qualquer
+    /// ângulo. Uma ligação sem a contrária fica exatamente no eixo dos centros.
     static func lines(for connectors: [Resolved], frame: (UUID) -> CGRect?) -> [Line] {
         var directions = Set<[UUID]>()
         for resolved in connectors { directions.insert([resolved.from, resolved.to]) }
         return connectors.compactMap { resolved in
-            guard let start = frame(resolved.from), let end = frame(resolved.to),
-                var segment = segment(from: start, to: end)
-            else { return nil }
-            if directions.contains([resolved.to, resolved.from]) { segment = segment.shiftedRight(by: parallelOffset) }
+            guard let start = frame(resolved.from), let end = frame(resolved.to) else { return nil }
+            let offset = directions.contains([resolved.to, resolved.from]) ? parallelOffset : 0
+            guard let segment = segment(from: start, to: end, offset: offset) else { return nil }
             return Line(connector: resolved.connector, segment: segment)
         }
     }
 
-    /// O trecho do centro de `first` ao centro de `second`, cortado na borda de cada quadro e afastado dela por `gap`.
+    /// O trecho da reta dos centros de `first` e `second`, cortado na borda de cada quadro e afastado dela por `gap` ao longo da
+    /// linha. Com `offset` diferente de zero a reta dos centros sai antes do eixo, `offset` para a direita de quem anda de
+    /// `first` a `second` (na tela, com o y para baixo), e só então é cortada nos quadros.
     /// - Returns: `nil` quando os quadros se tocam ou se sobrepõem (não há espaço entre eles para a linha) ou quando a folga
-    ///   das duas pontas já ocupa todo o espaço entre eles.
-    static func segment(from first: CGRect, to second: CGRect) -> Segment? {
+    ///   das duas pontas já ocupa todo o espaço que a linha tem entre eles.
+    static func segment(from first: CGRect, to second: CGRect, offset: CGFloat = 0) -> Segment? {
         let first = first.standardized
         let second = second.standardized
         let touching =
             first.minX <= second.maxX && second.minX <= first.maxX && first.minY <= second.maxY && second.minY <= first.maxY
         guard !touching else { return nil }
-        let startCenter = CGPoint(x: first.midX, y: first.midY)
-        let endCenter = CGPoint(x: second.midX, y: second.midY)
-        let dx = endCenter.x - startCenter.x
-        let dy = endCenter.y - startCenter.y
+        let dx = second.midX - first.midX
+        let dy = second.midY - first.midY
         let distance = hypot(dx, dy)
         guard distance > 0 else { return nil }
-        // Que fração do caminho entre os centros fica dentro de cada quadro: a linha sai pela primeira borda que cruza.
-        let exit = borderFraction(halfWidth: first.width / 2, halfHeight: first.height / 2, dx: dx, dy: dy)
-        let entry = borderFraction(halfWidth: second.width / 2, halfHeight: second.height / 2, dx: dx, dy: dy)
-        let startFraction = exit + gap / distance
-        let endFraction = 1 - entry - gap / distance
-        guard endFraction > startFraction else { return nil }
+        let unit = CGPoint(x: dx / distance, y: dy / distance)
+        // A reta deslocada para a direita do sentido: os dois pontos de partida andam juntos, então ela segue paralela.
+        let startPoint = CGPoint(x: first.midX - unit.y * offset, y: first.midY + unit.x * offset)
+        let endPoint = CGPoint(x: second.midX - unit.y * offset, y: second.midY + unit.x * offset)
+        // Quanto da reta fica dentro de cada quadro, a partir do centro deslocado dele.
+        let exit = exitLength(from: startPoint, direction: unit, in: first)
+        let entry = exitLength(from: endPoint, direction: CGPoint(x: -unit.x, y: -unit.y), in: second)
+        let startLength = exit + gap
+        let endLength = distance - entry - gap
+        guard endLength > startLength else { return nil }
         return Segment(
-            start: CGPoint(x: startCenter.x + dx * startFraction, y: startCenter.y + dy * startFraction),
-            end: CGPoint(x: startCenter.x + dx * endFraction, y: startCenter.y + dy * endFraction))
+            start: CGPoint(x: startPoint.x + unit.x * startLength, y: startPoint.y + unit.y * startLength),
+            end: CGPoint(x: startPoint.x + unit.x * endLength, y: startPoint.y + unit.y * endLength))
     }
 
-    /// A fração de (`dx`, `dy`) que, saindo do centro de um retângulo com estas meias medidas, chega à borda dele.
-    private static func borderFraction(halfWidth: CGFloat, halfHeight: CGFloat, dx: CGFloat, dy: CGFloat) -> CGFloat {
-        let horizontal = dx == 0 ? CGFloat.infinity : halfWidth / abs(dx)
-        let vertical = dy == 0 ? CGFloat.infinity : halfHeight / abs(dy)
-        return min(horizontal, vertical)
+    /// O comprimento que falta, andando de `point` na direção `direction` (unitária), para sair de `rect`. Um ponto fora do
+    /// retângulo (cartão mais estreito que o deslocamento) conta como 0: a linha começa onde está.
+    private static func exitLength(from point: CGPoint, direction: CGPoint, in rect: CGRect) -> CGFloat {
+        let horizontal: CGFloat =
+            direction.x > 0
+            ? (rect.maxX - point.x) / direction.x : (direction.x < 0 ? (rect.minX - point.x) / direction.x : .infinity)
+        let vertical: CGFloat =
+            direction.y > 0
+            ? (rect.maxY - point.y) / direction.y : (direction.y < 0 ? (rect.minY - point.y) / direction.y : .infinity)
+        return max(0, min(horizontal, vertical))
     }
 
     // MARK: Pontas de seta

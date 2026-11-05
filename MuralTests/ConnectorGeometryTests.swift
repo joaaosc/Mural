@@ -142,6 +142,67 @@ struct ConnectorGeometryTests {
         #expect(ConnectorGeometry.distance(from: onForward, to: volta.segment) >= ConnectorHitTarget.hitWidth - Self.tolerance)
     }
 
+    /// Confere um par A→B e B→A: nenhuma ponta dentro de um quadro, cada uma a 4 pt (ao longo da linha) da borda do cartão para
+    /// onde aponta o seu lado, e as duas linhas paralelas, 10 pt uma da outra.
+    private func expectParallelPair(_ a: CGRect, _ b: CGRect, sourceLocation: SourceLocation = #_sourceLocation) throws {
+        let ida = BoardItem(kind: .text, title: "A")
+        let volta = BoardItem(kind: .text, title: "B")
+        let frames = [ida.id: a, volta.id: b]
+        let resolved = [
+            ConnectorGeometry.Resolved(connector: BoardConnector(from: ida.id, to: volta.id), from: ida.id, to: volta.id),
+            ConnectorGeometry.Resolved(connector: BoardConnector(from: volta.id, to: ida.id), from: volta.id, to: ida.id),
+        ]
+        let lines = ConnectorGeometry.lines(for: resolved) { frames[$0] }
+        #expect(lines.count == 2, sourceLocation: sourceLocation)
+        for (line, rects) in zip(lines, [(a, b), (b, a)]) {
+            let (origin, target) = rects
+            let segment = line.segment
+            #expect(
+                !origin.contains(segment.start) && !target.contains(segment.end), "ponta dentro do quadro", sourceLocation: sourceLocation)
+            let length = segment.length
+            let unit = CGPoint(x: (segment.end.x - segment.start.x) / length, y: (segment.end.y - segment.start.y) / length)
+            // Voltando 4 pt ao longo da linha a partir de cada ponta, cai-se exatamente na borda do quadro.
+            let back = CGPoint(x: segment.start.x - unit.x * 4, y: segment.start.y - unit.y * 4)
+            let forward = CGPoint(x: segment.end.x + unit.x * 4, y: segment.end.y + unit.y * 4)
+            for (point, rect) in [(back, origin), (forward, target)] {
+                #expect(rect.insetBy(dx: -0.01, dy: -0.01).contains(point), "folga maior que 4 pt", sourceLocation: sourceLocation)
+                #expect(!rect.insetBy(dx: 0.01, dy: 0.01).contains(point), "folga menor que 4 pt", sourceLocation: sourceLocation)
+            }
+        }
+        let first = lines[0].segment
+        let second = lines[1].segment
+        let length = first.length
+        let cross =
+            (second.start.x - first.start.x) * (first.end.y - first.start.y)
+            - (second.start.y - first.start.y) * (first.end.x - first.start.x)
+        #expect(abs(abs(cross / length) - 10) < 0.01, "as linhas não estão a 10 pt", sourceLocation: sourceLocation)
+        let parallel =
+            (second.end.x - second.start.x) * (first.end.y - first.start.y)
+            - (second.end.y - second.start.y) * (first.end.x - first.start.x)
+        #expect(abs(parallel) < 0.01 * length * second.length / 100, "linhas não paralelas", sourceLocation: sourceLocation)
+    }
+
+    @Test("O par fica a 4 pt da borda e a 10 pt entre si na diagonal, com cartão largo, quase paralelo à borda e com cartões próximos")
+    func parallelPairKeepsTheGapInAnyAngle() throws {
+        // Diagonal.
+        try expectParallelPair(CGRect(x: 0, y: 0, width: 100, height: 100), CGRect(x: 300, y: 300, width: 100, height: 100))
+        // Cartão largo (300×60) com o outro acima e à direita: a linha é quase paralela à borda de cima.
+        try expectParallelPair(CGRect(x: 0, y: 200, width: 300, height: 60), CGRect(x: 400, y: 0, width: 80, height: 80))
+        // Quase paralela à borda: ângulo de ~80° com a normal da borda cruzada.
+        try expectParallelPair(CGRect(x: 0, y: 0, width: 400, height: 40), CGRect(x: 500, y: 60, width: 400, height: 40))
+        // Cartões muito próximos: 10 pt entre as bordas, só 2 pt de linha depois das duas folgas.
+        try expectParallelPair(CGRect(x: 0, y: 0, width: 100, height: 50), CGRect(x: 110, y: 0, width: 100, height: 50))
+        // Cartões tão próximos que não cabe linha nenhuma: sem espaço, nenhuma das duas é desenhada.
+        let a = BoardItem(kind: .text, title: "A")
+        let b = BoardItem(kind: .text, title: "B")
+        let frames = [a.id: CGRect(x: 0, y: 0, width: 100, height: 50), b.id: CGRect(x: 107, y: 0, width: 100, height: 50)]
+        let tight = [
+            ConnectorGeometry.Resolved(connector: BoardConnector(from: a.id, to: b.id), from: a.id, to: b.id),
+            ConnectorGeometry.Resolved(connector: BoardConnector(from: b.id, to: a.id), from: b.id, to: a.id),
+        ]
+        #expect(ConnectorGeometry.lines(for: tight) { frames[$0] }.isEmpty)
+    }
+
     @Test("A ponta dentro de pasta vai para a pasta solta que a contém; no mesmo cartão solto a ligação não aparece")
     func endpointsInsideFoldersUseTheRootCard() {
         let note = BoardItem(kind: .text, title: "Nota")
