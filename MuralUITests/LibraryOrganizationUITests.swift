@@ -294,6 +294,12 @@ final class LibraryOrganizationUITests: XCTestCase {
         XCTAssertTrue(draftCell.waitForExistence(timeout: 5), "o rascunho aparece na galeria")
         capture(app, "galeria-grade")
 
+        XCTAssertTrue(list.waitForExistence(timeout: 5), "na galeria, grade e lista voltam à barra")
+        // A casa abre no último formato guardado (outro teste pode ter deixado lista): parte sempre da grade.
+        if (list.value as? Int) == 1 || (list.value as? String) == "1" {
+            app.descendants(matching: .any)["gallery-grid"].firstMatch.click()
+            XCTAssertTrue(wait { (list.value as? Int) == 0 || (list.value as? String) == "0" }, "a grade desliga a lista")
+        }
         list.click()
         XCTAssertTrue(wait { (list.value as? Int) == 1 || (list.value as? String) == "1" }, "o botão de lista fica ligado")
         XCTAssertTrue(gallery.exists, "trocar o formato mantém a galeria")
