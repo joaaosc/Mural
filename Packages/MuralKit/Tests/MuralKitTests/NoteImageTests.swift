@@ -399,3 +399,49 @@ struct NoteImageStorageTests {
         #expect(!exists(model, attachment.fileName))
     }
 }
+
+@Suite("Tamanho da imagem na nota")
+struct NoteImageSizeTests {
+    private let name = "5B0F4C2E-8C0B-4B1F-9D75-3E1A7F2A9C01.png"
+    private let other = "7C1D5E3F-9D1C-4C2A-8E86-4F2B8A3BAD02.jpg"
+
+    @Test("Lê a fração do título e prende à faixa")
+    func readsFraction() {
+        #expect(NoteImageMarkup.sizeFraction(fromTitle: "50%") == 0.5)
+        #expect(NoteImageMarkup.sizeFraction(fromTitle: "100%") == 1)
+        #expect(NoteImageMarkup.sizeFraction(fromTitle: "5%") == 0.2)
+        #expect(NoteImageMarkup.sizeFraction(fromTitle: "120%") == 1)
+        #expect(NoteImageMarkup.sizeFraction(fromTitle: "52%") == 0.5)
+        #expect(NoteImageMarkup.sizeFraction(fromTitle: "foo") == nil)
+        #expect(NoteImageMarkup.sizeFraction(fromTitle: nil) == nil)
+    }
+
+    @Test("Põe, troca e tira o título")
+    func rewrites() {
+        let text = "Antes\n\n![Foto](\(name))\n\nDepois\n"
+        let half = NoteImageMarkup.resizing(source: name, toPercent: 50, in: text)
+        #expect(half == "Antes\n\n![Foto](\(name) \"50%\")\n\nDepois\n")
+        let quarter = NoteImageMarkup.resizing(source: name, toPercent: 25, in: half ?? "")
+        #expect(quarter?.contains("\"25%\"") == true)
+        #expect(NoteImageMarkup.resizing(source: name, toPercent: 100, in: half ?? "") == text)
+    }
+
+    @Test("Sem mudança devolve nil")
+    func unchanged() {
+        let text = "![Foto](\(name))"
+        #expect(NoteImageMarkup.resizing(source: name, toPercent: 100, in: text) == nil)
+        #expect(NoteImageMarkup.resizing(source: other, toPercent: 50, in: text) == nil)
+        #expect(NoteImageMarkup.resizing(source: name, toPercent: 50, in: "só texto") == nil)
+    }
+
+    @Test("Só a imagem daquele arquivo; cartão embutido, marcador e código ficam como estão")
+    func onlyThatImage() {
+        let id = UUID()
+        let card = NoteImageMarkup.cardLine(id: id, title: "C")
+        let pending = NoteImageMarkup.pendingLine(token: UUID())
+        let text = "![a](\(name))\n\n![b](\(other))\n\n\(card)\n\n\(pending)\n\n```\n![c](\(name))\n```"
+        let result = NoteImageMarkup.resizing(source: name, toPercent: 40, in: text)
+        #expect(result == text.replacingOccurrences(of: "![a](\(name))", with: "![a](\(name) \"40%\")"))
+        #expect(NoteImageMarkup.resizing(source: NoteImageMarkup.cardScheme + id.uuidString, toPercent: 40, in: text) == nil)
+    }
+}

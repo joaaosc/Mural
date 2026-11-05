@@ -147,7 +147,66 @@ public enum NoteImageMarkup {
         return lines.joined(separator: "\n")
     }
 
+    // MARK: Tamanho da imagem
+
+    /// Faixa e passo da largura da imagem, em porcentagem da coluna. 100 % é o padrão e não é gravado.
+    public static let sizeRange = 20...100
+    public static let sizeStep = 5
+
+    /// A fração de largura (0,2…1) escrita no título `NN%` de uma imagem; `nil` se o título não tem esse formato.
+    /// Valores fora da faixa são presos a ela e ajustados ao passo.
+    public static func sizeFraction(fromTitle title: String?) -> Double? {
+        guard let title, title.hasSuffix("%"), let value = Int(title.dropLast()) else { return nil }
+        return Double(clampedPercent(value)) / 100
+    }
+
+    /// A fração de largura de uma imagem lida do texto: sem título válido, vale a coluna inteira.
+    public static func sizeFraction(of image: MarkdownImage) -> Double {
+        sizeFraction(fromTitle: image.title) ?? 1
+    }
+
+    /// Prende `percent` à faixa e ao passo.
+    public static func clampedPercent(_ percent: Int) -> Int {
+        let stepped = Int((Double(percent) / Double(sizeStep)).rounded()) * sizeStep
+        return min(max(stepped, sizeRange.lowerBound), sizeRange.upperBound)
+    }
+
+    /// Reescreve o texto pondo `percent` no título de toda linha de imagem com a origem `source`; 100 % tira o título.
+    /// Só linhas que são exatamente uma imagem (e fora de cerca de código) são tocadas; o resto do texto fica byte a byte igual.
+    /// - Returns: `nil` se nenhuma linha muda (imagem ausente ou já nesse tamanho).
+    /// shortcut: a mesma imagem citada duas vezes muda junto; os nomes vêm de UUID, então é raro. Separar se um dia houver reuso.
+    public static func resizing(source: String, toPercent percent: Int, in text: String) -> String? {
+        guard !isCardSource(source), !isPendingSource(source) else { return nil }
+        let percent = clampedPercent(percent)
+        let segmentation = TextSegmenter.segment(text)
+        var result = ""
+        var changed = false
+        for segment in segmentation.segments {
+            var piece = segment.text
+            if segment.kind == .image, let image = MarkdownImage.parse(piece), image.source == source {
+                let rewritten = rewrite(piece, image: image, percent: percent)
+                if rewritten != piece {
+                    piece = rewritten
+                    changed = true
+                }
+            }
+            result += piece
+        }
+        return changed ? result : nil
+    }
+
     // MARK: Interno
+
+    /// A linha de imagem com o título de tamanho trocado; a indentação, o alt e os espaços do fim ficam como estavam.
+    /// Um título que não é de tamanho só é substituído quando há um tamanho a gravar.
+    private static func rewrite(_ line: String, image: MarkdownImage, percent: Int) -> String {
+        let isSizeTitle = sizeFraction(fromTitle: image.title) != nil
+        let title: String? = percent == sizeRange.upperBound ? (isSizeTitle ? nil : image.title) : "\(percent)%"
+        let indent = String(line.prefix { $0 == " " })
+        let trailing = String(line.reversed().prefix { $0 == " " || $0 == "\t" }.reversed())
+        let destination = image.source.contains(where: \.isWhitespace) ? "<\(image.source)>" : image.source
+        return "\(indent)![\(image.alt)](\(destination)\(title.map { " \"\($0)\"" } ?? ""))\(trailing)"
+    }
 
     private static func isBlank(_ text: some StringProtocol) -> Bool {
         text.allSatisfy(\.isWhitespace)
