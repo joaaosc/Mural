@@ -19,7 +19,7 @@ struct ItemDetailView: View {
         content
             .environment(\.detailTextScale, zoom?.textScale ?? 1)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .safeAreaInset(edge: .top, spacing: 0) {
+            .overlay(alignment: .top) {
                 if item.kind != .folder, !item.tags.isEmpty {
                     DetailTagsRow(tags: item.tags) { onEditTags?(item.id) }
                 }
@@ -125,7 +125,7 @@ struct ItemDetailView: View {
     }
 }
 
-/// As etiquetas do cartão na página, abaixo da barra da janela e antes do conteúdo: todas, quebrando linha, na cor de cada uma.
+/// As etiquetas do cartão na página, no alto dela, sobre o conteúdo: todas, quebrando linha, na cor de cada uma.
 /// Clicar numa cápsula abre o editor de etiquetas.
 private struct DetailTagsRow: View {
     let tags: [String]
@@ -142,8 +142,10 @@ private struct DetailTagsRow: View {
                 .accessibilityHidden(true)
             }
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 8)
+        // Abaixo da barra da janela e entre o botão Voltar (à esquerda) e o zoom da página (à direita), sem empurrar o conteúdo.
+        .padding(.leading, 100)
+        .padding(.trailing, 150)
+        .padding(.top, 56)
         .frame(maxWidth: .infinity, alignment: .leading)
         // Texto no RÓTULO de um elemento só; o clique fica nas cápsulas (escondidas da leitura, que já tem o rótulo).
         .accessibilityElement(children: .ignore)
