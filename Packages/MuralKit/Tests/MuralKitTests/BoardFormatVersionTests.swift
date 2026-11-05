@@ -237,7 +237,7 @@ struct BoardFormatVersionTests {
 
         let connectorCalls: [(name: String, apply: (inout Board) -> Void)] = [
             ("addConnector de um cartão a ele mesmo", { $0.addConnector(BoardConnector(from: note.id, to: note.id)) }),
-            ("addConnector de par já ligado, no outro sentido", { $0.addConnector(BoardConnector(from: child.id, to: note.id)) }),
+            ("addConnector de par já ligado, no mesmo sentido", { $0.addConnector(BoardConnector(from: link.from, to: link.to)) }),
             ("addConnector com ponta fora do mural", { $0.addConnector(BoardConnector(from: note.id, to: UUID())) }),
             ("addConnector com id que já está no mural", { $0.addConnector(BoardConnector(id: link.id, from: note.id, to: folder.id)) }),
             ("removeConnectors de id desconhecido", { $0.removeConnectors(ids: [UUID()]) }),

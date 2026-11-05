@@ -1131,10 +1131,10 @@ struct BoardMergeTests {
         }
     }
 
-    @Test("Duas pessoas ligam o mesmo par: fica a ligação mais antiga nos dois lados, seja qual for a que chegou primeiro")
+    @Test("Duas pessoas ligam o mesmo par no mesmo sentido: fica a ligação mais antiga nos dois lados, seja qual for a que chegou primeiro")
     func samePairKeepsTheOldestOnBothSides() {
         let items = [note(1), note(2)]
-        let older = connector(102, from: 2, to: 1, createdAt: 3)
+        let older = connector(102, from: 1, to: 2, createdAt: 3)
         let newer = connector(101, from: 1, to: 2, createdAt: 5)
 
         // Este Mac criou a nova e recebe a antiga; o outro criou a antiga e recebe a nova.
@@ -1147,7 +1147,7 @@ struct BoardMergeTests {
 
         // Empate de data: fica a de menor `id.uuidString`, também nos dois lados.
         let first = connector(103, from: 1, to: 2, createdAt: 9)
-        let second = connector(104, from: 2, to: 1, createdAt: 9)
+        let second = connector(104, from: 1, to: 2, createdAt: 9)
         let tieHere = apply(
             RemoteBoardChanges(savedConnectors: [second]), to: Board(items: items, connectors: [first]), base: Board(items: items))
         let tieThere = apply(

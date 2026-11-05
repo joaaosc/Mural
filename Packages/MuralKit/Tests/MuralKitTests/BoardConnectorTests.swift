@@ -147,7 +147,7 @@ struct BoardConnectorTests {
 
     // MARK: Regras
 
-    @Test("Recusa laço, ponta que não é cartão, par repetido nos dois sentidos e id repetido; outro par entra")
+    @Test("Recusa laço, ponta que não é cartão, par repetido no mesmo sentido e id repetido; outro par entra")
     func rulesRefuseInvalidConnectors() {
         var board = Board(items: [sticky(1), sticky(2), sticky(3)])
         let first = board.addConnector(connector(10, from: 1, to: 2))
@@ -157,12 +157,11 @@ struct BoardConnectorTests {
         #expect(board.connectorRefusal(for: connector(11, from: 1, to: 1)) == .sameItem)
         #expect(board.connectorRefusal(for: connector(12, from: 1, to: 99)) == .missingItem)
         #expect(board.connectorRefusal(for: connector(13, from: 1, to: 2)) == .pairTaken)
-        #expect(board.connectorRefusal(for: connector(14, from: 2, to: 1)) == .pairTaken, "A→B e B→A são o mesmo par")
+        #expect(board.connectorRefusal(for: connector(14, from: 2, to: 1)) == nil, "B→A pode existir junto com A→B")
         let refused: [(name: String, connector: BoardConnector)] = [
             ("laço", connector(11, from: 1, to: 1)),
             ("ponta que não é cartão do mural", connector(12, from: 1, to: 99)),
             ("mesmo par, mesmo sentido", connector(13, from: 1, to: 2)),
-            ("mesmo par, sentido contrário", connector(14, from: 2, to: 1)),
             ("id que já está no mural", connector(10, from: 2, to: 3)),
         ]
         for attempt in refused {
@@ -171,9 +170,11 @@ struct BoardConnectorTests {
         }
         #expect(board == linked, "nenhuma recusa mexe no mural")
 
+        let back = board.addConnector(connector(14, from: 2, to: 1))
+        #expect(back, "o sentido contrário entra")
         let other = board.addConnector(connector(15, from: 3, to: 2))
         #expect(other)
-        #expect(board.connectors.map(\.id) == [id(10), id(15)], "a nova fica por cima, no fim da lista")
+        #expect(board.connectors.map(\.id) == [id(10), id(14), id(15)], "a nova fica por cima, no fim da lista")
     }
 
     @Test("O mural guarda no máximo maximumConnectors ligações; apagar uma abre lugar")
@@ -221,6 +222,11 @@ struct BoardConnectorTests {
         }
         #expect(board == settled, "nenhuma recusa mexe no mural")
 
+        var withOpposite = Board(
+            items: [sticky(1), sticky(2)], connectors: [connector(10, from: 1, to: 2), connector(11, from: 2, to: 1)])
+        let flipped = withOpposite.updateConnector(withOpposite.connectors[0].reversed())
+        #expect(!flipped, "inverter para um sentido que já existe repetiria o par")
+
         var moved = board.connectors[0]
         moved.from = id(1)
         moved.to = id(3)
@@ -257,24 +263,25 @@ struct BoardConnectorTests {
 
     // MARK: Conserto
 
-    @Test("O conserto poda ponta sumida, laço, id repetido e par repetido; do par, fica a mais antiga em qualquer ordem")
+    @Test("O conserto poda ponta sumida, laço, id repetido e par repetido no mesmo sentido; fica a mais antiga em qualquer ordem")
     func repairPrunesInvalidConnectors() {
         let items = [sticky(1), sticky(2), sticky(3)]
-        let older = connector(10, from: 2, to: 1, createdAt: 1)
+        let older = connector(10, from: 1, to: 2, createdAt: 1)
         let newer = connector(11, from: 1, to: 2, createdAt: 5)
+        let opposite = connector(15, from: 2, to: 1, createdAt: 7)
         let orphan = connector(12, from: 1, to: 99)
         let loop = connector(13, from: 3, to: 3)
         let kept = connector(14, from: 2, to: 3)
         let repeatedID = connector(14, from: 1, to: 3)
-        for list in [[newer, orphan, older, loop, kept, repeatedID], [kept, older, repeatedID, loop, newer, orphan]] {
+        for list in [[newer, orphan, older, loop, kept, repeatedID, opposite], [opposite, kept, older, repeatedID, loop, newer, orphan]] {
             var board = Board(items: items)
             board.connectors = list
             #expect(board.repairStructure().isEmpty, "nenhum cartão precisou ir ao mural")
-            #expect(board.connectors == list.filter { $0 == older || $0 == kept }, "ficam na ordem em que estavam")
+            #expect(board.connectors == list.filter { $0 == older || $0 == kept || $0 == opposite }, "ficam na ordem em que estavam")
             #expect(board.formatVersion == Board.connectorsFormatVersion)
         }
 
-        var clean = Board(items: items, connectors: [older, kept])
+        var clean = Board(items: items, connectors: [older, kept, opposite])
         let untouched = clean
         clean.repairStructure()
         #expect(clean == untouched, "nada a consertar, nada muda")
@@ -292,7 +299,7 @@ struct BoardConnectorTests {
         let items = [sticky(1), sticky(2), sticky(3)]
         var board = Board(items: items)
         board.connectors = [
-            connector(10, from: 1, to: 2), connector(10, from: 2, to: 3), connector(11, from: 2, to: 1),
+            connector(10, from: 1, to: 2), connector(10, from: 2, to: 3), connector(11, from: 1, to: 2),
             connector(12, from: 1, to: 99), connector(13, from: 3, to: 3),
         ]
         board.formatVersion = Board.connectorsFormatVersion
@@ -447,8 +454,8 @@ struct BoardConnectorTests {
         let removeFirst = model.snapshot(connectorIDs: [id(10)])
         #expect(model.removeConnectors(ids: [id(10)]))
         let firstRemoval = try #require(model.edit(since: removeFirst))
-        let relinked = try #require(model.addConnector(from: id(2), to: id(1)))
-        #expect(model.revert(firstRemoval) == nil, "o par 1-2 está ocupado pela ligação nova")
+        let relinked = try #require(model.addConnector(from: id(1), to: id(2)))
+        #expect(model.revert(firstRemoval) == nil, "o sentido 1→2 está ocupado pela ligação nova")
         #expect(model.board.connectors.map(\.id) == [id(11), relinked.id])
 
         let removeSecond = model.snapshot(connectorIDs: [id(11)])
@@ -460,18 +467,25 @@ struct BoardConnectorTests {
 
     // MARK: Modelo
 
-    @Test("O modelo recusa com aviso: laço, cartão que não existe, par já ligado e mural só para ver")
+    @Test("O modelo recusa com aviso: laço, cartão que não existe, par já ligado no mesmo sentido e mural só para ver")
     @MainActor
     func modelRefusesWithMessage() throws {
         let (model, _) = makeModel(Board(items: [sticky(1), sticky(2)], connectors: [connector(10, from: 1, to: 2)]))
         let original = model.board
-        for (from, to) in [(1, 1), (1, 99), (2, 1)] {
+        for (from, to) in [(1, 1), (1, 99), (1, 2)] {
             model.lastError = nil
             #expect(model.addConnector(from: id(from), to: id(to)) == nil)
             #expect(model.lastError != nil, "\(from)→\(to) sem aviso")
         }
         #expect(!model.removeConnectors(ids: [id(99)]))
         #expect(!model.setConnectorHead(.end, id: id(10)), "já tinha essa ponta")
+        #expect(model.board == original)
+
+        let opposite = try #require(model.addConnector(from: id(2), to: id(1)), "B→A entra junto com A→B")
+        model.lastError = nil
+        #expect(!model.reverseConnector(id: id(10)), "inverter repetiria B→A")
+        #expect(model.lastError == "Já existe uma ligação neste sentido entre estes cartões.")
+        #expect(model.removeConnectors(ids: [opposite.id]))
         #expect(model.board == original)
 
         model.isReadOnly = true

@@ -4,7 +4,7 @@ import Foundation
 ///
 /// A ligação guarda só os ids dos dois cartões, nunca uma posição: quando um cartão se move, a linha vai junto com ele. Não tem
 /// largura própria; a espessura é a da tela, a mesma em todas as ligações. As regras (pontas que existem, nada de ligar um cartão
-/// a ele mesmo, uma ligação por par de cartões) ficam em `Board.isValidConnector(_:)`.
+/// a ele mesmo, uma ligação por sentido de cada par de cartões) ficam em `Board.isValidConnector(_:)`.
 ///
 /// No arquivo, a leitura é estrita como no resto do formato: sem `id`, `from`, `to`, `head` ou `createdAt`, ou com uma ponta de
 /// seta desconhecida, o mural não abre. Só a cor é opcional, e a chave fica de fora quando é a padrão.
@@ -51,13 +51,13 @@ public struct BoardConnector: Codable, Equatable, Hashable, Identifiable, Sendab
         itemIDs.contains(from) || itemIDs.contains(to)
     }
 
-    /// Se a ligação une estes dois cartões, em qualquer sentido: A→B e B→A são o mesmo par.
+    /// Se a ligação sai de `first` e chega a `second`: A→B e B→A são ligações diferentes e podem existir juntas.
     func connects(_ first: UUID, _ second: UUID) -> Bool {
-        (from == first && to == second) || (from == second && to == first)
+        from == first && to == second
     }
 
-    /// O par de cartões, sem sentido, para agrupar ligações repetidas.
-    var endpoints: Set<UUID> { [from, to] }
+    /// O par ordenado (de, para), para agrupar ligações repetidas no mesmo sentido.
+    var endpoints: [UUID] { [from, to] }
 }
 
 // MARK: Regras e alterações
@@ -73,7 +73,7 @@ extension Board {
         case sameItem
         /// Uma das pontas não é um cartão do mural (nunca foi, ou foi apagado).
         case missingItem
-        /// O par de cartões já tem outra ligação, em qualquer sentido.
+        /// Já existe uma ligação neste sentido entre os dois cartões (a do sentido contrário não conta).
         case pairTaken
     }
 
@@ -82,7 +82,7 @@ extension Board {
     }
 
     /// Se a ligação pode ficar no mural como está: as duas pontas são cartões do mural (soltos ou dentro de pastas), diferentes
-    /// entre si, e nenhuma outra ligação une o mesmo par. A ligação de mesmo id que já está no mural não conta como outra: é assim
+    /// entre si, e nenhuma outra ligação sai do mesmo cartão para o mesmo cartão (o sentido contrário pode existir). A ligação de mesmo id que já está no mural não conta como outra: é assim
     /// que `updateConnector(_:)` confere a versão nova. O teto (`maximumConnectors`) fica de fora, porque só vale para entrar.
     public func isValidConnector(_ connector: BoardConnector) -> Bool {
         connectorRefusal(for: connector) == nil
@@ -99,8 +99,8 @@ extension Board {
     }
 
     /// As ligações de uma lista que as regras deixam ficar, na ordem em que estavam. Saem as de id repetido (só a primeira conta,
-    /// como em `item(id:)`), as com uma ponta fora de `itemIDs` e as que ligam um cartão a ele mesmo; de um par com mais de uma
-    /// ligação fica só a mais antiga (empate: menor `id.uuidString`). A escolha do par não depende da ordem da lista: duas cópias
+    /// como em `item(id:)`), as com uma ponta fora de `itemIDs` e as que ligam um cartão a ele mesmo; de um par ordenado (de, para) com mais de
+    /// uma ligação fica só a mais antiga (empate: menor `id.uuidString`). A escolha do par não depende da ordem da lista: duas cópias
     /// do mesmo mural, com as ligações em outra ordem, ficam com as mesmas ligações.
     static func validConnectors(_ connectors: [BoardConnector], itemIDs: Set<UUID>) -> [BoardConnector] {
         var seenIDs = Set<UUID>()
@@ -111,7 +111,7 @@ extension Board {
             guard connector.from != connector.to, itemIDs.contains(connector.from), itemIDs.contains(connector.to) else { continue }
             candidates.append(connector)
         }
-        var oldest: [Set<UUID>: BoardConnector] = [:]
+        var oldest: [[UUID]: BoardConnector] = [:]
         for connector in candidates {
             if let current = oldest[connector.endpoints], !isCreatedBefore(connector, current) { continue }
             oldest[connector.endpoints] = connector

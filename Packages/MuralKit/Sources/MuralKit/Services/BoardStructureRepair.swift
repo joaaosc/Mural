@@ -9,7 +9,7 @@ extension Board {
     /// - Pasta além de `maximumFolderDepth` níveis, de cima para baixo: vai para o mural com o que tem dentro.
     /// - Lugar livre de pasta (`folderPosition`) em cartão que não é post-it ou está solto no mural: é apagado.
     /// - Ligação com uma ponta que não está no mural, que liga um cartão a ele mesmo, com id repetido ou num par de cartões que já
-    ///   tem outra: sai (`Board.validConnectors`; de um par repetido fica a mais antiga).
+    ///   tem outra: sai (`Board.validConnectors`; de um par repetido no mesmo sentido fica a mais antiga).
     ///
     /// Quem vai para o mural fica sem pasta nem lugar livre e ganha a primeira posição livre (`BoardLayout.freePosition`), um de cada
     /// vez, do mais antigo ao mais novo (empate: `id.uuidString`), sem mudar o lugar na lista. Se algo mudou, `formatVersion` passa a

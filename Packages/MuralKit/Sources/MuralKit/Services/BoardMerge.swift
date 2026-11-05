@@ -147,7 +147,7 @@ public enum BoardMerge {
     /// continua apagado, o que mudou aqui fica como está e o resto vale o que chegou. Apagado por outra pessoa, sai. A ligação que
     /// perde uma ponta sai no conserto da estrutura (`Board.repairStructure`): a de um cartão que outra pessoa apagou e também a do
     /// cartão que virou cópia de conflito, porque a cópia é um cartão novo, com outro id, e não herda as ligações. O mesmo conserto
-    /// deixa uma só ligação por par de cartões, a mais antiga, quando duas pessoas ligam o mesmo par ao mesmo tempo.
+    /// deixa uma só ligação por sentido de cada par de cartões, a mais antiga, quando duas pessoas ligam o mesmo par no mesmo sentido ao mesmo tempo.
     ///
     /// A tinta (`Board.ink`) não vai ao iCloud: fica sempre a daqui, inteira, chegue o que chegar. Um mural de outra pessoa sem
     /// tinta não apaga a deste Mac.

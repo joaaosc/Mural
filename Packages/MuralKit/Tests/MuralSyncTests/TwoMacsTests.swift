@@ -463,7 +463,7 @@ struct TwoMacsTests {
     }
 
     @Test(
-        "Os dois ligam o mesmo par ao mesmo tempo: fica a ligação mais antiga nos dois Macs, e a outra sai do iCloud",
+        "Os dois ligam o mesmo par no mesmo sentido ao mesmo tempo: fica a ligação mais antiga nos dois Macs, e a outra sai do iCloud",
         arguments: [true, false])
     func samePairLinkedTwiceKeepsTheOldest(ownerIsOlder: Bool) async throws {
         let first = note("A", x: 10)
@@ -472,7 +472,7 @@ struct TwoMacsTests {
         defer { macs.cleanUp() }
         try await macs.settle()
         let older = connector(first, second, createdAt: 1)
-        let newer = connector(second, first, createdAt: 2)
+        let newer = connector(first, second, createdAt: 2)
 
         try await macs.owner.edit { succeeds($0.addConnector(ownerIsOlder ? older : newer)) }
         try await macs.guest.edit { succeeds($0.addConnector(ownerIsOlder ? newer : older)) }

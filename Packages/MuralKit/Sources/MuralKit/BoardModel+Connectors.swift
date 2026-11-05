@@ -80,10 +80,15 @@ extension BoardModel {
     }
 
     /// Inverte o sentido da ligação: a seta passa a apontar para o cartão de onde ela saía.
-    /// - Returns: `false` quando a ligação não existe ou o mural é só para ver (`lastError` explica).
+    /// - Returns: `false` quando a ligação não existe, o mural é só para ver ou o sentido contrário já tem a sua ligação
+    ///   (`lastError` explica os dois últimos).
     @discardableResult
     public func reverseConnector(id: UUID) -> Bool {
-        changeConnector(id: id) { $0 = $0.reversed() }
+        if !isReadOnly, let connector = board.connector(id: id), board.connectorRefusal(for: connector.reversed()) == .pairTaken {
+            lastError = "Já existe uma ligação neste sentido entre estes cartões."
+            return false
+        }
+        return changeConnector(id: id) { $0 = $0.reversed() }
     }
 
     /// Aplica a mudança numa cópia da ligação e a guarda pelas regras de `Board.updateConnector` (nada muda se ela já estava
@@ -104,7 +109,7 @@ extension BoardModel {
         switch refusal {
         case .sameItem: "Um cartão não pode ser ligado a ele mesmo."
         case .missingItem: "Não foi possível ligar os cartões: um deles não está mais no mural."
-        case .pairTaken: "Estes dois cartões já estão ligados."
+        case .pairTaken: "Estes cartões já estão ligados neste sentido."
         }
     }
 }
