@@ -47,7 +47,7 @@ struct CardView: View {
             }
         case .appLink:
             if let snapshot = item.appLink {
-                AppLinkCard(snapshot: snapshot, title: item.title)
+                AppLinkCard(snapshot: snapshot, title: item.title, itemID: item.id, model: model)
                     .colorTagDot(item.colorTag)
             } else {
                 CardTitleFallback(title: item.title)

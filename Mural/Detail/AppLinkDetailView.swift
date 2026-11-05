@@ -1,3 +1,5 @@
+import AppKit
+import MapKit
 import MuralKit
 import SwiftUI
 
@@ -16,6 +18,16 @@ struct AppLinkDetailView: View {
             VStack(spacing: 14) {
                 AppLinkHeader(app: app)
                     .accessibilityHidden(true)
+                if let place = snapshot.place, place.hasValidCoordinates {
+                    // Na página o mapa é ao vivo: aqui não há o filtro de esmaecer do mural.
+                    let coordinate = CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
+                    Map(initialPosition: .region(MKCoordinateRegion(center: coordinate, latitudinalMeters: 800, longitudinalMeters: 800))) {
+                        Marker(place.name ?? item.title, coordinate: coordinate)
+                    }
+                    .mapControls { MapZoomStepper() }
+                    .frame(maxWidth: 560, minHeight: 200, maxHeight: 300)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
                 Text(item.title)
                     .font(.title2.weight(.semibold))
                     .lineLimit(3)
@@ -28,6 +40,12 @@ struct AppLinkDetailView: View {
                     if AppLinkOpener.canRun(snapshot, ownBoard: isOwnBoard) {
                         Button("Rodar") { report(AppLinkOpener.run(snapshot, ownBoard: isOwnBoard)) }
                             .accessibilityIdentifier("shortcut-run-detail")
+                    }
+                    if let address = snapshot.place?.address ?? snapshot.subtitle, snapshot.app == .maps {
+                        Button("Copiar Endereço") {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(address, forType: .string)
+                        }
                     }
                     Button("Copiar Link") { PasteboardExporter.copy(item, from: model) }
                 }

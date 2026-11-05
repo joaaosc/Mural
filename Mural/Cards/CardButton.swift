@@ -223,6 +223,10 @@ struct CardButton: View {
                 Button("Rodar Atalho") { reportAppLink(AppLinkOpener.run(snapshot, ownBoard: isOwnBoard)) }
             }
             Button("Copiar Link") { PasteboardExporter.copy(item, from: model) }
+            if snapshot.app == .maps, snapshot.place == nil {
+                // Limpa o aviso gravado: o cartão tenta localizar de novo.
+                Button("Atualizar") { model.updateAppLinkPlace(itemID: item.id, place: nil, subtitle: nil) }
+            }
         }
     }
 

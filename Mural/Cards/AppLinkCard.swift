@@ -7,6 +7,8 @@ import SwiftUI
 struct AppLinkCard: View {
     let snapshot: AppLinkSnapshot
     let title: String
+    var itemID = UUID()
+    var model: BoardModel?
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -14,6 +16,7 @@ struct AppLinkCard: View {
         switch snapshot.app {
         case .notes: notes
         case .shortcuts: shortcuts
+        case .maps: MapPlaceCard(snapshot: snapshot, title: title, itemID: itemID, model: model)
         default: generic
         }
     }
