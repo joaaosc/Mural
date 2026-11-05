@@ -104,17 +104,47 @@ public struct AppLinkSnapshot: Codable, Hashable, Sendable {
         case app, url, title, subtitle, place, event
     }
 
-    /// App, endereço e título são obrigatórios. Um lugar ou um evento ilegível vira `nil` em vez de derrubar o cartão: o link continua
-    /// abrindo o app.
+    /// App, endereço e título são obrigatórios, e o endereço tem de ser de um link que `AppLinkClassifier` reconhece como o mesmo app
+    /// (um arquivo adulterado não troca um link qualquer, como `file:`, por "Notas"): senão a leitura falha. Um lugar ou um evento
+    /// ilegível ou fora da faixa vira `nil` em vez de derrubar o cartão (o link continua abrindo o app); textos grandes são cortados.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         app = try container.decode(AppLinkApp.self, forKey: .app)
         url = try container.decode(URL.self, forKey: .url)
-        title = try container.decode(String.self, forKey: .title)
-        subtitle = try container.decodeIfPresent(String.self, forKey: .subtitle)
-        place = (try? container.decodeIfPresent(PlaceInfo.self, forKey: .place)) ?? nil
-        event = (try? container.decodeIfPresent(EventInfo.self, forKey: .event)) ?? nil
+        guard AppLinkClassifier.classify(url)?.app == app else {
+            throw DecodingError.dataCorruptedError(forKey: .url, in: container, debugDescription: "Endereço incoerente com o app")
+        }
+        title = String(try container.decode(String.self, forKey: .title).prefix(Self.maxTitleLength))
+        subtitle = try container.decodeIfPresent(String.self, forKey: .subtitle).map { String($0.prefix(Self.maxSubtitleLength)) }
+        var decodedPlace = (try? container.decodeIfPresent(PlaceInfo.self, forKey: .place)) ?? nil
+        if decodedPlace?.hasValidCoordinates != true { decodedPlace = nil }
+        if var value = decodedPlace {
+            value.name = value.name.map { String($0.prefix(Self.maxTitleLength)) }
+            value.address = value.address.map { String($0.prefix(Self.maxSubtitleLength)) }
+            decodedPlace = value
+        }
+        place = decodedPlace
+
+        var decodedEvent = (try? container.decodeIfPresent(EventInfo.self, forKey: .event)) ?? nil
+        if let value = decodedEvent {
+            let dates = [value.start, value.end].map(\.timeIntervalSinceReferenceDate)
+            if !dates.allSatisfy(\.isFinite) || value.start > value.end { decodedEvent = nil }
+        }
+        if var value = decodedEvent {
+            let cut = { (text: String) in String(text.prefix(Self.maxTitleLength)) }
+            value.identifier = cut(value.identifier)
+            value.externalIdentifier = value.externalIdentifier.map(cut)
+            value.location = value.location.map(cut)
+            value.calendarTitle = value.calendarTitle.map(cut)
+            value.calendarColorHex = value.calendarColorHex.map(cut)
+            decodedEvent = value
+        }
+        event = decodedEvent
     }
+
+    /// Tetos de texto na leitura, os mesmos que o pacote exportado confere (`BoardPortablePackage`).
+    private static let maxTitleLength = 1_000
+    private static let maxSubtitleLength = 500
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)

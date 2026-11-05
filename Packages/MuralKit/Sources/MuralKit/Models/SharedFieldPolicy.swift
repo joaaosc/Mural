@@ -177,9 +177,9 @@ public enum SharedFieldPolicy {
             music.libraryID = localMusic.libraryID
             result.music = music
         }
-        if let localReference = local.fileReference, var reference = result.fileReference,
-            localReference.dedupeKey == reference.dedupeKey
-        {
+        // Pelo id do cartão, sem exigir o mesmo `dedupeKey`: o tamanho muda quando o arquivo é editado, e perder o marcador
+        // seria irreversível (a sandbox não devolve o acesso).
+        if let localReference = local.fileReference, var reference = result.fileReference {
             reference.bookmark = localReference.bookmark
             reference.path = localReference.path
             reference.isMissing = localReference.isMissing

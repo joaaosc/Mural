@@ -89,8 +89,8 @@ struct FileReferenceInfoTests {
         #expect(shared.typeIdentifier == "public.zip-archive" && shared.isDirectory)
     }
 
-    @Test("O cartão que chega mantém as partes locais deste Mac só quando aponta o mesmo alvo")
-    func preservingLocalFieldsNeedsTheSameTarget() throws {
+    @Test("O cartão que chega mantém as partes locais deste Mac pelo id, mesmo com o tamanho mudado (arquivo editado)")
+    func preservingLocalFieldsKeepsBookmarkByID() throws {
         let local = Self.referenceItem(Self.full())
         let incoming = SharedFieldPolicy.shared(local)
 
@@ -98,9 +98,22 @@ struct FileReferenceInfoTests {
         #expect(kept == Self.full())
 
         let otherTarget = SharedFieldPolicy.shared(Self.referenceItem(Self.full(byteCount: 9)))
-        let dropped = try #require(SharedFieldPolicy.preservingLocalFields(of: local, in: otherTarget).fileReference)
-        #expect(dropped.bookmark == nil && dropped.path == nil && !dropped.isMissing)
-        #expect(dropped.byteCount == 9, "os campos compartilhados são os de quem chegou")
+        let edited = try #require(SharedFieldPolicy.preservingLocalFields(of: local, in: otherTarget).fileReference)
+        #expect(edited.bookmark == Data([1, 2, 3]) && edited.path == "/Users/fulana/Relatório.zip" && edited.isMissing)
+        #expect(edited.byteCount == 9, "os campos compartilhados são os de quem chegou")
+    }
+
+    @Test("Leitura recusa valores absurdos: caminho com .., tamanho negativo, tipo sem ponto ou enorme")
+    func decodingSanitizes() throws {
+        func decode(_ json: String) throws -> FileReferenceInfo {
+            try JSONDecoder().decode(FileReferenceInfo.self, from: Data(json.utf8))
+        }
+        let bad = try decode(#"{"displayName":"a","path":"/Users/x/../../etc","byteCount":-5,"typeIdentifier":"semponto"}"#)
+        #expect(bad.path == nil && bad.byteCount == nil && bad.typeIdentifier == nil)
+        let huge = try decode(#"{"displayName":"a","typeIdentifier":"\#(String(repeating: "a.", count: 600))"}"#)
+        #expect(huge.typeIdentifier == nil)
+        let good = try decode(#"{"displayName":"a","path":"/Users/x/a..b","byteCount":0,"typeIdentifier":"public.zip-archive"}"#)
+        #expect(good.path == "/Users/x/a..b" && good.byteCount == 0 && good.typeIdentifier == "public.zip-archive")
     }
 
     @Test("A importação de um pacote e a cópia para outras pessoas não levam o marcador nem o caminho")

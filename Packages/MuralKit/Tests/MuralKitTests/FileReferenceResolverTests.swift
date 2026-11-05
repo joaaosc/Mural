@@ -25,11 +25,11 @@ struct FileReferenceResolverTests {
         reference.byteCount = 1
         reference.isMissing = true
 
-        guard case .found(let url, let refreshed, _) = FileReferenceResolver.resolve(reference) else {
+        guard case .found(let refreshed, _) = FileReferenceResolver.resolve(reference) else {
             Issue.record("o arquivo existe e não foi encontrado")
             return
         }
-        #expect(url.standardizedFileURL.resolvingSymlinksInPath() == file.standardizedFileURL.resolvingSymlinksInPath())
+        #expect(refreshed.path.map { URL(fileURLWithPath: $0).resolvingSymlinksInPath() } == file.resolvingSymlinksInPath())
         #expect(refreshed.byteCount == 321)
         #expect(refreshed.displayName.hasPrefix("Planilha"))
         #expect(!refreshed.isMissing)
@@ -58,10 +58,12 @@ struct FileReferenceResolverTests {
         let folder = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let present = FileReferenceInfo(displayName: "pasta", isDirectory: true, path: folder.path, isMissing: true)
-        guard case .found(_, let refreshed, let isStale) = FileReferenceResolver.resolve(present) else {
+        guard case .found(let refreshed, let isStale) = FileReferenceResolver.resolve(present) else {
             Issue.record("o caminho existe e não foi encontrado")
             return
         }
         #expect(!refreshed.isMissing && refreshed.bookmark == nil && !isStale)
+        // Sem marcador não há acesso de sandbox: o caminho confere a existência, mas não abre nada.
+        #expect(FileReferenceResolver.withAccess(to: present) { _ in true } == nil)
     }
 }

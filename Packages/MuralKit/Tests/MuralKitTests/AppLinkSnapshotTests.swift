@@ -108,6 +108,36 @@ struct AppLinkSnapshotTests {
         #expect(!ItemKind.appLink.storesFile)
     }
 
+    @Test("Leitura recusa URL incoerente com o app e esquema fora da lista, em qualquer origem")
+    func decodingRejectsIncoherentURL() {
+        for url in ["file:///etc/passwd", "https://example.com", "applenotes:note/1"] {
+            let json = #"{"app":"maps","url":"\#(url)","title":"x"}"#
+            #expect(throws: DecodingError.self) { try JSONDecoder().decode(AppLinkSnapshot.self, from: Data(json.utf8)) }
+        }
+    }
+
+    @Test("Leitura descarta coordenada fora da faixa e evento invertido, e corta texto acima do teto")
+    func decodingSanitizesDetails() throws {
+        func decode(_ json: String) throws -> AppLinkSnapshot {
+            try JSONDecoder().decode(AppLinkSnapshot.self, from: Data(json.utf8))
+        }
+        let place = #"{"latitude":91,"longitude":0}"#
+        #expect(try decode(#"{"app":"maps","url":"https://maps.apple.com/?q=x","title":"x","place":\#(place)}"#).place == nil)
+        let nan = #"{"app":"maps","url":"https://maps.apple.com/?q=x","title":"x","place":{"latitude":1,"longitude":181}}"#
+        #expect(try decode(nan).place == nil)
+
+        let event = #"{"identifier":"E","start":10,"end":5,"isAllDay":false,"isMissing":false}"#
+        let calendar = try decode(#"{"app":"calendar","url":"ical://ekevent/E","title":"x","event":\#(event)}"#)
+        #expect(calendar.event == nil)
+
+        let long = String(repeating: "a", count: 2_000)
+        let snapshot = try decode(
+            #"{"app":"maps","url":"https://maps.apple.com/?q=x","title":"\#(long)","subtitle":"\#(long)","place":{"latitude":1,"longitude":2,"name":"\#(long)","address":"\#(long)"}}"#
+        )
+        #expect(snapshot.title.count == 1_000 && snapshot.subtitle?.count == 500)
+        #expect(snapshot.place?.name?.count == 1_000 && snapshot.place?.address?.count == 500)
+    }
+
     @Test("Pacote recusa link que não é de app, app trocado, texto longo e coordenada fora da faixa")
     func packageValidation() async throws {
         let items = FileManager.default.temporaryDirectory.appendingPathComponent("MuralAppLink-\(UUID().uuidString)/Items")

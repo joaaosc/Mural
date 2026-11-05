@@ -8,9 +8,10 @@ import Foundation
 /// mesmo quando existe. Resolver toca o disco: chame fora do ator principal.
 public enum FileReferenceResolver {
     public enum Resolution: Equatable, Sendable {
-        /// O alvo existe em `url`. `refreshed` traz nome, tamanho, tipo e caminho relidos, com o marcador regravado quando estava
-        /// velho (`bookmarkIsStale`: o alvo mudou de nome ou de lugar) e `isMissing == false`.
-        case found(url: URL, refreshed: FileReferenceInfo, bookmarkIsStale: Bool)
+        /// O alvo existe. `refreshed` traz nome, tamanho, tipo e caminho relidos, com o marcador regravado quando estava velho
+        /// (`bookmarkIsStale`: o alvo mudou de nome ou de lugar) e `isMissing == false`. Não carrega a URL: o acesso de sandbox já foi
+        /// encerrado quando `resolve` devolve; para abrir o alvo use `withAccess(to:_:)`.
+        case found(refreshed: FileReferenceInfo, bookmarkIsStale: Bool)
         case missing
     }
 
@@ -23,7 +24,7 @@ public enum FileReferenceResolver {
             guard let path = info.path, FileManager.default.fileExists(atPath: path) else { return .missing }
             var refreshed = info
             refreshed.isMissing = false
-            return .found(url: URL(fileURLWithPath: path), refreshed: refreshed, bookmarkIsStale: false)
+            return .found(refreshed: refreshed, bookmarkIsStale: false)
         }
         guard case (let url, let isStale)? = resolvedURL(bookmark) else { return .missing }
         let accessing = url.startAccessingSecurityScopedResource()
@@ -42,16 +43,14 @@ public enum FileReferenceResolver {
         if isStale, let fresh = try? url.bookmarkData(options: creationOptions, includingResourceValuesForKeys: nil, relativeTo: nil) {
             refreshed.bookmark = fresh
         }
-        return .found(url: url, refreshed: refreshed, bookmarkIsStale: isStale)
+        return .found(refreshed: refreshed, bookmarkIsStale: isStale)
     }
 
     /// Roda `body` com o acesso de sandbox ao alvo aberto e o fecha logo depois (para abrir ou revelar no Finder). `nil`, sem rodar
-    /// `body`, quando o alvo não foi encontrado. Sem marcador, `body` recebe o caminho guardado, que a sandbox pode não deixar abrir.
+    /// `body`, quando o alvo não foi encontrado. Sem marcador também devolve `nil`: o caminho guardado serve só para `resolve`
+    /// conferir que existe algo ali (`.found` sem acesso), e a sandbox não deixaria abri-lo.
     public static func withAccess<T>(to info: FileReferenceInfo, _ body: (URL) throws -> T) rethrows -> T? {
-        guard let bookmark = info.bookmark else {
-            guard let path = info.path, FileManager.default.fileExists(atPath: path) else { return nil }
-            return try body(URL(fileURLWithPath: path))
-        }
+        guard let bookmark = info.bookmark else { return nil }
         guard case (let url, _)? = resolvedURL(bookmark) else { return nil }
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }

@@ -122,13 +122,51 @@ private func solidFrame(shade: Int32) -> sending CVPixelBuffer? {
     return pixels
 }
 
+/// Um .m4a de meio segundo de silêncio com localização nos metadados, gravado em AAC e regravado com o metadado.
+private func writeAudio(_ url: URL) async throws {
+    let plain = url.deletingLastPathComponent().appendingPathComponent(".base-\(UUID().uuidString).m4a")
+    defer { try? FileManager.default.removeItem(at: plain) }
+    let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1))
+    do {
+        let file = try AVAudioFile(
+            forWriting: plain,
+            settings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44_100, AVNumberOfChannelsKey: 1])
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 22_050))
+        buffer.frameLength = 22_050
+        try file.write(from: buffer)
+    }
+    let item = AVMutableMetadataItem()
+    item.identifier = .quickTimeUserDataLocationISO6709
+    item.value = "+10.5000+020.5000/" as NSString
+    // Regrava as amostras AAC como estão, trocando só os metadados do contêiner.
+    let asset = AVURLAsset(url: plain)
+    let track = try #require(try await asset.loadTracks(withMediaType: .audio).first)
+    let reader = try AVAssetReader(asset: asset)
+    let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
+    reader.add(output)
+    let hint = try await track.load(.formatDescriptions).first
+    let input = AVAssetWriterInput(mediaType: .audio, outputSettings: nil, sourceFormatHint: hint)
+    let writer = try AVAssetWriter(outputURL: url, fileType: .m4a)
+    writer.metadata = [item]
+    writer.add(input)
+    #expect(reader.startReading() && writer.startWriting())
+    writer.startSession(atSourceTime: .zero)
+    while let sample = output.copyNextSampleBuffer() {
+        while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
+        input.append(sample)
+    }
+    input.markAsFinished()
+    await writer.finishWriting()
+    #expect(writer.status == .completed, "\(String(describing: writer.error))")
+}
+
 private func hasLocation(_ url: URL) async throws -> Bool {
     let asset = AVURLAsset(url: url)
     var items = try await asset.load(.metadata)
     for format in try await asset.load(.availableMetadataFormats) { items += try await asset.loadMetadata(for: format) }
     return items.contains { item in
         guard let identifier = item.identifier?.rawValue.lowercased() else { return false }
-        return identifier.contains("location") || identifier.contains("xyz")
+        return identifier.contains("location") || identifier.contains("xyz") || identifier.contains("loci")
     }
 }
 
@@ -149,7 +187,7 @@ private struct Fixture {
 }
 
 private func makeFixture(
-    image: Bool = true, video: Bool = false, previewFiles: [String] = ["link-image.png", "link-icon.png", "capa.png"],
+    image: Bool = true, video: Bool = false, audio: Bool = false, previewFiles: [String] = ["link-image.png", "link-icon.png", "capa.png"],
     noteAttachments: [NoteAttachment]? = nil, ink: [InkStroke] = []
 ) async throws -> Fixture {
     let root = try temporaryRoot()
@@ -193,6 +231,9 @@ private func makeFixture(
     if video {
         items.append(BoardItem(id: UUID(), kind: .video, title: "Filme", position: BoardPoint(x: 4, y: 4), fileName: "filme.mov"))
     }
+    if audio {
+        items.append(BoardItem(id: UUID(), kind: .audio, title: "Som", position: BoardPoint(x: 4, y: 5), fileName: "som.m4a"))
+    }
     let board = Board(items: items, ink: ink)
     let workspace = BoardWorkspaceState(
         contentRevision: 1, canvas: CanvasWorkspaceState(confirmedZoom: 1.5, logicalCenter: BoardPoint(x: 40, y: 50)),
@@ -203,6 +244,7 @@ private func makeFixture(
     let itemsDirectory = await repository.packageURL(for: id).appendingPathComponent("Items", isDirectory: true)
     if image { try writeImage(itemsDirectory.appendingPathComponent("foto.jpg")) }
     if video { try await writeMovie(itemsDirectory.appendingPathComponent("filme.mov"), location: true) }
+    if audio { try await writeAudio(itemsDirectory.appendingPathComponent("som.m4a")) }
     return Fixture(
         root: root, library: library, route: route, id: id, itemsDirectory: itemsDirectory, previews: previews, imageItem: imageItem,
         linkItem: linkItem, musicItem: musicItem, reminderItem: reminderItem, folderItem: folder, noteItem: noteItem)
@@ -570,6 +612,20 @@ struct ShareExportTests {
         // O vídeo interno não mudou.
         #expect(try await hasLocation(internalFile))
         #expect(attributeNames(of: internalFile).contains(locationKey))
+    }
+
+    @Test("Áudio MPEG-4: sem a localização ela sai do arquivo da cópia; o interno fica intacto")
+    func audioLocation() async throws {
+        let fixture = try await makeFixture(image: false, audio: true)
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let internalFile = fixture.itemsDirectory.appendingPathComponent("som.m4a")
+        #expect(try await hasLocation(internalFile), "o áudio de teste precisa nascer com localização")
+
+        let package = try await fixture.library.exportPackage(fixture.route, profile: .share(includeLocation: false))
+        let cleaned = package.appendingPathComponent("Items/som.m4a")
+        #expect(try await hasLocation(cleaned) == false)
+        #expect(try await AVURLAsset(url: cleaned).loadTracks(withMediaType: .audio).count == 1)
+        #expect(try await hasLocation(internalFile))
     }
 
     @Test("Vídeo sem localização passa pela exportação sem erro")

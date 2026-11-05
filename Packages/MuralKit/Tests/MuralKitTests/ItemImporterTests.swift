@@ -13,6 +13,13 @@ struct ItemImporterTests {
         return ItemImporter(itemsDirectory: dir)
     }
 
+    /// Pasta fora de `temporaryDirectory`: referência só vale para arquivo durável (`ItemImporter.importFile`).
+    private func durableDirectory() throws -> URL {
+        let dir = URL.cachesDirectory.appendingPathComponent("MuralKitImport-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
     /// Gera um PNG 16×16 metade vermelho, metade branco, para testar metadados e paleta.
     private func makeTestPNG(in directory: URL) throws -> URL {
         let width = 16
@@ -65,8 +72,8 @@ struct ItemImporterTests {
         #expect(throws: ImportError.fileNotFound(URL(fileURLWithPath: "/nada/aqui.png"))) {
             try importer.importFile(at: URL(fileURLWithPath: "/nada/aqui.png"))
         }
-        let dir = importer.itemsDirectory.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let dir = try durableDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
         let weird = dir.appendingPathComponent("x.zzz")
         try Data().write(to: weird)
         let reference = try importer.importFile(at: weird)
@@ -101,8 +108,7 @@ struct ItemImporterTests {
     @Test("Zip vira referência com nome, tamanho, tipo e marcador; nada é copiado para Items/")
     func zipBecomesReference() throws {
         let importer = makeImporter()
-        let dir = importer.itemsDirectory.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let dir = try durableDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
         let zip = dir.appendingPathComponent("Relatório.zip")
         try Data(repeating: 7, count: 1_234).write(to: zip)
@@ -119,10 +125,30 @@ struct ItemImporterTests {
         #expect(!FileManager.default.fileExists(atPath: importer.itemsDirectory.path), "nada foi copiado")
     }
 
+    @Test("Arquivo desconhecido em temporaryDirectory não vira referência (some); fora dele, vira")
+    func temporaryFileIsNotReferenced() throws {
+        let importer = makeImporter()
+        let temporary = FileManager.default.temporaryDirectory.appendingPathComponent("MuralTmp-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: true)
+        let durable = try durableDirectory()
+        defer {
+            try? FileManager.default.removeItem(at: temporary)
+            try? FileManager.default.removeItem(at: durable)
+        }
+        let inTemporary = temporary.appendingPathComponent("a.zzz")
+        let outside = durable.appendingPathComponent("a.zzz")
+        try Data([1]).write(to: inTemporary)
+        try Data([1]).write(to: outside)
+
+        #expect(throws: ImportError.self) { try importer.importFile(at: inTemporary) }
+        #expect(throws: ImportError.self) { try importer.importFile(at: temporary) }
+        #expect(try importer.importFile(at: outside).kind == .fileReference)
+    }
+
     @Test("Pasta vira referência marcada como pasta, sem tamanho")
     func folderBecomesReference() throws {
         let importer = makeImporter()
-        let dir = importer.itemsDirectory.deletingLastPathComponent()
+        let dir = try durableDirectory()
         let folder = dir.appendingPathComponent("Projeto", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }

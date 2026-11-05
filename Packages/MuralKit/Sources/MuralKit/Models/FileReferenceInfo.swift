@@ -47,11 +47,16 @@ public struct FileReferenceInfo: Codable, Hashable, Sendable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         displayName = try container.decode(String.self, forKey: .displayName)
-        byteCount = try container.decodeIfPresent(Int64.self, forKey: .byteCount)
-        typeIdentifier = try container.decodeIfPresent(String.self, forKey: .typeIdentifier)
+        // Valores absurdos num arquivo adulterado viram "desconhecido" em vez de derrubar o cartão.
+        byteCount = (try container.decodeIfPresent(Int64.self, forKey: .byteCount)).flatMap { $0 >= 0 ? $0 : nil }
+        typeIdentifier = (try container.decodeIfPresent(String.self, forKey: .typeIdentifier)).flatMap {
+            $0.contains(".") && $0.count <= 1_000 ? $0 : nil
+        }
         isDirectory = try container.decodeIfPresent(Bool.self, forKey: .isDirectory) ?? false
         bookmark = try container.decodeIfPresent(Data.self, forKey: .bookmark)
-        path = try container.decodeIfPresent(String.self, forKey: .path)
+        path = (try container.decodeIfPresent(String.self, forKey: .path)).flatMap {
+            $0.split(separator: "/", omittingEmptySubsequences: false).contains("..") ? nil : $0
+        }
         isMissing = try container.decodeIfPresent(Bool.self, forKey: .isMissing) ?? false
     }
 

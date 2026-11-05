@@ -107,7 +107,7 @@ struct BoardShareExporter {
     // MARK: Mídia
 
     /// Limpa cada arquivo de `Items/` e devolve o tamanho final de cada um. Imagens perdem o dono da câmera e os números de série
-    /// (e o GPS, sem `includeLocation`); vídeos perdem a localização, sem `includeLocation`; todos perdem os atributos estendidos
+    /// (e o GPS, sem `includeLocation`); vídeos e áudios MPEG-4 perdem a localização, sem `includeLocation`; todos perdem os atributos estendidos
     /// (origem do download, etiquetas do Finder) e ganham datas novas.
     private func cleanMedia(in items: URL, board: Board) async throws -> [String: Int] {
         let titles = Self.titlesByFile(board)
@@ -124,6 +124,10 @@ struct BoardShareExporter {
                     throw BoardLibraryError.imageMetadataNotRemoved(title)
                 }
             case .video where !includeLocation:
+                try await scrubVideo(at: url, title: title)
+            // Áudio em contêiner MPEG-4 pode levar localização: mesma regravação do vídeo. Os demais (mp3, wav, aiff, flac, aac cru)
+            // são copiados como estão: a exportação passthrough recusa esses contêineres e eles não carregam localização por padrão.
+            case .audio where !includeLocation && ["m4a", "m4b", "mp4"].contains(url.pathExtension.lowercased()):
                 try await scrubVideo(at: url, title: title)
             default:
                 break

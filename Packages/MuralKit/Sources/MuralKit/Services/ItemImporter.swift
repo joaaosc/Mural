@@ -1,5 +1,6 @@
 import Foundation
 import UniformTypeIdentifiers
+import os
 
 /// Copia conteúdo colado ou arrastado para a pasta de itens e cria o cartão correspondente.
 ///
@@ -23,8 +24,12 @@ public struct ItemImporter: Sendable {
     /// (zip, planilha, app...) não são copiados: viram referência ao original (`makeFileReference(at:parentID:)`).
     public func importFile(at source: URL, parentID: UUID? = nil) throws -> BoardItem {
         guard fileManager.fileExists(atPath: source.path) else { throw ImportError.fileNotFound(source) }
-        let isDirectory = (try? source.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+        // Symlink resolvido antes de ler o tipo: o atalho de uma pasta não é um arquivo.
+        let resolved = source.standardizedFileURL.resolvingSymlinksInPath()
+        let isDirectory = (try? resolved.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
         guard !isDirectory, let kind = ContentClassifier.kind(forFileAt: source) else {
+            // Referência só para arquivo durável: um temporário (pasta de entrega de outro app) some e o cartão ficaria vazio.
+            if Self.isInTemporaryDirectory(resolved) { throw ImportError.unsupportedType(source.pathExtension) }
             return makeFileReference(at: source, parentID: parentID)
         }
         if kind == .text {
@@ -51,6 +56,14 @@ public struct ItemImporter: Sendable {
         return item
     }
 
+    private static let logger = Logger(subsystem: "com.joaocosta.Mural", category: "Referência")
+
+    private static func isInTemporaryDirectory(_ url: URL) -> Bool {
+        let roots = [FileManager.default.temporaryDirectory, URL(fileURLWithPath: NSTemporaryDirectory())]
+            .map { $0.standardizedFileURL.resolvingSymlinksInPath().path }
+        return roots.contains { url.path == $0 || url.path.hasPrefix($0.hasSuffix("/") ? $0 : $0 + "/") }
+    }
+
     /// Cartão que aponta para o arquivo ou a pasta sem copiá-lo: nome, tamanho e tipo do alvo, mais o marcador de acesso e o caminho
     /// deste Mac (partes locais, `SharedFieldPolicy`).
     ///
@@ -60,13 +73,20 @@ public struct ItemImporter: Sendable {
     public func makeFileReference(at source: URL, parentID: UUID? = nil) -> BoardItem {
         let values = try? source.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey, .contentTypeKey])
         let isDirectory = values?.isDirectory == true
+        var bookmark: Data?
+        do {
+            bookmark = try source.bookmarkData(
+                options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess], includingResourceValuesForKeys: nil, relativeTo: nil)
+        } catch {
+            // Nunca em silêncio: sem marcador o cartão não abre o alvo, e o registro diz por quê.
+            Self.logger.error("Marcador não criado para \(source.path, privacy: .private): \(error.localizedDescription)")
+        }
         let reference = FileReferenceInfo(
             displayName: fileManager.displayName(atPath: source.path),
             byteCount: isDirectory ? nil : values?.fileSize.map(Int64.init),
             typeIdentifier: values?.contentType?.identifier,
             isDirectory: isDirectory,
-            bookmark: try? source.bookmarkData(
-                options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess], includingResourceValuesForKeys: nil, relativeTo: nil),
+            bookmark: bookmark,
             path: source.path)
         return BoardItem(kind: .fileReference, title: reference.displayName, parentID: parentID, fileReference: reference)
     }
