@@ -17,6 +17,8 @@ struct FolderEditorSheet: View {
     @State private var icon: BoardFolderIcon?
     @State private var emojiDraft: String
     @State private var showsEmojiField: Bool
+    /// Cada toque em "Emoji…" soma 1; a `.task(id:)` abaixo roda depois que o campo existe e só então pede o foco.
+    @State private var emojiRequests = 0
     @FocusState private var focus: Field?
     @ScaledMetric(relativeTo: .body) private var cellSize = 30.0
 
@@ -69,6 +71,14 @@ struct FolderEditorSheet: View {
         .defaultFocus($focus, .name)
         .onAppear { focus = .name }
         .onChange(of: emojiDraft) { _, draft in acceptEmoji(draft) }
+        .task(id: emojiRequests) {
+            guard emojiRequests > 0 else { return }
+            // O campo acabou de entrar na árvore: foco e seletor no mesmo ciclo mandavam o emoji para o campo do nome.
+            await Task.yield()
+            focus = .emoji
+            try? await Task.sleep(for: .milliseconds(150))
+            NSApp.orderFrontCharacterPalette(nil)
+        }
     }
 
     // MARK: Cor
@@ -88,7 +98,7 @@ struct FolderEditorSheet: View {
             color = choice
         } label: {
             ZStack {
-                Circle().fill(choice.folderColor)
+                Circle().fill(choice.folderColor).repaintsOnAccentChange()
                 if choice == nil {
                     // "Sem cor": o círculo na cor do sistema cortado por uma barra, como a primeira bolinha do Finder.
                     Image(systemName: "slash.circle")
@@ -174,8 +184,7 @@ struct FolderEditorSheet: View {
             }
             Button("Emoji…") {
                 showsEmojiField = true
-                focus = .emoji
-                NSApp.orderFrontCharacterPalette(nil)
+                emojiRequests += 1
             }
             .accessibilityIdentifier("folder-editor-emoji-button")
         }
@@ -210,7 +219,7 @@ private struct FolderPreview: View {
                 .foregroundStyle(color.folderColor.gradient)
             switch icon {
             case .symbol(let name):
-                Image(systemName: name)
+                Image(systemName: folderSymbolName(name))
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.9))
                     .offset(y: 4)
@@ -221,6 +230,7 @@ private struct FolderPreview: View {
             }
         }
         .frame(height: 76)
+        .repaintsOnAccentChange()
         .accessibilityHidden(true)
     }
 }

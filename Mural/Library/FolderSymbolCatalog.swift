@@ -1,3 +1,4 @@
+import AppKit
 import MuralKit
 import SwiftUI
 
@@ -71,6 +72,30 @@ extension Optional where Wrapped == TagColor {
     /// usa `Color.accentColor` porque o app tem um `AccentColor` próprio no catálogo, que não acompanha os Ajustes;
     /// `controlAccentColor` é dinâmica e repinta quando a pessoa muda a cor de destaque.
     var folderColor: Color { self?.color ?? Color(nsColor: .controlAccentColor) }
+}
+
+/// O nome a desenhar: o próprio símbolo ou, se ele não existe no sistema (passou na validação de caracteres, mas o arquivo foi
+/// editado à mão), `folder.fill`, para não aparecer um espaço vazio.
+func folderSymbolName(_ name: String) -> String {
+    NSImage(systemSymbolName: name, accessibilityDescription: nil) == nil ? "folder.fill" : name
+}
+
+extension View {
+    /// Não há garantia documentada de que uma `Color` feita de `controlAccentColor` repinta sozinha quando a pessoa muda a cor
+    /// de destaque nos Ajustes; ao receber o aviso do sistema, a view é refeita (barata: ícone pequeno).
+    func repaintsOnAccentChange() -> some View { modifier(AccentRepaint()) }
+}
+
+private struct AccentRepaint: ViewModifier {
+    @State private var token = 0
+
+    func body(content: Content) -> some View {
+        content
+            .id(token)
+            .onReceive(NotificationCenter.default.publisher(for: NSColor.systemColorsDidChangeNotification)) { _ in
+                token += 1
+            }
+    }
 }
 
 extension BoardFolder {
