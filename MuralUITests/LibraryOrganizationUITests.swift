@@ -273,18 +273,18 @@ final class LibraryOrganizationUITests: XCTestCase {
         XCTAssertTrue(favorites.waitForNonExistence(timeout: 5), "desfavoritar a tira de novo")
     }
 
-    /// A galeria liga pelo botão de grade da barra, troca para lista, abre um mural por clique e volta com o mural aberto.
+    /// A galeria liga pela casa da barra, troca para lista, abre um mural por clique e volta pela casa com o mural aberto.
     @MainActor
     func testGalleryOpensBoardsAndComesBack() throws {
         let app = launch()
         let gallery = app.descendants(matching: .any)["board-gallery"].firstMatch
         XCTAssertFalse(gallery.exists, "com uma aba aberta, o mural ocupa a área principal")
-        let grid = app.descendants(matching: .any)["gallery-grid"].firstMatch
+        let home = app.descendants(matching: .any)["toolbar-home"].firstMatch
         let list = app.descendants(matching: .any)["gallery-list"].firstMatch
-        XCTAssertTrue(grid.waitForExistence(timeout: 5), "o botão de grade fica na barra da janela")
+        XCTAssertTrue(home.waitForExistence(timeout: 5), "com o mural na frente, a casa fica na barra da janela")
 
-        grid.click()
-        XCTAssertTrue(gallery.waitForExistence(timeout: 5), "o botão de grade mostra a galeria")
+        home.click()
+        XCTAssertTrue(gallery.waitForExistence(timeout: 5), "a casa mostra a galeria")
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForNonExistence(timeout: 5), "a galeria entra no lugar do mural")
         let title = app.descendants(matching: .any)["gallery-title"].firstMatch
         XCTAssertEqual(title.label, "Todos os murais")
@@ -303,8 +303,9 @@ final class LibraryOrganizationUITests: XCTestCase {
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10), "o clique abre o mural")
         XCTAssertFalse(gallery.exists)
 
-        list.click()
+        home.click()
         XCTAssertTrue(gallery.waitForExistence(timeout: 5), "a galeria volta com o mural aberto numa aba")
+        XCTAssertTrue(list.waitForExistence(timeout: 5), "na galeria, grade e lista voltam à barra")
         list.click()
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10), "desligar volta ao mural da aba")
     }
@@ -321,7 +322,7 @@ final class LibraryOrganizationUITests: XCTestCase {
         XCTAssertTrue(wait { info.isEnabled }, "com o mural à vista, as informações estão habilitadas")
 
         let gallery = app.descendants(matching: .any)["board-gallery"].firstMatch
-        app.descendants(matching: .any)["gallery-grid"].firstMatch.click()
+        app.descendants(matching: .any)["toolbar-home"].firstMatch.click()
         XCTAssertTrue(gallery.waitForExistence(timeout: 5))
         XCTAssertTrue(wait { !favorite.isEnabled }, "com a galeria na frente, o favorito fica desabilitado")
         XCTAssertFalse(info.isEnabled, "e as informações também")
@@ -364,18 +365,27 @@ final class LibraryOrganizationUITests: XCTestCase {
         capture(app, "galeria-setas")
     }
 
-    /// A barra com os botões novos (galeria e pasta de murais) cabe na janela padrão de 1240 pt sem mandar a faixa de abas,
+    /// A barra com os botões novos (casa, galeria e pasta de murais) cabe na janela padrão de 1240 pt sem mandar a faixa de abas,
     /// o "+" nem o coração ao transbordo. A captura fica anexada para conferir o espaço entre a faixa e os grupos.
     @MainActor
     func testToolbarFitsAtDefaultWidth() throws {
         let app = launch()
         let window = app.windows.firstMatch
-        let ids = ["new-board-button", "sidebar-new-folder", "gallery-grid", "gallery-list", "toolbar-favorite"]
-        for id in ids {
-            XCTAssertTrue(app.descendants(matching: .any)[id].firstMatch.isHittable, "\(id) à mostra a \(window.frame.width) pt")
+        func assertVisible(_ ids: [String]) {
+            for id in ids {
+                XCTAssertTrue(
+                    app.descendants(matching: .any)[id].firstMatch.isHittable, "\(id) à mostra a \(window.frame.width) pt")
+            }
         }
+        // Com o mural na frente a casa toma o lugar de grade e lista.
+        assertVisible(["new-board-button", "sidebar-new-folder", "toolbar-home", "toolbar-text-editor", "toolbar-favorite"])
         XCTAssertTrue(app.buttons.matching(identifier: "board-tab").firstMatch.isHittable, "a faixa de abas à mostra")
         capture(app, "toolbar-1240")
+
+        app.descendants(matching: .any)["toolbar-home"].firstMatch.click()
+        XCTAssertTrue(app.descendants(matching: .any)["board-gallery"].firstMatch.waitForExistence(timeout: 5))
+        assertVisible(["new-board-button", "sidebar-new-folder", "gallery-grid", "gallery-list"])
+        capture(app, "toolbar-1240-galeria")
     }
 
     /// O chevron da linha abre o resumo do mural por tipo de cartão, com a contagem de cada um.
