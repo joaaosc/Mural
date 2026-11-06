@@ -35,11 +35,17 @@ final class EventKitCalendar: CalendarProviding {
         return access
     }
 
-    func upcomingEvents(days: Int) -> [CalendarEvent] {
+    func upcomingEvents(days: Int, calendarID: String?) -> [CalendarEvent] {
         guard access == .granted else { return [] }
         let start = Calendar.current.startOfDay(for: .now)
         guard let end = Calendar.current.date(byAdding: .day, value: days, to: start) else { return [] }
-        let events = store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: nil))
+        // Calendário que sumiu (id desconhecido): lista vazia, nunca "todos".
+        var scope: [EKCalendar]?
+        if let calendarID {
+            guard let calendar = store.calendar(withIdentifier: calendarID) else { return [] }
+            scope = [calendar]
+        }
+        let events = store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: scope))
         return events.sorted { $0.startDate < $1.startDate }
             .prefix(CalendarEventLimits.maximum)
             .map { CalendarEvent(title: $0.title ?? "", info: Self.info(of: $0), calendarID: $0.calendar?.calendarIdentifier) }

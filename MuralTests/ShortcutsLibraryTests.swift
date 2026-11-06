@@ -58,9 +58,11 @@ struct ShortcutsLibraryTests {
         #expect(ScriptingShortcutsLibrary.hex("vermelho") == nil)
     }
 
-    @Test("Cor do descritor typeRGBColor (3 × UInt16 big-endian)")
+    @Test("Cor do descritor typeRGBColor (3 × UInt16 na ordem nativa)")
     func colorHexFromDescriptor() throws {
-        let data = Data([0xFF, 0xFF, 0x80, 0x80, 0x00, 0x00])
+        // Montado na ordem nativa, como o Apple Event Manager entrega.
+        var data = Data()
+        for channel: UInt16 in [0xFFFF, 0x8080, 0x0000] { withUnsafeBytes(of: channel) { data.append(contentsOf: $0) } }
         let descriptor = try #require(NSAppleEventDescriptor(descriptorType: DescType(typeRGBColor), data: data))
         #expect(ScriptingShortcutsLibrary.hex(descriptor) == "#FF8000")
         let text = NSAppleEventDescriptor(string: "x")

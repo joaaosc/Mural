@@ -12,10 +12,24 @@ struct CalendarEventPickerSheet: View {
     @State private var access: RemindersAccess
     @State private var events: [CalendarEvent] = []
     @State private var calendars: [CalendarSummary] = []
-    /// `nil` = "Todos".
-    @State private var selectedCalendarID: String?
+    /// `allCalendars` = "Todos". Não opcional: o `tag` da lista precisa ter o mesmo tipo da seleção.
+    @State private var calendarSelection: String = CalendarEventPickerSheet.allCalendars
     @State private var query = ""
     @State private var chosen: [CalendarEvent] = []
+
+    /// Id fixo da linha "Todos" (nenhum `calendarIdentifier` real tem esse valor).
+    nonisolated static let allCalendars = "all"
+
+    /// A seleção da coluna como o filtro do calendário pede: "Todos" é `nil`.
+    nonisolated static func calendarID(for selection: String) -> String? { selection == allCalendars ? nil : selection }
+
+    private var calendarID: String? { Self.calendarID(for: calendarSelection) }
+
+    /// O que dispara a releitura: a permissão e o calendário escolhido.
+    private struct ReloadKey: Equatable {
+        var access: RemindersAccess
+        var selection: String
+    }
 
     init(session: BoardWindowSession, folderID: UUID?, anchor: BoardPoint?) {
         self.init(provider: session.calendar) { _ = session.addCalendarEvents($0, into: folderID, at: anchor) }
@@ -62,9 +76,10 @@ struct CalendarEventPickerSheet: View {
         }
         .frame(minWidth: 440, idealWidth: 520, minHeight: 320, idealHeight: 440)
         .presentationSizing(.form)
-        .task(id: access) {
+        // O corte de 500 eventos vale DEPOIS do filtro: trocar de calendário relê.
+        .task(id: ReloadKey(access: access, selection: calendarSelection)) {
             guard access == .granted else { return }
-            events = provider.upcomingEvents(days: 60)
+            events = provider.upcomingEvents(days: 60, calendarID: calendarID)
             calendars = provider.calendars()
         }
         // Voltando dos Ajustes do Sistema, a permissão pode ter mudado.
@@ -83,7 +98,7 @@ struct CalendarEventPickerSheet: View {
     }
 
     private var picker: some View {
-        let days = CalendarEventGrouping.days(events, query: query, calendarID: selectedCalendarID)
+        let days = CalendarEventGrouping.days(events, query: query, calendarID: calendarID)
         return HStack(spacing: 0) {
             calendarColumn
             Divider()
@@ -93,15 +108,22 @@ struct CalendarEventPickerSheet: View {
 
     /// Mesmo molde da lista de listas do Lembretes.
     private var calendarColumn: some View {
-        List(selection: $selectedCalendarID) {
-            Label("Todos", systemImage: "calendar").tag(String?.none)
+        let repeated = Dictionary(grouping: calendars, by: \.title).filter { $1.count > 1 }.keys
+        return List(selection: $calendarSelection) {
+            Label("Todos", systemImage: "calendar").tag(Self.allCalendars)
             ForEach(calendars) { calendar in
+                // Contas com calendários de mesmo nome: a conta desempata, na linha e no rótulo falado.
+                let account = repeated.contains(calendar.title) ? calendar.sourceTitle : nil
                 Label {
-                    Text(calendar.title)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(calendar.title)
+                        if let account { Text(account).font(.caption).foregroundStyle(.secondary) }
+                    }
                 } icon: {
                     Image(systemName: "circle.fill").foregroundStyle(Color(hex: calendar.colorHex))
                 }
-                .tag(String?.some(calendar.id))
+                .accessibilityLabel(account.map { "\(calendar.title), \($0)" } ?? calendar.title)
+                .tag(calendar.id)
             }
         }
         .frame(width: 170)
@@ -160,7 +182,28 @@ struct CalendarEventPickerSheet: View {
             })
     }
 
+    /// Marcados que a coluna escolhida esconde (o botão Adicionar leva todos, como nos Lembretes).
+    private var hiddenChosenCount: Int {
+        guard let calendarID else { return 0 }
+        return chosen.filter { $0.calendarID != calendarID }.count
+    }
+
     private var footer: some View {
+        VStack(spacing: 0) {
+            if hiddenChosenCount > 0 {
+                Text("\(hiddenChosenCount) marcados em outros calendários")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 8)
+                    .accessibilityIdentifier("calendar-picker-hidden-chosen")
+            }
+            footerButtons
+        }
+    }
+
+    private var footerButtons: some View {
         HStack {
             Spacer()
             Button("Cancelar", role: .cancel) { dismiss() }

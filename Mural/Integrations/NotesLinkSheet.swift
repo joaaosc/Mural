@@ -1,3 +1,4 @@
+import AppKit
 import MuralKit
 import SwiftUI
 
@@ -18,6 +19,25 @@ struct NotesLinkSheet: View {
         case .otherApp(let other): .failure(NotesLinkError(message: "Este link é do \(appName(other))."))
         case .empty, .invalid: .failure(NotesLinkError(message: "Este link não é de uma nota."))
         }
+    }
+
+    /// Várias URLs soltas de uma vez: as válidas viram rascunhos, as demais são contadas; `firstFailure` é o motivo da primeira
+    /// recusada (para quando nenhuma vale). Pura, para testar.
+    static func batch(
+        for texts: [String], appName: (AppLinkApp) -> String
+    ) -> (drafts: [AppLinkDraft], ignored: Int, firstFailure: NotesLinkError?) {
+        var drafts: [AppLinkDraft] = []
+        var failure: NotesLinkError?
+        var ignored = 0
+        for text in texts {
+            switch outcome(for: text, appName: appName) {
+            case .success(let draft): drafts.append(draft)
+            case .failure(let error):
+                ignored += 1
+                failure = failure ?? error
+            }
+        }
+        return (drafts, ignored, failure)
     }
 
     var body: some View {
@@ -58,22 +78,45 @@ struct NotesLinkSheet: View {
 
     /// Só aqui (gesto da pessoa) a área de transferência é lida.
     private func paste() {
-        if let draft = AppLinkInput.pasted(for: .notes) {
-            add(draft)
-        } else {
+        let board = NSPasteboard.general
+        let text =
+            AppLinkPasteboardReader.drafts(from: board).first(where: { $0.app == .notes })?.url.absoluteString
+            ?? board.string(forType: .string) ?? ""
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             fail("A área de transferência não tem o link de uma nota.")
+            return
+        }
+        // Mesma regra do arrasto: link de outro app diz de qual app é.
+        switch Self.outcome(for: text, appName: appName) {
+        case .success(let draft): add(draft)
+        case .failure(let error): fail(error.message)
         }
     }
 
+    private func appName(_ app: AppLinkApp) -> String { AppleAppCatalog.shared.displayName(for: AppleApp(app)) }
+
     // Escolha: só `URL` no arrasto (o Notas entrega o link da nota como URL); texto solto chega por "Colar link".
     private func handleDrop(_ urls: [URL]) -> Bool {
-        guard let url = urls.first else { return false }
-        switch Self.outcome(for: url.absoluteString, appName: { AppleAppCatalog.shared.displayName(for: AppleApp($0)) }) {
-        case .success(let draft): return add(draft)
-        case .failure(let error):
-            fail(error.message)
+        guard !urls.isEmpty else { return false }
+        let result = Self.batch(for: urls.map(\.absoluteString), appName: appName)
+        guard !result.drafts.isEmpty else {
+            fail(result.firstFailure?.message ?? "Este link não é de uma nota.")
             return false
         }
+        if result.drafts.count == 1, result.ignored == 0 { return add(result.drafts[0]) }
+        // Um só desfazer para todas as notas.
+        if let message = session.editRefusalMessage {
+            fail(message)
+            return false
+        }
+        guard !session.importAppLinks(result.drafts, into: request.folderID, at: request.anchor, undoName: "Adicionar Notas").isEmpty
+        else {
+            fail("Estes itens já estão no mural.")
+            return false
+        }
+        if result.ignored > 0 { AccessibilityNotification.Announcement("\(result.ignored) itens ignorados (não são notas)").post() }
+        dismiss()
+        return true
     }
 
     @discardableResult

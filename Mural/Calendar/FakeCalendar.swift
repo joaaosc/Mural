@@ -72,8 +72,12 @@ final class FakeCalendar: CalendarProviding {
         return access
     }
 
-    func upcomingEvents(days: Int) -> [CalendarEvent] {
-        access == .granted ? events.filter { !missing.contains($0.info.identifier) } : []
+    func upcomingEvents(days: Int, calendarID: String?) -> [CalendarEvent] {
+        guard access == .granted else { return [] }
+        // Como o real: filtra, ordena e SÓ ENTÃO corta.
+        return events.filter { !missing.contains($0.info.identifier) && (calendarID == nil || $0.calendarID == calendarID) }
+            .sorted { $0.info.start < $1.info.start }
+            .prefix(CalendarEventLimits.maximum).map { $0 }
     }
 
     func calendars() -> [CalendarSummary] {

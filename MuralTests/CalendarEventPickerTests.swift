@@ -44,6 +44,32 @@ struct CalendarEventPickerTests {
         #expect(FakeCalendar(access: .denied).calendars().isEmpty)
     }
 
+    @Test("Filtro na origem: id inexistente é vazio, nil só em Todos, seleção all vira nil")
+    func sourceFilter() {
+        let fake = FakeCalendar()
+        #expect(fake.upcomingEvents(days: 60, calendarID: "nao-existe").isEmpty)
+        #expect(fake.upcomingEvents(days: 60, calendarID: nil).count == 3)
+        #expect(fake.upcomingEvents(days: 60, calendarID: "cal-holidays").map(\.title) == ["Feriado"])
+        #expect(CalendarEventPickerSheet.calendarID(for: CalendarEventPickerSheet.allCalendars) == nil)
+        #expect(CalendarEventPickerSheet.calendarID(for: "cal-work") == "cal-work")
+    }
+
+    @Test("O filtro vale antes do corte de 500")
+    func filterBeforeCut() {
+        let fake = FakeCalendar()
+        let base = Date(timeIntervalSinceReferenceDate: 0)
+        for index in 0..<(CalendarEventLimits.maximum + 10) {
+            let start = base.addingTimeInterval(TimeInterval(index))
+            fake.add(
+                CalendarEvent(
+                    title: "Cedo \(index)",
+                    info: EventInfo(identifier: "early-\(index)", start: start, end: start.addingTimeInterval(60), isAllDay: false),
+                    calendarID: FakeCalendar.work.id))
+        }
+        #expect(fake.upcomingEvents(days: 60, calendarID: nil).count == CalendarEventLimits.maximum)
+        #expect(fake.upcomingEvents(days: 60, calendarID: "cal-personal").map(\.title) == ["Almoço com a equipe"])
+    }
+
     @Test("Hora e dia inteiro")
     func timeText() {
         let locale = Locale(identifier: "pt_BR")

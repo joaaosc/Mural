@@ -165,7 +165,7 @@ actor ScriptingShortcutsLibrary {
     /// `errAETimeout`.
     private nonisolated static let timeoutCode = -1712
 
-    /// Cor `#RRGGBB` no sRGB; o que não for cor vira `nil`. Aceita `NSColor` e o descritor `typeRGBColor` (3 × UInt16 big-endian).
+    /// Cor `#RRGGBB` no sRGB; o que não for cor vira `nil`. Aceita `NSColor` e o descritor `typeRGBColor` (3 × UInt16 na ordem nativa).
     nonisolated static func hex(_ value: Any) -> String? {
         let channels: [Int]
         if let color = (value as? NSColor)?.usingColorSpace(.sRGB) {
@@ -173,10 +173,13 @@ actor ScriptingShortcutsLibrary {
         } else if let descriptor = value as? NSAppleEventDescriptor, descriptor.descriptorType == DescType(typeRGBColor),
             descriptor.data.count == 6
         {
-            let bytes = [UInt8](descriptor.data)
-            channels = stride(from: 0, to: 6, by: 2).map {
-                let raw = UInt16(bytes[$0]) << 8 | UInt16(bytes[$0 + 1])
-                return Int((Double(raw) / 65535 * 255).rounded())
+            // O Apple Event Manager entrega os tipos padrão (inclusive `typeRGBColor`) já na ordem de bytes NATIVA do Mac
+            // (guia "Universal Binary Programming Guidelines"), então lê-se sem trocar. Reserva: o caminho normal é o `NSColor`.
+            channels = descriptor.data.withUnsafeBytes { buffer in
+                (0..<3).map {
+                    let raw = buffer.loadUnaligned(fromByteOffset: $0 * 2, as: UInt16.self)
+                    return Int((Double(raw) / 65535 * 255).rounded())
+                }
             }
         } else {
             return nil

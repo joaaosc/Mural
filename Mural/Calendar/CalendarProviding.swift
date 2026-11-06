@@ -37,11 +37,16 @@ protocol CalendarProviding: AnyObject {
     /// Sobe sempre que o app Calendário muda.
     var changeCount: Int { get }
     func requestAccess() async -> RemindersAccess
-    /// Eventos de todos os calendários nos próximos `days` dias, em ordem de início (no máximo `CalendarEventLimits.maximum`).
-    func upcomingEvents(days: Int) -> [CalendarEvent]
+    /// Eventos dos próximos `days` dias, em ordem de início, do calendário `calendarID` (`nil` = todos). O corte de
+    /// `CalendarEventLimits.maximum` vem DEPOIS do filtro.
+    func upcomingEvents(days: Int, calendarID: String?) -> [CalendarEvent]
     /// Calendários de eventos (só com acesso total).
     func calendars() -> [CalendarSummary]
     func lookup(_ info: EventInfo) -> EventLookup
+}
+
+extension CalendarProviding {
+    func upcomingEvents(days: Int) -> [CalendarEvent] { upcomingEvents(days: days, calendarID: nil) }
 }
 
 enum CalendarEventLimits {
