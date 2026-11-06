@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import MuralKit
 import Testing
@@ -32,5 +33,13 @@ struct CreationBarTests {
         let catalog = AppleAppCatalog(locate: { _ in nil }, nameAtURL: { _ in "x" })
         #expect(!catalog.isInstalled(.weather))
         #expect(catalog.displayName(for: .weather) == "Tempo")
+    }
+
+    @Test("Todo app tem um SF Symbol que existe no sistema")
+    func symbolsExist() {
+        for app in AppleApp.allCases {
+            #expect(NSImage(systemSymbolName: app.symbol, accessibilityDescription: nil) != nil, "\(app.symbol)")
+        }
+        #expect(NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: nil) != nil)
     }
 }

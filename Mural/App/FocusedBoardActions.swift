@@ -10,6 +10,7 @@ enum FocusedBoardActionRequest: Equatable, Sendable {
     case newFolder
     case tileBoard
     case addReminders
+    case addFromApp(AppleApp)
 }
 
 /// Comandos que pertencem à cena focada, nunca a um estado global de aplicativo.
@@ -67,6 +68,11 @@ final class FocusedBoardActions {
     /// A cena focada abre a folha de escolha de lembretes.
     func addReminders() {
         request = .addReminders
+    }
+
+    /// A cena focada abre a folha de entrada do app da Apple escolhido.
+    func addFromApp(_ app: AppleApp) {
+        request = .addFromApp(app)
     }
 
     func retryFlush() {

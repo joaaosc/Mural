@@ -2,7 +2,7 @@ import MuralKit
 import SwiftUI
 
 /// Barra de criação no centro inferior: card de texto, sticker, texto livre, pasta, lembretes, fotos e arquivos (nesta
-/// ordem), as formas de pôr conteúdo no mural (ou na pasta aberta) sem colar.
+/// ordem) e o botão "Apps…" com a lista dos apps da Apple, as formas de pôr conteúdo no mural (ou na pasta aberta) sem colar.
 ///
 /// Mesmo desenho do grupo de filtros da barra superior: um vidro estático por
 /// trás de botões sem borda, com ícone e nome.
@@ -15,34 +15,37 @@ struct CreationBar: View {
     var onAddFiles: () -> Void
     var onAddPhotos: () -> Void = {}
     var onAddReminders: () -> Void = {}
-    var onAddAppLink: (AppLinkApp) -> Void = { _ in }
-    var onAddAudio: () -> Void = {}
+    var onAddFromApp: (AppleApp) -> Void = { _ in }
     var catalog: AppleAppCatalog = .shared
 
+    @State private var isAppsPresented = false
+
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 2) {
-                actionButtons
-            }
-            .labelStyle(.titleAndIcon)
+        HStack(spacing: 2) {
+            // Nunca um `Menu` nem rolagem: sem espaço, os botões perdem o título e ficam só com o ícone.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 2) {
+                    actionButtons
+                }
+                .labelStyle(.titleAndIcon)
 
-            HStack(spacing: 2) {
-                actionButtons
-            }
-            .labelStyle(.iconOnly)
-
-            // Nunca um `Menu`: ele tira os botões da árvore de acessibilidade. Sem espaço, a barra rola.
-            ScrollView(.horizontal) {
                 HStack(spacing: 2) {
                     actionButtons
                 }
                 .labelStyle(.iconOnly)
             }
-            .scrollClipDisabled()
-            .scrollIndicators(.automatic)
-            .scrollBounceBehavior(.basedOnSize)
-            // Sem isto o `ScrollView` ocupa toda a largura oferecida e estica a cápsula além dos botões.
-            .fixedSize(horizontal: true, vertical: false)
+            Divider().frame(height: 16)
+            // Fora do `ViewThatFits`, que monta os botões duas vezes: dentro dele o popover perderia a âncora ao trocar de forma.
+            Button("Apps…", systemImage: "square.grid.2x2") { isAppsPresented = true }
+                .labelStyle(.titleAndIcon)
+                .accessibilityIdentifier("create-apps-button")
+                .help("Adicionar de um app da Apple: Notas, Atalhos, Gravador, Mapas, Calendário ou Tempo")
+                .popover(isPresented: $isAppsPresented, arrowEdge: .top) {
+                    AppSourcesPopover(catalog: catalog) { app in
+                        isAppsPresented = false
+                        onAddFromApp(app)
+                    }
+                }
         }
         .buttonStyle(CreationBarButtonStyle())
         .padding(4)
@@ -71,23 +74,6 @@ struct CreationBar: View {
             .help("Adicionar fotos e vídeos do app Fotos")
         Button("Arquivos…", systemImage: "paperclip", action: onAddFiles)
             .help("Adicionar arquivos (⇧⌘I) — ou cole com ⌘V")
-        Divider().frame(height: 16)
-        ForEach(AppleApp.allCases) { app in
-            appButton(app)
-        }
-    }
-
-    private func appButton(_ app: AppleApp) -> some View {
-        let installed = catalog.isInstalled(app)
-        let name = catalog.displayName(for: app)
-        return Button {
-            if let linkApp = app.appLinkApp { onAddAppLink(linkApp) } else { onAddAudio() }
-        } label: {
-            Label(name, systemImage: app.symbol)
-        }
-        .disabled(!installed)
-        .accessibilityIdentifier("create-app-\(app.rawValue)")
-        .help(installed ? app.helpText : "\(name) não está instalado neste Mac")
     }
 }
 

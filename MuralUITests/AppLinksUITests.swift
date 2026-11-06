@@ -113,13 +113,22 @@ final class AppLinksUITests: XCTestCase {
         attach(app, "mapas-claro")
     }
 
+    /// Abre "Apps…" na barra e escolhe a linha do app no popover.
+    @MainActor
+    private func openAppSource(_ app: XCUIApplication, _ rawValue: String) {
+        let apps = app.buttons["create-apps-button"].firstMatch
+        XCTAssertTrue(apps.waitForExistence(timeout: 10), "a barra tem o botão Apps…")
+        apps.click()
+        let row = app.popovers.descendants(matching: .any)["create-app-\(rawValue)"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "o popover lista \(rawValue)")
+        row.click()
+    }
+
     @MainActor
     func testNotesSheetCreatesCard() throws {
         let app = launch()
         copyToPasteboard("applenotes://showNote?identifier=XYZ-\(UUID().uuidString)")
-        let button = app.descendants(matching: .any)["create-app-notes"].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 10), "a barra tem o botão do Notas")
-        button.click()
+        openAppSource(app, "notes")
         let field = app.textFields["app-link-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5), "a folha abre com o campo do link")
         let add = app.buttons["app-link-add"]
@@ -159,9 +168,7 @@ final class AppLinksUITests: XCTestCase {
     @MainActor
     func testCalendarPickerCreatesEventCard() throws {
         let app = launch()
-        let button = app.descendants(matching: .any)["create-app-calendar"].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 10), "a barra tem o botão do Calendário")
-        button.click()
+        openAppSource(app, "calendar")
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "calendar-picker-event-ev-1-"))
             .firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "a folha lista os eventos do calendário falso")
@@ -179,9 +186,7 @@ final class AppLinksUITests: XCTestCase {
 
     @MainActor
     private func addWeatherCard(in app: XCUIApplication) {
-        let button = app.descendants(matching: .any)["create-app-weather"].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 10), "a barra tem o botão do Tempo")
-        button.click()
+        openAppSource(app, "weather")
         let field = app.textFields["app-link-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.click()

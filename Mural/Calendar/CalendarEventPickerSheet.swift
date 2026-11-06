@@ -26,6 +26,11 @@ struct CalendarEventPickerSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            IntegrationSheetHeader(
+                symbol: AppleApp.calendar.symbol,
+                title: "Adicionar do \(AppleAppCatalog.shared.displayName(for: .calendar))",
+                subtitle: "Marque os eventos que viram cartões no mural.")
+            Divider()
             switch access {
             case .notDetermined:
                 message("Para escolher eventos, o Mural precisa de acesso ao app Calendário.", button: "Permitir acesso") {

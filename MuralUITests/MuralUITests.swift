@@ -617,16 +617,20 @@ final class MuralUITests: XCTestCase {
         add(attachment)
     }
 
-    /// Com a janela estreita a barra de criação rola em vez de virar menu: nenhum botão sai da árvore de acessibilidade.
+    /// Com a janela estreita a barra de criação perde os títulos, não os botões: os 8 ficam visíveis e clicáveis, sem rolagem.
     @MainActor
     func testCreationBarKeepsButtonsWhenNarrow() throws {
         let app = launchNarrow(width: 600)
-        XCTAssertTrue(app.buttons["create-app-weather"].firstMatch.waitForExistence(timeout: 10), "o botão do Tempo existe")
-        XCTAssertTrue(app.buttons["Card de texto"].firstMatch.exists, "o botão Card de texto existe")
-        let photos = app.buttons["photos-import-button"].firstMatch
-        XCTAssertTrue(photos.exists, "o botão Fotos existe")
+        let apps = app.buttons["create-apps-button"].firstMatch
+        XCTAssertTrue(apps.waitForExistence(timeout: 10), "o botão Apps… existe")
+        XCTAssertTrue(apps.isHittable, "o botão Apps… está visível a 600 pt")
+        XCTAssertTrue(app.buttons["photos-import-button"].firstMatch.isHittable, "o botão Fotos está visível a 600 pt")
+        // Sem título, o nome acessível continua sendo o do botão.
+        for name in ["Card de texto", "Lembretes…", "Arquivos…"] {
+            let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+            XCTAssertTrue(button.exists && button.isHittable, "o botão \(name) está visível a 600 pt")
+        }
         attachWindow(of: app, named: "barra-600")
-        // A largura mínima do argumento é 600 pt: aqui só se garante que os botões das pontas existem; a rolagem real não é exercitada.
     }
 
     /// Arquivo de tipo que o Mural não abre vira cartão de referência; apagado, o cartão avisa e oferece apagar.

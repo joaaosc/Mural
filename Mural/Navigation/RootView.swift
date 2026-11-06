@@ -44,9 +44,10 @@ private struct LoadedRootView: View {
     @State private var isNewFolderPresented = false
     @State private var isReminderPickerPresented = false
     @State private var isPhotoPickerPresented = false
-    /// App da Apple cujo link está sendo colado (folha mínima; a Fase C a enriquece).
-    @State private var appLinkRequest: AppLinkRequest?
-    @State private var calendarRequest: AppLinkRequest?
+    /// App da Apple escolhido em "Apps…": a folha dele abre com o destino de agora.
+    @State private var appSourceRequest: AppSourceRequest?
+    /// "Escolher arquivo…" do Gravador: o painel de arquivos só abre quando a folha termina de fechar.
+    @State private var pendingAudioImport: AppSourceRequest?
     @State private var selectedPhotoItems: [PhotosPickerItem] = []
     @State private var freeTextEditor: BoardFreeTextEditorRequest?
     @State private var folderNameDraft = ""
@@ -829,12 +830,7 @@ private struct LoadedRootView: View {
                             isPhotoPickerPresented = true
                         },
                         onAddReminders: { isReminderPickerPresented = true },
-                        onAddAppLink: {
-                            let request = AppLinkRequest(app: $0, folderID: currentFolderID, anchor: session.visibleBoardAnchor)
-                            // O Calendário escolhe eventos numa lista; os outros apps pedem o link.
-                            if $0 == .calendar { calendarRequest = request } else { appLinkRequest = request }
-                        },
-                        onAddAudio: { session.beginFileImport(folderID: currentFolderID, types: [.audio]) })
+                        onAddFromApp: { openAppSource($0) })
                 }
             }
             .nowPlayingObstacle()
@@ -926,13 +922,15 @@ private struct LoadedRootView: View {
             .sheet(isPresented: $isReminderPickerPresented) {
                 ReminderPickerSheet(session: session)
             }
-            .sheet(item: $calendarRequest) { request in
-                CalendarEventPickerSheet(session: session, folderID: request.folderID, anchor: request.anchor)
-            }
-            .sheet(item: $appLinkRequest) { request in
-                AppLinkSheet(app: request.app) { draft in
-                    session.addAppLink(draft: draft, into: request.folderID, at: request.anchor)
+            .sheet(
+                item: $appSourceRequest,
+                onDismiss: {
+                    guard let request = pendingAudioImport else { return }
+                    pendingAudioImport = nil
+                    session.beginFileImport(folderID: request.folderID, types: [.audio])
                 }
+            ) { request in
+                AppSourceSheet(request: request, session: session, onChooseAudioFile: { pendingAudioImport = request })
             }
             .sheet(isPresented: $session.isSaveCopyOptionsPresented) {
                 SaveCopyOptionsSheet(
@@ -1036,7 +1034,13 @@ private struct LoadedRootView: View {
             tileBoard()
         case .addReminders:
             if session.acceptsNewContent { isReminderPickerPresented = true }
+        case .addFromApp(let app):
+            if session.acceptsNewContent { openAppSource(app) }
         }
+    }
+
+    private func openAppSource(_ app: AppleApp) {
+        appSourceRequest = AppSourceRequest(app: app, folderID: currentFolderID, anchor: session.visibleBoardAnchor)
     }
 
     private func renameBoard(to value: String) {

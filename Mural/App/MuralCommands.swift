@@ -92,6 +92,14 @@ struct MuralCommands: Commands {
                 .disabled(!(actions?.canAddFiles ?? false))
             Button("Adicionar Lembretes…", action: { actions?.addReminders() })
                 .disabled(!(actions?.canCreateContent ?? false))
+            Menu("Adicionar de App") {
+                ForEach(AppleApp.allCases) { app in
+                    Button(AppleAppCatalog.shared.displayName(for: app), systemImage: app.symbol) {
+                        actions?.addFromApp(app)
+                    }
+                    .disabled(!(actions?.canCreateContent ?? false) || !AppleAppCatalog.shared.isInstalled(app))
+                }
+            }
         }
         CommandGroup(replacing: .saveItem) {
             // Este grupo também traz o "Fechar" do macOS; ao substituí-lo, o ⌘W sumia.

@@ -2,15 +2,6 @@ import AppKit
 import MuralKit
 import SwiftUI
 
-/// O pedido de uma folha de app. O destino (pasta e ponto do mural) é o de quando a folha abriu, como `beginFileImport` faz: a
-/// navegação pode mudar enquanto a folha está aberta, e o cartão não pode ir parar em outro lugar.
-struct AppLinkRequest: Identifiable {
-    let id = UUID()
-    let app: AppLinkApp
-    let folderID: UUID?
-    let anchor: BoardPoint?
-}
-
 /// Folha para colar, soltar ou digitar o link de um app da Apple e criar o cartão.
 struct AppLinkSheet: View {
     let app: AppLinkApp
