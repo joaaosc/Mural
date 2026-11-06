@@ -653,7 +653,8 @@ private final class PopoverHost: NSHostingController<AnyView> {
     var toolbarItemIdentifier: NSToolbarItem.Identifier?
 }
 
-/// O conteúdo do item do iCloud: o botão de sempre quando há o que compartilhar; vazio (e o item escondido) sem.
+/// O conteúdo do item do iCloud: o botão de sempre quando há o que compartilhar; sem isso, o mesmo rótulo invisível (o item fica
+/// escondido por `onValidate`), para a hospedagem nunca começar com tamanho zero.
 private struct ICloudShareToolbarContent: View {
     let tabs: MuralTabs
 
@@ -661,6 +662,8 @@ private struct ICloudShareToolbarContent: View {
         if let target = tabs.shareTarget {
             ShareToolbarControl(
                 tab: target.tab, tabs: tabs, sync: target.sync, isPresented: Bindable(tabs).isSharePresented)
+        } else {
+            ShareButtonLabel(symbolName: ShareButtonLabel.symbolNames[0], hasWarning: false).hidden()
         }
     }
 }

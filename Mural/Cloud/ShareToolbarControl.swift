@@ -4,7 +4,8 @@ import MuralSync
 import SwiftUI
 
 /// O botão Compartilhar da barra da janela, no lugar do antigo ícone do iCloud: abre o popover com o estado da sincronização, quem
-/// tem acesso e as ações do papel da pessoa no mural. Fica numa cápsula própria, separada do "+" por um espaço fixo da barra.
+/// tem acesso e as ações do papel da pessoa no mural. Divide a cápsula com informações, exportar e ajuda (`WindowToolbar`), por isso
+/// tem o mesmo estilo dos vizinhos: sem borda própria, o vidro é o da barra.
 struct ShareToolbarControl: View {
     let tab: BoardTab
     let tabs: MuralTabs
@@ -20,6 +21,9 @@ struct ShareToolbarControl: View {
         } label: {
             ShareButtonLabel(symbolName: display.buttonSymbolName, hasWarning: isLoaded && display.status.isWarning)
         }
+        // Hospedado na barra da janela (AppKit), como o zoom e o exportar: sem borda própria, o vidro é o da barra.
+        .buttonStyle(.borderless)
+        .fixedSize()
         .disabled(!isLoaded || !tabs.hasVisibleBoard)
         .help("Compartilhar")
         .accessibilityLabel(isLoaded ? display.accessibilityLabel : "Compartilhar \(tab.title)")
@@ -83,23 +87,33 @@ private struct SharePopoverHost: View {
     }
 }
 
-/// O ícone do botão: o símbolo do estado e, quando há um problema, um selo laranja no canto.
+/// O ícone do botão: o símbolo do estado e, quando há um problema, um selo laranja no canto. O tamanho é o do maior dos símbolos
+/// possíveis (cópias invisíveis, como o "250%" do zoom): trocar de estado não pode mudar a largura que a barra reservou.
 struct ShareButtonLabel: View {
+    /// Os símbolos que `ShareDisplay.buttonSymbolName` escolhe; o teste confere que são os mesmos.
+    static let symbolNames = ["person.crop.circle.badge.plus", "person.2.fill"]
+
     let symbolName: String
     let hasWarning: Bool
 
     var body: some View {
-        Label("Compartilhar", systemImage: symbolName)
-            .labelStyle(.iconOnly)
-            .overlay(alignment: .topTrailing) {
-                if hasWarning {
-                    Image(systemName: "exclamationmark.circle.fill")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(.orange)
-                        .offset(x: 3, y: -2)
-                        .accessibilityHidden(true)
+        ZStack {
+            ForEach(Self.symbolNames, id: \.self) { icon($0).hidden() }
+            icon(symbolName)
+                .overlay(alignment: .topTrailing) {
+                    if hasWarning {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(.orange)
+                            .offset(x: 3, y: -2)
+                            .accessibilityHidden(true)
+                    }
                 }
-            }
+        }
+    }
+
+    private func icon(_ name: String) -> some View {
+        Label("Compartilhar", systemImage: name).labelStyle(.iconOnly)
     }
 }
 
