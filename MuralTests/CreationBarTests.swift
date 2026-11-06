@@ -8,10 +8,10 @@ import Testing
 @Suite("Barra de criação: apps da Apple")
 @MainActor
 struct CreationBarTests {
-    @Test("Os apps seguem a ordem Notas, Atalhos, Gravador, Mapas, Calendário, Tempo")
+    @Test("A criação oferece Atalhos, Gravador, Mapas, Calendário, Tempo (sem o Notas)")
     func order() {
-        #expect(AppleApp.allCases.map(\.rawValue) == ["notes", "shortcuts", "voiceMemos", "maps", "calendar", "weather"])
-        #expect(AppleApp.allCases.map(\.fallbackName) == ["Notas", "Atalhos", "Gravador", "Mapas", "Calendário", "Tempo"])
+        #expect(AppleApp.creationSources.map(\.rawValue) == ["shortcuts", "voiceMemos", "maps", "calendar", "weather"])
+        #expect(AppleApp.creationSources.map(\.fallbackName) == ["Atalhos", "Gravador", "Mapas", "Calendário", "Tempo"])
     }
 
     @Test("Só o Gravador não gera cartão de link")

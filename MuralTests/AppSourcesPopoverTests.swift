@@ -10,8 +10,8 @@ struct AppSourcesPopoverTests {
     @Test("A dica de cada app segue a ordem da lista")
     func hints() {
         #expect(
-            AppleApp.allCases.map(\.pickerHint) == [
-                "Arrastar ou colar uma nota", "Escolher um atalho", "Arrastar uma gravação", "Buscar um lugar",
+            AppleApp.creationSources.map(\.pickerHint) == [
+                "Escolher um atalho", "Arrastar uma gravação", "Buscar um lugar",
                 "Escolher um evento", "Buscar uma cidade",
             ])
     }
@@ -19,8 +19,8 @@ struct AppSourcesPopoverTests {
     @Test("Os ids das linhas são create-app-<app>")
     func ids() {
         #expect(
-            AppleApp.allCases.map { "create-app-\($0.rawValue)" } == [
-                "create-app-notes", "create-app-shortcuts", "create-app-voiceMemos", "create-app-maps",
+            AppleApp.creationSources.map { "create-app-\($0.rawValue)" } == [
+                "create-app-shortcuts", "create-app-voiceMemos", "create-app-maps",
                 "create-app-calendar", "create-app-weather",
             ])
     }
@@ -28,7 +28,7 @@ struct AppSourcesPopoverTests {
     @Test("Com o catálogo sem nenhum app, o popover monta e não instalado vira texto")
     func rendersWithoutApps() {
         let catalog = AppleAppCatalog(locate: { _ in nil }, nameAtURL: { _ in "x" })
-        #expect(AppleApp.allCases.allSatisfy { !catalog.isInstalled($0) })
+        #expect(AppleApp.creationSources.allSatisfy { !catalog.isInstalled($0) })
         let host = NSHostingView(rootView: AppSourcesPopover(catalog: catalog, onSelect: { _ in }))
         #expect(host.fittingSize.width >= 280)
         #expect(host.fittingSize.height > 100)
@@ -36,7 +36,7 @@ struct AppSourcesPopoverTests {
 
     @Test("Setas pulam linhas desabilitadas e não dão a volta")
     func keyboardNavigation() {
-        let enabled = [false, true, false, true, true, false]
+        let enabled = [false, true, false, true, true]
         let next = AppSourcesPopover.nextEnabledIndex
         #expect(next(nil, 1, enabled) == 1)
         #expect(next(nil, -1, enabled) == 4)

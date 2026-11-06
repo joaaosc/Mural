@@ -38,6 +38,8 @@ public enum AppLinkPasteboardReader {
         var result: [AppLinkDraft] = []
         for candidate in candidates {
             guard let draft = AppLinkClassifier.classify(candidate.url, title: candidate.title) else { return [] }
+            // O Notas não cria cartão (não há como confirmar que o link abre a nota): o endereço dele segue como link comum.
+            if draft.app == .notes { continue }
             if seen.insert(draft.snapshot.dedupeKey).inserted { result.append(draft) }
         }
         return result

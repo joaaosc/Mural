@@ -28,8 +28,19 @@ struct AppLinkPasteboardReaderTests {
 
         let drafts = AppLinkPasteboardReader.drafts(from: fixture.pasteboard)
 
-        #expect(drafts.map(\.app) == [.notes, .maps])
-        #expect(drafts.map(\.title) == ["Compras", "Padaria"])
+        // O Notas não cria cartão: o link dele fica de fora e não derruba o do Mapas.
+        #expect(drafts.map(\.app) == [.maps])
+        #expect(drafts.map(\.title) == ["Padaria"])
+    }
+
+    @Test("Link do Notas (applenotes: ou icloud.com/notes) não vira cartão de app")
+    func notesLinksAreNotCards() {
+        let fixture = LinkImportFixture()
+        defer { fixture.tearDown() }
+        fixture.write(Self.addressItem("https://www.icloud.com/notes/abc"))
+        #expect(AppLinkPasteboardReader.drafts(from: fixture.pasteboard).isEmpty)
+        fixture.write(Self.addressItem("applenotes:note/1"))
+        #expect(AppLinkPasteboardReader.drafts(from: fixture.pasteboard).isEmpty)
     }
 
     @Test("Endereços com títulos e texto com um endereço por linha também valem")

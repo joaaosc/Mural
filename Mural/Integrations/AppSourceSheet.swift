@@ -28,7 +28,7 @@ struct AppSourceSheet: View {
         case .shortcuts:
             ShortcutPickerSheet(session: session, request: request)
         case .notes:
-            NotesLinkSheet(session: session, request: request)
+            EmptyView()  // não oferecido na criação (ver `AppleApp.creationSources`)
         }
     }
 }

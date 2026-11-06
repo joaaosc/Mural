@@ -93,7 +93,7 @@ struct MuralCommands: Commands {
             Button("Adicionar Lembretes…", action: { actions?.addReminders() })
                 .disabled(!(actions?.canCreateContent ?? false))
             Menu("Adicionar de App") {
-                ForEach(AppleApp.allCases) { app in
+                ForEach(AppleApp.creationSources) { app in
                     Button(AppleAppCatalog.shared.displayName(for: app), systemImage: app.symbol) {
                         actions?.addFromApp(app)
                     }

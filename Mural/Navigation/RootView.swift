@@ -544,9 +544,10 @@ private struct LoadedRootView: View {
         let remote = urls.filter { !$0.isFileURL }
         let music = remote.compactMap { AppleMusicLink.snapshot(from: $0, title: nil).map { MusicDraft(snapshot: $0) } }
         if !music.isEmpty { importMusic(music, into: folder, anchor: anchor, animation: animation) }
-        // Link do Notas, Atalhos, Mapas, Calendário ou Tempo: cartão de app.
+        // Link de Atalhos, Mapas, Calendário ou Tempo: cartão de app (o Notas não cria cartão).
         var seen = Set<String>()
-        let apps = remote.compactMap { AppLinkClassifier.classify($0) }.filter { seen.insert($0.snapshot.dedupeKey).inserted }
+        let apps = remote.compactMap { AppLinkClassifier.classify($0) }
+            .filter { $0.app != .notes && seen.insert($0.snapshot.dedupeKey).inserted }
         if !apps.isEmpty { session.importAppLinks(apps, into: folder, at: anchor, animation: animation) }
         return !files.isEmpty || !music.isEmpty || !apps.isEmpty
     }

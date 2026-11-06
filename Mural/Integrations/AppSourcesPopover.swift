@@ -18,17 +18,17 @@ struct AppSourcesPopover: View {
         return next ?? (indices.contains(index) ? index : (step > 0 ? first : last))
     }
 
-    private var enabledFlags: [Bool] { AppleApp.allCases.map { catalog.isInstalled($0) } }
+    private var enabledFlags: [Bool] { AppleApp.creationSources.map { catalog.isInstalled($0) } }
 
     private func move(_ step: Int) {
-        let apps = AppleApp.allCases
+        let apps = AppleApp.creationSources
         let current = highlighted.flatMap { apps.firstIndex(of: $0) }
         highlighted = Self.nextEnabledIndex(from: current, step: step, enabled: enabledFlags).map { apps[$0] }
     }
 
     var body: some View {
         VStack(spacing: 2) {
-            ForEach(AppleApp.allCases) { app in
+            ForEach(AppleApp.creationSources) { app in
                 row(app)
             }
         }
@@ -39,7 +39,7 @@ struct AppSourcesPopover: View {
         .focusEffectDisabled()
         .onAppear {
             isFocused = true
-            highlighted = Self.nextEnabledIndex(from: nil, step: 1, enabled: enabledFlags).map { AppleApp.allCases[$0] }
+            highlighted = Self.nextEnabledIndex(from: nil, step: 1, enabled: enabledFlags).map { AppleApp.creationSources[$0] }
         }
         .onKeyPress(.downArrow) {
             move(1)

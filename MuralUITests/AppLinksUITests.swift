@@ -1,7 +1,7 @@
 import AppKit
 import XCTest
 
-/// Cartões de app da Apple (Notas, Atalhos, Mapas) criados de verdade: ⌘V com o que o "Copiar Link" deixa na área de transferência
+/// Cartões de app da Apple (Atalhos, Mapas) criados de verdade: ⌘V com o que o "Copiar Link" deixa na área de transferência
 /// e a folha do botão da barra. Sem rede, o mapa pode faltar: o teste não exige a imagem.
 final class AppLinksUITests: XCTestCase {
     override func setUpWithError() throws {
@@ -67,17 +67,6 @@ final class AppLinksUITests: XCTestCase {
     }
 
     @MainActor
-    func testPastedNotesLinkBecomesNotesCard() throws {
-        let app = launch()
-        let name = uniqueName("Lista")
-        pasteLink("applenotes://showNote?identifier=ABC", name: name, in: app)
-        let card = app.buttons[name]
-        XCTAssertTrue(card.waitForExistence(timeout: 5), "⌘V com um link do Notas deveria criar o cartão")
-        XCTAssertTrue((card.value as? String ?? "").contains("Notas"), "o valor do cartão diz o app: \(String(describing: card.value))")
-        attach(app, "notas-claro")
-    }
-
-    @MainActor
     func testPastedShortcutLinkShowsRunButtonOnOwnBoard() throws {
         let app = launch()
         let name = uniqueName("Resumo")
@@ -125,23 +114,10 @@ final class AppLinksUITests: XCTestCase {
     }
 
     @MainActor
-    func testNotesSheetCreatesCard() throws {
-        let app = launch()
-        copyToPasteboard("applenotes://showNote?identifier=XYZ-\(UUID().uuidString)")
-        openAppSource(app, "notes")
-        let zone = app.descendants(matching: .any)["notes-drop-zone"].firstMatch
-        XCTAssertTrue(zone.waitForExistence(timeout: 5), "a folha abre com a área de soltar")
-        attach(app, "folha-notas")
-        // A folha não lê a área de transferência sozinha: o link só entra no clique de "Colar link".
-        app.buttons["app-link-paste"].click()
-        XCTAssertTrue(app.buttons["Nota"].waitForExistence(timeout: 5), "o cartão da nota deveria aparecer")
-    }
-
-    @MainActor
     func testEscapeClosesSheet() throws {
         let app = launch()
-        openAppSource(app, "notes")
-        let zone = app.descendants(matching: .any)["notes-drop-zone"].firstMatch
+        openAppSource(app, "maps")
+        let zone = app.textFields["place-search-field"]
         XCTAssertTrue(zone.waitForExistence(timeout: 5))
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(zone.waitForNonExistence(timeout: 5), "Esc fecha a folha")
@@ -150,13 +126,10 @@ final class AppLinksUITests: XCTestCase {
     @MainActor
     func testDarkAppearanceCaptures() throws {
         let app = launch(dark: true)
-        let note = uniqueName("Lista")
         let shortcut = uniqueName("Resumo")
-        pasteLink("applenotes://showNote?identifier=ABC", name: note, in: app)
-        XCTAssertTrue(app.buttons[note].waitForExistence(timeout: 5))
         pasteLink("shortcuts://run-shortcut?name=\(shortcut)", in: app)
         XCTAssertTrue(app.buttons[shortcut].waitForExistence(timeout: 5))
-        attach(app, "notas-atalhos-escuro")
+        attach(app, "atalhos-escuro")
     }
 
     @MainActor

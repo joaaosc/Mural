@@ -116,6 +116,13 @@ struct AppLinkSnapshotTests {
         }
     }
 
+    @Test("Cartão de Notas já gravado continua decodificando")
+    func decodingKeepsSavedNotes() throws {
+        let json = #"{"app":"notes","url":"applenotes:note/1","title":"Compras"}"#
+        let snapshot = try JSONDecoder().decode(AppLinkSnapshot.self, from: Data(json.utf8))
+        #expect(snapshot.app == .notes)
+    }
+
     @Test("Leitura descarta coordenada fora da faixa e evento invertido, e corta texto acima do teto")
     func decodingSanitizesDetails() throws {
         func decode(_ json: String) throws -> AppLinkSnapshot {
