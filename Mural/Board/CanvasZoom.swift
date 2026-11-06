@@ -63,6 +63,17 @@ nonisolated enum CanvasZoom {
         CGPoint(x: offset.x + anchor.x * (scale - 1), y: offset.y + anchor.y * (scale - 1))
     }
 
+    /// O que a janela mostra durante a escala visual da pinça e do assentamento, em coordenadas do conteúdo no zoom confirmado.
+    /// A escala é ancorada em `anchor` e seguida do deslocamento, como no canvas: um ponto P aparece em A + s·(P − A) + t, então a
+    /// área `visible` da janela mostra os pontos A + (V − A − t)/s. Sem pinça (escala 1, sem deslocamento) é a própria `visible`.
+    static func liveVisibleRect(_ visible: CGRect, anchor: CGPoint, scale: CGFloat, translation: CGSize) -> CGRect {
+        guard scale > 0, scale.isFinite, scale != 1 || translation != .zero else { return visible }
+        return CGRect(
+            x: anchor.x + (visible.minX - anchor.x - translation.width) / scale,
+            y: anchor.y + (visible.minY - anchor.y - translation.height) / scale,
+            width: visible.width / scale, height: visible.height / scale)
+    }
+
     /// Zoom que faz caber na janela a área ocupada pelos cartões, com uma margem.
     static func fitting(extent: CGSize, in viewport: CGSize, margin: CGFloat = 80) -> CGFloat {
         guard viewport.width > 0, viewport.height > 0 else { return 1 }

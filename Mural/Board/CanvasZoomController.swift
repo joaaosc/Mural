@@ -157,6 +157,7 @@ final class CanvasZoomController {
         zoom = CanvasZoom.clamped(CGFloat(workspace.confirmedZoom))
         liveScale = 1
         liveTranslation = .zero
+        publishMinimapViewport()
         configuredAtOrigin = workspace.isAtOrigin
         if let center = workspace.logicalCenter {
             liveAnchor = CGPoint(x: center.x, y: center.y)
@@ -178,6 +179,7 @@ final class CanvasZoomController {
             invalidatePendingSettle()
         } else {
             liveScale = 1
+            publishMinimapViewport()
         }
         return confirmedWorkspace()
     }
@@ -220,6 +222,7 @@ final class CanvasZoomController {
             liveAnchor = CGPoint(x: origin.x + startLocation.x, y: origin.y + startLocation.y)
         }
         liveScale = CanvasZoom.rubberBanded(zoom * magnification, lowerBound: min(minimumZoom, zoom)) / zoom
+        publishMinimapViewport()
     }
 
     func pinchEnded(magnification: CGFloat) {
@@ -310,6 +313,8 @@ final class CanvasZoomController {
             { [weak self] in
                 self?.liveScale = scale
                 self?.liveTranslation = translation
+                // Dentro da animação: o retângulo do minimapa assenta junto com o mural.
+                self?.publishMinimapViewport()
             },
             { [weak self] in
                 self?.commit(targetZoom: targetZoom, baseZoom: baseZoom, anchor: anchor, generation: generation)
@@ -398,10 +403,14 @@ final class CanvasZoomController {
         onWorkspaceChange?(confirmedWorkspace())
     }
 
-    /// Entrega ao minimapa a área visível em pontos do mural (tira a folga e o zoom).
+    /// Entrega ao minimapa a área visível em pontos do mural (tira a folga e o zoom). Durante a pinça e o assentamento vale a área
+    /// que a escala visual mostra de fato: o retângulo acompanha o gesto em vez de saltar no fim. Fora deles, a conta é a mesma de
+    /// sempre (escala 1), e a `didSet` de `visibleRect` nunca volta ao retângulo sem a escala no meio de uma pinça.
     private func publishMinimapViewport() {
+        guard !visibleRect.isEmpty else { return }
+        let visible = CanvasZoom.liveVisibleRect(visibleRect, anchor: liveAnchor, scale: liveScale, translation: liveTranslation)
         let logical = CanvasRenderCulling.logicalVisibleRect(
-            visibleRect.offsetBy(dx: -canvasOrigin.x, dy: -canvasOrigin.y), zoom: zoom)
+            visible.offsetBy(dx: -canvasOrigin.x, dy: -canvasOrigin.y), zoom: zoom)
         minimapViewport.receive(logical)
     }
 

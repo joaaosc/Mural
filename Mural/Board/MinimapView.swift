@@ -21,6 +21,9 @@ struct MinimapOverlay: View {
 
     @AppStorage(MinimapPreference.storageKey) private var showsMinimap = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// O que está na tela: segue `isVisible`, mas sempre com o esmaecimento. A troca que vem do fim de uma pinça acontece na transação
+    /// sem animação do zoom (`CanvasZoomController.commit`), que também desligava o `.animation(_:value:)`: o minimapa sumia de uma vez.
+    @State private var isShown = false
 
     /// A mesma margem do miniplayer e da barra de criar (`NowPlayingPlacement.margin`).
     private static let edgeMargin: CGFloat = 18
@@ -34,16 +37,17 @@ struct MinimapOverlay: View {
     }
 
     var body: some View {
-        let isVisible = isVisible
         ZStack {
-            if isVisible {
+            if isShown {
                 MinimapView(model: model, zoom: zoom)
                     .padding(.trailing, Self.edgeMargin)
                     .padding(.bottom, clearsCreationBar ? Self.creationBarClearance : Self.edgeMargin)
                     .transition(.opacity)
             }
         }
-        .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: isVisible)
+        .onChange(of: isVisible, initial: true) { _, visible in
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.2)) { isShown = visible }
+        }
     }
 }
 
