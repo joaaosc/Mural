@@ -5,9 +5,20 @@ import MuralKit
 struct CalendarEvent: Identifiable, Hashable, Sendable {
     var title: String
     var info: EventInfo
+    /// `calendarIdentifier` do calendário do evento, para a coluna de filtro da folha. Só do app: não vai para o formato.
+    var calendarID: String?
 
     /// Uma ocorrência de evento repetido tem o mesmo identificador das outras: o início a distingue na lista.
     var id: String { "\(info.identifier)|\(info.start.timeIntervalSinceReferenceDate)" }
+}
+
+/// Um calendário da coluna de filtro da folha. O `id` é o `calendarIdentifier` (o título repete entre contas).
+struct CalendarSummary: Identifiable, Hashable, Sendable {
+    var id: String
+    var title: String
+    var colorHex: String?
+    /// Nome da conta, para desempatar títulos iguais.
+    var sourceTitle: String?
 }
 
 /// Resultado de procurar de novo um evento já guardado num cartão.
@@ -28,6 +39,8 @@ protocol CalendarProviding: AnyObject {
     func requestAccess() async -> RemindersAccess
     /// Eventos de todos os calendários nos próximos `days` dias, em ordem de início (no máximo `CalendarEventLimits.maximum`).
     func upcomingEvents(days: Int) -> [CalendarEvent]
+    /// Calendários de eventos (só com acesso total).
+    func calendars() -> [CalendarSummary]
     func lookup(_ info: EventInfo) -> EventLookup
 }
 

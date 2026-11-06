@@ -129,15 +129,11 @@ final class AppLinksUITests: XCTestCase {
         let app = launch()
         copyToPasteboard("applenotes://showNote?identifier=XYZ-\(UUID().uuidString)")
         openAppSource(app, "notes")
-        let field = app.textFields["app-link-field"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "a folha abre com o campo do link")
-        let add = app.buttons["app-link-add"]
-        XCTAssertFalse(add.isEnabled, "a folha não lê a área de transferência sozinha: sem link, Adicionar fica desabilitado")
-        app.buttons["app-link-paste"].click()
-        let enabled = NSPredicate(format: "isEnabled == true")
-        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: add)], timeout: 5), .completed)
+        let zone = app.descendants(matching: .any)["notes-drop-zone"].firstMatch
+        XCTAssertTrue(zone.waitForExistence(timeout: 5), "a folha abre com a área de soltar")
         attach(app, "folha-notas")
-        add.click()
+        // A folha não lê a área de transferência sozinha: o link só entra no clique de "Colar link".
+        app.buttons["app-link-paste"].click()
         XCTAssertTrue(app.buttons["Nota"].waitForExistence(timeout: 5), "o cartão da nota deveria aparecer")
     }
 
@@ -145,10 +141,10 @@ final class AppLinksUITests: XCTestCase {
     func testEscapeClosesSheet() throws {
         let app = launch()
         openAppSource(app, "notes")
-        let field = app.textFields["app-link-field"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        let zone = app.descendants(matching: .any)["notes-drop-zone"].firstMatch
+        XCTAssertTrue(zone.waitForExistence(timeout: 5))
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(field.waitForNonExistence(timeout: 5), "Esc fecha a folha")
+        XCTAssertTrue(zone.waitForNonExistence(timeout: 5), "Esc fecha a folha")
     }
 
     @MainActor
@@ -194,6 +190,13 @@ final class AppLinksUITests: XCTestCase {
         let add = app.descendants(matching: .any)["calendar-picker-add"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 5), "a folha tem o botão Adicionar")
         XCTAssertTrue(add.isEnabled, "com um evento marcado, Adicionar habilita")
+        // Escolher o calendário "Pessoal" esconde o evento do calendário "Trabalho" (o marcado continua marcado).
+        let calendars = app.descendants(matching: .any)["calendar-picker-calendars"].firstMatch
+        XCTAssertTrue(calendars.waitForExistence(timeout: 5), "a folha tem a coluna de calendários")
+        calendars.staticTexts["Pessoal"].firstMatch.click()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5), "o filtro por calendário esconde o evento de outro calendário")
+        calendars.staticTexts["Todos"].firstMatch.click()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
         add.click()
         let card = app.buttons["Reunião de planejamento"]
         XCTAssertTrue(card.waitForExistence(timeout: 5), "o cartão do evento deveria aparecer")

@@ -6,6 +6,10 @@ import Observation
 @MainActor
 @Observable
 final class FakeCalendar: CalendarProviding {
+    static let work = CalendarSummary(id: "cal-work", title: "Trabalho", colorHex: "#007AFF", sourceTitle: "iCloud")
+    static let personal = CalendarSummary(id: "cal-personal", title: "Pessoal", colorHex: "#34C759", sourceTitle: "iCloud")
+    static let holidays = CalendarSummary(id: "cal-holidays", title: "Feriados", colorHex: "#FF9500", sourceTitle: "Brasil")
+
     var access: RemindersAccess
     private(set) var changeCount = 0
     /// Quando `true`, `access` passa a `granted` ao pedir.
@@ -23,18 +27,20 @@ final class FakeCalendar: CalendarProviding {
             return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: shifted) ?? shifted
         }
         func make(
-            _ id: String, _ title: String, _ start: Date, _ end: Date, allDay: Bool = false, place: String? = nil
+            _ id: String, _ title: String, _ start: Date, _ end: Date, allDay: Bool = false, place: String? = nil,
+            calendar: CalendarSummary = FakeCalendar.work
         ) -> CalendarEvent {
             CalendarEvent(
                 title: title,
                 info: EventInfo(
                     identifier: id, externalIdentifier: "ext-\(id)", start: start, end: end, isAllDay: allDay, location: place,
-                    calendarTitle: "Trabalho", calendarColorHex: "#007AFF"))
+                    calendarTitle: calendar.title, calendarColorHex: calendar.colorHex),
+                calendarID: calendar.id)
         }
         events = [
             make("ev-1", "Reunião de planejamento", day(1, 14), day(1, 15, 30), place: "Sala 3"),
-            make("ev-2", "Almoço com a equipe", day(2, 12), day(2, 13)),
-            make("ev-3", "Feriado", day(3, 0), day(3, 23, 59), allDay: true),
+            make("ev-2", "Almoço com a equipe", day(2, 12), day(2, 13), calendar: FakeCalendar.personal),
+            make("ev-3", "Feriado", day(3, 0), day(3, 23, 59), allDay: true, calendar: FakeCalendar.holidays),
         ]
     }
 
@@ -68,6 +74,10 @@ final class FakeCalendar: CalendarProviding {
 
     func upcomingEvents(days: Int) -> [CalendarEvent] {
         access == .granted ? events.filter { !missing.contains($0.info.identifier) } : []
+    }
+
+    func calendars() -> [CalendarSummary] {
+        access == .granted ? [Self.work, Self.personal, Self.holidays] : []
     }
 
     func lookup(_ info: EventInfo) -> EventLookup {

@@ -32,6 +32,18 @@ struct CalendarEventPickerTests {
         #expect(CalendarEventGrouping.days(all, query: "reuniao", calendar: utc).flatMap(\.events).map(\.title) == ["Reunião"])
     }
 
+    @Test("O filtro por calendário usa o id, não o título")
+    func calendarFilter() {
+        let fake = FakeCalendar()
+        let events = fake.upcomingEvents(days: 60)
+        #expect(fake.calendars().map(\.id) == ["cal-work", "cal-personal", "cal-holidays"])
+        #expect(CalendarEventGrouping.days(events, query: "").flatMap(\.events).count == 3)
+        let personal = CalendarEventGrouping.days(events, query: "", calendarID: "cal-personal").flatMap(\.events)
+        #expect(personal.map(\.title) == ["Almoço com a equipe"])
+        #expect(CalendarEventGrouping.days(events, query: "reuniao", calendarID: "cal-personal").isEmpty)
+        #expect(FakeCalendar(access: .denied).calendars().isEmpty)
+    }
+
     @Test("Hora e dia inteiro")
     func timeText() {
         let locale = Locale(identifier: "pt_BR")

@@ -83,11 +83,12 @@ enum CalendarEventGrouping {
         var id: Date { date }
     }
 
-    /// Eventos cujo título contém a busca (sem diferenciar maiúsculas e acentos), agrupados por dia de início, na ordem recebida.
-    static func days(_ events: [CalendarEvent], query: String, calendar: Calendar = .current) -> [Day] {
+    /// Eventos (do calendário `calendarID`, ou de todos) cujo título contém a busca (sem diferenciar maiúsculas e acentos), agrupados por dia de início, na ordem recebida.
+    static func days(_ events: [CalendarEvent], query: String, calendarID: String? = nil, calendar: Calendar = .current) -> [Day] {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
         var result: [Day] = []
-        for event in events where term.isEmpty || event.title.localizedStandardContains(term) {
+        for event in events
+        where (calendarID == nil || event.calendarID == calendarID) && (term.isEmpty || event.title.localizedStandardContains(term)) {
             // O dia civil no fuso certo do evento (dia inteiro: o dele); a chave é o início desse dia no calendário pedido.
             var eventCalendar = calendar
             eventCalendar.timeZone = CalendarEventFormat.zone(for: event.info, default: calendar.timeZone)

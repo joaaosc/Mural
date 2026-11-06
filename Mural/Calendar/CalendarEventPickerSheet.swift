@@ -11,6 +11,9 @@ struct CalendarEventPickerSheet: View {
 
     @State private var access: RemindersAccess
     @State private var events: [CalendarEvent] = []
+    @State private var calendars: [CalendarSummary] = []
+    /// `nil` = "Todos".
+    @State private var selectedCalendarID: String?
     @State private var query = ""
     @State private var chosen: [CalendarEvent] = []
 
@@ -62,6 +65,7 @@ struct CalendarEventPickerSheet: View {
         .task(id: access) {
             guard access == .granted else { return }
             events = provider.upcomingEvents(days: 60)
+            calendars = provider.calendars()
         }
         // Voltando dos Ajustes do Sistema, a permissão pode ter mudado.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -79,8 +83,33 @@ struct CalendarEventPickerSheet: View {
     }
 
     private var picker: some View {
-        let days = CalendarEventGrouping.days(events, query: query)
-        return VStack(spacing: 0) {
+        let days = CalendarEventGrouping.days(events, query: query, calendarID: selectedCalendarID)
+        return HStack(spacing: 0) {
+            calendarColumn
+            Divider()
+            eventColumn(days)
+        }
+    }
+
+    /// Mesmo molde da lista de listas do Lembretes.
+    private var calendarColumn: some View {
+        List(selection: $selectedCalendarID) {
+            Label("Todos", systemImage: "calendar").tag(String?.none)
+            ForEach(calendars) { calendar in
+                Label {
+                    Text(calendar.title)
+                } icon: {
+                    Image(systemName: "circle.fill").foregroundStyle(Color(hex: calendar.colorHex))
+                }
+                .tag(String?.some(calendar.id))
+            }
+        }
+        .frame(width: 170)
+        .accessibilityIdentifier("calendar-picker-calendars")
+    }
+
+    private func eventColumn(_ days: [CalendarEventGrouping.Day]) -> some View {
+        VStack(spacing: 0) {
             TextField("Buscar por título", text: $query)
                 .textFieldStyle(.roundedBorder)
                 .padding(10)

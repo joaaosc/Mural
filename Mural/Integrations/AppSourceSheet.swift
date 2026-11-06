@@ -28,11 +28,7 @@ struct AppSourceSheet: View {
         case .shortcuts:
             ShortcutPickerSheet(session: session, request: request)
         case .notes:
-            if let linkApp = request.app.appLinkApp {
-                AppLinkSheet(app: linkApp) { draft in
-                    session.addAppLink(draft: draft, into: request.folderID, at: request.anchor)
-                }
-            }
+            NotesLinkSheet(session: session, request: request)
         }
     }
 }

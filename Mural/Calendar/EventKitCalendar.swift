@@ -42,7 +42,15 @@ final class EventKitCalendar: CalendarProviding {
         let events = store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: nil))
         return events.sorted { $0.startDate < $1.startDate }
             .prefix(CalendarEventLimits.maximum)
-            .map { CalendarEvent(title: $0.title ?? "", info: Self.info(of: $0)) }
+            .map { CalendarEvent(title: $0.title ?? "", info: Self.info(of: $0), calendarID: $0.calendar?.calendarIdentifier) }
+    }
+
+    func calendars() -> [CalendarSummary] {
+        guard access == .granted else { return [] }
+        return store.calendars(for: .event).map {
+            CalendarSummary(
+                id: $0.calendarIdentifier, title: $0.title, colorHex: EventKitReminders.hex($0.cgColor), sourceTitle: $0.source?.title)
+        }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
     func lookup(_ info: EventInfo) -> EventLookup {

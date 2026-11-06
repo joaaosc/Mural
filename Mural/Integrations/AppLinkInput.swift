@@ -48,16 +48,3 @@ enum AppLinkInput: Equatable {
         return evaluate(text, for: app).draft
     }
 }
-
-extension AppLinkApp {
-    /// A instrução da folha de cada app.
-    var sheetInstruction: String {
-        switch self {
-        case .notes: "Arraste a nota do Notas para o campo abaixo ou cole o link (Compartilhar › Copiar Link)."
-        case .shortcuts: "No Atalhos, use Compartilhar › Copiar Link iCloud, ou cole shortcuts://…"
-        case .maps: "No Mapas, use Compartilhar › Copiar Link, ou digite um endereço."
-        case .weather: "No Tempo, use Compartilhar, ou digite a cidade."
-        case .calendar: "Escolha o evento no seletor do Calendário."
-        }
-    }
-}
