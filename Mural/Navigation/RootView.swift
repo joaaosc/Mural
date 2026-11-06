@@ -927,7 +927,7 @@ private struct LoadedRootView: View {
                 onDismiss: {
                     guard let request = pendingAudioImport else { return }
                     pendingAudioImport = nil
-                    session.beginFileImport(folderID: request.folderID, types: [.audio])
+                    session.beginFileImport(folderID: request.folderID, types: [.audio], anchor: request.anchor)
                 }
             ) { request in
                 AppSourceSheet(request: request, session: session, onChooseAudioFile: { pendingAudioImport = request })

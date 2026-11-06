@@ -144,9 +144,7 @@ final class AppLinksUITests: XCTestCase {
     @MainActor
     func testEscapeClosesSheet() throws {
         let app = launch()
-        let button = app.descendants(matching: .any)["create-app-notes"].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 10))
-        button.click()
+        openAppSource(app, "notes")
         let field = app.textFields["app-link-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         app.typeKey(.escape, modifierFlags: [])

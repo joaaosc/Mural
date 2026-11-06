@@ -1,7 +1,7 @@
 import MuralKit
 import SwiftUI
 
-/// O pedido de uma folha de app. O destino (pasta e ponto do mural) é o de quando a folha abriu, como `beginFileImport` faz: a
+/// O pedido de uma folha de app. O destino (pasta e ponto do mural) é o de quando a folha abriu, como `beginFileImport` faz (o Gravador devolve este ponto a ele): a
 /// navegação pode mudar enquanto a folha está aberta, e o cartão não pode ir parar em outro lugar.
 struct AppSourceRequest: Identifiable {
     let id = UUID()

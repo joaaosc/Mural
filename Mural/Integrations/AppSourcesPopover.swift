@@ -5,7 +5,26 @@ struct AppSourcesPopover: View {
     var catalog: AppleAppCatalog = .shared
     let onSelect: (AppleApp) -> Void
 
-    @State private var hovered: AppleApp?
+    /// Linha em destaque: a do ponteiro ou a do teclado (mesmo realce).
+    @State private var highlighted: AppleApp?
+    @FocusState private var isFocused: Bool
+
+    /// Próxima linha habilitada a partir de `index` (sem dar a volta); sem índice, a primeira (↓) ou a última (↑).
+    static func nextEnabledIndex(from index: Int?, step: Int, enabled: [Bool]) -> Int? {
+        let indices = enabled.indices.filter { enabled[$0] }
+        guard let first = indices.first, let last = indices.last else { return nil }
+        guard let index else { return step > 0 ? first : last }
+        let next = step > 0 ? indices.first { $0 > index } : indices.last { $0 < index }
+        return next ?? (indices.contains(index) ? index : (step > 0 ? first : last))
+    }
+
+    private var enabledFlags: [Bool] { AppleApp.allCases.map { catalog.isInstalled($0) } }
+
+    private func move(_ step: Int) {
+        let apps = AppleApp.allCases
+        let current = highlighted.flatMap { apps.firstIndex(of: $0) }
+        highlighted = Self.nextEnabledIndex(from: current, step: step, enabled: enabledFlags).map { apps[$0] }
+    }
 
     var body: some View {
         VStack(spacing: 2) {
@@ -15,6 +34,26 @@ struct AppSourcesPopover: View {
         }
         .padding(6)
         .frame(width: 280)
+        .focusable()
+        .focused($isFocused)
+        .focusEffectDisabled()
+        .onAppear {
+            isFocused = true
+            highlighted = Self.nextEnabledIndex(from: nil, step: 1, enabled: enabledFlags).map { AppleApp.allCases[$0] }
+        }
+        .onKeyPress(.downArrow) {
+            move(1)
+            return .handled
+        }
+        .onKeyPress(.upArrow) {
+            move(-1)
+            return .handled
+        }
+        .onKeyPress(.return) {
+            guard let app = highlighted, catalog.isInstalled(app) else { return .ignored }
+            onSelect(app)
+            return .handled
+        }
     }
 
     private func row(_ app: AppleApp) -> some View {
@@ -38,21 +77,22 @@ struct AppSourcesPopover: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 5)
             .contentShape(.rect)
-            .panelRowHighlight(isSelected: installed && hovered == app)
+            .panelRowHighlight(isSelected: installed && highlighted == app)
         }
         .buttonStyle(.plain)
         .disabled(!installed)
         .onHover { inside in
-            if inside { hovered = app } else if hovered == app { hovered = nil }
+            if inside { highlighted = app } else if highlighted == app { highlighted = nil }
         }
+        .help(app.helpText)
         .accessibilityLabel("\(name), \(installed ? app.pickerHint.lowercasedFirst : "não instalado")")
         .accessibilityIdentifier("create-app-\(app.rawValue)")
     }
 }
 
-private extension String {
+extension String {
     /// "Arrastar ou colar uma nota" → "arrastar ou colar uma nota", para a frase falada depois do nome.
-    var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
+    fileprivate var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
 }
 
 #if DEBUG

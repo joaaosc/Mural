@@ -844,7 +844,9 @@ final class BoardWindowSession {
     /// Captures the destination before the system panel opens. Focus and
     /// navigation are allowed to change while the panel is visible, but they
     /// must not redirect the files to another folder or board.
-    func beginFileImport(folderID: UUID? = nil, types: [UTType] = PasteboardImporter.importableTypes) {
+    func beginFileImport(
+        folderID: UUID? = nil, types: [UTType] = PasteboardImporter.importableTypes, anchor: BoardPoint? = nil
+    ) {
         guard !isClosed else { return }
         importContentTypes = types
         importDestination = BoardImportDestination(
@@ -852,7 +854,7 @@ final class BoardWindowSession {
             boardID: boardID,
             presentationEpoch: presentationEpoch,
             folderID: folderID,
-            anchor: visibleBoardAnchor)
+            anchor: anchor ?? visibleBoardAnchor)
         isImporterPresented = true
     }
 

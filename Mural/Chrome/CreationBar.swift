@@ -19,37 +19,54 @@ struct CreationBar: View {
     var catalog: AppleAppCatalog = .shared
 
     @State private var isAppsPresented = false
+    /// O app escolhido no popover: a folha só abre depois que ele fecha, para não competir com a transição dele.
+    @State private var pendingApp: AppleApp?
 
     var body: some View {
-        HStack(spacing: 2) {
-            // Nunca um `Menu` nem rolagem: sem espaço, os botões perdem o título e ficam só com o ícone.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 2) {
-                    actionButtons
-                }
-                .labelStyle(.titleAndIcon)
-
-                HStack(spacing: 2) {
-                    actionButtons
-                }
-                .labelStyle(.iconOnly)
+        // Nunca um `Menu` nem rolagem: sem espaço, os botões perdem o título e ficam só com o ícone.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 2) {
+                actionButtons
+                appsButton.labelStyle(.titleAndIcon)
             }
-            Divider().frame(height: 16)
-            // Fora do `ViewThatFits`, que monta os botões duas vezes: dentro dele o popover perderia a âncora ao trocar de forma.
-            Button("Apps…", systemImage: "square.grid.2x2") { isAppsPresented = true }
-                .labelStyle(.titleAndIcon)
-                .accessibilityIdentifier("create-apps-button")
-                .help("Adicionar de um app da Apple: Notas, Atalhos, Gravador, Mapas, Calendário ou Tempo")
-                .popover(isPresented: $isAppsPresented, arrowEdge: .top) {
-                    AppSourcesPopover(catalog: catalog) { app in
-                        isAppsPresented = false
-                        onAddFromApp(app)
-                    }
-                }
+            .labelStyle(.titleAndIcon)
+
+            HStack(spacing: 2) {
+                actionButtons
+                appsButton
+            }
+            .labelStyle(.iconOnly)
         }
         .buttonStyle(CreationBarButtonStyle())
         .padding(4)
         .glassEffect(.regular, in: .capsule)
+        // Âncora fora do `ViewThatFits` (que monta as duas formas): sobrevive à troca de forma com o popover aberto.
+        .overlay(alignment: .trailing) {
+            Color.clear
+                .frame(width: 36, height: 1)
+                .popover(isPresented: $isAppsPresented, arrowEdge: .top) {
+                    AppSourcesPopover(catalog: catalog) { app in
+                        pendingApp = app
+                        isAppsPresented = false
+                    }
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        .onChange(of: isAppsPresented) { _, presented in
+            guard !presented, let app = pendingApp else { return }
+            pendingApp = nil
+            onAddFromApp(app)
+        }
+    }
+
+    private var appsButton: some View {
+        Group {
+            Divider().frame(height: 16)
+            Button("Apps…", systemImage: "square.grid.2x2") { isAppsPresented.toggle() }
+                .accessibilityIdentifier("create-apps-button")
+                .help("Adicionar de um app da Apple: Notas, Atalhos, Gravador, Mapas, Calendário ou Tempo")
+        }
     }
 
     @ViewBuilder

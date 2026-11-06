@@ -33,4 +33,17 @@ struct AppSourcesPopoverTests {
         #expect(host.fittingSize.width >= 280)
         #expect(host.fittingSize.height > 100)
     }
+
+    @Test("Setas pulam linhas desabilitadas e não dão a volta")
+    func keyboardNavigation() {
+        let enabled = [false, true, false, true, true, false]
+        let next = AppSourcesPopover.nextEnabledIndex
+        #expect(next(nil, 1, enabled) == 1)
+        #expect(next(nil, -1, enabled) == 4)
+        #expect(next(1, 1, enabled) == 3)
+        #expect(next(4, 1, enabled) == 4)
+        #expect(next(3, -1, enabled) == 1)
+        #expect(next(1, -1, enabled) == 1)
+        #expect(next(nil, 1, [false, false]) == nil)
+    }
 }

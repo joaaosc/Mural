@@ -9,6 +9,7 @@ struct VoiceMemoSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var errorMessage: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var name: String { AppleAppCatalog.shared.displayName(for: .voiceMemos) }
 
@@ -47,21 +48,30 @@ struct VoiceMemoSheet: View {
         .presentationSizing(.form)
     }
 
+    /// Tipo pelo conteúdo do arquivo, com a extensão como reserva. Vídeo com áudio (.mp4, .mov) não é áudio: fica de fora.
+    private static func isAudio(_ url: URL) -> Bool {
+        guard url.isFileURL else { return false }
+        let type = (try? url.resourceValues(forKeys: [.contentTypeKey]))?.contentType ?? UTType(filenameExtension: url.pathExtension)
+        return type?.conforms(to: .audio) ?? false
+    }
+
     private func handleDrop(_ urls: [URL]) -> Bool {
-        let audio = urls.filter { url in
-            url.isFileURL && (UTType(filenameExtension: url.pathExtension)?.conforms(to: .audio) ?? false)
-        }
+        let audio = urls.filter(Self.isAudio)
         guard !audio.isEmpty else {
-            fail("Este arquivo não é de áudio.")
+            fail("Nenhum arquivo é de áudio. Vídeos (mesmo com som) não são aceitos.")
             return false
         }
         guard session.acceptsNewContent else {
             fail("Este mural não aceita novos itens agora.")
             return false
         }
+        let ignored = urls.count - audio.count
+        if ignored > 0 {
+            AccessibilityNotification.Announcement("\(ignored) arquivos ignorados (não são áudio)").post()
+        }
         let folder = request.folderID
         let anchor = request.anchor
-        let animation: Animation? = .smooth
+        let animation: Animation? = reduceMotion ? nil : .smooth
         Task { await session.importPasted(.files(audio), into: folder, anchor: anchor, animation: animation) }
         dismiss()
         return true

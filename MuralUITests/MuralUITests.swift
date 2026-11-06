@@ -597,7 +597,7 @@ final class MuralUITests: XCTestCase {
         )
     }
 
-    /// Abre o rascunho de exemplo numa janela de `width` pt (a barra de criação rola quando os botões não cabem).
+    /// Abre o rascunho de exemplo numa janela de `width` pt (a barra de criação perde os títulos, ficando só com ícones, quando os botões não cabem).
     @MainActor
     private func launchNarrow(width: Int, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
