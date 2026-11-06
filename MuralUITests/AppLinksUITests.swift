@@ -166,6 +166,25 @@ final class AppLinksUITests: XCTestCase {
     }
 
     @MainActor
+    func testMapsSheetCreatesPlaceCard() throws {
+        let app = launch()
+        openAppSource(app, "maps")
+        let field = app.textFields["place-search-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.click()
+        field.typeText("Centro")
+        let row = app.descendants(matching: .any)["place-search-row-0"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "a busca falsa sugere o Centro")
+        row.click()
+        attach(app, "folha-mapas")
+        let add = app.buttons["place-search-add"]
+        let enabled = NSPredicate(format: "isEnabled == true")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: add)], timeout: 5), .completed)
+        add.click()
+        XCTAssertTrue(app.buttons["Centro"].waitForExistence(timeout: 5), "o cartão do lugar deveria aparecer")
+    }
+
+    @MainActor
     func testCalendarPickerCreatesEventCard() throws {
         let app = launch()
         openAppSource(app, "calendar")
@@ -187,11 +206,17 @@ final class AppLinksUITests: XCTestCase {
     @MainActor
     private func addWeatherCard(in app: XCUIApplication) {
         openAppSource(app, "weather")
-        let field = app.textFields["app-link-field"]
+        let field = app.textFields["place-search-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.click()
         field.typeText("São Paulo")
-        app.buttons["app-link-add"].click()
+        let row = app.descendants(matching: .any)["place-search-row-0"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "a busca falsa sugere São Paulo")
+        row.click()
+        let add = app.buttons["place-search-add"]
+        let enabled = NSPredicate(format: "isEnabled == true")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: add)], timeout: 5), .completed)
+        add.click()
         let card = app.buttons["São Paulo"]
         XCTAssertTrue(card.waitForExistence(timeout: 5), "o cartão do Tempo deveria aparecer")
         let hasForecast = NSPredicate(format: "value CONTAINS %@", "23 graus")

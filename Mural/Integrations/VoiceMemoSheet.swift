@@ -32,21 +32,16 @@ struct VoiceMemoSheet: View {
                     .accessibilityIdentifier("voice-memo-error")
             }
             Divider()
-            HStack {
-                Button("Abrir \(name)") { AppleAppCatalog.shared.open(.voiceMemos) }
-                    .accessibilityIdentifier("voice-memo-open")
-                Spacer()
-                Button("Cancelar", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                Button("Escolher arquivo…") {
+            IntegrationSheetFooter(
+                addTitle: "Escolher arquivo…", addID: "voice-memo-choose", canAdd: true, onCancel: { dismiss() },
+                onAdd: {
                     onChooseFile()
                     dismiss()
                 }
-                .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
-                .accessibilityIdentifier("voice-memo-choose")
+            ) {
+                Button("Abrir \(name)") { AppleAppCatalog.shared.open(.voiceMemos) }
+                    .accessibilityIdentifier("voice-memo-open")
             }
-            .padding(12)
         }
         .frame(minWidth: 440, idealWidth: 560, minHeight: 320, idealHeight: 440)
         .presentationSizing(.form)

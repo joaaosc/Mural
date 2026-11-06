@@ -23,7 +23,9 @@ struct AppSourceSheet: View {
             CalendarEventPickerSheet(session: session, folderID: request.folderID, anchor: request.anchor)
         case .voiceMemos:
             VoiceMemoSheet(session: session, request: request, onChooseFile: onChooseAudioFile)
-        case .notes, .shortcuts, .maps, .weather:
+        case .maps, .weather:
+            PlaceSearchSheet(session: session, request: request)
+        case .notes, .shortcuts:
             if let linkApp = request.app.appLinkApp {
                 AppLinkSheet(app: linkApp) { draft in
                     session.addAppLink(draft: draft, into: request.folderID, at: request.anchor)

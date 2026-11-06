@@ -55,8 +55,49 @@ struct IntegrationDropZone: View {
                     style: StrokeStyle(lineWidth: 1.5, dash: [6]))
         }
         .padding(12)
-        .dropDestination(for: URL.self) { urls, _ in onDrop(urls) } isTargeted: { isTargeted = $0 }
+        .dropDestination(for: URL.self) { urls, _ in
+            onDrop(urls)
+        } isTargeted: {
+            isTargeted = $0
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title). \(subtitle)")
+    }
+}
+
+/// Rodapé comum: botões extras à esquerda, Cancelar e a ação principal à direita (Return confirma, Esc cancela).
+struct IntegrationSheetFooter<Leading: View>: View {
+    let addTitle: String
+    let addID: String
+    let canAdd: Bool
+    let onCancel: () -> Void
+    let onAdd: () -> Void
+    let leading: Leading
+
+    init(
+        addTitle: String, addID: String, canAdd: Bool, onCancel: @escaping () -> Void, onAdd: @escaping () -> Void,
+        @ViewBuilder leading: () -> Leading
+    ) {
+        self.addTitle = addTitle
+        self.addID = addID
+        self.canAdd = canAdd
+        self.onCancel = onCancel
+        self.onAdd = onAdd
+        self.leading = leading()
+    }
+
+    var body: some View {
+        HStack {
+            leading
+            Spacer()
+            Button("Cancelar", role: .cancel, action: onCancel)
+                .keyboardShortcut(.cancelAction)
+            Button(addTitle, action: onAdd)
+                .keyboardShortcut(.defaultAction)
+                .buttonStyle(.borderedProminent)
+                .disabled(!canAdd)
+                .accessibilityIdentifier(addID)
+        }
+        .padding(12)
     }
 }

@@ -222,7 +222,8 @@ enum MapKitLookup {
         return (error as? MKError)?.code == .placemarkNotFound ? .notFound : .unavailable
     }
 
-    private static func resolution(from item: MKMapItem) -> MapResolution? {
+    /// Também usado pela busca de lugares da folha de Mapas/Tempo: um só mapeamento de `MKMapItem` para `PlaceInfo`.
+    static func resolution(from item: MKMapItem) -> MapResolution? {
         let location = item.location.coordinate
         let place = PlaceInfo(
             latitude: location.latitude, longitude: location.longitude, name: item.name,
