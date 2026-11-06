@@ -31,7 +31,7 @@ protocol PlaceSearchProviding: AnyObject {
 @MainActor @Observable
 final class PlaceSearchModel {
     enum Mode { case place, city }
-    enum Status: Equatable { case idle, searching, noResults, busy, failed }
+    enum Status: Equatable { case idle, searching, noResults, busy, failed, notFound }
 
     let mode: Mode
     var query = "" {
@@ -48,9 +48,12 @@ final class PlaceSearchModel {
 
     @ObservationIgnored private let provider: any PlaceSearchProviding
     @ObservationIgnored private var resolveTask: Task<Void, Never>?
+    /// Espera antes de buscar o lugar escolhido: as setas passam por várias linhas sem uma busca por linha.
+    @ObservationIgnored private let resolveDelay: Duration
 
-    init(mode: Mode, provider: (any PlaceSearchProviding)? = nil) {
+    init(mode: Mode, provider: (any PlaceSearchProviding)? = nil, resolveDelay: Duration = .milliseconds(250)) {
         self.mode = mode
+        self.resolveDelay = resolveDelay
         self.provider = provider ?? PlaceSearchModel.makeProvider(mode: mode)
         self.provider.onResults = { [weak self] in self?.received($0) }
     }
@@ -67,6 +70,11 @@ final class PlaceSearchModel {
     }
 
     static func draft(for place: PlaceInfo, mode: Mode) -> AppLinkDraft? {
+        guard let url = url(for: place, mode: mode), let draft = AppLinkClassifier.classify(url) else { return nil }
+        return draft.app == (mode == .place ? .maps : .weather) ? draft : nil
+    }
+
+    static func url(for place: PlaceInfo, mode: Mode) -> URL? {
         var components: URLComponents?
         var items: [URLQueryItem]
         switch mode {
@@ -80,33 +88,50 @@ final class PlaceSearchModel {
             items = [URLQueryItem(name: "lat", value: "\(place.latitude)"), URLQueryItem(name: "lng", value: "\(place.longitude)")]
             if let name = place.name { items.append(URLQueryItem(name: "city", value: name)) }
         }
-        components?.queryItems = items
-        guard let url = components?.url, let draft = AppLinkClassifier.classify(url) else { return nil }
-        return draft.app == (mode == .place ? .maps : .weather) ? draft : nil
+        // O URLComponents deixa `+` e `&` literais num valor: o Mapas leria espaço, ou cortaria o nome no `&`.
+        var allowed = CharacterSet.urlQueryAllowed
+        allowed.remove(charactersIn: "+&=")
+        components?.percentEncodedQueryItems = items.map {
+            URLQueryItem(name: $0.name, value: $0.value?.addingPercentEncoding(withAllowedCharacters: allowed))
+        }
+        return components?.url
     }
 
     /// Escolhe uma sugestão e devolve a tarefa que resolve o lugar (duplo clique e Return esperam por ela).
     @discardableResult
     func select(_ id: PlaceSuggestion.ID) -> Task<Void, Never>? {
-        selectedID = id
+        if selectedID != id {
+            selectedID = id
+        } else if place == nil, resolveStatus != .idle {
+            // Nova tentativa depois de uma falha (clique, duplo clique e Return).
+            startResolving()
+        }
         return resolveTask
     }
 
-    /// Return no campo sem escolha: vale a primeira sugestão.
-    func selectFirstIfNeeded() -> Task<Void, Never>? {
-        if selectedID == nil, let first = suggestions.first { return select(first.id) }
-        return resolveTask
+    /// Return no campo: devolve `true` só quando já há um cartão à vista para adicionar. Sem escolha, seleciona a primeira
+    /// sugestão (a prévia aparece) e espera outro Return; nunca adiciona sem a pessoa ver.
+    func returnPressed() -> Bool {
+        if draft != nil { return true }
+        if let selectedID {
+            select(selectedID)
+        } else if status != .searching, let first = suggestions.first {
+            select(first.id)
+        }
+        return false
     }
 
     private func queryChanged() {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        provider.update(query: trimmed)
         if trimmed.isEmpty {
             suggestions = []
             status = .idle
+            selectedID = nil
         } else {
             status = .searching
         }
+        // Depois do status: um provedor que responde na hora não pode ficar preso em `.searching`.
+        provider.update(query: trimmed)
     }
 
     private func received(_ result: Result<[PlaceSuggestion], PlaceSearchFailure>) {
@@ -128,13 +153,23 @@ final class PlaceSearchModel {
         resolveTask?.cancel()
         place = nil
         resolveStatus = .idle
-        guard let suggestion = selected else { return }
-        resolveTask = Task { [provider] in
+        guard let suggestion = selected else {
+            resolveTask = nil
+            return
+        }
+        resolveTask = Task { [provider, resolveDelay] in
+            try? await Task.sleep(for: resolveDelay)
+            guard !Task.isCancelled else { return }
             let result = await provider.resolve(suggestion)
             guard !Task.isCancelled, selectedID == suggestion.id else { return }
             switch result {
             case .success(let info): place = info
-            case .failure(let failure): resolveStatus = failure == .busy ? .busy : .failed
+            case .failure(let failure):
+                switch failure {
+                case .busy: resolveStatus = .busy
+                case .notFound: resolveStatus = .notFound
+                case .failed: resolveStatus = .failed
+                }
             }
         }
     }
@@ -146,6 +181,7 @@ final class PlaceSearchModel {
     var statusMessage: String? {
         let failed = status == .busy || resolveStatus == .busy
         if failed { return "O Mapas está ocupado; tente de novo em instantes." }
+        if resolveStatus == .notFound { return "Este lugar não foi encontrado." }
         if status == .failed || resolveStatus == .failed { return "Não foi possível buscar agora." }
         return nil
     }
@@ -219,16 +255,27 @@ final class MapKitPlaceSearch: NSObject, PlaceSearchProviding {
 
     func resolve(_ suggestion: PlaceSuggestion) async -> Result<PlaceInfo, PlaceSearchFailure> {
         guard let completion = completions[suggestion.id] else { return .failure(.notFound) }
-        let search = MKLocalSearch(request: MKLocalSearch.Request(completion: completion))
-        return await withCheckedContinuation { continuation in
-            search.start { response, error in
-                if let place = response?.mapItems.first.flatMap({ MapKitLookup.resolution(from: $0) })?.place {
-                    continuation.resume(returning: .success(place))
-                } else {
-                    continuation.resume(returning: .failure(Self.failure(for: error)))
+        guard !Task.isCancelled else { return .failure(.failed) }
+        let box = SearchBox(MKLocalSearch(request: MKLocalSearch.Request(completion: completion)))
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                box.search.start { response, error in
+                    if let place = response?.mapItems.first.flatMap({ MapKitLookup.resolution(from: $0) })?.place {
+                        continuation.resume(returning: .success(place))
+                    } else {
+                        continuation.resume(returning: .failure(Self.failure(for: error)))
+                    }
                 }
             }
+        } onCancel: {
+            box.search.cancel()
         }
+    }
+
+    /// Leva a busca ao fechamento de cancelamento (fora do ator). `MKLocalSearch.cancel()` pode ser chamado de qualquer thread.
+    nonisolated private final class SearchBox: @unchecked Sendable {
+        let search: MKLocalSearch
+        init(_ search: MKLocalSearch) { self.search = search }
     }
 
     nonisolated private static func failure(for error: Error?) -> PlaceSearchFailure {
@@ -253,8 +300,18 @@ final class MapKitPlaceSearch: NSObject, PlaceSearchProviding {
     }
 }
 
-extension MapKitPlaceSearch: @MainActor MKLocalSearchCompleterDelegate {
-    func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
+extension MapKitPlaceSearch: MKLocalSearchCompleterDelegate {
+    // `nonisolated` porque a thread em que o MapKit chama o delegate não é documentada; o trabalho vai ao ator principal.
+    nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
+        Task { @MainActor in self.readResults() }
+    }
+
+    nonisolated func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
+        let failure: PlaceSearchFailure = Self.failure(for: error) == .busy ? .busy : .failed
+        Task { @MainActor in self.onResults?(.failure(failure)) }
+    }
+
+    private func readResults() {
         var map: [String: MKLocalSearchCompletion] = [:]
         let list = completer.results.enumerated().map { index, completion in
             let item = Self.suggestion(completion, index: index)
@@ -263,9 +320,5 @@ extension MapKitPlaceSearch: @MainActor MKLocalSearchCompleterDelegate {
         }
         completions = map
         onResults?(.success(list))
-    }
-
-    func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
-        onResults?(.failure(Self.failure(for: error) == .busy ? .busy : .failed))
     }
 }

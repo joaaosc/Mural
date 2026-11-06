@@ -7,18 +7,44 @@ import SwiftUI
 struct PlaceSearchSheet: View {
     let session: BoardWindowSession
     let request: AppSourceRequest
+    var provider: (any PlaceSearchProviding)?
 
-    @Environment(\.dismiss) private var dismiss
-    @State private var model: PlaceSearchModel
-    @State private var errorMessage: String?
-    @State private var previewItemID = UUID()
-    @FocusState private var isSearchFocused: Bool
+    /// Criado uma vez: `State(initialValue:)` no `init` recriaria modelo e completer a cada reavaliação do pai.
+    @State private var model: PlaceSearchModel?
 
     init(session: BoardWindowSession, request: AppSourceRequest, provider: (any PlaceSearchProviding)? = nil) {
         self.session = session
         self.request = request
-        _model = State(initialValue: PlaceSearchModel(mode: request.app == .weather ? .city : .place, provider: provider))
+        self.provider = provider
     }
+
+    var body: some View {
+        ZStack {
+            if let model {
+                PlaceSearchContent(session: session, request: request, model: model)
+            } else {
+                Color.clear.onAppear {
+                    model = PlaceSearchModel(mode: request.app == .weather ? .city : .place, provider: provider)
+                }
+            }
+        }
+        .frame(minWidth: 560, idealWidth: 600, minHeight: 320, idealHeight: 440)
+        .presentationSizing(.form)
+    }
+}
+
+private struct PlaceSearchContent: View {
+    let session: BoardWindowSession
+    let request: AppSourceRequest
+    @Bindable var model: PlaceSearchModel
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var errorMessage: String?
+    @State private var previewItemID = UUID()
+    @State private var addTask: Task<Void, Never>?
+    @State private var isAdding = false
+    @FocusState private var isSearchFocused: Bool
+    @FocusState private var isListFocused: Bool
 
     private var app: AppleApp { request.app }
     private var appName: String { AppleAppCatalog.shared.displayName(for: app) }
@@ -56,8 +82,6 @@ struct PlaceSearchSheet: View {
                     .accessibilityIdentifier("place-search-open")
             }
         }
-        .frame(minWidth: 440, idealWidth: 560, minHeight: 320, idealHeight: 440)
-        .presentationSizing(.form)
         .task {
             isSearchFocused = true
             // Foco pedido durante a animação da folha pode não pegar: pede de novo quando ela assenta.
@@ -65,6 +89,10 @@ struct PlaceSearchSheet: View {
             if !isSearchFocused { isSearchFocused = true }
         }
         .onChange(of: model.selectedID) { errorMessage = nil }
+        .onChange(of: model.statusMessage) { _, message in
+            if let message { AccessibilityNotification.Announcement(message).post() }
+        }
+        .onDisappear { addTask?.cancel() }
     }
 
     // MARK: Busca
@@ -75,7 +103,13 @@ struct PlaceSearchSheet: View {
                 .textFieldStyle(.roundedBorder)
                 .focused($isSearchFocused)
                 .padding(12)
-                .onSubmit { Task { await addFirstOrChosen() } }
+                .onSubmit { if model.returnPressed() { add() } }
+                .onKeyPress(.downArrow) {
+                    guard let first = model.suggestions.first else { return .ignored }
+                    if model.selectedID == nil { model.select(first.id) }
+                    isListFocused = true
+                    return .handled
+                }
                 .accessibilityIdentifier("place-search-field")
             suggestionList
         }
@@ -89,6 +123,9 @@ struct PlaceSearchSheet: View {
                 ContentUnavailableView.search(text: model.query)
             case .searching:
                 ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .busy, .failed:
+                // O erro já aparece embaixo; "Digite para ver sugestões" ao lado dele confundiria.
+                Color.clear
             default:
                 ContentUnavailableView(
                     isCity ? "Busque uma cidade" : "Busque um lugar", systemImage: "magnifyingglass",
@@ -107,11 +144,16 @@ struct PlaceSearchSheet: View {
                     .accessibilityIdentifier("place-search-row-\(index)")
                 }
             }
+            .focused($isListFocused)
             .contextMenu(forSelectionType: PlaceSuggestion.ID.self) { _ in
             } primaryAction: { ids in
                 guard let id = ids.first else { return }
-                Task {
-                    await model.select(id)?.value
+                let resolving = model.select(id)
+                addTask?.cancel()
+                addTask = Task {
+                    await resolving?.value
+                    // Cancelar a folha ou trocar a escolha no meio da espera não cria cartão.
+                    guard !Task.isCancelled, model.selectedID == id else { return }
                     add()
                 }
             }
@@ -147,18 +189,17 @@ struct PlaceSearchSheet: View {
 
     // MARK: Ações
 
-    private func addFirstOrChosen() async {
-        await model.selectFirstIfNeeded()?.value
-        add()
-    }
-
     private func add() {
         guard let draft = model.draft else { return }
         create(draft)
     }
 
     private func create(_ draft: AppLinkDraft) {
+        // Return no campo e o botão padrão disparam as duas ações: só a primeira vale.
+        guard !isAdding else { return }
+        isAdding = true
         if let message = session.addAppLink(draft: draft, into: request.folderID, at: request.anchor) {
+            isAdding = false
             errorMessage = message
             AccessibilityNotification.Announcement(message).post()
         } else {
