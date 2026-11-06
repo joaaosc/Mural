@@ -89,22 +89,17 @@ struct AppLinkCard: View {
     }
 }
 
-/// Ícone do app (16 pt) e nome localizado numa cápsula de vidro leve, tingida com a cor do app. O vidro é estático e só aqui.
+/// Símbolo do app e nome localizado numa cápsula de vidro leve, tingida com a cor do app. O vidro é estático e só aqui.
 struct AppLinkHeader: View {
     let app: AppleApp
     var foreground: Color = .primary
 
     var body: some View {
         HStack(spacing: 4) {
-            Group {
-                if let icon = AppleAppCatalog.shared.icon(for: app) {
-                    Image(nsImage: icon).resizable()
-                } else {
-                    Image(systemName: app.fallbackSymbol).resizable().scaledToFit().foregroundStyle(app.tint)
-                }
-            }
-            .frame(width: 16, height: 16)
-            .accessibilityHidden(true)
+            Image(systemName: app.symbol)
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(foreground)
+                .accessibilityHidden(true)
             Text(AppleAppCatalog.shared.displayName(for: app))
                 .font(.caption2.weight(.medium))
                 .foregroundStyle(foreground)

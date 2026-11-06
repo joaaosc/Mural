@@ -27,11 +27,10 @@ struct CreationBarTests {
         #expect(catalog.isInstalled(.notes))
     }
 
-    @Test("App ausente: nome de reserva, sem ícone e não instalado")
+    @Test("App ausente: nome de reserva e não instalado")
     func missingApp() {
         let catalog = AppleAppCatalog(locate: { _ in nil }, nameAtURL: { _ in "x" })
         #expect(!catalog.isInstalled(.weather))
         #expect(catalog.displayName(for: .weather) == "Tempo")
-        #expect(catalog.icon(for: .weather) == nil)
     }
 }

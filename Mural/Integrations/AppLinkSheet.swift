@@ -28,14 +28,9 @@ struct AppLinkSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                Group {
-                    if let icon = AppleAppCatalog.shared.icon(for: appleApp) {
-                        Image(nsImage: icon)
-                    } else {
-                        Image(systemName: appleApp.fallbackSymbol).foregroundStyle(appleApp.tint)
-                    }
-                }
-                .accessibilityHidden(true)
+                Image(systemName: appleApp.symbol)
+                    .font(.title3)
+                    .accessibilityHidden(true)
                 Text("Adicionar do \(name)").font(.headline)
             }
             Text(app.sheetInstruction)

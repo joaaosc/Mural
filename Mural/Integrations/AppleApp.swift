@@ -31,9 +31,10 @@ enum AppleApp: String, CaseIterable, Identifiable {
         }
     }
 
-    var fallbackSymbol: String {
+    /// SF Symbol do app: mesma linguagem monocromática do resto da barra e do app.
+    var symbol: String {
         switch self {
-        case .notes: "note.text"
+        case .notes: "text.pad.header"
         case .shortcuts: "square.2.layers.3d"
         case .voiceMemos: "waveform"
         case .maps: "map"
@@ -42,7 +43,19 @@ enum AppleApp: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Cor aproximada do ícone, usada no símbolo de reserva.
+    /// Frase curta do que a pessoa faz ao escolher o app na lista.
+    var pickerHint: String {
+        switch self {
+        case .notes: "Arrastar ou colar uma nota"
+        case .shortcuts: "Escolher um atalho"
+        case .voiceMemos: "Arrastar uma gravação"
+        case .maps: "Buscar um lugar"
+        case .calendar: "Escolher um evento"
+        case .weather: "Buscar uma cidade"
+        }
+    }
+
+    /// Cor aproximada do app, usada só para tingir o vidro do cabeçalho dos cartões.
     var tint: Color {
         switch self {
         case .notes: .yellow
@@ -80,7 +93,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         switch self {
         case .notes: "Adicionar uma nota do Notas (cole o link copiado)"
         case .shortcuts: "Adicionar um atalho (cole o link copiado)"
-        case .voiceMemos: "Adicionar uma gravação do Gravador (arraste-a para o mural ou escolha o arquivo)"
+        case .voiceMemos: "Adicionar uma gravação do Gravador (arraste-a para cá ou escolha o arquivo)"
         case .maps: "Adicionar um lugar do Mapas (cole o link copiado)"
         case .calendar: "Adicionar um evento do Calendário"
         case .weather: "Adicionar a previsão do tempo de um lugar"
@@ -88,7 +101,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
     }
 }
 
-/// Nome localizado, ícone e abertura dos apps da Apple deste Mac. Lidos uma vez e guardados: a barra não toca o disco a cada
+/// Nome localizado e abertura dos apps da Apple deste Mac. Lidos uma vez e guardados: a barra não toca o disco a cada
 /// atualização do `body`.
 @MainActor
 final class AppleAppCatalog {
@@ -99,7 +112,6 @@ final class AppleAppCatalog {
     private let nameAtURL: (URL) -> String
     private var urls: [AppleApp: URL?] = [:]
     private var names: [AppleApp: String] = [:]
-    private var icons: [AppleApp: NSImage] = [:]
 
     init(
         locate: @escaping (AppleApp) -> URL? = { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.bundleID) },
@@ -138,16 +150,5 @@ final class AppleAppCatalog {
         guard let url = installedURL(for: app) else { return false }
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
         return true
-    }
-
-    /// O ícone real do app em 18 pt; `nil` sem o app instalado.
-    func icon(for app: AppleApp) -> NSImage? {
-        if let cached = icons[app] { return cached }
-        guard let url = installedURL(for: app), let icon = NSWorkspace.shared.icon(forFile: url.path).copy() as? NSImage else {
-            return nil
-        }
-        icon.size = NSSize(width: 18, height: 18)
-        icons[app] = icon
-        return icon
     }
 }

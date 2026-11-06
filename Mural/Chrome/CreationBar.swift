@@ -83,15 +83,7 @@ struct CreationBar: View {
         return Button {
             if let linkApp = app.appLinkApp { onAddAppLink(linkApp) } else { onAddAudio() }
         } label: {
-            Label {
-                Text(name)
-            } icon: {
-                if let icon = catalog.icon(for: app) {
-                    Image(nsImage: icon)
-                } else {
-                    Image(systemName: app.fallbackSymbol).foregroundStyle(app.tint)
-                }
-            }
+            Label(name, systemImage: app.symbol)
         }
         .disabled(!installed)
         .accessibilityIdentifier("create-app-\(app.rawValue)")
