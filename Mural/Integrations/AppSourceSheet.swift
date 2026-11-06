@@ -25,7 +25,9 @@ struct AppSourceSheet: View {
             VoiceMemoSheet(session: session, request: request, onChooseFile: onChooseAudioFile)
         case .maps, .weather:
             PlaceSearchSheet(session: session, request: request)
-        case .notes, .shortcuts:
+        case .shortcuts:
+            ShortcutPickerSheet(session: session, request: request)
+        case .notes:
             if let linkApp = request.app.appLinkApp {
                 AppLinkSheet(app: linkApp) { draft in
                     session.addAppLink(draft: draft, into: request.folderID, at: request.anchor)

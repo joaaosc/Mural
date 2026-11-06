@@ -39,9 +39,16 @@ Text editor helper app ("Editor do Mural"):
 
 Apple app cards and file references:
 - Cards for Notes, Shortcuts, Maps, Calendar and Weather are created only when the user pastes or drops an
-  app link or picks an item. Apple apps are opened by URL (applenotes://, shortcuts://, maps.apple.com), never by
-  reading their data. "Run" for a shortcut is offered only on the user's own boards, never on a board that was
-  shared or imported from a file.
+  app link or picks an item. Apple apps are opened by URL (applenotes://, shortcuts://, maps.apple.com). "Run" for a
+  shortcut is offered only on the user's own boards, never on a board that was shared or imported from a file.
+- Shortcuts (Apple Events automation): to let the user pick shortcuts from a list, Mural reads the names, subtitles,
+  colors and folders of the user's shortcuts from "Shortcuts Events" (com.apple.shortcuts.events), using the
+  com.apple.security.scripting-targets entitlement limited to the com.apple.shortcuts.run access group, as documented
+  for sandboxed apps in WWDC21 "Meet Shortcuts for macOS". The macOS Automation consent prompt is shown only when the
+  user clicks "Permitir acesso" in the "Adicionar do Atalhos" sheet (Arquivo > Adicionar de App > Atalhos). Mural never
+  runs, creates or changes a shortcut through Apple Events: the chosen shortcut becomes a card that opens it with
+  shortcuts://open-shortcut, and the card's Run button opens shortcuts://run-shortcut only on the user's own boards.
+  If the user denies access, the sheet points to System Settings and still accepts a pasted shortcut link.
 - Calendar: the system permission (full access, needed to find the chosen event again) is requested only when the
   user taps "Permitir acesso" in the event picker. Events are only read, never changed.
 - Weather: forecasts come from Apple WeatherKit, with the Apple Weather mark and the "Fontes de dados" link

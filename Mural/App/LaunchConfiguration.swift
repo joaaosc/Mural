@@ -14,6 +14,12 @@ enum LaunchConfiguration {
         isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingImportedBoard")
     }
 
+    /// `-uiTestingShortcutsDenied` (junto de `-uiTesting`): o Atalhos falso nega a permissão de Automação, para conferir a folha
+    /// sem acesso.
+    static var deniesShortcuts: Bool {
+        isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingShortcutsDenied")
+    }
+
     /// Execuções de teste (de interface, manuais ou de desempenho) não restauram a janela do lançamento anterior: o tamanho
     /// guardado por capturas ou conferências manuais faria cada rodada começar com um quadro diferente.
     static var restoresWindows: Bool {

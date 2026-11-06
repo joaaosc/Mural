@@ -5,12 +5,15 @@ public enum SystemSettingsPane: Sendable {
     case reminders
     case calendars
     case media
+    /// Automação: a permissão de um app controlar outro por Apple Events (o Mural lendo a lista do Atalhos).
+    case automation
 
-    private var url: URL? {
+    var url: URL? {
         switch self {
         case .reminders: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Reminders")
         case .calendars: URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Calendars")
         case .media: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Media")
+        case .automation: URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Automation")
         }
     }
 

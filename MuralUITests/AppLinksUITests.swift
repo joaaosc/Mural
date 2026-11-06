@@ -202,6 +202,32 @@ final class AppLinksUITests: XCTestCase {
     }
 
     @MainActor
+    func testShortcutPickerCreatesCard() throws {
+        let app = launch()
+        openAppSource(app, "shortcuts")
+        let row = app.descendants(matching: .any)["shortcut-picker-row-fake-1"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "a folha lista os atalhos do falso")
+        row.click()
+        attach(app, "folha-atalhos")
+        let add = app.descendants(matching: .any)["shortcut-picker-add"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "a folha tem o botão Adicionar")
+        XCTAssertTrue(add.isEnabled, "com um atalho marcado, Adicionar habilita")
+        add.click()
+        XCTAssertTrue(app.buttons["Resumo do dia"].waitForExistence(timeout: 5), "o cartão do atalho deveria aparecer")
+    }
+
+    @MainActor
+    func testShortcutPickerDeniedOffersSettingsAndPaste() throws {
+        let app = launch(extra: ["-uiTestingShortcutsDenied"])
+        openAppSource(app, "shortcuts")
+        XCTAssertTrue(
+            app.descendants(matching: .any)["shortcut-picker-denied"].firstMatch.waitForExistence(timeout: 5),
+            "sem permissão, a folha explica e oferece os Ajustes do Sistema")
+        XCTAssertTrue(app.buttons["shortcut-picker-paste"].exists, "o link colado continua possível")
+        attach(app, "folha-atalhos-negado")
+    }
+
+    @MainActor
     private func addWeatherCard(in app: XCUIApplication) {
         openAppSource(app, "weather")
         let field = app.textFields["place-search-field"]
