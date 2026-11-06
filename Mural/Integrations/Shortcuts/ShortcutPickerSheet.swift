@@ -86,11 +86,18 @@ struct ShortcutPickerSheet: View {
             }
             .accessibilityIdentifier("shortcut-picker-denied")
         case .unavailable:
-            message("Não deu para ler os atalhos neste Mac. No \(appName), use Compartilhar › Copiar Link iCloud e cole o link aqui.")
+            message("Não deu para ler os atalhos neste Mac. No \(appName), use Compartilhar › Copiar Link iCloud e cole o link aqui.") {
+                Button("Tentar de novo") {
+                    access = nil
+                    Task { access = await provider.authorization() }
+                }
+                .accessibilityIdentifier("shortcut-picker-retry")
+            }
         case .granted:
             if loadFailed {
                 message("Não deu para ler a lista do \(appName).") {
                     Button("Tentar de novo") { Task { await load() } }
+                        .accessibilityIdentifier("shortcut-picker-retry")
                 }
             } else if let entries {
                 picker(entries)
@@ -183,8 +190,17 @@ struct ShortcutPickerSheet: View {
 
     /// Um cartão por atalho marcado, na ordem da marcação, com um desfazer só ("Adicionar Atalhos").
     private func add() {
-        if session.importAppLinks(chosen.compactMap(\.draft), into: request.folderID, at: request.anchor).isEmpty {
+        let created = session.importAppLinks(chosen.compactMap(\.draft), into: request.folderID, at: request.anchor).count
+        if created == 0 {
             show("Nenhum atalho foi adicionado: eles já estão no mural, ou o mural é somente leitura.")
+        } else if created < chosen.count {
+            // Não fecha calada: parte dos marcados não virou cartão.
+            let skipped = chosen.count - created
+            chosen = []
+            show(
+                skipped == 1
+                    ? "1 atalho já estava no mural ou tem o mesmo nome de outro."
+                    : "\(skipped) atalhos já estavam no mural ou têm o mesmo nome de outro.")
         } else {
             dismiss()
         }

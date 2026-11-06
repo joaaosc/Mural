@@ -48,6 +48,8 @@ Apple app cards and file references:
   user clicks "Permitir acesso" in the "Adicionar do Atalhos" sheet (Arquivo > Adicionar de App > Atalhos). Mural never
   runs, creates or changes a shortcut through Apple Events: the chosen shortcut becomes a card that opens it with
   shortcuts://open-shortcut, and the card's Run button opens shortcuts://run-shortcut only on the user's own boards.
+  The com.apple.shortcuts.run access group would also allow running shortcuts, but Mural sends no such event: it only
+  reads the list. The hardened runtime also carries com.apple.security.automation.apple-events.
   If the user denies access, the sheet points to System Settings and still accepts a pasted shortcut link.
 - Calendar: the system permission (full access, needed to find the chosen event again) is requested only when the
   user taps "Permitir acesso" in the event picker. Events are only read, never changed.

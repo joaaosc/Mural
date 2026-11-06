@@ -20,7 +20,10 @@ nonisolated struct ShortcutEntry: Identifiable, Hashable, Sendable {
 }
 
 /// A lista não pôde ser lida (permissão retirada no meio, tempo esgotado, alvo fechado).
-nonisolated struct ShortcutsReadError: Error {}
+nonisolated struct ShortcutsReadError: Error {
+    /// O prazo (de um evento ou da leitura inteira) acabou.
+    var timedOut = false
+}
 
 /// Ponte com o app Atalhos. Há uma versão real (um ator, que fala com o Shortcuts Events fora do ator principal) e uma falsa para
 /// os testes.

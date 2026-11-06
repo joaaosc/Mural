@@ -58,6 +58,37 @@ struct ShortcutsLibraryTests {
         #expect(ScriptingShortcutsLibrary.hex("vermelho") == nil)
     }
 
+    @Test("Cor do descritor typeRGBColor (3 × UInt16 big-endian)")
+    func colorHexFromDescriptor() throws {
+        let data = Data([0xFF, 0xFF, 0x80, 0x80, 0x00, 0x00])
+        let descriptor = try #require(NSAppleEventDescriptor(descriptorType: DescType(typeRGBColor), data: data))
+        #expect(ScriptingShortcutsLibrary.hex(descriptor) == "#FF8000")
+        let text = NSAppleEventDescriptor(string: "x")
+        #expect(ScriptingShortcutsLibrary.hex(text) == nil)
+    }
+
+    @Test("Montagem com colunas de tamanhos diferentes, pasta ausente e cor nula")
+    func assembly() {
+        let result = ScriptingShortcutsLibrary.entries(
+            ids: ["a", "b", nil, "d"], names: ["Alfa", "Beta", "Sem id", ""], subtitles: ["Sub", ""], colors: ["texto"],
+            folders: ["a": "Rotina"])
+        #expect(result.map(\.id) == ["a", "b"])
+        #expect(result[0].folderName == "Rotina")
+        #expect(result[0].subtitle == "Sub")
+        #expect(result[0].colorHex == nil)
+        #expect(result[1].folderName == nil)
+        #expect(result[1].subtitle == nil)
+        // Menos nomes do que ids: o que não tem nome some em vez de estourar o índice.
+        #expect(ScriptingShortcutsLibrary.entries(ids: ["a", "b"], names: ["Alfa"], subtitles: [], colors: [], folders: [:]).count == 1)
+    }
+
+    @Test("Indisponível: nada é listado")
+    func unavailable() async {
+        let fake = FakeShortcutsLibrary(access: .unavailable)
+        #expect(await fake.authorization() == .unavailable)
+        await #expect(throws: ShortcutsReadError.self) { try await fake.shortcuts() }
+    }
+
     /// Spike do caminho real: abre o Shortcuts Events e pergunta a permissão SEM mostrar aviso. Precisa do app hospedeiro assinado com
     /// `scripting-targets`; só roda com `MURAL_AUTOMATION_SPIKE` (o aviso real do sistema exige a pessoa).
     @Test(
@@ -72,7 +103,12 @@ struct ShortcutsLibraryTests {
         #expect([.notDetermined, .granted].contains(state), "estado devolvido: \(state)")
         if state == .granted {
             let list = try await library.shortcuts()
-            print("MURAL_AUTOMATION_SPIKE shortcuts=\(list.count) folders=\(Set(list.compactMap(\.folderName)).count)")
+            let folderNames = Set(list.compactMap(\.folderName))
+            print("MURAL_AUTOMATION_SPIKE shortcuts=\(list.count) folders=\(folderNames.count)")
+            #expect(!list.isEmpty)
+            // Pastas só existem se a pessoa as criou: sem pastas, não há o que afirmar sobre elas.
+            if !folderNames.isEmpty { #expect(list.contains { $0.folderName != nil }) }
+            #expect(list.contains { $0.colorHex != nil })
         }
     }
 }

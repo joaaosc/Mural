@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import MuralKit
 import Testing
@@ -33,5 +34,17 @@ struct AppLinkInputTests {
         #expect(AppLinkInput.evaluate("Lisboa:PT", for: .weather).draft?.app == .weather)
         #expect(AppLinkInput.evaluate("https://example.com", for: .maps) == .invalid)
         #expect(AppLinkInput.evaluate("Paris:França", for: .notes) == .invalid)
+    }
+
+    @Test("Colar link lê a área de transferência indicada")
+    func pasted() {
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("mural.tests.\(UUID().uuidString)"))
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.clearContents()
+        pasteboard.setString("shortcuts://open-shortcut?name=Foco", forType: .string)
+        #expect(AppLinkInput.pasted(for: .shortcuts, from: pasteboard)?.title == "Foco")
+        #expect(AppLinkInput.pasted(for: .notes, from: pasteboard) == nil)
+        pasteboard.clearContents()
+        #expect(AppLinkInput.pasted(for: .shortcuts, from: pasteboard) == nil)
     }
 }

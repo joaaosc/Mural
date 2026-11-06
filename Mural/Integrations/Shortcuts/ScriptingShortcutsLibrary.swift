@@ -1,5 +1,6 @@
 import AppKit
 import CoreServices
+import OSLog
 import ScriptingBridge
 
 /// Lê os atalhos da pessoa pelo "Shortcuts Events", o caminho que a Apple documenta para apps em sandbox (WWDC21 "Meet Shortcuts for
@@ -21,9 +22,9 @@ actor ScriptingShortcutsLibrary {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = false
         guard let target = try? await NSWorkspace.shared.openApplication(at: url, configuration: configuration) else { return false }
-        // Teto de 5 s para terminar de abrir.
+        // Teto de 12 s para terminar de abrir.
         var waited = 0
-        while !target.isFinishedLaunching, waited < 50 {
+        while !target.isFinishedLaunching, waited < 120 {
             try? await Task.sleep(for: .milliseconds(100))
             waited += 1
         }
@@ -63,8 +64,14 @@ actor ScriptingShortcutsLibrary {
         }
     }
 
+    /// Prazo da leitura inteira (todos os eventos somados).
+    nonisolated static let readDeadline: TimeInterval = 20
+
+    private static let logger = Logger(subsystem: "com.joaocosta.Mural", category: "Atalhos")
+
     /// Nome, id, subtítulo e cor de todos os atalhos (um evento por propriedade) e a pasta de cada um (um evento por pasta).
     func readShortcuts() throws -> [ShortcutEntry] {
+        let deadline = Date.now.addingTimeInterval(Self.readDeadline)
         guard let app = SBApplication(bundleIdentifier: Self.bundleIdentifier) else { throw ShortcutsReadError() }
         // Sem delegate, cada evento que falha vira exceção do Objective-C, que o Swift não captura e derruba o app.
         app.delegate = ScriptingFailureDelegate()
@@ -73,50 +80,107 @@ actor ScriptingShortcutsLibrary {
         guard app.responds(to: NSSelectorFromString("shortcuts")),
             let list = app.value(forKey: "shortcuts") as? SBElementArray
         else { throw ShortcutsReadError() }
-        let ids = try values(list, "id", of: app).map { $0 as? String }
-        let names = try values(list, "name", of: app).map { $0 as? String }
+        let ids = try values(list, "id", of: app, deadline: deadline).map { $0 as? String }
+        let names = try values(list, "name", of: app, deadline: deadline).map { $0 as? String }
         guard ids.count == names.count else { throw ShortcutsReadError() }
-        let folders = folderNames(of: app)
+        // Vazio só vale se o alvo também conta zero: uma resposta vazia com atalhos existentes é falha de leitura.
+        if ids.isEmpty {
+            let total = list.count
+            if app.lastError() != nil || total > 0 { throw ShortcutsReadError() }
+        }
+        let folders = folderNames(of: app, deadline: deadline)
         // Subtítulo e cor são enfeite: se falharem, a lista vem sem eles.
-        let subtitles = (try? values(list, "subtitle", of: app)) ?? []
-        let colors = (try? values(list, "color", of: app)) ?? []
-        return ids.indices.compactMap { index in
-            guard let id = ids[index], let name = names[index], !name.isEmpty else { return nil }
+        let subtitles = (try? values(list, "subtitle", of: app, deadline: deadline)) ?? []
+        let colors = (try? values(list, "color", of: app, deadline: deadline)) ?? []
+        return Self.entries(ids: ids, names: names, subtitles: subtitles, colors: colors, folders: folders)
+    }
+
+    /// Junta as colunas lidas (podem ter tamanhos diferentes: o que falta vira "sem") nos atalhos da folha. Pura, para testar.
+    nonisolated static func entries(
+        ids: [String?], names: [String?], subtitles: [Any], colors: [Any], folders: [String: String]
+    ) -> [ShortcutEntry] {
+        ids.indices.compactMap { index in
+            guard let id = ids[index], names.indices.contains(index), let name = names[index], !name.isEmpty else { return nil }
             let subtitle = subtitles.indices.contains(index) ? (subtitles[index] as? String).flatMap { $0.isEmpty ? nil : $0 } : nil
-            let color = colors.indices.contains(index) ? Self.hex(colors[index]) : nil
+            let color = colors.indices.contains(index) ? hex(colors[index]) : nil
             return ShortcutEntry(id: id, name: name, subtitle: subtitle, folderName: folders[id], colorHex: color)
         }
     }
 
-    /// id do atalho → nome da pasta. Uma pasta que falha só deixa os atalhos dela em "Sem pasta".
-    private func folderNames(of app: SBApplication) -> [String: String] {
-        guard app.responds(to: NSSelectorFromString("folders")), let folders = app.value(forKey: "folders") as? SBElementArray,
-            let names = try? values(folders, "name", of: app)
-        else { return [:] }
+    /// id do atalho → nome da pasta. O dicionário só declara o acessor `id` para pasta, então cada pasta é buscada por id (a posição
+    /// não vale). Falha na leitura das pastas deixa os atalhos em "Sem pasta", mas fica registrada.
+    private func folderNames(of app: SBApplication, deadline: Date) -> [String: String] {
+        guard app.responds(to: NSSelectorFromString("folders")), let folders = app.value(forKey: "folders") as? SBElementArray else {
+            Self.logger.error("Pastas: o alvo não expõe o elemento")
+            return [:]
+        }
+        let folderIDs: [Any]
+        let folderTitles: [Any]
+        do {
+            folderIDs = try values(folders, "id", of: app, deadline: deadline)
+            folderTitles = try values(folders, "name", of: app, deadline: deadline)
+        } catch {
+            Self.logger.error("Pastas: falha ao ler ids e nomes (\(String(describing: error), privacy: .public))")
+            return [:]
+        }
         var map: [String: String] = [:]
-        for (index, name) in names.enumerated() {
-            guard let name = name as? String, !name.isEmpty, let folder = folders.object(at: index) as? SBObject,
-                folder.responds(to: NSSelectorFromString("shortcuts")),
-                let members = folder.value(forKey: "shortcuts") as? SBElementArray,
-                let ids = try? values(members, "id", of: app)
+        for (index, rawID) in folderIDs.enumerated() {
+            guard index < folderTitles.count, let folderID = rawID as? String, let name = folderTitles[index] as? String, !name.isEmpty
             else { continue }
-            for case let id as String in ids { map[id] = name }
+            do {
+                try checkpoint(deadline)
+                guard let folder = folders.object(withID: folderID) as? SBObject,
+                    folder.responds(to: NSSelectorFromString("shortcuts")),
+                    let members = folder.value(forKey: "shortcuts") as? SBElementArray
+                else { continue }
+                for case let id as String in try values(members, "id", of: app, deadline: deadline) { map[id] = name }
+            } catch let failure as ShortcutsReadError where failure.timedOut {
+                // Um evento que estourou o tempo encerra o laço: não esperar 10 s por pasta.
+                Self.logger.error("Pastas: tempo esgotado, as demais ficam sem pasta")
+                break
+            } catch {
+                Self.logger.error("Pasta ignorada: \(String(describing: error), privacy: .public)")
+            }
         }
         return map
     }
 
+    /// Cancelamento da tarefa e prazo total, conferidos entre um evento e outro.
+    private func checkpoint(_ deadline: Date) throws {
+        try Task.checkCancellation()
+        if Date.now >= deadline { throw ShortcutsReadError(timedOut: true) }
+    }
+
     /// Uma propriedade de todos os elementos. A falha de um evento (negado, tempo esgotado) chega pelo `lastError`, nunca por exceção.
-    private func values(_ elements: SBElementArray, _ key: String, of app: SBApplication) throws -> [Any] {
+    private func values(_ elements: SBElementArray, _ key: String, of app: SBApplication, deadline: Date) throws -> [Any] {
+        try checkpoint(deadline)
         let result = elements.array(byApplying: NSSelectorFromString(key))
         // `lastError` chega ao Swift como método: sem os parênteses, a comparação seria com a própria função e sempre verdadeira.
-        if app.lastError() != nil { throw ShortcutsReadError() }
+        if let error = app.lastError() {
+            throw ShortcutsReadError(timedOut: (error as NSError).code == Self.timeoutCode)
+        }
         return result
     }
 
-    /// Cor `#RRGGBB` no sRGB; o que não for cor vira `nil`.
+    /// `errAETimeout`.
+    private nonisolated static let timeoutCode = -1712
+
+    /// Cor `#RRGGBB` no sRGB; o que não for cor vira `nil`. Aceita `NSColor` e o descritor `typeRGBColor` (3 × UInt16 big-endian).
     nonisolated static func hex(_ value: Any) -> String? {
-        guard let color = (value as? NSColor)?.usingColorSpace(.sRGB) else { return nil }
-        let channels = [color.redComponent, color.greenComponent, color.blueComponent].map { Int((min(max($0, 0), 1) * 255).rounded()) }
+        let channels: [Int]
+        if let color = (value as? NSColor)?.usingColorSpace(.sRGB) {
+            channels = [color.redComponent, color.greenComponent, color.blueComponent].map { Int((min(max($0, 0), 1) * 255).rounded()) }
+        } else if let descriptor = value as? NSAppleEventDescriptor, descriptor.descriptorType == DescType(typeRGBColor),
+            descriptor.data.count == 6
+        {
+            let bytes = [UInt8](descriptor.data)
+            channels = stride(from: 0, to: 6, by: 2).map {
+                let raw = UInt16(bytes[$0]) << 8 | UInt16(bytes[$0 + 1])
+                return Int((Double(raw) / 65535 * 255).rounded())
+            }
+        } else {
+            return nil
+        }
         return String(format: "#%02X%02X%02X", channels[0], channels[1], channels[2])
     }
 }

@@ -268,12 +268,12 @@ final class MapKitPlaceSearch: NSObject, PlaceSearchProviding {
                 }
             }
         } onCancel: {
-            box.search.cancel()
+            Task { @MainActor in box.search.cancel() }
         }
     }
 
-    /// Leva a busca ao fechamento de cancelamento (fora do ator). `MKLocalSearch.cancel()` pode ser chamado de qualquer thread.
-    nonisolated private final class SearchBox: @unchecked Sendable {
+    /// Leva a busca ao fechamento de cancelamento (que volta ao ator principal para cancelar).
+    @MainActor private final class SearchBox {
         let search: MKLocalSearch
         init(_ search: MKLocalSearch) { self.search = search }
     }

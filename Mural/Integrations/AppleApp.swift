@@ -92,7 +92,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
     var helpText: String {
         switch self {
         case .notes: "Adicionar uma nota do Notas (cole o link copiado)"
-        case .shortcuts: "Adicionar um atalho (cole o link copiado)"
+        case .shortcuts: "Adicionar um atalho"
         case .voiceMemos: "Adicionar uma gravação do Gravador (arraste-a para cá ou escolha o arquivo)"
         case .maps: "Adicionar um lugar do Mapas (cole o link copiado)"
         case .calendar: "Adicionar um evento do Calendário"
