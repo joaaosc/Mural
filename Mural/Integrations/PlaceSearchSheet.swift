@@ -169,11 +169,7 @@ struct PlaceSearchSheet: View {
     /// O link copiado daquele app cria o cartão direto; outro conteúdo vira um aviso.
     private func pasteLink() {
         guard let linkApp = app.appLinkApp else { return }
-        var text = NSPasteboard.general.string(forType: .string) ?? ""
-        if let draft = AppLinkPasteboardReader.drafts(from: .general).first(where: { $0.app == linkApp }) {
-            text = draft.url.absoluteString
-        }
-        if let draft = AppLinkInput.evaluate(text, for: linkApp).draft {
+        if let draft = AppLinkInput.pasted(for: linkApp) {
             create(draft)
         } else {
             let message = "A área de transferência não tem um link do \(appName)."

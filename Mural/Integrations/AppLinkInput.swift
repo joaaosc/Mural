@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import MuralKit
 
 /// O que a pessoa digitou na folha de um app da Apple, avaliado para aquele app. Separado da view para ser testado.
@@ -36,6 +36,16 @@ enum AppLinkInput: Equatable {
     var draft: AppLinkDraft? {
         if case .ready(let draft) = self { return draft }
         return nil
+    }
+
+    /// O link daquele app na área de transferência. Só por gesto da pessoa ("Colar link"): ler ao abrir a folha faria o macOS
+    /// pedir permissão sem contexto.
+    static func pasted(for app: AppLinkApp, from pasteboard: NSPasteboard = .general) -> AppLinkDraft? {
+        var text = pasteboard.string(forType: .string) ?? ""
+        if let draft = AppLinkPasteboardReader.drafts(from: pasteboard).first(where: { $0.app == app }) {
+            text = draft.url.absoluteString
+        }
+        return evaluate(text, for: app).draft
     }
 }
 
