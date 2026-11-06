@@ -293,8 +293,10 @@ private struct LoadedRootView: View {
             handleDrop(urls: urls, location: location)
         }
         .onDrop(
-            of: MusicPasteboardReader.dropTypeIdentifiers,
-            delegate: MusicDropDelegate { drafts, location in handleMusicDrop(drafts, location: location) }
+            of: MusicDropDelegate.acceptedTypeIdentifiers,
+            delegate: MusicDropDelegate(
+                receive: { drafts, location in handleMusicDrop(drafts, location: location) },
+                receiveAudio: { providers, location in handleAudioDrop(providers, location: location) })
         )
         .fileImporter(
             isPresented: $session.isImporterPresented,
@@ -556,6 +558,24 @@ private struct LoadedRootView: View {
         }
         importMusic(
             drafts, into: currentFolderID, anchor: session.dropAnchor(localPoint: location), animation: importAnimation)
+        return true
+    }
+
+    /// Gravação arrastada do Gravador: o arquivo vem da promessa, é copiado para a pasta de passagem e importado.
+    private func handleAudioDrop(_ providers: [NSItemProvider], location: CGPoint) -> Bool {
+        guard session.acceptsNewContent else {
+            explainRefusalIfNeeded()
+            return false
+        }
+        let folder = currentFolderID
+        let animation = importAnimation
+        let anchor = session.dropAnchor(localPoint: location)
+        Task {
+            let message = await PromisedAudioReceiver.receive(providers) { urls in
+                await session.importPasted(.files(urls), into: folder, anchor: anchor, animation: animation)
+            }
+            if let message { AccessibilityNotification.Announcement(message).post() }
+        }
         return true
     }
 

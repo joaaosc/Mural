@@ -18,13 +18,14 @@ struct VoiceMemoSheet: View {
             IntegrationSheetHeader(
                 symbol: AppleApp.voiceMemos.symbol,
                 title: "Adicionar do \(name)",
-                subtitle: "O \(name) não tem como ser lido por outros apps: arraste a gravação ou escolha o arquivo.")
+                subtitle: "Arraste a gravação para cá ou para o mural, ou escolha o arquivo.")
             Divider()
             IntegrationDropZone(
                 symbol: "waveform.badge.plus",
                 title: "Arraste uma gravação do \(name) para cá",
                 subtitle: "Aceita arquivos de áudio.",
-                onDrop: handleDrop)
+                onDrop: handleDrop,
+                onAudioProviders: handleProviders)
             if let errorMessage {
                 Text(errorMessage)
                     .font(.callout)
@@ -73,6 +74,25 @@ struct VoiceMemoSheet: View {
         let anchor = request.anchor
         let animation: Animation? = reduceMotion ? nil : .smooth
         Task { await session.importPasted(.files(audio), into: folder, anchor: anchor, animation: animation) }
+        dismiss()
+        return true
+    }
+
+    private func handleProviders(_ providers: [NSItemProvider]) -> Bool {
+        guard session.acceptsNewContent else {
+            fail("Este mural não aceita novos itens agora.")
+            return false
+        }
+        let folder = request.folderID
+        let anchor = request.anchor
+        let animation: Animation? = reduceMotion ? nil : .smooth
+        let session = session
+        Task {
+            let message = await PromisedAudioReceiver.receive(providers) { urls in
+                await session.importPasted(.files(urls), into: folder, anchor: anchor, animation: animation)
+            }
+            if let message { fail(message) }
+        }
         dismiss()
         return true
     }

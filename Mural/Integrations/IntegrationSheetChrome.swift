@@ -33,6 +33,8 @@ struct IntegrationDropZone: View {
     let title: String
     let subtitle: String
     let onDrop: ([URL]) -> Bool
+    /// Áudio prometido (Gravador): quando presente, a área também aceita provedores de áudio sem URL de arquivo.
+    var onAudioProviders: (([NSItemProvider]) -> Bool)?
 
     @State private var isTargeted = false
 
@@ -59,6 +61,12 @@ struct IntegrationDropZone: View {
             onDrop(urls)
         } isTargeted: {
             isTargeted = $0
+        }
+        .onDrop(of: [.audio], isTargeted: nil) { providers in
+            // Arquivo do Finder já foi tratado pela URL; aqui só entra o que veio sem `public.file-url`.
+            guard let onAudioProviders, !providers.contains(where: { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) })
+            else { return false }
+            return onAudioProviders(providers)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title). \(subtitle)")
