@@ -108,7 +108,8 @@ actor ScriptingShortcutsLibrary {
     /// Uma propriedade de todos os elementos. A falha de um evento (negado, tempo esgotado) chega pelo `lastError`, nunca por exceção.
     private func values(_ elements: SBElementArray, _ key: String, of app: SBApplication) throws -> [Any] {
         let result = elements.array(byApplying: NSSelectorFromString(key))
-        if app.lastError != nil { throw ShortcutsReadError() }
+        // `lastError` chega ao Swift como método: sem os parênteses, a comparação seria com a própria função e sempre verdadeira.
+        if app.lastError() != nil { throw ShortcutsReadError() }
         return result
     }
 
