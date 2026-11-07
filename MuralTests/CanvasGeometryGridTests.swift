@@ -52,21 +52,36 @@ struct CanvasGeometryGridTests {
         CanvasZoom.Area(extent: CGSize(width: 3_000, height: 2_000), margin: 240, zoom: zoom).layout
     }
 
-    /// O alcance do `ScrollView`, pela regra medida: do começo, `−leading, −top`, até a borda do conteúdo encostar na da área inteira.
-    private func reach(_ metrics: CanvasScrollMetrics) -> (low: CGPoint, high: CGPoint) {
+    /// O alcance do `ScrollView`, como fato geométrico e não como a conta do código. Medido no app em 07/11, com a lista à mostra
+    /// (recuos 52 e 240, área inteira 1 240 × 800, área rolável 11 656 × 19 410): um pedido muito além do fim parou em (10 416,
+    /// 18 610), onde a borda da área inteira encosta na do conteúdo (10 416 + 1 240 = 11 656); um muito antes do começo parou em
+    /// (−240, −52), onde a origem do conteúdo fica no canto da área útil. Os dois iguais à previsão do controlador.
+    private func atStart(_ metrics: CanvasScrollMetrics) -> Bool {
+        metrics.usableRect.origin == .zero
+    }
+
+    private func atEnd(_ metrics: CanvasScrollMetrics) -> Bool {
         let insets = metrics.contentInsets
-        return (
-            CGPoint(x: -insets.leading, y: -insets.top),
-            CGPoint(
-                x: metrics.contentSize.width - metrics.containerSize.width - insets.leading,
-                y: metrics.contentSize.height - metrics.containerSize.height - insets.top)
-        )
+        return abs(metrics.visibleRect.maxX - (metrics.contentSize.width + insets.trailing)) < 0.001
+            && abs(metrics.visibleRect.maxY - (metrics.contentSize.height + insets.bottom)) < 0.001
+    }
+
+    /// Dentro do alcance: a área útil não começa antes do conteúdo, e a inteira não passa do fim dele (mais os recuos do fim).
+    private func inside(_ metrics: CanvasScrollMetrics) -> Bool {
+        let insets = metrics.contentInsets
+        return metrics.usableRect.minX >= -0.001 && metrics.usableRect.minY >= -0.001
+            && metrics.visibleRect.maxX <= metrics.contentSize.width + insets.trailing + 0.001
+            && metrics.visibleRect.maxY <= metrics.contentSize.height + insets.bottom + 0.001
     }
 
     private func metrics(_ insets: Insets, zoom: CGFloat, place: Place) -> CanvasScrollMetrics {
         let base = CanvasScrollMetrics(
             contentOffset: .zero, containerSize: container, contentSize: contentSize(zoom: zoom), contentInsets: insets.value)
-        let (low, high) = reach(base)
+        // O começo põe a origem do conteúdo no canto da área útil; o fim, a borda da área inteira na do conteúdo.
+        let low = CGPoint(x: -insets.value.leading, y: -insets.value.top)
+        let high = CGPoint(
+            x: base.contentSize.width + insets.value.trailing - base.visibleRect.width,
+            y: base.contentSize.height + insets.value.bottom - base.visibleRect.height)
         let offset =
             switch place {
             case .start: low
@@ -122,7 +137,6 @@ struct CanvasGeometryGridTests {
     @Test("O limite não muda o que já está dentro e sempre devolve um ponto dentro do alcance", arguments: cases)
     func clampIsIdempotentAndInsideTheReach(_ testCase: Case) {
         let geometry = metrics(testCase)
-        let (low, high) = reach(geometry)
         let probes = [
             CGPoint(x: -1e6, y: -1e6), CGPoint(x: 1e6, y: 1e6), geometry.contentOffset,
             CGPoint(x: geometry.contentOffset.x + 10, y: geometry.contentOffset.y - 10),
@@ -130,7 +144,7 @@ struct CanvasGeometryGridTests {
         for probe in probes {
             let clamped = geometry.clamped(probe)
             #expect(geometry.clamped(clamped) == clamped)
-            #expect(clamped.x >= low.x && clamped.x <= high.x && clamped.y >= low.y && clamped.y <= high.y)
+            #expect(inside(geometry.scrolled(to: clamped)))
         }
         #expect(geometry.clamped(geometry.contentOffset) == geometry.contentOffset)
     }
@@ -166,13 +180,12 @@ struct CanvasGeometryGridTests {
     @Test("O pedido para nas duas pontas do alcance", arguments: cases)
     func targetOffsetStopsAtBothEnds(_ testCase: Case) {
         let geometry = metrics(testCase)
-        let (low, high) = reach(geometry)
         let before = CanvasWorkspaceMath.targetOffset(
             centering: CGPoint(x: -1e6, y: -1e6), zoom: testCase.zoom, origin: origin, in: geometry)
         let after = CanvasWorkspaceMath.targetOffset(
             centering: CGPoint(x: 1e6, y: 1e6), zoom: testCase.zoom, origin: origin, in: geometry)
-        #expect(before == low)
-        #expect(after == high)
+        #expect(atStart(geometry.scrolled(to: before)))
+        #expect(atEnd(geometry.scrolled(to: after)))
     }
 
     @Test("O ponto sob uma posição local é o da área útil mais a posição", arguments: cases)
@@ -277,12 +290,11 @@ struct CanvasGeometryGridTests {
     @Test("O arrasto da mão para nas duas pontas do alcance", arguments: Insets.allCases)
     func panStopsAtTheReach(_ insets: Insets) {
         let controller = makeController(insets)
-        let (low, high) = reach(controller.metrics)
         controller.pan(CGSize(width: 1e6, height: 1e6))
-        #expect(controller.scrollOffset == low)
+        #expect(atStart(controller.metrics))
         controller.pan(nil)
         controller.pan(CGSize(width: -1e6, height: -1e6))
-        #expect(controller.scrollOffset == high)
+        #expect(atEnd(controller.metrics))
         controller.pan(nil)
     }
 
