@@ -67,6 +67,27 @@ struct MapSnapshotCacheTests {
         #expect(renders == 2)
     }
 
+    @Test("O pino é desenhado em pontos: o mapa cobre a imagem inteira, nos quatro cantos, numa tela Retina")
+    func pinKeepsTheMapOverTheWholeImage() throws {
+        let map = NSImage(size: NSSize(width: 300, height: 140), flipped: false) { rect in
+            NSColor(deviceRed: 0.2, green: 0.6, blue: 0.4, alpha: 1).setFill()
+            rect.fill()
+            return true
+        }
+        let image = MapSnapshotCache.withPin(map, scale: 2)
+        let rep = try #require(image.representations.first as? NSBitmapImageRep)
+        #expect(image.size == NSSize(width: 300, height: 140))
+        #expect(rep.pixelsWide == 600 && rep.pixelsHigh == 280)
+        // O pino fica no centro: os cantos só têm o mapa.
+        for (x, y) in [(4, 4), (595, 4), (4, 275), (595, 275)] {
+            let pixel = try #require(rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB))
+            #expect(pixel.alphaComponent > 0.99, "o canto \(x),\(y) deveria ser opaco")
+            #expect(
+                abs(pixel.redComponent - 0.2) < 0.02 && abs(pixel.greenComponent - 0.6) < 0.02 && abs(pixel.blueComponent - 0.4) < 0.02,
+                "o canto \(x),\(y) deveria ter a cor do mapa")
+        }
+    }
+
     @Test("Cancelar o último que espera cancela o render e não conta como falha")
     func cancelStopsRender() async {
         var started = false

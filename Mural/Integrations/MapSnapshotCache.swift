@@ -140,7 +140,7 @@ final class MapSnapshotCache {
 
     /// O pino vermelho com a ponta no centro da imagem (o centro é o ponto pedido). Rasteriza UMA vez, numa imagem de bitmap na
     /// escala da tela: um `NSImage(drawingHandler:)` redesenharia o mapa e o símbolo a cada exibição.
-    private static func withPin(_ map: NSImage, scale: Int) -> NSImage {
+    static func withPin(_ map: NSImage, scale: Int) -> NSImage {
         let configuration = NSImage.SymbolConfiguration(pointSize: 26, weight: .semibold)
             .applying(.init(paletteColors: [.systemRed]))
         let pin = NSImage(systemSymbolName: "mappin", accessibilityDescription: nil)?.withSymbolConfiguration(configuration)
@@ -148,11 +148,12 @@ final class MapSnapshotCache {
         guard
             let rep = NSBitmapImageRep(
                 bitmapDataPlanes: nil, pixelsWide: Int(size.width) * scale, pixelsHigh: Int(size.height) * scale, bitsPerSample: 8,
-                samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
-            let context = NSGraphicsContext(bitmapImageRep: rep)
+                samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
         else { return map }
-        // O tamanho em pontos diferente do em pixels faz o contexto desenhar em pontos.
+        // O tamanho em pontos diferente do em pixels faz o contexto desenhar em pontos. Tem de valer ANTES de criar o contexto, que
+        // fixa a escala ao nascer: criado antes, desenhava em pixels e o mapa ocupava só ¼ da imagem numa tela Retina.
         rep.size = size
+        guard let context = NSGraphicsContext(bitmapImageRep: rep) else { return map }
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = context
         let rect = NSRect(origin: .zero, size: size)
