@@ -4,15 +4,21 @@ import os
 
 /// Forma de onda de uma gravação para o cartão de áudio: `barCount` picos entre 0 e 1, um por faixa do arquivo.
 ///
-/// O custo não depende da duração: de cada faixa se lê só uma janela curta do começo (`windowFrames` quadros), então uma gravação
-/// de 1 h não é decodificada inteira. O preço é enxergar um trecho de cada faixa, não todo ele, o que basta para um desenho de
-/// poucas dezenas de barras. Em arquivos curtos (a faixa cabe na janela) a faixa é lida inteira.
+/// O custo não depende da duração: de cada faixa se leem, no máximo, `windowsPerBar` janelas curtas (`windowFrames` quadros),
+/// espaçadas por igual, e a barra mostra o maior pico entre elas. O teto de uma gravação, de 5 min ou de 1 h, é de 44 × 6 = 264
+/// leituras de 2 048 quadros (cerca de 540 mil quadros, 12 s de áudio a 44,1 kHz): ela não é decodificada inteira. O preço é enxergar
+/// uma amostra de cada faixa, não toda ela, o que basta para um desenho de poucas dezenas de barras. Em arquivos curtos (a faixa
+/// cabe nas janelas) a faixa é lida inteira.
 nonisolated enum AudioWaveform {
     /// Quantas barras o cartão desenha.
     static let barCount = 44
 
-    /// Quadros lidos no começo de cada faixa (cerca de 46 ms a 44,1 kHz).
-    private static let windowFrames: AVAudioFrameCount = 2_048
+    /// Quadros de cada janela lida (cerca de 46 ms a 44,1 kHz).
+    static let windowFrames: AVAudioFrameCount = 2_048
+
+    /// Janelas lidas por faixa, no máximo. Com uma só (a do começo da faixa), uma fala ou uma batida no meio da faixa passava
+    /// despercebida e a barra ficava no piso; com seis espaçadas, qualquer trecho forte de pelo menos um quinto da faixa é visto.
+    static let windowsPerBar = 6
 
     /// Menor altura de uma barra (fração da altura cheia): o silêncio dá barras baixas, não zero, e o cartão nunca fica vazio.
     private static let minimumBar: Float = 0.08
@@ -26,8 +32,8 @@ nonisolated enum AudioWaveform {
     private static let maximumFrames: AVAudioFramePosition = 1 << 40
     private static let maximumChannels = 8
 
-    /// Os picos (0…1) de uma lista de janelas de amostras, uma por faixa. Cada pico é o máximo absoluto da janela dividido pelo
-    /// maior de todos (no mínimo `quietReference`), com piso em `minimumBar`.
+    /// Os picos (0…1) de uma lista de amostras, uma por faixa (as de todas as janelas lidas nela). Cada pico é o máximo absoluto das
+    /// amostras dividido pelo maior de todos (no mínimo `quietReference`), com piso em `minimumBar`.
     static func peaks(ofWindows windows: [[Float]]) -> [Float] {
         let raw = windows.map(peak(of:))
         let reference = max(raw.max() ?? 0, quietReference)
@@ -38,6 +44,16 @@ nonisolated enum AudioWaveform {
     /// inválida não contamina as outras faixas.
     private static func peak(of samples: [Float]) -> Float {
         samples.reduce(0) { max($0, min(abs($1), 1)) }
+    }
+
+    /// Onde começam as janelas lidas numa faixa de `span` quadros que começa em `start`: espaçadas por igual, a primeira no começo e a
+    /// última acabando no fim da faixa. São no máximo `windowsPerBar`, e não mais do que as necessárias para cobri-la; uma faixa que
+    /// cabe numa janela tem uma só (lida inteira).
+    static func windowStarts(from start: AVAudioFramePosition, span: AVAudioFramePosition) -> [AVAudioFramePosition] {
+        let length = AVAudioFramePosition(windowFrames)
+        guard span > length else { return [start] }
+        let count = Int(min((span + length - 1) / length, AVAudioFramePosition(windowsPerBar)))
+        return (0..<count).map { start + (span - length) * AVAudioFramePosition($0) / AVAudioFramePosition(count - 1) }
     }
 
     /// Lê o arquivo e devolve os picos de `bars` faixas; `nil` se ele não abre, não é áudio legível ou a tarefa foi cancelada.
@@ -59,14 +75,18 @@ nonisolated enum AudioWaveform {
         windows.reserveCapacity(bars)
         for bar in 0..<bars {
             if Task.isCancelled { return nil }
-            // A faixa vai de `start` a `end`; a janela nunca passa do fim dela (nem do arquivo) e tem ao menos um quadro, mesmo
-            // quando o arquivo tem menos quadros que barras.
+            // A faixa vai de `start` a `end`; as janelas nunca passam do fim dela (nem do arquivo) e cada uma tem ao menos um quadro,
+            // mesmo quando o arquivo tem menos quadros que barras.
             let start = total * AVAudioFramePosition(bar) / count
-            let end = total * AVAudioFramePosition(bar + 1) / count
-            let frames = AVAudioFrameCount(min(max(end - start, 1), AVAudioFramePosition(windowFrames)))
-            file.framePosition = start
-            do { try file.read(into: buffer, frameCount: frames) } catch { return nil }
-            windows.append(samples(in: buffer))
+            let span = max(total * AVAudioFramePosition(bar + 1) / count - start, 1)
+            let frames = AVAudioFrameCount(min(span, AVAudioFramePosition(windowFrames)))
+            var barSamples: [Float] = []
+            for position in windowStarts(from: start, span: span) {
+                file.framePosition = position
+                do { try file.read(into: buffer, frameCount: frames) } catch { return nil }
+                barSamples += samples(in: buffer)
+            }
+            windows.append(barSamples)
         }
         return peaks(ofWindows: windows)
     }

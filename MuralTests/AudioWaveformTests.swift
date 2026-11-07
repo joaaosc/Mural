@@ -41,6 +41,36 @@ struct AudioWaveformTests {
         #expect(peaks == [0.2, 1, 1, 0.4])
     }
 
+    @Test("Faixa longa: seis janelas espaçadas por igual, a primeira no começo e a última acabando no fim da faixa")
+    func windowsAreSpreadAcrossALongBand() {
+        let length = Int64(AudioWaveform.windowFrames)
+        let starts = AudioWaveform.windowStarts(from: 1_000, span: 60_000)
+        #expect(starts.count == AudioWaveform.windowsPerBar)
+        #expect(starts.first == 1_000)
+        #expect(starts.last == 1_000 + 60_000 - length)
+        let steps = zip(starts, starts.dropFirst()).map { $1 - $0 }
+        #expect(steps.allSatisfy { abs($0 - (60_000 - length) / 5) <= 1 })
+    }
+
+    @Test("Faixa curta: só as janelas que bastam para cobri-la, e a que cabe numa janela é lida de uma vez")
+    func shortBandsNeedFewerWindows() {
+        #expect(AudioWaveform.windowStarts(from: 500, span: 1) == [500])
+        #expect(AudioWaveform.windowStarts(from: 500, span: 2_048) == [500])
+        #expect(AudioWaveform.windowStarts(from: 0, span: 4_000) == [0, 1_952])
+        #expect(AudioWaveform.windowStarts(from: 0, span: 6_000).count == 3)
+    }
+
+    @Test("Em qualquer tamanho de faixa as janelas ficam dentro dela, em ordem, e nunca passam do teto de leituras")
+    func windowsStayInsideTheBandAndUnderTheCap() {
+        let length = Int64(AudioWaveform.windowFrames)
+        for span: Int64 in [1, 2_047, 2_048, 2_049, 4_096, 12_288, 12_289, 60_000, 300_681, 1 << 33] {
+            let starts = AudioWaveform.windowStarts(from: 7, span: span)
+            #expect(!starts.isEmpty && starts.count <= AudioWaveform.windowsPerBar)
+            #expect(starts.allSatisfy { $0 >= 7 && $0 + min(span, length) <= 7 + span })
+            #expect(starts == starts.sorted())
+        }
+    }
+
     // MARK: Arquivo de verdade
 
     @Test("Meio segundo de silêncio e meio de seno forte: barras baixas no começo, altas no fim, e o número de barras é respeitado")
@@ -64,7 +94,7 @@ struct AudioWaveformTests {
         let folder = try makeFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let url = folder.appendingPathComponent("longa.wav")
-        // Dois minutos a 8 kHz: cada faixa tem cerca de 21 800 quadros e só os 2 048 do começo dela são lidos. Sem posicionar a
+        // Dois minutos a 8 kHz: cada faixa tem cerca de 21 800 quadros e só algumas janelas de 2 048 são lidas nela. Sem posicionar a
         // leitura em cada faixa, tudo o que se enxergaria seriam os primeiros 90 mil quadros, só de silêncio.
         try writeAudio(to: url, silence: 60, tone: 60, sampleRate: 8_000)
 
@@ -72,6 +102,25 @@ struct AudioWaveformTests {
         #expect(peaks.count == AudioWaveform.barCount)
         #expect(peaks.prefix(20).allSatisfy { $0 < 0.2 })
         #expect(peaks.suffix(20).allSatisfy { $0 > 0.8 })
+    }
+
+    @Test("Rajada curta no meio de uma faixa: a barra dela sobe, mesmo longe dos quadros do começo da faixa")
+    func burstInTheMiddleOfABand() async throws {
+        let folder = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("rajada.wav")
+        // 44 faixas de 60 000 quadros (7,5 s a 8 kHz; 5 min 30 s no total). A rajada de 1,5 s ocupa o meio da faixa 22 (20 % dela):
+        // lendo só os 2 048 quadros do começo de cada faixa, ela passava despercebida e a barra ficava no piso.
+        let band = 60_000
+        let burst = (22 * band + 24_000)..<(22 * band + 36_000)
+        try writeAudio(to: url, frames: AudioWaveform.barCount * band, sampleRate: 8_000) { frame in
+            burst.contains(frame) ? Self.tone(at: frame, sampleRate: 8_000) : 0
+        }
+
+        let peaks = try #require(await AudioWaveform.load(url))
+        #expect(peaks.count == AudioWaveform.barCount)
+        #expect(peaks[22] > 0.8)
+        #expect(peaks.enumerated().allSatisfy { $0.offset == 22 || $0.element < 0.2 })
     }
 
     @Test("Arquivo AAC (m4a), o formato das gravações do Gravador")
@@ -141,20 +190,31 @@ struct AudioWaveformTests {
         return folder
     }
 
+    /// O seno forte (amplitude 0,8, 440 Hz) dos arquivos de teste.
+    private static func tone(at frame: Int, sampleRate: Double) -> Float {
+        0.8 * Float(sin(2 * Double.pi * 440 * Double(frame) / sampleRate))
+    }
+
     /// Escreve um arquivo mono com `silence` segundos de silêncio e depois `tone` segundos de um seno forte (amplitude 0,8).
     /// Sem compressão é um .wav de 16 bits; com, AAC num .m4a.
     private func writeAudio(
         to url: URL, silence: Double, tone: Double, sampleRate: Double = 44_100, compressed: Bool = false
     ) throws {
-        let format = try #require(AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1))
         let silentFrames = Int(silence * sampleRate)
-        let frames = silentFrames + Int(tone * sampleRate)
+        try writeAudio(to: url, frames: silentFrames + Int(tone * sampleRate), sampleRate: sampleRate, compressed: compressed) {
+            $0 < silentFrames ? 0 : Self.tone(at: $0, sampleRate: sampleRate)
+        }
+    }
+
+    /// Escreve um arquivo mono de `frames` quadros em que o quadro `n` vale `sample(n)`.
+    private func writeAudio(
+        to url: URL, frames: Int, sampleRate: Double = 44_100, compressed: Bool = false, sample: (Int) -> Float
+    ) throws {
+        let format = try #require(AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1))
         let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)))
         buffer.frameLength = AVAudioFrameCount(frames)
         let samples = try #require(buffer.floatChannelData)[0]
-        for frame in 0..<frames {
-            samples[frame] = frame < silentFrames ? 0 : 0.8 * Float(sin(2 * Double.pi * 440 * Double(frame) / sampleRate))
-        }
+        for frame in 0..<frames { samples[frame] = sample(frame) }
         let settings: [String: Any] =
             compressed
             ? [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: sampleRate, AVNumberOfChannelsKey: 1]
