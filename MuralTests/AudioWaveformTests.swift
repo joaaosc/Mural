@@ -123,6 +123,25 @@ struct AudioWaveformTests {
         #expect(peaks.enumerated().allSatisfy { $0.offset == 22 || $0.element < 0.2 })
     }
 
+    @Test("Trecho danificado no meio do arquivo: a onda sai, com o trecho no piso e o resto como era")
+    func damagedMiddleKeepsTheRest() async throws {
+        let folder = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("danificado.m4a")
+        try writeAudio(to: url, silence: 0, tone: 30, compressed: true)
+        // O terço do meio vira bytes inválidos: o decodificador dá erro em toda leitura que cai lá (as faixas 9 a 25 de 44).
+        var bytes = try Data(contentsOf: url)
+        let damaged = (bytes.count / 3)..<(bytes.count * 2 / 3)
+        bytes.replaceSubrange(damaged, with: Data(repeating: 0xFF, count: damaged.count))
+        try bytes.write(to: url)
+
+        let peaks = try #require(await AudioWaveform.load(url))
+        #expect(peaks.count == AudioWaveform.barCount)
+        #expect(peaks.prefix(8).allSatisfy { $0 > 0.8 })
+        #expect(peaks.suffix(16).allSatisfy { $0 > 0.8 })
+        #expect(peaks[10...24].allSatisfy { $0 < 0.2 })
+    }
+
     @Test("Arquivo AAC (m4a), o formato das gravações do Gravador")
     func compressedRecording() async throws {
         let folder = try makeFolder()

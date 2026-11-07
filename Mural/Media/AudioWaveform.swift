@@ -56,7 +56,8 @@ nonisolated enum AudioWaveform {
         return (0..<count).map { start + (span - length) * AVAudioFramePosition($0) / AVAudioFramePosition(count - 1) }
     }
 
-    /// Lê o arquivo e devolve os picos de `bars` faixas; `nil` se ele não abre, não é áudio legível ou a tarefa foi cancelada.
+    /// Lê o arquivo e devolve os picos de `bars` faixas; `nil` se ele não abre, não é áudio legível, nenhuma janela pôde ser lida ou
+    /// a tarefa foi cancelada. Um erro de leitura em algumas janelas não derruba a onda toda: a janela vale como vazia.
     /// Roda fora do ator principal e herda o cancelamento de quem chama: ao sair da tela, o cartão interrompe a leitura entre
     /// uma faixa e outra.
     @concurrent
@@ -73,6 +74,7 @@ nonisolated enum AudioWaveform {
         let count = AVAudioFramePosition(bars)
         var windows: [[Float]] = []
         windows.reserveCapacity(bars)
+        var didRead = false
         for bar in 0..<bars {
             if Task.isCancelled { return nil }
             // A faixa vai de `start` a `end`; as janelas nunca passam do fim dela (nem do arquivo) e cada uma tem ao menos um quadro,
@@ -83,12 +85,15 @@ nonisolated enum AudioWaveform {
             var barSamples: [Float] = []
             for position in windowStarts(from: start, span: span) {
                 file.framePosition = position
-                do { try file.read(into: buffer, frameCount: frames) } catch { return nil }
+                // Erro numa janela (um trecho danificado do arquivo) vale como janela vazia: a barra cai ao piso e as outras seguem.
+                do { try file.read(into: buffer, frameCount: frames) } catch { continue }
+                didRead = true
                 barSamples += samples(in: buffer)
             }
             windows.append(barSamples)
         }
-        return peaks(ofWindows: windows)
+        // Nenhuma janela legível: não há o que mostrar, e o cartão fica com o símbolo em vez de uma onda inteira no piso.
+        return didRead ? peaks(ofWindows: windows) : nil
     }
 
     /// Data de modificação do arquivo, que com o endereço forma a chave do cache; `nil` se ele não existe. Consulta o disco a cada
