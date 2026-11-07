@@ -2,16 +2,9 @@ import MuralKit
 import SwiftUI
 
 /// Mistura a cor de cada pixel, inclusive fora dos limites de layout, preservando seu alfa.
-///
-/// O cartão fica sempre no mesmo ramo, esmaecido ou não: trocar de ramo (um `if` que entra e sai do filtro) recria o
-/// cartão inteiro. Era o que acontecia no último quadro da volta ao destaque, ao sair da prévia de uma pasta: todos os
-/// cartões esmaecidos do mural eram recriados juntos (miniaturas recarregadas, estado perdido) e o mural engasgava. Por
-/// isso o filtro é ligado e desligado por `isEnabled`, e só `usesShader` (fixo pelo tipo do cartão) decide o ramo.
 @Animatable
 struct CardEmphasisEffect: ViewModifier {
     var emphasis: Double
-    /// Falso no vídeo: a camada nativa do player (AppKit) não desenha dentro de uma camada filtrada, e o filtro precisa
-    /// ficar sempre na árvore. O vídeo esmaece por uma cobertura na cor do mural, que dá a mesma mistura num cartão opaco.
     @AnimatableIgnored var usesShader = true
 
     /// Só o vídeo dispensa o shader; o tipo de um cartão não muda, então o ramo também não.

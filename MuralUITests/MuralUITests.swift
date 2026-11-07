@@ -721,15 +721,19 @@ final class MuralUITests: XCTestCase {
         XCTAssertEqual(failures, [], "o clique deveria valer em todo o botão")
     }
 
-    /// Aproximar pelo teclado mantém o centro da janela parado: um cartão se afasta do
+    /// Aproximar pelo teclado mantém parado o centro do que se vê: um cartão se afasta do
     /// centro exatamente na proporção do zoom (1,25×), em vez de o mural "fugir" para o canto.
+    /// O centro é o do quadro do `board-canvas`, que é a área útil (abaixo da barra da janela e à direita da lista), e não o da
+    /// janela: o mural passa por baixo da barra, e o centro da janela fica 26 pt acima do que se vê.
     @MainActor
-    func testZoomInKeepsWindowCenterInPlace() throws {
+    func testZoomInKeepsVisibleCenterInPlace() throws {
         let app = launch()
         let card = app.buttons["Running list of stuff"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 10))
-        let window = app.windows.firstMatch.frame
-        let center = CGPoint(x: window.midX, y: window.midY)
+        let canvas = app.scrollViews["board-canvas"].firstMatch
+        XCTAssertTrue(canvas.waitForExistence(timeout: 5))
+        let visible = canvas.frame
+        let center = CGPoint(x: visible.midX, y: visible.midY)
         let before = CGPoint(x: card.frame.midX, y: card.frame.midY)
 
         app.typeKey("=", modifierFlags: .command)
