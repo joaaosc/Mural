@@ -33,7 +33,9 @@ struct WeatherCard: View {
         ZStack(alignment: .topLeading) {
             background(data)
             VStack(alignment: .leading, spacing: 4) {
-                AppLinkHeader(app: .weather, foreground: data == nil ? .primary : .white)
+                AppLinkHeader(
+                    app: .weather, foreground: data == nil ? .primary : .white,
+                    capsule: data == nil ? nil : AppLinkHeader.onGradient)
                 Text(city).font(.headline).lineLimit(1)
                 if let data {
                     forecastBody(data)

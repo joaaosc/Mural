@@ -57,6 +57,8 @@ struct ZoomToolbarMenu: View {
             // largura. Por isso o rótulo é um `Text` só, com a seta embutida e um espaço em cada ponta: a folga fica igual dos
             // dois lados (o do fim é menor, porque o símbolo da seta já tem folga própria) e a cápsula inteira é o botão. A seta
             // do próprio menu fica escondida.
+            // shortcut: a folga vem de espaços no texto e a cápsula muda de largura com o número de algarismos; trocar por um
+            // NSMenuToolbarItem com título (margem e largura do AppKit) se a barra pedir largura fixa.
             Text("\u{2002}\(Self.percentText(percent)) \(chevron)\u{2004}")
                 .monospacedDigit()
         }

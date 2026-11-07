@@ -53,7 +53,7 @@ struct AppLinkCard: View {
                         colors: [appleApp.tint, appleApp.tint.mix(with: .black, by: 0.4)], startPoint: .topLeading,
                         endPoint: .bottomTrailing))
             VStack(alignment: .leading, spacing: 6) {
-                AppLinkHeader(app: appleApp, foreground: .white)
+                AppLinkHeader(app: appleApp, foreground: .white, capsule: AppLinkHeader.onGradient)
                 Spacer(minLength: 0)
                 Image(systemName: "square.2.layers.3d")
                     .font(.system(size: 20, weight: .semibold))
@@ -94,6 +94,12 @@ struct AppLinkCard: View {
 struct AppLinkHeader: View {
     let app: AppleApp
     var foreground: Color = .primary
+    /// Cor da cápsula; sem ela, a cor do app a 18 %. Sobre o degradê da própria cor do app (Atalhos, Tempo com previsão, texto
+    /// branco) a cápsula tingida some: ali vale `onGradient`.
+    var capsule: Color?
+
+    /// Branco translúcido, que se destaca de um degradê colorido onde a cápsula tingida se confundiria com o fundo.
+    static let onGradient = Color.white.opacity(0.22)
 
     var body: some View {
         HStack(spacing: 4) {
@@ -107,7 +113,7 @@ struct AppLinkHeader: View {
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 3)
-        .background(app.tint.opacity(0.18), in: .capsule)
+        .background(capsule ?? app.tint.opacity(0.18), in: .capsule)
     }
 }
 
@@ -135,7 +141,7 @@ private struct WeatherBadgeOnGradient: View {
         ZStack(alignment: .topLeading) {
             WeatherSymbolStyle.gradient(.clear, isDaylight: true)
             VStack(alignment: .leading, spacing: 4) {
-                AppLinkHeader(app: .weather, foreground: .white)
+                AppLinkHeader(app: .weather, foreground: .white, capsule: AppLinkHeader.onGradient)
                 Text("São Paulo").font(.headline)
                 Text("Parcialmente nublado").font(.caption)
             }
