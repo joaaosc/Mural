@@ -19,15 +19,37 @@ struct CardMomentsTests {
         #expect(after.kind == .snap && after != before)
     }
 
-    @Test("Só vale tocar enquanto o momento não acabou: o cartão que volta depois não o repete")
+    @Test("Só vale tocar enquanto o momento não acabou, com uma folga para o onChange atrasado: o cartão que volta depois não o repete")
     func freshness() {
+        // A chegada dura 0,45 s e a folga é de 0,3 s: fresca até 0,75 s depois do começo.
         let arrival = CardMoments.Moment(kind: .arrival, serial: 1, startedAt: 10)
         #expect(arrival.isFresh(at: 10))
         #expect(arrival.isFresh(at: 10.4))
-        #expect(!arrival.isFresh(at: 10.5))
+        #expect(arrival.isFresh(at: 10.5))
+        #expect(arrival.isFresh(at: 10.74))
+        #expect(!arrival.isFresh(at: 10.76))
         #expect(!arrival.isFresh(at: 60))
+        // O encaixe dura 0,25 s: fresco até 0,55 s.
         let snap = CardMoments.Moment(kind: .snap, serial: 2, startedAt: 10)
-        #expect(!snap.isFresh(at: 10.3))
+        #expect(snap.isFresh(at: 10.3))
+        #expect(snap.isFresh(at: 10.54))
+        #expect(!snap.isFresh(at: 10.56))
+    }
+
+    @Test("Toca o momento fresco que o cartão ainda não tocou; o velho e o repetido não, e uma série nova toca de novo")
+    func playDecision() {
+        let first = CardMoments.Moment(kind: .arrival, serial: 1, startedAt: 10)
+        // O cartão recém-criado, que nasce com o momento (nada tocado ainda).
+        #expect(first.shouldPlay(afterSerial: nil, at: 10.1))
+        // O que volta de outra aba muito depois.
+        #expect(!first.shouldPlay(afterSerial: nil, at: 60))
+        // O mesmo momento chegando de novo (o ambiente que liga e desliga): já tocou.
+        #expect(!first.shouldPlay(afterSerial: 1, at: 10.1))
+        // Um momento novo no mesmo cartão, mesmo do mesmo tipo: série nova.
+        let second = CardMoments.Moment(kind: .arrival, serial: 2, startedAt: 10.2)
+        #expect(second.shouldPlay(afterSerial: 1, at: 10.3))
+        // Mas um novo que já passou da folga não toca.
+        #expect(!second.shouldPlay(afterSerial: 1, at: 11))
     }
 
     @Test("Cada cartão tem a sua caixa: um momento num cartão não toca a caixa dos outros, e sair do mural a esquece")

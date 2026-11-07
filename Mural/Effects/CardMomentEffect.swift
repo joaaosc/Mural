@@ -33,10 +33,20 @@ final class CardMoments {
             }
         }
 
-        /// Se ainda vale tocar agora. Um cartão que aparece depois do fim (volta de outra aba, mural reaberto) não repete um momento
-        /// velho; um que nasce junto com o momento (o cartão recém-criado) toca.
+        /// Quanto depois do fim o momento ainda vale tocar. O cartão que nasce junto com o momento só o recebe quando a tela ocupada
+        /// libera o `onChange`, uma pausa de alguns quadros; sem esta folga, essa pausa faria o momento se perder.
+        static let slack: TimeInterval = 0.3
+
+        /// Se ainda vale tocar agora, até `slack` depois do fim. Um cartão que aparece depois disso (volta de outra aba, mural
+        /// reaberto) não repete um momento velho; um que nasce junto com o momento (o cartão recém-criado) toca.
         func isFresh(at now: TimeInterval) -> Bool {
-            now - startedAt < duration
+            now - startedAt < duration + Self.slack
+        }
+
+        /// Se o cartão deve tocar este momento agora: ele ainda está fresco e não é o que o cartão já tocou (`playedSerial` é a série
+        /// do último que tocou aqui, se houve). Um momento novo no mesmo cartão tem série nova e toca de novo.
+        func shouldPlay(afterSerial playedSerial: Int?, at now: TimeInterval) -> Bool {
+            serial != playedSerial && isFresh(at: now)
         }
     }
 
@@ -115,7 +125,7 @@ struct CardMomentEffect: ViewModifier {
                 }
             }
             .onChange(of: moment, initial: true) { _, new in
-                guard let new, new.isFresh(at: ProcessInfo.processInfo.systemUptime) else { return }
+                guard let new, new.shouldPlay(afterSerial: playing?.serial, at: ProcessInfo.processInfo.systemUptime) else { return }
                 playing = new
                 plays &+= 1
             }
