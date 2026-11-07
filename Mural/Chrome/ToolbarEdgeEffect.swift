@@ -6,6 +6,10 @@ import SwiftUI
 /// O efeito nativo (`scrollEdgeEffectStyle`) não aparece aqui: o sistema só o desenha quando o `ScrollView` recebe a barra como área
 /// segura, e isso daria ao mural um recuo no topo, que as contas dele (pinça, ajustar, minimapa, restauração) não esperam (assumem
 /// recuo 0). A faixa fica POR CIMA do mural, sem mexer na geometria nem no clique, e os filtros flutuantes ficam por cima dela.
+///
+/// Mora no fundo do mural (`backgroundCanvas` do `RootView`, como o minimapa), e não por cima de tudo: uma página aberta (pasta,
+/// foto, PDF, nota) cobre o mural e fica sem faixa. Com Reduzir Transparência a faixa tem a cor do mural, e sobre uma página de
+/// outra cor viraria uma tarja.
 struct ToolbarEdgeEffect: View {
     /// Altura da barra da janela sobre o mural (`toolbarInset`); 0 (sem barra sobre o mural) não desenha nada.
     let inset: CGFloat
