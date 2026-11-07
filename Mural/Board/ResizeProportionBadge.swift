@@ -29,7 +29,8 @@ extension View {
     /// zoom, como a alça. No evento do Calendário, que só tem tamanhos prontos, a etiqueta mostra o tamanho do começo ao fim do
     /// arrasto, e o toque vem a cada troca de tamanho (não no começo, quando ainda não houve encaixe novo).
     func resizeProportionFeedback(
-        _ proportion: ImageProportion?, calendarSize: CalendarCardSize? = nil, corner: ResizeCorner, zoom: CGFloat
+        _ proportion: ImageProportion?, calendarSize: CalendarCardSize? = nil, corner: ResizeCorner, zoom: CGFloat,
+        onSnap: (() -> Void)? = nil
     ) -> some View {
         let title = proportion?.badgeTitle ?? calendarSize?.title
         return overlay(alignment: corner.alignment) {
@@ -49,10 +50,14 @@ extension View {
             .animation(.easeOut(duration: 0.12), value: title)
         }
         .onChange(of: proportion) { old, new in
-            if new != nil, new != old { HapticFeedback.play() }
+            guard new != nil, new != old else { return }
+            HapticFeedback.play()
+            onSnap?()
         }
         .onChange(of: calendarSize) { old, new in
-            if old != nil, new != nil, new != old { HapticFeedback.play() }
+            guard old != nil, new != nil, new != old else { return }
+            HapticFeedback.play()
+            onSnap?()
         }
     }
 }

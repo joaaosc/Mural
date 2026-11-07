@@ -57,6 +57,28 @@ struct BoardWindowSessionAppLinkTests {
         #expect(model.item(id: created[0]) != nil)
     }
 
+    @Test("O cartão criado, e o devolvido pelo refazer, ganham o momento de chegada")
+    func arrivalMoments() async throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let session = try await makeSession(directory)
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        session.undoManager = undo
+
+        undo.beginUndoGrouping()
+        let created = session.importAppLinks([try draft("shortcuts://run-shortcut?name=Resumo")], into: nil)
+        undo.endUndoGrouping()
+        let id = try #require(created.first)
+        let first = try #require(session.moments.latest[id])
+        #expect(first.kind == .arrival)
+
+        undo.undo()
+        undo.redo()
+        let again = try #require(session.moments.latest[id])
+        #expect(again.kind == .arrival && again.serial > first.serial)
+    }
+
     @Test("Link repetido na mesma pasta não vira outro cartão")
     func dedupe() async throws {
         let directory = try temporaryDirectory()

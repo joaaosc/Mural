@@ -139,6 +139,10 @@ private struct LoadedRootView: View {
 
     /// O mural livre, com tudo o que os cartões chamam.
     private var canvas: some View {
+        canvasView.environment(session.moments)
+    }
+
+    private var canvasView: some View {
         BoardCanvasView(
             model: model,
             hero: hero,

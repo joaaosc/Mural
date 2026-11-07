@@ -95,6 +95,8 @@ struct BoardCanvasView: View {
     /// Volta sozinho a falso, inclusive quando o gesto é cancelado sem `onEnded`.
     @GestureState private var isDragging = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Os momentos curtos dos cartões (`CardMomentEffect`); ausente fora de um mural com sessão.
+    @Environment(CardMoments.self) private var moments: CardMoments?
     @Environment(\.accessibilityEnabled) private var accessibilityEnabled
     /// Altura da barra da janela sobre o mural; a prévia de pasta não abre por baixo dela.
     @Environment(\.canvasIndicatorTopInset) private var toolbarTopInset
@@ -193,6 +195,12 @@ struct BoardCanvasView: View {
                     cardGroup(
                         for: item, size: itemSize, focus: currentFocus,
                         rendersContent: rendered.visualItemIDs.contains(item.id), peek: peek
+                    )
+                    .modifier(
+                        CardMomentEffect(
+                            moments: moments, id: item.id, size: CGSize(width: itemSize.width, height: itemSize.height),
+                            isEnabled: !reduceMotion && CardEmphasisEffect.usesShader(for: item.kind)
+                        )
                     )
                     .cardEmphasis(itemEmphasis, usesShader: CardEmphasisEffect.usesShader(for: item.kind))
                     // Aberta a pasta (`open`), o canvas fica coberto pela página dela: o esmaecimento que sai não anima por baixo.
@@ -443,7 +451,8 @@ struct BoardCanvasView: View {
                 .resizeProportionFeedback(
                     resizing?.target == .item(item.id) ? resizing?.proportion : nil,
                     calendarSize: resizing?.target == .item(item.id) ? resizing?.calendarSize : nil,
-                    corner: resizing?.corner ?? .bottomTrailing, zoom: zoom.zoom
+                    corner: resizing?.corner ?? .bottomTrailing, zoom: zoom.zoom,
+                    onSnap: { moments?.start(.snap, for: [item.id]) }
                 )
                 .onHover { inside in resizableHoverChanged(.item(item.id), inside: inside) }
                 .highPriorityGesture(moveGesture(for: item))
@@ -920,6 +929,7 @@ struct BoardCanvasView: View {
             drag = nil
             storing = nil
         }
+        moments?.start(.receive, for: [folderID])
         MuralSignposts.interaction.endInterval("Guardar na pasta", signpost)
         onCanvasChange(boardID, generation, zoom.confirmedWorkspace())
     }

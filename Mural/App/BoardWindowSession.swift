@@ -100,6 +100,8 @@ final class BoardWindowSession {
     let registry: BoardSessionRegistry
     let zoom: CanvasZoomController
     let actions: FocusedBoardActions
+    /// Os momentos curtos dos cartões deste mural (chegar, receber um cartão, encaixar), lidos pelo filtro de cada cartão.
+    let moments = CardMoments()
     /// Changes only when this presentation is explicitly invalidated.  It is
     /// deliberately independent of the board's autosave generation.
     private(set) var presentationEpoch = UUID()
@@ -2179,6 +2181,7 @@ final class BoardWindowSession {
                 since: .absent(itemIDs: items, freeTextIDs: freeTexts, strokeIDs: strokes, connectorIDs: connectors))
         else { return }
         registerUndo(edit, named: name)
+        moments.start(.arrival, for: items)
     }
 
     /// As entradas "Desenhar" das formas que foram para as alças, cada uma com um alvo próprio na pilha: apagar a forma (⌫)
@@ -2267,7 +2270,10 @@ final class BoardWindowSession {
         guard !isClosed, let model else { return }
         revealForUndo?()
         var inverse: BoardEdit?
+        let present = Set(model.board.items.lazy.map(\.id))
         withAnimation(undoAnimation) { inverse = model.revert(edit) }
+        // Os cartões que o desfazer (ou o refazer) devolveu ao mural chegam como os criados agora.
+        moments.start(.arrival, for: model.board.items.lazy.filter { $0.parentID == nil && !present.contains($0.id) }.map(\.id))
         guard let inverse else {
             // Tudo que a ação mudou já mudou de novo (aqui ou no iCloud): não há caminho de volta para registrar. O mural só para
             // ver já avisou pelo próprio `revert`.
