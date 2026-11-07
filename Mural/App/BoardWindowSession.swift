@@ -603,35 +603,19 @@ final class BoardWindowSession {
         {
             targetCenter = center
         } else if workspace.contentRevision > 0 && workspace.canvas.isAtOrigin {
-            targetCenter = .zero
-        } else if let geometry {
-            targetCenter = geometry.center
-        } else {
             targetCenter = nil
+        } else {
+            targetCenter = geometry?.center
         }
-
-        guard let targetCenter else {
-            Self.restorationLog.debug(
-                "Geometria sem alvo na fase \(String(describing: self.restorationPhase), privacy: .public): deslocamento \("\(metrics.contentOffset)", privacy: .public)"
-            )
-            if restorationPhase == .awaitingLayout {
-                beginRestoring(to: metrics.startOffset(origin: zoom.canvasOrigin), metrics: metrics)
-                return
-            }
-            if restorationPhase == .applyingPosition, let restoreTarget,
-                Self.isApproximatelyEqual(metrics.contentOffset, restoreTarget)
-            {
-                confirmReady()
-            }
-            return
-        }
-        // O centro gravado é o da área útil, e o começo do mural fica no canto dela (`startOffset`). Murais gravados antes de o mural
-        // passar por baixo da barra e da lista guardaram o centro da área inteira: abrem deslocados no máximo meio recuo (os cartões
-        // 26 pt mais abaixo, com a barra de 52), sem migração.
+        // O centro gravado é o da área útil; sem centro que valha (mural vazio, ou gravado no começo), o começo do mural, no canto
+        // da área útil (`startOffset`). Refeito a cada geometria até a restauração terminar: os recuos da barra e da lista podem
+        // chegar só na 2ª geometria (medido em 07/11: a 1ª vem com deslocamento 0 e sem recuos, a 2ª 15–25 ms depois). Murais
+        // gravados antes de o mural passar por baixo da barra e da lista guardaram o centro da área inteira: abrem deslocados no
+        // máximo meio recuo (os cartões 26 pt mais abaixo, com a barra de 52), sem migração.
         let target =
-            workspace.contentRevision > 0 && workspace.canvas.isAtOrigin
-            ? metrics.startOffset(origin: zoom.canvasOrigin)
-            : CanvasWorkspaceMath.targetOffset(centering: targetCenter, zoom: zoom.zoom, origin: zoom.canvasOrigin, in: metrics)
+            targetCenter.map {
+                CanvasWorkspaceMath.targetOffset(centering: $0, zoom: zoom.zoom, origin: zoom.canvasOrigin, in: metrics)
+            } ?? metrics.startOffset(origin: zoom.canvasOrigin)
         Self.restorationLog.debug(
             """
             Geometria na fase \(String(describing: self.restorationPhase), privacy: .public): deslocamento \

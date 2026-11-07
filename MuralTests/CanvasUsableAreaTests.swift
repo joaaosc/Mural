@@ -210,6 +210,31 @@ struct CanvasUsableAreaTests {
         await session.handleWindowWillClose()
     }
 
+    @Test("Mural vazio cuja 1ª geometria chega sem recuos e a 2ª com eles abre no canto da área útil, gravado como o começo")
+    func emptyBoardFollowsTheInsetsOfTheSecondGeometry() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let session = BoardWindowSession(
+            route: try await library.createNamedBoard("Recuo tardio"), registry: BoardSessionRegistry(library: library))
+        session.restorationTimeout = .seconds(60)
+        await session.load()
+
+        // A sequência medida em 07/11: a 1ª geometria vem com deslocamento (0, 0) e sem recuos; a 2ª, 15–25 ms depois, já com a
+        // barra e a lista (aqui, já na rolagem que a 1ª pediu).
+        drive(session, CanvasScrollMetrics(contentOffset: .zero, containerSize: usable, contentSize: contentSize))
+        let first = try #require(session.restoreTarget)
+        drive(session, metrics(offset: first))
+        for _ in 0..<2 where session.restorationPhase != .ready {
+            drive(session, metrics(offset: session.restoreTarget ?? first))
+        }
+
+        #expect(session.restoreTarget == CGPoint(x: origin.x - 240, y: origin.y - 52))
+        #expect(session.restorationPhase == .ready)
+        #expect(session.zoom.confirmedWorkspace().isAtOrigin)
+        await session.handleWindowWillClose()
+    }
+
     @Test("Gravar e reabrir volta ao mesmo centro da área útil")
     func restorationRoundTripsTheUsableCenter() async throws {
         let directory = try root()
