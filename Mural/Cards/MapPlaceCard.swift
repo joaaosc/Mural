@@ -24,7 +24,8 @@ struct MapPlaceCard: View {
     @State private var gaveUp = false
 
     private static let mapHeight: CGFloat = 190
-    private static let mapWidth: CGFloat = 300
+    /// A largura do cartão no mural (`BoardLayout.cardSize`): o mapa vai de borda a borda. O teste confere que as duas contas não se separam.
+    static let mapWidth: CGFloat = 300
     /// Recuo do texto embaixo do mapa: o mesmo do papel dos outros cartões.
     private static let textInset: CGFloat = 10
 

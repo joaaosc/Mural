@@ -128,6 +128,27 @@ struct BoardWindowSessionCalendarTests {
         #expect(model.item(id: id)?.appLink?.title == "Reunião de planejamento (sala 5)")
     }
 
+    @Test(
+        "Conferir o Calendário duas vezes seguidas: a segunda não grava de novo, nem com título comprido ou com espaços nas pontas",
+        arguments: ["Reunião de planejamento (sala 5)", String(repeating: "y", count: 1_500), "  Reunião com espaços \n"])
+    func secondRefreshWritesNothing(calendarTitle: String) async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, fake) = try await makeSession(directory: directory)
+        let model = try #require(session.model)
+        let first = try #require(fake.events.first)
+        let id = try #require(session.addCalendarEvents([first], into: nil).first)
+        fake.replace(first.info, title: calendarTitle)
+        await session.refreshCalendarEvents()
+        #expect(model.item(id: id)?.title != first.title, "a primeira conferência trouxe o título novo")
+
+        let revision = model.boardRevision
+        let written = model.item(id: id)
+        await session.refreshCalendarEvents()
+        #expect(model.boardRevision == revision, "nada mudou no Calendário: o mural não é gravado de novo")
+        #expect(model.item(id: id) == written)
+    }
+
     @Test("Evento apagado no Calendário: o título não muda")
     func titleKeptWhenMissing() async throws {
         let directory = try root()

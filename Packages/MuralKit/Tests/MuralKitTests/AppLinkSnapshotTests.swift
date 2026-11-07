@@ -306,6 +306,23 @@ struct AppLinkSnapshotTests {
         #expect(model.item(id: id) == before)
     }
 
+    @Test("Título diferente com mais de 1 000 caracteres grava exatamente os 1 000 primeiros, e a conferência seguinte não grava")
+    @MainActor
+    func longCalendarTitleIsCutAndWrittenOnce() {
+        let (model, id, directory) = Self.titledModel()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let incoming = String(repeating: "y", count: 1_500)
+        let cut = String(repeating: "y", count: 1_000)
+        #expect(model.updateCalendarEvent(itemID: id, event: Self.event(), title: incoming) == true)
+        #expect(model.item(id: id)?.appLink?.title == cut)
+        #expect(model.item(id: id)?.title == cut, "o cartão que ninguém renomeou acompanha o corte")
+        let written = model.item(id: id)
+        #expect(
+            model.updateCalendarEvent(itemID: id, event: Self.event(), title: incoming) == false,
+            "o corte já está gravado: o mesmo título comprido não pode gravar de novo, vez após vez")
+        #expect(model.item(id: id) == written)
+    }
+
     @Test("Título vazio ou só com espaços é ignorado: o nome fica e o resto do evento ainda é gravado", arguments: ["", "   ", "\n\t"])
     @MainActor
     func emptyCalendarTitleIsIgnored(incoming: String) {

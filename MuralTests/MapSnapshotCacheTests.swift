@@ -88,6 +88,27 @@ struct MapSnapshotCacheTests {
         }
     }
 
+    @Test("O pino é desenhado: perto do centro, acima da ponta, há pixels que não são da cor do mapa")
+    func pinIsDrawnNearTheCenter() throws {
+        let map = NSImage(size: NSSize(width: 300, height: 140), flipped: false) { rect in
+            NSColor(deviceRed: 0.2, green: 0.6, blue: 0.4, alpha: 1).setFill()
+            rect.fill()
+            return true
+        }
+        let image = MapSnapshotCache.withPin(map, scale: 2)
+        let rep = try #require(image.representations.first as? NSBitmapImageRep)
+        // A ponta do pino fica no centro e o corpo sobe dali; no bitmap (linha 0 no alto) isso são as linhas logo acima da do meio.
+        // Uma faixa estreita e alta em volta da coluna central pega o corpo mesmo que um pixel isolado caísse no vão do desenho.
+        var pinPixels = 0
+        for y in (rep.pixelsHigh / 2 - 40)..<(rep.pixelsHigh / 2) {
+            for x in (rep.pixelsWide / 2 - 6)...(rep.pixelsWide / 2 + 6) {
+                let pixel = try #require(rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB))
+                if abs(pixel.redComponent - 0.2) > 0.3 { pinPixels += 1 }
+            }
+        }
+        #expect(pinPixels > 0, "sem o pino, o centro da imagem teria só a cor do mapa")
+    }
+
     @Test("Cancelar o último que espera cancela o render e não conta como falha")
     func cancelStopsRender() async {
         var started = false
