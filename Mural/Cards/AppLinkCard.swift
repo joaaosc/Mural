@@ -170,7 +170,7 @@ private struct AppLinkBadgesRow: View {
                         calendarTitle: "Trabalho", calendarColorHex: "#007AFF"),
                     title: "Reunião de planejamento")
             }
-            card(width: 320, height: 220) {
+            card(width: 300, height: 300) {
                 MapPlaceCard(
                     snapshot: AppLinkSnapshot(
                         app: .maps, url: URL(string: "https://maps.apple.com/place?coordinate=-23.5505,-46.6333")!, title: "Centro",
@@ -201,7 +201,7 @@ private struct AppLinkBadgesRow: View {
     }
 }
 
-#Preview("Selos: normais e esmaecidos", traits: .fixedLayout(width: 1420, height: 560)) {
+#Preview("Selos: normais e esmaecidos", traits: .fixedLayout(width: 1420, height: 700)) {
     VStack(alignment: .leading, spacing: 24) {
         AppLinkBadgesRow(emphasis: 1)
         AppLinkBadgesRow(emphasis: 0.3)

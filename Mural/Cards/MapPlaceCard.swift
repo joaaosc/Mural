@@ -2,8 +2,9 @@ import AppKit
 import MuralKit
 import SwiftUI
 
-/// Cartão de lugar do Mapas. Com o lugar conhecido (320 × 220): imagem do mapa em cima, nome e endereço embaixo. Sem ele
-/// (240 × 120): "Localizando…" enquanto o `MapLinkResolver` trabalha, e o aviso gravado se não deu.
+/// Cartão de lugar do Mapas. Com o lugar conhecido (300 × 300, quadrado): o mapa sem detalhes ocupa toda a largura no alto, com o pino,
+/// e embaixo ficam o nome, o endereço e o nome do app. Sem ele (240 × 120): "Localizando…" enquanto o `MapLinkResolver` trabalha, e o
+/// aviso gravado se não deu.
 ///
 /// A imagem vem de `MapSnapshotCache`, não de um `Map` ao vivo: o `Map` do SwiftUI é AppKit por baixo e não desenha sob o filtro de
 /// esmaecer do mural, além de pesar por cartão. Sem imagem (offline, sem permissão), fica o pino de reserva. A capa do mural
@@ -22,8 +23,10 @@ struct MapPlaceCard: View {
     /// A última tentativa de localizar não deu (falha passageira) ou foi adiada: sem spinner até a próxima aparição ou "Atualizar".
     @State private var gaveUp = false
 
-    private static let mapHeight: CGFloat = 140
+    private static let mapHeight: CGFloat = 190
     private static let mapWidth: CGFloat = 300
+    /// Recuo do texto embaixo do mapa: o mesmo do papel dos outros cartões.
+    private static let textInset: CGFloat = 10
 
     private var app: AppleApp { .maps }
 
@@ -38,18 +41,24 @@ struct MapPlaceCard: View {
     @ViewBuilder
     private var content: some View {
         if let place = snapshot.place {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 0) {
                 mapArea
-                    .overlay(alignment: .topLeading) { AppLinkHeader(app: app).padding(6) }
-                Text(place.name ?? title)
-                    .font(.system(size: 13, weight: .semibold))
-                    .lineLimit(1)
-                if let address = place.address ?? snapshot.subtitle {
-                    Text(address).font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(2)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(place.name ?? title).font(.headline).lineLimit(2)
+                    if let address = place.address ?? snapshot.subtitle {
+                        Text(address).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                    Spacer(minLength: 0)
+                    appFooter
                 }
-                Spacer(minLength: 0)
+                .padding(Self.textInset)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .paperSheet()
+            // O papel e a sombra do `paperSheet`, sem o recuo dele: o mapa vai de borda a borda, e o recorte arredondado do cartão
+            // inteiro faz os cantos de cima do mapa acompanharem os do cartão.
+            .background(Theme.paper)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.cardCorner, style: .continuous))
+            .cardShadow()
         } else {
             VStack(alignment: .leading, spacing: 6) {
                 AppLinkHeader(app: app)
@@ -72,7 +81,18 @@ struct MapPlaceCard: View {
         }
     }
 
-    /// A imagem do mapa ou, sem ela, um retângulo com o pino.
+    /// O símbolo e o nome do app, discretos, no pé do cartão (sem vidro: o cartão passa pelo filtro de esmaecer do mural).
+    private var appFooter: some View {
+        HStack(spacing: 4) {
+            Image(systemName: app.symbol)
+            Text(AppleAppCatalog.shared.displayName(for: app))
+        }
+        .font(.caption2)
+        .foregroundStyle(.secondary)
+        .accessibilityHidden(true)
+    }
+
+    /// A imagem do mapa ou, sem ela, um retângulo com o pino. Sem recorte arredondado próprio: os cantos de cima vêm do cartão.
     private var mapArea: some View {
         ZStack {
             Rectangle().fill(.quaternary)
@@ -85,7 +105,7 @@ struct MapPlaceCard: View {
             }
         }
         .frame(height: Self.mapHeight)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .clipped()
         .accessibilityHidden(true)
     }
 
@@ -148,14 +168,14 @@ struct MapPlaceCard: View {
 }
 
 #if DEBUG
-#Preview("Lugar do Mapas", traits: .fixedLayout(width: 400, height: 280)) {
+#Preview("Lugar do Mapas", traits: .fixedLayout(width: 340, height: 340)) {
     MapPlaceCard(
         snapshot: AppLinkSnapshot(
             app: .maps, url: URL(string: "https://maps.apple.com/place?coordinate=-23.5505,-46.6333")!, title: "Centro",
-            place: PlaceInfo(latitude: -23.5505, longitude: -46.6333, name: "Centro", address: "São Paulo, SP")),
+            place: PlaceInfo(latitude: -23.5505, longitude: -46.6333, name: "Praça da Sé", address: "Praça da Sé, São Paulo, SP, Brasil")),
         title: "Centro", itemID: UUID(), model: nil
     )
-    .frame(width: 320, height: 220)
+    .frame(width: 300, height: 300)
     .padding(20)
 }
 #endif

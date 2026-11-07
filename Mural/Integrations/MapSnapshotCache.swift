@@ -107,14 +107,20 @@ final class MapSnapshotCache {
 
     // MARK: MapKit
 
-    /// Região de ~600 m ao redor do ponto, com o pino por cima, no centro. Falha (sem rede, sem mapa) devolve `nil`. No macOS o
-    /// `MKMapSnapshotter.Options` não tem `scale`: o MapKit usa a escala da tela, e o pino é rasterizado na mesma (`key.scale`).
+    /// Região de ~600 m ao redor do ponto, sem detalhes (relevo plano, cores suaves, nenhum ponto de interesse), com o pino por cima,
+    /// no centro. Falha (sem rede, sem mapa) devolve `nil`. No macOS o `MKMapSnapshotter.Options` não tem `scale`: o MapKit usa a
+    /// escala da tela, e o pino é rasterizado na mesma (`key.scale`).
     static func renderWithMapKit(_ key: Key) async -> NSImage? {
         let center = CLLocationCoordinate2D(latitude: Double(key.latitudeE4) / 10_000, longitude: Double(key.longitudeE4) / 10_000)
         let options = MKMapSnapshotter.Options()
         options.region = MKCoordinateRegion(center: center, latitudinalMeters: 600, longitudinalMeters: 600)
         options.size = NSSize(width: key.width, height: key.height)
         options.appearance = NSAppearance(named: key.isDark ? .darkAqua : .aqua)
+        // Mapa sem detalhes: o pino é o único destaque. O filtro vai na configuração, porque o `pointOfInterestFilter` do `Options`
+        // está obsoleto ("Use preferredConfiguration") e o `showsBuildings` não vale mais; o relevo plano já tira os prédios em 3D.
+        let configuration = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
+        configuration.pointOfInterestFilter = .excludingAll
+        options.preferredConfiguration = configuration
         let snapshotter = SnapshotterBox(snapshotter: MKMapSnapshotter(options: options))
         let result: ImageBox = await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in

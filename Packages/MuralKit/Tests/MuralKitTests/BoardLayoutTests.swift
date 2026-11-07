@@ -66,7 +66,7 @@ struct BoardLayoutTests {
         #expect(BoardLayout.aspectRatio(for: BoardItem(kind: .sticky, title: "p")) == 1.25)
     }
 
-    @Test("Cartão de app: Mapas com lugar é maior, Tempo é médio e os outros são horizontais; o tamanho segue o do item")
+    @Test("Cartão de app: Mapas com lugar é quadrado e grande, Tempo é médio e os outros são horizontais; o tamanho segue o do item")
     func appLinkSizes() throws {
         func item(_ link: String, title: String = "x") throws -> BoardItem {
             let url = try #require(URL(string: link))
@@ -78,11 +78,11 @@ struct BoardLayoutTests {
         let weather = try item("weather://?lat=1&lng=2&city=Rio")
         let note = try item("applenotes:note/1")
         func sides(_ size: (width: Double, height: Double)) -> [Double] { [size.width, size.height] }
-        #expect(sides(BoardLayout.cardSize(for: map)) == [320, 220] && sides(BoardLayout.size(of: map)) == [320, 220])
+        #expect(sides(BoardLayout.cardSize(for: map)) == [300, 300] && sides(BoardLayout.size(of: map)) == [300, 300])
         #expect(sides(BoardLayout.cardSize(for: search)) == [240, 120], "sem lugar, o mapa não aparece")
         #expect(sides(BoardLayout.cardSize(for: weather)) == [240, 160])
         #expect(sides(BoardLayout.cardSize(for: note)) == [240, 120] && sides(BoardLayout.cardSize(for: .appLink)) == [240, 120])
-        #expect(BoardLayout.aspectRatio(for: map) == 320.0 / 220.0)
+        #expect(BoardLayout.aspectRatio(for: map) == 1)
         #expect(BoardLayout.aspectRatio(for: note) == 2)
     }
 
