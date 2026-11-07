@@ -1,0 +1,87 @@
+import AVFoundation
+import MuralKit
+import os
+
+/// Forma de onda de uma gravação para o cartão de áudio: `barCount` picos entre 0 e 1, um por faixa do arquivo.
+///
+/// O custo não depende da duração: de cada faixa se lê só uma janela curta do começo (`windowFrames` quadros), então uma gravação
+/// de 1 h não é decodificada inteira. O preço é enxergar um trecho de cada faixa, não todo ele, o que basta para um desenho de
+/// poucas dezenas de barras. Em arquivos curtos (a faixa cabe na janela) a faixa é lida inteira.
+nonisolated enum AudioWaveform {
+    /// Quantas barras o cartão desenha.
+    static let barCount = 44
+
+    /// Quadros lidos no começo de cada faixa (cerca de 46 ms a 44,1 kHz).
+    private static let windowFrames: AVAudioFrameCount = 2_048
+
+    /// Menor altura de uma barra (fração da altura cheia): o silêncio dá barras baixas, não zero, e o cartão nunca fica vazio.
+    private static let minimumBar: Float = 0.08
+
+    /// O pico que vira altura cheia não é menor que isto (cerca de -26 dBFS): uma gravação só de ruído de fundo não vira uma
+    /// onda cheia por causa da normalização.
+    private static let quietReference: Float = 0.05
+
+    /// Teto de quadros considerados e de canais lidos. O arquivo pode vir de um mural alheio: um cabeçalho que declara um tamanho
+    /// absurdo não pode estourar a conta das faixas, nem pedir um buffer de gigabytes.
+    private static let maximumFrames: AVAudioFramePosition = 1 << 40
+    private static let maximumChannels = 8
+
+    /// Os picos (0…1) de uma lista de janelas de amostras, uma por faixa. Cada pico é o máximo absoluto da janela dividido pelo
+    /// maior de todos (no mínimo `quietReference`), com piso em `minimumBar`.
+    static func peaks(ofWindows windows: [[Float]]) -> [Float] {
+        let raw = windows.map(peak(of:))
+        let reference = max(raw.max() ?? 0, quietReference)
+        return raw.map { max($0 / reference, minimumBar) }
+    }
+
+    /// Maior valor absoluto das amostras, limitado a 1: NaN é ignorado e infinito ou estouro valem 1, então uma amostra
+    /// inválida não contamina as outras faixas.
+    private static func peak(of samples: [Float]) -> Float {
+        samples.reduce(0) { max($0, min(abs($1), 1)) }
+    }
+
+    /// Lê o arquivo e devolve os picos de `bars` faixas; `nil` se ele não abre, não é áudio legível ou a tarefa foi cancelada.
+    /// Roda fora do ator principal e herda o cancelamento de quem chama: ao sair da tela, o cartão interrompe a leitura entre
+    /// uma faixa e outra.
+    @concurrent
+    static func load(_ url: URL, bars: Int = barCount) async -> [Float]? {
+        let signpost = MuralSignposts.media.beginInterval("Forma de onda")
+        defer { MuralSignposts.media.endInterval("Forma de onda", signpost) }
+        guard bars > 0, let file = try? AVAudioFile(forReading: url) else { return nil }
+        let total = min(file.length, maximumFrames)
+        let format = file.processingFormat
+        guard total > 0, (1...maximumChannels).contains(Int(format.channelCount)),
+            let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: windowFrames)
+        else { return nil }
+
+        let count = AVAudioFramePosition(bars)
+        var windows: [[Float]] = []
+        windows.reserveCapacity(bars)
+        for bar in 0..<bars {
+            if Task.isCancelled { return nil }
+            // A faixa vai de `start` a `end`; a janela nunca passa do fim dela (nem do arquivo) e tem ao menos um quadro, mesmo
+            // quando o arquivo tem menos quadros que barras.
+            let start = total * AVAudioFramePosition(bar) / count
+            let end = total * AVAudioFramePosition(bar + 1) / count
+            let frames = AVAudioFrameCount(min(max(end - start, 1), AVAudioFramePosition(windowFrames)))
+            file.framePosition = start
+            do { try file.read(into: buffer, frameCount: frames) } catch { return nil }
+            windows.append(samples(in: buffer))
+        }
+        return peaks(ofWindows: windows)
+    }
+
+    /// Data de modificação do arquivo, que com o endereço forma a chave do cache; `nil` se ele não existe. Consulta o disco a cada
+    /// chamada: `URL.resourceValues` guarda o valor na própria URL e devolveria a data antiga de um arquivo trocado.
+    @concurrent
+    static func modificationDate(of url: URL) async -> Date? {
+        try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date
+    }
+
+    /// As amostras lidas de todos os canais, uma depois da outra: o pico da faixa vale para o canal mais forte.
+    private static func samples(in buffer: AVAudioPCMBuffer) -> [Float] {
+        guard let channels = buffer.floatChannelData else { return [] }
+        let frames = Int(buffer.frameLength)
+        return (0..<Int(buffer.format.channelCount)).flatMap { Array(UnsafeBufferPointer(start: channels[$0], count: frames)) }
+    }
+}
