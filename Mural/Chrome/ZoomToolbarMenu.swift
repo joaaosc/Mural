@@ -27,10 +27,19 @@ struct ZoomToolbarMenu: View {
         Text(Image(systemName: "chevron.down")).font(.system(size: 8, weight: .semibold)).baselineOffset(1.5)
     }
 
-    /// Porcentagem escrita como o sistema da pessoa escreve (em português do Brasil, "100%", sem espaço). Rótulo, itens e
-    /// valor de acessibilidade usam este mesmo texto.
+    /// Porcentagem escrita como o sistema da pessoa escreve (em português do Brasil, "100%", sem espaço). Os itens e o valor de
+    /// acessibilidade usam este texto; o rótulo o completa com espaço de algarismo (`labelPercentText`).
     static func percentText(_ percent: Int) -> String {
         (Double(percent) / 100).formatted(.percent.precision(.fractionLength(0)))
+    }
+
+    /// A porcentagem do rótulo da cápsula, completada à esquerda com espaço de algarismo (U+2007) até três algarismos ("77%" vira
+    /// " 77%"): na fonte de algarismos fixos do rótulo ele mede o mesmo que um algarismo, e a cápsula não muda de largura de 40 %
+    /// a 250 %. Só o rótulo usa isto; o valor de acessibilidade e os itens do menu ficam com `percentText`, sem o espaço.
+    static func labelPercentText(_ percent: Int) -> String {
+        let text = percentText(percent)
+        let digits = text.filter(\.isNumber).count
+        return String(repeating: "\u{2007}", count: max(0, 3 - digits)) + text
     }
 
     var body: some View {
@@ -57,10 +66,13 @@ struct ZoomToolbarMenu: View {
             // largura. Por isso o rótulo é um `Text` só, com a seta embutida e um espaço em cada ponta: a folga fica igual dos
             // dois lados (o do fim é menor, porque o símbolo da seta já tem folga própria) e a cápsula inteira é o botão. A seta
             // do próprio menu fica escondida.
-            // shortcut: a folga vem de espaços no texto e a cápsula muda de largura com o número de algarismos; trocar por um
-            // NSMenuToolbarItem com título (margem e largura do AppKit) se a barra pedir largura fixa.
-            Text("\u{2002}\(Self.percentText(percent)) \(chevron)\u{2004}")
-                .monospacedDigit()
+            // A largura é fixa: a porcentagem sai completada com espaço de algarismo até 3 algarismos (`labelPercentText`) e a fonte
+            // tem algarismos de largura igual. Tem de ser a FONTE: o `Text.monospacedDigit()` não chega ao título do botão do AppKit
+            // e os algarismos saíam proporcionais (a cápsula variava de 64 a 67 pt entre 40 % e 250 %).
+            // shortcut: a folga vem de espaços no texto; trocar por um NSMenuToolbarItem com título (margem e largura do AppKit)
+            // se a barra pedir mais controle.
+            Text("\u{2002}\(Self.labelPercentText(percent)) \(chevron)\u{2004}")
+                .font(.body.monospacedDigit())
         }
         .menuStyle(.button)
         .menuIndicator(.hidden)
