@@ -157,7 +157,6 @@ final class CanvasZoomController {
         zoom = CanvasZoom.clamped(CGFloat(workspace.confirmedZoom))
         liveScale = 1
         liveTranslation = .zero
-        publishMinimapViewport()
         configuredAtOrigin = workspace.isAtOrigin
         if let center = workspace.logicalCenter {
             liveAnchor = CGPoint(x: center.x, y: center.y)
