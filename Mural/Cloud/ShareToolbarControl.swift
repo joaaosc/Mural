@@ -21,7 +21,8 @@ struct ShareToolbarControl: View {
         } label: {
             ShareButtonLabel(symbolName: display.buttonSymbolName, hasWarning: isLoaded && display.status.isWarning)
         }
-        // Hospedado na barra da janela (AppKit), como o zoom e o exportar: sem borda própria, o vidro é o da barra.
+        // Hospedado na barra da janela (AppKit), como o zoom e o exportar: sem borda própria, o vidro é o da barra. Sem alvo, o item
+        // escondido hospeda um botão igual a este (`ICloudShareToolbarContent`): estilo e `fixedSize` mudam nos dois lugares.
         .buttonStyle(.borderless)
         .fixedSize()
         .disabled(!isLoaded || !tabs.hasVisibleBoard)
