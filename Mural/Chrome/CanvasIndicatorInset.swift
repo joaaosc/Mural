@@ -1,8 +1,9 @@
 import SwiftUI
 
 extension EnvironmentValues {
-    /// Altura da barra da janela sobre o mural. O mural passa por baixo dela (`ignoresSafeArea`), então a barra de rolagem do
-    /// sistema nasceria sob os botões da barra, o "+" por último. Fora do mural fica em 0.
+    /// Altura da barra da janela sobre as páginas abertas. Elas passam por baixo dela (`ignoresSafeArea`), então a barra de rolagem
+    /// do sistema nasceria sob os botões da barra, o "+" por último. Fora do mural fica em 0. O mural em si fica na área segura, e
+    /// o sistema já recua a barra de rolagem dele.
     @Entry var canvasIndicatorTopInset: CGFloat = 0
 }
 

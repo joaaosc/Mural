@@ -196,10 +196,15 @@ private struct LoadedRootView: View {
     private var boardContent: some View {
         ZStack {
             // Níveis cobertos não recebem cliques nem aparecem para a leitura de tela.
+            // O mural fica na área segura: o `ScrollView` dele rola por baixo da barra da janela e da lista de murais e as recebe
+            // como recuos (as contas dele valem na área útil, `CanvasZoomController.usableRect`). Um cartão sob elas não recebe
+            // clique: a barra e a lista ficam por cima.
             backgroundCanvas
 
             ForEach(Array(path.enumerated()), id: \.element.id) { index, destination in
                 destinationLayer(destination, index: index)
+                    // As páginas abertas passam por baixo da barra da janela, como antes, e começam à direita da lista.
+                    .ignoresSafeArea(edges: .vertical)
             }
         }
         .environment(\.linkPreviewFiles, linkPreviewFiles)
@@ -209,15 +214,18 @@ private struct LoadedRootView: View {
         .environment(\.canvasIndicatorTopInset, toolbarInset)
         .environment(detailZoom)
         .modifier(TagColorsProvider(organization: tabs?.organization))
-        // Passa por baixo da barra da janela, mas não da barra lateral: um cartão atrás dela não
-        // teria como ser clicado.
-        .ignoresSafeArea(edges: .vertical)
-        // Medido depois do `ignoresSafeArea`: ali o nó ainda enxerga a barra da janela (≈ 52 pt com a barra de título escondida);
-        // dentro dele, que ignora a área segura, a medida dá 0.
-        .onGeometryChange(for: CGFloat.self) {
-            $0.safeAreaInsets.top
-        } action: {
-            toolbarInset = $0
+        // A altura da barra da janela: um fundo vazio que passa por baixo dela a enxerga como área segura de cima (≈ 52 pt com a
+        // barra de título escondida). Medido depois do `ignoresSafeArea`; dentro de um nó que a ignora, a medida daria 0.
+        .background {
+            Color.clear
+                .ignoresSafeArea(edges: .top)
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.safeAreaInsets.top
+                } action: {
+                    toolbarInset = $0
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
         .navigationTitle(session.title)
         .navigationSubtitle(breadcrumb)
@@ -684,6 +692,8 @@ private struct LoadedRootView: View {
     private func destinationLayer(_ destination: Destination, index: Int) -> some View {
         let isTop = index == path.count - 1
         pageBackground(for: destination)
+            // O fundo da página cobre também o mural que passa por baixo da lista de murais; o conteúdo começa à direita dela.
+            .ignoresSafeArea()
             .heroLink(destination.id, hero)
             .zIndex(Double(index * 2 + 1))
         destinationContent(destination)

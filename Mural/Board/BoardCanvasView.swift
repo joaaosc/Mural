@@ -98,8 +98,6 @@ struct BoardCanvasView: View {
     /// Os momentos curtos dos cartões (`CardMomentEffect`); ausente fora de um mural com sessão.
     @Environment(CardMoments.self) private var moments: CardMoments?
     @Environment(\.accessibilityEnabled) private var accessibilityEnabled
-    /// Altura da barra da janela sobre o mural; a prévia de pasta não abre por baixo dela.
-    @Environment(\.canvasIndicatorTopInset) private var toolbarTopInset
 
     /// Folga em volta dos cartões, para o mural não terminar colado no último.
     private static let margin: CGFloat = 240
@@ -107,8 +105,8 @@ struct BoardCanvasView: View {
     private static let space = "mural"
     /// Quanto a prévia de pasta espera depois de o ponteiro sair da pasta e dela.
     private static let peekExitGrace: Duration = .milliseconds(150)
-    /// Bordas da janela, em pontos de tela, que a prévia de pasta evita: embaixo ficam a barra de criar cartões e o zoom.
-    /// O topo soma a barra da janela, por baixo da qual o mural passa (`canvasIndicatorTopInset`).
+    /// Bordas da área útil, em pontos de tela, que a prévia de pasta evita: embaixo ficam a barra de criar cartões e o zoom. A barra
+    /// da janela e a lista de murais, por baixo das quais o mural passa, já ficam fora da área útil.
     private static let peekScreenInsets = EdgeInsets(top: 12, leading: 12, bottom: 72, trailing: 12)
 
     /// O que está em destaque agora: pasta em foco, cartão arrastado, pasta de destino e filtro.
@@ -289,9 +287,10 @@ struct BoardCanvasView: View {
         // O VoiceOver (e os testes) leem quantos traços de tinta o mural tem: a tinta não tem elementos próprios.
         .accessibilityIdentifier("board-canvas")
         .accessibilityValue(InkWording.strokeCount(model.board.ink.count))
+        // Na área segura, o sistema já recua as barras de rolagem para fora da barra da janela e da lista de murais.
         .discreetScrollIndicators([.horizontal, .vertical])
-        .canvasIndicatorInset()
-        .background { SurfaceFill(.board) }
+        // O fundo do mural passa por baixo da barra e da lista junto com os cartões.
+        .background { SurfaceFill(.board).ignoresSafeArea() }
         .onScrollGeometryChange(for: CanvasScrollMetrics.self) { geometry in
             CanvasScrollMetrics(geometry)
         } action: { _, metrics in
@@ -978,16 +977,15 @@ struct BoardCanvasView: View {
         else { return nil }
         let size = displayedSize(for: folder, cachedSizes: sizes, override: override)
         let frame = CGRect(x: folder.position.x, y: folder.position.y, width: size.width, height: size.height)
-        // A área útil de agora (sem os recuos do `ScrollView`), sem a folga de pré-carregamento do recorte e sem as
-        // bordas da janela onde ficam os controles flutuantes (a barra da janela em cima; a barra de criar cartões e o zoom,
-        // embaixo). `visibleRect` não é observado: a conta não roda durante a rolagem, só quando a pasta volta a ser pedida.
+        // A área útil de agora (sem a barra da janela e a lista de murais por cima), sem a folga de pré-carregamento do recorte e
+        // sem as bordas onde ficam os controles flutuantes (a barra de criar cartões e o zoom, embaixo). `visibleRect` não é
+        // observado: a conta não roda durante a rolagem, só quando a pasta volta a ser pedida.
         let insets = Self.peekScreenInsets
-        let top = insets.top + toolbarTopInset
         let screen = zoom.usableRect.offsetBy(dx: -zoom.canvasOrigin.x, dy: -zoom.canvasOrigin.y)
         let usable = CGRect(
-            x: screen.minX + insets.leading, y: screen.minY + top,
+            x: screen.minX + insets.leading, y: screen.minY + insets.top,
             width: max(0, screen.width - insets.leading - insets.trailing),
-            height: max(0, screen.height - top - insets.bottom))
+            height: max(0, screen.height - insets.top - insets.bottom))
         let key = FolderPeekCache.Key(
             folderID: folderID, folder: frame, revision: model.boardRevision, zoom: zoom.zoom, viewport: renderViewport,
             usable: usable.snapped(to: 8))

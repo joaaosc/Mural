@@ -73,18 +73,25 @@ struct MuralWindowView: View {
         }
     }
 
-    /// Barra lateral e mural lado a lado numa view só, e não num `NavigationSplitView`: dentro da coluna de
+    /// Barra lateral por cima do mural numa view só, e não num `NavigationSplitView`: dentro da coluna de
     /// conteúdo dele, o mural não recebe o teclado ao aparecer, e o ⌘V logo depois de abrir não chegaria.
+    ///
+    /// Como no macOS 27, o conteúdo ocupa a janela inteira e passa por baixo da lista, que vai de cima a baixo da janela. Com a
+    /// lista à mostra, a largura dela vira área segura da esquerda do conteúdo (animada junto com ela): o mural, a galeria e as
+    /// páginas começam à direita da lista, e só o que rola (o `ScrollView` do mural) e os fundos passam por baixo dela.
     private var window: some View {
-        HStack(spacing: 0) {
-            if showsSidebar {
-                MuralsSidebar(tabs: tabs)
-                    .transition(reduceMotion ? .opacity : .move(edge: .leading))
-                Divider()
-                    .ignoresSafeArea(edges: .bottom)
-            }
+        ZStack(alignment: .leading) {
             detail
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .safeAreaPadding(.leading, showsSidebar ? SidebarEdgeMetrics.sidebarExtent : 0)
+            if showsSidebar {
+                HStack(spacing: 0) {
+                    MuralsSidebar(tabs: tabs)
+                    Divider()
+                        .ignoresSafeArea(edges: .vertical)
+                }
+                .transition(reduceMotion ? .opacity : .move(edge: .leading))
+            }
         }
         // Embaixo da barra da janela (uma faixa só, por cima da lista de murais e do mural) fica a cor do mural inteira.
         .background(Theme.canvas.ignoresSafeArea())

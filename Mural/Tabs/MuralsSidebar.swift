@@ -74,9 +74,9 @@ struct MuralsSidebar: View {
         .safeAreaBar(edge: .bottom, spacing: 0) { footer }
         .frame(width: Self.width)
         .background {
-            // Mais encorpada que o mural, que deixa passar mais o fundo da janela (`SurfaceFill.boardTint`). Começa embaixo da
-            // barra da janela, que é uma faixa só sobre a janela inteira (`WindowToolbar`).
-            SidebarFill().ignoresSafeArea(edges: .bottom)
+            // Mais encorpada que o mural, que deixa passar mais o fundo da janela (`SurfaceFill.boardTint`). Vai de cima a baixo da
+            // janela, por baixo da barra dela e dos semáforos; o conteúdo da lista começa abaixo da barra.
+            SidebarFill().ignoresSafeArea(edges: .vertical)
         }
         .alert("Murais que não puderam ser lidos", isPresented: $isShowingUnreadable) {
             Button("OK", role: .cancel) {}

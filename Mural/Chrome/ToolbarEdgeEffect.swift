@@ -3,9 +3,10 @@ import SwiftUI
 /// Desfoque suave dos cartões que passam sob a barra da janela, no lugar do efeito de borda do sistema: uma faixa de material no
 /// alto do mural, opaca atrás da barra e esmaecendo até sumir logo abaixo dela.
 ///
-/// O efeito nativo (`scrollEdgeEffectStyle`) não aparece aqui: o sistema só o desenha quando o `ScrollView` recebe a barra como área
-/// segura, e isso daria ao mural um recuo no topo, que as contas dele (pinça, ajustar, minimapa, restauração) não esperam (assumem
-/// recuo 0). A faixa fica POR CIMA do mural, sem mexer na geometria nem no clique, e os filtros flutuantes ficam por cima dela.
+/// O efeito nativo (`scrollEdgeEffectStyle`) não aparece aqui, mesmo com o `ScrollView` do mural recebendo a barra como área segura
+/// (medido em 07/11: nenhum pixel muda em quatro configurações): o sistema só o desenha sob barras que o SwiftUI administra, e a
+/// barra do Mural é uma `NSToolbar` montada à mão. A faixa fica POR CIMA do mural, sem mexer na geometria nem no clique, e os
+/// filtros flutuantes ficam por cima dela.
 ///
 /// Mora no fundo do mural (`backgroundCanvas` do `RootView`, como o minimapa), e não por cima de tudo: uma página aberta (pasta,
 /// foto, PDF, nota) cobre o mural e fica sem faixa. Com Reduzir Transparência a faixa tem a cor do mural, e sobre uma página de
@@ -33,7 +34,9 @@ struct ToolbarEdgeEffect: View {
                         ],
                         startPoint: .top, endPoint: .bottom)
                 }
-                // O recuo do topo é a própria barra: a faixa começa na borda da janela, sob ela.
+                // O mural fica na área segura, abaixo da barra: a faixa sobe até a borda da janela, sob ela. Presa ao alto de um quadro
+                // que ocupa a altura toda, para o `ignoresSafeArea` não esticar a própria faixa.
+                .frame(maxHeight: .infinity, alignment: .top)
                 .ignoresSafeArea(edges: .top)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)

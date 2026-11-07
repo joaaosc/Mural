@@ -625,7 +625,9 @@ final class BoardWindowSession {
             }
             return
         }
-        // O centro gravado é o da área útil, e o começo do mural fica no canto dela (`startOffset`).
+        // O centro gravado é o da área útil, e o começo do mural fica no canto dela (`startOffset`). Murais gravados antes de o mural
+        // passar por baixo da barra e da lista guardaram o centro da área inteira: abrem deslocados no máximo meio recuo (os cartões
+        // 26 pt mais abaixo, com a barra de 52), sem migração.
         let target =
             workspace.contentRevision > 0 && workspace.canvas.isAtOrigin
             ? zoom.startOffset
