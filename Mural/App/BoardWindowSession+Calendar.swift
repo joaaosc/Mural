@@ -30,8 +30,8 @@ extension BoardWindowSession {
         var changed = false
         for (id, lookup) in results {
             switch lookup {
-            case .found(let info):
-                if model.updateCalendarEvent(itemID: id, event: info) { changed = true }
+            case .found(let info, let title):
+                if model.updateCalendarEvent(itemID: id, event: info, title: title) { changed = true }
             case .missing:
                 if model.markCalendarEventMissing(id) { changed = true }
             case .unavailable:

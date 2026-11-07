@@ -48,7 +48,7 @@ final class EventKitCalendar: CalendarProviding {
         let events = store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: scope))
         return events.sorted { $0.startDate < $1.startDate }
             .prefix(CalendarEventLimits.maximum)
-            .map { CalendarEvent(title: $0.title ?? "", info: Self.info(of: $0), calendarID: $0.calendar?.calendarIdentifier) }
+            .map(Self.calendarEvent(of:))
     }
 
     func calendars() -> [CalendarSummary] {
@@ -63,15 +63,15 @@ final class EventKitCalendar: CalendarProviding {
         // Evento importado de pacote não tem identificador: procurar com texto vazio seria um tiro no escuro.
         guard !info.identifier.isEmpty, access == .granted else { return .unavailable }
         guard let event = findEvent(info) else { return .missing }
-        guard event.hasRecurrenceRules else { return .found(Self.info(of: event)) }
+        guard event.hasRecurrenceRules else { return .found(Self.info(of: event), title: event.title ?? "") }
         // Repetido: o identificador vale para todas as ocorrências e a busca devolve a primeira. Procura a ocorrência do cartão
-        // perto da data guardada; se ela saiu do lugar, conta como não encontrada.
+        // perto da data guardada (e traz o título dela, não o da primeira); se ela saiu do lugar, conta como não encontrada.
         let day: TimeInterval = 86_400
         let predicate = store.predicateForEvents(
             withStart: info.start.addingTimeInterval(-day), end: info.end.addingTimeInterval(day), calendars: nil)
         let candidates = store.events(matching: predicate)
-            .filter { $0.calendarItemIdentifier == event.calendarItemIdentifier }.map(Self.info(of:))
-        return CalendarEventMatching.closest(to: info, in: candidates).map { .found($0) } ?? .missing
+            .filter { $0.calendarItemIdentifier == event.calendarItemIdentifier }.map(Self.calendarEvent(of:))
+        return CalendarEventMatching.closest(to: info, in: candidates).map { .found($0.info, title: $0.title) } ?? .missing
     }
 
     // MARK: Apoio
@@ -83,6 +83,10 @@ final class EventKitCalendar: CalendarProviding {
             return store.calendarItems(withExternalIdentifier: external).lazy.compactMap { $0 as? EKEvent }.first
         }
         return nil
+    }
+
+    private static func calendarEvent(of event: EKEvent) -> CalendarEvent {
+        CalendarEvent(title: event.title ?? "", info: info(of: event), calendarID: event.calendar?.calendarIdentifier)
     }
 
     private static func info(of event: EKEvent) -> EventInfo {

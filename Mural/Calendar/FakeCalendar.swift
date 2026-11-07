@@ -58,9 +58,12 @@ final class FakeCalendar: CalendarProviding {
         changeCount += 1
     }
 
-    /// Troca o estado de um evento (por exemplo, nova hora) e simula a mudança.
-    func replace(_ info: EventInfo) {
-        if let index = events.firstIndex(where: { $0.info.identifier == info.identifier }) { events[index].info = info }
+    /// Troca o estado de um evento (por exemplo, nova hora) e, se vier, o título, e simula a mudança.
+    func replace(_ info: EventInfo, title: String? = nil) {
+        if let index = events.firstIndex(where: { $0.info.identifier == info.identifier }) {
+            events[index].info = info
+            if let title { events[index].title = title }
+        }
         changeCount += 1
     }
 
@@ -88,9 +91,10 @@ final class FakeCalendar: CalendarProviding {
         guard access == .granted else { return .unavailable }
         if missing.contains(info.identifier) { return .missing }
         // Como o real: pelo identificador local e, se ele se perdeu, pelo externo; repetido: a ocorrência mais perto do guardado.
-        let candidates = events.map(\.info).filter {
-            $0.identifier == info.identifier || (info.externalIdentifier != nil && $0.externalIdentifier == info.externalIdentifier)
+        let candidates = events.filter {
+            $0.info.identifier == info.identifier
+                || (info.externalIdentifier != nil && $0.info.externalIdentifier == info.externalIdentifier)
         }
-        return CalendarEventMatching.closest(to: info, in: candidates).map { .found($0) } ?? .missing
+        return CalendarEventMatching.closest(to: info, in: candidates).map { .found($0.info, title: $0.title) } ?? .missing
     }
 }

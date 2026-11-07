@@ -23,7 +23,9 @@ struct CalendarSummary: Identifiable, Hashable, Sendable {
 
 /// Resultado de procurar de novo um evento já guardado num cartão.
 enum EventLookup: Equatable {
-    case found(EventInfo)
+    /// O evento como está agora no Calendário. O título vai fora do `EventInfo`: o cartão tem o seu e o evento guardado não o
+    /// duplica no arquivo nem no iCloud; ele só serve para o cartão acompanhar o Calendário (`BoardModel.updateCalendarEvent`).
+    case found(EventInfo, title: String)
     /// O evento não existe mais neste Mac.
     case missing
     /// Sem acesso ao Calendário (ou evento sem ligação): não dá para saber.
@@ -54,11 +56,12 @@ enum CalendarEventLimits {
 }
 
 /// Escolhe, entre as ocorrências de um evento repetido (mesmo identificador), a que o cartão guardou: a de início mais perto do
-/// guardado, a menos de um dia. Compartilhada pela ponte real e pela falsa, para os testes cobrirem a regra.
+/// guardado, a menos de um dia. Compartilhada pela ponte real e pela falsa, para os testes cobrirem a regra. Devolve a ocorrência
+/// inteira, com o título dela: uma ocorrência editada à parte pode ter título diferente das outras.
 enum CalendarEventMatching {
-    static func closest(to info: EventInfo, in candidates: [EventInfo]) -> EventInfo? {
+    static func closest(to info: EventInfo, in candidates: [CalendarEvent]) -> CalendarEvent? {
         let day: TimeInterval = 86_400
-        func distance(_ other: EventInfo) -> TimeInterval { abs(other.start.timeIntervalSince(info.start)) }
+        func distance(_ other: CalendarEvent) -> TimeInterval { abs(other.info.start.timeIntervalSince(info.start)) }
         return candidates.filter { distance($0) < day }.min { distance($0) < distance($1) }
     }
 }

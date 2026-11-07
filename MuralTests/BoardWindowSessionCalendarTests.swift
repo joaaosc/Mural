@@ -95,4 +95,91 @@ struct BoardWindowSessionCalendarTests {
         await session.refreshCalendarEvents()
         #expect(model.item(id: id)?.appLink?.event == first.info)
     }
+
+    // MARK: Título do evento
+
+    @Test("Mudou o título no Calendário: o cartão acompanha")
+    func titleChanged() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, fake) = try await makeSession(directory: directory)
+        let model = try #require(session.model)
+        let first = try #require(fake.events.first)
+        let id = try #require(session.addCalendarEvents([first], into: nil).first)
+        fake.replace(first.info, title: "Reunião de planejamento (sala 5)")
+        await session.refreshCalendarEvents()
+        #expect(model.item(id: id)?.title == "Reunião de planejamento (sala 5)")
+        #expect(model.item(id: id)?.appLink?.title == "Reunião de planejamento (sala 5)")
+        #expect(model.item(id: id)?.appLink?.event == first.info, "só o título mudou")
+    }
+
+    @Test("Cartão renomeado no Mural mantém o nome; o título do Calendário fica só no registro do evento")
+    func titleChangedOnRenamedCard() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, fake) = try await makeSession(directory: directory)
+        let model = try #require(session.model)
+        let first = try #require(fake.events.first)
+        let id = try #require(session.addCalendarEvents([first], into: nil).first)
+        try #require(model.renameItem(id, to: "Minha reunião"))
+        fake.replace(first.info, title: "Reunião de planejamento (sala 5)")
+        await session.refreshCalendarEvents()
+        #expect(model.item(id: id)?.title == "Minha reunião")
+        #expect(model.item(id: id)?.appLink?.title == "Reunião de planejamento (sala 5)")
+    }
+
+    @Test("Evento apagado no Calendário: o título não muda")
+    func titleKeptWhenMissing() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, fake) = try await makeSession(directory: directory)
+        let model = try #require(session.model)
+        let first = try #require(fake.events.first)
+        let id = try #require(session.addCalendarEvents([first], into: nil).first)
+        fake.replace(first.info, title: "Outro título")
+        fake.markMissing(identifier: first.info.identifier)
+        await session.refreshCalendarEvents()
+        #expect(model.item(id: id)?.appLink?.event?.isMissing == true)
+        #expect(model.item(id: id)?.title == first.title)
+        #expect(model.item(id: id)?.appLink?.title == first.title)
+    }
+
+    @Test("Sem acesso ao Calendário: o título não muda")
+    func titleKeptWhenUnavailable() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, fake) = try await makeSession(directory: directory)
+        let model = try #require(session.model)
+        let first = try #require(fake.events.first)
+        let id = try #require(session.addCalendarEvents([first], into: nil).first)
+        fake.replace(first.info, title: "Outro título")
+        fake.access = .denied
+        await session.refreshCalendarEvents()
+        #expect(model.item(id: id)?.title == first.title)
+        #expect(model.item(id: id)?.appLink?.title == first.title)
+    }
+
+    @Test("Evento repetido: o cartão recebe o título da ocorrência dele, não o da primeira")
+    func titleOfTheRightOccurrence() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, fake) = try await makeSession(directory: directory)
+        let model = try #require(session.model)
+        let base = try #require(fake.events.first).info
+        func occurrence(_ days: Int, title: String) -> CalendarEvent {
+            var info = base
+            info.identifier = "rep"
+            info.externalIdentifier = "ext-rep"
+            info.start = base.start.addingTimeInterval(Double(days) * 86_400)
+            info.end = info.start.addingTimeInterval(5_400)
+            return CalendarEvent(title: title, info: info, calendarID: FakeCalendar.work.id)
+        }
+        fake.add(occurrence(0, title: "Semanal"))
+        fake.add(occurrence(7, title: "Semanal (com convidado)"))
+        // O cartão nasce da segunda ocorrência, ainda com o título de antes de ela ser editada.
+        let id = try #require(session.addCalendarEvents([occurrence(7, title: "Semanal (antigo)")], into: nil).first)
+        await session.refreshCalendarEvents()
+        #expect(model.item(id: id)?.title == "Semanal (com convidado)")
+        #expect(model.item(id: id)?.appLink?.title == "Semanal (com convidado)")
+    }
 }

@@ -43,13 +43,17 @@ extension BoardModel {
         return true
     }
 
-    /// Troca o estado guardado do evento do Calendário; o título do cartão não muda (é o que a pessoa vê e pode ter editado).
+    /// Troca o estado guardado do evento do Calendário e, quando vem o `title` atual dele, o título guardado no cartão.
+    ///
+    /// O título é aparado e cortado como na leitura (`AppLinkSnapshot`); vazio é ignorado, para o Calendário nunca apagar o nome do
+    /// cartão. O nome que o cartão mostra (`BoardItem.title`) só acompanha se a pessoa não o trocou no Mural, isto é, se ele ainda era
+    /// o título guardado (`displayName`); num cartão renomeado, o título novo vai só para o registro do evento e o nome fica.
     /// Num mural só para ver (`isReadOnly`) fica como está: quem mantém o cartão é o Mac de quem o criou.
     /// O `identifier` (deste Mac) guardado é mantido quando o evento é o mesmo (`externalIdentifier` igual): senão dois Macs com
     /// ids locais diferentes trocariam o valor a cada conferência, em ida e volta pelo iCloud.
     /// - Returns: `false`, sem gravar, se o cartão não é de app ou nada mudou.
     @discardableResult
-    public func updateCalendarEvent(itemID: UUID, event: EventInfo) -> Bool {
+    public func updateCalendarEvent(itemID: UUID, event: EventInfo, title: String? = nil) -> Bool {
         guard !isReadOnly else { return false }
         guard var item = item(id: itemID), item.kind == .appLink, var snapshot = item.appLink else { return false }
         var event = event
@@ -58,8 +62,16 @@ extension BoardModel {
         {
             event.identifier = old.identifier
         }
-        guard snapshot.event != event else { return false }
+        var changed = snapshot.event != event
         snapshot.event = event
+        // Aparar DEPOIS do corte: o resultado é o próprio `displayName` que fica guardado, então a conferência seguinte o acha igual.
+        let calendarTitle = title.map { String($0.prefix(AppLinkSnapshot.maxTitleLength)).trimmingCharacters(in: .whitespacesAndNewlines) }
+        if let calendarTitle, !calendarTitle.isEmpty, calendarTitle != snapshot.displayName {
+            if item.title == snapshot.displayName { item.title = calendarTitle }
+            snapshot.title = calendarTitle
+            changed = true
+        }
+        guard changed else { return false }
         item.appLink = snapshot
         board.update(item)
         persist()

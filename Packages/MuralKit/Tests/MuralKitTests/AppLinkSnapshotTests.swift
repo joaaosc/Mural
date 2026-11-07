@@ -234,4 +234,100 @@ struct AppLinkSnapshotTests {
         #expect(model.item(id: item.id)?.appLink?.event?.identifier == "EV-LOCAL")
         #expect(model.item(id: item.id)?.appLink?.event?.location == "Sala 9")
     }
+
+    // MARK: Título do evento
+
+    /// Um mural com um cartão de evento. `storedTitle` é o título guardado no snapshot; `cardTitle`, o nome que o cartão mostra (por
+    /// padrão o `displayName`, como na criação). Quem chama apaga `directory`.
+    @MainActor
+    private static func titledModel(
+        storedTitle: String = "Reunião", cardTitle: String? = nil
+    ) -> (model: BoardModel, id: UUID, directory: URL) {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MuralAppLinkTitle-\(UUID().uuidString)")
+        var item = calendarItem(isMissing: false)
+        item.appLink?.title = storedTitle
+        item.title = cardTitle ?? item.appLink?.displayName ?? storedTitle
+        let model = BoardModel(board: Board(items: [item]), store: BoardStore(directory: directory), persistence: .deferred)
+        return (model, item.id, directory)
+    }
+
+    @Test("Título novo no Calendário: o cartão que ninguém renomeou acompanha, vez após vez")
+    @MainActor
+    func calendarTitleFollowsUnrenamedCard() {
+        let (model, id, directory) = Self.titledModel()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        #expect(model.updateCalendarEvent(itemID: id, event: Self.event(), title: "  Reunião de planejamento \n") == true)
+        #expect(model.item(id: id)?.title == "Reunião de planejamento")
+        #expect(model.item(id: id)?.appLink?.title == "Reunião de planejamento")
+        #expect(model.item(id: id)?.appLink?.event == Self.event(), "só o título mudou")
+        // O nome do cartão segue igual ao do snapshot, então o título seguinte também é acompanhado.
+        #expect(model.updateCalendarEvent(itemID: id, event: Self.event(), title: "Planejamento") == true)
+        #expect(model.item(id: id)?.title == "Planejamento")
+        #expect(model.item(id: id)?.appLink?.title == "Planejamento")
+    }
+
+    @Test("Título guardado em branco: o cartão mostra o nome do app e passa a mostrar o do Calendário")
+    @MainActor
+    func calendarTitleFillsBlankStoredTitle() {
+        let (model, id, directory) = Self.titledModel(storedTitle: "")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        #expect(model.item(id: id)?.title == "Calendário")
+        #expect(model.updateCalendarEvent(itemID: id, event: Self.event(), title: "Reunião") == true)
+        #expect(model.item(id: id)?.title == "Reunião")
+        #expect(model.item(id: id)?.appLink?.title == "Reunião")
+    }
+
+    @Test("Cartão renomeado no Mural guarda o título do Calendário só no snapshot")
+    @MainActor
+    func calendarTitleKeepsRenamedCard() {
+        let (model, id, directory) = Self.titledModel(cardTitle: "Minha reunião")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        #expect(model.updateCalendarEvent(itemID: id, event: Self.event(), title: "Reunião de planejamento") == true)
+        #expect(model.item(id: id)?.title == "Minha reunião")
+        #expect(model.item(id: id)?.appLink?.title == "Reunião de planejamento")
+        #expect(
+            model.updateCalendarEvent(itemID: id, event: Self.event(), title: "Reunião de planejamento") == false,
+            "o snapshot já tem esse título: nada a gravar")
+    }
+
+    @Test(
+        "O mesmo título, com espaços nas pontas ou passando de 1 000 caracteres, não grava",
+        arguments: [
+            ("Reunião", "  Reunião \n"),
+            (" Reunião ", "Reunião"),
+            (String(repeating: "x", count: 1_000), String(repeating: "x", count: 1_500)),
+        ])
+    @MainActor
+    func sameCalendarTitleWritesNothing(stored: String, incoming: String) {
+        let (model, id, directory) = Self.titledModel(storedTitle: stored)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let before = model.item(id: id)
+        #expect(model.updateCalendarEvent(itemID: id, event: Self.event(), title: incoming) == false)
+        #expect(model.item(id: id) == before)
+    }
+
+    @Test("Título vazio ou só com espaços é ignorado: o nome fica e o resto do evento ainda é gravado", arguments: ["", "   ", "\n\t"])
+    @MainActor
+    func emptyCalendarTitleIsIgnored(incoming: String) {
+        let (model, id, directory) = Self.titledModel()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        #expect(model.updateCalendarEvent(itemID: id, event: Self.event(), title: incoming) == false)
+        var moved = Self.event()
+        moved.location = "Sala 9"
+        #expect(model.updateCalendarEvent(itemID: id, event: moved, title: incoming) == true)
+        #expect(model.item(id: id)?.appLink?.event?.location == "Sala 9")
+        #expect(model.item(id: id)?.title == "Reunião")
+        #expect(model.item(id: id)?.appLink?.title == "Reunião")
+    }
+
+    @Test("Mural só para ver: o título do Calendário não entra")
+    @MainActor
+    func readOnlyIgnoresCalendarTitle() {
+        let (model, id, directory) = Self.titledModel()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        model.isReadOnly = true
+        let before = model.item(id: id)
+        #expect(model.updateCalendarEvent(itemID: id, event: Self.event(), title: "Outro título") == false)
+        #expect(model.item(id: id) == before)
+    }
 }

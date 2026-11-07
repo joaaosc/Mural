@@ -164,8 +164,9 @@ public struct AppLinkSnapshot: Codable, Hashable, Sendable {
         event = decodedEvent
     }
 
-    /// Tetos de texto na leitura, os mesmos que o pacote exportado confere (`BoardPortablePackage`).
-    private static let maxTitleLength = 1_000
+    /// Tetos de texto na leitura, os mesmos que o pacote exportado confere (`BoardPortablePackage`). O de título também vale para
+    /// o título que o Calendário traz de volta (`BoardModel.updateCalendarEvent`).
+    static let maxTitleLength = 1_000
     private static let maxSubtitleLength = 500
 
     public func encode(to encoder: any Encoder) throws {

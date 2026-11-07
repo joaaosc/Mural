@@ -90,7 +90,7 @@ struct CalendarEventPickerTests {
         #expect(fresh.upcomingEvents(days: 60).count == 3)
     }
 
-    @Test("Evento repetido: o lookup acha a ocorrência mais perto, pelo id local ou pelo externo")
+    @Test("Evento repetido: o lookup acha a ocorrência mais perto, com o título dela, pelo id local ou pelo externo")
     func recurringLookup() {
         let fake = FakeCalendar()
         let base = event("rep", "Semanal", hour: 9, day: 6).info
@@ -100,14 +100,14 @@ struct CalendarEventPickerTests {
             info.externalIdentifier = "ext-rep"
             info.start = base.start.addingTimeInterval(Double(days) * 86_400)
             info.end = info.start.addingTimeInterval(5_400)
-            return CalendarEvent(title: "Semanal", info: info)
+            return CalendarEvent(title: "Semanal \(days)", info: info)
         }
         fake.add(occurrence(0))
         fake.add(occurrence(7))
         var saved = occurrence(7).info
-        #expect(fake.lookup(saved) == .found(occurrence(7).info))
+        #expect(fake.lookup(saved) == .found(occurrence(7).info, title: "Semanal 7"))
         saved.identifier = "id-perdido"
-        #expect(fake.lookup(saved) == .found(occurrence(7).info), "pelo externo")
+        #expect(fake.lookup(saved) == .found(occurrence(7).info, title: "Semanal 7"), "pelo externo")
         saved.start = saved.start.addingTimeInterval(3 * 86_400)
         #expect(fake.lookup(saved) == .missing, "a ocorrência saiu do lugar")
     }
