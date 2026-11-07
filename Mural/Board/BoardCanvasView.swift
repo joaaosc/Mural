@@ -321,7 +321,8 @@ struct BoardCanvasView: View {
             var transaction = Transaction()
             transaction.disablesAnimations = true
             withTransaction(transaction) {
-                scrollPosition.scrollTo(point: request.point)
+                // O controlador pede o `contentOffset`; o `scrollTo(point:)` quer o canto da área útil, com os recuos de agora.
+                scrollPosition.scrollTo(point: zoom.metrics.scrollToPoint(reaching: request.point))
             }
         }
         .onChange(of: zoom.zoom) { _, newZoom in

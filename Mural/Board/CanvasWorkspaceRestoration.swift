@@ -116,6 +116,14 @@ nonisolated struct CanvasScrollMetrics: Equatable {
         let usable = usableRect
         return CGPoint(x: usable.minX + location.x, y: usable.minY + location.y)
     }
+
+    /// O ponto que `ScrollPosition.scrollTo(point:)` recebe para o `ScrollView` parar na rolagem `offset`. Pelo mesmo critério de
+    /// `contentPoint(atLocal:)`: o `scrollTo(point:)` encosta o ponto no canto da área ÚTIL, e não faz `contentOffset = point`.
+    /// Medido no app em 07/11: pedir a rolagem de agora moveu o mural em (0, −52) com a lista escondida e em (−240, −52) com ela à
+    /// mostra. O controlador fala em `contentOffset`, como o `ScrollGeometry`; a conversão fica só aqui, na fronteira.
+    func scrollToPoint(reaching offset: CGPoint) -> CGPoint {
+        CGPoint(x: offset.x + contentInsets.leading, y: offset.y + contentInsets.top)
+    }
 }
 
 /// Contas em pontos do mural (sem a folga e sem o zoom) sobre a geometria. O ponto persistido está em coordenadas lógicas, não em

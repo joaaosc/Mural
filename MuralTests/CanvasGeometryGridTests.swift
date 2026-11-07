@@ -198,6 +198,27 @@ struct CanvasGeometryGridTests {
             close(point, CGPoint(x: (usable.minX + 300 - origin.x) / testCase.zoom, y: (usable.minY + 200 - origin.y) / testCase.zoom)))
     }
 
+    @Test("O ponto do scrollTo(point:) é o canto da área útil na rolagem pedida", arguments: cases)
+    func scrollToPointIsTheUsableCorner(_ testCase: Case) {
+        let geometry = metrics(testCase)
+        let offset = CGPoint(x: geometry.contentOffset.x + 13, y: geometry.contentOffset.y - 7)
+        #expect(geometry.scrollToPoint(reaching: offset) == geometry.scrolled(to: offset).usableRect.origin)
+    }
+
+    @Test("O ponto do scrollTo(point:) soma os recuos à rolagem, como medido no app em 07/11")
+    func scrollToPointMatchesTheMeasurement() {
+        // Pedir a rolagem de agora moveu o mural em −(recuos): com a lista à mostra, de (4 960; 9 067,5) para (4 720; 9 015,5); com
+        // ela escondida, de (5 080; 9 067,5) para (5 080; 9 015,5). O ponto certo para parar onde está é a rolagem mais os recuos.
+        let open = CanvasScrollMetrics(
+            contentOffset: CGPoint(x: 4_960, y: 9_067.5), containerSize: CGSize(width: 1_000, height: 748),
+            contentSize: CGSize(width: 11_656, height: 19_410), contentInsets: Insets.toolbarAndSidebar.value)
+        #expect(open.scrollToPoint(reaching: open.contentOffset) == CGPoint(x: 5_200, y: 9_119.5))
+        let closed = CanvasScrollMetrics(
+            contentOffset: CGPoint(x: 5_080, y: 9_067.5), containerSize: CGSize(width: 1_240, height: 748),
+            contentSize: CGSize(width: 11_656, height: 19_410), contentInsets: Insets.toolbar.value)
+        #expect(closed.scrollToPoint(reaching: closed.contentOffset) == CGPoint(x: 5_080, y: 9_119.5))
+    }
+
     // MARK: Controlador, na grade de recuos
 
     /// Guarda o fim do assentamento: o teste decide quando o zoom real é aplicado.
