@@ -288,8 +288,9 @@ nonisolated struct MinimapGeometry: Equatable, Sendable {
     ///
     /// - Parameters:
     ///   - origin: onde o mural começa dentro da área rolável (`CanvasZoom.origin`, a folga antes dos cartões).
-    ///   - contentSize: o tamanho da área rolável; sem ele, o resultado não é limitado. O canvas não tem margens de conteúdo
-    ///     (as da barra de rolagem não contam), então o intervalo vai de 0 a `contentSize − janela`.
+    ///   - contentSize: o tamanho da área rolável; sem ele, o resultado não é limitado. A conta é sem recuos, e o intervalo vai de 0
+    ///     a `contentSize − janela`; com a barra da janela e a lista por cima do mural, quem chama desconta os recuos do começo
+    ///     (`CanvasZoomController.scroll(toCenter:)`).
     static func scrollTarget(
         center: CGPoint, zoom: CGFloat, viewport: CGSize, origin: CGPoint, contentSize: CGSize? = nil
     ) -> CGPoint {

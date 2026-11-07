@@ -35,7 +35,9 @@ struct CanvasScrollMetrics: Equatable {
         self.containerSize = containerSize
         self.contentSize = contentSize
         self.contentInsets = contentInsets
-        self.visibleRect = visibleRect ?? CGRect(origin: contentOffset, size: containerSize)
+        self.visibleRect =
+            visibleRect
+            ?? CanvasWorkspaceMath.visibleRect(contentOffset: contentOffset, viewport: containerSize, contentInsets: contentInsets)
     }
 
     init(_ geometry: ScrollGeometry) {
@@ -49,7 +51,28 @@ struct CanvasScrollMetrics: Equatable {
 
 /// Operações geométricas puras do canvas. O ponto persistido está em coordenadas
 /// lógicas, não em pontos físicos da janela, portanto sobrevive a resize e zoom.
+///
+/// O mural rola por baixo da barra da janela e da lista de murais, que o `ScrollView` recebe como recuos (`contentInsets`). Medido
+/// em 07/11 com a barra por cima: recuo de cima 52, `visibleRect` 999 × 800 (a área INTEIRA, com a faixa sob a barra) e
+/// `containerSize` 999 × 748 (a área ÚTIL, que a janela mostra sem nada por cima); o quadro do `ScrollView`, onde a pinça e o soltar
+/// medem, começa no canto da área útil.
 enum CanvasWorkspaceMath {
+    /// A área útil, em coordenadas do conteúdo ampliado: a área inteira sem os recuos.
+    static func usableRect(visibleRect: CGRect, contentInsets: EdgeInsets) -> CGRect {
+        CGRect(
+            x: visibleRect.minX + contentInsets.leading, y: visibleRect.minY + contentInsets.top,
+            width: max(0, visibleRect.width - contentInsets.leading - contentInsets.trailing),
+            height: max(0, visibleRect.height - contentInsets.top - contentInsets.bottom))
+    }
+
+    /// A área inteira de uma rolagem, como a do `ScrollGeometry`: a útil (`viewport`, o `containerSize`) mais os recuos.
+    static func visibleRect(contentOffset: CGPoint, viewport: CGSize, contentInsets: EdgeInsets) -> CGRect {
+        CGRect(
+            x: contentOffset.x, y: contentOffset.y,
+            width: viewport.width + contentInsets.leading + contentInsets.trailing,
+            height: viewport.height + contentInsets.top + contentInsets.bottom)
+    }
+
     /// Converte a posição local entregue por `dropDestination` (espaço da view)
     /// em ponto lógico do mural. `visibleRect` já está no espaço do conteúdo
     /// ampliado, portanto a origem visível e o zoom entram na mesma conta.
@@ -62,6 +85,7 @@ enum CanvasWorkspaceMath {
             y: (visibleRect.minY + localPoint.y - origin.y) / zoom)
     }
 
+    /// O centro da área útil em pontos do mural. `viewport` é o tamanho da área INTEIRA (`visibleRect.size`): os recuos saem dele.
     static func logicalCenter(
         contentOffset: CGPoint,
         viewport: CGSize,
@@ -83,6 +107,8 @@ enum CanvasWorkspaceMath {
         return CGPoint(x: (visibleRect.midX - origin.x) / zoom, y: (visibleRect.midY - origin.y) / zoom)
     }
 
+    /// A rolagem que põe `logicalCenter` no meio da área útil, dentro do alcance do `ScrollView`. `viewport` é o tamanho da área
+    /// INTEIRA (`visibleRect.size`, a útil mais os recuos): passar o `containerSize`, que já é a útil, descontaria os recuos duas vezes.
     static func targetOffset(
         logicalCenter: CGPoint,
         zoom: CGFloat,

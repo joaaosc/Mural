@@ -76,19 +76,19 @@ extension BoardWindowSession {
     @discardableResult
     func continueOrCommitPendingShape() -> PendingReturnOutcome {
         let scale = max(zoom.zoom, 0.01)
-        let shown = zoom.visibleRect
-        let insets = zoom.contentInsets
+        // A área útil já vem sem os recuos (a barra da janela e a lista de murais por cima): não descontar de novo.
+        let shown = zoom.usableRect
         let margin = 2 * InkInputLayer.handleReach
         let bottomBars = (acceptsNewContent ? MinimapOverlay.creationBarClearance : 0) + InkStatusHint.reservedHeight
         // Em pontos do mural, como o minimapa: sem a folga antes da origem e sem o zoom. Sem medida (a janela ainda não
         // apareceu), a área fica de fora e só valem os limites do mural.
         func area(left: CGFloat, top: CGFloat, right: CGFloat, bottom: CGFloat) -> BoardRect? {
-            let width = (shown.width - insets.leading - insets.trailing - left - right) / scale
-            let height = (shown.height - insets.top - insets.bottom - top - bottom) / scale
+            let width = (shown.width - left - right) / scale
+            let height = (shown.height - top - bottom) / scale
             guard width > 0, height > 0 else { return nil }
             return BoardRect(
-                x: (shown.minX + insets.leading + left - zoom.canvasOrigin.x) / scale,
-                y: (shown.minY + insets.top + top - zoom.canvasOrigin.y) / scale, width: width, height: height)
+                x: (shown.minX + left - zoom.canvasOrigin.x) / scale,
+                y: (shown.minY + top - zoom.canvasOrigin.y) / scale, width: width, height: height)
         }
         // "À vista" é a área cheia; o encaixe da ponta nova é na reduzida.
         let visible = area(left: 0, top: 0, right: 0, bottom: 0)

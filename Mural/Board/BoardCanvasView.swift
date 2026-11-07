@@ -978,12 +978,12 @@ struct BoardCanvasView: View {
         else { return nil }
         let size = displayedSize(for: folder, cachedSizes: sizes, override: override)
         let frame = CGRect(x: folder.position.x, y: folder.position.y, width: size.width, height: size.height)
-        // A região visível de agora, sem a folga de pré-carregamento do recorte e sem as bordas da janela onde ficam os
-        // controles flutuantes (a barra da janela em cima; a barra de criar cartões e o zoom, embaixo). `visibleRect` não é
-        // observado: a conta não roda durante a rolagem, só quando a pasta volta a ser pedida.
+        // A área útil de agora (sem os recuos do `ScrollView`), sem a folga de pré-carregamento do recorte e sem as
+        // bordas da janela onde ficam os controles flutuantes (a barra da janela em cima; a barra de criar cartões e o zoom,
+        // embaixo). `visibleRect` não é observado: a conta não roda durante a rolagem, só quando a pasta volta a ser pedida.
         let insets = Self.peekScreenInsets
         let top = insets.top + toolbarTopInset
-        let screen = zoom.visibleRect.offsetBy(dx: -zoom.canvasOrigin.x, dy: -zoom.canvasOrigin.y)
+        let screen = zoom.usableRect.offsetBy(dx: -zoom.canvasOrigin.x, dy: -zoom.canvasOrigin.y)
         let usable = CGRect(
             x: screen.minX + insets.leading, y: screen.minY + top,
             width: max(0, screen.width - insets.leading - insets.trailing),

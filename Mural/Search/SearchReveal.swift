@@ -27,14 +27,15 @@ enum SearchReveal {
         return CGPoint(x: freeText.position.x + size.width / 2, y: freeText.position.y + size.height / 2)
     }
 
-    /// O deslocamento do canvas que deixa `center` (ponto lógico do mural) no meio da área visível.
+    /// O deslocamento do canvas que deixa `center` (ponto lógico do mural) no meio da área útil, `viewport` (sem os recuos).
     static func scrollOffset(
         centering center: CGPoint, zoom: CGFloat, viewport: CGSize, contentInsets: EdgeInsets, origin: CGPoint
     ) -> CGPoint {
         // O tamanho real do conteúdo é privado do controlador do zoom. Sem teto aqui, quem segura o fim é o próprio ScrollView,
         // que não rola além do conteúdo; o começo continua preso aos recuos.
         CanvasWorkspaceMath.targetOffset(
-            logicalCenter: center, zoom: zoom, viewport: viewport,
+            logicalCenter: center, zoom: zoom,
+            viewport: CanvasWorkspaceMath.visibleRect(contentOffset: .zero, viewport: viewport, contentInsets: contentInsets).size,
             contentSize: CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude),
             contentInsets: contentInsets, origin: origin)
     }
