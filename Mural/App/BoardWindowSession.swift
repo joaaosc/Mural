@@ -629,21 +629,26 @@ final class BoardWindowSession {
         }
         if restorationPhase == .applyingPosition {
             if restoreTarget.map({ !Self.isApproximatelyEqual($0, target) }) ?? true {
-                restoreTarget = target
-                scroll(to: target)
+                approach(target, metrics: metrics)
             } else if Self.isApproximatelyEqual(metrics.contentOffset, target) {
                 confirmReady()
             }
         }
     }
 
-    /// Primeira geometria real da restauração: leva o canvas ao alvo. O canvas recriado por `.id(tab.id)` nasce na última posição
-    /// pedida (aplica o último `scrollRequest` ao ser criado), a poucos pontos do alvo, e nesse caso nenhuma geometria nova viria
-    /// confirmar a posição: só o watchdog liberaria o canvas, 2 s depois, com "Restaurando mural…" na tela. Perto do alvo
-    /// (`restorationTolerance`), confirma na hora; senão rola e espera a geometria seguinte.
+    /// Primeira geometria real da restauração: leva o canvas ao alvo.
     private func beginRestoring(to target: CGPoint, metrics: CanvasScrollMetrics) {
         beginApplyingZoom()
         beginApplyingPosition()
+        approach(target, metrics: metrics)
+    }
+
+    /// Fixa o alvo e leva o canvas até ele. O canvas recriado por `.id(tab.id)` nasce na última posição pedida (aplica o último
+    /// `scrollRequest` ao ser criado), e pode já estar no alvo, também quando o alvo muda no meio da restauração (os recuos da
+    /// barra e da lista chegam na 2ª geometria): o pedido de rolagem não mexeria nele, nenhuma geometria nova viria confirmar a
+    /// posição, e só o watchdog liberaria o canvas, 2 s depois, com "Restaurando mural…" na tela. Perto do alvo
+    /// (`restorationTolerance`), confirma na hora; senão rola e espera a geometria seguinte.
+    private func approach(_ target: CGPoint, metrics: CanvasScrollMetrics) {
         restoreTarget = target
         if Self.isApproximatelyEqual(metrics.contentOffset, target) {
             confirmReady()

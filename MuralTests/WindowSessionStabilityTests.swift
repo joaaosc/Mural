@@ -3,6 +3,7 @@ import CoreGraphics
 import Foundation
 import MuralKit
 import PDFKit
+import SwiftUI
 import Testing
 
 @testable import Mural
@@ -309,6 +310,36 @@ struct WindowSessionStabilityTests {
         drive(session, metrics(offset: .zero))
         #expect(session.restorationPhase == .applyingPosition)
         drive(session, metrics(offset: CGPoint(x: target.x - 2, y: target.y)))
+        #expect(session.restorationPhase == .ready)
+        await session.handleWindowWillClose()
+    }
+
+    @Test("Aba que volta com os recuos só na 2ª geometria, e o canvas já no alvo novo, fica pronta na hora, sem o relógio")
+    func resumeWithSecondGeometryAlreadyAtTheNewTargetIsReady() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let session = BoardWindowSession(
+            route: try await library.createNamedBoard("Recuos"), registry: BoardSessionRegistry(library: library))
+        // Longo de propósito: se o canvas ficar pronto, foi pela geometria, e não pelo relógio.
+        session.restorationTimeout = .seconds(60)
+        await makeReady(session)
+        drive(session, metrics(offset: CGPoint(x: CanvasZoom.origin.x + 800, y: CanvasZoom.origin.y + 600)))
+        session.suspendPresentation()
+        let saved = try #require(session.workspace.canvas.logicalCenter)
+        session.resumePresentation()
+
+        // A 1ª geometria vem sem recuos; a 2ª traz a barra e a lista, com o canvas recriado já no alvo novo: pedir a rolagem
+        // não mexeria nele, e nenhuma geometria nova viria.
+        drive(session, metrics(offset: .zero))
+        #expect(session.restorationPhase == .applyingPosition)
+        let insets = EdgeInsets(top: 52, leading: 240, bottom: 0, trailing: 0)
+        let withInsets = CanvasScrollMetrics(contentOffset: .zero, containerSize: viewport, contentSize: contentSize, contentInsets: insets)
+        let target = CanvasWorkspaceMath.targetOffset(
+            centering: CGPoint(x: saved.x, y: saved.y), zoom: session.zoom.zoom, origin: CanvasZoom.origin, in: withInsets)
+        drive(session, withInsets.scrolled(to: target))
+
+        #expect(session.restoreTarget == target)
         #expect(session.restorationPhase == .ready)
         await session.handleWindowWillClose()
     }
