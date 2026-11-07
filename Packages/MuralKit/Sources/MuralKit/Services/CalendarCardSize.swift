@@ -1,0 +1,76 @@
+import Foundation
+
+/// Os tamanhos em que o cartão de evento do Calendário encaixa, como os de um widget: pequeno (um cartão), médio (dois cartões de
+/// largura, o padrão de sempre) e grande (dois por dois). O canto do cartão só para neles; os nomes mostrados na tela ficam no app.
+public enum CalendarCardSize: CaseIterable, Sendable {
+    case small, medium, large
+
+    public var size: BoardSize {
+        switch self {
+        case .small: BoardSize(width: 120, height: 120)
+        case .medium: BoardSize(width: 240, height: 120)
+        case .large: BoardSize(width: 240, height: 240)
+        }
+    }
+
+    /// O tamanho pronto mais parecido com `size`, entre `candidates`: a diferença de cada lado é medida em proporção (logaritmo),
+    /// para crescer de 120 para 240 pesar o mesmo que encolher de 240 para 120. Um tamanho inválido (zero, negativo, NaN) dá o médio.
+    public static func nearest(to size: BoardSize, among candidates: [CalendarCardSize] = allCases) -> CalendarCardSize {
+        guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0 else { return .medium }
+        return candidates.min { distance($0.size, size) < distance($1.size, size) } ?? .medium
+    }
+
+    private static func distance(_ lhs: BoardSize, _ rhs: BoardSize) -> Double {
+        abs(log(lhs.width / rhs.width)) + abs(log(lhs.height / rhs.height))
+    }
+}
+
+extension BoardLayout {
+    /// Se o cartão é um evento do Calendário (o link sem evento não muda de tamanho).
+    public static func isCalendarEventCard(_ item: BoardItem) -> Bool {
+        item.kind == .appLink && item.appLink?.app == .calendar && item.appLink?.event != nil
+    }
+
+    /// O tamanho pronto de um cartão de evento: o guardado, encaixado no mais parecido (mural editado por fora ou de outra versão), ou
+    /// o médio sem tamanho guardado. `nil` nos outros cartões.
+    public static func calendarCardSize(of item: BoardItem) -> CalendarCardSize? {
+        guard isCalendarEventCard(item) else { return nil }
+        return item.size.map { CalendarCardSize.nearest(to: $0) } ?? .medium
+    }
+
+    /// Se a pessoa pode mudar o tamanho deste cartão: os tipos de `isResizable(_:)` e o evento do Calendário, que encaixa nos tamanhos
+    /// prontos. A versão por tipo continua falsa para cartões de app: só o evento muda de tamanho.
+    public static func isResizable(_ item: BoardItem) -> Bool {
+        isResizable(item.kind) || isCalendarEventCard(item)
+    }
+
+    /// `normalizedSize(_:for:)` de um cartão. No evento do Calendário vale o tamanho pronto mais parecido, e `nil` no médio, o padrão:
+    /// voltar a ele não deixa tamanho gravado.
+    public static func normalizedSize(_ size: BoardSize?, for item: BoardItem) -> BoardSize? {
+        guard isCalendarEventCard(item) else { return normalizedSize(size, for: item.kind) }
+        guard let size else { return nil }
+        let preset = CalendarCardSize.nearest(to: size)
+        return preset == .medium ? nil : preset.size
+    }
+
+    /// O quadro de um cartão de evento depois de a pessoa arrastar um canto: o tamanho pronto mais parecido com o que o ponteiro pede,
+    /// com o canto oposto parado. Um tamanho que levaria a origem para antes do começo do mural fica de fora (o canto oposto andaria).
+    static func resizedCalendarFrame(
+        of item: BoardItem, corner: ResizeCorner, deltaWidth: Double, deltaHeight: Double
+    ) -> (origin: BoardPoint, size: BoardSize) {
+        let current = calendarCardSize(of: item) ?? .medium
+        let start = current.size
+        let wanted = BoardSize(
+            width: max(start.width + (corner.isLeading ? -deltaWidth : deltaWidth), 1),
+            height: max(start.height + (corner.isTop ? -deltaHeight : deltaHeight), 1))
+        let fitting = CalendarCardSize.allCases.filter { preset in
+            (!corner.isLeading || item.position.x + start.width - preset.size.width >= 0)
+                && (!corner.isTop || item.position.y + start.height - preset.size.height >= 0)
+        }
+        let chosen = CalendarCardSize.nearest(to: wanted, among: fitting.isEmpty ? [current] : fitting).size
+        let origin = BoardPoint(
+            x: corner.isLeading ? item.position.x + start.width - chosen.width : item.position.x,
+            y: corner.isTop ? item.position.y + start.height - chosen.height : item.position.y)
+        return (origin, chosen)
+    }
+}

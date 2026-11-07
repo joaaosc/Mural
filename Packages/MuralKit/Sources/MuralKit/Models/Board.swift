@@ -472,15 +472,15 @@ public struct Board: Codable, Equatable, Sendable {
         return true
     }
 
-    /// Muda o tamanho de um cartão que pode mudar de tamanho (`BoardLayout.isResizable`). O tamanho é
-    /// normalizado (`BoardLayout.normalizedSize(_:for:)`): `nil`, ou um tamanho igual ao padrão do tipo, devolve o cartão ao padrão,
-    /// e o mural deixa de exigir a versão 11 se nenhum outro elemento tiver tamanho. A ordem da lista não muda: o cartão não vai
-    /// para cima dos outros. Um post-it guardado numa pasta também aceita o tamanho, que só vale quando ele volta ao mural.
+    /// Muda o tamanho de um cartão que pode mudar de tamanho (`BoardLayout.isResizable`, por cartão: o evento do Calendário só nos
+    /// tamanhos prontos). O tamanho é normalizado (`BoardLayout.normalizedSize(_:for:)`): `nil`, ou um tamanho igual ao padrão, devolve
+    /// o cartão ao padrão, e o mural deixa de exigir a versão 11 se nenhum outro elemento tiver tamanho. A ordem da lista não muda: o
+    /// cartão não vai para cima dos outros. Um post-it guardado numa pasta também aceita o tamanho, que só vale quando ele volta ao mural.
     /// - Returns: `false`, sem alterar nada, se o cartão não existe, não muda de tamanho ou já tinha esse tamanho.
     @discardableResult
     public mutating func resize(id: UUID, to size: BoardSize?) -> Bool {
-        guard let index = items.firstIndex(where: { $0.id == id }), BoardLayout.isResizable(items[index].kind) else { return false }
-        let normalized = BoardLayout.normalizedSize(size, for: items[index].kind)
+        guard let index = items.firstIndex(where: { $0.id == id }), BoardLayout.isResizable(items[index]) else { return false }
+        let normalized = BoardLayout.normalizedSize(size, for: items[index])
         guard items[index].size != normalized else { return false }
         items[index].size = normalized
         formatVersion = requiredFormatVersion
@@ -494,10 +494,10 @@ public struct Board: Codable, Equatable, Sendable {
     @discardableResult
     public mutating func setFrame(id: UUID, origin: BoardPoint, size: BoardSize?) -> Bool {
         guard let index = items.firstIndex(where: { $0.id == id }), items[index].parentID == nil,
-            BoardLayout.isResizable(items[index].kind)
+            BoardLayout.isResizable(items[index])
         else { return false }
         let position = BoardLayout.clamped(origin)
-        let normalized = BoardLayout.normalizedSize(size, for: items[index].kind)
+        let normalized = BoardLayout.normalizedSize(size, for: items[index])
         guard items[index].position != position || items[index].size != normalized else { return false }
         items[index].position = position
         items[index].size = normalized

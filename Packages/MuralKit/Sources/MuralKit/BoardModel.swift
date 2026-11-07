@@ -1112,7 +1112,7 @@ public final class BoardModel {
         persist()
     }
 
-    /// Muda o tamanho de um cartão solto (regras em `Board.resize`, hoje só post-it): `nil`, ou o tamanho padrão do tipo, devolve
+    /// Muda o tamanho de um cartão solto (regras em `Board.resize`: post-it, foto e evento do Calendário): `nil`, ou o tamanho padrão, devolve
     /// o cartão ao padrão. Não muda a posição nem leva o cartão para cima dos outros.
     /// - Returns: `false` quando o cartão não existe, não muda de tamanho ou já tinha esse tamanho.
     @discardableResult

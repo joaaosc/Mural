@@ -89,6 +89,7 @@ public enum BoardLayout {
     /// uma versão com outros limites: um cartão sem largura ou sem altura ficaria invisível e impossível de pegar de novo. Uma foto
     /// fora da caixa é encaixada, com a proporção mantida (1200 × 900 aparece 480 × 360); o post-it é limitado por lado.
     public static func size(of item: BoardItem) -> (width: Double, height: Double) {
+        if let calendar = calendarCardSize(of: item) { return (width: calendar.size.width, height: calendar.size.height) }
         guard let limits = limits(for: item.kind), let stored = item.size else { return cardSize(for: item) }
         let shown = bounded(stored, kind: item.kind, limits: limits)
         return (width: shown.width, height: shown.height)
@@ -507,6 +508,10 @@ public enum BoardLayout {
         of item: BoardItem, corner: ResizeCorner, deltaWidth: Double, deltaHeight: Double, keepingProportion: Bool = false,
         visibleSize: BoardSize? = nil
     ) -> (origin: BoardPoint, size: BoardSize, proportion: ImageProportion?) {
+        if isCalendarEventCard(item) {
+            let frame = resizedCalendarFrame(of: item, corner: corner, deltaWidth: deltaWidth, deltaHeight: deltaHeight)
+            return (frame.origin, frame.size, nil)
+        }
         let current = size(of: item)
         let start = BoardSize(width: current.width, height: current.height)
         guard let limits = limits(for: item.kind) else { return (item.position, start, nil) }
