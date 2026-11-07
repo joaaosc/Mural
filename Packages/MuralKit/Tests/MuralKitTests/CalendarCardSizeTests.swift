@@ -60,6 +60,50 @@ struct CalendarCardSizeTests {
         #expect(atStart.size == BoardSize(width: 240, height: 120) && atStart.origin == BoardPoint(x: 0, y: 0))
     }
 
+    @Test("Durante o arrasto o tamanho mostrado só troca com folga: o ponteiro na metade do caminho não fica trocando")
+    func hysteresisKeepsTheShownSize() {
+        let item = Self.calendarItem()
+        let nearMiddle = BoardLayout.resizedFrame(of: item, corner: .bottomTrailing, deltaWidth: 0, deltaHeight: 55)
+        #expect(nearMiddle.size == BoardSize(width: 240, height: 240))
+        let kept = BoardLayout.resizedFrame(
+            of: item, corner: .bottomTrailing, deltaWidth: 0, deltaHeight: 55, keepingCalendarSize: .medium)
+        #expect(kept.size == BoardSize(width: 240, height: 120))
+        let clear = BoardLayout.resizedFrame(
+            of: item, corner: .bottomTrailing, deltaWidth: 0, deltaHeight: 80, keepingCalendarSize: .medium)
+        #expect(clear.size == BoardSize(width: 240, height: 240))
+    }
+
+    @Test("Nos outros dois cantos o canto oposto também fica parado")
+    func otherCorners() {
+        let shrinkFromRight = BoardLayout.resizedFrame(
+            of: Self.calendarItem(), corner: .topTrailing, deltaWidth: -120, deltaHeight: 0)
+        #expect(shrinkFromRight.size == BoardSize(width: 120, height: 120) && shrinkFromRight.origin == BoardPoint(x: 500, y: 500))
+        let growDownLeft = BoardLayout.resizedFrame(
+            of: Self.calendarItem(), corner: .bottomLeading, deltaWidth: 0, deltaHeight: 120)
+        #expect(growDownLeft.size == BoardSize(width: 240, height: 240) && growDownLeft.origin == BoardPoint(x: 500, y: 500))
+    }
+
+    @Test("Quadro novo pelo canto de cima grava posição e tamanho; voltar ao médio não grava tamanho; dentro de pasta, só o tamanho")
+    func setFrameRules() throws {
+        var board = Board(items: [Self.calendarItem()])
+        let id = try #require(board.items.first?.id)
+        let moved = board.setFrame(id: id, origin: BoardPoint(x: 620, y: 500), size: BoardSize(width: 120, height: 120))
+        #expect(moved)
+        #expect(board.items.first?.position == BoardPoint(x: 620, y: 500))
+        #expect(board.items.first?.size == BoardSize(width: 120, height: 120))
+        let back = board.setFrame(id: id, origin: BoardPoint(x: 500, y: 500), size: BoardSize(width: 240, height: 120))
+        #expect(back)
+        #expect(board.items.first?.size == nil)
+
+        var child = Self.calendarItem()
+        child.parentID = UUID()
+        var nested = Board(items: [child])
+        let framed = nested.setFrame(id: child.id, origin: .zero, size: BoardSize(width: 240, height: 240))
+        #expect(!framed)
+        let resized = nested.resize(id: child.id, to: BoardSize(width: 240, height: 240))
+        #expect(resized)
+    }
+
     @Test("Só o evento do Calendário muda de tamanho entre os cartões de app; a regra por tipo continua falsa")
     func onlyCalendarEventsAreResizable() {
         #expect(BoardLayout.isResizable(Self.calendarItem()))

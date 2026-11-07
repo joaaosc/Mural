@@ -13,11 +13,20 @@ public enum CalendarCardSize: CaseIterable, Sendable {
         }
     }
 
+    /// Quanto um tamanho precisa ficar mais perto que o de agora para o arrasto trocar (na medida de `nearest`, cerca de 15 %): sem
+    /// essa folga, o ponteiro parado na metade do caminho trocaria de tamanho, com toque e brilho, a cada tremida.
+    public static let switchMargin = 0.15
+
     /// O tamanho pronto mais parecido com `size`, entre `candidates`: a diferença de cada lado é medida em proporção (logaritmo),
-    /// para crescer de 120 para 240 pesar o mesmo que encolher de 240 para 120. Um tamanho inválido (zero, negativo, NaN) dá o médio.
-    public static func nearest(to size: BoardSize, among candidates: [CalendarCardSize] = allCases) -> CalendarCardSize {
+    /// para crescer de 120 para 240 pesar o mesmo que encolher de 240 para 120. Com `current` (o tamanho que o arrasto mostra agora),
+    /// ele só é trocado por um que fique `switchMargin` mais perto. Um tamanho inválido (zero, negativo, NaN) dá o médio.
+    public static func nearest(
+        to size: BoardSize, among candidates: [CalendarCardSize] = allCases, keeping current: CalendarCardSize? = nil
+    ) -> CalendarCardSize {
         guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0 else { return .medium }
-        return candidates.min { distance($0.size, size) < distance($1.size, size) } ?? .medium
+        let best = candidates.min { distance($0.size, size) < distance($1.size, size) } ?? .medium
+        guard let current, current != best, candidates.contains(current) else { return best }
+        return distance(current.size, size) - distance(best.size, size) < switchMargin ? current : best
     }
 
     private static func distance(_ lhs: BoardSize, _ rhs: BoardSize) -> Double {
@@ -55,8 +64,9 @@ extension BoardLayout {
 
     /// O quadro de um cartão de evento depois de a pessoa arrastar um canto: o tamanho pronto mais parecido com o que o ponteiro pede,
     /// com o canto oposto parado. Um tamanho que levaria a origem para antes do começo do mural fica de fora (o canto oposto andaria).
+    /// `keeping` é o tamanho que o arrasto já mostra, que só troca com folga (`CalendarCardSize.switchMargin`).
     static func resizedCalendarFrame(
-        of item: BoardItem, corner: ResizeCorner, deltaWidth: Double, deltaHeight: Double
+        of item: BoardItem, corner: ResizeCorner, deltaWidth: Double, deltaHeight: Double, keeping: CalendarCardSize? = nil
     ) -> (origin: BoardPoint, size: BoardSize) {
         let current = calendarCardSize(of: item) ?? .medium
         let start = current.size
@@ -67,7 +77,7 @@ extension BoardLayout {
             (!corner.isLeading || item.position.x + start.width - preset.size.width >= 0)
                 && (!corner.isTop || item.position.y + start.height - preset.size.height >= 0)
         }
-        let chosen = CalendarCardSize.nearest(to: wanted, among: fitting.isEmpty ? [current] : fitting).size
+        let chosen = CalendarCardSize.nearest(to: wanted, among: fitting.isEmpty ? [current] : fitting, keeping: keeping).size
         let origin = BoardPoint(
             x: corner.isLeading ? item.position.x + start.width - chosen.width : item.position.x,
             y: corner.isTop ? item.position.y + start.height - chosen.height : item.position.y)

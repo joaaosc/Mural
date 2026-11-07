@@ -506,10 +506,11 @@ public enum BoardLayout {
     ///   - visibleSize: dimensões visíveis em pontos do mural, depois de dividir pelo zoom; usado somente para imagens.
     public static func resizedFrame(
         of item: BoardItem, corner: ResizeCorner, deltaWidth: Double, deltaHeight: Double, keepingProportion: Bool = false,
-        visibleSize: BoardSize? = nil
+        visibleSize: BoardSize? = nil, keepingCalendarSize: CalendarCardSize? = nil
     ) -> (origin: BoardPoint, size: BoardSize, proportion: ImageProportion?) {
         if isCalendarEventCard(item) {
-            let frame = resizedCalendarFrame(of: item, corner: corner, deltaWidth: deltaWidth, deltaHeight: deltaHeight)
+            let frame = resizedCalendarFrame(
+                of: item, corner: corner, deltaWidth: deltaWidth, deltaHeight: deltaHeight, keeping: keepingCalendarSize)
             return (frame.origin, frame.size, nil)
         }
         let current = size(of: item)
