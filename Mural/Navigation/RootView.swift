@@ -223,6 +223,10 @@ private struct LoadedRootView: View {
         .focusable()
         .focusEffectDisabled()
         .focused($isCanvasFocused)
+        // O desfoque dos cartões sob a barra da janela. Antes da barra flutuante, para os filtros ficarem por cima dele.
+        .overlay(alignment: .top) {
+            ToolbarEdgeEffect(inset: toolbarInset)
+        }
         .overlay(alignment: .topLeading) {
             FloatingToolbar(
                 level: NavigationLevel(path: path), onBack: goBack,
