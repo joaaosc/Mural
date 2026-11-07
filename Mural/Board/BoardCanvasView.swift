@@ -196,12 +196,6 @@ struct BoardCanvasView: View {
                         for: item, size: itemSize, focus: currentFocus,
                         rendersContent: rendered.visualItemIDs.contains(item.id), peek: peek
                     )
-                    .modifier(
-                        CardMomentEffect(
-                            moments: moments, id: item.id, size: CGSize(width: itemSize.width, height: itemSize.height),
-                            isEnabled: !reduceMotion && CardEmphasisEffect.usesShader(for: item.kind)
-                        )
-                    )
                     .cardEmphasis(itemEmphasis, usesShader: CardEmphasisEffect.usesShader(for: item.kind))
                     // Aberta a pasta (`open`), o canvas fica coberto pela página dela: o esmaecimento que sai não anima por baixo.
                     .transaction(value: itemEmphasis) { transaction in
@@ -416,6 +410,7 @@ struct BoardCanvasView: View {
         if item.kind == .folder {
             cardButton(item, open: [.collection(item.id)], size: size, rendersContent: rendersContent)
                 .frame(width: size.width, height: size.height)
+                .modifier(cardMoment(for: item, size: size))
                 .dropTargetHighlight(highlightState(of: item, focus: focus))
                 .highPriorityGesture(moveGesture(for: item))
                 .onHover { inside in pointerMoved(over: item.id, inside: inside) }
@@ -443,6 +438,7 @@ struct BoardCanvasView: View {
         } else if BoardLayout.isResizable(item) {
             cardButton(item, open: [.item(item.id)], size: size, rendersContent: rendersContent)
                 .frame(width: size.width, height: size.height)
+                .modifier(cardMoment(for: item, size: size))
                 // A letra e a margem do post-it acompanham o tamanho mostrado, inclusive durante o arrasto do canto.
                 .contentScaled(for: item, width: size.width, height: size.height)
                 // A alça vem antes do gesto: o arrasto que começa nela chega ao gesto do cartão, que decide pelo canto.
@@ -459,8 +455,17 @@ struct BoardCanvasView: View {
         } else {
             cardButton(item, open: [.item(item.id)], size: size, rendersContent: rendersContent)
                 .frame(width: size.width, height: size.height)
+                .modifier(cardMoment(for: item, size: size))
                 .highPriorityGesture(moveGesture(for: item))
         }
+    }
+
+    /// O momento curto do cartão (chegar, receber, encaixar) só na face dele, logo depois do quadro: a prévia da pasta, a alça e a
+    /// etiqueta de redimensionar ficam fora do quadro e não passam pelo filtro.
+    private func cardMoment(for item: BoardItem, size: BoardSize) -> CardMomentEffect {
+        CardMomentEffect(
+            moments: moments, id: item.id, size: CGSize(width: size.width, height: size.height),
+            isEnabled: !reduceMotion && CardEmphasisEffect.usesShader(for: item.kind))
     }
 
     private func cardButton(

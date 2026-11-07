@@ -2083,6 +2083,7 @@ final class BoardWindowSession {
         selectedItemIDs.remove(itemID)
         if editingItemID == itemID { editingItemID = nil }
         restoringReadingItems.removeValue(forKey: itemID)
+        moments.forget(itemID)
     }
 
     // MARK: Organizar
@@ -2181,7 +2182,8 @@ final class BoardWindowSession {
                 since: .absent(itemIDs: items, freeTextIDs: freeTexts, strokeIDs: strokes, connectorIDs: connectors))
         else { return }
         registerUndo(edit, named: name)
-        moments.start(.arrival, for: items)
+        // Só os soltos no mural têm onde tocar: o que nasceu dentro de uma pasta não aparece no canvas.
+        moments.start(.arrival, for: items.filter { model.item(id: $0)?.parentID == nil })
     }
 
     /// As entradas "Desenhar" das formas que foram para as alças, cada uma com um alvo próprio na pilha: apagar a forma (⌫)

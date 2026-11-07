@@ -5,14 +5,16 @@ import SwiftUI
 @MainActor
 @Observable
 final class CardMoments {
-    struct Moment: Equatable {
-        enum Kind: Equatable {
+    nonisolated struct Moment: Equatable, Sendable {
+        nonisolated enum Kind: Equatable, Sendable {
             case arrival, receive, snap
         }
 
         let kind: Kind
         /// Distingue dois momentos iguais seguidos no mesmo cartão: cada um toca de novo.
         let serial: Int
+        /// Quando começou, no relógio monótono (`ProcessInfo.systemUptime`).
+        let startedAt: TimeInterval
 
         var duration: Double {
             switch kind {
@@ -30,26 +32,57 @@ final class CardMoments {
             case .snap: 2
             }
         }
+
+        /// Se ainda vale tocar agora. Um cartão que aparece depois do fim (volta de outra aba, mural reaberto) não repete um momento
+        /// velho; um que nasce junto com o momento (o cartão recém-criado) toca.
+        func isFresh(at now: TimeInterval) -> Bool {
+            now - startedAt < duration
+        }
+    }
+
+    /// O momento de um cartão, num objeto próprio: só o cartão que ganhou um momento é reavaliado, e não todos os do mural.
+    @MainActor
+    @Observable
+    final class Slot {
+        fileprivate(set) var moment: Moment?
     }
 
     /// Quantos cartões ganham o momento de uma vez: colar 50 fotos não liga 50 filtros ao mesmo tempo.
     static let maximumAtOnce = 12
 
-    // shortcut: o dicionário só cresce durante a sessão (alguns bytes por cartão que teve um momento); tirar uma entrada mudaria o
-    // gatilho do cartão e o momento tocaria de novo. Trocar por limpeza ao fim de cada momento se a sessão passar de dezenas de milhares.
-    private(set) var latest: [UUID: Moment] = [:]
+    @ObservationIgnored private var slots: [UUID: Slot] = [:]
     @ObservationIgnored private var serial = 0
 
-    func start(_ kind: Moment.Kind, for ids: some Sequence<UUID>) {
+    /// A caixa do cartão, criada na primeira leitura.
+    func slot(for id: UUID) -> Slot {
+        if let slot = slots[id] { return slot }
+        let slot = Slot()
+        slots[id] = slot
+        return slot
+    }
+
+    func moment(for id: UUID) -> Moment? {
+        slots[id]?.moment
+    }
+
+    func start(_ kind: Moment.Kind, for ids: some Sequence<UUID>, now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         for id in ids.prefix(Self.maximumAtOnce) {
             serial &+= 1
-            latest[id] = Moment(kind: kind, serial: serial)
+            slot(for: id).moment = Moment(kind: kind, serial: serial, startedAt: now)
         }
+    }
+
+    /// O cartão saiu do mural: a caixa dele não é mais lida.
+    func forget(_ id: UUID) {
+        slots[id] = nil
     }
 }
 
 /// O momento de um cartão num filtro só (`layerEffect`), ligado apenas enquanto ele toca: em repouso não há filtro nenhum, e o
 /// cartão fica sempre no mesmo ramo (o filtro liga e desliga por `isEnabled`, como o de esmaecer).
+///
+/// O animador só toca quando o gatilho muda, e termina parado no valor final. Por isso o gatilho é uma contagem desta view, que sobe
+/// a cada momento novo e também quando o cartão nasce junto com o momento (`onChange(initial:)`), e cada toque recomeça do zero.
 struct CardMomentEffect: ViewModifier {
     let moments: CardMoments?
     let id: UUID
@@ -57,47 +90,73 @@ struct CardMomentEffect: ViewModifier {
     /// Falso com Reduzir Movimento e no vídeo (o player do AppKit não desenha dentro de um filtro).
     let isEnabled: Bool
 
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var plays = 0
+    @State private var playing: CardMoments.Moment?
+
     func body(content: Content) -> some View {
-        // Lido aqui, e não no corpo do mural: um momento novo reavalia só este modificador.
-        let moment = isEnabled ? moments?.latest[id] : nil
-        content.keyframeAnimator(initialValue: 0.0, trigger: moment) { content, progress in
-            content.layerEffect(
-                ShaderLibrary.default.muralCardMoment(
-                    .float2(size), .float(moment?.mode ?? 0), .float(Float(progress)), .float(Float(moment?.duration ?? 0))),
-                maxSampleOffset: CGSize(width: 8, height: 8),
-                isEnabled: moment != nil && progress > 0 && progress < 1)
-        } keyframes: { _ in
-            LinearKeyframe(1.0, duration: moment?.duration ?? 0.3)
-        }
+        let moment = isEnabled ? moments?.slot(for: id).moment : nil
+        // O brilho mistura para uma cor: branco no escuro e a de destaque no claro, onde clarear um papel branco não se vê.
+        let highlight = colorScheme == .dark ? Color.white : Color.accentColor
+        let mode = playing?.mode ?? 0
+        let duration = playing?.duration ?? 0.3
+        let isPlaying = playing != nil
+        content
+            .keyframeAnimator(initialValue: 0.0, trigger: plays) { [size] content, progress in
+                content.layerEffect(
+                    ShaderLibrary.default.muralCardMoment(
+                        .float2(size), .float(mode), .float(Float(progress)), .float(Float(duration)), .color(highlight)),
+                    maxSampleOffset: CGSize(width: 8, height: 8),
+                    isEnabled: isPlaying && progress > 0 && progress < 1)
+            } keyframes: { _ in
+                KeyframeTrack {
+                    MoveKeyframe(0.0)
+                    LinearKeyframe(1.0, duration: duration)
+                }
+            }
+            .onChange(of: moment, initial: true) { _, new in
+                guard let new, new.isFresh(at: ProcessInfo.processInfo.systemUptime) else { return }
+                playing = new
+                plays &+= 1
+            }
     }
 }
 
 #if DEBUG
 /// Cada momento parado num instante, ao lado do cartão sem filtro: a prévia não anima, então mostra o pico de cada um.
-#Preview("Momentos dos cartões", traits: .fixedLayout(width: 760, height: 200)) {
-    let size = CGSize(width: 160, height: 110)
-    let samples: [(String, Float, Double, Double)] = [
+private struct CardMomentsPreview: View {
+    @Environment(\.colorScheme) private var colorScheme
+    private let size = CGSize(width: 160, height: 110)
+    private let samples: [(String, Float, Double, Double)] = [
         ("Sem filtro", -1, 0, 0), ("Chegada", 0, 0.12, 0.45), ("Pasta recebe", 1, 0.5, 0.3), ("Encaixe", 2, 0.45, 0.25),
     ]
-    HStack(spacing: 20) {
-        ForEach(samples, id: \.0) { title, mode, progress, duration in
-            VStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Reunião de planejamento").font(.headline)
-                    Text("20:00 – 21:00").font(.caption).foregroundStyle(.secondary)
+
+    var body: some View {
+        HStack(spacing: 20) {
+            ForEach(samples, id: \.0) { title, mode, progress, duration in
+                VStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Reunião de planejamento").font(.headline)
+                        Text("20:00 – 21:00").font(.caption).foregroundStyle(.secondary)
+                    }
+                    .padding(10)
+                    .frame(width: size.width, height: size.height, alignment: .topLeading)
+                    .background(Theme.paper, in: .rect(cornerRadius: Theme.cardCorner))
+                    .layerEffect(
+                        ShaderLibrary.default.muralCardMoment(
+                            .float2(size), .float(mode), .float(Float(progress)), .float(Float(duration)),
+                            .color(colorScheme == .dark ? .white : .accentColor)),
+                        maxSampleOffset: CGSize(width: 8, height: 8), isEnabled: mode >= 0)
+                    Text(title).font(.caption)
                 }
-                .padding(10)
-                .frame(width: size.width, height: size.height, alignment: .topLeading)
-                .background(Theme.paper, in: .rect(cornerRadius: Theme.cardCorner))
-                .layerEffect(
-                    ShaderLibrary.default.muralCardMoment(
-                        .float2(size), .float(mode), .float(Float(progress)), .float(Float(duration))),
-                    maxSampleOffset: CGSize(width: 8, height: 8), isEnabled: mode >= 0)
-                Text(title).font(.caption)
             }
         }
+        .padding(20)
+        .background(Theme.canvas)
     }
-    .padding(20)
-    .background(Theme.canvas)
+}
+
+#Preview("Momentos dos cartões", traits: .fixedLayout(width: 760, height: 200)) {
+    CardMomentsPreview()
 }
 #endif

@@ -70,12 +70,12 @@ struct BoardWindowSessionAppLinkTests {
         let created = session.importAppLinks([try draft("shortcuts://run-shortcut?name=Resumo")], into: nil)
         undo.endUndoGrouping()
         let id = try #require(created.first)
-        let first = try #require(session.moments.latest[id])
+        let first = try #require(session.moments.moment(for: id))
         #expect(first.kind == .arrival)
 
         undo.undo()
         undo.redo()
-        let again = try #require(session.moments.latest[id])
+        let again = try #require(session.moments.moment(for: id))
         #expect(again.kind == .arrival && again.serial > first.serial)
     }
 
