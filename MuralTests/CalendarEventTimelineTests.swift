@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import MuralKit
 import Testing
@@ -9,6 +10,7 @@ import Testing
 struct CalendarEventTimelineTests {
     private let utc = TimeZone(identifier: "UTC")!
     private let portuguese = Locale(identifier: "pt_BR")
+    private let english = Locale(identifier: "en_US")
 
     /// O instante `hora:minuto` do dia `day` de novembro de 2026 no fuso pedido.
     private func date(_ hour: Int, _ minute: Int = 0, day: Int = 6, in zone: TimeZone? = nil) -> Date {
@@ -91,6 +93,30 @@ struct CalendarEventTimelineTests {
         let sao = TimeZone(identifier: "America/Sao_Paulo")!
         #expect(
             CalendarEventFormat.timelineLabels(info, locale: portuguese, timeZone: sao) == ["16:00", "17:00", "18:00", "19:00"])
+    }
+
+    @Test("Em 12 h as horas trazem AM/PM, e a coluna delas é mais larga que a do relógio de 24 h")
+    func twelveHourLabelsAskForTheWideColumn() {
+        let info = event(from: date(20), to: date(21))
+        let labels = CalendarEventFormat.timelineLabels(info, locale: english, timeZone: utc)
+        #expect(labels.count == 4 && labels.allSatisfy { $0.hasSuffix("PM") })
+        #expect(labels.first?.hasPrefix("7:00") == true && labels.last?.hasPrefix("10:00") == true)
+        #expect(CalendarEventTimelineView.labelWidth(for: labels) > CalendarEventTimelineView.labelWidth(for: ["19:00", "20:00"]))
+    }
+
+    @Test("Toda hora do dia cabe na coluna das horas sem encolher: 24 h na estreita, 12 h na larga")
+    func everyHourFitsItsColumn() {
+        // O `caption2` do macOS: 10 pt, peso médio, com dígitos de largura fixa (`monospacedDigit()`).
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .medium)
+        for locale in [portuguese, english] {
+            let style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, timeZone: utc)
+            let labels = (0..<24).map { date($0).formatted(style) }
+            let width = CalendarEventTimelineView.labelWidth(for: labels)
+            for label in labels {
+                let needed = NSAttributedString(string: label, attributes: [.font: font]).size().width
+                #expect(needed <= width, "\(locale.identifier): \(label) pede \(needed) pt e a coluna tem \(width)")
+            }
+        }
     }
 
     @Test("Dia da semana curto, data por extenso e hora de início")
