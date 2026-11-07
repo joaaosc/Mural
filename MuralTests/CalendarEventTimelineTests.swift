@@ -85,6 +85,45 @@ struct CalendarEventTimelineTests {
         #expect(window.eventEndRow == 2)
     }
 
+    // MARK: Horário de verão (Nova York)
+
+    private let newYork = TimeZone(identifier: "America/New_York")!
+
+    /// O instante em que o relógio de Nova York marca `hour:minute` no dia pedido de 2026.
+    private func newYorkDate(_ month: Int, _ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = newYork
+        return calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour, minute: minute))!
+    }
+
+    @Test("Dia em que o relógio adianta (8/3): as linhas contam o tempo corrido e a hora que não existe (2:00) não aparece")
+    func springForward() {
+        // De 1h30 a 3h30 do relógio: uma hora de verdade, porque das 2h às 3h o relógio pula.
+        let info = event(from: newYorkDate(3, 8, 1, 30), to: newYorkDate(3, 8, 3, 30))
+        let window = CalendarEventTimeline(start: info.start, end: info.end, timeZone: newYork)
+        #expect(window.rows == 4)
+        #expect(window.eventStartRow == 1.5)
+        #expect(window.eventEndRow == 2.5)
+        #expect(!window.continues)
+        #expect(
+            CalendarEventFormat.timelineLabels(info, locale: portuguese, timeZone: newYork)
+                == ["0:00", "1:00", "3:00", "4:00", "5:00"])
+    }
+
+    @Test("Dia em que o relógio atrasa (1/11): a hora que se repete (1:00) aparece duas vezes, cada uma no seu instante")
+    func fallBack() {
+        // De 0h30 (horário de verão) a 2h30 (padrão): três horas de verdade, com a 1h repetida no meio.
+        let info = event(from: newYorkDate(11, 1, 0, 30), to: newYorkDate(11, 1, 2, 30))
+        let window = CalendarEventTimeline(start: info.start, end: info.end, timeZone: newYork)
+        #expect(window.rows == 6)
+        #expect(window.eventStartRow == 1.5)
+        #expect(window.eventEndRow == 4.5)
+        #expect(!window.continues)
+        #expect(
+            CalendarEventFormat.timelineLabels(info, locale: portuguese, timeZone: newYork)
+                == ["23:00", "0:00", "1:00", "1:00", "2:00", "3:00", "4:00"])
+    }
+
     @Test("As horas das linhas, no formato do local e no fuso pedido")
     func labels() {
         let info = event(from: date(20), to: date(21))

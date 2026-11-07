@@ -115,6 +115,23 @@ struct MinimapControllerTests {
         #expect(controller.minimapViewport.rect == CGRect(x: 100, y: 0, width: 800, height: 600))
     }
 
+    @Test("Reconfigurar o mural com outro zoom não mexe no retângulo do minimapa até chegar a próxima área visível")
+    @MainActor
+    func configuringWithANewZoomWaitsForTheNextVisibleRect() {
+        let origin = CanvasZoom.origin
+        let controller = makeController()
+        scroll(controller, to: CGPoint(x: origin.x + 100, y: origin.y + 50))
+        #expect(controller.minimapViewport.rect == CGRect(x: 100, y: 50, width: 800, height: 600))
+
+        // A área visível ainda é a de antes: com o zoom novo ela sairia como (200, 100, 1 600, 1 200), um retângulo que nunca existiu.
+        controller.configure(workspace: CanvasWorkspaceState(confirmedZoom: 0.5, anchor: .origin))
+        #expect(controller.minimapViewport.rect == CGRect(x: 100, y: 50, width: 800, height: 600))
+
+        // A geometria nova do ScrollView chega, e aí o retângulo segue o zoom novo.
+        scroll(controller, to: CGPoint(x: origin.x + 120, y: origin.y + 60))
+        #expect(controller.minimapViewport.rect == CGRect(x: 240, y: 120, width: 1_600, height: 1_200))
+    }
+
     @Test("O mesmo ponto pedido de novo, ou um passo de menos de meio ponto, não repete a rolagem")
     @MainActor
     func repeatedCentersAreCoalesced() throws {

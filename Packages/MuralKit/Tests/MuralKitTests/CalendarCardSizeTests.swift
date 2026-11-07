@@ -73,6 +73,44 @@ struct CalendarCardSizeTests {
         #expect(clear.size == BoardSize(width: 240, height: 240))
     }
 
+    @Test("A folga vale também na descida: o grande só volta ao médio com o ponteiro bem abaixo da metade do caminho")
+    func hysteresisHoldsWhenShrinking() {
+        let nearMiddle = BoardSize(width: 240, height: 165)
+        #expect(CalendarCardSize.nearest(to: nearMiddle) == .medium)
+        #expect(CalendarCardSize.nearest(to: nearMiddle, keeping: .large) == .large)
+        #expect(CalendarCardSize.nearest(to: BoardSize(width: 240, height: 150), keeping: .large) == .medium)
+
+        // Pelo arrasto do canto de baixo, a partir do cartão grande.
+        let large = Self.calendarItem(size: BoardSize(width: 240, height: 240))
+        let kept = BoardLayout.resizedFrame(
+            of: large, corner: .bottomTrailing, deltaWidth: 0, deltaHeight: -75, keepingCalendarSize: .large)
+        #expect(kept.size == BoardSize(width: 240, height: 240))
+        let shrunk = BoardLayout.resizedFrame(
+            of: large, corner: .bottomTrailing, deltaWidth: 0, deltaHeight: -90, keepingCalendarSize: .large)
+        #expect(shrunk.size == BoardSize(width: 240, height: 120))
+    }
+
+    @Test("As bordas da faixa de folga: quem está num tamanho só cede perto de 183 pt (subindo) e de 157 pt (descendo)")
+    func hysteresisBandEdges() {
+        // Altura com a largura em 240: o médio e o grande.
+        func byHeight(_ value: Double, keeping current: CalendarCardSize) -> CalendarCardSize {
+            CalendarCardSize.nearest(to: BoardSize(width: 240, height: value), keeping: current)
+        }
+        #expect(byHeight(182, keeping: .medium) == .medium)
+        #expect(byHeight(184, keeping: .medium) == .large)
+        #expect(byHeight(158, keeping: .large) == .large)
+        #expect(byHeight(156, keeping: .large) == .medium)
+
+        // Largura com a altura em 120: o pequeno e o médio, com as mesmas bordas.
+        func byWidth(_ value: Double, keeping current: CalendarCardSize) -> CalendarCardSize {
+            CalendarCardSize.nearest(to: BoardSize(width: value, height: 120), keeping: current)
+        }
+        #expect(byWidth(182, keeping: .small) == .small)
+        #expect(byWidth(184, keeping: .small) == .medium)
+        #expect(byWidth(158, keeping: .medium) == .medium)
+        #expect(byWidth(156, keeping: .medium) == .small)
+    }
+
     @Test("Nos outros dois cantos o canto oposto também fica parado")
     func otherCorners() {
         let shrinkFromRight = BoardLayout.resizedFrame(
