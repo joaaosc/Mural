@@ -34,15 +34,54 @@ enum CalendarEventFormat {
         info.isAllDay ? info.eventTimeZone : zone
     }
 
+    /// O texto de um evento de dia inteiro, onde os outros mostram a hora.
+    static let allDayText = "Dia inteiro"
+
     /// "14:00 – 15:30", só a hora de início se o fim é igual, ou "Dia inteiro".
     static func timeText(_ info: EventInfo, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
-        if info.isAllDay { return "Dia inteiro" }
+        if info.isAllDay { return allDayText }
         return cached(0, info, locale, timeZone) {
             let style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, timeZone: timeZone)
             let start = info.start.formatted(style)
             guard info.end > info.start else { return start }
             return "\(start) – \(info.end.formatted(style))"
         }
+    }
+
+    /// Só a hora de início ("14:00"), ou "Dia inteiro": o cartão pequeno não tem largura para o intervalo.
+    static func startTimeText(_ info: EventInfo, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
+        if info.isAllDay { return allDayText }
+        return cached(3, info, locale, timeZone) {
+            info.start.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, timeZone: timeZone))
+        }
+    }
+
+    /// O dia da semana abreviado em maiúsculas ("SEX"), para o bloco de data do cartão pequeno.
+    static func weekdayText(_ info: EventInfo, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
+        let zone = zone(for: info, default: timeZone)
+        return cached(4, info, locale, zone) {
+            info.start.formatted(Date.FormatStyle(locale: locale, timeZone: zone).weekday(.abbreviated)).uppercased(with: locale)
+                .replacingOccurrences(of: ".", with: "")
+        }
+    }
+
+    /// A data por extenso do cartão grande: "sexta-feira, 6 de nov.".
+    static func longDateText(_ info: EventInfo, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
+        let zone = zone(for: info, default: timeZone)
+        return cached(5, info, locale, zone) {
+            info.start.formatted(Date.FormatStyle(locale: locale, timeZone: zone).weekday(.wide).day().month(.abbreviated))
+        }
+    }
+
+    /// A hora de cada linha da linha do tempo do cartão grande (`CalendarEventTimeline`), de cima para baixo: "19:00", "20:00"…
+    /// Memorizada de uma vez, uma linha por hora: a janela só depende do evento e do fuso, que já estão na chave.
+    static func timelineLabels(_ info: EventInfo, locale: Locale = .current, timeZone: TimeZone = .current) -> [String] {
+        let joined = cached(6, info, locale, timeZone) {
+            let window = CalendarEventTimeline(start: info.start, end: info.end, timeZone: timeZone)
+            let style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, timeZone: timeZone)
+            return window.lineDates.map { $0.formatted(style) }.joined(separator: "\n")
+        }
+        return joined.components(separatedBy: "\n")
     }
 
     /// O mês abreviado em maiúsculas, para o bloco de data.
