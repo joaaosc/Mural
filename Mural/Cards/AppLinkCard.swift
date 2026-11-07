@@ -3,7 +3,7 @@ import MuralKit
 import SwiftUI
 
 /// Cartão de um app da Apple (Notas, Atalhos, Mapas, Calendário, Tempo): cabeçalho comum com o ícone e o nome do app, e o corpo
-/// de cada um. O elemento de acessibilidade e o clique são do `CardButton`, por fora; o Liquid Glass fica só no cabeçalho.
+/// de cada um. O elemento de acessibilidade e o clique são do `CardButton`, por fora; o cabeçalho é uma cápsula sólida, sem vidro.
 struct AppLinkCard: View {
     let snapshot: AppLinkSnapshot
     let title: String
@@ -89,7 +89,8 @@ struct AppLinkCard: View {
     }
 }
 
-/// Símbolo do app e nome localizado numa cápsula de vidro leve, tingida com a cor do app. O vidro é estático e só aqui.
+/// Símbolo do app e nome localizado numa cápsula tingida com a cor do app. A cápsula é sólida, e não de vidro: o cartão passa pelo filtro
+/// de esmaecer do mural (`CardEmphasisEffect`), e o vidro dentro dele perde o fundo e o texto, ficando uma pílula escura vazia.
 struct AppLinkHeader: View {
     let app: AppleApp
     var foreground: Color = .primary
@@ -106,7 +107,7 @@ struct AppLinkHeader: View {
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 3)
-        .glassEffect(.regular.tint(app.tint.opacity(0.18)), in: .capsule)
+        .background(app.tint.opacity(0.18), in: .capsule)
     }
 }
 
@@ -125,5 +126,81 @@ struct AppLinkHeader: View {
         .frame(width: 240, height: 120)
     }
     .padding(20)
+}
+
+/// O cabeçalho branco do Tempo sobre o degradê, como no cartão com previsão: o `WeatherCard` só o desenha assim com a previsão no
+/// cache, que uma prévia estática não espera.
+private struct WeatherBadgeOnGradient: View {
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            WeatherSymbolStyle.gradient(.clear, isDaylight: true)
+            VStack(alignment: .leading, spacing: 4) {
+                AppLinkHeader(app: .weather, foreground: .white)
+                Text("São Paulo").font(.headline)
+                Text("Parcialmente nublado").font(.caption)
+            }
+            .foregroundStyle(.white)
+            .padding(10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Theme.cardCorner, style: .continuous))
+        .cardShadow()
+    }
+}
+
+/// Os cartões de app que levam o selo do app sobre o fundo (Calendário, Mapas com lugar, Tempo sem e com previsão e Atalhos), com o
+/// destaque dado: 1 é o cartão normal; abaixo de 1 é como ele fica ao passar o ponteiro sobre uma pasta, pelo filtro de cor do mural.
+private struct AppLinkBadgesRow: View {
+    var emphasis: Double
+
+    private let place = PlaceInfo(latitude: -23.5505, longitude: -46.6333, name: "São Paulo", address: "São Paulo, SP")
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 16) {
+            card(width: 240, height: 120) {
+                CalendarEventCard(
+                    event: EventInfo(
+                        identifier: "x", start: .now.addingTimeInterval(86_400), end: .now.addingTimeInterval(90_000), location: "Sala 3",
+                        calendarTitle: "Trabalho", calendarColorHex: "#007AFF"),
+                    title: "Reunião de planejamento")
+            }
+            card(width: 320, height: 220) {
+                MapPlaceCard(
+                    snapshot: AppLinkSnapshot(
+                        app: .maps, url: URL(string: "https://maps.apple.com/place?coordinate=-23.5505,-46.6333")!, title: "Centro",
+                        place: place),
+                    title: "Centro", itemID: UUID(), model: nil)
+            }
+            card(width: 240, height: 160) {
+                WeatherCard(
+                    snapshot: AppLinkSnapshot(app: .weather, url: URL(string: "weather://")!, title: "São Paulo", place: place),
+                    title: "São Paulo", itemID: UUID(), model: nil)
+            }
+            card(width: 240, height: 160) { WeatherBadgeOnGradient() }
+            card(width: 240, height: 120) {
+                AppLinkCard(
+                    snapshot: AppLinkSnapshot(
+                        app: .shortcuts, url: URL(string: "shortcuts://run-shortcut?name=Resumo")!, title: "Resumo do dia"),
+                    title: "Resumo do dia")
+            }
+        }
+        // Sem rede: o mapa fica com o pino de reserva e o Tempo, sem previsão.
+        .environment(\.remoteContentAllowed, false)
+    }
+
+    private func card<Content: View>(width: CGFloat, height: CGFloat, @ViewBuilder content: () -> Content) -> some View {
+        content()
+            .frame(width: width, height: height)
+            .cardEmphasis(emphasis, usesShader: true)
+    }
+}
+
+#Preview("Selos: normais e esmaecidos", traits: .fixedLayout(width: 1420, height: 560)) {
+    VStack(alignment: .leading, spacing: 24) {
+        AppLinkBadgesRow(emphasis: 1)
+        AppLinkBadgesRow(emphasis: 0.3)
+    }
+    .padding(24)
+    .background(Theme.canvas)
 }
 #endif

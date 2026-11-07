@@ -59,7 +59,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Cor aproximada do app, usada só para tingir o vidro do cabeçalho dos cartões.
+    /// Cor aproximada do app, usada só para tingir a cápsula do cabeçalho dos cartões.
     var tint: Color {
         switch self {
         case .notes: .yellow
