@@ -22,6 +22,11 @@ struct ZoomToolbarMenu: View {
 
     private var percent: Int { Int(((controller?.displayedZoom ?? 1) * 100).rounded()) }
 
+    /// A seta do rótulo, pequena e levantada um pouco para ficar no meio dos algarismos.
+    private var chevron: Text {
+        Text(Image(systemName: "chevron.down")).font(.system(size: 8, weight: .semibold)).baselineOffset(1.5)
+    }
+
     /// Porcentagem escrita como o sistema da pessoa escreve (em português do Brasil, "100%", sem espaço). Rótulo, itens e
     /// valor de acessibilidade usam este mesmo texto.
     static func percentText(_ percent: Int) -> String {
@@ -46,16 +51,17 @@ struct ZoomToolbarMenu: View {
                     .accessibilityIdentifier("zoom-\(preset)")
             }
         } label: {
-            // Só a porcentagem, numa cápsula própria (um rótulo de texto não se mistura aos ícones, HIG); o nome do item na
-            // paleta de personalização vem da barra ("Zoom"). O "250%" invisível reserva a largura do maior número, para a barra
-            // não se reorganizar a cada quadro da pinça.
-            ZStack {
-                Text(Self.percentText(250)).hidden()
-                Text(Self.percentText(percent))
-            }
-            .monospacedDigit()
+            // A porcentagem e a seta, numa cápsula própria (um rótulo de texto não se mistura aos ícones, HIG); o nome do item na
+            // paleta de personalização vem da barra ("Zoom"). Na barra o rótulo de um `Menu` vira o título de um botão do AppKit:
+            // `HStack`, `padding` e `contentShape` não valem (a seta ia para antes do texto) e um texto invisível não reserva
+            // largura. Por isso o rótulo é um `Text` só, com a seta embutida e um espaço em cada ponta: a folga fica igual dos
+            // dois lados (o do fim é menor, porque o símbolo da seta já tem folga própria) e a cápsula inteira é o botão. A seta
+            // do próprio menu fica escondida.
+            Text("\u{2002}\(Self.percentText(percent)) \(chevron)\u{2004}")
+                .monospacedDigit()
         }
         .menuStyle(.button)
+        .menuIndicator(.hidden)
         .buttonStyle(.borderless)
         .fixedSize()
         .disabled(!isEnabled)
