@@ -26,19 +26,6 @@ enum SearchReveal {
         let size = BoardLayout.size(of: freeText)
         return CGPoint(x: freeText.position.x + size.width / 2, y: freeText.position.y + size.height / 2)
     }
-
-    /// O deslocamento do canvas que deixa `center` (ponto lógico do mural) no meio da área útil, `viewport` (sem os recuos).
-    static func scrollOffset(
-        centering center: CGPoint, zoom: CGFloat, viewport: CGSize, contentInsets: EdgeInsets, origin: CGPoint
-    ) -> CGPoint {
-        // O tamanho real do conteúdo é privado do controlador do zoom. Sem teto aqui, quem segura o fim é o próprio ScrollView,
-        // que não rola além do conteúdo; o começo continua preso aos recuos.
-        CanvasWorkspaceMath.targetOffset(
-            logicalCenter: center, zoom: zoom,
-            viewport: CanvasWorkspaceMath.visibleRect(contentOffset: .zero, viewport: viewport, contentInsets: contentInsets).size,
-            contentSize: CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude),
-            contentInsets: contentInsets, origin: origin)
-    }
 }
 
 extension BoardWindowSession {
@@ -91,10 +78,9 @@ extension BoardWindowSession {
         if path != target || filter != nil { setNavigation(path: target, filter: nil) }
     }
 
+    /// O mesmo caminho do clique no minimapa: o ponto no meio da área útil, no alcance do `ScrollView`, com o estado do mural já
+    /// nesse lugar.
     private func centerCanvas(on point: CGPoint) {
-        zoom.requestScroll(
-            to: SearchReveal.scrollOffset(
-                centering: point, zoom: zoom.zoom, viewport: zoom.viewport, contentInsets: zoom.contentInsets,
-                origin: zoom.canvasOrigin))
+        zoom.scroll(toCenter: point)
     }
 }

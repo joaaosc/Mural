@@ -24,7 +24,7 @@ struct CollectionView: View {
     @Environment(MuralTabs.self) private var tabs: MuralTabs?
     @State private var scrollPosition = ScrollPosition(idType: UUID.self)
     @State private var itemFrames: [UUID: CGRect] = [:]
-    @State private var scrollMetrics = CollectionScrollMetrics()
+    @State private var scrollMetrics = CanvasScrollMetrics(contentOffset: .zero, containerSize: .zero, contentSize: .zero)
     @State private var pendingRestore: ReadingPosition?
     @State private var restoring = false
     @State private var presentationToken: ReadingPresentationToken?
@@ -100,15 +100,15 @@ struct CollectionView: View {
         .scrollPosition($scrollPosition)
         .discreetScrollIndicators()
         .canvasIndicatorInset()
-        .onScrollGeometryChange(for: CollectionScrollMetrics.self) { geometry in
-            CollectionScrollMetrics(geometry)
+        .onScrollGeometryChange(for: CanvasScrollMetrics.self) { geometry in
+            CanvasScrollMetrics(geometry)
         } action: { _, metrics in
             scrollMetrics = metrics
-            recordNewStickyPlace(visibleRect: metrics.visibleRect)
+            recordNewStickyPlace(metrics)
             confirmRestoreIfPossible()
         }
         // A área pode ser medida depois da primeira leitura da rolagem, e sem rolar não haveria outra.
-        .onChange(of: placementArea) { recordNewStickyPlace(visibleRect: scrollMetrics.visibleRect) }
+        .onChange(of: placementArea) { recordNewStickyPlace(scrollMetrics) }
         .onScrollPhaseChange { _, phase in
             guard phase == .idle else { return }
             captureReadingPosition()
@@ -308,10 +308,10 @@ struct CollectionView: View {
     }
 
     /// O post-it novo nasce no meio do que está à vista, já na coordenada do lugar na pasta (a da área dos cartões).
-    private func recordNewStickyPlace(visibleRect: CGRect) {
+    private func recordNewStickyPlace(_ metrics: CanvasScrollMetrics) {
         guard placementArea.width > 0 else { return }
         session?.recordCollectionVisibleCenter(
-            folder.id, visibleRect: StickyPlacement.visibleRectForNewSticky(visibleRect, area: placementArea))
+            folder.id, visibleRect: StickyPlacement.visibleRectForNewSticky(in: metrics, area: placementArea))
     }
 
     private var emptyState: some View {
@@ -386,24 +386,6 @@ struct CollectionView: View {
             visibleRect: scrollMetrics.visibleRect,
             itemFrames: frames)
         session.recordReadingPosition(position, token: token)
-    }
-}
-
-private struct CollectionScrollMetrics: Equatable {
-    var contentOffset: CGPoint = .zero
-    var containerSize: CGSize = .zero
-    var contentSize: CGSize = .zero
-    var contentInsets: EdgeInsets = EdgeInsets()
-    var visibleRect: CGRect = .zero
-
-    init() {}
-
-    init(_ geometry: ScrollGeometry) {
-        contentOffset = geometry.contentOffset
-        containerSize = geometry.containerSize
-        contentSize = geometry.contentSize
-        contentInsets = geometry.contentInsets
-        visibleRect = geometry.visibleRect
     }
 }
 

@@ -133,11 +133,16 @@ struct MinimapGeometryTests {
 
     // MARK: Rolagem
 
+    /// A geometria de uma janela útil `viewport`, sem recuos e com a área rolável `contentSize` (zero: sem medida, sem teto).
+    private func metrics(_ viewport: CGSize, contentSize: CGSize = .zero) -> CanvasScrollMetrics {
+        CanvasScrollMetrics(contentOffset: .zero, containerSize: viewport, contentSize: contentSize)
+    }
+
     @Test("A rolagem que centraliza um ponto é a conta do Ajustar à Janela")
     func scrollTargetUsesTheFitFormula() {
         let origin = CanvasZoom.origin
-        let target = MinimapGeometry.scrollTarget(
-            center: CGPoint(x: 500, y: 300), zoom: 0.5, viewport: CGSize(width: 800, height: 600), origin: origin)
+        let target = CanvasWorkspaceMath.targetOffset(
+            centering: CGPoint(x: 500, y: 300), zoom: 0.5, origin: origin, in: metrics(CGSize(width: 800, height: 600)))
         #expect(close(target, CGPoint(x: origin.x + 250 - 400, y: origin.y + 150 - 300)))
     }
 
@@ -145,28 +150,27 @@ struct MinimapGeometryTests {
     @MainActor
     func scrollTargetRoundTripsWithTheWorkspaceCenter() {
         let center = CGPoint(x: 1_234, y: -321)
-        let viewport = CGSize(width: 1_000, height: 700)
-        let target = MinimapGeometry.scrollTarget(center: center, zoom: 1.25, viewport: viewport, origin: CanvasZoom.origin)
-        let restored = CanvasWorkspaceMath.logicalCenter(
-            visibleRect: CGRect(origin: target, size: viewport), zoom: 1.25, origin: CanvasZoom.origin)
+        let geometry = metrics(CGSize(width: 1_000, height: 700))
+        let target = CanvasWorkspaceMath.targetOffset(centering: center, zoom: 1.25, origin: CanvasZoom.origin, in: geometry)
+        let restored = CanvasWorkspaceMath.logicalCenter(of: geometry.scrolled(to: target), zoom: 1.25, origin: CanvasZoom.origin)
         #expect(close(restored, center))
     }
 
     @Test("A rolagem não passa do que o mural consegue rolar")
     func scrollTargetIsClampedToTheContent() {
-        let viewport = CGSize(width: 800, height: 600)
         let content = CGSize(width: 4_000, height: 3_000)
-        let far = MinimapGeometry.scrollTarget(
-            center: CGPoint(x: 90_000, y: 90_000), zoom: 1, viewport: viewport, origin: CanvasZoom.origin, contentSize: content)
+        let geometry = metrics(CGSize(width: 800, height: 600), contentSize: content)
+        let far = CanvasWorkspaceMath.targetOffset(
+            centering: CGPoint(x: 90_000, y: 90_000), zoom: 1, origin: CanvasZoom.origin, in: geometry)
         #expect(close(far, CGPoint(x: 3_200, y: 2_400)))
 
-        let before = MinimapGeometry.scrollTarget(
-            center: CGPoint(x: -90_000, y: -90_000), zoom: 1, viewport: viewport, origin: CanvasZoom.origin, contentSize: content)
+        let before = CanvasWorkspaceMath.targetOffset(
+            centering: CGPoint(x: -90_000, y: -90_000), zoom: 1, origin: CanvasZoom.origin, in: geometry)
         #expect(close(before, .zero))
 
         // Janela maior que a área rolável: só resta o começo.
-        let small = MinimapGeometry.scrollTarget(
-            center: .zero, zoom: 1, viewport: CGSize(width: 5_000, height: 5_000), origin: .zero, contentSize: content)
+        let small = CanvasWorkspaceMath.targetOffset(
+            centering: .zero, zoom: 1, in: metrics(CGSize(width: 5_000, height: 5_000), contentSize: content))
         #expect(close(small, .zero))
     }
 

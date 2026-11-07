@@ -615,7 +615,7 @@ final class BoardWindowSession {
                 "Geometria sem alvo na fase \(String(describing: self.restorationPhase), privacy: .public): deslocamento \("\(metrics.contentOffset)", privacy: .public)"
             )
             if restorationPhase == .awaitingLayout {
-                beginRestoring(to: zoom.startOffset, metrics: metrics)
+                beginRestoring(to: metrics.startOffset(origin: zoom.canvasOrigin), metrics: metrics)
                 return
             }
             if restorationPhase == .applyingPosition, let restoreTarget,
@@ -630,15 +630,8 @@ final class BoardWindowSession {
         // 26 pt mais abaixo, com a barra de 52), sem migração.
         let target =
             workspace.contentRevision > 0 && workspace.canvas.isAtOrigin
-            ? zoom.startOffset
-            : CanvasWorkspaceMath.targetOffset(
-                logicalCenter: targetCenter,
-                zoom: zoom.zoom,
-                viewport: metrics.visibleRect.size,
-                contentSize: metrics.contentSize,
-                contentInsets: metrics.contentInsets,
-                origin: zoom.canvasOrigin
-            )
+            ? metrics.startOffset(origin: zoom.canvasOrigin)
+            : CanvasWorkspaceMath.targetOffset(centering: targetCenter, zoom: zoom.zoom, origin: zoom.canvasOrigin, in: metrics)
         Self.restorationLog.debug(
             """
             Geometria na fase \(String(describing: self.restorationPhase), privacy: .public): deslocamento \
@@ -1415,16 +1408,14 @@ final class BoardWindowSession {
     /// Centro da área útil (sem a barra e a lista por cima), em coordenadas lógicas do mural, para colagem e
     /// importação abertas por um painel do sistema.
     var visibleBoardAnchor: BoardPoint? {
-        let usable = zoom.usableRect
-        guard zoom.zoom > 0, !usable.isEmpty else { return nil }
-        let center = CanvasWorkspaceMath.logicalCenter(visibleRect: usable, zoom: zoom.zoom, origin: zoom.canvasOrigin)
+        guard zoom.zoom > 0, !zoom.usableRect.isEmpty else { return nil }
+        let center = CanvasWorkspaceMath.logicalCenter(of: zoom.metrics, zoom: zoom.zoom, origin: zoom.canvasOrigin)
         return BoardPoint(x: center.x, y: center.y)
     }
 
-    /// O ponto do mural sob um soltar. O lugar vem no quadro do mural, que começa no canto da área útil.
+    /// O ponto do mural sob um soltar, medido no quadro do `boardContent` (`CanvasScrollMetrics.contentPoint(atLocal:)`).
     func dropAnchor(localPoint: CGPoint) -> BoardPoint {
-        let point = CanvasWorkspaceMath.logicalPoint(
-            localPoint: localPoint, visibleRect: zoom.usableRect, zoom: zoom.zoom, origin: zoom.canvasOrigin)
+        let point = CanvasWorkspaceMath.logicalPoint(local: localPoint, in: zoom.metrics, zoom: zoom.zoom, origin: zoom.canvasOrigin)
         return BoardPoint(x: point.x, y: point.y)
     }
 

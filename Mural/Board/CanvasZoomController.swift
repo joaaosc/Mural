@@ -81,40 +81,32 @@ final class CanvasZoomController {
     private(set) var scrollRequest: CanvasScrollRequest?
     /// Falso enquanto uma página ou pasta está aberta por cima do mural: o menu de zoom da barra fica desabilitado.
     var isInteractive = true
-    /// Tamanho visível do mural.
-    var viewport: CGSize = .zero
+    /// A área útil do mural (`metrics.containerSize`), observada: o mínimo de zoom e o minimapa dependem dela. Só é atribuída
+    /// quando muda de fato.
+    private(set) var viewport: CGSize = .zero
     /// Área ocupada pelos cartões, sem zoom.
     var contentExtent: CGSize = .zero
     var contentGeometry: CanvasZoom.ContentGeometry?
     let canvasOrigin = CanvasZoom.origin
-    @ObservationIgnored private var lastMetrics: CanvasScrollMetrics?
-    @ObservationIgnored private var contentSize: CGSize = .zero
-    @ObservationIgnored private var panStart: CGPoint?
-    /// Insets reais reportados pela geometria do ScrollView. Só entra em cálculos; fora
-    /// da observação para não notificar a cada quadro de rolagem.
-    @ObservationIgnored var contentInsets: EdgeInsets = EdgeInsets()
-    /// Retângulo visível em coordenadas do conteúdo, fornecido pelo ScrollGeometry: a área INTEIRA, com a faixa sob a barra da janela
-    /// e sob a lista de murais (ver `CanvasWorkspaceMath`).
-    @ObservationIgnored var visibleRect: CGRect = .zero {
-        // Todo caminho que muda a área visível (a rolagem, o zoom, o ajustar à janela, o arrasto) passa por aqui.
-        didSet { publishMinimapViewport() }
+    /// A geometria do mural: a última que o `ScrollView` relatou ou, depois de uma rolagem pedida por código, a de onde ele vai
+    /// parar. É o único estado de rolagem guardado; fica fora da observação para rolar não redesenhar o canvas.
+    @ObservationIgnored private(set) var metrics = CanvasScrollMetrics(contentOffset: .zero, containerSize: .zero, contentSize: .zero) {
+        didSet {
+            if viewport != metrics.containerSize { viewport = metrics.containerSize }
+            // Todo caminho que muda a área visível (a rolagem, o zoom, o ajustar à janela, o arrasto) passa por aqui.
+            publishMinimapViewport()
+        }
     }
-    /// A área útil: o que a janela mostra sem a barra e a lista por cima. Centralizar, enquadrar, a pinça, o minimapa e o lugar de
-    /// cartão novo usam esta; o recorte dos cartões usa a inteira, porque o que passa sob o vidro aparece refratado nele. Antes da
-    /// primeira geometria, sai da rolagem e do tamanho da janela.
-    var usableRect: CGRect {
-        let visible = visibleRect.isEmpty ? wholeVisibleRect(at: scrollOffset) : visibleRect
-        return CanvasWorkspaceMath.usableRect(visibleRect: visible, contentInsets: contentInsets)
-    }
-    /// A rolagem do começo do mural: a origem dos cartões no canto da área útil (abaixo da barra, à direita da lista).
-    var startOffset: CGPoint {
-        CGPoint(x: canvasOrigin.x - contentInsets.leading, y: canvasOrigin.y - contentInsets.top)
-    }
+    /// A área inteira, com a faixa sob a barra da janela e a lista de murais: o recorte dos cartões usa esta, porque o que passa
+    /// sob o vidro aparece refratado nele.
+    var visibleRect: CGRect { metrics.visibleRect }
+    /// A área útil, que a janela mostra sem nada por cima: centralizar, enquadrar, a pinça, o minimapa e o lugar de cartão novo.
+    var usableRect: CGRect { metrics.usableRect }
+    var scrollOffset: CGPoint { metrics.contentOffset }
     /// A área visível em pontos do mural, para o minimapa (ver `MinimapViewport`).
     let minimapViewport = MinimapViewport()
 
-    /// Lido a cada rolagem; não precisa redesenhar nada, por isso fica fora da observação.
-    @ObservationIgnored var scrollOffset: CGPoint = .zero
+    @ObservationIgnored private var panStart: CGPoint?
     @ObservationIgnored var reduceMotion = false
     @ObservationIgnored private var isPinching = false
     @ObservationIgnored private var settleGeneration = 0
@@ -150,16 +142,11 @@ final class CanvasZoomController {
         min(max(value, min(minimumZoom, zoom)), CanvasZoom.range.upperBound)
     }
 
-    /// Copia a geometria real do ScrollView. Chamado a cada quadro de rolagem: o tamanho
-    /// do viewport (observado pelo canvas) só é atribuído quando muda de fato.
+    /// Copia a geometria real do ScrollView. Chamado a cada quadro de rolagem; a mesma de antes (a que uma rolagem por código já
+    /// previu, por exemplo) não muda nada.
     func apply(_ metrics: CanvasScrollMetrics) {
-        guard metrics != lastMetrics else { return }
-        lastMetrics = metrics
-        if viewport != metrics.containerSize { viewport = metrics.containerSize }
-        contentSize = metrics.contentSize
-        scrollOffset = metrics.contentOffset
-        contentInsets = metrics.contentInsets
-        visibleRect = metrics.visibleRect
+        guard metrics != self.metrics else { return }
+        self.metrics = metrics
     }
 
     /// Configura a escala confirmada e a âncora persistida de uma sessão.
@@ -176,7 +163,9 @@ final class CanvasZoomController {
             liveAnchor = fallbackAnchor
         } else {
             liveAnchor = .zero
-            requestScroll(to: startOffset)
+            // Só o pedido: a geometria guardada ainda é a da apresentação anterior, talvez de outro zoom, e o minimapa espera a
+            // próxima medida real (ver `MinimapControllerTests`).
+            requestScroll(to: metrics.startOffset(origin: canvasOrigin))
         }
     }
 
@@ -197,12 +186,13 @@ final class CanvasZoomController {
 
     /// Captura apenas o estado confirmado, usando o centro lógico da área útil.
     func confirmedWorkspace() -> CanvasWorkspaceState {
-        let atStart = abs(scrollOffset.x - startOffset.x) <= 1 && abs(scrollOffset.y - startOffset.y) <= 1
+        let start = metrics.startOffset(origin: canvasOrigin)
+        let atStart = abs(scrollOffset.x - start.x) <= 1 && abs(scrollOffset.y - start.y) <= 1
         if configuredAtOrigin && atStart {
             return CanvasWorkspaceState(confirmedZoom: Double(zoom), anchor: .origin)
         }
         configuredAtOrigin = false
-        let center = CanvasWorkspaceMath.logicalCenter(visibleRect: usableRect, zoom: zoom, origin: canvasOrigin)
+        let center = CanvasWorkspaceMath.logicalCenter(of: metrics, zoom: zoom, origin: canvasOrigin)
         if center == .zero && scrollOffset == .zero {
             return CanvasWorkspaceState(confirmedZoom: Double(zoom), anchor: .origin)
         }
@@ -219,9 +209,7 @@ final class CanvasZoomController {
             if pendingTargetZoom != nil { _ = prepareToLeave() }
             isPinching = true
             invalidatePendingSettle()
-            // `startLocation` mede no quadro do `ScrollView`, que começa no canto da área útil, não no da área inteira.
-            let origin = usableRect.origin
-            liveAnchor = CGPoint(x: origin.x + startLocation.x, y: origin.y + startLocation.y)
+            liveAnchor = metrics.contentPoint(atLocal: startLocation)
         }
         liveScale = CanvasZoom.rubberBanded(zoom * magnification, lowerBound: min(minimumZoom, zoom)) / zoom
         publishMinimapViewport()
@@ -253,15 +241,16 @@ final class CanvasZoomController {
     func fitToWindow() {
         let target = contentGeometry?.fitting(in: viewport) ?? CanvasZoom.fitting(extent: contentExtent, in: viewport)
         let center = contentGeometry?.center ?? CGPoint(x: contentExtent.width / 2, y: contentExtent.height / 2)
-        let offset = offsetCentering(CGPoint(x: canvasOrigin.x + center.x * target, y: canvasOrigin.y + center.y * target))
+        // No alcance do zoom novo: o fim da animação é o lugar onde o `ScrollView` vai parar.
+        let fitted = metrics.zoomed(by: target / zoom)
+        let offset = CanvasWorkspaceMath.targetOffset(centering: center, zoom: target, origin: canvasOrigin, in: fitted)
         invalidatePendingSettle()
         configuredAtOrigin = false
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) {
             zoom = target
             liveScale = 1
             liveTranslation = .zero
-            scrollOffset = offset
-            visibleRect = wholeVisibleRect(at: offset)
+            metrics = fitted.scrolled(to: offset)
             requestScroll(to: offset)
         }
         onWorkspaceChange?(confirmedWorkspace())
@@ -278,18 +267,13 @@ final class CanvasZoomController {
 
     /// Centro da área útil, em coordenadas do conteúdo ampliado.
     private var visibleCenter: CGPoint {
-        let usable = usableRect
-        return CGPoint(x: usable.midX, y: usable.midY)
+        CGPoint(x: usableRect.midX, y: usableRect.midY)
     }
 
-    /// A rolagem que põe `point` (coordenadas do conteúdo ampliado) no meio da área útil.
-    private func offsetCentering(_ point: CGPoint) -> CGPoint {
-        CGPoint(x: point.x - contentInsets.leading - viewport.width / 2, y: point.y - contentInsets.top - viewport.height / 2)
-    }
-
-    /// A área inteira depois de uma rolagem pedida por código, como a do `ScrollGeometry`, até a geometria real confirmar.
-    private func wholeVisibleRect(at offset: CGPoint) -> CGRect {
-        CanvasWorkspaceMath.visibleRect(contentOffset: offset, viewport: viewport, contentInsets: contentInsets)
+    /// A rolagem que mantém `anchor` (coordenadas do conteúdo ampliado) parado na tela quando o zoom é multiplicado por `scale`.
+    private func anchoredOffset(keeping anchor: CGPoint, scale: CGFloat) -> CGPoint {
+        CanvasZoom.offset(
+            keeping: CGPoint(x: anchor.x - canvasOrigin.x, y: anchor.y - canvasOrigin.y), from: scrollOffset, scale: scale)
     }
 
     /// Anima a escala visual até o alvo absoluto e depois aplica o zoom real de uma vez.
@@ -301,16 +285,18 @@ final class CanvasZoomController {
         let baseZoom = zoom
         let scale = targetZoom / baseZoom
         let anchor = liveAnchor
-        var translation = CGSize.zero
+        // Onde o `ScrollView` vai parar: a âncora parada (ou, ao afastar com `centerContent`, os cartões no meio da área útil), no
+        // alcance do zoom novo. O que o alcance tira da rolagem vira deslocamento da escala visual, e o último quadro dela é o do
+        // zoom real, sem salto.
+        let settled = metrics.zoomed(by: scale)
+        let anchored = anchoredOffset(keeping: anchor, scale: scale)
+        var target = settled.clamped(anchored)
         pendingTargetOffset = nil
         if centerContent, let center = contentGeometry?.center, targetZoom < baseZoom {
-            let targetOffset = offsetCentering(
-                CGPoint(x: canvasOrigin.x + center.x * targetZoom, y: canvasOrigin.y + center.y * targetZoom))
-            let adjustedAnchor = CGPoint(x: anchor.x - canvasOrigin.x, y: anchor.y - canvasOrigin.y)
-            let anchoredOffset = CanvasZoom.offset(keeping: adjustedAnchor, from: scrollOffset, scale: scale)
-            translation = CGSize(width: anchoredOffset.x - targetOffset.x, height: anchoredOffset.y - targetOffset.y)
-            pendingTargetOffset = targetOffset
+            target = CanvasWorkspaceMath.targetOffset(centering: center, zoom: targetZoom, origin: canvasOrigin, in: settled)
+            pendingTargetOffset = target
         }
+        let translation = CGSize(width: anchored.x - target.x, height: anchored.y - target.y)
 
         guard !reduceMotion else {
             commit(targetZoom: targetZoom, baseZoom: baseZoom, anchor: anchor, generation: generation)
@@ -337,8 +323,8 @@ final class CanvasZoomController {
         guard settleGeneration == generation else { return }
         let targetZoom = clampedZoom(targetZoom)
         let scale = targetZoom / baseZoom
-        let adjustedAnchor = CGPoint(x: anchor.x - canvasOrigin.x, y: anchor.y - canvasOrigin.y)
-        let offset = pendingTargetOffset ?? CanvasZoom.offset(keeping: adjustedAnchor, from: scrollOffset, scale: scale)
+        let committed = metrics.zoomed(by: scale)
+        let offset = pendingTargetOffset ?? committed.clamped(anchoredOffset(keeping: anchor, scale: scale))
         var transaction = Transaction()
         transaction.disablesAnimations = true
         transaction.scrollContentOffsetAdjustmentBehavior = .disabled
@@ -348,8 +334,7 @@ final class CanvasZoomController {
             liveTranslation = .zero
             pendingTargetZoom = nil
             pendingTargetOffset = nil
-            scrollOffset = offset
-            visibleRect = wholeVisibleRect(at: offset)
+            metrics = committed.scrolled(to: offset)
             requestScroll(to: offset)
         }
         onWorkspaceChange?(confirmedWorkspace())
@@ -366,17 +351,8 @@ final class CanvasZoomController {
             panStart = scrollOffset
         }
         guard let start = panStart else { return }
-        // O alcance do `ScrollView`: do começo, com os recuos, até a borda do conteúdo encostar na da área inteira. `viewport` é a
-        // área útil, então o fim desconta o recuo do começo, e não soma o do fim.
-        let minX = -contentInsets.leading
-        let minY = -contentInsets.top
-        let maxX = max(minX, contentSize.width - viewport.width - contentInsets.leading)
-        let maxY = max(minY, contentSize.height - viewport.height - contentInsets.top)
-        let offset = CGPoint(
-            x: min(max(start.x - translation.width, minX), maxX),
-            y: min(max(start.y - translation.height, minY), maxY))
-        scrollOffset = offset
-        visibleRect = wholeVisibleRect(at: offset)
+        let offset = metrics.clamped(CGPoint(x: start.x - translation.width, y: start.y - translation.height))
+        metrics = metrics.scrolled(to: offset)
         configuredAtOrigin = false
         requestScroll(to: offset)
     }
@@ -391,20 +367,15 @@ final class CanvasZoomController {
     /// Leva o centro da janela a `center` (pontos do mural): o clique e o arrasto no minimapa. Sem animação (a rolagem do
     /// canvas nunca anima), então vale igual com Reduzir Movimento ligado.
     ///
-    /// Como o arrasto da mão (`pan`), já mexe em `scrollOffset` e `visibleRect`: o retângulo do minimapa acompanha o ponteiro
-    /// sem esperar a geometria do `ScrollView` voltar, que depois só confirma. Um pedido a menos de meio ponto do anterior
-    /// (o ponteiro parado, o arrasto minúsculo) não repete a rolagem.
+    /// Como o arrasto da mão (`pan`), já muda a geometria guardada: o retângulo do minimapa acompanha o ponteiro sem esperar a
+    /// geometria do `ScrollView` voltar, que depois só confirma. Um pedido a menos de meio ponto do anterior (o ponteiro parado, o
+    /// arrasto minúsculo) não repete a rolagem. É também o caminho do revelar da busca.
     func scroll(toCenter center: CGPoint) {
         guard viewport.width > 0, viewport.height > 0 else { return }
         if pendingTargetZoom != nil { _ = prepareToLeave() }
-        let target = MinimapGeometry.scrollTarget(
-            center: center, zoom: zoom, viewport: viewport, origin: canvasOrigin,
-            contentSize: contentSize == .zero ? nil : contentSize)
-        // A conta do minimapa é a do mural sem recuos: com eles, a área útil começa `leading, top` depois da rolagem.
-        let offset = CGPoint(x: target.x - contentInsets.leading, y: target.y - contentInsets.top)
+        let offset = CanvasWorkspaceMath.targetOffset(centering: center, zoom: zoom, origin: canvasOrigin, in: metrics)
         guard abs(offset.x - scrollOffset.x) > 0.5 || abs(offset.y - scrollOffset.y) > 0.5 else { return }
-        scrollOffset = offset
-        visibleRect = wholeVisibleRect(at: offset)
+        metrics = metrics.scrolled(to: offset)
         configuredAtOrigin = false
         requestScroll(to: offset)
     }
@@ -416,7 +387,7 @@ final class CanvasZoomController {
 
     /// Entrega ao minimapa a área útil em pontos do mural (tira a folga e o zoom): o que se vê nítido, sem a faixa sob a barra e a
     /// lista. Durante a pinça e o assentamento vale a área que a escala visual mostra de fato: o retângulo acompanha o gesto em vez
-    /// de saltar no fim. Fora deles, a conta é a mesma de sempre (escala 1), e a `didSet` de `visibleRect` nunca volta ao retângulo
+    /// de saltar no fim. Fora deles, a conta é a mesma de sempre (escala 1), e a `didSet` de `metrics` nunca volta ao retângulo
     /// sem a escala no meio de uma pinça.
     private func publishMinimapViewport() {
         guard !visibleRect.isEmpty else { return }

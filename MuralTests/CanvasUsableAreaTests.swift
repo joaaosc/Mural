@@ -168,8 +168,7 @@ struct CanvasUsableAreaTests {
     @Test("Revelar um resultado da busca põe o cartão no meio da área útil")
     func revealCentersOnTheUsableArea() {
         let center = CGPoint(x: 1_200, y: 800)
-        let offset = SearchReveal.scrollOffset(
-            centering: center, zoom: 1.25, viewport: usable, contentInsets: insets, origin: origin)
+        let offset = CanvasWorkspaceMath.targetOffset(centering: center, zoom: 1.25, origin: origin, in: metrics(offset: scrolled))
         #expect(close(usableCenter(offset: offset, zoom: 1.25), center))
     }
 

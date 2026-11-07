@@ -39,20 +39,21 @@ struct SearchRevealTests {
 
     @Test("O deslocamento põe o centro no meio da janela, segue o zoom e não passa do começo do conteúdo")
     func scrollOffsetCentersAndClamps() {
+        // A conta do revelar é a do clique no minimapa (`CanvasZoomController.scroll(toCenter:)`).
         let viewport = CGSize(width: 800, height: 600)
         let origin = CGPoint(x: 4096, y: 4096)
         let center = CGPoint(x: 100, y: 50)
+        let window = CanvasScrollMetrics(contentOffset: .zero, containerSize: viewport, contentSize: .zero)
 
-        let atOne = SearchReveal.scrollOffset(
-            centering: center, zoom: 1, viewport: viewport, contentInsets: EdgeInsets(), origin: origin)
+        let atOne = CanvasWorkspaceMath.targetOffset(centering: center, zoom: 1, origin: origin, in: window)
         #expect(atOne == CGPoint(x: 4096 + 100 - 400, y: 4096 + 50 - 300))
-        let atHalf = SearchReveal.scrollOffset(
-            centering: center, zoom: 0.5, viewport: viewport, contentInsets: EdgeInsets(), origin: origin)
+        let atHalf = CanvasWorkspaceMath.targetOffset(centering: center, zoom: 0.5, origin: origin, in: window)
         #expect(atHalf == CGPoint(x: 4096 + 50 - 400, y: 4096 + 25 - 300))
         // Perto da origem o alvo ficaria antes do conteúdo: para no recuo de cima (a barra da janela) e na borda esquerda.
-        let insets = EdgeInsets(top: 52, leading: 0, bottom: 0, trailing: 0)
-        let nearStart = SearchReveal.scrollOffset(
-            centering: CGPoint(x: 10, y: 10), zoom: 1, viewport: viewport, contentInsets: insets, origin: .zero)
+        let underTheBar = CanvasScrollMetrics(
+            contentOffset: .zero, containerSize: viewport, contentSize: .zero,
+            contentInsets: EdgeInsets(top: 52, leading: 0, bottom: 0, trailing: 0))
+        let nearStart = CanvasWorkspaceMath.targetOffset(centering: CGPoint(x: 10, y: 10), zoom: 1, in: underTheBar)
         #expect(nearStart == CGPoint(x: 0, y: -52))
     }
 

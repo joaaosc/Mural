@@ -30,6 +30,12 @@ nonisolated enum StickyPlacement {
         visibleRect.offsetBy(dx: -area.minX - area.width / 2 - size.width / 2, dy: -area.minY - size.height / 2)
     }
 
+    /// O mesmo, a partir da geometria da página da pasta: o que está à vista é a área útil, sem a faixa sob a lista de murais, que
+    /// a página também recebe como recuo da esquerda.
+    static func visibleRectForNewSticky(in metrics: CanvasScrollMetrics, area: CGRect) -> CGRect {
+        visibleRectForNewSticky(metrics.usableRect, area: area)
+    }
+
     /// Subpasta sob `point`, entre `candidates` (as que o domínio aceita), pelos quadros medidos no espaço do conteúdo.
     /// Como no mural, as bordas de cima e da esquerda contam como dentro; a de baixo e a da direita, não.
     static func folder(under point: CGPoint, frames: [UUID: CGRect], among candidates: [UUID]) -> UUID? {

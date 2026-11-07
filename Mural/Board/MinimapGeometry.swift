@@ -283,26 +283,6 @@ nonisolated struct MinimapGeometry: Equatable, Sendable {
             height: min(max(content.height * fit, minimumSide), maximum.height))
     }
 
-    /// A rolagem que põe o centro da janela em `center` (pontos do mural). É a conta do "Ajustar à Janela"
-    /// (`origin + centro × zoom − janela / 2`), já limitada ao que o mural consegue rolar.
-    ///
-    /// - Parameters:
-    ///   - origin: onde o mural começa dentro da área rolável (`CanvasZoom.origin`, a folga antes dos cartões).
-    ///   - contentSize: o tamanho da área rolável; sem ele, o resultado não é limitado. A conta é sem recuos, e o intervalo vai de 0
-    ///     a `contentSize − janela`; com a barra da janela e a lista por cima do mural, quem chama desconta os recuos do começo
-    ///     (`CanvasZoomController.scroll(toCenter:)`).
-    static func scrollTarget(
-        center: CGPoint, zoom: CGFloat, viewport: CGSize, origin: CGPoint, contentSize: CGSize? = nil
-    ) -> CGPoint {
-        let proposed = CGPoint(
-            x: origin.x + center.x * zoom - viewport.width / 2,
-            y: origin.y + center.y * zoom - viewport.height / 2)
-        guard let contentSize else { return proposed }
-        return CGPoint(
-            x: min(max(proposed.x, 0), max(0, contentSize.width - viewport.width)),
-            y: min(max(proposed.y, 0), max(0, contentSize.height - viewport.height)))
-    }
-
     /// Se o minimapa tem o que mostrar: o mural, no zoom de agora, passa da janela na largura ou na altura. Quando cabe
     /// inteiro, não há para onde navegar. Só usa o que muda devagar (zoom, tamanho da janela e conteúdo), nunca a rolagem.
     static func exceedsWindow(content: CGRect?, zoom: CGFloat, viewport: CGSize, tolerance: CGFloat = 1) -> Bool {

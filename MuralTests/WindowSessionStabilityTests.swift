@@ -257,8 +257,7 @@ struct WindowSessionStabilityTests {
         // O canvas recriado começa na origem e é levado de volta ao ponto gravado.
         drive(session, metrics(offset: CanvasZoom.origin))
         let target = CanvasWorkspaceMath.targetOffset(
-            logicalCenter: CGPoint(x: saved.x, y: saved.y), zoom: session.zoom.zoom, viewport: viewport,
-            contentSize: contentSize, origin: CanvasZoom.origin)
+            centering: CGPoint(x: saved.x, y: saved.y), zoom: session.zoom.zoom, origin: CanvasZoom.origin, in: metrics(offset: .zero))
         drive(session, metrics(offset: target))
         #expect(session.restorationPhase == .ready)
         await session.handleWindowWillClose()
@@ -282,8 +281,7 @@ struct WindowSessionStabilityTests {
 
         // O canvas recriado já nasce no ponto gravado (o `scrollRequest` é aplicado na criação): nenhuma geometria virá depois dele.
         let target = CanvasWorkspaceMath.targetOffset(
-            logicalCenter: CGPoint(x: saved.x, y: saved.y), zoom: session.zoom.zoom, viewport: viewport,
-            contentSize: contentSize, origin: CanvasZoom.origin)
+            centering: CGPoint(x: saved.x, y: saved.y), zoom: session.zoom.zoom, origin: CanvasZoom.origin, in: metrics(offset: .zero))
         drive(session, metrics(offset: target))
         #expect(session.restorationPhase == .ready)
         #expect(session.restoreTarget == target)
@@ -307,8 +305,7 @@ struct WindowSessionStabilityTests {
         // A sequência medida no app (04/11): o canvas recriado relata primeiro o começo da rolagem e depois para na última posição
         // pedida, 2 pt longe do alvo novo; nenhuma geometria vem depois disso.
         let target = CanvasWorkspaceMath.targetOffset(
-            logicalCenter: CGPoint(x: saved.x, y: saved.y), zoom: session.zoom.zoom, viewport: viewport,
-            contentSize: contentSize, origin: CanvasZoom.origin)
+            centering: CGPoint(x: saved.x, y: saved.y), zoom: session.zoom.zoom, origin: CanvasZoom.origin, in: metrics(offset: .zero))
         drive(session, metrics(offset: .zero))
         #expect(session.restorationPhase == .applyingPosition)
         drive(session, metrics(offset: CGPoint(x: target.x - 2, y: target.y)))

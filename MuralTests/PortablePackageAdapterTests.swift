@@ -144,8 +144,7 @@ struct PortablePackageAdapterTests {
         await session.load()
         let folder = try #require(session.model?.createFolder(named: "Viagem"))
         let anchor = BoardPoint(x: 480, y: 320)
-        session.zoom.viewport = CGSize(width: 900, height: 700)
-        session.zoom.visibleRect = CGRect(x: 120, y: 80, width: 900, height: 700)
+        session.zoom.place(viewport: CGSize(width: 900, height: 700), offset: CGPoint(x: 120, y: 80))
         session.zoom.configure(workspace: CanvasWorkspaceState(confirmedZoom: 1, logicalCenter: anchor))
         session.beginPhotoImport(folderID: folder.id)
 

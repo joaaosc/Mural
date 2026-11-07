@@ -15,8 +15,7 @@ struct CanvasZoomTests {
             changes()
             completions.append(completion)
         }
-        controller.scrollOffset = CGPoint(x: 120, y: 80)
-        controller.viewport = CGSize(width: 800, height: 600)
+        controller.place(viewport: CGSize(width: 800, height: 600), offset: CGPoint(x: 120, y: 80))
 
         // O primeiro assentamento chega ao limite superior e fica pendente.
         controller.pinchChanged(magnification: 4, startLocation: CGPoint(x: 240, y: 180))
@@ -46,7 +45,7 @@ struct CanvasZoomTests {
         controller.pinchEnded(magnification: 4)
 
         controller.contentExtent = CGSize(width: 1920, height: 920)
-        controller.viewport = CGSize(width: 1000, height: 800)
+        controller.place(viewport: CGSize(width: 1000, height: 800))
         controller.fitToWindow()
         #expect(controller.zoom == 0.5)
 
@@ -65,8 +64,7 @@ struct CanvasZoomTests {
         }
         controller.onWorkspaceChange = { published = $0 }
         controller.contentExtent = CGSize(width: 1920, height: 920)
-        controller.viewport = CGSize(width: 1000, height: 800)
-        controller.scrollOffset = CGPoint(x: 200, y: 100)
+        controller.place(viewport: CGSize(width: 1000, height: 800), offset: CGPoint(x: 200, y: 100))
 
         controller.fitToWindow()
 
@@ -114,11 +112,10 @@ struct CanvasZoomTests {
     func paddedRestoration() {
         let origin = CGPoint(x: 800, y: 600)
         let center = CGPoint(x: 40, y: 70)
-        let viewport = CGSize(width: 800, height: 600)
-        let offset = CanvasWorkspaceMath.targetOffset(
-            logicalCenter: center, zoom: 0.5, viewport: viewport,
-            contentSize: CGSize(width: 2400, height: 1800), origin: origin)
-        let restored = CanvasWorkspaceMath.logicalCenter(visibleRect: CGRect(origin: offset, size: viewport), zoom: 0.5, origin: origin)
+        let metrics = CanvasScrollMetrics(
+            contentOffset: .zero, containerSize: CGSize(width: 800, height: 600), contentSize: CGSize(width: 2400, height: 1800))
+        let offset = CanvasWorkspaceMath.targetOffset(centering: center, zoom: 0.5, origin: origin, in: metrics)
+        let restored = CanvasWorkspaceMath.logicalCenter(of: metrics.scrolled(to: offset), zoom: 0.5, origin: origin)
         #expect(restored == center)
     }
 
@@ -130,8 +127,7 @@ struct CanvasZoomTests {
             completion()
         }
         let origin = controller.canvasOrigin
-        controller.viewport = CGSize(width: 800, height: 600)
-        controller.scrollOffset = origin
+        controller.place(viewport: CGSize(width: 800, height: 600), offset: origin)
         // Largo o bastante para o mínimo de zoom (ajuste à janela) ficar abaixo de 0,8.
         controller.contentGeometry = CanvasZoom.ContentGeometry(frames: [CGRect(x: 0, y: 0, width: 1100, height: 100)])
         controller.zoomOut()
@@ -147,8 +143,7 @@ struct CanvasZoomTests {
             completion()
         }
         let origin = controller.canvasOrigin
-        controller.viewport = CGSize(width: 800, height: 600)
-        controller.scrollOffset = origin
+        controller.place(viewport: CGSize(width: 800, height: 600), offset: origin)
         // Largo o bastante para o mínimo de zoom (ajuste à janela) ficar abaixo de 0,8.
         controller.contentGeometry = CanvasZoom.ContentGeometry(frames: [CGRect(x: 0, y: 0, width: 1100, height: 100)])
         controller.pinchChanged(magnification: 0.8, startLocation: CGPoint(x: 150, y: 100))
@@ -209,11 +204,10 @@ struct CanvasZoomTests {
         let center = CGPoint(x: 75, y: 95)
         for zoom in [CanvasZoom.range.lowerBound, 1, CanvasZoom.range.upperBound] {
             let area = CanvasZoom.Area(extent: CGSize(width: 150, height: 190), margin: 240, zoom: zoom)
-            let offset = CanvasWorkspaceMath.targetOffset(
-                logicalCenter: center, zoom: zoom, viewport: viewport, contentSize: area.layout, origin: origin)
+            let metrics = CanvasScrollMetrics(contentOffset: .zero, containerSize: viewport, contentSize: area.layout)
+            let offset = CanvasWorkspaceMath.targetOffset(centering: center, zoom: zoom, origin: origin, in: metrics)
             // O limite não cortou o pedido: o centro volta exato, depois do arredondamento da conta.
-            let visibleRect = CGRect(origin: offset, size: viewport)
-            let restored = CanvasWorkspaceMath.logicalCenter(visibleRect: visibleRect, zoom: zoom, origin: origin)
+            let restored = CanvasWorkspaceMath.logicalCenter(of: metrics.scrolled(to: offset), zoom: zoom, origin: origin)
             #expect(abs(restored.x - center.x) < 0.001)
             #expect(abs(restored.y - center.y) < 0.001)
         }
@@ -309,8 +303,7 @@ struct CanvasZoomTests {
             changes()
             completion()
         }
-        controller.viewport = CGSize(width: 1000, height: 800)
-        controller.scrollOffset = controller.canvasOrigin
+        controller.place(viewport: CGSize(width: 1000, height: 800), offset: controller.canvasOrigin)
         controller.contentGeometry = CanvasZoom.ContentGeometry(frames: [CGRect(x: 0, y: 0, width: 200, height: 200)])
         #expect(controller.minimumZoom == 1)
 
@@ -337,8 +330,7 @@ struct CanvasZoomTests {
             changes()
             completion()
         }
-        controller.viewport = CGSize(width: 1000, height: 800)
-        controller.scrollOffset = controller.canvasOrigin
+        controller.place(viewport: CGSize(width: 1000, height: 800), offset: controller.canvasOrigin)
         controller.configure(workspace: CanvasWorkspaceState(confirmedZoom: 0.6, anchor: .origin))
         controller.contentGeometry = CanvasZoom.ContentGeometry(frames: [CGRect(x: 0, y: 0, width: 200, height: 200)])
         controller.onWorkspaceChange = published
@@ -374,8 +366,7 @@ struct CanvasZoomTests {
             changes()
             completion()
         }
-        controller.viewport = CGSize(width: 1000, height: 800)
-        controller.scrollOffset = controller.canvasOrigin
+        controller.place(viewport: CGSize(width: 1000, height: 800), offset: controller.canvasOrigin)
         let medium = try #require(CanvasZoom.ContentGeometry(frames: [CGRect(x: 0, y: 0, width: 1920, height: 920)]))
         controller.contentGeometry = medium
         let minimum = controller.minimumZoom
@@ -421,7 +412,7 @@ struct CanvasZoomTests {
             changes()
             completion()
         }
-        controller.viewport = CGSize(width: 800, height: 600)
+        controller.place(viewport: CGSize(width: 800, height: 600))
         var notifications = 0
         controller.onWorkspaceChange = { _ in notifications += 1 }
         controller.setZoom(1.5)
@@ -440,8 +431,7 @@ struct CanvasZoomTests {
             changes()
             completions.append(completion)
         }
-        controller.viewport = CGSize(width: 800, height: 600)
-        controller.scrollOffset = CGPoint(x: 120, y: 80)
+        controller.place(viewport: CGSize(width: 800, height: 600), offset: CGPoint(x: 120, y: 80))
         controller.pinchChanged(magnification: 1.5, startLocation: CGPoint(x: 240, y: 180))
         controller.pinchEnded(magnification: 1.5)
 
