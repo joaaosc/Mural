@@ -432,7 +432,7 @@ struct BoardCanvasView: View {
                         .offset(x: peek.placement.frame.x, y: peek.placement.frame.y)
                     }
                 }
-        } else if BoardLayout.isResizable(item.kind) {
+        } else if BoardLayout.isResizable(item) {
             cardButton(item, open: [.item(item.id)], size: size, rendersContent: rendersContent)
                 .frame(width: size.width, height: size.height)
                 // A letra e a margem do post-it acompanham o tamanho mostrado, inclusive durante o arrasto do canto.
@@ -441,8 +441,9 @@ struct BoardCanvasView: View {
                 .resizeHandle(isVisible: showsResizeHandle(for: .item(item.id)), zoom: zoom.zoom)
                 .resizeCornerPointer(size: size, zoom: zoom.zoom, isEnabled: allowsResizeCornerPointer)
                 .resizeProportionFeedback(
-                    resizing?.target == .item(item.id) ? resizing?.proportion : nil, corner: resizing?.corner ?? .bottomTrailing,
-                    zoom: zoom.zoom
+                    resizing?.target == .item(item.id) ? resizing?.proportion : nil,
+                    calendarSize: resizing?.target == .item(item.id) ? resizing?.calendarSize : nil,
+                    corner: resizing?.corner ?? .bottomTrailing, zoom: zoom.zoom
                 )
                 .onHover { inside in resizableHoverChanged(.item(item.id), inside: inside) }
                 .highPriorityGesture(moveGesture(for: item))
@@ -792,7 +793,7 @@ struct BoardCanvasView: View {
     /// O canto de um post-it ou de uma foto que um arrasto começado em `point` (em pontos do mural) pegou, ou `nil` se ele só move.
     /// Com o seletor de ⌘ aberto não há canto, e o arrasto volta a mover.
     private func resizeCorner(of item: BoardItem, at point: CGPoint) -> ResizeCorner? {
-        guard BoardLayout.isResizable(item.kind), selection?.isActive != true else { return nil }
+        guard BoardLayout.isResizable(item), selection?.isActive != true else { return nil }
         return resizeCorner(at: point, origin: item.position, size: BoardLayout.size(of: item))
     }
 
@@ -840,9 +841,10 @@ struct BoardCanvasView: View {
             let frame = resizedFrame(
                 for: target, corner: corner, translation: value.translation, keepingProportion: keepsProportion)
         else { return }
+        let isCalendar = target.itemID.flatMap { model.item(id: $0) }.map(BoardLayout.isCalendarEventCard) ?? false
         resizing = ResizeDrag(
             target: target, corner: corner, origin: frame.origin, size: frame.size, keepsProportion: keepsProportion,
-            proportion: frame.proportion)
+            proportion: frame.proportion, calendarSize: isCalendar ? CalendarCardSize.nearest(to: frame.size) : nil)
     }
 
     /// Grava o quadro em que o arrasto terminou, sem animação: o elemento já está onde o ponteiro o deixou. Recalcula pelo ponto

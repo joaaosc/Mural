@@ -94,6 +94,17 @@ struct CardButton: View {
         .accessibilityValue(detail, isEnabled: !detail.isEmpty)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .nudgeActions(onNudge.map { onNudge in { delta in onNudge(item.id, delta) } })
+        // O evento do Calendário muda de tamanho só entre os prontos: o arrasto do canto tem aqui a alternativa sem ponteiro.
+        .accessibilityActions {
+            if let onResize, let current = BoardLayout.calendarCardSize(of: item) {
+                ForEach(CalendarCardSize.allCases.filter { $0 != current }, id: \.self) { size in
+                    Button(size.accessibilityActionTitle) {
+                        onResize(item.id, size.storedSize)
+                        AccessibilityNotification.Announcement(size.announcement).post()
+                    }
+                }
+            }
+        }
         .overlay {
             if selected {
                 RoundedRectangle(cornerRadius: Theme.cardCorner)
@@ -362,7 +373,7 @@ struct CardButton: View {
         }
     }
 
-    /// Só no post-it solto no mural: os tamanhos predefinidos e a volta ao padrão, a alternativa ao arrasto do canto do cartão.
+    /// Só no cartão solto no mural: os tamanhos predefinidos e a volta ao padrão, a alternativa ao arrasto do canto do cartão.
     @ViewBuilder
     private var sizeMenu: some View {
         if let onResize, item.kind == .sticky {
@@ -385,6 +396,18 @@ struct CardButton: View {
                 Divider()
                 Button("Tamanho padrão") { onResize(item.id, nil) }
                     .disabled(item.size == nil)
+            }
+        } else if let onResize, let current = BoardLayout.calendarCardSize(of: item) {
+            // Os mesmos tamanhos em que o arrasto do canto encaixa; o médio é o padrão.
+            Picker(
+                "Tamanho",
+                selection: Binding(
+                    get: { current },
+                    set: { size in withAnimation(reduceMotion ? nil : .smooth) { onResize(item.id, size.storedSize) } })
+            ) {
+                ForEach(CalendarCardSize.allCases, id: \.self) { size in
+                    Text(size.title).tag(size)
+                }
             }
         }
     }

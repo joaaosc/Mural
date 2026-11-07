@@ -10,6 +10,10 @@ extension EnvironmentValues {
     /// O zoom confirmado do mural livre (nunca o da pinça em andamento, para não invalidar a cada passo). Os controles pequenos
     /// dentro dos cartões o usam para manter uma área de clique mínima na tela. Fora do mural (coleção, prévia de pasta) fica em 1.
     @Entry var canvasZoom: CGFloat = 1
+
+    /// O tamanho em que o cartão é mostrado agora, inclusive durante o arrasto do canto. O cartão de evento do Calendário escolhe
+    /// por ele o desenho (pequeno, médio ou grande). `nil` onde o mural não o fixa (pastas, prévias): vale o desenho padrão.
+    @Entry var boardCardSize: CGSize?
 }
 
 extension View {
@@ -19,6 +23,8 @@ extension View {
         let standard = BoardLayout.cardSize(for: item)
         return environment(
             \.boardContentScale,
-            BoardLayout.contentScale(width: width, height: height, defaultWidth: standard.width, defaultHeight: standard.height))
+            BoardLayout.contentScale(width: width, height: height, defaultWidth: standard.width, defaultHeight: standard.height)
+        )
+        .environment(\.boardCardSize, CGSize(width: width, height: height))
     }
 }

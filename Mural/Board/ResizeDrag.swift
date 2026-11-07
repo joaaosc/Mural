@@ -32,4 +32,6 @@ struct ResizeDrag: Equatable {
     var keepsProportion: Bool
     /// Numa foto, a proporção em que o tamanho encaixou agora (`BoardLayout.resizedImageSize`); `nil` fora de um encaixe.
     var proportion: ImageProportion? = nil
+    /// No evento do Calendário, o tamanho pronto em que o arrasto está agora (`BoardLayout.resizedFrame`); `nil` nos outros.
+    var calendarSize: CalendarCardSize? = nil
 }

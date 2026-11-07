@@ -1,16 +1,16 @@
 import MuralKit
 import SwiftUI
 
-/// Etiqueta com a proporção em que o arrasto do canto de uma foto encaixou ("4:3", "Foto inteira"). Fica logo depois do canto
-/// arrastado, para fora da foto, enquanto o encaixe dura e some quando o canto volta a andar livre.
+/// Etiqueta com o encaixe em que o arrasto do canto está: a proporção de uma foto ("4:3", "Foto inteira") ou o tamanho de um evento
+/// do Calendário ("Grande"). Fica logo depois do canto arrastado, para fora do cartão, enquanto o encaixe dura.
 struct ResizeProportionBadge: View {
-    let proportion: ImageProportion
+    let title: String
 
     /// Distância, em pontos de tela, entre o canto da foto e a etiqueta.
     nonisolated static let gap: CGFloat = 6
 
     var body: some View {
-        Text(proportion.badgeTitle)
+        Text(title)
             .font(.caption.weight(.semibold))
             .monospacedDigit()
             .padding(.horizontal, 8)
@@ -26,12 +26,16 @@ extension View {
     /// Durante o arrasto do canto de uma foto, mostra a proporção em que o tamanho encaixou e dá um toque no trackpad a cada
     /// encaixe novo. Num trackpad Force Touch o toque é sentido no dedo que arrasta (`.levelChange` só toca no macOS); num mouse,
     /// fica só a etiqueta. A etiqueta fica fora da foto, junto do canto arrastado, e tem o mesmo tamanho na tela em qualquer
-    /// zoom, como a alça.
-    func resizeProportionFeedback(_ proportion: ImageProportion?, corner: ResizeCorner, zoom: CGFloat) -> some View {
-        overlay(alignment: corner.alignment) {
+    /// zoom, como a alça. No evento do Calendário, que só tem tamanhos prontos, a etiqueta mostra o tamanho do começo ao fim do
+    /// arrasto, e o toque vem a cada troca de tamanho (não no começo, quando ainda não houve encaixe novo).
+    func resizeProportionFeedback(
+        _ proportion: ImageProportion?, calendarSize: CalendarCardSize? = nil, corner: ResizeCorner, zoom: CGFloat
+    ) -> some View {
+        let title = proportion?.badgeTitle ?? calendarSize?.title
+        return overlay(alignment: corner.alignment) {
             ZStack {
-                if let proportion {
-                    ResizeProportionBadge(proportion: proportion)
+                if let title {
+                    ResizeProportionBadge(title: title)
                         .scaleEffect(
                             1 / zoom, anchor: UnitPoint(x: corner.isLeading ? 0 : 1, y: corner.isTop ? 1 : 0)
                         )
@@ -42,10 +46,13 @@ extension View {
                 let gap = ResizeProportionBadge.gap / zoom
                 return corner.isTop ? dimensions[.bottom] + gap : dimensions[.top] - gap
             }
-            .animation(.easeOut(duration: 0.12), value: proportion)
+            .animation(.easeOut(duration: 0.12), value: title)
         }
         .onChange(of: proportion) { old, new in
             if new != nil, new != old { HapticFeedback.play() }
+        }
+        .onChange(of: calendarSize) { old, new in
+            if old != nil, new != nil, new != old { HapticFeedback.play() }
         }
     }
 }
