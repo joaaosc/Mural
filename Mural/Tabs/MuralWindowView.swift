@@ -39,8 +39,8 @@ struct MuralWindowView: View {
     /// Largura mínima do mural ao lado da barra lateral; abaixo disso a barra se recolhe sozinha.
     private static let minimumBoardWidth: CGFloat = 520
 
-    /// Cabe a barra lateral (e a linha divisória) sem deixar o mural menor que o mínimo.
-    private var sidebarFits: Bool { windowWidth >= MuralsSidebar.width + 1 + Self.minimumBoardWidth }
+    /// Cabe a barra lateral sem deixar o mural menor que o mínimo.
+    private var sidebarFits: Bool { windowWidth >= MuralsSidebar.width + Self.minimumBoardWidth }
 
     /// A barra aparece quando a pessoa a quer e cabe. Sem nenhuma aba ela fica à mostra mesmo em janela estreita: é o único
     /// caminho para abrir um mural. `isSidebarVisible` e `storedSidebar` não mudam ao recolher, então a preferência volta
@@ -76,22 +76,21 @@ struct MuralWindowView: View {
     /// Barra lateral por cima do mural numa view só, e não num `NavigationSplitView`: dentro da coluna de
     /// conteúdo dele, o mural não recebe o teclado ao aparecer, e o ⌘V logo depois de abrir não chegaria.
     ///
-    /// Como no macOS 27, o conteúdo ocupa a janela inteira e passa por baixo da lista, que vai de cima a baixo da janela. Com a
-    /// lista à mostra, a largura dela vira área segura da esquerda do conteúdo (animada junto com ela): o mural, a galeria e as
+    /// Como no macOS 27, o conteúdo ocupa a janela inteira e passa por baixo da lista de vidro, que vai de cima a baixo da janela.
+    /// Com a lista à mostra, a largura dela vira área segura da esquerda do conteúdo (animada junto com ela): o mural, a galeria e as
     /// páginas começam à direita da lista, e só o que rola (o `ScrollView` do mural) e os fundos passam por baixo dela.
     private var window: some View {
         ZStack(alignment: .leading) {
+            // Declarada antes do conteúdo, como era ao lado dele: a ordem do teclado e do VoiceOver começa pela lista. O `zIndex` a
+            // põe por cima, também durante a transição de saída.
+            if showsSidebar {
+                MuralsSidebar(tabs: tabs)
+                    .transition(reduceMotion ? .opacity : .move(edge: .leading))
+                    .zIndex(1)
+            }
             detail
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .safeAreaPadding(.leading, showsSidebar ? SidebarEdgeMetrics.sidebarExtent : 0)
-            if showsSidebar {
-                HStack(spacing: 0) {
-                    MuralsSidebar(tabs: tabs)
-                    Divider()
-                        .ignoresSafeArea(edges: .vertical)
-                }
-                .transition(reduceMotion ? .opacity : .move(edge: .leading))
-            }
         }
         // Embaixo da barra da janela (uma faixa só, por cima da lista de murais e do mural) fica a cor do mural inteira.
         .background(Theme.canvas.ignoresSafeArea())

@@ -208,7 +208,7 @@ struct SidebarMuralRow: View {
     }
     .padding(10)
     .frame(width: MuralsSidebar.width)
-    .background { SidebarFill() }
+    .background { SidebarGlass() }
 }
 #endif
 

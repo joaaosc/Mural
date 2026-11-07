@@ -114,7 +114,7 @@ private struct SectionPreview: View {
             returnToMiniPlayer: {}
         )
         .frame(width: MuralsSidebar.width)
-        .background { SidebarFill() }
+        .background { SidebarGlass() }
     }
 }
 

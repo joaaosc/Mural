@@ -16,15 +16,15 @@ struct SidebarEdgeMetricsTests {
 
     @Test("Com a lista fechada o espaçador é 0, aberta empurra o botão até a borda, e o meio da animação fica no meio")
     func followsProgress() {
-        // 100 + p × 241 − 8 (folga) − 32 (botão) − 8 (vão) − 80 (começo do espaçador)
+        // 100 + p × 240 − 8 (folga) − 32 (botão) − 8 (vão) − 80 (começo do espaçador)
         #expect(width(progress: 0) == 0)
-        #expect(width(progress: 0.5) == CGFloat(92.5))
-        #expect(width(progress: 1) == CGFloat(213))
+        #expect(width(progress: 0.5) == CGFloat(92))
+        #expect(width(progress: 1) == CGFloat(212))
     }
 
     @Test("Em tela cheia (janela em x 0, barra em outra janela) a conta usa a tela")
     func fullScreen() {
-        #expect(width(windowMinX: 0, progress: 1, spacerMinX: 10) == CGFloat(183))
+        #expect(width(windowMinX: 0, progress: 1, spacerMinX: 10) == CGFloat(182))
     }
 
     @Test("Resultado negativo vira 0")

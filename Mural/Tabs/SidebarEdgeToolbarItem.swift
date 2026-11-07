@@ -4,8 +4,8 @@ import AppKit
 ///
 /// Tudo em coordenadas de TELA: em tela cheia a barra mora em outra janela, e só a tela é comum à barra e à janela do mural.
 enum SidebarEdgeMetrics {
-    /// A área da lista de murais mais a divisória de 1 pt (`MuralsSidebar.width` + 1).
-    static let sidebarExtent: CGFloat = 241
+    /// A largura da lista de murais (`MuralsSidebar.width`): o vidro dela vai até a borda, sem divisória.
+    static let sidebarExtent: CGFloat = 240
     /// Folga entre o botão da lista e a borda: o botão não encosta na divisória.
     static let buttonInset: CGFloat = 8
     /// Distância usada enquanto o fim do espaçador e o começo do botão ainda não foram medidos.
