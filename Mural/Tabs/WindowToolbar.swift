@@ -66,7 +66,8 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     }
 
     /// Item escondido não é revalidado pelo sistema (nem por `validateVisibleItems`): quem o escondeu tem de mostrá-lo. Por
-    /// isso a casa e os botões de grade e lista são trocados aqui, direto, e não só no `validate()` de cada um.
+    /// isso a casa, os botões de grade e lista, o de ajuda e o Compartilhar são trocados aqui, direto, e não só no `validate()`
+    /// de cada um.
     private func updateHomeAndGalleryItems() {
         toolbar.items.forEach(applyHomeOrGalleryVisibility)
     }
@@ -80,6 +81,11 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             // Escondido, o `validate()` do botão não roda mais: sem isto, religar o ajuste só o traria de volta ao reabrir o app.
             let hidden = !TutorialPreference.showsButton()
             if item.isHidden != hidden { item.isHidden = hidden }
+        case .iCloudShare:
+            // Escondido por falta de mural salvo, o `validate()` do item não roda mais: sem isto, abrir um mural salvo na aba
+            // não o traria de volta.
+            let hidden = tabs.shareTarget == nil
+            if item.isHidden != hidden { item.isHidden = hidden }
         default: break
         }
     }
@@ -91,11 +97,13 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         applyHomeOrGalleryVisibility(to: item)
     }
 
-    /// A casa e os botões de grade e lista trocam de lugar quando a galeria abre ou fecha, ou a aba muda: o sistema só
-    /// revalida a barra por eventos da janela, e a troca não pode esperar o próximo. A observação se rearma a cada disparo.
+    /// A casa e os botões de grade e lista trocam de lugar quando a galeria abre ou fecha, ou a aba muda, e o Compartilhar
+    /// aparece ou some conforme a aba ativa tenha um mural salvo: o sistema só revalida a barra por eventos da janela, e a
+    /// troca não pode esperar o próximo. A observação se rearma a cada disparo.
     private func watchGalleryVisibility() {
         withObservationTracking {
             _ = tabs.hasVisibleBoard
+            _ = tabs.shareTarget != nil
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 self?.updateHomeAndGalleryItems()
@@ -342,7 +350,8 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         return item
     }
 
-    /// O Compartilhar do iCloud (a view SwiftUI de sempre, com o popover dela). Só aparece com mural salvo e sincronização ligada.
+    /// O Compartilhar do iCloud (a view SwiftUI de sempre, com o popover dela). Só aparece com mural salvo e sincronização ligada:
+    /// a barra o esconde e o mostra (`applyHomeOrGalleryVisibility`), e o `onValidate` repete a regra enquanto ele está à mostra.
     private func iCloudShareItem() -> NSToolbarItem {
         let item = hostedItem(
             .iCloudShare, title: "Compartilhar", content: ICloudShareToolbarContent(tabs: tabs))
