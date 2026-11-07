@@ -179,6 +179,20 @@ struct AudioWaveformTests {
         #expect(peaks.allSatisfy { $0 > 0 && $0 <= 1 })
     }
 
+    @Test("Arquivo acima do teto de tamanho (2 GiB) não é lido; no teto, ainda é")
+    func fileAboveTheSizeCapIsSkipped() async throws {
+        let folder = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("grande.wav")
+        try writeAudio(to: url, silence: 0.2, tone: 0.2)
+        // O teto real é de 2 GiB; o mesmo arquivo, com o teto trocado, mostra os dois lados da regra sem gravar nada enorme.
+        let size = try #require(FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64)
+
+        #expect(AudioWaveform.maximumFileSize == 2_147_483_648)
+        #expect(await AudioWaveform.load(url, fileSizeLimit: size) != nil)
+        #expect(await AudioWaveform.load(url, fileSizeLimit: size - 1) == nil)
+    }
+
     // MARK: Cache
 
     @Test("Arquivo trocado no mesmo endereço é recalculado pela data de modificação")
@@ -189,14 +203,14 @@ struct AudioWaveformTests {
         try writeAudio(to: url, silence: 1, tone: 0)
         let cache = AudioWaveformCache()
 
-        let quiet = try #require(await cache.peaks(for: url))
+        let quiet = try #require(await cache.peaks(for: url, isOwnBoard: true))
         #expect(quiet.allSatisfy { $0 > 0 && $0 < 0.2 })
 
         // O mesmo endereço com outro conteúdo; a data é adiantada à mão porque o sistema pode gravar no mesmo instante.
         try FileManager.default.removeItem(at: url)
         try writeAudio(to: url, silence: 0, tone: 1)
         try FileManager.default.setAttributes([.modificationDate: Date.now.addingTimeInterval(60)], ofItemAtPath: url.path)
-        let loud = try #require(await cache.peaks(for: url))
+        let loud = try #require(await cache.peaks(for: url, isOwnBoard: true))
         #expect(loud.allSatisfy { $0 > 0.8 })
     }
 

@@ -23,7 +23,7 @@ final class ThumbnailCache {
     private var testImages: [NSString: CGImage]?
     private let loader: Loader
     private let requestObserver: RequestObserver?
-    private let decodeLimiter: ThumbnailDecodeLimiter
+    private let decodeLimiter: DecodeLimiter
     private var inFlight: [ThumbnailRequest: InFlight] = [:]
 
     init(
@@ -39,7 +39,7 @@ final class ThumbnailCache {
     ) {
         self.loader = loader
         self.requestObserver = requestObserver
-        self.decodeLimiter = ThumbnailDecodeLimiter(limit: decodeConcurrency)
+        self.decodeLimiter = DecodeLimiter(limit: decodeConcurrency)
         images.totalCostLimit = 256 * 1024 * 1024
         testImages = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil ? nil : [:]
     }
@@ -121,54 +121,5 @@ final class ThumbnailCache {
 
     private func key(_ request: ThumbnailRequest) -> NSString {
         "\(request.url.absoluteString)#\(request.kind.rawValue)#\(request.maxPixelSize)" as NSString
-    }
-}
-
-/// Limita decodificações distintas sem bloquear threads do executor Swift.
-private actor ThumbnailDecodeLimiter {
-    private var available: Int
-    private var waiters: [(id: UUID, continuation: CheckedContinuation<Bool, Never>)] = []
-
-    init(limit: Int) {
-        available = max(limit, 1)
-    }
-
-    func acquire() async -> Bool {
-        guard !Task.isCancelled else { return false }
-        guard available == 0 else {
-            available -= 1
-            return true
-        }
-
-        let id = UUID()
-        let acquired = await withTaskCancellationHandler {
-            await withCheckedContinuation { continuation in
-                if Task.isCancelled {
-                    continuation.resume(returning: false)
-                } else {
-                    waiters.append((id: id, continuation: continuation))
-                }
-            }
-        } onCancel: {
-            Task { await self.cancelWaiter(id) }
-        }
-        guard acquired, !Task.isCancelled else {
-            if acquired { available += 1 }
-            return false
-        }
-        return true
-    }
-
-    func release() {
-        guard !waiters.isEmpty else {
-            available += 1
-            return
-        }
-        waiters.removeFirst().continuation.resume(returning: true)
-    }
-
-    private func cancelWaiter(_ id: UUID) {
-        guard let index = waiters.firstIndex(where: { $0.id == id }) else { return }
-        waiters.remove(at: index).continuation.resume(returning: false)
     }
 }

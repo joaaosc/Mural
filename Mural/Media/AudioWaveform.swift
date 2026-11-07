@@ -20,6 +20,10 @@ nonisolated enum AudioWaveform {
     /// despercebida e a barra ficava no piso; com seis espaçadas, qualquer trecho forte de pelo menos um quinto da faixa é visto.
     static let windowsPerBar = 6
 
+    /// Maior arquivo de que se calcula a forma de onda (2 GiB): acima disso o cartão fica com o símbolo. Abrir um arquivo assim pode
+    /// custar muito tempo e memória, e o cartão não vale esse preço.
+    static let maximumFileSize: Int64 = 2 * 1_024 * 1_024 * 1_024
+
     /// Menor altura de uma barra (fração da altura cheia): o silêncio dá barras baixas, não zero, e o cartão nunca fica vazio.
     private static let minimumBar: Float = 0.08
 
@@ -56,15 +60,16 @@ nonisolated enum AudioWaveform {
         return (0..<count).map { start + (span - length) * AVAudioFramePosition($0) / AVAudioFramePosition(count - 1) }
     }
 
-    /// Lê o arquivo e devolve os picos de `bars` faixas; `nil` se ele não abre, não é áudio legível, nenhuma janela pôde ser lida ou
-    /// a tarefa foi cancelada. Um erro de leitura em algumas janelas não derruba a onda toda: a janela vale como vazia.
+    /// Lê o arquivo e devolve os picos de `bars` faixas; `nil` se ele passa de `fileSizeLimit` bytes, não abre, não é áudio legível,
+    /// nenhuma janela pôde ser lida ou a tarefa foi cancelada. Um erro de leitura em algumas janelas não derruba a onda toda: a
+    /// janela vale como vazia.
     /// Roda fora do ator principal e herda o cancelamento de quem chama: ao sair da tela, o cartão interrompe a leitura entre
     /// uma faixa e outra.
     @concurrent
-    static func load(_ url: URL, bars: Int = barCount) async -> [Float]? {
+    static func load(_ url: URL, bars: Int = barCount, fileSizeLimit: Int64 = maximumFileSize) async -> [Float]? {
         let signpost = MuralSignposts.media.beginInterval("Forma de onda")
         defer { MuralSignposts.media.endInterval("Forma de onda", signpost) }
-        guard bars > 0, let file = try? AVAudioFile(forReading: url) else { return nil }
+        guard bars > 0, fileSize(of: url) <= fileSizeLimit, let file = try? AVAudioFile(forReading: url) else { return nil }
         let total = min(file.length, maximumFrames)
         let format = file.processingFormat
         guard total > 0, (1...maximumChannels).contains(Int(format.channelCount)),
@@ -94,6 +99,11 @@ nonisolated enum AudioWaveform {
         }
         // Nenhuma janela legível: não há o que mostrar, e o cartão fica com o símbolo em vez de uma onda inteira no piso.
         return didRead ? peaks(ofWindows: windows) : nil
+    }
+
+    /// Tamanho do arquivo em bytes; 0 se ele não existe (quem falha, logo depois, é a abertura).
+    private static func fileSize(of url: URL) -> Int64 {
+        (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0
     }
 
     /// Data de modificação do arquivo, que com o endereço forma a chave do cache; `nil` se ele não existe. Consulta o disco a cada
