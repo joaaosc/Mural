@@ -149,6 +149,40 @@ final class FocusedBoardActions {
         session?.model != nil
     }
 
+    // MARK: Destacar
+
+    /// Os filtros de tipo do nível aberto, os mesmos botões da barra flutuante (nenhum na página de um item).
+    var availableFilters: [BoardFilter] {
+        guard let session else { return [] }
+        return BoardFilter.available(at: NavigationLevel(path: session.path))
+    }
+
+    var filter: BoardFilter? {
+        session?.filter
+    }
+
+    var colorFilter: TagColor? {
+        session?.colorFilter
+    }
+
+    /// Destacar vale com o mural pronto e algum filtro no nível, como a barra flutuante.
+    var canFilter: Bool {
+        guard let session, session.restorationPhase == .ready else { return false }
+        return !availableFilters.isEmpty
+    }
+
+    /// Escolher o filtro já marcado o desmarca, como o botão da barra. Passa pelo mesmo caminho dela.
+    func toggleFilter(_ option: BoardFilter) {
+        guard let session, canFilter else { return }
+        session.setNavigation(path: session.path, filter: session.filter == option ? nil : option)
+    }
+
+    /// Escolher a cor já marcada a desmarca; `nil` mostra todas as cores.
+    func toggleColorFilter(_ color: TagColor?) {
+        guard let session, canFilter else { return }
+        session.colorFilter = session.colorFilter == color ? nil : color
+    }
+
     // MARK: Desenhar
 
     /// As ferramentas de desenho da janela, para o menu mostrar a escolhida, a cor e a espessura.

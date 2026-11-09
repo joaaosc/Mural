@@ -17,6 +17,8 @@ struct MuralCommands: Commands {
     @FocusedValue(\.customizableToolbarAvailable) private var toolbarAvailable
     /// A mesma preferência do minimapa; o menu a liga e desliga. Sem atalho: os que fazem sentido já têm dono.
     @AppStorage(MinimapPreference.storageKey) private var showsMinimap = true
+    /// A mesma preferência do grupo de filtros da barra flutuante.
+    @AppStorage(BoardFiltersPreference.storageKey) private var showsFilters = true
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
@@ -183,6 +185,30 @@ struct MuralCommands: Commands {
                 // Só do mural, como o zoom dele: com uma página ou pasta aberta o minimapa não existe.
                 Button(showsMinimap ? "Ocultar Minimapa" : "Mostrar Minimapa") { showsMinimap.toggle() }
                     .disabled(zoom == nil)
+                Button(showsFilters ? "Ocultar Filtros" : "Mostrar Filtros") { showsFilters.toggle() }
+                    .disabled(actions == nil)
+                // O mesmo destaque dos botões da barra, para quem a escondeu ou prefere o menu; a marca mostra o ligado.
+                Menu("Destacar") {
+                    ForEach(actions?.availableFilters ?? []) { option in
+                        Toggle(
+                            option.title, systemImage: option.symbol,
+                            isOn: Binding(get: { actions?.filter == option }, set: { _ in actions?.toggleFilter(option) }))
+                    }
+                    Divider()
+                    Menu("Cor") {
+                        ForEach(TagColor.allCases) { color in
+                            Toggle(
+                                color.displayName,
+                                isOn: Binding(
+                                    get: { actions?.colorFilter == color }, set: { _ in actions?.toggleColorFilter(color) }))
+                        }
+                        Divider()
+                        Toggle(
+                            "Todas as Cores",
+                            isOn: Binding(get: { actions?.colorFilter == nil }, set: { _ in actions?.toggleColorFilter(nil) }))
+                    }
+                }
+                .disabled(!(actions?.canFilter ?? false))
             }
             Section {
                 // Mosaico como num gerenciador de janelas; ⌘Z devolve os cartões.

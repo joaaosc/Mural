@@ -1,5 +1,10 @@
 import MuralKit
 
+/// A preferência de mostrar o grupo de filtros da barra flutuante (padrão: ligado). A barra e o menu Visualizar leem a mesma chave.
+enum BoardFiltersPreference {
+    static let storageKey = "showsBoardFilters"
+}
+
 /// Destaque aplicado pelos botões da barra: os cartões fora do filtro ficam esmaecidos.
 enum BoardFilter: String, CaseIterable, Identifiable {
     case notes

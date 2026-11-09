@@ -21,6 +21,7 @@ struct FloatingToolbar: View {
 
     @Namespace private var glass
     @State private var isHoveringBack = false
+    @AppStorage(BoardFiltersPreference.storageKey) private var showsFilters = true
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     private var isRail: Bool { level != .board }
@@ -35,7 +36,7 @@ struct FloatingToolbar: View {
                         .glassEffect(.regular, in: .rect(cornerRadius: 14))
                         .glassEffectID("back", in: glass)
                 }
-                if !filters.isEmpty {
+                if showsFilters && !filters.isEmpty {
                     filterGroup
                         .glassEffect(.regular, in: .rect(cornerRadius: isRail ? 16 : 20))
                         .glassEffectID("filters", in: glass)
@@ -43,6 +44,12 @@ struct FloatingToolbar: View {
             }
         }
         .allowsWindowActivationEvents()
+        .onChange(of: showsFilters) { _, shows in
+            // Com o grupo fora da vista, um destaque ligado deixaria cartões esmaecidos sem controle à vista para desligá-lo.
+            guard !shows else { return }
+            if filter != nil { filter = nil }
+            if colorFilter != nil { colorFilter = nil }
+        }
     }
 
     /// As margens ficam dentro do rótulo: são parte da área de clique, e o botão inteiro responde, de borda a borda do vidro.
