@@ -56,6 +56,9 @@ struct TutorialView: View {
 
     @State private var index = 0
     @AppStorage(TutorialPreference.showsButtonKey) private var showsButton = true
+    /// Com o Teclado Completo, o sistema punha o foco no primeiro controle ("Não mostrar este botão") e o anel dele parecia um
+    /// quadrado solto na folha: o foco nasce no botão principal, e o outro continua ao alcance do Tab.
+    @FocusState private var isNextFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let pages = TutorialPage.all
@@ -107,12 +110,14 @@ struct TutorialView: View {
                 Button("Próxima página", systemImage: "chevron.right") { go(to: index + 1) }
                     .labelStyle(.iconOnly)
                     .disabled(index == pages.count - 1)
+                    .focused($isNextFocused)
                     .accessibilityIdentifier("tutorial-next")
                 Button("Fechar", action: onClose)
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("tutorial-close")
             }
         }
+        .defaultFocus($isNextFocused, true)
         .padding(28)
         .frame(width: 440)
         .accessibilityElement(children: .contain)
