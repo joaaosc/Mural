@@ -177,6 +177,13 @@ final class FocusedBoardActions {
         session.setNavigation(path: session.path, filter: session.filter == option ? nil : option)
     }
 
+    /// Tira o destaque de tipo e de cor do mural da frente (Visualizar › Ocultar Filtros), para o grupo sumir na hora.
+    func clearFilters() {
+        guard let session else { return }
+        if session.filter != nil { session.setNavigation(path: session.path, filter: nil) }
+        session.colorFilter = nil
+    }
+
     /// Escolher a cor já marcada a desmarca; `nil` mostra todas as cores.
     func toggleColorFilter(_ color: TagColor?) {
         guard let session, canFilter else { return }

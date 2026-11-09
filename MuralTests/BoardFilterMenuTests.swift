@@ -93,6 +93,44 @@ struct BoardFilterMenuTests {
         await session.handleWindowWillClose()
     }
 
+    @Test("O grupo de filtros aparece com a preferência ligada ou enquanto houver destaque ativo")
+    func groupVisibility() {
+        let shows = BoardFiltersPreference.showsGroup
+        #expect(shows(true, nil, nil), "preferência ligada, sem filtro")
+        #expect(!shows(false, nil, nil), "preferência desligada, sem filtro: esconde")
+        #expect(shows(false, .notes, nil), "preferência desligada com filtro de tipo: mostra")
+        #expect(shows(false, nil, .red), "preferência desligada só com cor: mostra")
+        #expect(shows(true, .folders, .blue))
+    }
+
+    @Test("Ocultar Filtros limpa o tipo e a cor do mural da frente, e mais nada")
+    func clearFilters() async throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let session = try await readySession(in: directory)
+        let actions = session.actions
+        let folderID = try #require(session.createFolder(named: "Pasta"))
+        session.setNavigation(path: [], filter: nil)
+
+        actions.toggleFilter(.notes)
+        actions.toggleColorFilter(.green)
+        actions.clearFilters()
+        #expect(session.filter == nil && session.colorFilter == nil, "tipo e cor saem juntos")
+        #expect(session.path.isEmpty, "continua no mesmo nível")
+
+        // Só a cor ligada: o filtro de tipo ausente não atrapalha.
+        actions.toggleColorFilter(.red)
+        actions.clearFilters()
+        #expect(session.colorFilter == nil)
+
+        // Dentro de uma pasta vale do mesmo jeito, e a pasta continua aberta.
+        session.setNavigation(path: [.collection(folderID)], filter: nil)
+        actions.toggleFilter(.folders)
+        actions.clearFilters()
+        #expect(session.filter == nil && session.path == [.collection(folderID)])
+        await session.handleWindowWillClose()
+    }
+
     @Test("Sem sessão, as ações ficam desabilitadas e não fazem nada")
     func withoutSession() {
         let actions = FocusedBoardActions()
@@ -100,6 +138,7 @@ struct BoardFilterMenuTests {
         #expect(actions.availableFilters.isEmpty)
         actions.toggleFilter(.notes)
         actions.toggleColorFilter(.red)
+        actions.clearFilters()
         #expect(actions.filter == nil && actions.colorFilter == nil)
     }
 }

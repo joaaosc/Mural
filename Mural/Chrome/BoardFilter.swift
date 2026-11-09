@@ -3,6 +3,12 @@ import MuralKit
 /// A preferência de mostrar o grupo de filtros da barra flutuante (padrão: ligado). A barra e o menu Visualizar leem a mesma chave.
 enum BoardFiltersPreference {
     static let storageKey = "showsBoardFilters"
+
+    /// Onde há filtro ativo, há controle à vista: o grupo aparece com a preferência ligada ou enquanto um destaque (tipo ou cor)
+    /// durar, senão os cartões ficariam esmaecidos sem botão para desligar.
+    static func showsGroup(preference: Bool, filter: BoardFilter?, colorFilter: TagColor?) -> Bool {
+        preference || filter != nil || colorFilter != nil
+    }
 }
 
 /// Destaque aplicado pelos botões da barra: os cartões fora do filtro ficam esmaecidos.

@@ -187,9 +187,15 @@ struct MuralCommands: Commands {
                 // Só do mural, como o zoom dele: com uma página ou pasta aberta o minimapa não existe.
                 Button(showsMinimap ? "Ocultar Minimapa" : "Mostrar Minimapa") { showsMinimap.toggle() }
                     .disabled(zoom == nil)
-                Button(showsFilters ? "Ocultar Filtros" : "Mostrar Filtros") { showsFilters.toggle() }
-                    .disabled(actions == nil)
-                // O mesmo destaque dos botões da barra, para quem a escondeu ou prefere o menu; a marca mostra o ligado.
+                // Ocultar também limpa o destaque desta janela: o grupo só fica à vista enquanto houver filtro ativo.
+                Button(showsFilters ? "Ocultar Filtros" : "Mostrar Filtros") {
+                    let hides = showsFilters
+                    showsFilters = !hides
+                    if hides { actions?.clearFilters() }
+                }
+                .disabled(!(actions?.canFilter ?? false))
+                // O mesmo destaque dos botões da barra, para quem a escondeu ou prefere o menu. Com a barra oculta, destacar pelo
+                // menu traz o grupo de volta enquanto o filtro durar (onde há filtro ativo, há controle à vista); a marca mostra o ligado.
                 Menu("Destacar") {
                     ForEach(actions?.availableFilters ?? []) { option in
                         Toggle(

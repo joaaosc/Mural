@@ -26,6 +26,9 @@ struct FloatingToolbar: View {
 
     private var isRail: Bool { level != .board }
     private var filters: [BoardFilter] { BoardFilter.available(at: level) }
+    private var showsGroup: Bool {
+        BoardFiltersPreference.showsGroup(preference: showsFilters, filter: filter, colorFilter: colorFilter)
+    }
 
     var body: some View {
         let layout = isRail ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
@@ -36,7 +39,7 @@ struct FloatingToolbar: View {
                         .glassEffect(.regular, in: .rect(cornerRadius: 14))
                         .glassEffectID("back", in: glass)
                 }
-                if showsFilters && !filters.isEmpty {
+                if showsGroup && !filters.isEmpty {
                     filterGroup
                         .glassEffect(.regular, in: .rect(cornerRadius: isRail ? 16 : 20))
                         .glassEffectID("filters", in: glass)
@@ -44,12 +47,6 @@ struct FloatingToolbar: View {
             }
         }
         .allowsWindowActivationEvents()
-        .onChange(of: showsFilters) { _, shows in
-            // Com o grupo fora da vista, um destaque ligado deixaria cartões esmaecidos sem controle à vista para desligá-lo.
-            guard !shows else { return }
-            if filter != nil { filter = nil }
-            if colorFilter != nil { colorFilter = nil }
-        }
     }
 
     /// As margens ficam dentro do rótulo: são parte da área de clique, e o botão inteiro responde, de borda a borda do vidro.
