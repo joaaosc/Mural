@@ -797,6 +797,9 @@ private struct LoadedRootView: View {
 
     // MARK: Seletor de ⌘
 
+    /// Tempo com o ⌘ segurado até abrir o seletor: segurar sem querer não o abre.
+    private static let commandHoldDelay: Duration = .milliseconds(650)
+
     /// Segurar ⌘ abre o seletor; ⌫ apaga o que está marcado, com confirmação.
     private func withSelection(_ content: some View) -> some View {
         content
@@ -808,7 +811,7 @@ private struct LoadedRootView: View {
                 }
                 // Um atalho (⌘V, ⌘W…) solta o ⌘ antes disso: o seletor não pisca a cada atalho.
                 commandHoldTask = Task {
-                    try? await Task.sleep(for: .milliseconds(400))
+                    try? await Task.sleep(for: Self.commandHoldDelay)
                     guard !Task.isCancelled else { return }
                     session.isCommandSelecting = true
                 }
