@@ -94,7 +94,8 @@ struct MuralCommands: Commands {
                 .disabled(!(actions?.canAddFiles ?? false))
             Button("Adicionar Lembretes…", action: { actions?.addReminders() })
                 .disabled(!(actions?.canCreateContent ?? false))
-            Button("Calendário…", action: { actions?.addFromApp(.calendar) })
+            // Sem checar se o app Calendário está instalado: a folha usa o EventKit e não depende dele.
+            Button("Adicionar do Calendário…", action: { actions?.addFromApp(.calendar) })
                 .disabled(!(actions?.canCreateContent ?? false))
             Menu("Adicionar de App") {
                 ForEach(AppleApp.creationSources) { app in
