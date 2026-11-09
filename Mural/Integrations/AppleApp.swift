@@ -99,7 +99,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         case .notes: "Adicionar uma nota do Notas (cole o link copiado)"
         case .shortcuts: "Adicionar um atalho"
         case .voiceMemos: "Adicionar uma gravação do Gravador (arraste-a para cá ou escolha o arquivo)"
-        case .maps: "Adicionar um lugar do Mapas (cole o link copiado)"
+        case .maps: "Buscar um endereço ou lugar no Mapas e adicioná-lo ao mural"
         case .calendar: "Adicionar um evento do Calendário"
         case .weather: "Adicionar a previsão do tempo de um lugar"
         }

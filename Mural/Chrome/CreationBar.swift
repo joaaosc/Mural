@@ -66,7 +66,7 @@ struct CreationBar: View {
             Divider().frame(height: 16)
             Button("Apps…", systemImage: "square.grid.2x2") { isAppsPresented.toggle() }
                 .accessibilityIdentifier("create-apps-button")
-                .help("Adicionar de um app da Apple: Notas, Atalhos, Gravador, Mapas, Calendário ou Tempo")
+                .help("Adicionar de um app da Apple: Atalhos, Gravador, Mapas ou Tempo")
         }
     }
 
