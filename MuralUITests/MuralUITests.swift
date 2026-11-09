@@ -1013,6 +1013,32 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(minimap.waitForExistence(timeout: 5), "e Mostrar Minimapa o traz de volta")
     }
 
+    /// O clique direito no minimapa oferece "Ocultar Minimapa", que grava a mesma preferência do menu Visualizar.
+    @MainActor
+    func testMinimapContextMenuHidesIt() throws {
+        let app = launch()
+        let menu = app.menuButtons["toolbar-zoom"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 10), "o menu de zoom deveria estar na barra")
+        menu.click()
+        let preset = app.menuItems["zoom-200"].firstMatch
+        XCTAssertTrue(preset.waitForExistence(timeout: 5), "o menu deveria listar 200 %")
+        preset.click()
+
+        let minimap = app.descendants(matching: .any)["minimap"].firstMatch
+        XCTAssertTrue(minimap.waitForExistence(timeout: 5), "ampliado, o mural passa da janela e o minimapa aparece")
+
+        minimap.rightClick()
+        // O item de Visualizar tem o mesmo nome e vem antes na árvore, mas fechado fica sem quadro: só o do menu aberto é clicável.
+        openMenuColor("Ocultar Minimapa", in: app).click()
+        let hidden = minimap.waitForNonExistence(timeout: 5)
+
+        // Os testes usam a preferência real do app: devolve antes de conferir, para uma falha não deixar o minimapa oculto.
+        // De quebra, Visualizar passar a oferecer "Mostrar Minimapa" prova que o clique direito gravou a mesma chave.
+        if hidden { chooseMenuCommand("Mostrar Minimapa", in: app) }
+        XCTAssertTrue(hidden, "o clique direito › Ocultar Minimapa deveria esconder o minimapa")
+        XCTAssertTrue(minimap.waitForExistence(timeout: 5), "e Mostrar Minimapa o traz de volta")
+    }
+
     /// Arrastar um cartão solto o move sem abri-lo, e a nova posição sobrevive a fechar e reabrir o app.
     @MainActor
     func testDraggingCardMovesItAndKeepsPosition() throws {

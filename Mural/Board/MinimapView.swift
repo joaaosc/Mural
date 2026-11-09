@@ -67,18 +67,22 @@ struct MinimapView: View {
 
     private static let corner: CGFloat = 14
 
+    /// Grava a mesma preferência do menu Visualizar; o `MinimapOverlay` a observa e tira o minimapa da tela.
+    private static func hide() { UserDefaults.standard.set(false, forKey: MinimapPreference.storageKey) }
+
     var body: some View {
         let artwork = cache.artwork(for: model)
         let size = MinimapGeometry.frameSize(forContent: artwork.bounds)
         MinimapScene(
             artwork: artwork, size: size, source: zoom.minimapViewport, frozen: frozenGeometry,
-            palette: MinimapPalette(colorScheme: colorScheme), zoom: zoom
+            palette: MinimapPalette(colorScheme: colorScheme), zoom: zoom, hide: Self.hide
         )
         .frame(width: size.width, height: size.height)
         .clipShape(.rect(cornerRadius: Self.corner))
         .glassEffect(.regular, in: .rect(cornerRadius: Self.corner))
         .contentShape(.rect(cornerRadius: Self.corner))
         .gesture(navigation(artwork: artwork, size: size))
+        .contextMenu { Button("Ocultar Minimapa", action: Self.hide) }
         .nowPlayingObstacle()
         // A área visível só é publicada enquanto o minimapa está na tela.
         .onAppear { zoom.minimapViewport.activate() }
@@ -115,6 +119,7 @@ private struct MinimapScene: View {
     let frozen: MinimapGeometry?
     let palette: MinimapPalette
     let zoom: CanvasZoomController
+    let hide: () -> Void
 
     var body: some View {
         let visible = source.rect
@@ -132,6 +137,7 @@ private struct MinimapScene: View {
         .accessibilityLabel(Text(verbatim: accessibilityLabel(visible: visible)))
         .accessibilityIdentifier("minimap")
         .accessibilityAction(named: Text("Ir para o centro"), goToCenter)
+        .accessibilityAction(named: Text("Ocultar Minimapa"), hide)
     }
 
     /// "Minimapa, mostrando 35 % do mural". Texto pronto (`verbatim`): o `%` solto numa chave localizada viraria formato.
