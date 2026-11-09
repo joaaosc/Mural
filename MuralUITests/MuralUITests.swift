@@ -820,6 +820,40 @@ final class MuralUITests: XCTestCase {
         app.menuItems[title].firstMatch.click()
     }
 
+    /// Devolve ao estado de antes uma preferência trocada pelo menu Visualizar, sem afirmar nada: clica no comando só se o menu o
+    /// oferece (com "Mostrar Minimapa" à mostra, a preferência ficou desligada). Idempotente, então serve de `addTeardownBlock`,
+    /// que roda em qualquer desfecho do teste.
+    @MainActor
+    private static func restoreMenuCommand(_ title: String, in app: XCUIApplication) {
+        guard app.state != .notRunning else { return }
+        app.activate()
+        let menuBar = app.menuBars.firstMatch
+        guard menuBar.waitForExistence(timeout: 5) else { return }
+        menuBar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).hover()
+        let menu = app.menuBars.menuBarItems.containing(.menuItem, identifier: title).firstMatch
+        guard menu.waitForExistence(timeout: 2) else { return }
+        menu.click()
+        app.menuItems[title].firstMatch.click()
+    }
+
+    /// Abre Visualizar e põe o ponteiro em "Destacar", que abre o submenu; devolve o menu Visualizar aberto.
+    @MainActor
+    private func openHighlightSubmenu(in app: XCUIApplication) -> XCUIElement {
+        app.activate()
+        let menuBar = app.menuBars.firstMatch
+        XCTAssertTrue(menuBar.waitForExistence(timeout: 5), "a barra de menus do app deveria existir")
+        menuBar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).hover()
+        let menu = app.menuBars.menuBarItems.containing(.menuItem, identifier: "Destacar").firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "o menu Visualizar deveria oferecer Destacar")
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: menu)
+        XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 5), .completed, "o menu deveria aparecer no topo da tela")
+        menu.click()
+        let highlight = menu.menuItems["Destacar"].firstMatch
+        XCTAssertTrue(highlight.waitForExistence(timeout: 5), "Visualizar tem o submenu Destacar")
+        highlight.hover()
+        return menu
+    }
+
     /// Abre os Ajustes (⌘,) na aba pedida e devolve o elemento com o identificador dado.
     @MainActor
     private func openSettings(tab: String, element identifier: String, in app: XCUIApplication) -> XCUIElement {
@@ -1027,16 +1061,54 @@ final class MuralUITests: XCTestCase {
         let minimap = app.descendants(matching: .any)["minimap"].firstMatch
         XCTAssertTrue(minimap.waitForExistence(timeout: 5), "ampliado, o mural passa da janela e o minimapa aparece")
 
+        // Os testes usam a preferência real do app: ela volta ao que era em qualquer desfecho, inclusive numa falha daqui para baixo.
+        addTeardownBlock { @MainActor in Self.restoreMenuCommand("Mostrar Minimapa", in: app) }
+
         minimap.rightClick()
         // O item de Visualizar tem o mesmo nome e vem antes na árvore, mas fechado fica sem quadro: só o do menu aberto é clicável.
         openMenuColor("Ocultar Minimapa", in: app).click()
-        let hidden = minimap.waitForNonExistence(timeout: 5)
+        XCTAssertTrue(minimap.waitForNonExistence(timeout: 5), "o clique direito › Ocultar Minimapa deveria esconder o minimapa")
 
-        // Os testes usam a preferência real do app: devolve antes de conferir, para uma falha não deixar o minimapa oculto.
-        // De quebra, Visualizar passar a oferecer "Mostrar Minimapa" prova que o clique direito gravou a mesma chave.
-        if hidden { chooseMenuCommand("Mostrar Minimapa", in: app) }
-        XCTAssertTrue(hidden, "o clique direito › Ocultar Minimapa deveria esconder o minimapa")
+        // Visualizar passar a oferecer "Mostrar Minimapa" prova que o clique direito gravou a mesma chave do menu.
+        chooseMenuCommand("Mostrar Minimapa", in: app)
         XCTAssertTrue(minimap.waitForExistence(timeout: 5), "e Mostrar Minimapa o traz de volta")
+    }
+
+    /// Visualizar › Destacar › Notas liga o filtro da barra flutuante (botão selecionado, item do menu marcado ao reabrir), e
+    /// Visualizar › Ocultar Filtros faz o grupo sumir e limpa o destaque.
+    @MainActor
+    func testViewMenuHighlightsAndHidesFilters() throws {
+        let app = launch()
+        let notes = app.buttons["Notas"].firstMatch
+        XCTAssertTrue(notes.waitForExistence(timeout: 10), "a barra flutuante tem o botão Notas")
+        XCTAssertFalse(notes.isSelected, "o mural começa sem destaque")
+        // A preferência real do app (`showsBoardFilters`) volta a ligada em qualquer desfecho.
+        addTeardownBlock { @MainActor in Self.restoreMenuCommand("Mostrar Filtros", in: app) }
+
+        let view = openHighlightSubmenu(in: app)
+        let notesItem = view.menuItems["Destacar"].menuItems["Notas"].firstMatch
+        XCTAssertTrue(notesItem.waitForExistence(timeout: 5), "Destacar lista Notas")
+        notesItem.click()
+        let selected = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in notes.isSelected }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 5), .completed, "Destacar › Notas deveria selecionar o botão Notas")
+
+        // Ao reabrir, o item aparece marcado (o menu mostra "✓" no valor do item).
+        let reopened = openHighlightSubmenu(in: app)
+        let marked = reopened.menuItems["Destacar"].menuItems["Notas"].firstMatch
+        XCTAssertTrue(marked.waitForExistence(timeout: 5), "Destacar lista Notas ao reabrir")
+        let checked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in marked.value as? String == "✓" }, object: nil)
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [checked], timeout: 5), .completed,
+            "o item Notas deveria vir marcado, valor: \(String(describing: marked.value))")
+
+        // Ocultar Filtros no mesmo menu aberto: o grupo some da barra.
+        reopened.menuItems["Ocultar Filtros"].firstMatch.click()
+        XCTAssertTrue(notes.waitForNonExistence(timeout: 5), "Ocultar Filtros deveria tirar o grupo de filtros da barra")
+
+        // Mostrar de novo prova que a preferência foi gravada e que o destaque foi limpo ao ocultar.
+        chooseMenuCommand("Mostrar Filtros", in: app)
+        XCTAssertTrue(notes.waitForExistence(timeout: 5), "Mostrar Filtros traz o grupo de volta")
+        XCTAssertFalse(notes.isSelected, "Ocultar Filtros deveria ter limpado o destaque")
     }
 
     /// Arrastar um cartão solto o move sem abri-lo, e a nova posição sobrevive a fechar e reabrir o app.
