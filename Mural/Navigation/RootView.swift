@@ -873,6 +873,7 @@ private struct LoadedRootView: View {
                             isPhotoPickerPresented = true
                         },
                         onAddReminders: { isReminderPickerPresented = true },
+                        onAddCalendar: { openAppSource(.calendar) },
                         onAddFromApp: { openAppSource($0) })
                 }
             }

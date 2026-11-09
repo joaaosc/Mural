@@ -154,7 +154,10 @@ final class AppLinksUITests: XCTestCase {
     @MainActor
     func testCalendarPickerCreatesEventCard() throws {
         let app = launch()
-        openAppSource(app, "calendar")
+        // O Calendário tem botão próprio na barra, ao lado de Lembretes…; não está mais no popover Apps….
+        let button = app.buttons["create-calendar-button"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "a barra tem o botão Calendário…")
+        button.click()
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "calendar-picker-event-ev-1-"))
             .firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "a folha lista os eventos do calendário falso")

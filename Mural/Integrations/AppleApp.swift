@@ -8,9 +8,10 @@ enum AppleApp: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// Apps oferecidos na criação (popover Apps… e menu Arquivo). O Notas fica de fora: o app não deixa outros apps listarem
-    /// notas; `.notes` segue no tipo só para o cartão e o link colado de murais que já têm notas.
-    static let creationSources: [AppleApp] = [.shortcuts, .voiceMemos, .maps, .calendar, .weather]
+    /// Apps oferecidos na criação (popover Apps… e menu Arquivo › Adicionar de App). O Notas fica de fora: o app não deixa outros
+    /// apps listarem notas; `.notes` segue no tipo só para o cartão e o link colado de murais que já têm notas. O Calendário tem
+    /// botão próprio na barra (ao lado de Lembretes…) e item próprio no menu Arquivo.
+    static let creationSources: [AppleApp] = [.shortcuts, .voiceMemos, .maps, .weather]
 
     var bundleID: String {
         switch self {

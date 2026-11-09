@@ -1,7 +1,7 @@
 import MuralKit
 import SwiftUI
 
-/// Barra de criação no centro inferior: card de texto, sticker, texto livre, pasta, lembretes, fotos e arquivos (nesta
+/// Barra de criação no centro inferior: card de texto, sticker, texto livre, pasta, lembretes, calendário, fotos e arquivos (nesta
 /// ordem) e o botão "Apps…" com a lista dos apps da Apple, as formas de pôr conteúdo no mural (ou na pasta aberta) sem colar.
 ///
 /// Mesmo desenho do grupo de filtros da barra superior: um vidro estático por
@@ -15,6 +15,7 @@ struct CreationBar: View {
     var onAddFiles: () -> Void
     var onAddPhotos: () -> Void = {}
     var onAddReminders: () -> Void = {}
+    var onAddCalendar: () -> Void = {}
     var onAddFromApp: (AppleApp) -> Void = { _ in }
     var catalog: AppleAppCatalog = .shared
 
@@ -85,6 +86,9 @@ struct CreationBar: View {
         }
         Button("Lembretes…", systemImage: "checklist.checked", action: onAddReminders)
             .help("Adicionar lembretes do app Lembretes")
+        Button("Calendário…", systemImage: AppleApp.calendar.symbol, action: onAddCalendar)
+            .accessibilityIdentifier("create-calendar-button")
+            .help(AppleApp.calendar.helpText)
         Button("Fotos…", systemImage: "photo.on.rectangle", action: onAddPhotos)
             .accessibilityLabel("Adicionar fotos e vídeos do app Fotos")
             .accessibilityIdentifier("photos-import-button")

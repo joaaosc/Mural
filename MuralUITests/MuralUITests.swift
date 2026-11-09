@@ -617,7 +617,7 @@ final class MuralUITests: XCTestCase {
         add(attachment)
     }
 
-    /// Com a janela estreita a barra de criação perde os títulos, não os botões: os 8 ficam visíveis e clicáveis, sem rolagem.
+    /// Com a janela estreita a barra de criação perde os títulos, não os botões: os 9 ficam visíveis e clicáveis, sem rolagem.
     @MainActor
     func testCreationBarKeepsButtonsWhenNarrow() throws {
         let app = launchNarrow(width: 600)
@@ -626,7 +626,7 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(apps.isHittable, "o botão Apps… está visível a 600 pt")
         XCTAssertTrue(app.buttons["photos-import-button"].firstMatch.isHittable, "o botão Fotos está visível a 600 pt")
         // Sem título, o nome acessível continua sendo o do botão.
-        for name in ["Card de texto", "Lembretes…", "Arquivos…"] {
+        for name in ["Card de texto", "Lembretes…", "Calendário…", "Arquivos…"] {
             let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
             XCTAssertTrue(button.exists && button.isHittable, "o botão \(name) está visível a 600 pt")
         }
