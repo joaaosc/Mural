@@ -40,6 +40,16 @@ struct EpubTextTests {
         #expect(text("<html><body><p>antes<!-- escondido --> depois</p></body></html>") == "antes depois")
     }
 
+    @Test func capituloAcimaDoTetoDeMarcacaoNaoEhExtraido() throws {
+        // CRC errado de propósito: se a entrada fosse extraída, o zip a recusaria. O teto vale pelo tamanho declarado.
+        var big = ZipBuilder.stored("cap.xhtml", String(repeating: "x", count: XMLParsing.maxBytes + 1))
+        big.crc = 0
+        let archive = try ZipArchive(data: ZipBuilder([big]).build())
+        let result = try EpubText(path: "cap.xhtml", in: archive)
+        #expect(result.text.isEmpty)
+        #expect(result.isTruncated)
+    }
+
     // MARK: Modo tolerante
 
     @Test func htmlQueNaoEhXMLCaiNoModoTolerante() {

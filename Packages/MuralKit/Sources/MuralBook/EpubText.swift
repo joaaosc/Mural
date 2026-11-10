@@ -30,9 +30,21 @@ public struct EpubText: Equatable, Sendable {
         self.isTruncated = truncated || (accumulator?.isFull ?? false)
     }
 
+    private init(text: String, isTruncated: Bool) {
+        self.text = text
+        self.isTruncated = isTruncated
+    }
+
     /// Lê o capítulo do zip. Falha só se a entrada não existe ou o zip a recusa; XHTML defeituoso não é erro.
+    /// Entrada cujo tamanho declarado passa do teto de marcação não é extraída (o zip deixaria chegar a 64 MiB na memória
+    /// só para o resto ser descartado): volta sem texto e com `isTruncated`.
     public init(path: String, in archive: ZipArchive) throws {
-        self.init(xhtml: try archive.data(named: path))
+        guard let entry = archive.entry(named: path) else { throw ZipError.entryNotFound(path) }
+        guard entry.size <= XMLParsing.maxBytes else {
+            self.init(text: "", isTruncated: true)
+            return
+        }
+        self.init(xhtml: try archive.data(for: entry))
     }
 
     /// `nil` quando o XML é inválido ou declara entidades (em qualquer codificação): quem chama cai no modo tolerante.
