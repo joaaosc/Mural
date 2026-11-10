@@ -315,8 +315,11 @@ final class AppLinksUITests: XCTestCase {
         let menuBar = app.menuBars.firstMatch
         XCTAssertTrue(menuBar.waitForExistence(timeout: 5))
         menuBar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).hover()
-        let file = app.menuBars.menuBarItems["Arquivo"].firstMatch
-        XCTAssertTrue(file.waitForExistence(timeout: 5), "o menu Arquivo deveria estar na barra")
+        // O nome do menu do sistema segue o idioma do Mac que roda o teste.
+        let candidates = ["Arquivo", "File"].map { app.menuBars.menuBarItems[$0].firstMatch }
+        let file = candidates.first { $0.waitForExistence(timeout: 3) } ?? candidates[0]
+        let titles = app.menuBars.menuBarItems.allElementsBoundByIndex.map(\.title)
+        XCTAssertTrue(file.exists, "o menu Arquivo deveria estar na barra: \(titles)")
         let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: file)
         XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 5), .completed)
         file.click()
