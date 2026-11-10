@@ -26,6 +26,14 @@ extension BoardWindowSession {
         moments.dissolve(snapshots.filter { model.item(id: $0.id) == nil })
     }
 
+    // MARK: Ligações
+
+    /// O brilho que percorre a ligação recém-criada, se o mural está à vista.
+    func playGlint(of connectorID: UUID, allowed: Bool = BoardWindowSession.transientEffectsAllowed) {
+        guard allowed, path.isEmpty else { return }
+        connectorGlint.start(connectorID)
+    }
+
     // MARK: Ondas de luz
 
     /// A ondulação de luz onde o conteúdo novo caiu: no centro do que as `itemIDs` ocupam no mural, se isso está à vista.

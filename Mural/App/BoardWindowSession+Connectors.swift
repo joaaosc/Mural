@@ -19,6 +19,7 @@ extension BoardWindowSession {
     func connect(from: UUID, to: UUID) -> BoardConnector? {
         guard canConnect, let model, let connector = model.addConnector(from: from, to: to) else { return nil }
         recordCreation("Ligar Cartões", connectors: [connector.id])
+        playGlint(of: connector.id)
         captureBoardIfNeeded()
         return connector
     }

@@ -101,6 +101,8 @@ struct BoardCanvasView: View {
     @Environment(CardMoments.self) private var moments: CardMoments?
     /// O foco de luz da busca (`RevealSpotlightOverlay`); ausente fora de um mural com sessão.
     @Environment(RevealSpotlight.self) private var spotlight: RevealSpotlight?
+    /// O brilho da ligação nova (`ConnectorGlintLayer`); ausente fora de um mural com sessão.
+    @Environment(ConnectorGlint.self) private var connectorGlint: ConnectorGlint?
     @Environment(\.accessibilityEnabled) private var accessibilityEnabled
 
     /// Folga em volta dos cartões, para o mural não terminar colado no último.
@@ -191,6 +193,9 @@ struct BoardCanvasView: View {
                     title: { model.item(id: $0)?.title ?? "" }
                 )
                 .zIndex(-10)
+                // O brilho de uma ligação nova percorre a linha por cima dela e por baixo de todos os cartões.
+                ConnectorGlintLayer(glint: connectorGlint, lines: connectorLines)
+                    .zIndex(-9)
                 ForEach(renderedItems) { item in
                     let itemEmphasis = currentFocus.emphasis(for: item)
                     let itemSize = displayedSize(for: item, cachedSizes: itemSizes, override: itemSizeOverride)

@@ -106,6 +106,8 @@ final class BoardWindowSession {
     let spotlight = RevealSpotlight()
     /// As ondas de luz do mural (conteúdo que cai, pasta que abre e fecha), desenhadas por uma camada só sobre a janela.
     let waves = LightWaves()
+    /// O brilho que percorre a ligação recém-criada (`ConnectorGlint`), desenhado por uma camada só no mural.
+    let connectorGlint = ConnectorGlint()
     /// Changes only when this presentation is explicitly invalidated.  It is
     /// deliberately independent of the board's autosave generation.
     private(set) var presentationEpoch = UUID()
