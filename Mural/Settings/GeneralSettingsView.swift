@@ -120,6 +120,9 @@ private struct VisualEffectsLevelPicker: View {
             .font(.callout)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
+            // A frase no RÓTULO de um elemento só: é onde o teste de interface a lê.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(level.explanation)
             .accessibilityIdentifier("settings-visual-effects-explanation")
     }
 }
