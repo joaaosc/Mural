@@ -121,8 +121,6 @@ struct MuralCommands: Commands {
                 .disabled(!(actions?.canSaveCopy ?? false))
             Button("Exportar como Imagem…", action: { actions?.exportImage() })
                 .disabled(!(actions?.canExportImage ?? false))
-            Button("Tentar Gravar Novamente", action: { actions?.retryFlush() })
-                .disabled(!(actions?.canRetryFlush ?? false))
             Button("Renomear Mural…", action: { actions?.rename() })
                 .disabled(!(actions?.canRename ?? false))
             // Os mesmos botões Favorito e Informações da barra da janela, com a mesma regra de habilitado (`MuralTabs+Toolbar`).
@@ -145,10 +143,16 @@ struct MuralCommands: Commands {
                 Task { await tabs.requestDeleteSelected() }
             }
             .disabled(!tabs.hasVisibleBoard)
-            Button("Retomar Rascunho de Exemplo") { Task { await tabs.resumeDraft() } }
-                .disabled(!tabs.resumeDraftAvailable)
-            Button("Revisar Rascunhos de Janelas Fechadas…") {
-                OpenBoardSessions.shared.reviewRetainedDrafts()
+            // Os três itens de manutenção (gravação que falhou, exemplo e rascunhos esquecidos) num submenu só, para o Arquivo
+            // mostrar o que a pessoa usa todo dia.
+            Menu("Rascunhos") {
+                Button("Tentar Gravar Novamente", action: { actions?.retryFlush() })
+                    .disabled(!(actions?.canRetryFlush ?? false))
+                Button("Retomar Rascunho de Exemplo") { Task { await tabs.resumeDraft() } }
+                    .disabled(!tabs.resumeDraftAvailable)
+                Button("Revisar Rascunhos de Janelas Fechadas…") {
+                    OpenBoardSessions.shared.reviewRetainedDrafts()
+                }
             }
         }
         CommandGroup(replacing: .sidebar) {
