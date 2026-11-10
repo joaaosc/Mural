@@ -80,10 +80,10 @@ struct RevealSpotlightOverlay: View {
     @State private var plays = 0
     @State private var playing: RevealSpotlight.Focus?
 
-    /// A largura da borda suave do recorte, em pontos.
-    private static let feather: Float = 44
+    /// A largura da borda suave do recorte, em pontos. Fora do ator principal: o animador de quadros a lê num fecho `Sendable`.
+    nonisolated private static let feather: Float = 44
     /// O raio do recorte em volta do cartão (o canto do cartão mais a folga).
-    private static let radius: Float = 16
+    nonisolated private static let radius: Float = 16
 
     var body: some View {
         // A sombra sai da cor do mural no tema, já resolvida para a aparência (uma cor fixa, como no esmaecer dos cartões).
