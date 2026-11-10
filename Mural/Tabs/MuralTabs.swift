@@ -252,6 +252,8 @@ final class MuralTabs {
     @ObservationIgnored var organization: LibraryOrganizationModel?
     /// A busca de conteúdo em todos os murais; nil nos testes que não a têm.
     @ObservationIgnored var search: LibrarySearchModel?
+    /// O Abrir Rápido (⌘K) da janela; o painel o lê e `presentQuickOpen()` o abre.
+    @ObservationIgnored let quickOpen = QuickOpenModel()
     /// Apaga o que o app guarda de um mural fora do pacote dele (as prévias de link).
     @ObservationIgnored var removeBoardCaches: @MainActor (BoardID) -> Void = { boardID in
         try? FileManager.default.removeItem(at: LaunchConfiguration.linkPreviewsDirectory(for: boardID))

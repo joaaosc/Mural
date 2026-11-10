@@ -111,6 +111,7 @@ struct MuralWindowView: View {
         // Diz aos comandos de menu que existe a janela principal com a barra (habilita "Personalizar Barra de Ferramentas…").
         .focusedSceneValue(\.customizableToolbarAvailable, role == .primary)
         .environment(tabs)
+        .overlay { QuickOpenPanel(model: tabs.quickOpen) }
         .sheet(isPresented: $isNewBoardPresented) {
             NameSheet(
                 title: "Novo mural", text: $boardNameDraft, actionTitle: "Criar", validate: BoardName.issue(in:),
@@ -187,6 +188,7 @@ struct MuralWindowView: View {
         .onChange(of: tabs.request) { _, _ in consumeRequest() }
         // O popover é do mural da aba: trocar de aba, ou o botão perder o sentido (mural excluído, ainda carregando), o fecha.
         .onChange(of: tabs.selectedID) { _, _ in
+            tabs.quickOpen.dismiss()
             tabs.isSharePresented = false
             windowToolbar?.closePopover()
         }

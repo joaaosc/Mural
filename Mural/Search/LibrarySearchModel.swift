@@ -95,7 +95,7 @@ final class LibrarySearchModel {
     @ObservationIgnored private var revealTask: Task<Void, Never>?
     @ObservationIgnored private var revealCount: UInt64 = 0
     /// Os nomes dos arquivos de PDF e EPUB de cada mural indexado: a lista COMPLETA dos que existem, para o cache de texto em
-    /// disco apagar o de quem saiu (`pruneDocumentCache`).
+    /// disco apagar o de quem saiu (`DocumentTextIndexer.prune`).
     @ObservationIgnored private var documentFileNames: [BoardID: Set<String>] = [:]
     @ObservationIgnored private let documentCache: DocumentTextCache?
     /// Extrai, em segundo plano e um arquivo por vez, o texto dos PDFs e EPUBs e o põe no índice. Preguiçoso porque o aviso de
@@ -249,11 +249,16 @@ final class LibrarySearchModel {
     /// (num mural recém-aberto, ou numa aba que volta para a frente, isso leva alguns quadros). Um clique novo cancela a espera
     /// do anterior.
     func open(_ hit: SearchHit, tabs: MuralTabs) {
+        guard let route = routes[hit.document.boardID] else { return }
+        open(hit.document, route: route, tabs: tabs)
+    }
+
+    /// O mesmo caminho do clique num resultado, para quem já sabe a rota do mural (o Abrir Rápido).
+    func open(_ document: SearchDocument, route: BoardRoute, tabs: MuralTabs) {
         // `open` só devolve `nil` para uma rota sem mural.
-        guard let route = routes[hit.document.boardID], let tab = tabs.open(route) else { return }
+        guard let tab = tabs.open(route) else { return }
         tabs.focusBoard()
         revealTask?.cancel()
-        let document = hit.document
         let session = tab.session
         revealTask = Task { [weak self] in
             guard await session.waitUntilReady(timeout: SearchReveal.readinessTimeout), !Task.isCancelled else { return }

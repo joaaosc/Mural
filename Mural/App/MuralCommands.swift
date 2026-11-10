@@ -169,6 +169,11 @@ struct MuralCommands: Commands {
             Button("Buscar nos Murais") { tabs.focusSearchField() }
                 .disabled(!tabs.canToggleSidebar)
                 .keyboardShortcut("f", modifiers: [.command, .option])
+            // Painel flutuante com busca aproximada sobre murais, cartões do mural aberto e comandos. Só com a janela do Mural em
+            // foco: o painel mora nela.
+            Button("Abrir Rápido…") { tabs.presentQuickOpen() }
+                .disabled(!(toolbarAvailable ?? false))
+                .keyboardShortcut("k", modifiers: .command)
         }
         CommandGroup(after: .toolbar) {
             // O sistema não põe este item no menu Visualizar desta janela (só no menu de contexto da barra): o comando abre o

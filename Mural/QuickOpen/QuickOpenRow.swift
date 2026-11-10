@@ -1,0 +1,65 @@
+import SwiftUI
+
+/// Uma linha da lista do Abrir Rápido: símbolo, título com as letras achadas em negrito, contexto e, para comandos, o atalho.
+/// A linha escolhida usa preenchimento (o painel já é de vidro); o estado vai no rótulo de acessibilidade, num elemento só.
+struct QuickOpenRow: View {
+    let row: QuickOpenModel.Row
+    let position: Int
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        let item = row.item
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: item.symbol)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 20)
+                    .accessibilityHidden(true)
+                Text(Self.highlighted(item.title, row.positions))
+                    .lineLimit(1)
+                if let detail = item.detail {
+                    Text(detail)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                if let shortcut = item.shortcut {
+                    Text(shortcut)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, 12)
+            .frame(height: QuickOpenPanel.rowHeight)
+            .background(isSelected ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(.clear), in: ConcentricRectangle())
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier("quick-open-row-\(position)")
+    }
+
+    private var accessibilityText: String {
+        let item = row.item
+        var parts = [item.title, item.kind.spokenName]
+        if let detail = item.detail { parts.append("em \(detail)") }
+        if let shortcut = item.shortcut { parts.append("atalho \(shortcut)") }
+        if isSelected { parts.append("selecionado") }
+        return parts.joined(separator: ", ")
+    }
+
+    /// O título com as letras que casaram em negrito.
+    static func highlighted(_ title: String, _ positions: [Int]) -> AttributedString {
+        var attributed = AttributedString(title)
+        for position in positions {
+            let characters = attributed.characters
+            guard position < characters.count else { continue }
+            let start = characters.index(characters.startIndex, offsetBy: position)
+            attributed[start..<characters.index(after: start)].inlinePresentationIntent = .stronglyEmphasized
+        }
+        return attributed
+    }
+}
