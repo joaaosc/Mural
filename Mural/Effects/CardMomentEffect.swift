@@ -1,13 +1,14 @@
+import MuralKit
 import SwiftUI
 
-/// Os momentos curtos dos cartões de um mural: chegar (criado, colado, solto ou devolvido pelo desfazer), receber um cartão (pasta) e
-/// encaixar num tamanho. Cada cartão guarda só o último; um novo substitui o anterior e toca de novo.
+/// Os momentos curtos dos cartões de um mural: chegar (criado, colado, solto ou devolvido pelo desfazer), receber um cartão (pasta),
+/// encaixar num tamanho e se desfazer em grão ao ser apagado. Cada cartão guarda só o último; um novo substitui o anterior e toca de novo.
 @MainActor
 @Observable
 final class CardMoments {
     nonisolated struct Moment: Equatable, Sendable {
         nonisolated enum Kind: Equatable, Sendable {
-            case arrival, receive, snap
+            case arrival, receive, snap, dissolve
         }
 
         let kind: Kind
@@ -21,6 +22,7 @@ final class CardMoments {
             case .arrival: 0.45
             case .receive: 0.3
             case .snap: 0.25
+            case .dissolve: CardMoments.dissolveDuration
             }
         }
 
@@ -30,6 +32,7 @@ final class CardMoments {
             case .arrival: 0
             case .receive: 1
             case .snap: 2
+            case .dissolve: 3
             }
         }
 
@@ -57,9 +60,17 @@ final class CardMoments {
         fileprivate(set) var moment: Moment?
     }
 
+    /// Quanto o cartão apagado leva para se desfazer em grão, em segundos.
+    nonisolated static let dissolveDuration: Double = 0.32
+
     /// Até quantos cartões ganham o momento de uma vez. Passou disso (colar 50 fotos), NENHUM toca: uma chuva de ondulações em
     /// posições soltas deixa de ser um detalhe discreto, e cada uma seria um filtro ligado ao mesmo tempo.
     static let maximumAtOnce = 8
+
+    /// Os cartões apagados que ainda se desfazem na tela. O modelo já os tirou (apagar vale na hora, com desfazer), mas a view de
+    /// cada um continua montada, com a mesma identidade, até o grão acabar: o canvas os acrescenta à lista que desenha
+    /// (`drawing(_:in:)`). Só os cartões da ação, no máximo `maximumAtOnce`.
+    private(set) var departing: [UUID: BoardItem] = [:]
 
     @ObservationIgnored private var slots: [UUID: Slot] = [:]
     @ObservationIgnored private var serial = 0
@@ -79,11 +90,56 @@ final class CardMoments {
     func start(_ kind: Moment.Kind, for ids: some Sequence<UUID>, now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         // Um a mais que o teto basta para saber que passou dele, sem percorrer uma lista enorme.
         let targets = Array(ids.prefix(Self.maximumAtOnce + 1))
+        // Um cartão que volta (desfazer logo depois de apagar) sai da lista dos que se desfazem, mesmo que ele não toque nada.
+        if !departing.isEmpty { for id in targets { departing[id] = nil } }
         guard targets.count <= Self.maximumAtOnce else { return }
         for id in targets {
             serial &+= 1
             slot(for: id).moment = Moment(kind: kind, serial: serial, startedAt: now)
         }
+    }
+
+    /// Quais tipos se desfazem em grão. O vídeo é do AppKit, que não desenha sob um filtro; a pasta mostra o que tem dentro, e isso
+    /// já saiu do modelo quando o grão começa.
+    nonisolated static func dissolves(_ kind: ItemKind) -> Bool {
+        kind != .video && kind != .folder
+    }
+
+    /// Faz os cartões apagados (`items`, tirados do modelo ANTES de apagar) se desfazerem em grão. Passou do teto de uma vez (apagar
+    /// 30 cartões), nenhum se desfaz: somem secos, como sem o efeito. Chamar DEPOIS de apagar: `forget` zera a caixa do cartão.
+    func dissolve(_ items: [BoardItem], now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        guard items.count <= Self.maximumAtOnce else { return }
+        let targets = items.filter { Self.dissolves($0.kind) }
+        guard !targets.isEmpty else { return }
+        for item in targets {
+            serial &+= 1
+            departing[item.id] = item
+            slot(for: item.id).moment = Moment(kind: .dissolve, serial: serial, startedAt: now)
+        }
+        let ids = targets.map(\.id)
+        // Um pouco depois do fim do grão o cartão, já transparente, sai da árvore.
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.dissolveDuration + 0.1))
+            self?.finishDeparture(of: ids)
+        }
+    }
+
+    /// O grão acabou: os cartões saem da lista e a caixa deles é esquecida (menos a de quem voltou com outro momento).
+    func finishDeparture(of ids: [UUID]) {
+        for id in ids where departing.removeValue(forKey: id) != nil {
+            if slots[id]?.moment?.kind == .dissolve { slots[id] = nil }
+        }
+    }
+
+    func isDeparting(_ id: UUID) -> Bool {
+        departing[id] != nil
+    }
+
+    /// A lista de cartões a desenhar: a do canvas mais os que ainda se desfazem e o modelo já não tem.
+    func drawing(_ items: [BoardItem], in model: BoardModel) -> [BoardItem] {
+        guard !departing.isEmpty else { return items }
+        let gone = departing.values.filter { model.item(id: $0.id) == nil }
+        return gone.isEmpty ? items : items + gone
     }
 
     /// O cartão saiu do mural: a caixa dele não é mais lida.
@@ -103,6 +159,9 @@ struct CardMomentEffect: ViewModifier {
     let size: CGSize
     /// Falso com Reduzir Movimento e no vídeo (o player do AppKit não desenha dentro de um filtro).
     let isEnabled: Bool
+    /// O cartão já saiu do modelo e só termina de se desfazer. Vem do canvas, e não de uma leitura daqui, para só o cartão que
+    /// se desfaz ser reavaliado (a caixa dele foi zerada ao apagar, e a view precisa ler a nova).
+    var isDeparting = false
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.visualEffectsLevel) private var level
@@ -122,7 +181,9 @@ struct CardMomentEffect: ViewModifier {
                     ShaderLibrary.default.muralCardMoment(
                         .float2(size), .float(mode), .float(Float(progress)), .float(Float(duration)), .color(highlight)),
                     maxSampleOffset: CGSize(width: 8, height: 8),
-                    isEnabled: isPlaying && progress > 0 && progress < 1)
+                    // O cartão que se desfaz fica filtrado até o fim (o último valor, 1, é ele todo transparente); os demais
+                    // momentos voltam ao cartão inteiro.
+                    isEnabled: isPlaying && progress > 0 && (progress < 1 || mode > 2.5))
             } keyframes: { _ in
                 KeyframeTrack {
                     MoveKeyframe(0.0)
@@ -134,6 +195,9 @@ struct CardMomentEffect: ViewModifier {
                 playing = new
                 plays &+= 1
             }
+            // O cartão apagado ainda na tela é só um desenho: não recebe clique nem arrasto e não existe para a leitura de tela.
+            .allowsHitTesting(!isDeparting)
+            .accessibilityHidden(isDeparting)
     }
 }
 

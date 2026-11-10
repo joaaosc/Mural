@@ -2048,9 +2048,11 @@ final class BoardWindowSession {
     /// disco enquanto der para desfazer.
     func delete(_ itemID: UUID) {
         guard let model, !isClosed, model.item(id: itemID) != nil else { return }
+        let departing = departureSnapshots(of: [itemID])
         recordUndo(deleteActionName(for: itemID), items: [itemID], includingContents: true) {
             removeItem(itemID)
         }
+        playDeparture(of: departing)
     }
 
     /// O nome de apagar um cartão no menu Editar.
@@ -2426,11 +2428,13 @@ final class BoardWindowSession {
         selectedItemIDs = []
         guard let first = itemIDs.first else { return }
         let name = itemIDs.count == 1 ? deleteActionName(for: first) : "Apagar Cartões"
+        let departing = departureSnapshots(of: itemIDs)
         recordUndo(name, items: itemIDs, includingContents: true) {
             for itemID in itemIDs {
                 removeItem(itemID)
             }
         }
+        playDeparture(of: departing)
     }
 
     func move(_ itemID: UUID, to position: BoardPoint) {

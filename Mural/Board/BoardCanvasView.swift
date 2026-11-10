@@ -171,7 +171,8 @@ struct BoardCanvasView: View {
             freeTextSizes: freeTextSizes,
             itemSizeOverride: itemSizeOverride,
             freeTextSizeOverride: freeTextSizeOverride)
-        let renderedItems = rendered.items
+        // Os cartões apagados que ainda se desfazem em grão (já fora do modelo) seguem na lista até o fim do efeito.
+        let renderedItems = moments?.drawing(rendered.items, in: model) ?? rendered.items
         let renderedFreeTexts = rendered.freeTexts
         let inkMode = inkTools?.mode
         let peek = hoveredFolder.flatMap { folderID in
@@ -196,7 +197,8 @@ struct BoardCanvasView: View {
                     let shrink = hoverShrinkState(for: item, size: itemSize)
                     cardGroup(
                         for: item, size: itemSize, focus: currentFocus,
-                        rendersContent: rendered.visualItemIDs.contains(item.id), peek: peek
+                        rendersContent: rendered.visualItemIDs.contains(item.id) || moments?.isDeparting(item.id) == true,
+                        peek: peek
                     )
                     .cardEmphasis(itemEmphasis, usesShader: CardEmphasisEffect.usesShader(for: item.kind))
                     // Aberta a pasta (`open`), o canvas fica coberto pela página dela: o esmaecimento que sai não anima por baixo.
@@ -482,7 +484,8 @@ struct BoardCanvasView: View {
     private func cardMoment(for item: BoardItem, size: BoardSize) -> CardMomentEffect {
         CardMomentEffect(
             moments: moments, id: item.id, size: CGSize(width: size.width, height: size.height),
-            isEnabled: !reduceMotion && CardEmphasisEffect.usesShader(for: item.kind))
+            isEnabled: !reduceMotion && CardEmphasisEffect.usesShader(for: item.kind),
+            isDeparting: moments?.isDeparting(item.id) ?? false)
     }
 
     private func cardButton(
