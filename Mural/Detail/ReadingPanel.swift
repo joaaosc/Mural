@@ -10,18 +10,24 @@ struct ReadingPanel: View {
     let topInset: CGFloat
 
     var body: some View {
-        VStack(spacing: 0) {
+        // Um contêiner de verdade, e não um `Group`: o modificador de um `Group` valeria para cada filho, e a barra de cima seria
+        // montada de novo a cada troca de aba.
+        ZStack {
+            switch tools.tab {
+            case .outline: ReadingOutlineList(tools: tools)
+            case .search: ReadingSearchView(tools: tools)
+            }
+        }
+        // O seletor de abas fica direto sobre o vidro, sem faixa nem divisor: as linhas rolam por baixo dele e se dissolvem
+        // (`dissolvesUnderFixedBars`, nas rolagens de dentro). Preenchimento translúcido no botão selecionado: vidro sobre vidro
+        // não é nativo.
+        .safeAreaBar(edge: .top, spacing: 0) {
             HStack(spacing: 4) {
                 ForEach(ReadingPanelTab.allCases) { tab in
                     tabButton(tab)
                 }
             }
             .padding(8)
-            Divider()
-            switch tools.tab {
-            case .outline: ReadingOutlineList(tools: tools)
-            case .search: ReadingSearchView(tools: tools)
-            }
         }
         .frame(width: Self.width)
         .frame(maxHeight: .infinity)

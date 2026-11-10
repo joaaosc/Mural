@@ -39,5 +39,6 @@ struct ReadingOutlineList: View {
             }
             .padding(8)
         }
+        .dissolvesUnderFixedBars()
     }
 }

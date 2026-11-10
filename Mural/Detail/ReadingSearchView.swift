@@ -11,33 +11,36 @@ struct ReadingSearchView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: 0) {
-            field
-            if tools.searchPhase != .idle {
-                Text(tools.searchSummary)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 6)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    // Texto no RÓTULO de um elemento só: é daqui que o teste lê "3 de 12".
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(tools.searchSummary)
-                    .accessibilityIdentifier("reading-search-count")
+        // O campo e o contador são um bloco fixo sobre o vidro do painel; os achados rolam por baixo e se dissolvem nele.
+        results
+            .safeAreaBar(edge: .top, spacing: 0) {
+                VStack(spacing: 0) {
+                    field
+                    if tools.searchPhase != .idle {
+                        Text(tools.searchSummary)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 12)
+                            .padding(.bottom, 8)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            // Texto no RÓTULO de um elemento só: é daqui que o teste lê "3 de 12".
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(tools.searchSummary)
+                            .accessibilityIdentifier("reading-search-count")
+                    }
+                }
             }
-            results
-        }
-        .onChange(of: tools.query) { _, text in tools.search(for: text) }
-        // Roda também quando a aba aparece. O pedido pode chegar enquanto o painel ainda entra: o foco pedido durante a animação
-        // não pega, então é pedido de novo depois que ela assenta.
-        .task(id: tools.searchFocusRequest) {
-            guard tools.searchFocusRequest != handledFocusRequest else { return }
-            handledFocusRequest = tools.searchFocusRequest
-            isFieldFocused = true
-            try? await Task.sleep(for: .milliseconds(350))
-            guard !Task.isCancelled else { return }
-            isFieldFocused = true
-        }
+            .onChange(of: tools.query) { _, text in tools.search(for: text) }
+            // Roda também quando a aba aparece. O pedido pode chegar enquanto o painel ainda entra: o foco pedido durante a animação
+            // não pega, então é pedido de novo depois que ela assenta.
+            .task(id: tools.searchFocusRequest) {
+                guard tools.searchFocusRequest != handledFocusRequest else { return }
+                handledFocusRequest = tools.searchFocusRequest
+                isFieldFocused = true
+                try? await Task.sleep(for: .milliseconds(350))
+                guard !Task.isCancelled else { return }
+                isFieldFocused = true
+            }
     }
 
     private var field: some View {
@@ -63,7 +66,8 @@ struct ReadingSearchView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .background(.quaternary, in: .rect(cornerRadius: 8))
+        // Preenchimento, como o campo de busca da lista de murais: sobre o vidro do painel, vidro de novo não é nativo.
+        .background(.fill.quaternary, in: .capsule)
         .padding(8)
     }
 
@@ -79,8 +83,9 @@ struct ReadingSearchView: View {
                     }
                 }
                 .padding(.horizontal, 8)
-                .padding(.bottom, 8)
+                .padding(.vertical, 8)
             }
+            .dissolvesUnderFixedBars()
             // ⌘G e ⇧⌘G andam pela lista: o achado atual sempre fica à vista.
             .onChange(of: tools.currentResult) { _, index in
                 guard let index else { return }
