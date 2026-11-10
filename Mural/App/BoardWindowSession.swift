@@ -104,6 +104,8 @@ final class BoardWindowSession {
     let moments = CardMoments()
     /// O foco de luz de quando a busca leva a um cartão (`RevealSpotlight`), desenhado por uma camada só sobre o mural.
     let spotlight = RevealSpotlight()
+    /// As ondas de luz do mural (conteúdo que cai, pasta que abre e fecha), desenhadas por uma camada só sobre a janela.
+    let waves = LightWaves()
     /// Changes only when this presentation is explicitly invalidated.  It is
     /// deliberately independent of the board's autosave generation.
     private(set) var presentationEpoch = UUID()
@@ -927,7 +929,7 @@ final class BoardWindowSession {
             return
         }
         let created = model.commit(prepared, into: destination.folderID, at: destination.anchor)
-        recordCreation("Importar Arquivos", items: Set(created.map(\.id)))
+        recordCreation("Importar Arquivos", items: Set(created.map(\.id)), landing: true)
         captureBoardIfNeeded()
     }
 
@@ -1064,7 +1066,7 @@ final class BoardWindowSession {
         let created = withAnimation(animation) {
             model.commit(prepared, into: destination.folderID, at: destination.anchor)
         }
-        recordCreation("Importar Fotos", items: Set(created.map(\.id)))
+        recordCreation("Importar Fotos", items: Set(created.map(\.id)), landing: true)
         let allFailures = failures + prepared.failures
         if !allFailures.isEmpty {
             // As falhas anteriores já trazem o motivo no próprio texto.
@@ -1105,13 +1107,13 @@ final class BoardWindowSession {
             if created.isEmpty {
                 model.lastError = "Nenhum dos endereços copiados pôde virar um cartão."
             }
-            recordCreation("Importar Links", items: Set(created.map(\.id)))
+            recordCreation("Importar Links", items: Set(created.map(\.id)), landing: true)
             captureBoardIfNeeded()
             return
         case .text(let text):
             let created = withAnimation(animation) { model.importText(text, into: folderID, at: anchor) }
             if let created {
-                recordCreation("Importar Texto", items: [created.id])
+                recordCreation("Importar Texto", items: [created.id], landing: true)
             } else {
                 model.lastError = "O texto copiado não tem conteúdo para virar um cartão."
             }
@@ -1131,7 +1133,7 @@ final class BoardWindowSession {
         let created = withAnimation(animation) {
             model.commit(prepared, into: folderID, at: anchor)
         }
-        recordCreation("Importar Arquivos", items: Set(created.map(\.id)))
+        recordCreation("Importar Arquivos", items: Set(created.map(\.id)), landing: true)
         captureBoardIfNeeded()
     }
 
@@ -1408,7 +1410,7 @@ final class BoardWindowSession {
     func importPastedText(_ paste: PendingPaste, as kind: ItemKind) {
         guard canEdit, let model else { return }
         if let item = model.importText(paste.text, as: kind, into: paste.folderID, at: paste.anchor) {
-            recordCreation("Colar no Mural", items: [item.id])
+            recordCreation("Colar no Mural", items: [item.id], landing: true)
         } else {
             model.lastError = "O texto colado não tem conteúdo para virar um cartão."
         }
@@ -2171,9 +2173,10 @@ final class BoardWindowSession {
     }
 
     /// Põe na pilha de desfazer a criação destes cartões, textos, traços ou ligações, que já estão no mural: desfazer os apaga,
-    /// refazer os devolve.
+    /// refazer os devolve. `landing`: o conteúdo veio de fora (importar, colar, soltar) e cai no mural com uma ondulação de luz.
     func recordCreation(
-        _ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = [], strokes: Set<UUID> = [], connectors: Set<UUID> = []
+        _ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = [], strokes: Set<UUID> = [], connectors: Set<UUID> = [],
+        landing: Bool = false
     ) {
         guard let model, undoManager != nil, !items.isEmpty || !freeTexts.isEmpty || !strokes.isEmpty || !connectors.isEmpty,
             let edit = model.edit(
@@ -2182,6 +2185,7 @@ final class BoardWindowSession {
         registerUndo(edit, named: name)
         // Só os soltos no mural têm onde tocar: o que nasceu dentro de uma pasta não aparece no canvas.
         moments.start(.arrival, for: items.filter { model.item(id: $0)?.parentID == nil })
+        if landing { playLanding(of: items) }
     }
 
     /// As entradas "Desenhar" das formas que foram para as alças, cada uma com um alvo próprio na pilha: apagar a forma (⌫)

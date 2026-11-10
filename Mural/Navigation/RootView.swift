@@ -210,6 +210,9 @@ private struct LoadedRootView: View {
                     // As páginas abertas passam por baixo da barra da janela, como antes, e começam à direita da lista.
                     .ignoresSafeArea(edges: .vertical)
             }
+
+            // Uma camada só por cima do mural e das páginas: as ondas de luz (conteúdo que cai, pasta que abre e fecha).
+            LightWaveOverlay(waves: session.waves)
         }
         .environment(\.linkPreviewFiles, linkPreviewFiles)
         .environment(\.linkPreviewCoordinator, linkPreviewCoordinator)

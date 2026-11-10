@@ -25,4 +25,20 @@ extension BoardWindowSession {
         guard let model, !snapshots.isEmpty else { return }
         moments.dissolve(snapshots.filter { model.item(id: $0.id) == nil })
     }
+
+    // MARK: Ondas de luz
+
+    /// A ondulação de luz onde o conteúdo novo caiu: no centro do que as `itemIDs` ocupam no mural, se isso está à vista.
+    func playLanding(of itemIDs: Set<UUID>, allowed: Bool = BoardWindowSession.transientEffectsAllowed) {
+        guard allowed, path.isEmpty, let model else { return }
+        var bounds = CGRect.null
+        for item in itemIDs.compactMap({ model.item(id: $0) }) where item.parentID == nil {
+            let size = BoardLayout.size(of: item)
+            bounds = bounds.union(CGRect(x: item.position.x, y: item.position.y, width: size.width, height: size.height))
+        }
+        guard !bounds.isNull,
+            let center = LightWaves.center(of: bounds, in: zoom.metrics, zoom: zoom.zoom, origin: zoom.canvasOrigin)
+        else { return }
+        waves.start(.landing, at: center)
+    }
 }

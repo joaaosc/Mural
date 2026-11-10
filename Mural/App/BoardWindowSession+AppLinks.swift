@@ -22,7 +22,7 @@ extension BoardWindowSession {
         guard !created.isEmpty else { return [] }
         let apps = Set(drafts.map(\.app))
         let name = undoName ?? (apps.count == 1 ? "Adicionar \(apps.first?.displayName ?? "Cartão de App")" : "Adicionar Cartões de App")
-        recordCreation(name, items: Set(created))
+        recordCreation(name, items: Set(created), landing: true)
         captureBoardIfNeeded()
         return created
     }
