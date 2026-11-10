@@ -120,10 +120,18 @@ public struct EpubPackage: Sendable {
         guard archive.entry(named: "META-INF/encryption.xml") != nil else { return false }
         // Ilegível = não dá para provar que é só ofuscação de fonte; na dúvida, protegido.
         guard let tree = try? XMLParsing.readTree("META-INF/encryption.xml", in: archive) else { return true }
-        return tree.descendants(named: "EncryptionMethod").contains { method in
-            guard let algorithm = method.attribute("Algorithm") else { return true }
-            return !fontObfuscationAlgorithms.contains(algorithm)
+        func isFontObfuscation(_ method: XMLTreeNode) -> Bool {
+            guard let algorithm = method.attribute("Algorithm") else { return false }
+            // O atributo vem como escrito no arquivo: espaços nas pontas não mudam o algoritmo.
+            return fontObfuscationAlgorithms.contains(algorithm.trimmingCharacters(in: .whitespacesAndNewlines))
         }
+        // Só é livre se TODO conteúdo listado declara método e todos os métodos são de fonte. Um `EncryptedData` sem
+        // `EncryptionMethod` (ou um `CipherReference` fora de qualquer `EncryptedData`) não prova nada: protegido.
+        let encrypted = tree.descendants(named: "EncryptedData")
+        let wrappedReferences = encrypted.reduce(0) { $0 + $1.descendants(named: "CipherReference").count }
+        if tree.descendants(named: "CipherReference").count > wrappedReferences { return true }
+        if encrypted.contains(where: { $0.descendants(named: "EncryptionMethod").isEmpty }) { return true }
+        return !tree.descendants(named: "EncryptionMethod").allSatisfy(isFontObfuscation)
     }
 }
 

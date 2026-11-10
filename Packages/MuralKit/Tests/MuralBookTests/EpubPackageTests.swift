@@ -216,6 +216,39 @@ struct EpubPackageTests {
         #expect(try package(EpubFixture.epub3Files(extra: [("META-INF/encryption.xml", semAlgoritmo)])).isProtected)
     }
 
+    @Test func conteudoCifradoSemMetodoEhProtecao() throws {
+        // Lista o que está cifrado sem dizer o algoritmo: não dá para provar que é só fonte, então é protegido.
+        let ns = #"xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#""#
+        let semMetodo = """
+            <encryption \(ns)><enc:EncryptedData><enc:CipherData>
+              <enc:CipherReference URI="OEBPS/Text/cap2.xhtml"/></enc:CipherData></enc:EncryptedData></encryption>
+            """
+        #expect(try package(EpubFixture.epub3Files(extra: [("META-INF/encryption.xml", semMetodo)])).isProtected)
+
+        // Um bloco de fonte não "perdoa" o bloco ao lado que não declara método.
+        let misto = """
+            <encryption \(ns)>
+              <enc:EncryptedData><enc:EncryptionMethod Algorithm="\(embedding)"/>
+                <enc:CipherData><enc:CipherReference URI="OEBPS/Fonts/f.otf"/></enc:CipherData></enc:EncryptedData>
+              <enc:EncryptedData><enc:CipherData><enc:CipherReference URI="OEBPS/Text/cap2.xhtml"/></enc:CipherData></enc:EncryptedData>
+            </encryption>
+            """
+        #expect(try package(EpubFixture.epub3Files(extra: [("META-INF/encryption.xml", misto)])).isProtected)
+
+        // `CipherReference` solto, fora de qualquer `EncryptedData`.
+        let solto = "<encryption \(ns)><enc:CipherReference URI=\"OEBPS/Text/cap2.xhtml\"/></encryption>"
+        #expect(try package(EpubFixture.epub3Files(extra: [("META-INF/encryption.xml", solto)])).isProtected)
+    }
+
+    @Test func encryptionXMLSemNadaCifradoNaoEhProtecao() throws {
+        #expect(try package(EpubFixture.epub3Files(extra: [("META-INF/encryption.xml", "<encryption/>")])).isProtected == false)
+    }
+
+    @Test func algoritmoDeFonteComEspacosNasPontasContaComoOMesmo() throws {
+        let files = EpubFixture.epub3Files(extra: [("META-INF/encryption.xml", encryption(["  \(embedding)\n", "\t\(adobeFonts) "]))])
+        #expect(try package(files).isProtected == false)
+    }
+
     // MARK: Layout fixo
 
     @Test func layoutFixoEhDetectado() throws {
