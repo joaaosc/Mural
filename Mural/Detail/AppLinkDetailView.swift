@@ -37,9 +37,17 @@ struct AppLinkDetailView: View {
                     .frame(maxWidth: 560, minHeight: 200, maxHeight: 300)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
+                if snapshot.app == .books {
+                    LoadedBookCover(
+                        title: item.title, author: snapshot.book?.author,
+                        origin: .store(snapshot.book?.artworkURL(side: BookCoverLoader.coverSide)), width: 200)
+                }
                 Text(item.title)
                     .font(.title2.weight(.semibold))
                     .lineLimit(3)
+                if let author = snapshot.book?.author {
+                    Text(author).foregroundStyle(.secondary).lineLimit(2)
+                }
                 if let subtitle = snapshot.subtitle {
                     Text(subtitle).foregroundStyle(.secondary).lineLimit(3)
                 }
