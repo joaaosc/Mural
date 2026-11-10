@@ -12,9 +12,12 @@ public actor SearchIndex {
         let tagKeys: [String]
         let boardKey: String
         let pathKeys: [String]
+        /// O texto do PDF ou EPUB do cartão, quando já foi extraído.
+        let content: IndexedDocumentText?
 
-        init(_ document: SearchDocument) {
+        init(_ document: SearchDocument, content: IndexedDocumentText? = nil) {
             self.document = document
+            self.content = content
             let keys = document.fields.mapValues { TagName.key($0) }
             fieldKeys = keys
             titleKey = TagName.key(document.title)
@@ -41,9 +44,19 @@ public actor SearchIndex {
     ]
     private static let highlightOptions: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]
 
-    private var entries: [BoardID: [Entry]] = [:]
+    /// Teto do texto de documentos no índice (original mais chaves), somando todos: com 3 MiB por arquivo, cerca de 40
+    /// livros grandes. Passou disso, o documento novo fica sem texto na busca (o resto do cartão continua achável).
+    public static let maximumDocumentBytes = 80 * 1024 * 1024
 
-    public init() {}
+    private var entries: [BoardID: [Entry]] = [:]
+    /// O texto dos documentos fora de `entries`, para sobreviver a `replace` (o mural é relido a cada mudança, o PDF não).
+    private var contents: [SearchDocument.ID: IndexedDocumentText] = [:]
+
+    private let documentByteLimit: Int
+
+    public init(documentByteLimit: Int = SearchIndex.maximumDocumentBytes) {
+        self.documentByteLimit = documentByteLimit
+    }
 
     public var indexedBoardIDs: Set<BoardID> { Set(entries.keys) }
 
@@ -52,11 +65,36 @@ public actor SearchIndex {
     }
 
     public func replace(boardID: BoardID, documents: [SearchDocument]) {
-        entries[boardID] = documents.map(Entry.init)
+        entries[boardID] = documents.map { Entry($0, content: contents[$0.id]) }
+        // O cartão que saiu do mural leva o texto do documento junto.
+        let alive = Set(documents.map(\.id))
+        for id in contents.keys where id.boardID == boardID && !alive.contains(id) { contents[id] = nil }
     }
 
     public func remove(boardID: BoardID) {
         entries[boardID] = nil
+        for id in contents.keys where id.boardID == boardID { contents[id] = nil }
+    }
+
+    /// Põe (ou, com `nil`, tira) o texto do PDF ou EPUB de um cartão que já está no índice. Devolve `false` quando o cartão
+    /// não está no índice ou o texto não cabe no teto de memória; nos dois casos nada muda.
+    @discardableResult
+    public func setDocumentText(_ text: IndexedDocumentText?, for id: SearchDocument.ID) -> Bool {
+        guard let position = entries[id.boardID]?.firstIndex(where: { $0.document.id == id }) else { return false }
+        if let text {
+            let others = contents.reduce(0) { $1.key == id ? $0 : $0 + $1.value.byteCount }
+            guard others + text.byteCount <= documentByteLimit else { return false }
+        }
+        contents[id] = text
+        // Montado antes de gravar: ler e gravar `entries` na mesma expressão é conflito de acesso.
+        let rebuilt = Entry(entries[id.boardID]![position].document, content: text)
+        entries[id.boardID]![position] = rebuilt
+        return true
+    }
+
+    /// De onde veio o texto guardado do cartão (`IndexedDocumentText.source`); `nil` quando não há.
+    public func documentTextSource(for id: SearchDocument.ID) -> String? {
+        contents[id]?.source
     }
 
     public func tagSummary() -> [TagSummary] {
@@ -154,8 +192,8 @@ public actor SearchIndex {
         for term in terms {
             let ok: Bool
             switch term {
-            case .word(let value), .phrase(let value): ok = entry.haystack.contains(value)
-            case .excluded(let value): ok = !entry.haystack.contains(value)
+            case .word(let value), .phrase(let value): ok = entry.haystack.contains(value) || entry.content?.contains(value) == true
+            case .excluded(let value): ok = !entry.haystack.contains(value) && entry.content?.contains(value) != true
             case .tag(let value): ok = entry.tagKeys.contains { $0.hasPrefix(value) }
             case .board(let value): ok = entry.boardKey.contains(value)
             case .folder(let value): ok = entry.pathKeys.contains { $0.contains(value) }
@@ -207,6 +245,8 @@ public actor SearchIndex {
                     default: best = max(best, 5)
                     }
                 }
+                // O texto do documento vale como um campo comum, mas só para termo sem campo preso.
+                if best == 0, needle.field == nil, entry.content?.contains(term) == true { best = 5 }
             }
             total += best
         }
@@ -230,7 +270,21 @@ public actor SearchIndex {
                     titleMatches: titleMatches)
             }
         }
-        return SearchHit(document: document, score: score, field: nil, snippet: nil, titleMatches: titleMatches)
+        return documentHit(entry, score: score, terms: terms, titleMatches: titleMatches)
+            ?? SearchHit(document: document, score: score, field: nil, snippet: nil, titleMatches: titleMatches)
+    }
+
+    /// O achado no texto do PDF ou EPUB: o trecho do primeiro pedaço (página ou capítulo) em que algum termo aparece.
+    private static func documentHit(_ entry: Entry, score: Int, terms: [Needle], titleMatches: [Range<String.Index>]) -> SearchHit? {
+        let plain = terms.filter { $0.field == nil }
+        guard let content = entry.content, let first = content.firstSegment(containingAnyOf: plain.map(\.value)) else { return nil }
+        let segment = content.text.segments[first]
+        let found = plain.flatMap { ranges(of: $0.value, in: segment.text) }.sorted { $0.lowerBound < $1.lowerBound }
+        guard !found.isEmpty else { return nil }
+        return SearchHit(
+            document: entry.document, score: score, field: .documentText, snippet: snippet(in: segment.text, matches: found),
+            titleMatches: titleMatches,
+            location: SearchLocation(kind: content.text.kind, index: segment.index, label: segment.label))
     }
 
     /// Todas as ocorrências, sem diferenciar maiúsculas, acentos e largura, nas coordenadas do texto original.

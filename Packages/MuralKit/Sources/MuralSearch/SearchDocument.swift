@@ -12,6 +12,8 @@ public enum SearchField: String, CaseIterable, Sendable {
     case fileReference
     /// Título, subtítulo, lugar e nome do app de um cartão de app.
     case appLink
+    /// O texto extraído do PDF ou EPUB do cartão (não entra em `SearchDocument.fields`: vive em pedaços no índice).
+    case documentText
 }
 
 /// Uma unidade pesquisável: o próprio mural, um cartão (pasta inclusa) ou um texto livre. É um valor simples e `Sendable`
@@ -21,6 +23,12 @@ public struct SearchDocument: Identifiable, Sendable, Equatable {
         case board(BoardID)
         case item(BoardID, UUID)
         case freeText(BoardID, UUID)
+
+        public var boardID: BoardID {
+            switch self {
+            case .board(let id), .item(let id, _), .freeText(let id, _): id
+            }
+        }
     }
 
     public enum Kind: Equatable, Sendable {

@@ -16,6 +16,8 @@ public struct SearchHit: Identifiable, Equatable, Sendable {
     public var snippet: SearchSnippet?
     /// Realces dentro de `document.title`.
     public var titleMatches: [Range<String.Index>]
+    /// Quando o achado foi no texto de um PDF ou EPUB: a página ou o capítulo.
+    public var location: SearchLocation?
 }
 
 public struct SearchResultGroup: Identifiable, Equatable, Sendable {

@@ -32,7 +32,7 @@ let package = Package(
         ),
         .target(
             name: "MuralSearch",
-            dependencies: ["MuralKit"],
+            dependencies: ["MuralKit", "MuralBook"],
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
         ),
         // Leitor de zip e de EPUB: só Foundation e Compression, sem depender do domínio do mural.
@@ -52,7 +52,7 @@ let package = Package(
         ),
         .testTarget(
             name: "MuralSearchTests",
-            dependencies: ["MuralSearch", "MuralKit"],
+            dependencies: ["MuralSearch", "MuralKit", "MuralBook"],
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
         ),
         .testTarget(
