@@ -131,6 +131,35 @@ struct PDFReadingCoordinatorTests {
         rig.coordinator.invalidate()
     }
 
+    @Test("Trocar só o estado ajustado, com o mesmo fator de escala, também avisa o controlador de zoom")
+    func fittedStateChangeNotifiesZoom() throws {
+        let suiteName = "PDFReadingCoordinatorTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { UserDefaults().removePersistentDomain(forName: suiteName) }
+        let document = try PDFReadingFixtures.document(pages: ["Um", "Dois"])
+        let rig = makeRig(document)
+        let zoom = DetailZoomController(defaults: defaults)
+        zoom.target = .pdf
+        rig.coordinator.zoom = zoom
+        zoom.attachPDF(PDFZoomCommands(view: rig.view), owner: rig.coordinator)
+        rig.coordinator.restoreDidChange(in: rig.view)
+        #expect(zoom.pdfIsFitted)
+
+        // Zoom manual no mesmo fator: o PDFView não troca a escala, mas o quadro do PDF precisa reler o estado.
+        let before = zoom.pdfRevision
+        rig.view.autoScales = false
+        rig.coordinator.restoreDidChange(in: rig.view)
+        #expect(zoom.pdfRevision > before)
+        #expect(!zoom.pdfIsFitted)
+
+        // Duas páginas religam o ajuste: o controlador é avisado mesmo que o fator fique igual.
+        let afterManual = zoom.pdfRevision
+        rig.coordinator.setTwoPages(true, in: rig.view)
+        #expect(zoom.pdfRevision > afterManual)
+        #expect(zoom.pdfIsFitted)
+        rig.coordinator.invalidate()
+    }
+
     @Test("O botão de duas páginas espera a restauração da posição terminar")
     func twoPagesButtonWaitsForRestoration() throws {
         let document = try PDFReadingFixtures.document(pages: ["Um", "Dois"])

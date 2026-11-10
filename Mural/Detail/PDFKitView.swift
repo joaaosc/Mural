@@ -136,6 +136,7 @@ struct PDFKitView: NSViewRepresentable {
         private var expectedPoint: CGPoint?
         private var hasFrameObserver = false
         private var lastNotifiedScale: CGFloat?
+        private var lastNotifiedFitted: Bool?
         private var didFinalizePresentation = false
         private(set) var restoreCallbackCount = 0
         /// Quantas vezes o destino salvo foi reaplicado nesta apresentação.
@@ -330,8 +331,10 @@ struct PDFKitView: NSViewRepresentable {
 
         func restoreDidChange(in view: PDFView) {
             restoreCallbackCount += 1
-            if lastNotifiedScale != view.scaleFactor {
+            // Trocar entre ajuste e zoom manual pode manter o fator: o quadro do PDF também depende do estado ajustado.
+            if lastNotifiedScale != view.scaleFactor || lastNotifiedFitted != view.autoScales {
                 lastNotifiedScale = view.scaleFactor
+                lastNotifiedFitted = view.autoScales
                 zoom?.pdfScaleDidChange()
             }
             guard isRestoring else {
@@ -553,6 +556,8 @@ struct PDFKitView: NSViewRepresentable {
             let destination = isRestoring ? nil : view.currentDestination
             PDFKitView.configureDisplay(of: view, twoPages: twoPages)
             view.autoScales = true
+            // Voltar ao ajuste pode manter o fator de escala, e então o PDFView não avisa.
+            zoom?.pdfScaleDidChange()
             if let destination { view.go(to: destination) }
         }
 
