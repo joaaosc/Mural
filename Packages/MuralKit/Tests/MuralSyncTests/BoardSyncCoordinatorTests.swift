@@ -420,6 +420,33 @@ struct BoardSyncCoordinatorTests {
 
     // MARK: O que chegou
 
+    @Test("Busca completa com instantâneo de antes de um cartão chegar de outro Mac: nada é aplicado e o cartão novo fica")
+    func staleFullFetchSnapshotIsDiscarded() async throws {
+        let kept = makeNote("Fica", x: 10)
+        let setup = try await syncedSetup(board: Board(items: [kept]))
+        defer { cleanUp(setup) }
+        let before = try await storedState(setup)
+        let top = (before.layers.values.max() ?? 0) + 1
+        let snapshot = [
+            try serverCard(kept, layer: try #require(before.layers[kept.id]), mark: "v1", in: setup),
+            serverBoard(name: "Casa", formatVersion: try #require(before.baseBoardFormatVersion), mark: "m-1", in: setup),
+        ]
+        let stamp = await setup.coordinator.fullFetchStamp(for: setup.zone)
+
+        // Enquanto a zona era lida, outro Mac criou um cartão e ele chegou pela busca comum.
+        let arrived = makeNote("Novo", x: 30)
+        _ = try await setup.coordinator.handleFetched(saved: [try serverCard(arrived, layer: top, mark: "s-1", in: setup)], deleted: [])
+        _ = try await setup.coordinator.handleFullFetch(setup.zone, records: snapshot, stamp: stamp)
+
+        #expect(Set(await setup.host.board(setup.boardID).items.map(\.id)) == [kept.id, arrived.id])
+        #expect(Set(try await storedState(setup).base.items.map(\.id)) == [kept.id, arrived.id])
+
+        // Com a marca nova, o mesmo instantâneo vale (o cartão sumiu mesmo do iCloud).
+        let fresh = await setup.coordinator.fullFetchStamp(for: setup.zone)
+        _ = try await setup.coordinator.handleFullFetch(setup.zone, records: snapshot, stamp: fresh)
+        #expect(await setup.host.board(setup.boardID).items.map(\.id) == [kept.id])
+    }
+
     @Test("Gravação que falha ao juntar: o estado antigo fica, nada vira apagamento, o aviso aparece e a busca completa recupera tudo")
     func failedLocalSaveIsRecoveredByAFullFetch() async throws {
         let kept = makeNote("Fica", x: 10)

@@ -161,6 +161,9 @@ public actor BoardSyncCoordinator {
     private var newerAppBoards = Set<BoardID>()
     /// Os murais marcados para busca completa (`BoardSyncState.needsFullFetch`), para `issues()`.
     private var fullFetchBoards = Set<BoardID>()
+    /// Quantas vezes o estado de cada mural foi gravado: a marca que `fullFetchStamp(for:)` entrega antes de a busca completa ir à
+    /// rede e que `handleFullFetch(_:records:stamp:)` confere, para um instantâneo de antes de um evento não passar por cima dele.
+    private var stateWrites: [BoardID: Int] = [:]
     /// Os murais que esperam a primeira busca (`BoardSyncState.isAwaitingFirstFetch`), para `issues()`.
     private var awaitingFirstFetchBoards = Set<BoardID>()
     /// A recusa do iCloud na última tentativa de envio de cada mural; some quando um envio dele passa sem recusa.
@@ -419,15 +422,26 @@ public actor BoardSyncCoordinator {
         return awaiting
     }
 
+    /// A marca do estado do mural da zona, para pedir antes de buscar a zona inteira na rede e entregar a
+    /// `handleFullFetch(_:records:stamp:)`.
+    public func fullFetchStamp(for zone: CloudZoneID) -> Int {
+        CloudSchema.boardID(fromZoneName: zone.name).map { stateWrites[$0, default: 0] } ?? 0
+    }
+
     /// A zona inteira, buscada de novo: todos os registros que ela tem agora. O que este Mac conhecia e não veio foi apagado no
     /// iCloud enquanto ele não conseguia gravar, então entra como apagado. Depois de juntar e gravar, as marcas de busca completa e
     /// de espera pela primeira busca saem.
+    ///
+    /// Com `stamp` (de `fullFetchStamp(for:)`, pedido antes da busca), um estado gravado depois dela (um cartão criado em outro Mac
+    /// que chegou enquanto a zona era lida, um envio confirmado) torna o instantâneo velho: ele seria lido como apagamento do que é
+    /// novo. Nada é aplicado e as marcas ficam, para a próxima busca completa.
     /// - Returns: as pendências do mural com o estado novo, para o motor.
-    public func handleFullFetch(_ zone: CloudZoneID, records: [CloudRecord]) async throws -> Set<PendingChange> {
+    public func handleFullFetch(_ zone: CloudZoneID, records: [CloudRecord], stamp: Int? = nil) async throws -> Set<PendingChange> {
         guard let id = CloudSchema.boardID(fromZoneName: zone.name) else { return [] }
         await acquireEventLock()
         defer { releaseEventLock() }
         guard var state = try await loadState(for: id) else { return [] }
+        if let stamp, stamp != stateWrites[id, default: 0] { return await pendingChanges(for: id, state: state) }
 
         let inZone = records.filter { $0.id.zone.name == zone.name }
         let present = Set(inZone.map(\.id.name))
@@ -490,6 +504,7 @@ public actor BoardSyncCoordinator {
 
     private func commit(_ state: BoardSyncState, for id: BoardID) async throws {
         try await store.save(state, for: id)
+        stateWrites[id, default: 0] &+= 1
         noteFormatVersion(of: state, for: id)
     }
 

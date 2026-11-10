@@ -404,8 +404,10 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
                 .appendingPathComponent("MuralFullFetch-\(UUID().uuidString)", isDirectory: true)
             defer { try? FileManager.default.removeItem(at: scratch) }
             do {
+                // A marca vem antes da rede: um evento que chegue enquanto a zona é lida invalida este instantâneo.
+                let stamp = await coordinator.fullFetchStamp(for: zone)
                 let fetched = try await Self.allRecords(in: zone.ckZoneID, database: engine.database, copyingAssetsTo: scratch)
-                let remaining = try await coordinator.handleFullFetch(zone, records: fetched.records)
+                let remaining = try await coordinator.handleFullFetch(zone, records: fetched.records, stamp: stamp)
                 Self.replacePending(in: [zone], with: remaining, engine: engine)
                 deliver(fetched.shares)
             } catch let error as CKError where error.code == .zoneNotFound || error.code == .userDeletedZone {
