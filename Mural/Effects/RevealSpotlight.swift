@@ -94,13 +94,15 @@ struct RevealSpotlightOverlay: View {
         Rectangle()
             .fill(.black)
             .keyframeAnimator(initialValue: 0.0, trigger: plays) { content, amount in
-                // Curva suave na entrada e na saída; em repouso (0) a camada nem é desenhada.
+                // Curva suave na entrada e na saída; em repouso (0) o filtro fica desligado (`isEnabled`, sem trocar de ramo) e a
+                // camada nem é desenhada.
                 let eased = Float(amount * amount * (3 - 2 * amount))
                 content
                     .colorEffect(
                         ShaderLibrary.default.muralRevealSpotlight(
                             .float4(Float(frame.minX), Float(frame.minY), Float(frame.width), Float(frame.height)),
-                            .float(Self.radius), .float(Self.feather), .float(dim * eased), .color(shade))
+                            .float(Self.radius), .float(Self.feather), .float(dim * eased), .color(shade)),
+                        isEnabled: amount > 0
                     )
                     .opacity(amount > 0 ? 1 : 0)
             } keyframes: { _ in
