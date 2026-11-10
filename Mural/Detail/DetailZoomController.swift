@@ -74,6 +74,9 @@ final class DetailZoomController {
     /// Sobe a cada mudança de escala do PDF, só para a pílula e o menu reavaliarem `canZoomIn` e `canZoomOut`.
     private(set) var pdfRevision = 0
 
+    /// Quanto da página aberta já foi lido (PDF, nota, livro): as páginas publicam, só a pílula lê.
+    let progress = ReadingProgress()
+
     @ObservationIgnored private var pdf: PDFZoomCommands?
     @ObservationIgnored private var pdfOwner: ObjectIdentifier?
     @ObservationIgnored private let defaults: UserDefaults

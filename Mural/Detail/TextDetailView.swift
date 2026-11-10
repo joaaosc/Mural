@@ -15,6 +15,8 @@ struct TextDetailView: View {
     @State private var presentationToken: ReadingPresentationToken?
     @Environment(\.readingLayout) private var layout
     @Environment(\.detailTextScale) private var textScale
+    /// Zoom da janela, só para publicar o progresso da leitura; `nil` nas prévias.
+    @Environment(DetailZoomController.self) private var zoom: DetailZoomController?
     @State private var scaleAnchor = TextScaleAnchor()
 
     var body: some View {
@@ -60,6 +62,7 @@ struct TextDetailView: View {
                 DetailScrollMetrics(geometry)
             } action: { oldMetrics, newMetrics in
                 metrics = newMetrics
+                publishProgress(newMetrics)
                 if let targetY = scaleAnchor.update(
                     scale: textScale, columnWidth: layout.noteWidth(scale: textScale), oldVisibleMinY: oldMetrics.visibleRect.minY,
                     oldContentHeight: oldMetrics.contentSize.height, newContentHeight: newMetrics.contentSize.height)
@@ -80,7 +83,20 @@ struct TextDetailView: View {
                 if let token = presentationToken { _ = session?.finishReadingRestore(token: token) }
             }
             .accessibilityHidden(restoring)
+            .onDisappear { zoom?.progress.withdraw(owner: item.id) }
         }
+    }
+
+    /// A porcentagem lida vai à pílula de zoom. `metrics` já muda a cada quadro; o `ReadingProgress` só grava quando o número
+    /// muda e só a pílula o lê, então a rolagem não refaz esta página.
+    private func publishProgress(_ metrics: DetailScrollMetrics) {
+        guard
+            let percent = ReadingProgressValue.scrollPercent(
+                offset: metrics.visibleRect.minY, contentHeight: metrics.contentSize.height,
+                viewportHeight: metrics.containerSize.height, insetTop: metrics.contentInsets.top,
+                insetBottom: metrics.contentInsets.bottom)
+        else { return }
+        zoom?.progress.publish(.percent(percent), owner: item.id)
     }
 
     private func beginRestore() {

@@ -1,9 +1,10 @@
 import SwiftUI
 
 /// Pílula de zoom no alto da página do cartão: tamanho do texto, ou afastar, ajustar, tamanho real e aproximar na foto e no PDF.
+/// No fim dela, o quanto já se leu (PDF, nota e livro).
 ///
 /// Mesmo desenho das pílulas de ações (`ActionPill`): um vidro só, com botões sem borda por cima, sem vidro sobre vidro.
-/// Os mesmos comandos estão no menu Visualizar (⌘= ⌘− ⌘0 e Ajustar à Largura).
+/// Os mesmos comandos de zoom estão no menu Visualizar (⌘= ⌘− ⌘0 e Ajustar à Largura).
 struct DetailZoomPill: View {
     let zoom: DetailZoomController
     /// As ferramentas de leitura do PDF (painel, duas páginas); `nil` nas prévias.
@@ -80,6 +81,12 @@ struct DetailZoomPill: View {
             case .none:
                 EmptyView()
             }
+            if let progress = zoom.progress.value {
+                Divider()
+                    .frame(height: 16)
+                    .padding(.horizontal, 4)
+                progressLabel(progress)
+            }
         }
         .font(.body.weight(.medium))
         .padding(.horizontal, 6)
@@ -87,6 +94,23 @@ struct DetailZoomPill: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(zoom.target == .text ? "Tamanho do texto" : "Zoom")
         .accessibilityIdentifier("detail-zoom-pill")
+    }
+
+    /// O texto do progresso reserva a largura do mais largo (a posição no fim) e usa dígitos de largura fixa: a pílula não pula
+    /// a cada número. O estado vai no RÓTULO de um elemento só, montado por fora do vidro.
+    private func progressLabel(_ progress: ReadingProgressValue) -> some View {
+        ZStack {
+            Text(progress.sizingText).hidden()
+            Text(progress.text)
+        }
+        .font(.callout.monospacedDigit())
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+        .fixedSize()
+        .padding(.horizontal, 6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(progress.spokenLabel)
+        .accessibilityIdentifier(progress.accessibilityID)
     }
 
     private func button(

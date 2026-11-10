@@ -184,6 +184,7 @@ struct PDFKitView: NSViewRepresentable {
             // O documento anterior sai já: a posição do item novo não pode ser aplicada nele.
             if view.document != nil { view.document = nil }
             reading?.setDocument(pageCount: 0)
+            zoom?.progress.withdraw(owner: itemID)
             documentLoad = Task { [weak self, weak view] in
                 let document = await Coordinator.openDocument(at: url)
                 guard let self, let view, !Task.isCancelled, self.requestedURL == url,
@@ -192,6 +193,7 @@ struct PDFKitView: NSViewRepresentable {
                 self.isLoadingDocument = false
                 view.document = document
                 self.publishReadingDocument(document)
+                self.publishPageProgress(in: view)
                 self.paintHighlights(self.highlightList, in: view)
                 self.publishLoadState(
                     .result(isValidDocument: document.map { $0.pageCount > 0 } == true),
@@ -248,6 +250,13 @@ struct PDFKitView: NSViewRepresentable {
                         }
                     })
             }
+            observers.append(
+                center.addObserver(forName: .PDFViewPageChanged, object: view, queue: .main) { [weak self, weak view] _ in
+                    Task { @MainActor [weak self, weak view] in
+                        guard let self, let view else { return }
+                        self.publishPageProgress(in: view)
+                    }
+                })
             observers.append(
                 center.addObserver(forName: .PDFViewSelectionChanged, object: view, queue: .main) { [weak self, weak view] _ in
                     Task { @MainActor [weak self, weak view] in
@@ -529,6 +538,7 @@ struct PDFKitView: NSViewRepresentable {
 
         func invalidate() {
             finalizeBeforeNavigation()
+            zoom?.progress.withdraw(owner: itemID)
             loadStatePublication.invalidate()
             pendingCapture?.cancel()
             restoreDeadline?.cancel()
@@ -549,6 +559,16 @@ struct PDFKitView: NSViewRepresentable {
         }
 
         // MARK: Ferramentas de leitura
+
+        /// "página 4 de 690" na pílula de zoom. Depois de `finalizeBeforeNavigation` um aviso atrasado não publica mais: o valor
+        /// já foi retirado e a página nova seria sobrescrita por ele.
+        private func publishPageProgress(in view: PDFView) {
+            guard !didFinalizePresentation, let document = view.document, document.pageCount > 0, let page = view.currentPage
+            else { return }
+            let index = document.index(for: page)
+            guard index != NSNotFound else { return }
+            zoom?.progress.publish(.page(index + 1, pages: document.pageCount), owner: itemID)
+        }
 
         /// Entrega ao painel as páginas e o sumário do documento recém-aberto.
         private func publishReadingDocument(_ document: PDFDocument?) {

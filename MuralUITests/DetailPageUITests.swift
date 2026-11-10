@@ -585,6 +585,31 @@ final class DetailPageUITests: XCTestCase {
         return folder
     }
 
+    // MARK: Progresso de leitura e menu "Aa" na pílula de zoom
+
+    /// PDF: a pílula mostra "Página 1 de 3", acompanha a página e não tem o menu Aa.
+    /// Não rodado nesta frente.
+    @MainActor
+    func testPDFPillShowsPageProgressWithoutComfortMenu() throws {
+        let app = launch()
+        try openReadingPDF(in: app)
+        let card = app.buttons["leitura-pdf"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "⌘V com arquivo PDF deveria criar um cartão")
+        card.click()
+        let progress = app.descendants(matching: .any)["detail-reading-progress"].firstMatch
+        let first = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Página 1 de 3"), object: progress)
+        XCTAssertEqual(XCTWaiter.wait(for: [first], timeout: 10), .completed, "abre na primeira página: \(progress.label)")
+        XCTAssertFalse(app.descendants(matching: .any)["detail-comfort-menu"].firstMatch.exists, "o PDF não tem o menu Aa")
+
+        app.buttons["detail-panel-toggle"].firstMatch.click()
+        let thirdChapter = app.buttons["reading-outline-row-2"].firstMatch
+        XCTAssertTrue(thirdChapter.waitForExistence(timeout: 5))
+        thirdChapter.click()
+        let moved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", "Página 1 de 3"), object: progress)
+        XCTAssertEqual(XCTWaiter.wait(for: [moved], timeout: 8), .completed, "o sumário leva à página 3: \(progress.label)")
+        attachScreenshot(of: app, named: "pdf-progresso")
+    }
+
     /// PDF de três páginas com texto de verdade e sumário de três itens (páginas 1, 2 e 3).
     private static func makeReadingPDF(named name: String) throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).pdf")

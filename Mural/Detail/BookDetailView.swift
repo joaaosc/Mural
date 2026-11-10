@@ -6,7 +6,7 @@ import WebKit
 /// (`ReadingLayout.bookShowsTwoPages`), no papel do tema do mural e no tamanho de texto da página (⌘= ⌘− ⌘0).
 ///
 /// A página é conteúdo: papel com a forma e a sombra dos cartões, sem vidro. Os botões das bordas, as setas, o espaço e o
-/// deslizar de dois dedos viram a página; o indicador embaixo diz o capítulo e a página. A posição (capítulo e fração) é
+/// deslizar de dois dedos viram a página; a pílula de zoom diz o capítulo e a página. A posição (capítulo e fração) é
 /// gravada a cada página e restaurada ao reabrir, com o livro escondido até chegar à página guardada.
 struct BookDetailView: View {
     let item: BoardItem
@@ -18,6 +18,8 @@ struct BookDetailView: View {
     @Environment(\.detailTextScale) private var textScale
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
+    /// Zoom da janela, só para publicar o capítulo e a página na pílula; `nil` nas prévias.
+    @Environment(DetailZoomController.self) private var zoom: DetailZoomController?
 
     var body: some View {
         // Contêiner de verdade: os modificadores abaixo não se repetem a cada troca de fase.
@@ -35,9 +37,15 @@ struct BookDetailView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task(id: item.id) { await open() }
-        .onDisappear { controller.stop() }
+        .onDisappear {
+            controller.stop()
+            zoom?.progress.withdraw(owner: item.id)
+        }
         .onChange(of: style) { _, style in controller.updateStyle(style) }
         .onChange(of: layout) { controller.relayout() }
+        .onChange(of: progress, initial: true) { _, progress in
+            if let progress { zoom?.progress.publish(progress, owner: item.id) } else { zoom?.progress.withdraw(owner: item.id) }
+        }
     }
 
     private var appearance: PaletteAppearance { PaletteAppearance(colorScheme: colorScheme, contrast: contrast) }
@@ -48,24 +56,23 @@ struct BookDetailView: View {
             pagesPerSpread: layout.bookShowsTwoPages ? 2 : 1)
     }
 
+    /// Capítulo e página que o leitor calcula, para a pílula de zoom; `nil` até o livro abrir.
+    private var progress: ReadingProgressValue? {
+        guard controller.phase == .reading, controller.chapterCount > 0 else { return nil }
+        return .book(
+            chapter: controller.chapterIndex + 1, chapters: controller.chapterCount, page: controller.pageIndex + 1,
+            pages: controller.pageCount)
+    }
+
     // MARK: Leitor
 
+    /// O capítulo e a página moram na pílula de zoom (`DetailZoomPill`), não mais num rodapé daqui.
     private var reader: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 0) {
-                edgeButton(forward: false)
-                pageArea
-                    .frame(width: layout.bookWidth)
-                edgeButton(forward: true)
-            }
-            Text(controller.positionLabel)
-                .font(.callout)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .opacity(controller.chapterCount > 0 ? 1 : 0)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(controller.positionLabel)
-                .accessibilityIdentifier("book-page-indicator")
+        HStack(spacing: 0) {
+            edgeButton(forward: false)
+            pageArea
+                .frame(width: layout.bookWidth)
+            edgeButton(forward: true)
         }
         // Abaixo do botão Voltar (a 96 pt a página ficava sob ele) e acima da pílula de ações.
         .padding(.top, 124)

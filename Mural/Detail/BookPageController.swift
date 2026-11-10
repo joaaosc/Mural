@@ -61,11 +61,6 @@ final class BookPageController {
     var canGoBack: Bool { phase == .reading && (pageIndex > 0 || chapterIndex > 0) }
     var canGoForward: Bool { phase == .reading && (pageIndex + pagesPerSpread < pageCount || chapterIndex + 1 < chapterCount) }
 
-    /// "Capítulo 3 de 12 · página 4 de 31".
-    var positionLabel: String {
-        "Capítulo \(chapterIndex + 1) de \(chapterCount) · página \(pageIndex + 1) de \(pageCount)"
-    }
-
     // MARK: Abertura
 
     /// Abre o livro e mostra o capítulo guardado (`start`) já na página dele. Só vale na primeira chamada; volta quando a
