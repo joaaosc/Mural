@@ -16,6 +16,10 @@ final class LibraryOrganizationModel {
     private(set) var isReadOnly = false
     private(set) var isLoaded = false
 
+    /// A lista de murais avisa que favoritos e pastas não puderam ser lidos. Só depois da leitura inicial: antes dela o valor
+    /// ainda é o de partida, e o aviso piscaria a cada abertura.
+    var showsReadOnlyNotice: Bool { isLoaded && isReadOnly }
+
     @ObservationIgnored private let store: LibraryOrganizationStore
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var activationObserver: Task<Void, Never>?

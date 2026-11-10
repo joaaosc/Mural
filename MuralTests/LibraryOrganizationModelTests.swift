@@ -15,6 +15,23 @@ struct LibraryOrganizationModelTests {
         return url
     }
 
+    @Test("O aviso de somente leitura aparece só depois da leitura, e só com o índice de uma versão futura")
+    func readOnlyNoticeFollowsTheLoadedIndex() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let healthy = LibraryOrganizationModel(directory: directory)
+        await healthy.load()
+        #expect(!healthy.showsReadOnlyNotice)
+
+        let future = try root()
+        defer { try? FileManager.default.removeItem(at: future) }
+        try Data(#"{"schemaVersion": 9999}"#.utf8).write(to: future.appending(path: LibraryOrganizationStore.fileName))
+        let model = LibraryOrganizationModel(directory: future)
+        await model.load()
+        #expect(model.isReadOnly)
+        #expect(model.showsReadOnlyNotice)
+    }
+
     @Test("Favoritar sobe a revisão e grava no disco")
     func favoriteBumpsRevisionAndSaves() async throws {
         let directory = try root()
