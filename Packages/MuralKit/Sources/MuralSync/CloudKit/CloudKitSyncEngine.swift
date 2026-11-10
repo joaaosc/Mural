@@ -500,7 +500,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     /// ignora; quando o erro pode passar (ler o banco ou o mural), ela fica na fila e só sai deste envio (`deferredSaves`).
     private func record(for recordID: CKRecord.ID, engine: CKSyncEngine) async -> CKRecord? {
         do {
-            if let record = try await coordinator.record(for: CloudRecordID(recordID)) { return try record.makeCKRecord() }
+            if let record = try await coordinator.record(for: CloudRecordID(recordID)) { return try CloudKitMapping.recordToSend(record) }
         } catch {
             // `recordTooLarge` já virou aviso do mural no coordenador.
             Logger.sync.error(

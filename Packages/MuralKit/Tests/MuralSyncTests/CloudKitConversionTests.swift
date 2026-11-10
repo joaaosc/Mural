@@ -458,6 +458,23 @@ struct CloudKitConversionTests {
         #expect(!CloudKitMapping.dropsPendingSave(after: CancellationError()))
     }
 
+    @Test("Campos de sistema ilegíveis no envio: o registro vai sem a marca, como novo, com os campos; o servidor responde com conflito")
+    func unreadableSystemFieldsAreSentUnmarked() throws {
+        let base = SyncFixtures.record(.card, name: UUID().uuidString, fields: ["title": .string("Nota")])
+        let broken = CloudRecord(id: base.id, type: base.type, fields: base.fields, systemFields: Data([1, 2, 3]))
+
+        let ck = try CloudKitMapping.recordToSend(broken)
+
+        #expect(ck.recordID == broken.id.ckRecordID)
+        #expect(ck.recordType == "Card")
+        #expect(ck.recordChangeTag == nil)
+        #expect(ck["title"] as? String == "Nota")
+        // Com campos de sistema legíveis, o caminho é o de sempre (`makeCKRecord` parte deles).
+        let marked = try CloudRecord(ckRecord(name: base.id.name))
+        #expect(marked.systemFields != nil)
+        #expect(try CloudKitMapping.recordToSend(marked).recordID == marked.id.ckRecordID)
+    }
+
     @Test("Busca: o registro que não converte fica de fora da leva e os outros seguem; as zonas são as do que seguiu")
     func fetchOutcomeSkipsUnreadableRecords() throws {
         let good = ckRecord(name: "11111111-2222-3333-4444-555555555555")

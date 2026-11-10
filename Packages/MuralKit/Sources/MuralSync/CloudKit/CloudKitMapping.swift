@@ -249,6 +249,21 @@ enum CloudKitMapping {
         error is CardRecordMappingError
     }
 
+    /// O registro para enviar. Campos de sistema guardados que não se leem de volta não se consertam sozinhos: tratados como erro
+    /// passageiro, a pendência ficaria na fila para sempre. O registro vai então sem a marca do servidor, como novo: se o iCloud já
+    /// o tem, responde com conflito (`serverRecordChanged`, com a versão dele) e a junção do coordenador grava os campos de sistema
+    /// bons; se não tem, ele é criado.
+    static func recordToSend(_ record: CloudRecord) throws -> CKRecord {
+        do {
+            return try record.makeCKRecord()
+        } catch CloudKitConversionError.invalidSystemFields {
+            Logger.sync.error("Campos de sistema ilegíveis: \(record.id.name, privacy: .public) vai sem a marca do servidor")
+            var unmarked = record
+            unmarked.systemFields = nil
+            return try unmarked.makeCKRecord()
+        }
+    }
+
     /// A recusa do CloudKit no vocabulário do coordenador: conflito (com a versão do servidor), registro sumido, zona sumida, cota,
     /// permissão e o resto. Um conflito cuja versão do servidor não converte ou não veio vira `.other`.
     static func saveFailure(for error: CKError, recordID: CKRecord.ID) -> SyncSaveFailure {
