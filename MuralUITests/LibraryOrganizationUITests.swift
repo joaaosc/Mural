@@ -60,6 +60,23 @@ final class LibraryOrganizationUITests: XCTestCase {
         return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: nil)], timeout: timeout) == .completed
     }
 
+    /// Devolve o formato da galeria (lista ou grade) ao de antes do teste, sem afirmar nada: só clica se o formato atual difere.
+    /// Idempotente, então serve de `addTeardownBlock`, que roda em qualquer desfecho; com um mural na frente, volta à galeria pela casa.
+    @MainActor
+    private static func restoreGalleryFormat(list wasList: Bool, in app: XCUIApplication) {
+        guard app.state != .notRunning else { return }
+        let list = app.descendants(matching: .any)["gallery-list"].firstMatch
+        if !list.exists {
+            let home = app.descendants(matching: .any)["toolbar-home"].firstMatch
+            guard home.exists else { return }
+            home.click()
+        }
+        guard list.waitForExistence(timeout: 5) else { return }
+        let isList = (list.value as? Int) == 1 || (list.value as? String) == "1"
+        guard isList != wasList else { return }
+        app.descendants(matching: .any)[wasList ? "gallery-list" : "gallery-grid"].firstMatch.click()
+    }
+
     @MainActor
     private func capture(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
@@ -296,8 +313,11 @@ final class LibraryOrganizationUITests: XCTestCase {
         capture(app, "galeria-grade")
 
         XCTAssertTrue(list.waitForExistence(timeout: 5), "na galeria, grade e lista voltam à barra")
+        // O formato da galeria é guardado nas preferências reais do app: volta ao que estava em qualquer desfecho.
+        let foundList = (list.value as? Int) == 1 || (list.value as? String) == "1"
+        addTeardownBlock { @MainActor in Self.restoreGalleryFormat(list: foundList, in: app) }
         // A casa abre no último formato guardado (outro teste pode ter deixado lista): parte sempre da grade.
-        if (list.value as? Int) == 1 || (list.value as? String) == "1" {
+        if foundList {
             app.descendants(matching: .any)["gallery-grid"].firstMatch.click()
             XCTAssertTrue(wait { (list.value as? Int) == 0 || (list.value as? String) == "0" }, "a grade desliga a lista")
         }
@@ -356,6 +376,9 @@ final class LibraryOrganizationUITests: XCTestCase {
         let gallery = app.descendants(matching: .any)["board-gallery"].firstMatch
         XCTAssertTrue(gallery.waitForExistence(timeout: 15), "sem abas, a galeria ocupa a área principal")
         let list = app.descendants(matching: .any)["gallery-list"].firstMatch
+        // O formato da galeria é guardado nas preferências reais do app: volta ao que estava em qualquer desfecho.
+        let foundList = list.waitForExistence(timeout: 5) && ((list.value as? Int) == 1 || (list.value as? String) == "1")
+        addTeardownBlock { @MainActor in Self.restoreGalleryFormat(list: foundList, in: app) }
         list.click()
         let cells = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'gallery-board-'"))
         XCTAssertTrue(cells.firstMatch.waitForExistence(timeout: 10))

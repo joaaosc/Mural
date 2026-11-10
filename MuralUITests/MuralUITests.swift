@@ -783,7 +783,8 @@ final class MuralUITests: XCTestCase {
     /// O botão de ajuda abre o tutorial; as setas passam pelas sete páginas, e Fechar o dispensa.
     @MainActor
     func testTutorialSheetPagesThrough() throws {
-        let app = launch()
+        // O botão de ajuda tem de estar à vista qualquer que seja a preferência gravada no Mac.
+        let app = launch(preferences: ["-showsTutorialButton", "YES"])
         let help = app.buttons["toolbar-help"].firstMatch
         XCTAssertTrue(help.waitForExistence(timeout: 10), "o botão de ajuda fica na barra")
         help.click()
@@ -872,7 +873,7 @@ final class MuralUITests: XCTestCase {
 
     /// Abre os Ajustes (⌘,) na aba pedida e devolve o elemento com o identificador dado.
     @MainActor
-    private func openSettings(tab: String, element identifier: String, in app: XCUIApplication) -> XCUIElement {
+    private static func openSettings(tab: String, element identifier: String, in app: XCUIApplication) -> XCUIElement {
         app.typeKey(",", modifierFlags: .command)
         let tabButton = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR title == %@", tab, tab))
             .matching(NSPredicate(format: "elementType != %d", XCUIElement.ElementType.staticText.rawValue)).firstMatch
@@ -892,7 +893,7 @@ final class MuralUITests: XCTestCase {
 
     /// Rola o formulário da janela de Ajustes até o controle ficar à vista (a aba Geral é mais alta que a janela).
     @MainActor
-    private func scrollSettingsToShow(_ element: XCUIElement, in app: XCUIApplication) {
+    private static func scrollSettingsToShow(_ element: XCUIElement, in app: XCUIApplication) {
         let form = app.windows.containing(.any, identifier: element.identifier).firstMatch.scrollViews.firstMatch
         for _ in 0..<12 where !element.isHittable {
             form.swipeUp()
@@ -905,7 +906,7 @@ final class MuralUITests: XCTestCase {
     @MainActor
     func testMenuBarIconSettingToggles() throws {
         let app = launch()
-        let toggle = openSettings(tab: "Painel", element: "settings-menu-bar-icon", in: app)
+        let toggle = Self.openSettings(tab: "Painel", element: "settings-menu-bar-icon", in: app)
         let initial = String(describing: toggle.value)
         toggle.click()
         XCTAssertNotEqual(String(describing: toggle.value), initial, "clicar deveria alternar o ajuste")
@@ -919,26 +920,57 @@ final class MuralUITests: XCTestCase {
     @MainActor
     func testTutorialButtonToggleHidesAndShowsToolbarHelp() throws {
         let app = launch()
-        XCTAssertTrue(app.buttons["toolbar-help"].firstMatch.waitForExistence(timeout: 10))
-        let toggle = openSettings(tab: "Geral", element: "settings-tutorial-button", in: app)
+        let help = app.buttons["toolbar-help"].firstMatch
+        XCTAssertTrue(
+            app.descendants(matching: .any)["toolbar-share"].firstMatch.waitForExistence(timeout: 10), "a barra deveria estar à vista")
+        // A preferência é a real do app e pode estar desligada: o teste parte do estado encontrado e o devolve em qualquer desfecho.
+        let foundShown = help.exists
+        addTeardownBlock { @MainActor in Self.restoreTutorialButton(shown: foundShown, in: app) }
+        if !foundShown {
+            Self.flipTutorialButton(in: app)
+            XCTAssertTrue(help.waitForExistence(timeout: 5), "ligado pelos Ajustes, o botão de ajuda deveria aparecer")
+        }
+        let toggle = Self.openSettings(tab: "Geral", element: "settings-tutorial-button", in: app)
         // A aba Geral é alta: em tela pequena o interruptor fica abaixo da dobra do formulário. Rola a janela de Ajustes até ele
         // ficar à vista, como a pessoa faria.
-        scrollSettingsToShow(toggle, in: app)
+        Self.scrollSettingsToShow(toggle, in: app)
         toggle.click()
-        XCTAssertTrue(app.buttons["toolbar-help"].firstMatch.waitForNonExistence(timeout: 5), "o botão de ajuda deveria sumir da barra")
+        XCTAssertTrue(help.waitForNonExistence(timeout: 5), "o botão de ajuda deveria sumir da barra")
         app.typeKey("w", modifierFlags: .command)
 
         // Reabre o app sem apagar nada: a barra continua sem o botão.
         let reopened = launch("-uiTestingKeep")
+        addTeardownBlock { @MainActor in Self.restoreTutorialButton(shown: foundShown, in: reopened) }
         XCTAssertTrue(
             reopened.descendants(matching: .any)["toolbar-share"].firstMatch.waitForExistence(timeout: 10), "a barra deveria estar à vista")
         XCTAssertFalse(reopened.buttons["toolbar-help"].firstMatch.exists, "o botão de ajuda continua escondido depois de reabrir")
 
-        let reopenedToggle = openSettings(tab: "Geral", element: "settings-tutorial-button", in: reopened)
-        scrollSettingsToShow(reopenedToggle, in: reopened)
+        let reopenedToggle = Self.openSettings(tab: "Geral", element: "settings-tutorial-button", in: reopened)
+        Self.scrollSettingsToShow(reopenedToggle, in: reopened)
         reopenedToggle.click()
         reopened.typeKey("w", modifierFlags: .command)
         XCTAssertTrue(reopened.buttons["toolbar-help"].firstMatch.waitForExistence(timeout: 10), "o botão de ajuda deveria voltar")
+    }
+
+    /// Alterna "Mostrar o botão de ajuda na barra" pelos Ajustes e fecha a janela deles.
+    @MainActor
+    private static func flipTutorialButton(in app: XCUIApplication) {
+        let toggle = openSettings(tab: "Geral", element: "settings-tutorial-button", in: app)
+        scrollSettingsToShow(toggle, in: app)
+        toggle.click()
+        app.typeKey("w", modifierFlags: .command)
+    }
+
+    /// Devolve o botão de ajuda da barra ao estado de antes do teste (`shown`), sem afirmar nada: só alterna se o estado atual
+    /// difere. Idempotente, então serve de `addTeardownBlock`, que roda em qualquer desfecho do teste.
+    @MainActor
+    private static func restoreTutorialButton(shown: Bool, in app: XCUIApplication) {
+        guard app.state != .notRunning,
+            app.descendants(matching: .any)["toolbar-share"].firstMatch.waitForExistence(timeout: 5),
+            app.buttons["toolbar-help"].firstMatch.exists != shown
+        else { return }
+        app.activate()
+        flipTutorialButton(in: app)
     }
 
     /// O menu Visualizar tem exatamente um "Personalizar Barra de Ferramentas…" (o do app e o do sistema não se duplicam), e ele
@@ -1057,6 +1089,8 @@ final class MuralUITests: XCTestCase {
             XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 5), .completed,
             "o clique no minimapa deveria levar a janela até o ponto: \(before) → \(cottage.frame)")
 
+        // `showsMinimap` é a preferência real do app: volta a ligada em qualquer desfecho.
+        addTeardownBlock { @MainActor in Self.restoreMenuCommand("Mostrar Minimapa", in: app) }
         chooseMenuCommand("Ocultar Minimapa", in: app)
         XCTAssertTrue(minimap.waitForNonExistence(timeout: 5), "Visualizar › Ocultar Minimapa o esconde")
         chooseMenuCommand("Mostrar Minimapa", in: app)
@@ -1969,6 +2003,14 @@ final class MuralUITests: XCTestCase {
         try XCTSkipUnless(lavender.isHittable, "a amostra está fora da tela: \(lavender.frame)")
 
         lavender.click()
+        // O tema padrão é uma preferência real do app: o neutro volta a ser o padrão em qualquer desfecho (idempotente).
+        addTeardownBlock { @MainActor in
+            guard app.state != .notRunning else { return }
+            let neutral = app.buttons["settings-theme-neutral"].firstMatch
+            guard neutral.exists, !neutral.isSelected else { return }
+            reveal(neutral)
+            if neutral.isHittable { neutral.click() }
+        }
         let followed = NSPredicate { _, _ in (theme.value as? String) == "Padrão (Lavanda)" }
         let mural = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: followed, object: nil)], timeout: 5)
         let lavenderSelected = lavender.isSelected

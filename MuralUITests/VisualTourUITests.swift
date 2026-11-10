@@ -419,7 +419,8 @@ private final class Tour {
     private func launch(boards: Int = 0, width: Int? = nil) {
         app.terminate()
         // Os pares de preferência vêm antes de "-uiTesting": depois dele, o macOS os leria como valor daquele argumento.
-        var arguments = ["-ApplePersistenceIgnoreState", "YES"]
+        // `-showsTutorialButton YES`: a parada do tutorial precisa do botão de ajuda à vista, qualquer que seja a preferência gravada.
+        var arguments = ["-ApplePersistenceIgnoreState", "YES", "-showsTutorialButton", "YES"]
         if dark { arguments += ["-appAppearance", "dark"] }
         if boards > 0 { arguments += ["-uiTestingBoards", "\(boards)"] }
         if let width { arguments += ["-uiTestingWindowWidth", "\(width)"] }
