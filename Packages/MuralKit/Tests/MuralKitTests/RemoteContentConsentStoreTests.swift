@@ -39,7 +39,7 @@ struct RemoteContentConsentStoreTests {
         #expect(!final.isBlocked(first) && !final.isBlocked(second))
     }
 
-    @Test("Arquivo ilegível falha fechado: todo mural bloqueado e importado, permissão só na sessão, nada regravado")
+    @Test("Arquivo que não decodifica vai para o lado e a lista recomeça fechada: todo mural bloqueado e importado, mas a permissão dura")
     func corruptedFile() throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -50,11 +50,44 @@ struct RemoteContentConsentStoreTests {
         let id = BoardID()
         let other = BoardID()
         #expect(store.isBlocked(id) && store.isImported(id))
+
+        // O arquivo quebrado fica guardado ao lado, com os mesmos bytes.
+        let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        let aside = try #require(names.first { $0.hasPrefix("RemoteContent.corrupt-") && $0.hasSuffix(".json") })
+        #expect(try Data(contentsOf: directory.appendingPathComponent(aside)) == broken)
+
         store.block(other)
         store.allow(id)
         #expect(!store.isBlocked(id) && store.isBlocked(other))
-        #expect(try Data(contentsOf: file) == broken)
-        #expect(RemoteContentConsentStore(directory: directory).isBlocked(id))
+
+        // Na abertura seguinte: a permissão continua, o resto continua fechado e tudo segue contando como importado.
+        let reopened = RemoteContentConsentStore(directory: directory)
+        #expect(!reopened.isBlocked(id) && reopened.isImported(id))
+        #expect(reopened.isBlocked(other) && reopened.isImported(other))
+        #expect(reopened.isBlocked(BoardID()) && reopened.isImported(BoardID()))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).count == 2, "a recuperação não se repete")
+    }
+
+    @Test("Recuperado sem nenhuma mudança na sessão: a marca já está no disco e a abertura seguinte continua fechada")
+    func recoveryIsPersistedImmediately() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try Data("{".utf8).write(to: directory.appendingPathComponent(RemoteContentConsentStore.fileName))
+        _ = RemoteContentConsentStore(directory: directory)
+        let reopened = RemoteContentConsentStore(directory: directory)
+        #expect(reopened.isBlocked(BoardID()) && reopened.isImported(BoardID()))
+    }
+
+    @Test("Fora da recuperação o arquivo não ganha as chaves novas")
+    func normalFileKeepsItsShape() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var store = RemoteContentConsentStore(directory: directory)
+        store.block(BoardID())
+        let object = try JSONSerialization.jsonObject(
+            with: Data(contentsOf: directory.appendingPathComponent(RemoteContentConsentStore.fileName)))
+        let keys = (object as? [String: Any]).map { Set($0.keys) } ?? []
+        #expect(keys == ["blocked", "imported"])
     }
 
     @Test("Arquivo que existe mas não abre também falha fechado")
