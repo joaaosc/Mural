@@ -181,7 +181,9 @@ struct BookPageControllerLoadTests {
 private enum LiveBookConfig {
     static let viewport = CGSize(width: 800, height: 600)
     static let deadline = Duration.seconds(20)
-    static let style = BookReaderStyle(paper: .white, isDark: false, textScale: 1, pagesPerSpread: 1)
+    static let style = BookReaderStyle(
+        look: ReadingPaper.theme.look(themePaper: PaletteRGB(1, 1, 1), appearance: .light), fontDesign: .serif, lineSpacing: .normal,
+        textScale: 1, pagesPerSpread: 1)
     /// Mundo de script só do teste (o do leitor é privado dele); enxerga o mesmo DOM.
     static let world = WKContentWorld.world(name: "mural-book-test")
 }
