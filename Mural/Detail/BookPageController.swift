@@ -1,0 +1,404 @@
+import CoreGraphics
+import Foundation
+import ImageIO
+import MuralBook
+import MuralKit
+import Observation
+import WebKit
+
+/// O livro aberto na página do cartão: abre o EPUB fora do ator principal, mostra um capítulo por vez na `WebPage` (esquema
+/// próprio, sem rede e sem o script do livro), pagina por colunas CSS e avisa cada página nova para a posição ser gravada.
+///
+/// Tudo o que mede ou move a página passa por uma fila (`enqueue`): virar a página, trocar de capítulo e refazer as colunas
+/// depois de mudar a janela ou o tamanho do texto nunca se cruzam.
+@MainActor
+@Observable
+final class BookPageController {
+    enum Phase: Equatable {
+        case loading
+        case reading
+        /// Com DRM ou de layout fixo: a página de aviso, com a capa e "Abrir no Livros".
+        case unsupported(isProtected: Bool)
+        /// Arquivo ausente, zip ou EPUB inválido, sem capítulos, ou capítulo que não carregou.
+        case unreadable
+    }
+
+    private(set) var phase = Phase.loading
+    private(set) var page: WebPage?
+    private(set) var chapterIndex = 0
+    private(set) var chapterCount = 0
+    private(set) var pageIndex = 0
+    private(set) var pageCount = 1
+    private(set) var pagesPerSpread = 1
+    /// Enquanto o capítulo carrega e chega à página certa, a página fica escondida: nada de piscar no começo do capítulo.
+    private(set) var isSettling = true
+    private(set) var bookTitle: String?
+    private(set) var author: String?
+    private(set) var cover: CGImage?
+
+    /// Cada página nova (capítulo e fração do capítulo já lida); a página do cartão grava a posição de leitura.
+    @ObservationIgnored var onPositionChange: ((Int, Double) -> Void)?
+
+    @ObservationIgnored private var server: BookSchemeHandler?
+    @ObservationIgnored private var chapterPaths: [String] = []
+    @ObservationIgnored private var style: BookReaderStyle?
+    /// O mesmo objeto que a configuração da página usa: trocar o script de estilo aqui vale para o próximo capítulo.
+    @ObservationIgnored private let contentController = WKUserContentController()
+    @ObservationIgnored private var observer: Task<Void, Never>?
+    @ObservationIgnored private var queue: Task<Void, Never>?
+    @ObservationIgnored private var relayoutTask: Task<Void, Never>?
+    @ObservationIgnored private var pendingTurns = 0
+
+    /// Mundo de script do app, separado do da página: o livro (mesmo que tivesse script) não alcança estas funções.
+    private static let world = WKContentWorld.world(name: "mural-book-reader")
+    /// Teto da capa lida para a página de aviso.
+    nonisolated private static let maxCoverBytes = 8 * 1024 * 1024
+
+    var canGoBack: Bool { phase == .reading && (pageIndex > 0 || chapterIndex > 0) }
+    var canGoForward: Bool { phase == .reading && (pageIndex + pagesPerSpread < pageCount || chapterIndex + 1 < chapterCount) }
+
+    /// "Capítulo 3 de 12 · página 4 de 31".
+    var positionLabel: String {
+        "Capítulo \(chapterIndex + 1) de \(chapterCount) · página \(pageIndex + 1) de \(pageCount)"
+    }
+
+    // MARK: Abertura
+
+    /// Abre o livro e mostra o capítulo guardado (`start`) já na página dele. Só vale na primeira chamada; volta quando a
+    /// primeira página está no lugar (ou quando o livro não pôde ser aberto).
+    func open(fileURL: URL?, itemID: UUID, start: (chapter: Int, fraction: Double)?, style: BookReaderStyle) async {
+        guard page == nil, phase == .loading else { return }
+        self.style = style
+        pagesPerSpread = max(1, style.pagesPerSpread)
+        guard let fileURL, let book = await Self.openBook(at: fileURL, host: itemID.uuidString.lowercased()) else {
+            phase = .unreadable
+            return
+        }
+        bookTitle = book.title
+        author = book.author
+        cover = book.cover
+        if book.isProtected || book.isFixedLayout {
+            phase = .unsupported(isProtected: book.isProtected)
+            return
+        }
+        guard !book.chapterPaths.isEmpty, let scheme = URLScheme(BookSchemeHandler.scheme) else {
+            phase = .unreadable
+            return
+        }
+        server = book.server
+        chapterPaths = book.chapterPaths
+        chapterCount = book.chapterPaths.count
+
+        var configuration = WebPage.Configuration()
+        // Nada do livro fica gravado em disco (cache, armazenamento de site).
+        configuration.websiteDataStore = .nonPersistent()
+        configuration.urlSchemeHandlers[scheme] = BookWebSchemeHandler(server: book.server)
+        // Primeira camada do bloqueio: o script do livro não roda (o decisor de navegação repete a regra).
+        configuration.defaultNavigationPreferences.allowsContentJavaScript = false
+        configuration.suppressesIncrementalRendering = true
+        configuration.userContentController = contentController
+        installStyleScript()
+        let page = WebPage(configuration: configuration, navigationDecider: BookNavigationDecider(host: book.server.host))
+        self.page = page
+        phase = .reading
+        observeNavigations(of: page)
+
+        let chapter = min(max(start?.chapter ?? 0, 0), chapterCount - 1)
+        let target: Target = start.map { .fraction($0.fraction) } ?? .start
+        await enqueue { [weak self] in
+            guard let self else { return }
+            await self.load(chapter: chapter, target: target)
+        }.value
+    }
+
+    /// Para de carregar ao sair da página: nada do livro continua trabalhando depois.
+    func stop() {
+        observer?.cancel()
+        relayoutTask?.cancel()
+        queue?.cancel()
+        page?.stopLoading()
+    }
+
+    // MARK: Comandos
+
+    /// Avança ou volta uma página dupla (ou simples), passando de capítulo nas pontas. Com a tecla presa, no máximo duas
+    /// viradas esperam na fila.
+    func turn(forward: Bool) {
+        guard phase == .reading, page != nil, pendingTurns < 2 else { return }
+        pendingTurns += 1
+        enqueue { [weak self] in
+            guard let self else { return }
+            await self.performTurn(forward: forward)
+            self.pendingTurns -= 1
+        }
+    }
+
+    /// O tema, o tamanho do texto ou o número de páginas lado a lado mudou: o próximo capítulo já nasce com o estilo novo, e o
+    /// de agora refaz as colunas mantendo o trecho que se lia.
+    func updateStyle(_ style: BookReaderStyle) {
+        guard style != self.style else { return }
+        self.style = style
+        pagesPerSpread = max(1, style.pagesPerSpread)
+        installStyleScript()
+        relayout()
+    }
+
+    /// A área do livro mudou de tamanho: refaz as colunas na mesma fração do capítulo. Espera a janela parar de mudar (150 ms)
+    /// para não refazer a cada passo do redimensionamento.
+    func relayout() {
+        guard phase == .reading, page != nil else { return }
+        relayoutTask?.cancel()
+        relayoutTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled, let self else { return }
+            self.enqueue { [weak self] in
+                guard let self else { return }
+                await self.settle(at: .fraction(BookPagination.fraction(page: self.pageIndex, pageCount: self.pageCount)))
+            }
+        }
+    }
+
+    // MARK: Fila
+
+    private enum Target {
+        case start
+        case end
+        case fraction(Double)
+        /// A página que o próprio WebKit mostra (depois de um link interno do livro).
+        case current
+    }
+
+    @discardableResult
+    private func enqueue(_ work: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
+        let previous = queue
+        let task = Task { @MainActor in
+            await previous?.value
+            guard !Task.isCancelled else { return }
+            await work()
+        }
+        queue = task
+        return task
+    }
+
+    private func performTurn(forward: Bool) async {
+        guard let metrics = await measure() else { return }
+        updatePageCount(metrics)
+        // A página pode ter sido rolada por um link interno (nota de rodapé): parte de onde o WebKit está.
+        pageIndex = BookPagination.page(
+            atScrollOffset: metrics.offset, viewportWidth: metrics.viewportWidth, pagesPerSpread: pagesPerSpread,
+            pageCount: pageCount)
+        let move = BookPagination.move(
+            forward: forward, page: pageIndex, pageCount: pageCount, pagesPerSpread: pagesPerSpread, chapter: chapterIndex,
+            chapterCount: chapterCount)
+        switch move {
+        case .page(let destination):
+            await scroll(to: destination, viewportWidth: metrics.viewportWidth)
+            reportPosition()
+        case .chapter(let chapter, let atEnd):
+            await load(chapter: chapter, target: atEnd ? .end : .start)
+        case .none:
+            break
+        }
+    }
+
+    // MARK: Capítulo
+
+    private func load(chapter: Int, target: Target) async {
+        guard let page, let server, chapterPaths.indices.contains(chapter), let url = server.url(for: chapterPaths[chapter])
+        else { return }
+        isSettling = true
+        chapterIndex = chapter
+        do {
+            for try await event in page.load(URLRequest(url: url)) {
+                if case .finished = event { break }
+            }
+        } catch {
+            guard !Task.isCancelled else { return }
+            // Interrompido por outra navegação (um clique em link interno no meio do carregamento): segue lendo.
+            if let navigationError = error as? WebPage.NavigationError,
+                case .failedProvisionalNavigation(let underlying) = navigationError, LinkPageController.isCancellation(underlying)
+            {
+                isSettling = false
+                return
+            }
+            phase = .unreadable
+            return
+        }
+        await settle(at: target)
+        isSettling = false
+    }
+
+    /// Aplica o estilo (o script do começo do documento já o pôs; isto garante o de agora), mede e leva à página do alvo.
+    private func settle(at target: Target) async {
+        await applyStyle()
+        guard let metrics = await measure() else { return }
+        updatePageCount(metrics)
+        let destination: Int
+        switch target {
+        case .start:
+            destination = 0
+        case .end:
+            destination = BookPagination.spreadStart(of: pageCount - 1, pagesPerSpread: pagesPerSpread)
+        case .fraction(let fraction):
+            destination = BookPagination.page(forFraction: fraction, pageCount: pageCount, pagesPerSpread: pagesPerSpread)
+        case .current:
+            destination = BookPagination.page(
+                atScrollOffset: metrics.offset, viewportWidth: metrics.viewportWidth, pagesPerSpread: pagesPerSpread,
+                pageCount: pageCount)
+        }
+        await scroll(to: destination, viewportWidth: metrics.viewportWidth)
+        reportPosition()
+    }
+
+    private func updatePageCount(_ metrics: Metrics) {
+        let count = BookPagination.pageCount(
+            scrollWidth: metrics.scrollWidth, viewportWidth: metrics.viewportWidth, pagesPerSpread: pagesPerSpread)
+        if count != pageCount { pageCount = count }
+    }
+
+    private func reportPosition() {
+        onPositionChange?(chapterIndex, BookPagination.fraction(page: pageIndex, pageCount: pageCount))
+    }
+
+    // MARK: Navegações da própria página
+
+    /// Um link interno do livro (sumário, nota) abriu outro arquivo: o capítulo e a página passam a ser os dele.
+    private func observeNavigations(of page: WebPage) {
+        // Criada antes do primeiro carregamento, para não perder nada.
+        let initial = page.navigations
+        observer = Task { [weak self, weak page] in
+            var events = initial
+            var failures = 0
+            while !Task.isCancelled {
+                do {
+                    for try await event in events {
+                        failures = 0
+                        if case .finished = event { self?.navigationFinished() }
+                    }
+                    return
+                } catch {
+                    // Uma falha encerra a sequência; o carregamento que falhou já tratou o erro. Assina de novo, com teto.
+                    failures += 1
+                    guard !Task.isCancelled, failures < 3, let page else { return }
+                    events = page.navigations
+                    try? await Task.sleep(for: .milliseconds(50))
+                }
+            }
+        }
+    }
+
+    private func navigationFinished() {
+        // O carregamento de capítulo do próprio leitor cuida de si.
+        guard !isSettling, let url = page?.url, let path = server?.entryPath(of: url) else { return }
+        enqueue { [weak self] in
+            guard let self else { return }
+            if let chapter = self.chapterPaths.firstIndex(of: path) { self.chapterIndex = chapter }
+            await self.settle(at: .current)
+        }
+    }
+
+    // MARK: Script do app
+
+    private struct Metrics {
+        let scrollWidth: Double
+        let viewportWidth: Double
+        let offset: Double
+    }
+
+    private static let styleScript = """
+        let style = document.getElementById('mural-book-reader-style');
+        if (!style) {
+          style = document.createElementNS('http://www.w3.org/1999/xhtml', 'style');
+          style.id = 'mural-book-reader-style';
+          document.documentElement.appendChild(style);
+        }
+        style.textContent = css;
+        """
+
+    private static let measureScript = """
+        if (document.fonts) { await document.fonts.ready; }
+        const root = document.scrollingElement || document.documentElement;
+        return { w: root.scrollWidth, v: root.clientWidth, x: root.scrollLeft };
+        """
+
+    private static let scrollScript = """
+        const root = document.scrollingElement || document.documentElement;
+        root.scrollLeft = x;
+        """
+
+    /// O estilo entra no começo de cada documento, antes do primeiro desenho; o livro carregado depois não o vê mudar.
+    private func installStyleScript() {
+        guard let style else { return }
+        let literal = (try? JSONEncoder().encode(style.css)).map { String(decoding: $0, as: UTF8.self) } ?? "\"\""
+        let source = "(function (css) {\n\(Self.styleScript)\n})(\(literal));"
+        contentController.removeAllUserScripts()
+        contentController.addUserScript(
+            WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: Self.world))
+    }
+
+    private func applyStyle() async {
+        guard let page, let style else { return }
+        _ = try? await page.callJavaScript(Self.styleScript, arguments: ["css": style.css], contentWorld: Self.world)
+    }
+
+    private func measure() async -> Metrics? {
+        guard let page,
+            let values = try? await page.callJavaScript(Self.measureScript, contentWorld: Self.world) as? [String: Any],
+            let width = (values["w"] as? NSNumber)?.doubleValue, let viewport = (values["v"] as? NSNumber)?.doubleValue,
+            viewport > 0
+        else { return nil }
+        return Metrics(scrollWidth: width, viewportWidth: viewport, offset: (values["x"] as? NSNumber)?.doubleValue ?? 0)
+    }
+
+    private func scroll(to destination: Int, viewportWidth: Double) async {
+        let offset = BookPagination.scrollOffset(page: destination, viewportWidth: viewportWidth, pagesPerSpread: pagesPerSpread)
+        _ = try? await page?.callJavaScript(Self.scrollScript, arguments: ["x": offset], contentWorld: Self.world)
+        pageIndex = destination
+    }
+
+    // MARK: Leitura do arquivo
+
+    nonisolated private struct OpenedBook: Sendable {
+        let server: BookSchemeHandler
+        let chapterPaths: [String]
+        let title: String?
+        let author: String?
+        let cover: CGImage?
+        let isProtected: Bool
+        let isFixedLayout: Bool
+    }
+
+    /// Abre o zip e o OPF fora do ator principal. Os capítulos são os da ordem de leitura linear que o leitor mostra (XHTML ou
+    /// SVG); a capa só é lida para a página de aviso.
+    @concurrent
+    private nonisolated static func openBook(at url: URL, host: String) async -> OpenedBook? {
+        guard let archive = try? ZipArchive(url: url), let package = try? EpubPackage(archive: archive) else { return nil }
+        let unsupported = package.isProtected || package.isFixedLayout
+        var cover: CGImage?
+        if unsupported, let item = package.coverImage, let entry = archive.entry(named: item.path), entry.size <= maxCoverBytes,
+            let data = try? archive.data(for: entry)
+        {
+            cover = thumbnail(of: data)
+        }
+        let readable: Set<String> = ["application/xhtml+xml", "image/svg+xml"]
+        let chapters = package.spine().filter { item in
+            let type = item.mediaType.split(separator: ";").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+            return readable.contains(type.lowercased())
+        }
+        return OpenedBook(
+            server: BookSchemeHandler(host: host, archive: archive, package: package), chapterPaths: chapters.map(\.path),
+            title: package.title, author: package.authors.first, cover: cover, isProtected: package.isProtected,
+            isFixedLayout: package.isFixedLayout)
+    }
+
+    private nonisolated static func thumbnail(of data: Data) -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else {
+            return nil
+        }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 900,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    }
+}
