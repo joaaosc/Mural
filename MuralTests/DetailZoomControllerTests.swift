@@ -1,5 +1,7 @@
+import AppKit
 import Foundation
 import MuralKit
+import SwiftUI
 import Testing
 
 @testable import Mural
@@ -396,5 +398,52 @@ final class DetailZoomControllerTests {
         zoom.updateImageFitScale(fit)
         zoom.zoomIn()
         #expect(zoom.imageScale != nil)
+    }
+
+    // MARK: Pílula e etiquetas
+
+    @Test("A reserva da fileira de etiquetas segue a largura da pílula e nunca fica abaixo da de antes")
+    func tagsReserveFollowsThePillWidth() {
+        #expect(DetailZoomController.tagsTrailingReserve(pillWidth: 0) == 190)
+        #expect(DetailZoomController.tagsTrailingReserve(pillWidth: 160) == 190)
+        // PDF (+120 pt) e livro (+230 pt) a mais que a nota: a reserva cresce junto, com 24 pt de margem e respiro.
+        #expect(DetailZoomController.tagsTrailingReserve(pillWidth: 310) == 334)
+        #expect(DetailZoomController.tagsTrailingReserve(pillWidth: 420) == 444)
+        for width in stride(from: CGFloat(0), through: 600, by: 37) {
+            #expect(DetailZoomController.tagsTrailingReserve(pillWidth: width) >= width + DetailZoomController.tagsPillGap)
+        }
+    }
+
+    @Test("A largura informada pela pílula é arredondada, aceita zerar e ignora valor que não é número")
+    func pillWidthIsRoundedAndSanitised() {
+        let zoom = controller(.pdf)
+        #expect(zoom.pillWidth == 0)
+        zoom.updatePillWidth(310.4)
+        #expect(zoom.pillWidth == 310)
+        zoom.updatePillWidth(.nan)
+        #expect(zoom.pillWidth == 0)
+        zoom.updatePillWidth(-5)
+        #expect(zoom.pillWidth == 0)
+        zoom.updatePillWidth(.infinity)
+        #expect(zoom.pillWidth == 0)
+    }
+
+    @Test("A pílula de verdade informa a própria largura ao zoom, e ela passa dos 190 pt que as etiquetas reservavam")
+    func pillReportsItsRealWidth() async throws {
+        let zoom = controller(.pdf)
+        zoom.progress.publish(.page(1, pages: 3), owner: UUID())
+        let host = NSHostingView(rootView: DetailZoomPill(zoom: zoom, reading: ReadingTools()))
+        let window = NSWindow(
+            contentRect: CGRect(x: 0, y: 0, width: 900, height: 120), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderBack(nil)
+        defer { window.close() }
+
+        await waitUntil("a pílula informar a largura") { zoom.pillWidth > 0 }
+
+        #expect(abs(zoom.pillWidth - host.fittingSize.width) <= 14, "medida \(zoom.pillWidth) × ideal \(host.fittingSize.width)")
+        #expect(zoom.pillWidth > 190 - DetailZoomController.tagsPillGap, "a reserva fixa de 190 pt já não bastava: \(zoom.pillWidth)")
+        #expect(DetailZoomController.tagsTrailingReserve(pillWidth: zoom.pillWidth) >= zoom.pillWidth + 24)
     }
 }

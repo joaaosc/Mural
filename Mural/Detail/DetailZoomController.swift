@@ -77,6 +77,26 @@ final class DetailZoomController {
     /// Quanto da página aberta já foi lido (PDF, nota, livro): as páginas publicam, só a pílula lê.
     let progress = ReadingProgress()
 
+    /// Largura da pílula de zoom em pontos, medida pela própria pílula (0 sem pílula). A pílula varia (PDF e livro têm botões e o
+    /// menu "Aa" a mais), então a fileira de etiquetas da página reserva o espaço por esta medida e não por um número fixo.
+    /// Só muda quando a pílula troca de conteúdo, nunca a cada quadro.
+    private(set) var pillWidth: CGFloat = 0
+
+    /// Espaço mínimo que a fileira de etiquetas deixava à direita antes de a reserva seguir a pílula (páginas sem pílula).
+    static let tagsMinimumReserve: CGFloat = 190
+    /// Entre a borda da janela e a pílula (12 pt de margem) mais 12 pt de respiro até a primeira etiqueta.
+    static let tagsPillGap: CGFloat = 24
+
+    /// O quanto a fileira de etiquetas deixa livre à direita para não passar por baixo da pílula de largura `pillWidth`.
+    static func tagsTrailingReserve(pillWidth: CGFloat) -> CGFloat {
+        max(tagsMinimumReserve, pillWidth + tagsPillGap)
+    }
+
+    func updatePillWidth(_ width: CGFloat) {
+        let rounded = width.isFinite ? max(0, width.rounded()) : 0
+        if rounded != pillWidth { pillWidth = rounded }
+    }
+
     @ObservationIgnored private var pdf: PDFZoomCommands?
     @ObservationIgnored private var pdfOwner: ObjectIdentifier?
     @ObservationIgnored private let defaults: UserDefaults

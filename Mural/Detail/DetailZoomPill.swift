@@ -107,6 +107,13 @@ struct DetailZoomPill: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(zoom.target == .text ? "Tamanho do texto" : "Zoom")
         .accessibilityIdentifier("detail-zoom-pill")
+        // A fileira de etiquetas da página reserva o espaço pela largura real da pílula (muda só quando o conteúdo dela muda).
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { width in
+            zoom.updatePillWidth(width)
+        }
+        .onDisappear { zoom.updatePillWidth(0) }
     }
 
     /// O texto do progresso reserva a largura do mais largo (a posição no fim) e usa dígitos de largura fixa: a pílula não pula
