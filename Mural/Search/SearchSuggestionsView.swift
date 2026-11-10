@@ -75,7 +75,9 @@ struct SearchSuggestionsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Aspas para uma frase exata: \"café da manhã\"")
                 Text("Um menos antes da palavra exclui: -rascunho")
+                Text("OU junta duas buscas: gato OU cachorro")
                 Text("etiqueta:nome mostra os cartões com a etiqueta")
+                Text("título:nome procura só nos títulos")
                 Text("tipo:foto, tipo:nota, tipo:link…")
                 Text("cor:azul mostra os cartões dessa cor")
                 Text("mural:nome e pasta:nome limitam a busca")
