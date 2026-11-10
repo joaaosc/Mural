@@ -70,6 +70,18 @@ struct ZipArchiveTests {
         #expect(try zip.data(named: "x") == Data("primeiro".utf8))
     }
 
+    @Test func nomesQueSoDiferemNaNormalizacaoUnicodeSaoOMesmoNome() throws {
+        // "é" composto (NFC) e "e" + acento combinante (NFD) são o mesmo `String` no Swift: vale a primeira entrada, a
+        // segunda continua em `entries` mas não é alcançável por nome. É o comportamento desejado (documentado no índice).
+        let composed = "\u{00E9}.xhtml"
+        let decomposed = "e\u{0301}.xhtml"
+        let zip = try archive(ZipBuilder.stored(composed, "primeiro"), ZipBuilder.stored(decomposed, "segundo"))
+        #expect(zip.entries.count == 2)
+        #expect(try zip.data(named: composed) == Data("primeiro".utf8))
+        #expect(try zip.data(named: decomposed) == Data("primeiro".utf8))
+        #expect(zip.entry(named: decomposed)?.name == composed)
+    }
+
     @Test func entradaAusenteLancaEntryNotFound() throws {
         let zip = try archive(ZipBuilder.stored("a", "a"))
         #expect(throws: ZipError.entryNotFound("b")) { try zip.data(named: "b") }

@@ -72,7 +72,9 @@ public struct ZipArchive: Sendable {
 
     private let bytes: Data
     private let centralDirectoryOffset: Int
-    /// Nome → posição em `entries`. Com nomes repetidos vale o primeiro, de forma determinística.
+    /// Nome → posição em `entries`. Com nomes repetidos vale o primeiro, de forma determinística. A chave é um `String`,
+    /// que compara por equivalência canônica do Unicode: "é" composto (NFC) e "e" + acento combinante (NFD) são o mesmo
+    /// nome, então o segundo fica em `entries` mas não é alcançável por nome. É o desejado: um nome só, sem ambiguidade.
     private let indexByName: [String: Int]
 
     public init(url: URL) throws {
