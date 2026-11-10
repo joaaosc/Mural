@@ -1985,6 +1985,70 @@ final class MuralUITests: XCTestCase {
         app.typeKey("w", modifierFlags: .command)
     }
 
+    /// "Personalizado…" no fim da grade escolhe o tema próprio e abre o editor: mexer no controle de saturação muda a receita
+    /// e o padrão do app passa a ser o tema próprio. O neutro volta ao fim, e a saturação gravada volta ao valor de antes
+    /// (o editor grava a receita nas preferências dos testes, que ficam entre execuções).
+    @MainActor
+    func testSettingsCustomThemeSlidersChangeTheDefault() throws {
+        let app = launch()
+        let theme = app.buttons["toolbar-theme"].firstMatch
+        XCTAssertTrue(theme.waitForExistence(timeout: 10))
+        app.typeKey(",", modifierFlags: .command)
+        let general = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR title == %@", "Geral", "Geral"))
+            .matching(NSPredicate(format: "elementType != %d", XCUIElement.ElementType.staticText.rawValue)).firstMatch
+        XCTAssertTrue(general.waitForExistence(timeout: 10), "a aba Geral dos Ajustes deveria existir")
+        general.click()
+        let custom = app.buttons["settings-theme-custom"].firstMatch
+        let neutral = app.buttons["settings-theme-neutral"].firstMatch
+        XCTAssertTrue(custom.waitForExistence(timeout: 5), "a grade termina em Personalizado…")
+        func reveal(_ element: XCUIElement) {
+            let form = app.scrollViews.containing(.any, identifier: element.identifier).firstMatch
+            for _ in 0..<8 where !element.isHittable {
+                (form.exists ? form : app.windows.firstMatch).scroll(byDeltaX: 0, deltaY: -200)
+            }
+        }
+        reveal(neutral)
+        try XCTSkipUnless(neutral.isHittable, "o neutro está fora da tela: \(neutral.frame)")
+        if !neutral.isSelected { neutral.click() }
+        XCTAssertTrue(neutral.isSelected, "o neutro é o padrão dos testes")
+        reveal(custom)
+        try XCTSkipUnless(custom.isHittable, "a amostra está fora da tela: \(custom.frame)")
+
+        custom.click()
+        let followed = NSPredicate { _, _ in (theme.value as? String) == "Padrão (Personalizado)" }
+        let followsCustom = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: followed, object: nil)], timeout: 5)
+        let customSelected = custom.isSelected
+
+        let saturation = app.sliders["settings-theme-custom-saturation"].firstMatch
+        let sliderAppeared = saturation.waitForExistence(timeout: 5)
+        let wheelAppeared = app.descendants(matching: .any)["settings-theme-custom-wheel"].firstMatch.exists
+        var changed = false
+        var before = ""
+        if sliderAppeared {
+            reveal(saturation)
+            before = saturation.value as? String ?? ""
+            // O valor falado do controle é "N por cento"; a saturação vai de 0 a 60.
+            let percent = Double(before.split(separator: " ").first.map(String.init) ?? "")
+            saturation.adjust(toNormalizedSliderPosition: (percent ?? 30) / 60 < 0.5 ? 0.9 : 0.1)
+            let moved = NSPredicate { _, _ in (saturation.value as? String ?? "") != before }
+            changed = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 5) == .completed
+            if let percent { saturation.adjust(toNormalizedSliderPosition: percent / 60) }
+        }
+
+        reveal(neutral)
+        neutral.click()
+        let restored = NSPredicate { _, _ in neutral.isSelected }
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: restored, object: nil)], timeout: 5), .completed,
+            "o neutro deveria voltar a ser o padrão")
+        XCTAssertTrue(customSelected, "a amostra escolhida fica marcada")
+        XCTAssertEqual(followsCustom, .completed, "o mural sem tema próprio segue o tema próprio")
+        XCTAssertTrue(sliderAppeared, "escolher Personalizado… mostra o controle de saturação")
+        XCTAssertTrue(wheelAppeared, "e a roda de cor")
+        XCTAssertTrue(changed, "mexer no controle muda a saturação (era \(before))")
+        app.typeKey("w", modifierFlags: .command)
+    }
+
     /// O coração da barra favorita o mural da aba, e o favorito continua depois de fechar e reabrir o app.
     @MainActor
     func testFavoriteButtonPersistsAcrossRelaunch() throws {

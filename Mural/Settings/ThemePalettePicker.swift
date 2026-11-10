@@ -2,7 +2,8 @@ import SwiftUI
 
 /// O seletor de paleta: uma grade de amostras, cada uma com o mural, a página e o papel da paleta e o nome embaixo. Serve
 /// aos Ajustes (paleta padrão) e ao popover da barra (tema do mural da frente); cada um passa a sua seleção e o prefixo dos
-/// identificadores de acessibilidade.
+/// identificadores de acessibilidade. A última amostra, "Personalizado…", escolhe o tema próprio e abre sob a grade o
+/// editor dele (`CustomThemeEditor`).
 struct ThemePalettePicker: View {
     /// `nil` deixa nenhuma opção marcada: o popover do mural usa isso quando ele segue o padrão, e assim tocar na paleta
     /// que é igual ao padrão também muda a seleção (e fixa o mural nela).
@@ -29,14 +30,19 @@ struct ThemePalettePicker: View {
 
     var body: some View {
         // A grade nunca rola: nos Ajustes o formulário já rola, e o popover se ajusta ao conteúdo (o `ThemePopover`
-        // não limita a altura), então um `ScrollView` de reserva nunca seria escolhido. Com 14 amostras em quatro colunas
-        // são quatro fileiras, bem abaixo de qualquer tela.
-        grid
-            // Sem largura proposta (o popover se ajusta ao conteúdo), a grade pede a de quatro colunas.
-            .frame(idealWidth: 340)
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel("Tema")
-            .accessibilityIdentifier(identifierPrefix)
+        // não limita a altura), então um `ScrollView` de reserva nunca seria escolhido. Com 15 amostras em quatro colunas
+        // são quatro fileiras, e o editor do tema próprio soma uma roda e três linhas, ainda abaixo de qualquer tela.
+        VStack(alignment: .leading, spacing: 16) {
+            grid
+            if selection == .custom {
+                CustomThemeEditor(store: ThemeStore.shared, identifierPrefix: identifierPrefix)
+            }
+        }
+        // Sem largura proposta (o popover se ajusta ao conteúdo), a grade pede a de quatro colunas.
+        .frame(idealWidth: 340)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Tema")
+        .accessibilityIdentifier(identifierPrefix)
     }
 
     private var grid: some View {
@@ -67,12 +73,14 @@ private struct PaletteSwatchButton: View {
         Button(action: action) {
             VStack(spacing: 5) {
                 thumbnail
-                Text(palette.title)
+                Text(palette == .custom ? "Personalizado…" : palette.title)
                     .font(.caption)
                     // Texto principal em todas: o secundário ficaria abaixo de 4,5:1 sobre o fundo do popover, e a
                     // escolhida já se distingue pela borda e pela marca.
                     .foregroundStyle(.primary)
                     .lineLimit(1)
+                    // "Personalizado…" é o nome mais comprido e, na coluna mais estreita, cortaria as reticências.
+                    .minimumScaleFactor(0.8)
             }
             .contentShape(.rect)
         }
