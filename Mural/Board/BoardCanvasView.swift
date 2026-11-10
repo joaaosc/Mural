@@ -289,7 +289,7 @@ struct BoardCanvasView: View {
         // O VoiceOver (e os testes) leem quantos traços de tinta o mural tem: a tinta não tem elementos próprios.
         .accessibilityIdentifier("board-canvas")
         .accessibilityValue(InkWording.strokeCount(model.board.ink.count))
-        // Uma camada só por cima do mural: o foco de luz de quando a busca leva a um cartão (fora da acessibilidade, sem cliques).
+        // Uma camada só por cima do mural: o foco de luz de quando a busca leva a um cartão (sem cliques, e montada só enquanto toca: em repouso ela tiraria o ponto de clique do mural).
         .overlay { RevealSpotlightOverlay(spotlight: spotlight) }
         // Na área segura, o sistema já recua as barras de rolagem para fora da barra da janela e da lista de murais.
         .discreetScrollIndicators([.horizontal, .vertical])

@@ -63,22 +63,43 @@ final class RevealSpotlight {
     }
 }
 
-/// O véu do foco de luz: UMA camada por cima do mural (nunca por cartão), com um filtro Metal ligado só enquanto toca. Fica sempre
-/// na mesma árvore (sem `if`), não recebe cliques e não existe para a acessibilidade.
+/// O véu do foco de luz: UMA camada por cima do mural (nunca por cartão), com um filtro Metal ligado só enquanto toca. Só existe
+/// na árvore enquanto o foco toca (~0,7 s): em repouso não há nada montado por cima do mural.
 ///
-/// O animador só toca quando o gatilho muda e termina parado no valor final (0): por isso o gatilho é uma contagem desta view,
-/// que sobe a cada foco novo. O quadro tocado é guardado à parte, para o foco poder terminar no modelo sem tirar o quadro do
-/// meio da animação.
+/// O motivo: uma camada que ignora a área segura (o véu acompanha o mural sob a barra e a lista) vira, para a acessibilidade, um
+/// elemento "Outro" do tamanho da janela inteira, mesmo com `accessibilityHidden`, e fica por cima do mural. Montada em
+/// repouso, ela tirava o ponto de clique do `board-canvas` e dos cartões (XCUITest: "Unable to find hit point"; o Controle por
+/// Voz também). Medido em 10/11: com o véu montado `isHittable` dava falso no mural; sem `ignoresSafeArea`, ou sem o véu na
+/// árvore, dava verdadeiro. Durante a revelação a presença dura menos de um segundo, e os cliques de verdade passam
+/// (`allowsHitTesting(false)`).
 struct RevealSpotlightOverlay: View {
     let spotlight: RevealSpotlight?
     /// O mural livre passa sob a barra e a lista, e o véu o acompanha (o quadro vem em pontos da área inteira); a pasta aberta não: o
     /// véu fica no quadro da própria rolagem.
     var extendsUnderBars = true
 
+    var body: some View {
+        // O contêiner é um `ZStack` (e não um `Group`): o `if` dentro dele não repete modificadores em cada ramo.
+        ZStack {
+            // Um foco que ninguém desenhou até o fim (aba em segundo plano, tela ocupada) não aparece tarde.
+            if let focus = spotlight?.focus, focus.isActive(at: ProcessInfo.processInfo.systemUptime) {
+                SpotlightVeil(focus: focus, extendsUnderBars: extendsUnderBars)
+                    // Um foco novo é uma camada nova: começa do zero em vez de continuar a animação do anterior.
+                    .id(focus.serial)
+            }
+        }
+    }
+}
+
+/// O véu de UM foco: monta, toca uma vez (entrar, ficar e sair) e some com o foco. O animador só toca quando o gatilho muda e
+/// termina parado no valor final (0): por isso o gatilho é uma contagem que sobe uma vez, depois de a camada montar.
+private struct SpotlightVeil: View {
+    let focus: RevealSpotlight.Focus
+    let extendsUnderBars: Bool
+
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @State private var plays = 0
-    @State private var playing: RevealSpotlight.Focus?
 
     /// A largura da borda suave do recorte, em pontos. Fora do ator principal: o animador de quadros a lê num fecho `Sendable`.
     nonisolated private static let feather: Float = 44
@@ -90,11 +111,11 @@ struct RevealSpotlightOverlay: View {
         let shade = Theme.canvas(for: PaletteAppearance(colorScheme: colorScheme, contrast: contrast))
         // Discreto: no escuro o mural já é escuro, então o véu precisa de um pouco mais para se notar.
         let dim: Float = colorScheme == .dark ? 0.3 : 0.15
-        let frame = playing?.frame ?? .zero
+        let frame = focus.frame
         Rectangle()
             .fill(.black)
             .keyframeAnimator(initialValue: 0.0, trigger: plays) { content, amount in
-                // Curva suave na entrada e na saída; em repouso (0) o filtro fica desligado (`isEnabled`, sem trocar de ramo) e a
+                // Curva suave na entrada e na saída; antes de tocar (0) o filtro fica desligado (`isEnabled`, sem trocar de ramo) e a
                 // camada nem é desenhada.
                 let eased = Float(amount * amount * (3 - 2 * amount))
                 content
@@ -116,10 +137,6 @@ struct RevealSpotlightOverlay: View {
             .ignoresSafeArea(edges: extendsUnderBars ? .all : [])
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-            .onChange(of: spotlight?.focus, initial: true) { _, new in
-                guard let new, new.serial != playing?.serial, new.isActive(at: ProcessInfo.processInfo.systemUptime) else { return }
-                playing = new
-                plays &+= 1
-            }
+            .onAppear { plays &+= 1 }
     }
 }
