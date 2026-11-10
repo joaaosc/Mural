@@ -130,4 +130,38 @@ struct LibraryOrganizationModelTests {
         #expect(reloaded.folder(withID: styled.id) == model.organization.folder(withID: styled.id))
         #expect(reloaded.folders.count == 2)
     }
+
+    @Test("Somente leitura porque o arquivo não abria: a releitura ao voltar ao app adota o arquivo, sem gravar por cima dele antes")
+    func readOnlyIsRetriedWhenTheFileOpensAgain() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let board = BoardID()
+        let store = LibraryOrganizationStore(rootDirectory: directory)
+        try await store.save(LibraryOrganization.empty.settingFavorite(board, true))
+        let file = directory.appendingPathComponent(LibraryOrganizationStore.fileName)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: file.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path) }
+
+        let model = LibraryOrganizationModel(directory: directory)
+        await model.load()
+        #expect(model.isReadOnly && !model.isFavorite(board))
+        // Ainda sem abrir: a releitura não muda nada.
+        await model.reloadIfReadOnly()
+        #expect(model.isReadOnly)
+        // Mudança feita sobre o índice vazio: só na memória.
+        let other = BoardID()
+        await model.setFavorite(other, true)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+        let before = model.revision
+        await model.reloadIfReadOnly()
+
+        #expect(!model.isReadOnly)
+        #expect(model.isFavorite(board) && !model.isFavorite(other))
+        #expect(model.revision > before)
+        #expect(await LibraryOrganizationStore(rootDirectory: directory).load().favorites == [board])
+        // Daqui em diante grava de novo.
+        await model.setFavorite(other, true)
+        #expect(await LibraryOrganizationStore(rootDirectory: directory).load().favorites == [board, other])
+    }
 }

@@ -18,10 +18,24 @@ final class LibraryOrganizationModel {
 
     @ObservationIgnored private let store: LibraryOrganizationStore
     @ObservationIgnored private var loadTask: Task<Void, Never>?
+    @ObservationIgnored private var activationObserver: Task<Void, Never>?
+    @ObservationIgnored private var isReloading = false
 
     init(directory: URL) {
         store = LibraryOrganizationStore(rootDirectory: directory)
         loadTask = Task { [weak self] in await self?.performLoad() }
+        // "Não consegui ler" pode ser passageiro (disco, arquivo ainda só na nuvem): a volta ao app é a hora de tentar de novo.
+        activationObserver = Task { @MainActor [weak self] in
+            let activations = NotificationCenter.default.notifications(named: NSApplication.didBecomeActiveNotification)
+            for await _ in activations {
+                guard let self else { return }
+                await self.reloadIfReadOnly()
+            }
+        }
+    }
+
+    isolated deinit {
+        activationObserver?.cancel()
     }
 
     /// Espera a leitura inicial (única, mesmo com várias chamadas).
@@ -36,6 +50,21 @@ final class LibraryOrganizationModel {
         // a memória ainda é a inicial.
         organization = loaded
         isLoaded = true
+        revision &+= 1
+    }
+
+    /// Relê o arquivo se ele estava somente leitura e, se agora abre, troca a memória pelo que está no disco. O que mudou na
+    /// memória durante o somente leitura (montado sobre o índice vazio, nunca gravado) dá lugar ao arquivo, que é o completo.
+    /// Uma releitura por vez; enquanto ela não troca a memória, nada é gravado (`commit`), para o índice vazio não ir por cima.
+    func reloadIfReadOnly() async {
+        await load()
+        guard isReadOnly, !isReloading else { return }
+        isReloading = true
+        defer { isReloading = false }
+        let loaded = await store.load()
+        guard !(await store.isReadOnly) else { return }
+        organization = loaded
+        isReadOnly = false
         revision &+= 1
     }
 
@@ -121,11 +150,13 @@ final class LibraryOrganizationModel {
         await commit(change(organization))
     }
 
-    /// Atualiza a memória na hora e grava só se algo mudou.
+    /// Atualiza a memória na hora e grava só se algo mudou e o índice não é somente leitura.
     private func commit(_ updated: LibraryOrganization) async {
         guard updated != organization else { return }
         organization = updated
         revision &+= 1
+        // O arquivo pode já ter voltado a abrir numa releitura em curso: só ela libera a gravação, junto com a troca da memória.
+        guard !isReadOnly else { return }
         try? await store.save(updated)
     }
 }
