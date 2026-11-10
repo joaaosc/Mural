@@ -64,7 +64,9 @@ final class TextEditorUITests: XCTestCase {
         XCTAssertLessThan(window.frame.maxX - wordCount.frame.maxX, 40, "encostada à direita")
         XCTAssertLessThan(window.frame.maxY - wordCount.frame.maxY, 40, "encostada embaixo")
 
-        // ⌘⇧L: lista com marcadores.
+        // ⌘⇧L: lista com marcadores. O primeiro ⌘A também confirma a correção automática da última palavra ("leite" vira
+        // "Leite"), que deixa só o cursor; o segundo seleciona o texto todo. Sem seleção, a lista vale só para a linha do cursor.
+        app.typeKey("a", modifierFlags: .command)
         app.typeKey("a", modifierFlags: .command)
         app.typeKey("l", modifierFlags: [.command, .shift])
         let isList = NSPredicate { _, _ in self.fieldText(in: app).hasPrefix("- ") }
@@ -96,6 +98,87 @@ final class TextEditorUITests: XCTestCase {
         window.buttons[XCUIIdentifierCloseWindow].click()
         XCTAssertTrue(window.waitForNonExistence(timeout: 5), "vazio fecha sem confirmação")
         XCTAssertFalse(app.buttons["Descartar"].exists)
+    }
+
+    // MARK: Barra de formatação
+
+    /// Espera o texto do campo ficar igual ao esperado, sem diferença de maiúsculas (a correção automática do Mac pode pôr
+    /// maiúscula no começo da linha).
+    @MainActor
+    private func waitForText(_ expected: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let matches = NSPredicate { _, _ in self.fieldText(in: app).lowercased() == expected.lowercased() }
+        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: matches, object: nil)], timeout: 5)
+        XCTAssertEqual(result, .completed, "texto do campo: \(fieldText(in: app))", file: file, line: line)
+    }
+
+    /// A barra do alto formata o Markdown: negrito e bloco de código pelos botões, a letra pelo menu "Aa"; com texto longo, as
+    /// primeiras linhas rolam por baixo da barra. A janela vai anexada no claro e no escuro.
+    @MainActor
+    func testToolbarFormatsBoldAndCodeBlockAndChangesTheFont() throws {
+        for appearance in ["light", "dark"] {
+            let app = XCUIApplication()
+            app.terminate()
+            app.launchArguments = [
+                "-ApplePersistenceIgnoreState", "YES", "-editorAsSeparateApp", "NO", "-appAppearance", appearance, "-uiTesting",
+            ]
+            app.launch()
+            app.activate()
+            openEditorFromMenu(in: app)
+            let window = editorWindow(in: app)
+            XCTAssertTrue(window.waitForExistence(timeout: 10), "a janela do editor deveria abrir")
+            let field = window.textViews.firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            field.click()
+            field.typeText("Compras")
+            app.typeKey("a", modifierFlags: .command)
+
+            // Negrito pelo botão da barra.
+            let bold = window.descendants(matching: .any)["editor-toolbar-bold"].firstMatch
+            XCTAssertTrue(bold.waitForExistence(timeout: 5), "a barra deveria ter o negrito")
+            bold.click()
+            waitForText("**Compras**", in: app)
+            let state = XCTAttachment(string: "negrito: valor \(String(describing: bold.value)), selecionado \(bold.isSelected)")
+            state.name = "estado-do-negrito-\(appearance)"
+            state.lifetime = .keepAlways
+            add(state)
+
+            // Bloco de código pelo botão, numa linha nova: as cercas envolvem a linha do cursor.
+            app.typeKey(.rightArrow, modifierFlags: .command)
+            field.typeText("\nx = 1")
+            let codeBlock = window.descendants(matching: .any)["editor-toolbar-codeblock"].firstMatch
+            XCTAssertTrue(codeBlock.waitForExistence(timeout: 5), "a barra deveria ter o bloco de código")
+            codeBlock.click()
+            let formatted = "**Compras**\n```\nx = 1\n```"
+            waitForText(formatted, in: app)
+
+            // A letra pelo menu "Aa": Mono. O texto não muda.
+            window.descendants(matching: .any)["editor-toolbar-font"].firstMatch.click()
+            let mono = app.menuItems["Mono"].firstMatch
+            XCTAssertTrue(mono.waitForExistence(timeout: 5), "o menu da fonte deveria oferecer Mono")
+            mono.click()
+            XCTAssertEqual(fieldText(in: app).lowercased(), formatted.lowercased(), "trocar a fonte não muda o texto")
+
+            // Texto longo depois do bloco: o campo rola até o fim e as primeiras linhas passam por baixo da barra.
+            app.typeKey(.downArrow, modifierFlags: .command)
+            field.typeText("\n")
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(
+                (1...40).map { "Linha \($0) do texto que rola por baixo da barra de ferramentas do editor." }.joined(separator: "\n"),
+                forType: .string)
+            app.typeKey("v", modifierFlags: .command)
+            XCTAssertTrue(fieldText(in: app).hasSuffix("Linha 40 do texto que rola por baixo da barra de ferramentas do editor."))
+            Thread.sleep(forTimeInterval: 0.5)
+            let screenshot = XCTAttachment(screenshot: window.screenshot())
+            screenshot.name = "barra-com-texto-por-baixo-\(appearance)"
+            screenshot.lifetime = .keepAlways
+            add(screenshot)
+
+            window.buttons[XCUIIdentifierCloseWindow].click()
+            let discard = app.buttons["Descartar"].firstMatch
+            if discard.waitForExistence(timeout: 5) { discard.click() }
+            XCTAssertTrue(window.waitForNonExistence(timeout: 5))
+            app.terminate()
+        }
     }
 
     // MARK: Inserir
