@@ -793,15 +793,31 @@ final class MuralUITests: XCTestCase {
         let next = app.buttons["tutorial-next"].firstMatch
         let previous = app.buttons["tutorial-previous"].firstMatch
         XCTAssertFalse(previous.isEnabled, "na primeira página não há para onde voltar")
+        // Com o foco do teclado no link, o macOS 27 pinta um retângulo azul-claro em volta dele: o foco tem de sair de lá
+        // assim que a folha assenta (sem navegação por teclado no sistema, ele nunca chega a entrar).
+        let hide = app.descendants(matching: .any)["tutorial-hide-button"].firstMatch
+        let focusLeft = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in !Self.isKeyboardFocused(hide.debugDescription) }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [focusLeft], timeout: 3), .completed, "o foco do teclado não fica no link de ocultar")
+        attachWindow(of: app, named: "tutorial-primeira-pagina")
         for _ in 0..<6 {
             XCTAssertTrue(next.isEnabled)
             next.click()
         }
         XCTAssertFalse(next.isEnabled, "a sétima página é a última")
         XCTAssertTrue(previous.isEnabled)
+        // Na última página o botão de avançar desabilita com o foco nele: o foco não pode voltar sozinho para o link.
+        XCTAssertFalse(Self.isKeyboardFocused(hide.debugDescription), "na última página o foco não volta ao link de ocultar")
+        attachWindow(of: app, named: "tutorial-ultima-pagina")
 
         app.buttons["tutorial-close"].firstMatch.click()
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "Fechar dispensa a folha")
+    }
+
+    /// O foco do teclado não é propriedade pública do elemento no macOS: só aparece na linha "Attributes:" da descrição de
+    /// depuração dele (as linhas seguintes citam os ancestrais, que também podem estar marcados).
+    nonisolated private static func isKeyboardFocused(_ debugDescription: String) -> Bool {
+        debugDescription.split(separator: "\n").first { $0.hasPrefix("Attributes:") }?.contains("Keyboard Focused") ?? false
     }
 
     /// Escolhe um comando da barra de menus, achando o menu pelo comando (que vale em qualquer idioma do sistema). A barra fica
@@ -1092,14 +1108,12 @@ final class MuralUITests: XCTestCase {
         let selected = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in notes.isSelected }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 5), .completed, "Destacar › Notas deveria selecionar o botão Notas")
 
-        // Ao reabrir, o item aparece marcado (o menu mostra "✓" no valor do item).
+        // A marca "✓" do item não chega ao XCUITest no macOS (nem como valor, nem como seleção): quem prova o destaque é o botão
+        // da barra, acima. Aqui só se confere que o submenu continua alcançável com o destaque ligado.
         let reopened = openHighlightSubmenu(in: app)
-        let marked = reopened.menuItems["Destacar"].menuItems["Notas"].firstMatch
-        XCTAssertTrue(marked.waitForExistence(timeout: 5), "Destacar lista Notas ao reabrir")
-        let checked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in marked.value as? String == "✓" }, object: nil)
-        XCTAssertEqual(
-            XCTWaiter.wait(for: [checked], timeout: 5), .completed,
-            "o item Notas deveria vir marcado, valor: \(String(describing: marked.value))")
+        XCTAssertTrue(
+            reopened.menuItems["Destacar"].menuItems["Notas"].firstMatch.waitForExistence(timeout: 5),
+            "Destacar lista Notas ao reabrir")
 
         // Ocultar Filtros no mesmo menu aberto: o grupo some da barra.
         reopened.menuItems["Ocultar Filtros"].firstMatch.click()
