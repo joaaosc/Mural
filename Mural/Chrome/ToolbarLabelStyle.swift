@@ -19,18 +19,26 @@ struct ToolbarLabelStyle: LabelStyle {
             .frame(minHeight: FloatingToolbar.compactControlHeight)
             .contentShape(.rect)
         } else {
-            stacked(configuration)
+            ToolbarStackedLabel(icon: configuration.icon, title: configuration.title, showsTitle: showsTitle)
         }
     }
+}
 
-    private func stacked(_ configuration: Configuration) -> some View {
+/// O ícone com a legenda embaixo, em views soltas: o `Menu` desenha o próprio rótulo e ignora um `LabelStyle`, então o botão
+/// "Cor" da barra usa esta view direto para ficar igual aos vizinhos (ícone sobre a legenda, no mesmo tamanho).
+struct ToolbarStackedLabel<Icon: View, Title: View>: View {
+    let icon: Icon
+    let title: Title
+    var showsTitle: Bool
+
+    var body: some View {
         VStack(spacing: 3) {
-            configuration.icon
+            icon
                 .font(.body.weight(.medium))
                 .imageScale(.large)
                 .frame(height: 18)
             if showsTitle {
-                configuration.title
+                title
                     .font(.caption2)
                     .lineLimit(1)
             }

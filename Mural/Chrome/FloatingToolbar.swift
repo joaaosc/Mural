@@ -112,33 +112,37 @@ extension FloatingToolbar {
 
     /// Destaque por cor: as sete cores do menu dos cartões; a escolhida esmaece os cartões de outra cor.
     fileprivate var colorFilterMenu: some View {
-        Menu {
-            Picker("Destacar a cor", selection: $colorFilter) {
-                ForEach(TagColor.allCases) { color in
-                    Label(color.displayName, systemImage: differentiateWithoutColor ? color.symbolName : "circle.fill")
-                        .tint(color.color)
-                        .tag(Optional(color))
+        // O visual é um rótulo comum, igual ao dos vizinhos (ícone sobre a legenda); o `Menu` fica por cima, transparente, só para
+        // abrir as opções: ele desenha o próprio rótulo (ícone ao lado do texto, maior e cinza) e ignora estilo de rótulo.
+        ToolbarStackedLabel(icon: Image(systemName: colorFilterSymbol), title: Text("Cor"), showsTitle: isRail)
+            .foregroundStyle(colorFilter.map { AnyShapeStyle($0.color) } ?? AnyShapeStyle(.primary))
+            .background {
+                if colorFilter != nil { SelectionHighlight(shape: .rect(cornerRadius: 10), tinted: true, opacity: 0.16) }
+            }
+            .overlay {
+                Menu {
+                    Picker("Destacar a cor", selection: $colorFilter) {
+                        ForEach(TagColor.allCases) { color in
+                            Label(color.displayName, systemImage: differentiateWithoutColor ? color.symbolName : "circle.fill")
+                                .tint(color.color)
+                                .tag(Optional(color))
+                        }
+                    }
+                    .pickerStyle(.palette)
+                    if colorFilter != nil {
+                        Button("Mostrar todas as cores") { colorFilter = nil }
+                    }
+                } label: {
+                    Color.clear.contentShape(.rect)
                 }
+                .menuStyle(.button)
+                .buttonStyle(.borderless)
+                .menuIndicator(.hidden)
+                .help(colorFilter.map { "Destacando \($0.displayName.lowercased()) (clique para trocar)" } ?? "Destacar uma cor")
+                .accessibilityLabel("Destacar a cor")
+                .accessibilityValue(colorFilter?.displayName ?? "Todas")
+                .accessibilityIdentifier("color-filter")
             }
-            .pickerStyle(.palette)
-            if colorFilter != nil {
-                Button("Mostrar todas as cores") { colorFilter = nil }
-            }
-        } label: {
-            Label("Cor", systemImage: colorFilterSymbol)
-                .labelStyle(ToolbarLabelStyle(showsTitle: isRail))
-                .foregroundStyle(colorFilter.map { AnyShapeStyle($0.color) } ?? AnyShapeStyle(.primary))
-        }
-        .menuStyle(.button)
-        .buttonStyle(.borderless)
-        .menuIndicator(.hidden)
-        .background {
-            if colorFilter != nil { SelectionHighlight(shape: .rect(cornerRadius: 10), tinted: true, opacity: 0.16) }
-        }
-        .help(colorFilter.map { "Destacando \($0.displayName.lowercased()) (clique para trocar)" } ?? "Destacar uma cor")
-        .accessibilityLabel("Destacar a cor")
-        .accessibilityValue(colorFilter?.displayName ?? "Todas")
-        .accessibilityIdentifier("color-filter")
     }
 }
 
