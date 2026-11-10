@@ -28,7 +28,11 @@ enum ThumbnailLoader {
             } onCancel: {
                 generator.cancel()
             }
-        case .pdf, .book:
+        case .book:
+            // A capa declarada no próprio EPUB; livro sem capa não tem miniatura (o cartão mostra o tecido).
+            guard let data = BookFileInfo.read(at: url)?.coverData else { return nil }
+            image = await BookCoverLoader.decode(data, maxPixelSize: maxPixelSize)
+        case .pdf:
             guard let page = PDFDocument(url: url)?.page(at: 0) else { return nil }
             let bounds = page.bounds(for: .mediaBox)
             let scale = CGFloat(maxPixelSize) / max(bounds.width, bounds.height, 1)

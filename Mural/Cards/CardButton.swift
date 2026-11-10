@@ -92,7 +92,7 @@ struct CardButton: View {
         }
         .buttonStyle(.plain)
         // Só no botão do cartão: aplicado depois das sobreposições, o rótulo cobriria também o da bolinha.
-        .accessibilityLabel(item.title)
+        .accessibilityLabel(CardAccessibilityValue.label(for: item))
         .accessibilityValue(detail, isEnabled: !detail.isEmpty)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .nudgeActions(onNudge.map { onNudge in { delta in onNudge(item.id, delta) } })

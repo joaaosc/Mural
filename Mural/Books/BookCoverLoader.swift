@@ -6,7 +6,10 @@ import ImageIO
 /// com uma memória pequena para a lista não baixar de novo a cada linha que reaparece na rolagem.
 nonisolated enum BookCoverLoader {
     /// Maior lado, em pixels, da imagem guardada: 150 pt a 2x são 300; sobra para a prévia em tela de densidade maior.
-    private static let maximumPixelSize = 900
+    static let maximumPixelSize = 900
+    /// O lado pedido à loja: o mesmo da prévia grande da busca (`BookSearchDecoder.coverURLs`), então a capa que a busca já baixou
+    /// está na memória quando o cartão a pede.
+    static let coverSide = 600
     /// `NSCache` é seguro entre threads; o SDK só não o marca como `Sendable`.
     private nonisolated(unsafe) static let cache: NSCache<NSURL, CGImage> = {
         let cache = NSCache<NSURL, CGImage>()
@@ -27,13 +30,14 @@ nonisolated enum BookCoverLoader {
         return image
     }
 
-    @concurrent private static func decode(_ data: Data) async -> CGImage? {
+    /// Decodifica já reduzida (o maior lado não passa de `maxPixelSize`); `nil` se os bytes não forem uma imagem.
+    @concurrent static func decode(_ data: Data, maxPixelSize: Int = maximumPixelSize) async -> CGImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else {
             return nil
         }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceThumbnailMaxPixelSize: maximumPixelSize,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceShouldCacheImmediately: true,
         ]

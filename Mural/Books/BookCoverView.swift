@@ -20,7 +20,9 @@ struct BookCoverView: View {
     /// O quanto das páginas aparece à direita e embaixo.
     private var pagesEdge: CGFloat { max(1.5, width * 0.02) }
     private var spineWidth: CGFloat { max(3, width * 0.07) }
-    private var cornerRadius: CGFloat { max(2, width * 0.03) }
+    /// O canto do cartão (`Theme.cardCorner`, definido para 150 pt de largura) proporcional ao livro: o anel de seleção e o de foco do
+    /// cartão têm esse mesmo raio, e a miniatura de lista não fica com um canto maior que a capa.
+    private var cornerRadius: CGFloat { max(2, Theme.cardCorner * width / 150) }
     private var hairline: CGFloat { width >= 100 ? 1 : 0.5 }
     /// Abaixo disto o texto do tecido não se lê: a miniatura mostra só a cor.
     private var showsText: Bool { width >= 64 }
@@ -38,8 +40,8 @@ struct BookCoverView: View {
     }
 
     private var accessibilityLabel: String {
-        guard let author, !author.isEmpty else { return "Livro: \(title)" }
-        return "Livro: \(title), de \(author)"
+        guard let author, !author.isEmpty else { return "Livro, \(title)" }
+        return "Livro, \(title), de \(author)"
     }
 
     // MARK: Páginas

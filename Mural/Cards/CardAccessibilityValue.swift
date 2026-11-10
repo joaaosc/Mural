@@ -37,6 +37,21 @@ enum VideoPreviewPhase: Equatable {
 /// O valor de acessibilidade de um cartão: o que o desenho mostra e o rótulo (o título) não diz. Sem o valor, a voz
 /// leria só o título, sem a contagem da pasta, o prazo do lembrete ou o artista.
 enum CardAccessibilityValue {
+    /// O rótulo do cartão: o título; no livro, "Livro, <título>, de <autor>" (o autor só quando o cartão o guarda: o livro de arquivo
+    /// não guarda).
+    static func label(for item: BoardItem) -> String {
+        switch item.kind {
+        case .book:
+            return "Livro, \(item.title)"
+        case .appLink:
+            guard let snapshot = item.appLink, snapshot.app == .books else { return item.title }
+            guard let author = snapshot.book?.author else { return "Livro, \(item.title)" }
+            return "Livro, \(item.title), de \(author)"
+        default:
+            return item.title
+        }
+    }
+
     /// Partes separadas por vírgula; vazio quando o cartão não tem nada além do título. `childCount` só vale para pasta.
     static func text(
         for item: BoardItem, childCount: Int = 0, videoPreview: VideoPreviewPhase = .idle,
