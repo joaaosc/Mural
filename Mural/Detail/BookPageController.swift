@@ -1,6 +1,5 @@
 import CoreGraphics
 import Foundation
-import ImageIO
 import MuralBook
 import MuralKit
 import Observation
@@ -378,7 +377,8 @@ final class BookPageController {
         if unsupported, let item = package.coverImage, let entry = archive.entry(named: item.path), entry.size <= maxCoverBytes,
             let data = try? archive.data(for: entry)
         {
-            cover = thumbnail(of: data)
+            // O mesmo decodificador das demais capas: confere o tamanho declarado antes de decodificar.
+            cover = await BookCoverLoader.decode(data)
         }
         let readable: Set<String> = ["application/xhtml+xml", "image/svg+xml"]
         let chapters = package.spine().filter { item in
@@ -389,16 +389,5 @@ final class BookPageController {
             server: BookSchemeHandler(host: host, archive: archive, package: package), chapterPaths: chapters.map(\.path),
             title: package.title, author: package.authors.first, cover: cover, isProtected: package.isProtected,
             isFixedLayout: package.isFixedLayout)
-    }
-
-    private nonisolated static func thumbnail(of data: Data) -> CGImage? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else {
-            return nil
-        }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 900,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-        ]
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 }
