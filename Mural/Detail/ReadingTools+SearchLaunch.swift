@@ -16,4 +16,21 @@ extension ReadingTools {
         beginSearch()
         search(for: term, preferringPage: pageIndex)
     }
+
+    /// Liga a busca interna no termo da nota que a busca de conteúdo abriu: o primeiro achado fica selecionado e a página rola até
+    /// ele. Espera a nota entrar na página; passado o prazo, desiste sem fazer nada.
+    ///
+    /// O painel abre antes e a busca roda depois que ele assenta: a página muda de largura enquanto o painel entra, e o texto
+    /// quebra de outro jeito, então rolar antes erraria o lugar do achado.
+    func startNoteSearch(for term: String, timeout: Duration = .seconds(10)) async {
+        let deadline = ContinuousClock.now + timeout
+        while !isNote {
+            guard ContinuousClock.now < deadline else { return }
+            do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+        }
+        beginSearch()
+        do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+        guard isNote else { return }
+        search(for: term)
+    }
 }

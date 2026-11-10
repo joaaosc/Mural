@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import StretchText
 
 /// Comandos que o `PDFKitView` entrega às ferramentas de leitura ao montar. O `PDFView` é do AppKit e fica com o `PDFKitView`,
 /// como acontece com os do zoom (`PDFZoomCommands`).
@@ -63,6 +64,11 @@ final class ReadingTools {
     /// O capítulo em que a leitura está (posição na ordem de leitura).
     private(set) var bookChapter = 0
 
+    /// A página aberta é uma nota: o painel mostra o sumário dela (os títulos do Markdown) e a busca no texto. O que a nota entrega
+    /// (títulos, achados, pedido de rolagem) mora em `note`.
+    private(set) var isNote = false
+    let note = NoteReading()
+
     /// A aba do painel à mostra.
     var tab: ReadingPanelTab = .outline
 
@@ -90,18 +96,18 @@ final class ReadingTools {
     @ObservationIgnored private var preferredPage: Int?
     @ObservationIgnored private var owner: ObjectIdentifier?
 
-    var hasDocument: Bool { pageCount > 0 || bookChapterCount > 0 }
+    var hasDocument: Bool { pageCount > 0 || bookChapterCount > 0 || isNote }
 
-    /// As abas que o painel oferece: o livro não tem destaques (ficam para o PDF).
+    /// As abas que o painel oferece: o livro e a nota não têm destaques (ficam para o PDF).
     var availableTabs: [ReadingPanelTab] {
-        isBook ? [.outline, .search] : ReadingPanelTab.allCases
+        isBook || isNote ? [.outline, .search] : ReadingPanelTab.allCases
     }
 
     var hasResults: Bool { !results.isEmpty }
 
     /// Dá para trocar entre uma e duas páginas: o documento abriu e a posição de leitura já foi restaurada.
     /// Só vale para o PDF: o livro decide sozinho entre uma e duas páginas, pela largura da janela.
-    var canToggleTwoPages: Bool { !isBook && hasDocument && !isRestoringPosition }
+    var canToggleTwoPages: Bool { !isBook && !isNote && hasDocument && !isRestoringPosition }
 
     // MARK: Painel
 
@@ -132,6 +138,7 @@ final class ReadingTools {
     func attachPDF(_ commands: PDFReadingCommands, owner: AnyObject) {
         self.commands = commands
         self.owner = ObjectIdentifier(owner)
+        dropNote()
         // Se a saída do livro anterior chegar depois (outro dono), o que era dele não pode sobrar no painel do PDF.
         isBook = false
         goToBookChapter = nil
@@ -153,6 +160,7 @@ final class ReadingTools {
             goToPage: { _ in }, search: book.search, cancelSearch: book.cancelSearch, showResult: book.showResult)
         goToBookChapter = book.goToChapter
         self.owner = ObjectIdentifier(owner)
+        dropNote()
         isBook = true
         // O mesmo cuidado, ao contrário: nada de PDF sobra no painel do livro.
         setDocument(pageCount: 0)
@@ -303,5 +311,71 @@ final class ReadingTools {
     func goToPage(_ index: Int) {
         guard (0..<pageCount).contains(index) else { return }
         commands?.goToPage(index)
+    }
+
+    // MARK: Nota
+
+    /// A página de leitura de uma nota entrega o texto dobrado; o painel passa a mostrar o sumário e a busca dela. Chamado de novo
+    /// com o texto novo da mesma nota (uma tarefa marcada), refaz o índice e a busca em curso. `owner` evita que a saída de uma
+    /// nota antiga apague a nova.
+    func attachNote(itemID: UUID, result: FoldResult, owner: AnyObject) {
+        let isSameNote = isNote && self.owner == ObjectIdentifier(owner) && note.itemID == itemID
+        // A busca da nota anterior (ou do PDF) não vale para esta.
+        if !isSameNote { clearSearch() }
+        self.owner = ObjectIdentifier(owner)
+        isBook = false
+        goToBookChapter = nil
+        if bookChapterCount != 0 { bookChapterCount = 0 }
+        if !bookOutline.isEmpty { bookOutline = [] }
+        // Nada de PDF sobra no painel da nota. Não é `setDocument(pageCount: 0)`: ele limparia a busca em curso.
+        if pageCount != 0 { pageCount = 0 }
+        if !outline.isEmpty { outline = [] }
+        commands = PDFReadingCommands(
+            goToPage: { _ in },
+            search: { [weak self] term in self?.searchNote(term) },
+            cancelSearch: { [weak self] in self?.note.clearSearch() },
+            showResult: { [weak self] position in self?.note.show(position) })
+        isNote = true
+        note.load(itemID: itemID, result: result)
+        if isSameNote, searchPhase != .idle { refreshNoteSearch() }
+    }
+
+    func detachNote(owner: AnyObject) {
+        guard self.owner == ObjectIdentifier(owner) else { return }
+        clearSearch()
+        commands = nil
+        self.owner = nil
+        dropNote()
+        // Sem nota na página (outra aberta, ou a edição começou) não há o que o painel mostrar.
+        reset()
+    }
+
+    /// Clicar numa linha do sumário da nota.
+    func goToNoteHeading(_ id: Int) {
+        note.goToHeading(id)
+    }
+
+    private func dropNote() {
+        guard isNote else { return }
+        isNote = false
+        note.unload()
+    }
+
+    /// A busca na nota é síncrona: o texto já está na memória, então a lista chega inteira de uma vez.
+    private func searchNote(_ term: String) {
+        let outcome = note.search(term)
+        searchDidUpdate(hits: outcome.hits, isFinished: true, isCapped: outcome.isCapped)
+    }
+
+    /// O texto da nota mudou com a busca ligada: refaz a lista e volta ao achado que estava selecionado, quando ele ainda existe.
+    private func refreshNoteSearch() {
+        let kept = currentResult
+        search(for: query)
+        if let kept, results.indices.contains(kept) { selectResult(kept) }
+    }
+
+    /// Onde a linha da lista diz que o achado está: a página (PDF), o capítulo (livro) ou a seção (nota).
+    func place(of hit: PDFSearchHit) -> String {
+        isBook || isNote ? hit.pageLabel : "Página \(hit.pageLabel)"
     }
 }

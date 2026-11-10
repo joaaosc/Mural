@@ -133,7 +133,8 @@ struct SearchRevealTests {
         let tabs = MuralTabs(registry: BoardSessionRegistry(library: library))
         let search = LibrarySearchModel(library: library)
         await search.refresh(entries: try await library.listSaved(), tabs: tabs)
-        search.query = "acme"
+        // Pelo título: um achado no TEXTO de uma nota abre a página dela com a busca interna (`SearchNoteRevealTests`).
+        search.query = "ata"
         for _ in 0..<100 where search.results == nil { try await Task.sleep(for: .milliseconds(50)) }
         let hit = try #require(search.results?.groups.first?.hits.first)
 

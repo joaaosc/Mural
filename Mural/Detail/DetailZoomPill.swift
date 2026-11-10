@@ -49,8 +49,8 @@ struct DetailZoomPill: View {
                     zoom.fitTextWidth()
                 }
                 .accessibilityIdentifier("detail-fit-width")
-                if let reading, reading.isBook {
-                    // O livro aberto tem sumário e busca no painel, como o PDF (a nota não): o mesmo botão, com o estado no RÓTULO.
+                if let reading, reading.isBook || reading.isNote {
+                    // O livro e a nota abertos têm sumário e busca no painel, como o PDF: o mesmo botão, com o estado no RÓTULO.
                     button(
                         reading.isPanelOpen ? "Ocultar painel de leitura" : "Mostrar painel de leitura",
                         symbol: "sidebar.trailing", shortcut: "⌃⌘I"

@@ -8,27 +8,40 @@ import SwiftUI
 ///
 /// Os parágrafos guardados são abertos já no estado inicial, antes do primeiro
 /// layout, para que a restauração da rolagem encontre a altura certa.
+///
+/// Na página de uma nota (`note` presente), a busca do painel de leitura pinta os achados no texto e abre os parágrafos dobrados
+/// que os guardam, só enquanto a busca vale: o que a busca abriu fecha quando ela acaba e nunca vai para a memória da sessão.
 struct FoldedTextView: View {
     let itemID: UUID
     let result: FoldResult
     let session: BoardWindowSession?
+    let note: NoteReading?
 
     @State private var state: StretchState
+    /// Os trechos que a BUSCA abriu (e a pessoa não): os únicos que ela fecha de volta e que não entram na memória da sessão.
+    @State private var searchOpened = SearchOpenedStretches()
 
-    init(itemID: UUID, result: FoldResult, session: BoardWindowSession?) {
+    init(itemID: UUID, result: FoldResult, session: BoardWindowSession?, note: NoteReading? = nil) {
         self.itemID = itemID
         self.result = result
         self.session = session
+        self.note = note
         _state = State(initialValue: Self.restoredState(itemID: itemID, result: result, session: session))
     }
 
     var body: some View {
         StretchMarkdownView(result: result, state: $state)
+            // A página mede os blocos à vista para saber em que título se lê (`TextDetailView`).
+            .scrollTargetLayout(isEnabled: note != nil)
+            .stretchMarkdownHighlights(note?.highlights(isOpen: { state.isOpen($0) }) ?? [])
             .onChange(of: result) { old, new in
                 adopt(new, replacing: old)
             }
             .onChange(of: state.openIDs) { _, ids in
                 record(ids)
+            }
+            .onChange(of: note?.stretchesToOpen, initial: true) { _, ids in
+                searchOpened.sync(&state, with: ids ?? [])
             }
     }
 
@@ -39,12 +52,14 @@ struct FoldedTextView: View {
         if new.segmentation.source == old.segmentation.source {
             state.replaceDocument(new.document)
         } else {
+            searchOpened.reset()
             state = Self.restoredState(itemID: itemID, result: new, session: session)
+            searchOpened.sync(&state, with: note?.stretchesToOpen ?? [])
         }
     }
 
     private func record(_ ids: Set<StretchID>) {
-        session?.recordOpenStretches(ids, for: itemID, source: result.segmentation.source)
+        session?.recordOpenStretches(ids.subtracting(searchOpened.ids), for: itemID, source: result.segmentation.source)
     }
 
     private static func restoredState(itemID: UUID, result: FoldResult, session: BoardWindowSession?) -> StretchState {

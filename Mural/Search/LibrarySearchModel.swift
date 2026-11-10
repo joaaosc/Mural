@@ -40,6 +40,14 @@ final class LibrarySearchModel {
         let term: String
     }
 
+    /// A nota que a busca de conteúdo abriu e o termo para a busca interna dela. Quem atende é a página da nota (`TextDetailView`),
+    /// que o consome (`consumeNoteSearch`); um pedido que ninguém atendeu some sozinho.
+    struct PendingNoteSearch: Equatable {
+        let id: UInt64
+        let itemID: UUID
+        let term: String
+    }
+
     /// `nil` quando a consulta está vazia (a tela mostra o painel de etiquetas).
     private(set) var results: SearchResults?
     /// Todos os murais com resultado, sem o corte de 200 resultados de `results` (a galeria usa este).
@@ -48,6 +56,7 @@ final class LibrarySearchModel {
     private(set) var phase: Phase = .idle
     private(set) var pendingReveal: PendingReveal?
     private(set) var pendingPDFSearch: PendingPDFSearch?
+    private(set) var pendingNoteSearch: PendingNoteSearch?
 
     /// O texto digitado; a busca roda 150 ms depois da última tecla, para não varrer o índice a cada letra.
     var query = "" {
@@ -275,7 +284,17 @@ final class LibrarySearchModel {
     /// do anterior.
     func open(_ hit: SearchHit, tabs: MuralTabs) {
         guard let route = routes[hit.document.boardID] else { return }
-        open(hit.document, route: route, tabs: tabs, pdfSearch: Self.pdfSearch(for: hit))
+        open(hit.document, route: route, tabs: tabs, pdfSearch: Self.pdfSearch(for: hit), noteSearch: Self.noteSearch(for: hit))
+    }
+
+    /// O termo para a busca interna da nota, quando o resultado veio do texto dela. É o trecho achado como está no texto (a busca
+    /// da nota ignora maiúsculas e acentos). Achado só no título, na etiqueta ou em outro campo não leva a busca para a página.
+    static func noteSearch(for hit: SearchHit) -> String? {
+        guard hit.field == .text, hit.document.kind == .card(.text), let snippet = hit.snippet,
+            let first = snippet.matches.first
+        else { return nil }
+        let term = String(snippet.text[first]).trimmingCharacters(in: .whitespacesAndNewlines)
+        return term.isEmpty ? nil : term
     }
 
     /// A página e o termo para a busca interna do PDF, quando o resultado veio do texto de um PDF. O termo é o trecho achado como
@@ -289,7 +308,8 @@ final class LibrarySearchModel {
 
     /// O mesmo caminho do clique num resultado, para quem já sabe a rota do mural (o Abrir Rápido).
     func open(
-        _ document: SearchDocument, route: BoardRoute, tabs: MuralTabs, pdfSearch: (pageIndex: Int, term: String)? = nil
+        _ document: SearchDocument, route: BoardRoute, tabs: MuralTabs, pdfSearch: (pageIndex: Int, term: String)? = nil,
+        noteSearch: String? = nil
     ) {
         // `open` só devolve `nil` para uma rota sem mural.
         guard let tab = tabs.open(route) else { return }
@@ -310,6 +330,16 @@ final class LibrarySearchModel {
                 self.consumePDFSearch(request.id)
                 return
             }
+            if let noteSearch, case .item(_, let itemID) = document.id, let model = session.model, let self {
+                // Abre a página da nota e deixa o pedido: a busca interna só roda depois de a nota entrar na página.
+                session.setNavigation(path: SearchReveal.path(to: itemID, in: model.board) + [.item(itemID)], filter: nil)
+                self.revealCount &+= 1
+                let request = PendingNoteSearch(id: self.revealCount, itemID: itemID, term: noteSearch)
+                self.pendingNoteSearch = request
+                try? await Task.sleep(for: .seconds(20))
+                self.consumeNoteSearch(request.id)
+                return
+            }
             guard inFolder, case .item(_, let itemID) = document.id, let self else { return }
             self.revealCount &+= 1
             let reveal = PendingReveal(id: self.revealCount, boardID: document.boardID, itemID: itemID)
@@ -324,6 +354,11 @@ final class LibrarySearchModel {
     /// A página do PDF atendeu o pedido (ou ele venceu). Só limpa se ainda for o mesmo.
     func consumePDFSearch(_ id: UInt64) {
         if pendingPDFSearch?.id == id { pendingPDFSearch = nil }
+    }
+
+    /// A página da nota atendeu o pedido (ou ele venceu). Só limpa se ainda for o mesmo.
+    func consumeNoteSearch(_ id: UInt64) {
+        if pendingNoteSearch?.id == id { pendingNoteSearch = nil }
     }
 
     /// A pasta atendeu o pedido (ou ele venceu). Só limpa se ainda for o mesmo, para não apagar um mais novo.

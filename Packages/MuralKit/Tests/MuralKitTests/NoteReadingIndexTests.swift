@@ -36,6 +36,32 @@ struct NoteReadingIndexTests {
         NoteReadingIndex(result: NoteFolding.fold(source, record: nil))
     }
 
+    /// O texto da nota de exemplo dos testes de interface: listas longas entre os parágrafos dobráveis.
+    static let longSource: String = {
+        func list(_ prefix: String) -> String { (1...22).map { "- \(prefix) \($0) da lista" }.joined(separator: "\n") }
+        return [
+            "# Diário da obra",
+            "A visita é na segunda. Medir a parede norte antes do meio-dia.",
+            "## Materiais",
+            list("Material"),
+            "## Prazos",
+            "Entrega na sexta. Cobrar o marceneiro sobre a parede do fundo.",
+            list("Prazo"),
+            "## Fechamento",
+            "Texto ==marcado== no fim, com **negrito**, *itálico*, ~~tachado~~ e `código`.",
+        ].joined(separator: "\n\n")
+    }()
+
+    @Test("Numa nota longa, com listas entre os parágrafos, a busca acha o que só está na segunda frase de um parágrafo dobrado")
+    func longNoteFindsTheHiddenSentence() {
+        let index = Self.index(Self.longSource)
+        let outcome = index.search("marceneiro")
+        #expect(outcome.hits.count == 1)
+        #expect(outcome.hits.first?.sectionTitle == "Prazos")
+        #expect(outcome.stretchesToOpen.count == 1)
+        #expect(index.search("parede").hits.count == 2)
+    }
+
     // MARK: Sumário
 
     @Test("Os títulos viram linhas com o nível relativo e o texto sem a marcação")

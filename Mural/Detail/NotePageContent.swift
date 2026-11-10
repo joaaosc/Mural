@@ -14,6 +14,10 @@ struct NotePageContent: View {
 
     @Environment(\.detailTextScale) private var textScale
     @Environment(\.readingComfort) private var comfort
+    /// As ferramentas de leitura da janela: o painel mostra o sumário e a busca desta nota enquanto a página está aberta.
+    @Environment(ReadingTools.self) private var reading: ReadingTools?
+    /// A identidade desta página perante as ferramentas de leitura (`attachNote`/`detachNote`).
+    @State private var owner = PageOwner()
 
     var body: some View {
         let result = NoteFolding.fold(for: item)
@@ -23,7 +27,7 @@ struct NotePageContent: View {
                 .accessibilityAddTraits(.isHeader)
                 .textSelection(.enabled)
             if let result {
-                FoldedTextView(itemID: item.id, result: result, session: session)
+                FoldedTextView(itemID: item.id, result: result, session: session, note: reading?.note)
                     .stretchMarkdownStyle(.notePage(scale: textScale, design: comfort.fontDesign))
                     .lineSpacing(comfort.lineSpacing.noteSpacing * textScale)
                     .modifier(NoteTaskToggle(itemID: item.id, source: result.segmentation.source, session: session))
@@ -37,7 +41,20 @@ struct NotePageContent: View {
         .task(id: item.id) {
             session?.prioritizeKeySentences(for: item.id)
         }
+        // Na página e a cada texto novo da nota (uma tarefa marcada, frases curtas do modelo): o painel acompanha.
+        .onChange(of: result, initial: true) { _, new in
+            guard let reading else { return }
+            if let new {
+                reading.attachNote(itemID: item.id, result: new, owner: owner)
+            } else {
+                reading.detachNote(owner: owner)
+            }
+        }
+        .onDisappear { reading?.detachNote(owner: owner) }
     }
+
+    /// Só serve de dono: as ferramentas de leitura comparam a identidade para a saída de uma nota antiga não apagar a nova.
+    private final class PageOwner {}
 }
 
 /// Faz a tarefa da nota virar botão na página; sem sessão (prévias), ela fica só desenho.

@@ -43,12 +43,17 @@ struct ReadingSearchView: View {
             }
     }
 
+    private var fieldPrompt: String {
+        if tools.isBook { return "Buscar no livro" }
+        return tools.isNote ? "Buscar na nota" : "Buscar no documento"
+    }
+
     private var field: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            TextField(tools.isBook ? "Buscar no livro" : "Buscar no documento", text: $tools.query)
+            TextField(fieldPrompt, text: $tools.query)
                 .textFieldStyle(.plain)
                 .focused($isFieldFocused)
                 // Return anda para o próximo achado, como no Preview; Esc limpa o texto (e, com o campo vazio, fecha o painel)
@@ -77,7 +82,7 @@ struct ReadingSearchView: View {
                 LazyVStack(alignment: .leading, spacing: 2) {
                     ForEach(tools.results) { hit in
                         ReadingSearchRow(
-                            hit: hit, place: tools.isBook ? hit.pageLabel : "Página \(hit.pageLabel)",
+                            hit: hit, place: tools.place(of: hit),
                             isCurrent: tools.currentResult == hit.id
                         ) {
                             tools.selectResult(hit.id)

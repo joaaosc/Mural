@@ -691,6 +691,11 @@ private struct LoadedRootView: View {
             isFolderInfoPresented = false
             return .handled
         }
+        // Busca do painel de leitura em curso: o Esc a desfaz antes de voltar ao mural, esteja o teclado no campo ou na página.
+        if hasReadingPanel, readingTools.isPanelOpen, !readingTools.query.isEmpty {
+            readingTools.clearSearch()
+            return .handled
+        }
         guard !path.isEmpty else { return .ignored }
         goBack()
         return .handled
@@ -728,11 +733,12 @@ private struct LoadedRootView: View {
         return DetailZoomTarget(kind: item.kind, isEditing: session.editingItemID == id)
     }
 
-    /// A página aberta no topo da pilha tem painel de leitura (sumário e busca): o PDF e o livro. O livro só depois de aberto para
-    /// leitura (`isBook`): recusado (DRM, layout fixo) ou ainda carregando, ele não tem sumário nem texto para buscar.
+    /// A página aberta no topo da pilha tem painel de leitura (sumário e busca): o PDF, o livro e a nota. O livro só depois de aberto
+    /// para leitura (`isBook`): recusado (DRM, layout fixo) ou ainda carregando, ele não tem sumário nem texto para buscar. A nota só
+    /// em leitura com texto (`isNote`): em edição o editor tem a busca dele, e nota vazia não tem o que buscar.
     private var hasReadingPanel: Bool {
         guard case .item(let id)? = path.last, let kind = model.item(id: id)?.kind else { return false }
-        return kind == .pdf || (kind == .book && readingTools.isBook)
+        return kind == .pdf || (kind == .book && readingTools.isBook) || (kind == .text && readingTools.isNote)
     }
 
     /// ⌘= ⌘− ⌘0 agem na página aberta quando ela tem o que ampliar; o mural já deixa de publicar o próprio zoom nesse caso.
@@ -1174,8 +1180,8 @@ private struct LoadedRootView: View {
                 let page = ReadingLayoutReader {
                     ItemDetailView(item: item, model: model, session: session, onClose: goBack, onEditTags: beginEditingTags)
                 }
-                if item.kind == .pdf || item.kind == .book {
-                    // O PDF e o livro ganham o painel de leitura à direita; a página recua na largura dele.
+                if item.kind == .pdf || item.kind == .book || item.kind == .text {
+                    // O PDF, o livro e a nota ganham o painel de leitura à direita; a página recua na largura dele.
                     ReadingPanelHost(tools: readingTools, topInset: toolbarInset) { page }
                         // A frente de luz na borda do painel, espelhada da lista de murais (antes da animação, para acompanhá-la).
                         .modifier(
