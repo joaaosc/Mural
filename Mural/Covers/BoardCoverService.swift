@@ -32,8 +32,10 @@ enum CoverRequester: Hashable {
 /// corresponde a ele.
 ///
 /// A capa é desenhada no tema do próprio mural (o dele ou, sem tema, o padrão do app) e só vale enquanto o tema confere:
-/// o nome da paleta vai na chave da capa, na memória e no arquivo (variante do nome). Mudar o tema de um mural aberto,
-/// ou o padrão do app, refaz as capas afetadas na mesma fila.
+/// o nome da paleta vai na chave da capa, na memória e no arquivo (variante do nome). No tema próprio da pessoa o nome
+/// leva também a marca da receita gravada (`ThemeStore.customCoverMark`), senão a capa antiga continuaria valendo depois
+/// de as cores mudarem. Mudar o tema de um mural aberto, o padrão do app ou a receita do tema próprio refaz as capas
+/// afetadas na mesma fila.
 ///
 /// O trabalho corre numa fila serial, uma capa por vez. Cada desenho ocupa a thread principal só durante o
 /// `ImageRenderer`; ler, decodificar, codificar e apagar arquivos acontece fora dela.
@@ -51,9 +53,9 @@ final class BoardCoverService {
         var revision: Int?
         /// De que modelo vivo, e em que revisão dele, a imagem foi desenhada, para só redesenhar se ele mudou; `nil` quando veio do disco.
         var live: LiveDrawing?
-        /// A paleta com que a imagem foi desenhada; `nil` quando é desconhecida (capa antiga, gravada antes das variantes),
-        /// o que a faz valer como desatualizada em qualquer tema.
-        var palette: ThemePalette?
+        /// A variante do tema com que a imagem foi desenhada (`coverVariant(of:)`); `nil` quando é desconhecida (capa
+        /// antiga, gravada antes das variantes), o que a faz valer como desatualizada em qualquer tema.
+        var variant: String?
         /// O tema próprio do mural na hora do desenho; `nil` quando seguia o padrão (então uma mudança do padrão a refaz).
         var ownPalette: ThemePalette?
         /// Ordem de uso: quanto maior, mais recente.
@@ -86,6 +88,7 @@ final class BoardCoverService {
     private let linkPreviewFiles: @MainActor (BoardID) -> LinkPreviewFiles?
     private let render: @MainActor (Board, BoardModel, LinkPreviewFiles?, ThemePalette) async -> CGImage?
     private let defaultPalette: @MainActor () -> ThemePalette
+    private let customCoverMark: @MainActor () -> String
     private let memoryLimit: Int
     /// Quanto o mural aberto precisa ficar sem mudar para a capa dele ser redesenhada (o desenho ocupa a thread principal).
     private let liveRedrawDelay: Duration
@@ -118,6 +121,8 @@ final class BoardCoverService {
     ///   - linkPreviewFiles: a pasta das prévias dos links e das capas de música de um mural.
     ///   - defaultPalette: a paleta padrão do app, a das capas de murais sem tema próprio; é observada, e mudar refaz
     ///     essas capas.
+    ///   - customCoverMark: a marca da receita gravada do tema próprio, a das capas desse tema; é observada, e mudar refaz
+    ///     as capas dos murais que usam o tema próprio.
     ///   - render: quem desenha a capa; os testes trocam por um que conta as chamadas.
     ///   - memoryLimit: quantas imagens ficam na memória; passando disso, saem as menos recentes que nenhum pedido vivo
     ///     inclui (a união dos pedidos de todos os requisitantes nunca é descartada, mesmo acima do limite).
@@ -129,6 +134,7 @@ final class BoardCoverService {
         liveBoards: @escaping @MainActor () -> [LiveBoard],
         linkPreviewFiles: @escaping @MainActor (BoardID) -> LinkPreviewFiles?,
         defaultPalette: @escaping @MainActor () -> ThemePalette = { ThemeStore.shared.defaultPalette },
+        customCoverMark: @escaping @MainActor () -> String = { ThemeStore.shared.customCoverMark },
         render: @escaping @MainActor (Board, BoardModel, LinkPreviewFiles?, ThemePalette) async -> CGImage? = {
             await BoardCoverRenderer.render(board: $0, model: $1, linkPreviewFiles: $2, palette: $3)
         },
@@ -140,6 +146,7 @@ final class BoardCoverService {
         self.liveBoards = liveBoards
         self.linkPreviewFiles = linkPreviewFiles
         self.defaultPalette = defaultPalette
+        self.customCoverMark = customCoverMark
         self.render = render
         self.memoryLimit = memoryLimit
         self.liveRedrawDelay = liveRedrawDelay
@@ -237,7 +244,8 @@ final class BoardCoverService {
 
     // MARK: Tema
 
-    /// Fica de olho no padrão do app e no tema próprio dos murais abertos; quando algum muda, refaz as capas afetadas.
+    /// Fica de olho no padrão do app, na receita do tema próprio e no tema próprio dos murais abertos; quando algum muda,
+    /// refaz as capas afetadas.
     /// A observação dura uma mudança: depois de tratá-la, é armada de novo.
     private func observeThemesIfNeeded() {
         guard !isObservingThemes else { return }
@@ -248,6 +256,7 @@ final class BoardCoverService {
     private func observeThemes() {
         withObservationTracking {
             _ = defaultPalette()
+            _ = customCoverMark()
             // `liveBoards()` lê as sessões abertas (abrir e fechar uma conta) e o tema próprio de cada uma; ler tudo dentro
             // do bloco é o que registra a dependência. O `LiveBoard` devolvido é só uma cópia, e ler dele não registra nada.
             _ = liveBoards()
@@ -267,6 +276,12 @@ final class BoardCoverService {
         return own ?? defaultPalette()
     }
 
+    /// O que a capa de uma paleta leva no nome do arquivo e na memória: o nome da paleta e, no tema próprio, a marca da
+    /// receita gravada (só letras, como a variante exige).
+    private func coverVariant(of palette: ThemePalette) -> String {
+        palette == .custom ? palette.rawValue + customCoverMark() : palette.rawValue
+    }
+
     private func liveByID() -> [BoardID: LiveBoard] {
         Dictionary(liveBoards().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
@@ -278,7 +293,7 @@ final class BoardCoverService {
         var stale: [BoardLibraryEntry] = []
         for id in requestedIDs {
             guard images[id] != nil, let shown = memory[id], let entry = knownEntries[id] else { continue }
-            if wantedPalette(for: id, shown: shown, live: live) != shown.palette { stale.append(entry) }
+            if coverVariant(of: wantedPalette(for: id, shown: shown, live: live)) != shown.variant { stale.append(entry) }
         }
         enqueueStale(stale)
     }
@@ -294,7 +309,9 @@ final class BoardCoverService {
     /// não tem o tema de agora, a capa entra de novo na fila.
     private func requeueIfThemeChanged(_ id: BoardID) {
         guard requestedIDs.contains(id), let shown = memory[id], let entry = knownEntries[id] else { return }
-        if wantedPalette(for: id, shown: shown, live: liveByID()) != shown.palette { enqueueStale([entry]) }
+        if coverVariant(of: wantedPalette(for: id, shown: shown, live: liveByID())) != shown.variant {
+            enqueueStale([entry])
+        }
     }
 
     // MARK: Uma capa
@@ -316,7 +333,8 @@ final class BoardCoverService {
     private func drawLive(_ live: LiveBoard, defersChanges: Bool = true) async {
         let own = live.themePalette.flatMap(ThemePalette.init(rawValue:))
         let palette = own ?? defaultPalette()
-        if images[live.id] != nil, let shown = memory[live.id], shown.palette == palette {
+        let variant = coverVariant(of: palette)
+        if images[live.id] != nil, let shown = memory[live.id], shown.variant == variant {
             touch(live.id)
             if shown.isDrawn(from: live.model) { return }
             if defersChanges {
@@ -331,7 +349,7 @@ final class BoardCoverService {
             return
         }
         show(
-            image, for: live.id, revision: nil, live: LiveDrawing(model: live.model, revision: revision), palette: palette,
+            image, for: live.id, revision: nil, live: LiveDrawing(model: live.model, revision: revision), variant: variant,
             ownPalette: own)
         requeueIfThemeChanged(live.id)
     }
@@ -365,7 +383,7 @@ final class BoardCoverService {
         // Uma imagem dessa revisão serve, desde que o tema também confira
         // (o próprio, guardado com a imagem, ou o padrão de agora).
         if let shown = memory[id], let known = shown.revision, known >= revision, images[id] != nil,
-            shown.palette == (shown.ownPalette ?? defaultPalette())
+            shown.variant == coverVariant(of: shown.ownPalette ?? defaultPalette())
         {
             touch(id)
             return
@@ -373,18 +391,16 @@ final class BoardCoverService {
 
         // O tema de um mural fechado está no view-state dele; lido sem abrir o mural.
         let own = await library.readThemePalette(entry.route).flatMap(ThemePalette.init(rawValue:))
-        let palette = own ?? defaultPalette()
+        let variant = coverVariant(of: own ?? defaultPalette())
 
         let stored = await Self.readStoredCover(files: files, boardID: id)
-        if let stored, stored.revision == revision, stored.variant == palette.rawValue {
-            show(stored.image, for: id, revision: revision, palette: palette, ownPalette: own)
+        if let stored, stored.revision == revision, stored.variant == variant {
+            show(stored.image, for: id, revision: revision, variant: variant, ownPalette: own)
             return
         }
         // Só há capa velha (de outra revisão ou outro tema): aparece já, no lugar do vazio, enquanto a nova é desenhada.
         if let stored, images[id] == nil {
-            show(
-                stored.image, for: id, revision: stored.revision,
-                palette: stored.variant.flatMap(ThemePalette.init(rawValue:)), ownPalette: own)
+            show(stored.image, for: id, revision: stored.revision, variant: stored.variant, ownPalette: own)
         }
 
         guard let (board, package) = await readBoard(of: entry) else { return }
@@ -414,31 +430,34 @@ final class BoardCoverService {
         board: Board, model: BoardModel, boardID: BoardID, revision: Int, ownPalette: ThemePalette?
     ) async {
         let palette = ownPalette ?? defaultPalette()
+        // A variante é lida antes do desenho: se o tema mudar enquanto a capa é feita, ela fica com a variante antiga e
+        // `requeueIfThemeChanged` a refaz.
+        let variant = coverVariant(of: palette)
         guard let image = await render(board, model, linkPreviewFiles(boardID), palette) else {
             Self.log.error("A capa do mural \(boardID.description, privacy: .public) não foi desenhada")
             return
         }
         do {
-            try await Self.storeCover(image, files: files, boardID: boardID, revision: revision, variant: palette.rawValue)
+            try await Self.storeCover(image, files: files, boardID: boardID, revision: revision, variant: variant)
         } catch {
             Self.log.error(
                 "Não foi possível gravar a capa de \(boardID.description, privacy: .public): \(error.localizedDescription, privacy: .public)"
             )
         }
         // A imagem vale mesmo que a gravação tenha falhado: só a próxima abertura do app a desenha de novo.
-        show(image, for: boardID, revision: revision, palette: palette, ownPalette: ownPalette)
+        show(image, for: boardID, revision: revision, variant: variant, ownPalette: ownPalette)
         requeueIfThemeChanged(boardID)
     }
 
     // MARK: Memória
 
     private func show(
-        _ image: CGImage, for id: BoardID, revision: Int?, live: LiveDrawing? = nil, palette: ThemePalette?,
+        _ image: CGImage, for id: BoardID, revision: Int?, live: LiveDrawing? = nil, variant: String?,
         ownPalette: ThemePalette?
     ) {
         images[id] = image
         memory[id] = Shown(
-            revision: revision, live: live, palette: palette, ownPalette: ownPalette, lastUse: nextTick())
+            revision: revision, live: live, variant: variant, ownPalette: ownPalette, lastUse: nextTick())
         trimMemory()
     }
 

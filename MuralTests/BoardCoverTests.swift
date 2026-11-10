@@ -48,6 +48,15 @@ private final class DefaultPaletteBox {
     init(_ palette: ThemePalette) { self.palette = palette }
 }
 
+/// A marca da receita do tema próprio que o serviço consulta, trocável no meio do teste. Observável, como
+/// `ThemeStore.customCoverMark`.
+@MainActor
+@Observable
+private final class CoverMarkBox {
+    var value: String
+    init(_ value: String) { self.value = value }
+}
+
 /// O tema próprio de um mural aberto, trocável no meio do teste. Observável, como `BoardWindowSession.themePalette`.
 @MainActor
 @Observable
@@ -623,6 +632,70 @@ struct BoardCoverTests {
         await service.waitUntilIdle()
         #expect(probe.drawnPalettes == [.neutral, .sage], "o padrão mudou: a capa é refeita")
         #expect(fixture.files.latest(for: id)?.variant == "sage")
+    }
+
+    @Test("Tema próprio da pessoa: a capa leva a marca da receita no nome e é refeita, com as cores novas, quando a receita muda")
+    func customThemeCoverFollowsTheRecipe() async throws {
+        let store = ThemeStore.shared
+        let original = store.customRecipe
+        defer { store.previewCustomRecipe(original) }
+        let first = PaletteRecipe(hue: 20, saturation: 0.55, depth: 0)
+        let second = PaletteRecipe(hue: 200, saturation: 0.55, depth: 0)
+        store.previewCustomRecipe(first)
+
+        let fixture = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let entry = try await makeBoard(
+            "Obra", board: Board(items: [Self.sticky(.yellow)]), revision: 1, themePalette: "custom", in: fixture)
+        let id = entry.manifest.id
+        let probe = CoverRenderProbe()
+        let mark = CoverMarkBox(first.coverMark)
+        let service = BoardCoverService(
+            library: fixture.library, files: fixture.files, liveBoards: { [] }, linkPreviewFiles: { _ in nil },
+            defaultPalette: { .neutral }, customCoverMark: { mark.value }, render: probe.render)
+
+        service.request([entry])
+        await service.waitUntilIdle()
+        #expect(probe.drawnPalettes == [.custom])
+        #expect(fixture.files.latest(for: id)?.variant == "custom" + first.coverMark)
+        let before = try Self.pixel(of: try #require(service.images[id]), x: 2, y: 2)
+        #expect(before.isClose(to: Self.rendered(first.toneSet.light.canvas)), "\(before)")
+
+        service.request([entry])
+        await service.waitUntilIdle()
+        #expect(probe.calls == 1, "mesma receita e mesma revisão: não desenha de novo")
+
+        // A receita muda: a marca nova refaz a capa sem novo pedido, e o nome do arquivo leva a marca nova.
+        store.previewCustomRecipe(second)
+        mark.value = second.coverMark
+        try await waitUntil { probe.calls == 2 }
+        await service.waitUntilIdle()
+        #expect(fixture.files.latest(for: id)?.variant == "custom" + second.coverMark)
+        #expect(first.coverMark != second.coverMark)
+        let after = try Self.pixel(of: try #require(service.images[id]), x: 2, y: 2)
+        #expect(after.isClose(to: Self.rendered(second.toneSet.light.canvas)), "\(after)")
+        #expect(!after.isClose(to: before), "a capa antiga não pode continuar valendo")
+    }
+
+    @Test("Capa gravada com a marca de outra receita não vale: o mural fechado é desenhado de novo")
+    func storedCoverOfAnotherRecipeIsRedrawn() async throws {
+        let fixture = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let entry = try await makeBoard(
+            "Obra", board: Board(items: [Self.sticky(.yellow)]), revision: 1, themePalette: "custom", in: fixture)
+        let id = entry.manifest.id
+        try fixture.files.store(
+            try Self.solidImage(width: 640, height: 400, color: Self.red), for: id, revision: 1, variant: "customaaaaa")
+        let probe = CoverRenderProbe()
+        let service = BoardCoverService(
+            library: fixture.library, files: fixture.files, liveBoards: { [] }, linkPreviewFiles: { _ in nil },
+            defaultPalette: { .neutral }, customCoverMark: { "bbbbb" }, render: probe.render)
+
+        service.request([entry])
+        await service.waitUntilIdle()
+
+        #expect(probe.drawnPalettes == [.custom], "a capa do disco era de outra receita")
+        #expect(fixture.files.latest(for: id)?.variant == "custombbbbb")
     }
 
     @Test("Mural aberto: mudar o tema próprio refaz a capa")
