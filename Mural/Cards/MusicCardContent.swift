@@ -53,10 +53,10 @@ struct MusicCardContent: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .clipShape(.rect(cornerRadius: Theme.cardCorner))
+        .clipShape(Theme.cardShape)
         // A sombra é só do papel, como no cartão de link.
         .background {
-            RoundedRectangle(cornerRadius: Theme.cardCorner)
+            Theme.cardShape
                 .fill(paper)
                 .cardShadow()
         }

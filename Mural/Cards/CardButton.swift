@@ -107,7 +107,7 @@ struct CardButton: View {
         }
         .overlay {
             if selected {
-                RoundedRectangle(cornerRadius: Theme.cardCorner)
+                Theme.cardShape
                     .strokeBorder(.tint, lineWidth: 3)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)

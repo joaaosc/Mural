@@ -53,12 +53,12 @@ struct MediaCard: View {
             // O estado da prévia sobe até o cartão, que o diz no valor de acessibilidade; só o vídeo informa.
             .preference(key: VideoPreviewPhaseKey.self, value: kind == .video ? previewPhase : .idle)
             .background(kind == .pdf ? Theme.paper : .clear)
-            .clipShape(.rect(cornerRadius: kind == .pdf ? Theme.cardCorner : Theme.mediaCorner))
+            .clipShape(Theme.shape(for: kind))
             .cardShadow()
             // O recorte esconde a sobra da miniatura que preenche, mas não a tira do clique, do ponteiro nem da acessibilidade:
             // sem esta forma, uma foto deitada num cartão em pé recebe cliques e arrastos fora do cartão, e o quadro dele na
             // acessibilidade fica do tamanho da foto inteira.
-            .contentShape(.rect(cornerRadius: kind == .pdf ? Theme.cardCorner : Theme.mediaCorner))
+            .contentShape(Theme.shape(for: kind))
             .onPreferenceChange(CardTargetMissingKey.self) { isTargetMissing = $0 }
             .dimmedWhenMissing(isTargetMissing)
             .onHover { inside in

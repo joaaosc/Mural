@@ -11,7 +11,7 @@ struct CardFocusRing: View {
 
     var body: some View {
         if isFocused && KeyboardNavigation.shared.isActive && NSApp.isFullKeyboardAccessEnabled {
-            RoundedRectangle(cornerRadius: Theme.cardCorner)
+            Theme.cardShape
                 .strokeBorder(.tint, lineWidth: 2)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)

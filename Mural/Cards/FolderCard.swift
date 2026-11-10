@@ -45,11 +45,11 @@ struct FolderCard: View {
     var body: some View {
         ZStack {
             fan
-            RoundedRectangle(cornerRadius: Theme.cardCorner)
+            Theme.cardShape
                 .fill(Theme.paperBack)
                 .overlay {
                     if let tag = folder.colorTag {
-                        RoundedRectangle(cornerRadius: Theme.cardCorner)
+                        Theme.cardShape
                             .fill(tag.color.opacity(Theme.tagWashBack))
                     }
                 }

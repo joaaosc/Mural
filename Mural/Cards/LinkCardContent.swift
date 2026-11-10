@@ -36,11 +36,11 @@ struct LinkCardContent: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .clipShape(.rect(cornerRadius: Theme.cardCorner))
+        .clipShape(Theme.cardShape)
         // A sombra é só do papel: aplicada ao cartão inteiro, a imagem e cada texto ganhariam a sua,
         // e a da imagem cairia sobre o papel logo abaixo dela.
         .background {
-            RoundedRectangle(cornerRadius: Theme.cardCorner)
+            Theme.cardShape
                 .fill(Theme.paper)
                 .cardShadow()
         }
@@ -97,7 +97,7 @@ struct LinkCardContent: View {
         if let name = link.iconFile, let url = files?.existingURL(for: name) {
             ThumbnailView(url: url, kind: .image, maxPixelSize: LinkCard.iconMaxPixelSize, contentMode: .fit)
                 .frame(width: 10, height: 10)
-                .clipShape(.rect(cornerRadius: 2))
+                .clipShape(.rect(cornerRadius: Theme.iconCorner))
         } else {
             Image(systemName: "globe")
                 .font(.system(size: 8))

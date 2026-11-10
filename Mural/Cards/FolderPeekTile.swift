@@ -62,7 +62,7 @@ struct FolderPeekTile: View {
             .frame(width: size.width, height: size.height)
             // Papel por baixo de tudo: a miniatura é sólida mesmo enquanto a imagem carrega.
             .background(Theme.paper)
-            .clipShape(.rect(cornerRadius: Theme.cardCorner))
+            .clipShape(Theme.cardShape)
             .cardShadow()
     }
 

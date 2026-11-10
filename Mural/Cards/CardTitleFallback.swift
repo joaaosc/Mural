@@ -12,7 +12,7 @@ struct CardTitleFallback: View {
             .padding(8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background {
-                RoundedRectangle(cornerRadius: Theme.cardCorner)
+                Theme.cardShape
                     .fill(Theme.paper)
                     .cardShadow()
             }

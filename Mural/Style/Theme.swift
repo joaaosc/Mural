@@ -53,8 +53,41 @@ enum Theme {
         (coverPalette ?? ThemeStore.shared.palette).tones(appearance).shadow.color(opacity: PaletteTones.shadowOpacity)
     }
 
-    static let cardCorner: CGFloat = 8
+    // MARK: Cantos
+
+    // Cada papel de forma tem um nome e um número só: nenhuma view de cartão escreve um raio. Toda forma arredondada do
+    // cartão é `.continuous` (o canto de `.rect(cornerRadius:)`); misturar com o canto circular deixa o recorte, o fundo e o
+    // anel do mesmo cartão com curvas diferentes.
+
+    /// Cartão de papel: nota, lista, pasta, link, música, lembrete, contato e cartões de apps.
+    static let cardCorner: CGFloat = 10
+    /// Foto e vídeo soltos no mural: um pouco mais redondos que o papel.
     static let mediaCorner: CGFloat = 12
+    /// Post-it: papel de verdade, quase reto.
+    static let stickyCorner: CGFloat = 3
+    /// O menor raio de uma forma que mora dentro de um cartão (legenda, faixa de evento). Perto de um canto ela acompanha o raio
+    /// do cartão menos o recuo (`ConcentricRectangle` sob o `containerShape` do `CardButton`); longe dos cantos, ou quando o
+    /// recuo come o raio, fica neste piso em vez de virar uma quina.
+    static let insetCorner: CGFloat = 4
+    /// O ícone do site no cartão de link (10 pt): a proporção de um ícone de app.
+    static let iconCorner: CGFloat = 2
+
+    /// O raio do cartão de um tipo: post-it, foto e vídeo têm o próprio; os demais, o do papel. O PDF é papel.
+    static func corner(for kind: ItemKind) -> CGFloat {
+        switch kind {
+        case .sticky: stickyCorner
+        case .image, .video: mediaCorner
+        default: cardCorner
+        }
+    }
+
+    /// A forma do cartão de um tipo, para o recorte, o fundo e os anéis de seleção e de foco.
+    static func shape(for kind: ItemKind) -> RoundedRectangle {
+        RoundedRectangle(cornerRadius: corner(for: kind), style: .continuous)
+    }
+
+    /// A forma do cartão de papel.
+    static var cardShape: RoundedRectangle { shape(for: .text) }
 
     /// Quanto da cor da tag cobre o papel do cartão; o cartão continua opaco.
     static let tagWash: Double = 0.18
@@ -146,13 +179,11 @@ extension View {
         padding(10)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background {
-                // `.continuous` é o canto de `.rect(cornerRadius:)`, que o papel usava antes da cor.
-                RoundedRectangle(cornerRadius: Theme.cardCorner, style: .continuous)
+                Theme.cardShape
                     .fill(Theme.paper)
                     .overlay {
                         if let tint {
-                            RoundedRectangle(cornerRadius: Theme.cardCorner, style: .continuous)
-                                .fill(tint.opacity(Theme.tagWash))
+                            Theme.cardShape.fill(tint.opacity(Theme.tagWash))
                         }
                     }
             }

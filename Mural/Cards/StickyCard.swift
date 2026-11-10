@@ -17,7 +17,7 @@ struct StickyCard: View {
             .foregroundStyle(Theme.stickyInk)
             .padding(10 * contentScale)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Theme.sticky(color), in: .rect(cornerRadius: 3))
+            .background(Theme.sticky(color), in: .rect(cornerRadius: Theme.stickyCorner))
             .cardShadow()
     }
 }

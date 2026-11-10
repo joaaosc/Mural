@@ -29,7 +29,7 @@ struct CardEmphasisEffect: ViewModifier {
                     isEnabled: Self.isDimmed(emphasis))
             } else {
                 content.overlay {
-                    RoundedRectangle(cornerRadius: Theme.mediaCorner)
+                    Theme.shape(for: .video)
                         .fill(canvas)
                         .opacity(1 - emphasis)
                         .allowsHitTesting(false)
