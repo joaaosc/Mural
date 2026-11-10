@@ -37,6 +37,8 @@ struct DocumentTextExtractorTests {
 
         #expect(text.segments.map(\.text) == ["um", "dois"])
         #expect(text.isTruncated)
+        // Teto de páginas corta sempre no mesmo ponto: pode ir para o cache.
+        #expect(!text.wasCutByTime)
     }
 
     @Test func pdfCortaNoTetoDeBytesSemPartirCaractere() throws {
@@ -51,6 +53,7 @@ struct DocumentTextExtractorTests {
 
         #expect(text.segments.map(\.text) == ["abcdef", "ghi"])
         #expect(text.isTruncated)
+        #expect(!text.wasCutByTime)
         #expect(text.textBytes <= 9)
     }
 
@@ -66,6 +69,7 @@ struct DocumentTextExtractorTests {
 
         #expect(text.segments.isEmpty)
         #expect(text.isTruncated)
+        #expect(text.wasCutByTime)
     }
 
     @Test func pdfComSenhaOuSemPermissaoDeCopiaNaoDaTextoNemErro() throws {

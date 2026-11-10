@@ -37,6 +37,7 @@ public enum DocumentTextExtractor {
         case .epub: try extractEPUB(url, into: &result, budget: &budget)
         }
         result.isTruncated = budget.isExhausted
+        result.wasCutByTime = budget.timedOut
         return result
     }
 
@@ -84,6 +85,8 @@ public enum DocumentTextExtractor {
         let deadline: ContinuousClock.Instant
         var bytes = 0
         var isExhausted = false
+        /// O relógio esgotou antes dos tetos fixos de páginas e de texto (esses cortam sempre no mesmo ponto; o relógio, não).
+        var timedOut = false
 
         init(limits: Limits) {
             self.limits = limits
@@ -93,7 +96,12 @@ public enum DocumentTextExtractor {
         /// Pode ler a unidade (página ou capítulo) de posição `unit`? Acabar o documento não passa por aqui: o laço só sai
         /// sozinho no fim, e então nada foi cortado.
         mutating func canRead(unit: Int) -> Bool {
-            if unit >= limits.maxUnits || ContinuousClock.now >= deadline { isExhausted = true }
+            if unit >= limits.maxUnits {
+                isExhausted = true
+            } else if ContinuousClock.now >= deadline {
+                isExhausted = true
+                timedOut = true
+            }
             return !isExhausted
         }
 

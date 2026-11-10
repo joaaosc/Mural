@@ -28,6 +28,13 @@ public struct DocumentText: Codable, Equatable, Sendable {
     public var segments: [Segment]
     /// A extração parou num teto (páginas, texto ou tempo) antes do fim do documento.
     public var isTruncated: Bool
+    /// O corte foi pelo TEMPO (Mac ocupado), não por um teto fixo: outra tentativa pode ir mais longe. Por isso fica fora do cache
+    /// em disco (`CodingKeys`): um texto cortado pelo relógio gravado ali ficaria no lugar do livro inteiro para sempre.
+    public var wasCutByTime = false
+
+    private enum CodingKeys: String, CodingKey {
+        case kind, segments, isTruncated
+    }
 
     public init(kind: Kind, segments: [Segment] = [], isTruncated: Bool = false) {
         self.kind = kind

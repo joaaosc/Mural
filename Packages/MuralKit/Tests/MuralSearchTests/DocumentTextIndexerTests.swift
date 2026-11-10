@@ -139,6 +139,48 @@ struct DocumentTextIndexerTests {
         #expect(await index.documentTextSource(for: document.id) != nil)
     }
 
+    @Test func textoCortadoPeloTempoEntraNoIndiceMasNaoVaiParaOCache() async throws {
+        let folder = try DocumentFixtures.makeDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("A1.pdf")
+        DocumentFixtures.writePDF(["primeira", "segunda"], to: file)
+        let document = card(kind: .pdf)
+        let index = SearchIndex()
+        await index.replace(boardID: board, documents: [document])
+        let cache = DocumentTextCache(directory: folder.appendingPathComponent("cache"))
+        var limits = DocumentTextExtractor.Limits()
+        limits.maxDuration = .zero
+        let indexer = DocumentTextIndexer(index: index, cache: cache, limits: limits)
+
+        await indexer.enqueue([.init(id: document.id, fileURL: file, fileName: "A1.pdf", kind: .pdf)])
+        await indexer.waitUntilIdle()
+
+        let stamp = try #require(DocumentTextCache.stamp(of: file))
+        #expect(await index.documentTextSource(for: document.id) != nil)
+        #expect(cache.load(fileName: "A1.pdf", stamp: stamp) == nil, "o relógio cortou: a próxima abertura refaz")
+    }
+
+    @Test func textoCortadoPorTetoFixoVaiParaOCache() async throws {
+        let folder = try DocumentFixtures.makeDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("A1.pdf")
+        DocumentFixtures.writePDF(["primeira", "segunda"], to: file)
+        let document = card(kind: .pdf)
+        let index = SearchIndex()
+        await index.replace(boardID: board, documents: [document])
+        let cache = DocumentTextCache(directory: folder.appendingPathComponent("cache"))
+        var limits = DocumentTextExtractor.Limits()
+        limits.maxUnits = 1
+        let indexer = DocumentTextIndexer(index: index, cache: cache, limits: limits)
+
+        await indexer.enqueue([.init(id: document.id, fileURL: file, fileName: "A1.pdf", kind: .pdf)])
+        await indexer.waitUntilIdle()
+
+        let stamp = try #require(DocumentTextCache.stamp(of: file))
+        let cached = try #require(cache.load(fileName: "A1.pdf", stamp: stamp))
+        #expect(cached.isTruncated && cached.segments.count == 1)
+    }
+
     @Test func cancelarEsvaziaAFilaESemFilaOIndexadorFicaOcioso() async throws {
         let folder = try DocumentFixtures.makeDirectory()
         defer { try? FileManager.default.removeItem(at: folder) }

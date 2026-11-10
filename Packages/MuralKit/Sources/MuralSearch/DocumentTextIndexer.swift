@@ -99,7 +99,8 @@ public actor DocumentTextIndexer {
         }
         let text = try DocumentTextExtractor.extract(from: job.fileURL, kind: job.kind, limits: limits)
         try Task.checkCancellation()
-        cache?.store(text, fileName: job.fileName, stamp: stamp)
+        // Corte por tempo não vai para o cache: a próxima abertura refaz e pode ler o livro inteiro.
+        if !text.wasCutByTime { cache?.store(text, fileName: job.fileName, stamp: stamp) }
         return IndexedDocumentText(text, source: source)
     }
 }
