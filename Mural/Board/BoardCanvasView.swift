@@ -92,6 +92,8 @@ struct BoardCanvasView: View {
     @State private var inkState = InkCanvasState()
     /// As ligações com as pontas nos cartões soltos, refeitas só quando o mural muda: o arrasto só corta retângulos.
     @State private var connectorCache = ConnectorLayoutCache()
+    /// Rolagem, arrasto, pinça e página por cima, para a luz de fundo do papel (`PaperLightLayer`) pausar; só ela lê estes valores.
+    @State private var paperLight = PaperLightActivity()
     /// Volta sozinho a falso, inclusive quando o gesto é cancelado sem `onEnded`.
     @GestureState private var isDragging = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -294,7 +296,7 @@ struct BoardCanvasView: View {
         // Na área segura, o sistema já recua as barras de rolagem para fora da barra da janela e da lista de murais.
         .discreetScrollIndicators([.horizontal, .vertical])
         // O fundo do mural passa por baixo da barra e da lista junto com os cartões.
-        .background { SurfaceFill(.board).ignoresSafeArea() }
+        .background { SurfaceFill(.board).overlay { PaperLightLayer(activity: paperLight) }.ignoresSafeArea() }
         .onScrollGeometryChange(for: CanvasScrollMetrics.self) { geometry in
             CanvasScrollMetrics(geometry)
         } action: { _, metrics in
@@ -307,6 +309,7 @@ struct BoardCanvasView: View {
             onCanvasGeometryReady(boardID, generation, metrics)
         }
         .onScrollPhaseChange { _, phase in
+            paperLight.isScrolling = phase != .idle
             guard phase == .idle else { return }
             onCanvasChange(boardID, generation, zoom.confirmedWorkspace())
         }
@@ -357,12 +360,22 @@ struct BoardCanvasView: View {
         }
         .gesture(
             MagnifyGesture()
-                .onChanged { zoom.pinchChanged(magnification: $0.magnification, startLocation: $0.startLocation) }
-                .onEnded { zoom.pinchEnded(magnification: $0.magnification) }
+                .onChanged {
+                    paperLight.isPinching = true
+                    zoom.pinchChanged(magnification: $0.magnification, startLocation: $0.startLocation)
+                }
+                .onEnded {
+                    paperLight.isPinching = false
+                    zoom.pinchEnded(magnification: $0.magnification)
+                }
         )
         // O menu Visualizar só age no mural quando ele está na frente.
         .focusedSceneValue(hero.presented.isEmpty ? zoom : nil)
-        .onChange(of: hero.presented.isEmpty, initial: true) { _, isEmpty in zoom.isInteractive = isEmpty }
+        .onChange(of: hero.presented.isEmpty, initial: true) { _, isEmpty in
+            zoom.isInteractive = isEmpty
+            paperLight.isCovered = !isEmpty
+        }
+        .onChange(of: isDragging) { _, dragging in paperLight.isDragging = dragging }
         .onChange(of: isMarqueeActive) { _, active in
             guard active else { return }
             peekExitTask?.cancel()
