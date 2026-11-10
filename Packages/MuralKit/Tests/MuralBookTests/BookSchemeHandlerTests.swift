@@ -218,6 +218,40 @@ struct BookSchemeHandlerTests {
         #expect(BookPagination.fraction(page: 3, pageCount: 0) == 0)
     }
 
+    @Test("Refazer as colunas N vezes não move a leitura: a âncora só muda numa virada de página")
+    func relayoutsDoNotDrift() {
+        var anchor = BookReadingAnchor()
+        anchor.record(page: 5, pageCount: 31)
+        // A janela vai e volta: 31 → 30 → 29 → 31 → 33 → 31 …, sempre com a página que a âncora aponta.
+        let counts = [30, 29, 31, 33, 28, 31, 30, 31, 29, 31]
+        for count in counts {
+            let page = anchor.page(pageCount: count, pagesPerSpread: 1)
+            #expect(abs(Double(page) / Double(count) - 5.0 / 31) < 1.0 / Double(count), "a página fica perto da mesma fração")
+        }
+        #expect(anchor.page(pageCount: 31, pagesPerSpread: 1) == 5, "de volta ao layout original, a mesma página")
+        #expect(anchor.fraction == 5.0 / 31, "a âncora não mudou com as refeitas")
+        // O que a âncora evita: recalcular a fração da página arredondada a cada refeita recua a leitura.
+        var drifting = 5
+        var driftingCount = 31
+        for count in counts {
+            let fraction = BookPagination.fraction(page: drifting, pageCount: driftingCount)
+            drifting = BookPagination.page(forFraction: fraction, pageCount: count, pagesPerSpread: 1)
+            driftingCount = count
+        }
+        #expect(drifting < 5, "sem âncora a página recuou para \(drifting)")
+    }
+
+    @Test("Virar a página (ou chegar a um capítulo) move a âncora; página dupla cai no começo da dupla")
+    func anchorFollowsRealTurns() {
+        var anchor = BookReadingAnchor()
+        #expect(anchor.page(pageCount: 10, pagesPerSpread: 2) == 0)
+        anchor.record(page: 6, pageCount: 20)
+        #expect(anchor.page(pageCount: 20, pagesPerSpread: 2) == 6)
+        #expect(anchor.page(pageCount: 40, pagesPerSpread: 1) == 12, "texto maior: mesma fração, mais páginas")
+        anchor.record(page: 0, pageCount: 0)
+        #expect(anchor.fraction == 0)
+    }
+
     @Test("Avançar e voltar passam de capítulo nas pontas e param no começo e no fim do livro")
     func moves() {
         func move(_ forward: Bool, page: Int, count: Int, per: Int = 1, chapter: Int = 1) -> BookPagination.Move {

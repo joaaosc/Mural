@@ -48,6 +48,8 @@ final class BookPageController {
     @ObservationIgnored private var queue: Task<Void, Never>?
     @ObservationIgnored private var relayoutTask: Task<Void, Never>?
     @ObservationIgnored private var pendingTurns = 0
+    /// A fração da última virada de página de verdade: o que as refeitas das colunas usam para achar a página.
+    @ObservationIgnored private var anchor = BookReadingAnchor()
 
     /// Mundo de script do app, separado do da página: o livro (mesmo que tivesse script) não alcança estas funções.
     private static let world = WKContentWorld.world(name: "mural-book-reader")
@@ -145,8 +147,9 @@ final class BookPageController {
         relayout()
     }
 
-    /// A área do livro mudou de tamanho: refaz as colunas na mesma fração do capítulo. Espera a janela parar de mudar (150 ms)
-    /// para não refazer a cada passo do redimensionamento.
+    /// A área do livro mudou de tamanho: refaz as colunas na fração em que a leitura parou (`anchor`) e NÃO grava posição: refazer
+    /// não é ler. Recalcular a fração da página arredondada a cada refeita faria a posição recuar um pouco por vez, e o recuo
+    /// seria gravado. Espera a janela parar de mudar (150 ms) para não refazer a cada passo do redimensionamento.
     func relayout() {
         guard phase == .reading, page != nil else { return }
         relayoutTask?.cancel()
@@ -155,7 +158,7 @@ final class BookPageController {
             guard !Task.isCancelled, let self else { return }
             self.enqueue { [weak self] in
                 guard let self else { return }
-                await self.settle(at: .fraction(BookPagination.fraction(page: self.pageIndex, pageCount: self.pageCount)))
+                await self.settle(at: .anchored, reportsPosition: false)
             }
         }
     }
@@ -166,6 +169,8 @@ final class BookPageController {
         case start
         case end
         case fraction(Double)
+        /// Onde a leitura parou (`anchor`), em qualquer layout.
+        case anchored
         /// A página que o próprio WebKit mostra (depois de um link interno do livro).
         case current
     }
@@ -238,7 +243,7 @@ final class BookPageController {
     }
 
     /// Aplica o estilo (o script do começo do documento já o pôs; isto garante o de agora), mede e leva à página do alvo.
-    private func settle(at target: Target) async {
+    private func settle(at target: Target, reportsPosition: Bool = true) async {
         await applyStyle()
         guard let metrics = await measure() else { return }
         updatePageCount(metrics)
@@ -250,13 +255,15 @@ final class BookPageController {
             destination = BookPagination.spreadStart(of: pageCount - 1, pagesPerSpread: pagesPerSpread)
         case .fraction(let fraction):
             destination = BookPagination.page(forFraction: fraction, pageCount: pageCount, pagesPerSpread: pagesPerSpread)
+        case .anchored:
+            destination = anchor.page(pageCount: pageCount, pagesPerSpread: pagesPerSpread)
         case .current:
             destination = BookPagination.page(
                 atScrollOffset: metrics.offset, viewportWidth: metrics.viewportWidth, pagesPerSpread: pagesPerSpread,
                 pageCount: pageCount)
         }
         await scroll(to: destination, viewportWidth: metrics.viewportWidth)
-        reportPosition()
+        if reportsPosition { reportPosition() }
     }
 
     private func updatePageCount(_ metrics: Metrics) {
@@ -266,7 +273,8 @@ final class BookPageController {
     }
 
     private func reportPosition() {
-        onPositionChange?(chapterIndex, BookPagination.fraction(page: pageIndex, pageCount: pageCount))
+        anchor.record(page: pageIndex, pageCount: pageCount)
+        onPositionChange?(chapterIndex, anchor.fraction)
     }
 
     // MARK: Navegações da própria página
