@@ -25,6 +25,7 @@ struct ActionPill: View {
         .font(.body.weight(.medium))
         .padding(.horizontal, 6)
         .glassEffect(.regular, in: .capsule)
+        .controlRipple(in: .capsule)
     }
 }
 

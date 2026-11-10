@@ -43,11 +43,13 @@ struct FloatingToolbar: View {
                     backButton
                         .glassEffect(.regular, in: .rect(cornerRadius: isCompactBack ? 16 : 14))
                         .glassEffectID("back", in: glass)
+                        .controlRipple(in: .rect(cornerRadius: isCompactBack ? 16 : 14))
                 }
                 if showsGroup && !filters.isEmpty {
                     filterGroup
                         .glassEffect(.regular, in: .rect(cornerRadius: isRail ? 16 : 20))
                         .glassEffectID("filters", in: glass)
+                        .controlRipple(in: .rect(cornerRadius: isRail ? 16 : 20))
                 }
             }
         }
