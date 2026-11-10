@@ -320,7 +320,7 @@ struct CardButton: View {
         case .fileReference: item.fileReference.flatMap(FileReferenceCard.missingMessage(for:))
         case .reminder: item.reminder?.isMissing == true ? "Apagado no Lembretes" : nil
         case .appLink: item.appLink?.event?.isMissing == true ? "Apagado no Calendário" : nil
-        case .image, .video, .audio, .pdf: isMediaMissing ? "Arquivo não encontrado" : nil
+        case .image, .video, .audio, .pdf, .book: isMediaMissing ? "Arquivo não encontrado" : nil
         default: nil
         }
     }

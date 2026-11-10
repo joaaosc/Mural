@@ -10,6 +10,8 @@ public enum ItemKind: String, Codable, Sendable, CaseIterable {
     case text
     /// Documento PDF.
     case pdf
+    /// Livro em EPUB, copiado para a pasta de itens como um arquivo só (`Items/<UUID>.epub`).
+    case book
     /// Lista de itens marcáveis, organizada em seções.
     case checklist
     /// Post-it: texto curto sobre fundo colorido.
@@ -34,7 +36,7 @@ public enum ItemKind: String, Codable, Sendable, CaseIterable {
     /// Indica se o cartão guarda um arquivo copiado para a pasta de itens.
     public var storesFile: Bool {
         switch self {
-        case .image, .video, .audio, .pdf: true
+        case .image, .video, .audio, .pdf, .book: true
         case .text, .checklist, .sticky, .link, .reminder, .music, .contact, .fileReference, .appLink, .folder: false
         }
     }

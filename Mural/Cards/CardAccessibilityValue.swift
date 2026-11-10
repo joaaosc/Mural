@@ -79,7 +79,7 @@ enum CardAccessibilityValue {
         default:
             break
         }
-        if isTargetMissing, [.image, .video, .pdf, .audio].contains(item.kind) { parts.append("arquivo não encontrado") }
+        if isTargetMissing, [.image, .video, .pdf, .audio, .book].contains(item.kind) { parts.append("arquivo não encontrado") }
         if let color = item.colorTag { parts.append("Cor: \(color.displayName)") }
         if !item.tags.isEmpty { parts.append(tagsText(item.tags)) }
         return parts.joined(separator: ", ")

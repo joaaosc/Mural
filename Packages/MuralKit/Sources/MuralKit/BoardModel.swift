@@ -547,6 +547,9 @@ public final class BoardModel {
         case .fileNotFound: return "o arquivo não foi encontrado"
         case .unsupportedType: return "tipo de arquivo não aceito"
         case .emptyText: return "sem conteúdo"
+        case .protectedBook: return "livro protegido"
+        case .fixedLayoutBook: return "livro de layout fixo, que o Mural ainda não abre"
+        case .unreadableBook: return "livro danificado ou incompleto"
         }
     }
 

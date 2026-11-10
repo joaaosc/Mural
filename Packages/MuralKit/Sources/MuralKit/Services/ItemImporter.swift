@@ -1,4 +1,5 @@
 import Foundation
+import MuralBook
 import UniformTypeIdentifiers
 import os
 
@@ -24,6 +25,8 @@ public struct ItemImporter: Sendable {
     /// (zip, planilha, app...) não são copiados: viram referência ao original (`makeFileReference(at:parentID:)`).
     public func importFile(at source: URL, parentID: UUID? = nil) throws -> BoardItem {
         guard fileManager.fileExists(atPath: source.path) else { throw ImportError.fileNotFound(source) }
+        // Antes da conferência de pasta: o Livros guarda o `.epub` como pasta, e ela também vira livro.
+        if ContentClassifier.kind(forFileAt: source) == .book { return try importBook(at: source, parentID: parentID) }
         // Symlink resolvido antes de ler o tipo: o atalho de uma pasta não é um arquivo.
         let resolved = source.standardizedFileURL.resolvingSymlinksInPath()
         let isDirectory = (try? resolved.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
@@ -54,6 +57,51 @@ public struct ItemImporter: Sendable {
             item.imageMetadata = ImageInspector.inspect(itemsDirectory.appendingPathComponent(fileName))
         }
         return item
+    }
+
+    /// Importa um livro EPUB como cartão `.book`: um arquivo compactado (copiado) ou a PASTA `.epub` que o app Livros guarda (empacotada
+    /// num arquivo só, sem compressão, porque `Items/` só aceita arquivo comum). Em `Items/<UUID>.epub` fica sempre um zip.
+    ///
+    /// O livro só entra depois de aberto com `EpubPackage`; se qualquer passo falhar, o arquivo parcial é apagado. O título é o do
+    /// livro, ou o nome do arquivo quando o livro não tem um.
+    /// - Throws: `ImportError.protectedBook` (DRM), `.fixedLayoutBook` (layout fixo), `.unreadableBook` (zip ou EPUB inválido, ou
+    ///   acima dos tetos) e `.fileNotFound`.
+    public func importBook(at source: URL, title: String? = nil, parentID: UUID? = nil) throws -> BoardItem {
+        guard fileManager.fileExists(atPath: source.path) else { throw ImportError.fileNotFound(source) }
+        let resolved = source.standardizedFileURL.resolvingSymlinksInPath()
+        let isDirectory = (try? resolved.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+        let id = UUID()
+        let fileName = "\(id.uuidString).epub"
+        let destination = itemsDirectory.appendingPathComponent(fileName)
+        try fileManager.createDirectory(at: itemsDirectory, withIntermediateDirectories: true)
+        do {
+            if isDirectory {
+                try ZipArchive.writeStored(folder: resolved, to: destination)
+            } else {
+                try fileManager.copyItem(at: source, to: destination)
+            }
+            let package: EpubPackage
+            do {
+                package = try EpubPackage(archive: ZipArchive(url: destination))
+            } catch {
+                throw ImportError.unreadableBook(String(describing: error))
+            }
+            if package.isProtected { throw ImportError.protectedBook }
+            if package.isFixedLayout { throw ImportError.fixedLayoutBook }
+            // O título dado, o do livro ou, sem nenhum, o nome do arquivo.
+            let metadataTitle = package.title?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let bookTitle =
+                [title, metadataTitle].compactMap { $0 }.first { !$0.isEmpty } ?? source.deletingPathExtension().lastPathComponent
+            return BoardItem(
+                id: id, kind: .book, title: String(bookTitle.prefix(BoardImportNormalizer.maximumTitleCharacters)),
+                parentID: parentID, fileName: fileName)
+        } catch let error as ImportError {
+            try? fileManager.removeItem(at: destination)
+            throw error
+        } catch {
+            try? fileManager.removeItem(at: destination)
+            throw ImportError.unreadableBook(String(describing: error))
+        }
     }
 
     private static let logger = Logger(subsystem: "com.joaocosta.Mural", category: "Referência")
@@ -104,6 +152,7 @@ public struct ItemImporter: Sendable {
             let kind = ContentClassifier.kind(for: type),
             let fileExtension = ContentClassifier.preferredFileExtension(for: type)
         else { throw ImportError.unsupportedType(contentTypeIdentifier) }
+        if kind == .book { return try importBook(at: source, title: title, parentID: parentID) }
 
         let id = UUID()
         let fileName = "\(id.uuidString).\(fileExtension.lowercased())"

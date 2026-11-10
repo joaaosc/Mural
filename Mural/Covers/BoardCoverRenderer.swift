@@ -42,7 +42,7 @@ enum BoardCoverRenderer {
 
         for item in layout.items {
             switch item.kind {
-            case .image, .video, .pdf:
+            case .image, .video, .pdf, .book:
                 // `MediaCard`: o arquivo do cartão.
                 add(model.fileURL(for: item), kind: item.kind, maxPixelSize: mediaMaxPixelSize)
             case .link:
@@ -65,7 +65,7 @@ enum BoardCoverRenderer {
                 for peek in peeks {
                     // `FolderPeekTile`: foto, vídeo e PDF pelo próprio tipo; link e música pela imagem de prévia.
                     switch peek.kind {
-                    case .image, .video, .pdf:
+                    case .image, .video, .pdf, .book:
                         add(peek.fileURL, kind: peek.kind, maxPixelSize: folderPeekMaxPixelSize)
                     case .link, .music:
                         add(peek.fileURL, kind: .image, maxPixelSize: folderPeekMaxPixelSize)

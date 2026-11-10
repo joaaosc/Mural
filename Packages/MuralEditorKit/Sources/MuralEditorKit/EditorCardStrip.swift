@@ -130,7 +130,7 @@ nonisolated enum EditorSymbols {
         case .image: "photo"
         case .video: "film"
         case .audio: "waveform"
-        case .pdf: "richtext.page"
+        case .pdf, .book: "richtext.page"
         case .folder: "folder"
         case .link: "link"
         case .reminder: "checklist.checked"

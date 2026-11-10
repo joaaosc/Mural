@@ -28,7 +28,7 @@ enum ThumbnailLoader {
             } onCancel: {
                 generator.cancel()
             }
-        case .pdf:
+        case .pdf, .book:
             guard let page = PDFDocument(url: url)?.page(at: 0) else { return nil }
             let bounds = page.bounds(for: .mediaBox)
             let scale = CGFloat(maxPixelSize) / max(bounds.width, bounds.height, 1)

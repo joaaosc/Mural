@@ -52,7 +52,7 @@ struct MediaCard: View {
             }
             // O estado da prévia sobe até o cartão, que o diz no valor de acessibilidade; só o vídeo informa.
             .preference(key: VideoPreviewPhaseKey.self, value: kind == .video ? previewPhase : .idle)
-            .background(kind == .pdf ? Theme.paper : .clear)
+            .background(kind == .pdf || kind == .book ? Theme.paper : .clear)
             .clipShape(Theme.shape(for: kind))
             .cardShadow()
             // O recorte esconde a sobra da miniatura que preenche, mas não a tira do clique, do ponteiro nem da acessibilidade:

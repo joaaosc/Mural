@@ -56,6 +56,7 @@ extension SyncFixtures {
             contact: ContactSnapshot(
                 givenName: "Fulana", familyName: "de Tal", phones: [LabeledValue(label: "celular", value: "+55 21 99999-0000")]))
         let audio = BoardItem(kind: .audio, title: "Gravação", fileName: "AAAAAAAA-0000-4000-8000-000000000005.m4a")
+        let book = BoardItem(kind: .book, title: "Dom Casmurro", fileName: "AAAAAAAA-0000-4000-8000-000000000006.epub")
         let reference = BoardItem(
             kind: .fileReference, title: "Relatório.zip",
             fileReference: FileReferenceInfo(displayName: "Relatório.zip", byteCount: 1_234, typeIdentifier: "public.zip-archive"))
@@ -66,7 +67,9 @@ extension SyncFixtures {
                 place: PlaceInfo(latitude: 1, longitude: 2, name: "Padaria")))
         let freeText = BoardFreeText(text: "Oi", position: BoardPoint(x: 5, y: 6), createdAt: fractionalDate)
         return Board(
-            items: [folder, subfolder, sticky, note, image, video, pdf, list, link, reminder, music, contact, audio, reference, appLink],
+            items: [
+                folder, subfolder, sticky, note, image, video, pdf, list, link, reminder, music, contact, audio, reference, appLink, book,
+            ],
             freeTexts: [freeText])
     }
 

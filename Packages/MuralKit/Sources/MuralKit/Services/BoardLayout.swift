@@ -23,6 +23,7 @@ public enum BoardLayout {
         case .image, .video: (150, 190)
         case .audio: (240, 88)
         case .text, .checklist, .pdf: (120, 150)
+        case .book: (150, 225)
         case .sticky: (110, 110)
         case .link: (150, 170)
         case .reminder, .contact: (160, 96)
@@ -173,6 +174,7 @@ public enum BoardLayout {
         case .video: 0.8
         case .audio: 2.7
         case .pdf: 0.77
+        case .book: 2.0 / 3.0
         case .text, .checklist, .folder: 0.72
         case .sticky: 1.25
         case .link: 0.85

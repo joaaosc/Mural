@@ -136,6 +136,10 @@ public enum CloudSchemaSample {
                     PDFHighlight(
                         id: UUID(), page: 0, start: 12, length: 20, color: .yellow, createdAt: date(16), text: "Trecho marcado de exemplo")
                 ]),
+            // O livro não traz chave própria: o `.epub` é um arquivo de mídia como o PDF. Entra para o exemplo ter um de cada tipo.
+            BoardItem(
+                kind: .book, title: "Livro de exemplo", createdAt: date(17), position: place(7, 0),
+                fileName: "\(UUID().uuidString).epub"),
         ]
     }
 }

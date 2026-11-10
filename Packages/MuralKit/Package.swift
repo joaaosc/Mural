@@ -19,6 +19,7 @@ let package = Package(
         .target(
             name: "MuralKit",
             dependencies: [
+                "MuralBook",
                 .product(name: "StretchText", package: "StretchText"),
                 .product(name: "StretchTextGeneration", package: "StretchText"),
             ],
@@ -41,7 +42,7 @@ let package = Package(
         ),
         .testTarget(
             name: "MuralKitTests",
-            dependencies: ["MuralKit"],
+            dependencies: ["MuralKit", "MuralBook"],
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
         ),
         .testTarget(

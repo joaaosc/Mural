@@ -9,6 +9,7 @@ extension ItemKind {
         case .video: ("vídeo", "vídeos")
         case .audio: ("áudio", "áudios")
         case .pdf: ("PDF", "PDFs")
+        case .book: ("livro", "livros")
         case .text: ("nota", "notas")
         case .checklist: ("lista", "listas")
         case .sticky: ("post-it", "post-its")

@@ -7,6 +7,12 @@ public enum ContentClassifier {
     /// Tamanho máximo de texto que ainda vira post-it.
     public static let stickyLimit = 140
 
+    /// O ponto único que liga o EPUB ao cartão de livro. Desligado enquanto o leitor não existe: um `.epub` segue como hoje
+    /// (referência a arquivo) e o cartão `.book` só nasce de `ItemImporter.importBook(at:parentID:)`, que os testes chamam direto.
+    /// Ao ligar, o `.epub` passa a vir como `.book` de `kind(for:)` e de `kind(forFileAt:)`, e `ItemImporter` o importa como livro
+    /// (inclusive a pasta `.epub` do app Livros); confira também os chamadores de `preferredFileExtension(for:)`.
+    static let classifiesEpubAsBook = false
+
     /// Classifica um arquivo pelo tipo uniforme (UTType) da extensão.
     public static func kind(forFileAt url: URL) -> ItemKind? {
         guard let type = UTType(filenameExtension: url.pathExtension) else { return nil }
@@ -22,6 +28,7 @@ public enum ContentClassifier {
         // Depois do vídeo: `public.movie` não inclui áudio puro (m4a, mp3, wav), que vira cartão de áudio.
         if type.conforms(to: .audio) { return .audio }
         if type.conforms(to: .pdf) { return .pdf }
+        if classifiesEpubAsBook, type.conforms(to: .epub) { return .book }
         if type.conforms(to: .plainText) { return .text }
         return nil
     }

@@ -14,11 +14,14 @@ public enum ReadingPosition: Codable, Equatable, Sendable {
     case item(itemID: UUID, visibleContentY: Double, fraction: Double? = nil)
     /// `isAutoFit` diz se o PDF estava no ajuste automático à janela. Ausente nas posições antigas.
     case pdf(itemID: UUID, pageIndex: Int, scale: Double, pointInPage: BoardPoint, isAutoFit: Bool? = nil)
+    /// Livro (EPUB): `spineIndex` é o capítulo na ordem de leitura linear, e `fraction` (0 a 1) o ponto do capítulo que estava no
+    /// alto, em proporção da altura dele: sobrevive a mudanças de largura e do tamanho do texto.
+    case book(itemID: UUID, spineIndex: Int, fraction: Double)
 
     public var targetItemID: UUID {
         switch self {
         case .collection(let folderID, _, _, _): folderID
-        case .item(let itemID, _, _), .pdf(let itemID, _, _, _, _): itemID
+        case .item(let itemID, _, _), .pdf(let itemID, _, _, _, _), .book(let itemID, _, _): itemID
         }
     }
 

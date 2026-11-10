@@ -55,7 +55,7 @@ struct CardView: View {
         case .audio:
             AudioCard(url: model.fileURL(for: item), title: item.title)
                 .colorTagDot(item.colorTag)
-        case .image, .video, .pdf:
+        case .image, .video, .pdf, .book:
             let url = model.fileURL(for: item)
             // A foto sempre preenche o cartão. No tamanho com a proporção do arquivo ("Foto inteira"), preencher já mostra a
             // imagem toda; em qualquer outro, o recorte é o mesmo durante o arrasto do canto e depois dele.

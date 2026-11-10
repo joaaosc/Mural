@@ -71,7 +71,7 @@ struct FolderPeekTile: View {
         switch item.kind {
         case .image, .video:
             ThumbnailView(url: item.fileURL, kind: item.kind, maxPixelSize: 240)
-        case .pdf:
+        case .pdf, .book:
             ThumbnailView(url: item.fileURL, kind: item.kind, maxPixelSize: 240, contentMode: .fit)
         case .sticky:
             label(ink: Theme.stickyInk, design: .monospaced)

@@ -147,6 +147,10 @@ extension BoardWorkspaceState {
                 pointInPage.x.isFinite, pointInPage.y.isFinite,
                 pointInPage.x >= 0, pointInPage.y >= 0
             else { return false }
+        case .book(let itemID, let spineIndex, let fraction):
+            guard let item = items[itemID], item.kind == .book,
+                spineIndex >= 0, fraction.isFinite, fraction >= 0, fraction <= 1
+            else { return false }
         }
         return true
     }
