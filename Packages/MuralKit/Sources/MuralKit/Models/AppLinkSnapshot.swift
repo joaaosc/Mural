@@ -3,7 +3,7 @@ import Foundation
 /// O app da Apple que um cartão de app abre. O `rawValue` é contrato (está nos murais e no iCloud): nunca renomear. Um caso novo
 /// exige subir o formato (`Board.currentFormatVersion`): uma build anterior não lê o cartão com um app que não conhece.
 public enum AppLinkApp: String, Codable, Sendable, CaseIterable, Identifiable {
-    case notes, shortcuts, maps, calendar, weather
+    case notes, shortcuts, maps, calendar, weather, books
 
     public var id: String { rawValue }
 
@@ -15,6 +15,7 @@ public enum AppLinkApp: String, Codable, Sendable, CaseIterable, Identifiable {
         case .maps: "Mapas"
         case .calendar: "Calendário"
         case .weather: "Tempo"
+        case .books: "Livros"
         }
     }
 }
@@ -97,7 +98,68 @@ extension EventInfo {
     }
 }
 
-/// O cartão de um app da Apple (Notas, Atalhos, Mapas, Calendário, Tempo): o link que o app deu ao "Copiar Link" e o que já se sabe
+/// O que se sabe de um livro do app Livros além do endereço (cartão `AppLinkApp.books`, formato 19). Tudo é opcional: o link sozinho
+/// só dá o `storeID`; autor e capa chegam quando alguém os busca. O que vem de fora é validado na leitura (um valor inválido vira
+/// `nil`, sem derrubar o cartão), porque o molde da capa viaja num mural que pode ser de outra pessoa.
+public struct AppLinkBook: Codable, Hashable, Sendable {
+    public var author: String?
+    /// Molde do endereço da capa, com `{w}`, `{h}` e `{f}`, como o da música. Só vale se resolver para `https` em `mzstatic.com`.
+    public var artworkTemplate: String?
+    /// O número do livro na loja (o `id…` do fim do link), só dígitos.
+    public var storeID: String?
+
+    public init(author: String? = nil, artworkTemplate: String? = nil, storeID: String? = nil) {
+        self.author = author
+        self.artworkTemplate = artworkTemplate
+        self.storeID = storeID
+    }
+
+    private static let maxAuthorLength = 500
+    private static let maxTemplateLength = 2_048
+    private static let maxStoreIDLength = 20
+
+    /// Sem nada guardado: o cartão não grava a chave `book`.
+    var isEmpty: Bool { author == nil && artworkTemplate == nil && storeID == nil }
+
+    /// Lê com os mesmos tetos do resto do cartão; autor em branco, capa fora do `mzstatic.com` e número que não é só dígitos viram `nil`.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        author = (try? container.decodeIfPresent(String.self, forKey: .author)).flatMap { text in
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : String(trimmed.prefix(Self.maxAuthorLength))
+        }
+        storeID = Self.sanitizedStoreID((try? container.decodeIfPresent(String.self, forKey: .storeID)) ?? nil)
+        let template = (try? container.decodeIfPresent(String.self, forKey: .artworkTemplate)) ?? nil
+        artworkTemplate = template.flatMap { Self.artworkURL(from: $0, side: 1) != nil ? $0 : nil }
+    }
+
+    /// O número da loja, ou `nil` se vier vazio, grande demais ou com algo que não seja dígito.
+    static func sanitizedStoreID(_ text: String?) -> String? {
+        guard let text, (1...maxStoreIDLength).contains(text.utf8.count), text.utf8.allSatisfy({ (0x30...0x39).contains($0) })
+        else { return nil }
+        return text
+    }
+
+    /// Endereço da capa no tamanho pedido, em `jpg`; `nil` sem molde válido ou se o resultado não for `https` em `mzstatic.com`.
+    public func artworkURL(side: Int = 600) -> URL? {
+        artworkTemplate.flatMap { Self.artworkURL(from: $0, side: side) }
+    }
+
+    private static func artworkURL(from template: String, side: Int) -> URL? {
+        guard side > 0, template.count <= maxTemplateLength, template.contains("{w}") else { return nil }
+        let text =
+            template
+            .replacingOccurrences(of: "{w}", with: String(side))
+            .replacingOccurrences(of: "{h}", with: String(side))
+            .replacingOccurrences(of: "{f}", with: "jpg")
+        guard let url = URL(string: text), url.scheme?.lowercased() == "https", let host = url.host?.lowercased(),
+            host == "mzstatic.com" || host.hasSuffix(".mzstatic.com")
+        else { return nil }
+        return url
+    }
+}
+
+/// O cartão de um app da Apple (Notas, Atalhos, Mapas, Calendário, Tempo, Livros): o link que o app deu ao "Copiar Link" e o que já se sabe
 /// dele. O que muda por app fica nos subcampos opcionais; a previsão do tempo não é guardada (é buscada ao vivo).
 public struct AppLinkSnapshot: Codable, Hashable, Sendable {
     public var app: AppLinkApp
@@ -108,9 +170,12 @@ public struct AppLinkSnapshot: Codable, Hashable, Sendable {
     public var place: PlaceInfo?
     /// Evento do Calendário.
     public var event: EventInfo?
+    /// Livro do app Livros (formato 19); só existe quando `app == .books`.
+    public var book: AppLinkBook?
 
     public init(
-        app: AppLinkApp, url: URL, title: String, subtitle: String? = nil, place: PlaceInfo? = nil, event: EventInfo? = nil
+        app: AppLinkApp, url: URL, title: String, subtitle: String? = nil, place: PlaceInfo? = nil, event: EventInfo? = nil,
+        book: AppLinkBook? = nil
     ) {
         self.app = app
         self.url = url
@@ -118,10 +183,11 @@ public struct AppLinkSnapshot: Codable, Hashable, Sendable {
         self.subtitle = subtitle
         self.place = place
         self.event = event
+        self.book = book
     }
 
     private enum CodingKeys: String, CodingKey {
-        case app, url, title, subtitle, place, event
+        case app, url, title, subtitle, place, event, book
     }
 
     /// App, endereço e título são obrigatórios, e o endereço tem de ser de um link que `AppLinkClassifier` reconhece como o mesmo app
@@ -162,6 +228,10 @@ public struct AppLinkSnapshot: Codable, Hashable, Sendable {
             decodedEvent = value
         }
         event = decodedEvent
+
+        // O livro só vale no cartão do Livros e, vazio, nem é guardado: o cartão de antes e o de agora gravam os mesmos bytes.
+        let decodedBook = (try? container.decodeIfPresent(AppLinkBook.self, forKey: .book)) ?? nil
+        book = app == .books ? decodedBook.flatMap { $0.isEmpty ? nil : $0 } : nil
     }
 
     /// Tetos de texto na leitura, os mesmos que o pacote exportado confere (`BoardPortablePackage`). O de título também vale para
@@ -177,6 +247,7 @@ public struct AppLinkSnapshot: Codable, Hashable, Sendable {
         try container.encodeIfPresent(subtitle, forKey: .subtitle)
         try container.encodeIfPresent(place, forKey: .place)
         try container.encodeIfPresent(event, forKey: .event)
+        try container.encodeIfPresent(book, forKey: .book)
     }
 
     /// Chave para reconhecer o mesmo item copiado duas vezes: no Calendário, o evento (o id entre aparelhos, senão o deste Mac) mais o
@@ -186,6 +257,8 @@ public struct AppLinkSnapshot: Codable, Hashable, Sendable {
         if app == .calendar, let event, let id = event.externalIdentifier ?? (event.identifier.isEmpty ? nil : event.identifier) {
             return "\(id)|\(event.startDayKey)"
         }
+        // O mesmo livro tem o mesmo número em qualquer loja (`/br/book/…` e `/us/book/…`).
+        if app == .books, let id = book?.storeID { return "books|\(id)" }
         return WebLink.dedupeKey(for: url)
     }
 

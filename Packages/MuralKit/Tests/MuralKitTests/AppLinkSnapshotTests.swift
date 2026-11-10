@@ -36,8 +36,8 @@ struct AppLinkSnapshotTests {
         for item in [Self.calendarItem(), Self.mapsItem()] {
             #expect(try JSONDecoder().decode(BoardItem.self, from: JSONEncoder().encode(item)) == item)
         }
-        #expect(AppLinkApp.allCases.map(\.rawValue) == ["notes", "shortcuts", "maps", "calendar", "weather"])
-        #expect(AppLinkApp.allCases.map(\.displayName) == ["Notas", "Atalhos", "Mapas", "Calendário", "Tempo"])
+        #expect(AppLinkApp.allCases.map(\.rawValue) == ["notes", "shortcuts", "maps", "calendar", "weather", "books"])
+        #expect(AppLinkApp.allCases.map(\.displayName) == ["Notas", "Atalhos", "Mapas", "Calendário", "Tempo", "Livros"])
     }
 
     @Test("Lugar ou evento ilegível vira nil sem derrubar o cartão; app desconhecido não é lido")
@@ -58,6 +58,74 @@ struct AppLinkSnapshotTests {
         let notes = AppLinkSnapshot(app: .notes, url: URL(string: "applenotes:note/1")!, title: " ")
         #expect(notes.dedupeKey == "applenotes:note/1")
         #expect(notes.displayName == "Notas", "título em branco usa o nome do app")
+    }
+
+    // MARK: Livros
+
+    private static let booksURL = URL(string: "https://books.apple.com/br/book/dom-casmurro/id1234567890")!
+    private static let artwork = "https://is1-ssl.mzstatic.com/image/thumb/Publication/abc/{w}x{h}bb.{f}"
+
+    private static func booksSnapshot(book: AppLinkBook?) -> AppLinkSnapshot {
+        AppLinkSnapshot(app: .books, url: booksURL, title: "Dom Casmurro", book: book)
+    }
+
+    /// O JSON do cartão do Livros com o trecho de `book` dado, para provar a leitura de arquivos de fora.
+    private static func decodeBooks(book: String, app: String = "books") throws -> AppLinkSnapshot {
+        let json = #"{"app":"\#(app)","url":"\#(booksURL.absoluteString)","title":"x","book":\#(book)}"#
+        return try JSONDecoder().decode(AppLinkSnapshot.self, from: Data(json.utf8))
+    }
+
+    @Test("O livro vai e volta pelo JSON; sem livro a chave book não é gravada (os bytes são os de antes)")
+    func bookRoundTripAndOmission() throws {
+        let book = AppLinkBook(author: "Machado de Assis", artworkTemplate: Self.artwork, storeID: "1234567890")
+        let snapshot = Self.booksSnapshot(book: book)
+        #expect(try JSONDecoder().decode(AppLinkSnapshot.self, from: JSONEncoder().encode(snapshot)) == snapshot)
+        #expect(book.artworkURL(side: 300)?.absoluteString == "https://is1-ssl.mzstatic.com/image/thumb/Publication/abc/300x300bb.jpg")
+
+        let plain = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Self.booksSnapshot(book: nil))) as? [String: Any]
+        #expect(try #require(plain)["book"] == nil)
+        let maps = try JSONSerialization.jsonObject(with: JSONEncoder().encode(try #require(Self.mapsItem().appLink))) as? [String: Any]
+        #expect(try #require(maps)["book"] == nil)
+    }
+
+    @Test("Capa fora de https em mzstatic.com, número que não é só dígitos e tipos errados viram nil, sem derrubar o cartão")
+    func bookIsValidatedOnRead() throws {
+        for template in [
+            "http://is1-ssl.mzstatic.com/{w}x{h}.{f}", "https://evil.com/{w}x{h}.{f}", "https://mzstatic.com.evil.com/{w}.{f}",
+            "https://music.apple.com/{w}.{f}", "https://is1-ssl.mzstatic.com/sem-largura.jpg", "file:///{w}",
+        ] {
+            let snapshot = try Self.decodeBooks(book: #"{"author":"Ana","artworkTemplate":"\#(template)"}"#)
+            #expect(snapshot.book == AppLinkBook(author: "Ana"), "\(template)")
+        }
+        #expect(try Self.decodeBooks(book: #"{"storeID":"12ab"}"#).book == nil)
+        #expect(try Self.decodeBooks(book: #"{"storeID":"123456789012345678901"}"#).book == nil, "mais de 20 dígitos")
+        #expect(try Self.decodeBooks(book: #"{"author":42,"storeID":7}"#).book == nil, "tipo errado")
+        #expect(try Self.decodeBooks(book: #""solto""#).book == nil, "livro que nem é objeto")
+        let long = String(repeating: "a", count: 800)
+        #expect(try Self.decodeBooks(book: #"{"author":"\#(long)"}"#).book?.author?.count == 500)
+        #expect(try Self.decodeBooks(book: #"{"author":"   "}"#).book == nil, "autor em branco")
+    }
+
+    @Test("O livro só existe no cartão do Livros: em outro app o campo é descartado")
+    func bookIsDroppedForOtherApps() throws {
+        let json = #"{"app":"maps","url":"https://maps.apple.com/?q=x","title":"x","book":{"storeID":"1"}}"#
+        #expect(try JSONDecoder().decode(AppLinkSnapshot.self, from: Data(json.utf8)).book == nil)
+    }
+
+    @Test("Um endereço que não é do Livros não vira cartão do Livros")
+    func booksRequiresABooksURL() {
+        let json = #"{"app":"books","url":"https://example.com/book/id1","title":"x"}"#
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode(AppLinkSnapshot.self, from: Data(json.utf8)) }
+    }
+
+    @Test("O mesmo livro em outra loja tem a mesma identidade; sem número, vale o endereço")
+    func booksDedupeKey() throws {
+        let br = Self.booksSnapshot(book: AppLinkBook(storeID: "1234567890"))
+        let us = AppLinkSnapshot(
+            app: .books, url: URL(string: "https://books.apple.com/us/book/casmurro/id1234567890")!, title: "Casmurro",
+            book: AppLinkBook(storeID: "1234567890"))
+        #expect(br.dedupeKey == us.dedupeKey && br.dedupeKey == "books|1234567890")
+        #expect(Self.booksSnapshot(book: nil).dedupeKey == WebLink.dedupeKey(for: Self.booksURL))
     }
 
     // MARK: Partes locais

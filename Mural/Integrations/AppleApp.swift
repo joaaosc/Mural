@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Os apps da Apple que têm botão na barra de criação, na ordem em que aparecem.
 enum AppleApp: String, CaseIterable, Identifiable {
-    case notes, shortcuts, voiceMemos, maps, calendar, weather
+    case notes, shortcuts, voiceMemos, maps, calendar, weather, books
 
     var id: String { rawValue }
 
@@ -21,6 +21,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         case .maps: "com.apple.Maps"
         case .calendar: "com.apple.iCal"
         case .weather: "com.apple.weather"
+        case .books: "com.apple.iBooksX"
         }
     }
 
@@ -33,6 +34,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         case .maps: "Mapas"
         case .calendar: "Calendário"
         case .weather: "Tempo"
+        case .books: "Livros"
         }
     }
 
@@ -45,6 +47,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         case .maps: "map"
         case .calendar: "calendar"
         case .weather: "cloud.sun"
+        case .books: "books.vertical"
         }
     }
 
@@ -57,6 +60,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         case .maps: "Buscar um lugar"
         case .calendar: "Escolher um evento"
         case .weather: "Buscar uma cidade"
+        case .books: "Colar o link de um livro"
         }
     }
 
@@ -68,6 +72,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         case .voiceMemos, .calendar: .red
         case .maps: .green
         case .weather: .blue
+        case .books: .orange
         }
     }
 
@@ -80,6 +85,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         case .maps: .maps
         case .calendar: .calendar
         case .weather: .weather
+        case .books: .books
         }
     }
 
@@ -91,6 +97,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         case .maps: self = .maps
         case .calendar: self = .calendar
         case .weather: self = .weather
+        case .books: self = .books
         }
     }
 
@@ -102,6 +109,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         case .maps: "Buscar um endereço ou lugar no Mapas e adicioná-lo ao mural"
         case .calendar: "Adicionar um evento do Calendário"
         case .weather: "Adicionar a previsão do tempo de um lugar"
+        case .books: "Adicionar um livro do Livros (cole o link copiado)"
         }
     }
 }

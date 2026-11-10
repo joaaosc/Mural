@@ -1,6 +1,6 @@
 import Foundation
 
-/// Reconhece os links que os apps da Apple dão em "Compartilhar › Copiar Link" (Notas, Atalhos, Mapas, Calendário, Tempo) e tira deles
+/// Reconhece os links que os apps da Apple dão em "Compartilhar › Copiar Link" (Notas, Atalhos, Mapas, Calendário, Tempo, Livros) e tira deles
 /// o que já dá para mostrar sem rede.
 ///
 /// O link pode vir de qualquer lugar (área de transferência, pacote de outra pessoa, iCloud): o host é comparado inteiro, em minúsculas
@@ -57,6 +57,8 @@ public enum AppLinkClassifier {
             return path.hasPrefix("/p/") ? AppLinkDraft(app: .maps, url: url, title: title ?? AppLinkApp.maps.displayName) : nil
         case "weather.apple.com":
             return weather(url, query: query, title: title)
+        case "books.apple.com":
+            return books(url, path: path, title: title)
         default:
             return nil
         }
@@ -71,6 +73,16 @@ public enum AppLinkClassifier {
         }
         return AppLinkDraft(
             app: .maps, url: url, title: label ?? title ?? AppLinkApp.maps.displayName, subtitle: address, place: place)
+    }
+
+    /// Link do Livros (`/br/book/<nome>/id<número>`): o número da loja sai do próprio endereço; autor e capa só vêm de uma busca,
+    /// feita depois por quem cria o cartão.
+    private static func books(_ url: URL, path: String, title: String?) -> AppLinkDraft {
+        let last = path.split(separator: "/").last.map(String.init) ?? ""
+        let storeID = last.hasPrefix("id") ? AppLinkBook.sanitizedStoreID(String(last.dropFirst(2))) : nil
+        return AppLinkDraft(
+            app: .books, url: url, title: title ?? AppLinkApp.books.displayName,
+            book: storeID.map { AppLinkBook(storeID: $0) })
     }
 
     private static func weather(_ url: URL, query: [String: String], title: String?) -> AppLinkDraft {

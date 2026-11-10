@@ -189,6 +189,27 @@ struct BoardFormatVersionTests {
         #expect(board.formatVersion == 1, "sem destaque, o mural volta a abrir nas builds anteriores")
     }
 
+    @Test("Cartão do app Livros exige a versão 19, também no iCloud; os cartões dos outros apps ficam na 18")
+    func booksAppRequiresVersion19() {
+        #expect(Board.booksAppFormatVersion == 19)
+        #expect(Board.currentFormatVersion >= Board.booksAppFormatVersion, "a build lê o que grava")
+        let maps = BoardItem(
+            kind: .appLink, title: "Lugar",
+            appLink: AppLinkSnapshot(app: .maps, url: URL(string: "https://maps.apple.com/?q=x")!, title: "Lugar"))
+        let books = BoardItem(
+            kind: .appLink, title: "Livro",
+            appLink: AppLinkSnapshot(
+                app: .books, url: URL(string: "https://books.apple.com/br/book/x/id1")!, title: "Livro", book: AppLinkBook(storeID: "1")))
+        var board = Board(items: [maps])
+        #expect(board.formatVersion == Board.integrationsFormatVersion, "o app de Mapas segue no 18")
+        board.add(books)
+        #expect(board.formatVersion == Board.booksAppFormatVersion)
+        #expect(board.requiredFormatVersion == Board.booksAppFormatVersion)
+        #expect(board.syncFormatVersion == Board.booksAppFormatVersion)
+        _ = board.remove(id: books.id)
+        #expect(board.formatVersion == Board.integrationsFormatVersion, "sem o livro, volta à versão de antes")
+    }
+
     @Test("Cartão sem etiqueta não grava a chave tags e lê a lista vazia; com etiquetas, vai e volta igual")
     func tagsAreEncodedOnlyWhenPresent() throws {
         let plainData = try JSONEncoder().encode(note)

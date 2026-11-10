@@ -102,6 +102,31 @@ struct AppLinkClassifierTests {
         #expect(try classify("webcal://example.com/feriados.ics")?.app == .calendar)
     }
 
+    // MARK: Livros
+
+    @Test("Link do Livros: o número da loja sai do endereço, e o título é o que veio junto ou o nome do app")
+    func books() throws {
+        let draft = try #require(try classify("https://books.apple.com/br/book/dom-casmurro/id1234567890?mt=11"))
+        #expect(draft.app == .books && draft.title == "Livros")
+        #expect(draft.book == AppLinkBook(storeID: "1234567890"))
+        #expect(draft.snapshot.book?.storeID == "1234567890")
+        #expect(try classify("https://books.apple.com/us/audiobook/x/id42", title: "Casmurro")?.title == "Casmurro")
+        // Sem o número no fim, o link ainda é do Livros (abre a página), só que sem `book`.
+        let bare = try #require(try classify("https://books.apple.com/br/"))
+        #expect(bare.app == .books && bare.book == nil)
+        #expect(try classify("https://books.apple.com/br/book/x/idabc")?.book == nil, "número que não é só dígitos")
+    }
+
+    @Test(
+        "O Livros só vale em https e no host exato",
+        arguments: [
+            "http://books.apple.com/br/book/x/id1", "https://books.apple.com.evil.com/br/book/x/id1",
+            "https://evil.com/books.apple.com/id1", "https://book.apple.com/br/book/x/id1", "ibooks://assetid/1",
+        ])
+    func booksRejects(_ text: String) throws {
+        #expect(try classify(text) == nil)
+    }
+
     // MARK: Recusas e tetos
 
     @Test(

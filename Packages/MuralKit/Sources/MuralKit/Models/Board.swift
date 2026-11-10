@@ -49,6 +49,9 @@ public struct Board: Codable, Equatable, Sendable {
     /// A versão que o cartão de livro exige. Também no formato 19, mas com literal próprio: os dois recursos podem se separar.
     static let booksFormatVersion = 19
 
+    /// A versão que o cartão do app Livros (`AppLinkApp.books`) exige. Literal próprio, como os outros.
+    static let booksAppFormatVersion = 19
+
     /// Quantos níveis de pasta podem ficar uns dentro dos outros. Uma pasta solta no mural é o nível 1;
     /// uma pasta nunca fica abaixo do nível 8. Cartões que não são pasta cabem em qualquer pasta.
     public static let maximumFolderDepth = 8
@@ -184,6 +187,7 @@ public struct Board: Codable, Equatable, Sendable {
         }
         if items.contains(where: { !$0.highlights.isEmpty }) { version = max(version, highlightsFormatVersion) }
         if items.contains(where: { $0.kind == .book }) { version = max(version, booksFormatVersion) }
+        if items.contains(where: { $0.appLink?.app == .books }) { version = max(version, booksAppFormatVersion) }
         return version
     }
 
