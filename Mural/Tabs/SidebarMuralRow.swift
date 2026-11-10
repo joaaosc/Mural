@@ -52,7 +52,15 @@ struct SidebarMuralRow: View {
                     .onTapGesture(perform: action)
             }
         }
-        .background(background, in: .rect(cornerRadius: 8))
+        // Preenchimentos por cor com opacidade, e não `.fill.*`: a lista rola sob a máscara de dissolução, que isola a camada, e os
+        // estilos de preenchimento do sistema perdem a vibrância ali e saem quase pretos no escuro (medido em 10/11).
+        .background {
+            if isSelected {
+                SelectionHighlight(shape: .rect(cornerRadius: 8), opacity: 0.14)
+            } else if isHovering {
+                RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.07))
+            }
+        }
         .onHover { isHovering = $0 }
         // Só lê o disco expandida, e de novo quando a revisão do conteúdo muda ou quando o resumo ao vivo some (o mural fechou:
         // sem isto, o resumo ficaria com o do disco de antes das últimas edições).
@@ -179,12 +187,6 @@ struct SidebarMuralRow: View {
         case .private: return "\(date), No iCloud"
         case nil: return date
         }
-    }
-
-    private var background: AnyShapeStyle {
-        if isSelected { return AnyShapeStyle(.fill.secondary) }
-        if isHovering { return AnyShapeStyle(.fill.quaternary) }
-        return AnyShapeStyle(.clear)
     }
 }
 

@@ -196,7 +196,7 @@ private struct InkToolsPanelContent: View {
                 Button("Limpar Desenhos…", systemImage: "trash", role: .destructive) {
                     perform { ink.isConfirmingClear = true }
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(PanelButtonStyle())
                 .disabled(!canClearInk)
                 .help("Apaga todos os traços deste mural, depois de confirmar")
                 .accessibilityIdentifier("ink-clear")
@@ -231,7 +231,7 @@ private struct InkToolsPanelContent: View {
         .font(.callout)
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.fill.quaternary, in: .rect(cornerRadius: 8))
+        .background(Color.primary.opacity(0.07), in: .rect(cornerRadius: 8))
         // O texto vai no RÓTULO: no macOS o texto combinado dos filhos de um elemento que não é controle não chega ao
         // VoiceOver como rótulo nem ao XCUITest.
         .accessibilityElement(children: .ignore)
@@ -337,7 +337,7 @@ private struct InkToolsPanelContent: View {
                         .frame(width: 14, height: 14)
                 }
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(PanelButtonStyle())
             .help("Abre o painel de cores do sistema")
             .accessibilityIdentifier("ink-color-other")
         }
@@ -387,7 +387,7 @@ private struct InkToolRow: View {
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 1)
-                    .background(.fill.quaternary, in: .rect(cornerRadius: 4))
+                    .background(Color.primary.opacity(0.08), in: .rect(cornerRadius: 4))
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 5)

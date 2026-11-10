@@ -145,7 +145,8 @@ struct SidebarSectionHeader: View {
 
     private var rowBackground: AnyShapeStyle {
         if isDropTargeted { return AnyShapeStyle(.tint.opacity(0.2)) }
-        if isFilterSelected { return AnyShapeStyle(.fill.tertiary) }
+        // Cor com opacidade, não `.fill.*`: a lista rola sob a máscara de dissolução, que tira a vibrância do preenchimento do sistema.
+        if isFilterSelected { return AnyShapeStyle(Color.primary.opacity(0.10)) }
         return AnyShapeStyle(.clear)
     }
 }
