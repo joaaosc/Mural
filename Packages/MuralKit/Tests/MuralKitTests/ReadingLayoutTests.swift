@@ -164,4 +164,102 @@ struct ReadingLayoutTests {
         #expect(layout(1160).column(for: .pdf).width == layout(1160).pdfWidth)
         #expect(layout(1160).column(for: .music).width == layout(1160).musicTracksWidth)
     }
+
+    // MARK: Zoom do texto: a coluna acompanha a escala
+
+    /// Página com a largura da JANELA dada (o `init(pageSize:)` desconta as margens laterais).
+    private func page(_ windowWidth: CGFloat) -> ReadingLayout {
+        ReadingLayout(pageSize: CGSize(width: windowWidth, height: 800))
+    }
+
+    @Test("Na escala 1 a coluna é a de antes, em janelas de 800, 1.240 e 1.680")
+    func scaleOneKeepsPreviousColumns() {
+        // (janela, nota, lista): 62 % e 55 % da largura útil, com os mínimos 600 e 560.
+        let expected: [(CGFloat, CGFloat, CGFloat)] = [(800, 600, 560), (1240, 719.2, 638), (1680, 992, 880)]
+        for (window, note, form) in expected {
+            let layout = page(window)
+            #expect(abs(layout.noteWidth(scale: 1) - note) < 0.001, "nota em \(window)")
+            #expect(abs(layout.formWidth(scale: 1) - form) < 0.001, "lista em \(window)")
+            #expect(layout.noteWidth(scale: 1) == layout.noteWidth)
+            #expect(layout.formWidth(scale: 1) == layout.formWidth)
+            #expect(layout.noteEditorWidth == layout.noteWidth + 80, "a edição não tem escala")
+        }
+    }
+
+    @Test(
+        "Com escala, a coluna cresce na proporção até a largura útil e nunca passa dela",
+        arguments: [
+            // (janela, escala, nota, lista)
+            (CGFloat(1240), CGFloat(1.6), CGFloat(1150.72), CGFloat(1020.8)),
+            (1240, 2.4, 1160, 1160),
+            (1680, 1.6, 1587.2, 1408),
+            (1680, 2.4, 1600, 1600),
+            (2560, 1.6, 1760, 1440),
+            (2560, 2.4, 2480, 2160),
+            (3440, 1.6, 1760, 1440),
+            (3440, 2.4, 2640, 2160),
+            (5120, 1.6, 1760, 1440),
+            (5120, 2.4, 2640, 2160),
+        ])
+    func columnGrowsWithScale(window: CGFloat, scale: CGFloat, note: CGFloat, form: CGFloat) {
+        let layout = page(window)
+        #expect(abs(layout.noteWidth(scale: scale) - note) < 0.001)
+        #expect(abs(layout.formWidth(scale: scale) - form) < 0.001)
+        #expect(layout.noteWidth(scale: scale) <= layout.available.width)
+        #expect(layout.formWidth(scale: scale) <= layout.available.width)
+        // A conta crua (base × escala) só é cortada pela largura útil.
+        #expect(layout.noteWidth(scale: scale) == min(layout.noteWidth * scale, layout.available.width))
+    }
+
+    @Test("Janela estreita: a coluna não passa da largura que a janela dá, nem encolhe abaixo da de antes")
+    func narrowWindowKeepsFloor() {
+        let narrow = ReadingLayout(available: CGSize(width: 500, height: 800))
+        #expect(narrow.noteWidth(scale: 2.4) == 600)
+        #expect(narrow.formWidth(scale: 2.4) == 560)
+        #expect(layout(0).noteWidth(scale: 2.4) == 600, "sem medida")
+    }
+
+    @Test("Escala inválida ou abaixo de 1 vale 1")
+    func invalidScaleIsOne() {
+        let layout = page(1240)
+        for scale in [CGFloat.nan, .infinity, -2, 0, 0.5] {
+            #expect(layout.noteWidth(scale: scale) == layout.noteWidth)
+            #expect(layout.formWidth(scale: scale) == layout.formWidth)
+        }
+    }
+
+    @Test("fitTextScale leva a coluna exatamente à largura útil", arguments: [CGFloat(1240), 1680, 2560, 3440, 5120])
+    func fitScaleFillsUsableWidth(window: CGFloat) throws {
+        let layout = page(window)
+        let note = try #require(layout.fitTextScale(for: .text))
+        #expect(abs(layout.noteWidth(scale: note) - layout.available.width) < 0.001)
+        for kind in [ItemKind.checklist, .reminder, .contact] {
+            let form = try #require(layout.fitTextScale(for: kind))
+            #expect(abs(layout.formWidth(scale: form) - layout.available.width) < 0.001, "\(kind)")
+        }
+    }
+
+    @Test("fitTextScale: valores conhecidos, janela estreita, sem medida e tipos sem coluna de texto")
+    func fitScaleEdges() {
+        // 1.160 ÷ 719,2 e 1.160 ÷ 638.
+        #expect(abs((page(1240).fitTextScale(for: .text) ?? 0) - 1.6129) < 0.0001)
+        #expect(abs((page(1240).fitTextScale(for: .checklist) ?? 0) - 1.8182) < 0.0001)
+        // Janela estreita: a coluna de 600 já passa dos 500 úteis, o ajuste fica abaixo de 1.
+        #expect((ReadingLayout(available: CGSize(width: 500, height: 800)).fitTextScale(for: .text) ?? 2) < 1)
+        #expect(layout(0).fitTextScale(for: .text) == 1)
+        for kind in [ItemKind.image, .pdf, .sticky, .link, .music, .fileReference] {
+            #expect(page(1240).fitTextScale(for: kind) == nil, "\(kind)")
+        }
+    }
+
+    @Test("PDF: zoom manual usa a largura útil toda, ajustado fica como antes")
+    func pdfManualZoomUsesUsableWidth() {
+        #expect(page(1240).pdfWidth(isFitted: true) == page(1240).pdfWidth)
+        #expect(abs(page(1240).pdfWidth(isFitted: false) - 1160) < 0.001)
+        #expect(abs(page(3440).pdfWidth(isFitted: false) - 3360) < 0.001)
+        #expect(page(3440).pdfWidth(isFitted: true) == 1400)
+        // Janela estreita: nunca menos que os 900 de antes.
+        #expect(page(600).pdfWidth(isFitted: false) == 900)
+        #expect(layout(0).pdfWidth(isFitted: false) == 900, "sem medida")
+    }
 }

@@ -55,17 +55,44 @@ public struct ReadingLayout: Equatable, Sendable {
 
     // MARK: Colunas
 
-    /// Nota em leitura: 62 % da largura, entre 600 e 1.100 pt.
-    public var noteWidth: CGFloat { Self.clamp(0.62 * available.width, 600, 1100) }
+    /// Nota em leitura na escala 1: 62 % da largura, entre 600 e 1.100 pt.
+    public var noteWidth: CGFloat { noteWidth(scale: 1) }
+
+    /// Nota em leitura com o zoom do texto: a largura de `noteWidth` vezes a escala, até a largura útil da página. Fonte e
+    /// coluna crescem juntas, então o número de letras por linha não muda; só a escala 1 reproduz a coluna de antes.
+    public func noteWidth(scale: CGFloat) -> CGFloat {
+        scaled(Self.clamp(0.62 * available.width, 600, 1100), by: scale)
+    }
 
     /// Nota em edição: a coluna de leitura mais 80 pt (eram 680 para 600), para o Markdown cru caber na mesma linha.
     public var noteEditorWidth: CGFloat { noteWidth + 80 }
 
-    /// Lista, lembrete e contato: 55 % da largura, entre 560 e 900 pt.
-    public var formWidth: CGFloat { Self.clamp(0.55 * available.width, 560, 900) }
+    /// Lista, lembrete e contato na escala 1: 55 % da largura, entre 560 e 900 pt.
+    public var formWidth: CGFloat { formWidth(scale: 1) }
+
+    /// Lista, lembrete e contato com o zoom do texto (mesma regra de `noteWidth(scale:)`).
+    public func formWidth(scale: CGFloat) -> CGFloat {
+        scaled(Self.clamp(0.55 * available.width, 560, 900), by: scale)
+    }
+
+    /// Escala do texto em que a coluna do tipo ocupa exatamente a largura útil da página; `nil` nos tipos cuja página de
+    /// texto não tem coluna medida. Abaixo de 1 a coluna já passa da largura (janela estreita); sem medida vale 1.
+    public func fitTextScale(for kind: ItemKind) -> CGFloat? {
+        let base: CGFloat
+        switch kind {
+        case .text: base = noteWidth
+        case .checklist, .reminder, .contact: base = formWidth
+        default: return nil
+        }
+        return available.width > 0 ? available.width / base : 1
+    }
 
     /// PDF: a largura toda menos 64 pt de cada lado, entre os 900 de antes e 1.400.
     public var pdfWidth: CGFloat { Self.clamp(available.width - 2 * 64, 900, 1400) }
+
+    /// PDF com zoom manual: a largura útil toda (nunca menos que `pdfWidth`), para o documento ampliado não ficar numa janela
+    /// estreita com rolagem lateral. Ajustado à página, vale `pdfWidth`.
+    public func pdfWidth(isFitted: Bool) -> CGFloat { isFitted ? pdfWidth : max(pdfWidth, available.width) }
 
     /// Post-it ampliado: 60 % do lado menor da página, entre 420 e 720 pt.
     public var stickySide: CGFloat { Self.clamp(0.6 * min(available.width, available.height), 420, 720) }
@@ -128,6 +155,13 @@ public struct ReadingLayout: Equatable, Sendable {
     }
 
     // MARK: Contas
+
+    /// A largura base vezes a escala, até a largura útil. Nunca abaixo da base nem com escala menor que 1 (a faixa do zoom
+    /// começa em 1): numa janela estreita a coluna é a de sempre.
+    private func scaled(_ base: CGFloat, by scale: CGFloat) -> CGFloat {
+        let scale = scale.isFinite ? max(1, scale) : 1
+        return min(base * scale, max(base, available.width))
+    }
 
     private static func clamp(_ value: CGFloat, _ lower: CGFloat, _ upper: CGFloat) -> CGFloat {
         min(max(value, lower), upper)
