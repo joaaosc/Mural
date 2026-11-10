@@ -326,4 +326,145 @@ final class DetailPageUITests: XCTestCase {
         try data.write(to: url)
         return url
     }
+
+    // MARK: Leitura de PDF (painel à direita, busca e duas páginas)
+
+    /// Cola um PDF de três páginas com sumário e abre a página dele. Os termos: "mural" aparece duas vezes (páginas 1 e 2).
+    @MainActor
+    private func openReadingPDF(in app: XCUIApplication) throws {
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        let url = try Self.makeReadingPDF(named: "leitura-pdf")
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.writeObjects([url as NSURL])
+        app.typeKey("v", modifierFlags: .command)
+        let card = app.buttons["leitura-pdf"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "⌘V com arquivo PDF deveria criar um cartão")
+        card.click()
+        XCTAssertTrue(app.buttons["Voltar"].firstMatch.waitForExistence(timeout: 5), "a página do PDF abre")
+        XCTAssertTrue(
+            app.descendants(matching: .any)["detail-zoom-pill"].firstMatch.waitForExistence(timeout: 5),
+            "a pílula de zoom aparece na página do PDF")
+    }
+
+    /// O painel de leitura abre à direita pelo botão da pílula, e uma linha do sumário leva o PDF à página dela.
+    /// Não rodado nesta frente: o "leva à página" só se confere pelas capturas anexadas (o PDFView não expõe a página atual).
+    @MainActor
+    func testReadingPanelOpensOnTheRightAndOutlineGoesToPage() throws {
+        let app = launch()
+        try openReadingPDF(in: app)
+        let toggle = app.buttons["detail-panel-toggle"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "a pílula do PDF tem o botão do painel de leitura")
+        XCTAssertEqual(toggle.label, "Mostrar painel de leitura")
+        toggle.click()
+
+        let panel = app.descendants(matching: .any)["reading-panel"].firstMatch
+        XCTAssertTrue(panel.waitForExistence(timeout: 5), "o painel de leitura abre")
+        let window = app.windows.firstMatch
+        XCTAssertGreaterThan(settledFrame(of: panel).midX, window.frame.midX, "o painel fica à direita")
+        XCTAssertEqual(app.buttons["detail-panel-toggle"].firstMatch.label, "Ocultar painel de leitura")
+        attachScreenshot(of: app, named: "painel-leitura-aberto")
+
+        let thirdChapter = app.buttons["reading-outline-row-2"].firstMatch
+        XCTAssertTrue(thirdChapter.waitForExistence(timeout: 5), "o sumário lista os três capítulos")
+        XCTAssertTrue(thirdChapter.label.contains("Terceira"), "a linha traz o título: \(thirdChapter.label)")
+        thirdChapter.click()
+        Thread.sleep(forTimeInterval: 0.6)
+        attachScreenshot(of: app, named: "painel-leitura-pagina-3")
+
+        // ⌃⌘I fecha o painel.
+        app.typeKey("i", modifierFlags: [.command, .control])
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 5), "⌃⌘I oculta o painel")
+    }
+
+    /// ⌘F abre o painel na aba Busca com o campo focado; o contador mostra "1 de 2" e ⌘G e ⇧⌘G andam entre os achados.
+    /// Não rodado nesta frente.
+    @MainActor
+    func testFindInPDFShowsTheCountAndStepsThroughMatches() throws {
+        let app = launch()
+        try openReadingPDF(in: app)
+        app.typeKey("f", modifierFlags: .command)
+        let field = app.textFields["reading-search-field"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "⌘F abre o painel na aba Busca")
+        // O foco pedido durante a animação é pedido de novo ~350 ms depois: espera assentar antes de digitar.
+        Thread.sleep(forTimeInterval: 0.7)
+        app.typeText("MURAL")
+
+        let count = app.descendants(matching: .any)["reading-search-count"].firstMatch
+        let found = NSPredicate(format: "label == %@", "1 de 2")
+        let foundExpectation = XCTNSPredicateExpectation(predicate: found, object: count)
+        XCTAssertEqual(XCTWaiter.wait(for: [foundExpectation], timeout: 8), .completed, "contador: \(count.label)")
+        XCTAssertTrue(app.buttons["reading-search-row-0"].firstMatch.exists, "cada achado vira uma linha")
+        XCTAssertTrue(app.buttons["reading-search-row-1"].firstMatch.exists)
+        attachScreenshot(of: app, named: "busca-pdf")
+
+        app.typeKey("g", modifierFlags: .command)
+        let second = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "2 de 2"), object: count)
+        XCTAssertEqual(XCTWaiter.wait(for: [second], timeout: 5), .completed, "⌘G vai ao segundo: \(count.label)")
+        app.typeKey("g", modifierFlags: [.command, .shift])
+        let first = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "1 de 2"), object: count)
+        XCTAssertEqual(XCTWaiter.wait(for: [first], timeout: 5), .completed, "⇧⌘G volta ao primeiro: \(count.label)")
+    }
+
+    /// Duas páginas: o botão da pílula troca o rótulo, o PDF segue na página onde estava e a preferência é devolvida ao fim.
+    /// Não rodado nesta frente: a página atual só se confere pelas capturas anexadas.
+    @MainActor
+    func testTwoPagesButtonKeepsThePage() throws {
+        let app = launch()
+        try openReadingPDF(in: app)
+        let toggle = app.buttons["detail-two-pages"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "a pílula do PDF tem o botão de duas páginas")
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: toggle)
+        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 8), .completed, "o botão espera a posição ser restaurada")
+        XCTAssertEqual(toggle.label, "Mostrar duas páginas")
+
+        // Vai à página 3 pelo sumário e então troca de modo.
+        app.buttons["detail-panel-toggle"].firstMatch.click()
+        let thirdChapter = app.buttons["reading-outline-row-2"].firstMatch
+        XCTAssertTrue(thirdChapter.waitForExistence(timeout: 5))
+        thirdChapter.click()
+        Thread.sleep(forTimeInterval: 0.6)
+        attachScreenshot(of: app, named: "uma-pagina-na-3")
+
+        toggle.click()
+        let twoPages = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label == %@", "Mostrar uma página"), object: toggle)
+        XCTAssertEqual(XCTWaiter.wait(for: [twoPages], timeout: 5), .completed, "duas páginas ligadas: \(toggle.label)")
+        Thread.sleep(forTimeInterval: 0.8)
+        attachScreenshot(of: app, named: "duas-paginas-na-3")
+
+        // Devolve a preferência global ao que era.
+        toggle.click()
+        let onePage = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label == %@", "Mostrar duas páginas"), object: toggle)
+        XCTAssertEqual(XCTWaiter.wait(for: [onePage], timeout: 5), .completed, "uma página de novo: \(toggle.label)")
+    }
+
+    /// PDF de três páginas com texto de verdade e sumário de três itens (páginas 1, 2 e 3).
+    private static func makeReadingPDF(named name: String) throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).pdf")
+        var box = CGRect(x: 0, y: 0, width: 612, height: 792)
+        let context = try XCTUnwrap(CGContext(url as CFURL, mediaBox: &box, nil))
+        let pages = [
+            "Primeira página sobre o Mural: um quadro para guardar ideias.",
+            "Segunda página com outra menção ao mural, em minúsculas.",
+            "Terceira página, sem nenhuma das palavras buscadas.",
+        ]
+        for text in pages {
+            context.beginPDFPage(nil)
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+            (text as NSString).draw(
+                in: CGRect(x: 72, y: 72, width: 468, height: 648), withAttributes: [.font: NSFont.systemFont(ofSize: 18)])
+            NSGraphicsContext.restoreGraphicsState()
+            context.endPDFPage()
+        }
+        let titles = ["Primeira", "Segunda", "Terceira"]
+        let children: [[CFString: Any]] = titles.enumerated().map { index, title in
+            [kCGPDFOutlineTitle: title, kCGPDFOutlineDestination: index + 1]
+        }
+        CGPDFContextSetOutline(context, [kCGPDFOutlineChildren: children] as CFDictionary)
+        context.closePDF()
+        return url
+    }
 }
