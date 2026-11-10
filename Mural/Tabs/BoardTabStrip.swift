@@ -158,8 +158,9 @@ struct BoardTabButton: View {
             .font(.callout.weight(isSelected ? .semibold : .regular))
             .foregroundStyle(isSelected ? .primary : .secondary)
             .lineLimit(1)
-            .truncationMode(.middle)
-            .padding(.horizontal, 26)
+            // Cortar no fim ("Rascu…"): no meio, na aba mais estreita, sobrava "R…plo", que não diz nada.
+            .truncationMode(.tail)
+            .padding(.horizontal, 22)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(isSelected ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(.clear), in: .capsule)
     }
