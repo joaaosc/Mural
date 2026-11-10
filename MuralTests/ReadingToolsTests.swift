@@ -54,6 +54,25 @@ struct ReadingToolsTests {
         #expect(recorder.visitedPages == [2])
     }
 
+    @Test("O sumário chega com o documento; sem páginas ele não vale, e a saída do dono o limpa")
+    func outlineFollowsTheDocument() {
+        let tools = ReadingTools()
+        let owner = ReadingOwner()
+        tools.attachPDF(ReadingRecorder().commands, owner: owner)
+        let entries = [
+            PDFOutlineEntry(id: 0, title: "Capítulo 1", level: 0, pageIndex: 0),
+            PDFOutlineEntry(id: 1, title: "Seção 1.1", level: 1, pageIndex: 1),
+        ]
+        tools.setDocument(outline: entries, pageCount: 3)
+        #expect(tools.outline == entries)
+        tools.setDocument(outline: entries, pageCount: 0)
+        #expect(tools.outline.isEmpty, "documento que não abriu não tem sumário")
+        tools.setDocument(outline: entries, pageCount: 3)
+        tools.detachPDF(owner: owner)
+        #expect(tools.outline.isEmpty)
+        #expect(tools.pageCount == 0)
+    }
+
     @Test("A saída de um PDF antigo não apaga os comandos do novo; a do dono limpa tudo")
     func detachOnlyByTheOwner() {
         let tools = ReadingTools()

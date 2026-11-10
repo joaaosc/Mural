@@ -164,7 +164,7 @@ struct PDFKitView: NSViewRepresentable {
                 else { return }
                 self.isLoadingDocument = false
                 view.document = document
-                self.reading?.setDocument(pageCount: document?.pageCount ?? 0)
+                self.publishReadingDocument(document)
                 self.publishLoadState(
                     .result(isValidDocument: document.map { $0.pageCount > 0 } == true),
                     for: requestToken)
@@ -505,6 +505,16 @@ struct PDFKitView: NSViewRepresentable {
         }
 
         // MARK: Ferramentas de leitura
+
+        /// Entrega ao painel as páginas e o sumário do documento recém-aberto.
+        private func publishReadingDocument(_ document: PDFDocument?) {
+            guard let document, document.pageCount > 0 else {
+                reading?.setDocument(pageCount: 0)
+                return
+            }
+            reading?.setDocument(
+                outline: PDFOutlineEntry.flatten(document.outlineRoot, in: document), pageCount: document.pageCount)
+        }
 
         /// Entrega ao painel de leitura os comandos deste `PDFView`.
         func attachReading(_ tools: ReadingTools, to view: PDFView) {

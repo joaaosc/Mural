@@ -19,6 +19,9 @@ final class ReadingTools {
     /// Total de páginas do PDF aberto; 0 enquanto ele carrega ou quando não abriu.
     private(set) var pageCount = 0
 
+    /// O sumário do PDF aberto, achatado; vazio quando o documento não tem sumário.
+    private(set) var outline: [PDFOutlineEntry] = []
+
     @ObservationIgnored private var commands: PDFReadingCommands?
     @ObservationIgnored private var owner: ObjectIdentifier?
 
@@ -56,13 +59,16 @@ final class ReadingTools {
         guard self.owner == ObjectIdentifier(owner) else { return }
         commands = nil
         self.owner = nil
-        pageCount = 0
+        setDocument(pageCount: 0)
     }
 
-    /// O documento chegou (ou saiu): o painel mostra as páginas dele.
-    func setDocument(pageCount: Int) {
+    /// O documento chegou (ou saiu): o painel mostra o sumário dele ou, sem sumário, as páginas.
+    func setDocument(outline: [PDFOutlineEntry] = [], pageCount: Int) {
         let count = max(0, pageCount)
         if self.pageCount != count { self.pageCount = count }
+        // Sem páginas não há para onde ir: o sumário de um documento que não abriu não vale.
+        let entries = count > 0 ? outline : []
+        if self.outline != entries { self.outline = entries }
     }
 
     func goToPage(_ index: Int) {
