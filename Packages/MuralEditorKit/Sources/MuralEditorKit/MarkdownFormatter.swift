@@ -424,6 +424,9 @@ public nonisolated enum MarkdownFormatter {
         let replaced: Range<Int>
         let label: String
         if selection.isEmpty {
+            // Mesmas recusas do `linkSegment`: o link no meio de uma imagem/cartão a quebraria, e numa cerca viraria texto literal.
+            let line = source.lineIndex(containing: selection.lowerBound)
+            guard !source.isProtected(line), source.fence(ofLine: line) == nil else { return nil }
             replaced = selection
             label = linkLabel(for: url)
         } else {

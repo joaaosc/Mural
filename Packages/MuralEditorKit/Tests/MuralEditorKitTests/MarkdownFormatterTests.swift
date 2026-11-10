@@ -227,6 +227,10 @@ struct MarkdownFormatterTests {
         #expect(format("‹Foo›", .link(wiki)) == "[Foo](https://en.wikipedia.org/wiki/Foo_%28bar%29)‸")
         #expect(format("‹a [b]›", .link(apple)) == "[a \\[b\\]](https://www.apple.com)‸")
         #expect(format("‹a\nb›", .link(apple)) == nil)
+        // Cursor vazio numa imagem/cartão embutido ou dentro de uma cerca não pode receber o link: quebraria a linha ou viraria texto literal.
+        #expect(format("![Abbey Road](mural-card:\(UUID().uuidString))‸", .link(apple)) == nil)
+        #expect(format("![Abbey ‸Road](mural-card:\(UUID().uuidString))", .link(apple)) == nil)
+        #expect(format("```\nco‸de\n```", .link(apple)) == nil)
         for hostile in ["file:///etc/passwd", "javascript:alert(1)"] {
             #expect(format("‹x›", .link(try #require(URL(string: hostile)))) == nil, "\(hostile)")
         }
