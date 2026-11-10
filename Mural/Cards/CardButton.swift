@@ -508,7 +508,7 @@ private struct MusicToggleButton: View {
                 }
             }
             .frame(width: Self.side, height: Self.side)
-            .glassEffect(.regular, in: .circle)
+            .background(.regularMaterial, in: .circle)
             .contentShape(.circle)
         }
         .buttonStyle(.plain)
@@ -520,7 +520,7 @@ private struct MusicToggleButton: View {
     }
 }
 
-/// "Rodar" do cartão do Atalhos: botão de vidro no canto de baixo à direita, no tamanho mínimo de 20 pt na tela.
+/// "Rodar" do cartão do Atalhos: botão de material no canto de baixo à direita, no tamanho mínimo de 20 pt na tela.
 private struct ShortcutRunButton: View {
     let title: String
     let action: () -> Void
@@ -533,7 +533,7 @@ private struct ShortcutRunButton: View {
             Image(systemName: "play.fill")
                 .font(.system(size: 12, weight: .semibold))
                 .frame(width: Self.side, height: Self.side)
-                .glassEffect(.regular, in: .circle)
+                .background(.regularMaterial, in: .circle)
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
@@ -566,7 +566,7 @@ private struct AudioToggleButton: View {
             Image(systemName: playing ? "pause.fill" : "play.fill")
                 .font(.system(size: 12, weight: .semibold))
                 .frame(width: Self.side, height: Self.side)
-                .glassEffect(.regular, in: .circle)
+                .background(.regularMaterial, in: .circle)
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)

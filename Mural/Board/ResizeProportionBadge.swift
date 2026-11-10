@@ -15,7 +15,7 @@ struct ResizeProportionBadge: View {
             .monospacedDigit()
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .glassEffect(.regular, in: .capsule)
+            .background(.regularMaterial, in: .capsule)
             .fixedSize()
             .allowsHitTesting(false)
             .accessibilityHidden(true)
