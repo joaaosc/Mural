@@ -82,7 +82,7 @@ struct GeneralSettingsView: View {
                 Toggle("Mostrar o botão de ajuda na barra", isOn: $showsTutorialButton)
                     .accessibilityIdentifier("settings-tutorial-button")
             } footer: {
-                Text("O tutorial continua em Ajuda › Tutorial do Mural.")
+                Text("O tutorial continua em Ajuda › Ajuda do Mural.")
             }
 
             Section {
