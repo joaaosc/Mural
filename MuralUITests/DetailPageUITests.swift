@@ -507,7 +507,7 @@ final class DetailPageUITests: XCTestCase {
         pasteboard.clearContents()
         pasteboard.writeObjects([url as NSURL])
         app.typeKey("v", modifierFlags: .command)
-        let card = app.buttons["Livro do Leitor"].firstMatch
+        let card = app.buttons["Livro, Livro do Leitor"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 8), "⌘V com a pasta .epub deveria criar um cartão de livro")
         card.click()
 
@@ -548,7 +548,7 @@ final class DetailPageUITests: XCTestCase {
         pasteboard.clearContents()
         pasteboard.writeObjects([url as NSURL])
         app.typeKey("v", modifierFlags: .command)
-        let card = app.buttons["Livro do Leitor"].firstMatch
+        let card = app.buttons["Livro, Livro do Leitor"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 8), "⌘V com a pasta .epub deveria criar um cartão de livro")
         card.click()
         let indicator = app.descendants(matching: .any)["book-page-indicator"].firstMatch
@@ -722,7 +722,7 @@ final class DetailPageUITests: XCTestCase {
         pasteboard.clearContents()
         pasteboard.writeObjects([url as NSURL])
         app.typeKey("v", modifierFlags: .command)
-        let card = app.buttons["Livro do Leitor"].firstMatch
+        let card = app.buttons["Livro, Livro do Leitor"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 8), "⌘V com a pasta .epub deveria criar um cartão de livro")
         card.click()
 
