@@ -187,6 +187,22 @@ struct PDFHighlightPaintingTests {
         #expect(PDFHighlightGeometry.highlights(from: inside, in: document, color: .green, excluding: [marked]).isEmpty)
     }
 
+    @Test("Há texto na seleção quando algum caractere não é espaço, sem montar o texto todo")
+    func selectionTextDetection() throws {
+        let document = try PDFReadingFixtures.document(pages: Self.pages)
+        let page = try #require(document.page(at: 0))
+        let word = try #require(page.selection(for: try range(of: "Primeira", onPage: 0, in: document)))
+        let space = page.selection(for: NSRange(location: 8, length: 1))
+        #expect(PDFHighlightGeometry.hasText(word))
+        #expect(!PDFHighlightGeometry.hasText(space))
+        #expect(!PDFHighlightGeometry.hasText(nil))
+        // Uma seleção em duas páginas, a primeira só de espaço, acha o texto da segunda.
+        let both = PDFSelection(document: document)
+        if let space { both.add(space) }
+        both.add(try #require(document.page(at: 1)?.selection(for: try range(of: "Segunda", onPage: 1, in: document))))
+        #expect(PDFHighlightGeometry.hasText(both))
+    }
+
     @Test("O estado selecionado da linha de destaque vai no rótulo, depois do não localizado")
     func highlightRowLabelCarriesSelection() {
         func entry(isLocated: Bool) -> ReadingHighlightEntry {

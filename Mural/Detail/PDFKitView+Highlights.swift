@@ -43,9 +43,8 @@ extension PDFKitView.Coordinator {
     /// O que a seleção do documento toca, para o menu Formatar acender "Destacar" e "Remover Destaque".
     func publishHighlightSelection(in view: PDFView) {
         let selection = view.currentSelection
-        let hasText = !(selection?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         reading?.highlights.setSelection(
-            hasText: hasText, targets: painter.highlightIDs(touching: selection, in: view.document))
+            hasText: PDFHighlightGeometry.hasText(selection), targets: painter.highlightIDs(touching: selection, in: view.document))
     }
 
     /// Pinta com a cor os destaques citados; sem citar nenhum, trabalha na seleção: destaca o texto dela que ainda não está
@@ -110,9 +109,7 @@ extension PDFKitView.Coordinator {
             }
             return [colorItem, remove]
         }
-        guard let selection = view.currentSelection,
-            !(selection.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        else { return [] }
+        guard PDFHighlightGeometry.hasText(view.currentSelection) else { return [] }
         let last = tools.lastColor
         let highlight = MenuAction.item("Destacar", image: Self.swatchImage(last)) { [weak tools] in tools?.apply() }
         let colors = NSMenu()

@@ -162,6 +162,8 @@ struct PDFKitView: NSViewRepresentable {
         /// As anotações de destaque do documento aberto e a lista de que elas saíram (`PDFKitView+Highlights`).
         let painter = PDFHighlightPainter()
         var highlightList: [PDFHighlight] = []
+        /// Já há uma leitura da seleção marcada para este quadro: os outros avisos de seleção do mesmo quadro não refazem a conta.
+        var isSelectionPublishPending = false
 
         /// Link dentro do PDF: o arquivo pode ser de um .mural alheio, então só abre endereços seguros.
         /// Implementar este método substitui o padrão do PDFKit, que abriria qualquer esquema.
@@ -249,7 +251,11 @@ struct PDFKitView: NSViewRepresentable {
             observers.append(
                 center.addObserver(forName: .PDFViewSelectionChanged, object: view, queue: .main) { [weak self, weak view] _ in
                     Task { @MainActor [weak self, weak view] in
-                        guard let self, let view else { return }
+                        guard let self, let view, !self.isSelectionPublishPending else { return }
+                        // Um ⌘A dispara vários avisos seguidos: o primeiro espera os outros chegarem e lê a seleção uma vez só.
+                        self.isSelectionPublishPending = true
+                        await Task.yield()
+                        self.isSelectionPublishPending = false
                         self.publishHighlightSelection(in: view)
                     }
                 })

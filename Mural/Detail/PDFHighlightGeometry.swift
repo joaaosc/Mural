@@ -76,6 +76,21 @@ enum PDFHighlightGeometry {
         return remaining
     }
 
+    /// A seleção tem algum caractere que não é espaço? Para no primeiro trecho achado, sem montar o texto da seleção inteira
+    /// (`PDFSelection.string` junta todas as páginas: num ⌘A de um livro isso se repetia a cada evento de seleção).
+    static func hasText(_ selection: PDFSelection?) -> Bool {
+        guard let selection else { return false }
+        for page in selection.pages {
+            guard let text = page.string.map({ $0 as NSString }) else { continue }
+            for rangeIndex in 0..<selection.numberOfTextRanges(on: page) {
+                let range = selection.range(at: rangeIndex, on: page)
+                guard range.location != NSNotFound, range.length > 0, NSMaxRange(range) <= text.length else { continue }
+                if text.substring(with: range).contains(where: { !$0.isWhitespace }) { return true }
+            }
+        }
+        return false
+    }
+
     // MARK: Destaque → lugar no documento
 
     /// A seleção do trecho marcado, ou `nil` quando o documento não tem mais aquele texto ali (página que não existe, intervalo
