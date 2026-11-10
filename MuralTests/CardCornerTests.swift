@@ -1,3 +1,4 @@
+import MuralEditorKit
 import MuralKit
 import SwiftUI
 import Testing
@@ -26,5 +27,32 @@ struct CardCornerTests {
             #expect(shape.style == .continuous, "\(kind)")
         }
         #expect(Theme.cardShape.cornerSize.width == Theme.cardCorner)
+    }
+
+    @Test("A forma de cada tipo: post-it 3, papel e PDF 10, foto e vídeo 12, todas contínuas")
+    func shapeRadiusPerKind() {
+        let expected: [(ItemKind, CGFloat)] = [
+            (.sticky, 3), (.text, 10), (.pdf, 10), (.folder, 10), (.link, 10), (.music, 10), (.image, 12), (.video, 12),
+        ]
+        for (kind, radius) in expected {
+            let shape = Theme.shape(for: kind)
+            #expect(shape.cornerSize.width == radius, "\(kind)")
+            #expect(shape.style == .continuous, "\(kind)")
+        }
+    }
+
+    @Test("A faixa do evento tem raio fixo de 5, contínuo, e fica reta embaixo quando o evento continua")
+    func eventBlockShape() {
+        let whole = CalendarEventBlock.shape(continues: false).cornerRadii
+        #expect([whole.topLeading, whole.topTrailing, whole.bottomLeading, whole.bottomTrailing] == Array(repeating: 5, count: 4))
+        let cut = CalendarEventBlock.shape(continues: true).cornerRadii
+        #expect([cut.topLeading, cut.topTrailing, cut.bottomLeading, cut.bottomTrailing] == [5, 5, 0, 0])
+        #expect(CalendarEventBlock.shape(continues: false).style == .continuous)
+        #expect(Theme.eventBlockCorner == 5)
+    }
+
+    @Test("O Editor do Mural e o Mural usam o mesmo raio de cartão")
+    func helperEditorUsesTheAppCorner() {
+        #expect(BasicEditorServices.shared.cardCornerRadius == Theme.cardCorner)
     }
 }
