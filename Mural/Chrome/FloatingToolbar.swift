@@ -25,6 +25,11 @@ struct FloatingToolbar: View {
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     private var isRail: Bool { level != .board }
+    /// Dentro de uma página (`.item`) o Voltar é uma cápsula de uma linha, da mesma altura da pílula de zoom que fica do outro lado
+    /// da faixa; na pasta ele continua o botão da coluna, com a legenda embaixo do ícone.
+    private var isCompactBack: Bool { level == .item }
+    /// A altura da cápsula do Voltar e da pílula de zoom: as duas ocupam a mesma faixa no alto da página.
+    static let compactControlHeight: CGFloat = 30
     private var filters: [BoardFilter] { BoardFilter.available(at: level) }
     private var showsGroup: Bool {
         BoardFiltersPreference.showsGroup(preference: showsFilters, filter: filter, colorFilter: colorFilter)
@@ -36,7 +41,7 @@ struct FloatingToolbar: View {
             layout {
                 if level != .board {
                     backButton
-                        .glassEffect(.regular, in: .rect(cornerRadius: 14))
+                        .glassEffect(.regular, in: .rect(cornerRadius: isCompactBack ? 16 : 14))
                         .glassEffectID("back", in: glass)
                 }
                 if showsGroup && !filters.isEmpty {
@@ -53,10 +58,13 @@ struct FloatingToolbar: View {
     private var backButton: some View {
         Button(action: onBack) {
             Label("Voltar", systemImage: "chevron.backward")
-                .labelStyle(ToolbarLabelStyle(showsTitle: isRail))
+                .labelStyle(ToolbarLabelStyle(showsTitle: isRail, isInline: isCompactBack))
                 .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(isHoveringBack ? AnyShapeStyle(.fill.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 14))
+                .padding(.vertical, isCompactBack ? 0 : 4)
+                .background(
+                    isHoveringBack ? AnyShapeStyle(.fill.quaternary) : AnyShapeStyle(.clear),
+                    in: .rect(cornerRadius: isCompactBack ? 16 : 14)
+                )
                 .contentShape(.rect)
         }
         .buttonStyle(.borderless)

@@ -57,7 +57,9 @@ struct PDFDetailView: View {
         }
         // Zoom manual: a largura útil toda, para o PDF ampliado não ficar numa janela estreita com rolagem lateral.
         .frame(maxWidth: layout.pdfWidth(isFitted: zoom?.pdfIsFitted ?? true, twoPages: twoPages))
-        .padding(.top, 64)
+        // A página começa abaixo da faixa dos controles flutuantes (Voltar e pílula de zoom, a partir de 64 pt): sem a página
+        // por baixo deles, o vidro lê igual no claro e no escuro, mesmo com a página sempre branca (medido em 10/11).
+        .padding(.top, 64 + FloatingToolbar.compactControlHeight + 12)
         .padding(.bottom, 70)
         // Resultado da busca de conteúdo que veio do texto deste PDF: vai à página e liga a busca interna no termo.
         .task(id: tabs?.search?.pendingPDFSearch?.id) {
