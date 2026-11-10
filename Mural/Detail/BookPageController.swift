@@ -48,6 +48,8 @@ final class BookPageController {
     @ObservationIgnored private var queue: Task<Void, Never>?
     @ObservationIgnored private var relayoutTask: Task<Void, Never>?
     @ObservationIgnored private var pendingTurns = 0
+    /// A página do cartão foi fechada (`stop`): nada mais abre, vira ou mede.
+    @ObservationIgnored private var isStopped = false
     /// A fração da última virada de página de verdade: o que as refeitas das colunas usam para achar a página.
     @ObservationIgnored private var anchor = BookReadingAnchor()
 
@@ -72,7 +74,11 @@ final class BookPageController {
         guard page == nil, phase == .loading else { return }
         self.style = style
         pagesPerSpread = max(1, style.pagesPerSpread)
-        guard let fileURL, let book = await Self.openBook(at: fileURL, host: itemID.uuidString.lowercased()) else {
+        let opened: OpenedBook?
+        if let fileURL { opened = await Self.openBook(at: fileURL, host: itemID.uuidString.lowercased()) } else { opened = nil }
+        // A página pode ter sido fechada enquanto o zip abria: não monta uma `WebPage` que ninguém vai ver.
+        guard !isStopped else { return }
+        guard let book = opened else {
             phase = .unreadable
             return
         }
@@ -117,6 +123,7 @@ final class BookPageController {
 
     /// Para de carregar ao sair da página: nada do livro continua trabalhando depois.
     func stop() {
+        isStopped = true
         observer?.cancel()
         relayoutTask?.cancel()
         queue?.cancel()
@@ -128,7 +135,7 @@ final class BookPageController {
     /// Avança ou volta uma página dupla (ou simples), passando de capítulo nas pontas. Com a tecla presa, no máximo duas
     /// viradas esperam na fila.
     func turn(forward: Bool) {
-        guard phase == .reading, page != nil, pendingTurns < 2 else { return }
+        guard !isStopped, phase == .reading, page != nil, pendingTurns < 2 else { return }
         pendingTurns += 1
         enqueue { [weak self] in
             guard let self else { return }
@@ -178,9 +185,10 @@ final class BookPageController {
     @discardableResult
     private func enqueue(_ work: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
         let previous = queue
-        let task = Task { @MainActor in
+        let task = Task { @MainActor [weak self] in
             await previous?.value
-            guard !Task.isCancelled else { return }
+            // O `stop` só cancela a última tarefa da fila: as que ainda esperam conferem a marca.
+            guard !Task.isCancelled, self?.isStopped == false else { return }
             await work()
         }
         queue = task
