@@ -74,9 +74,12 @@ struct MuralsSidebar: View {
                     SearchFieldView(search: search, isFocused: $isSearchFocused)
                 }
             }
+            .background { SidebarEdgeMaterial(edge: .top) }
         }
         // Uma barra, e não um recuo: com muitos murais a lista passa por baixo, e a seção de música precisa continuar legível.
-        .safeAreaBar(edge: .bottom, spacing: 0) { footer }
+        .safeAreaBar(edge: .bottom, spacing: 0) {
+            footer.background { SidebarEdgeMaterial(edge: .bottom) }
+        }
         .frame(width: Self.width)
         // O vidro vai de cima a baixo da janela, por baixo da barra dela e dos semáforos; o conteúdo da lista começa abaixo da barra.
         .background {
