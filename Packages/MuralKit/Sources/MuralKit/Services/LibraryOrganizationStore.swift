@@ -7,7 +7,7 @@ public actor LibraryOrganizationStore {
 
     private let fileURL: URL
     private let directory: URL
-    /// `true` quando o arquivo é de uma versão futura: o store não grava por cima dele.
+    /// `true` quando o arquivo é de uma versão futura ou existe mas não pôde ser lido: o store não grava por cima dele.
     public private(set) var isReadOnly = false
 
     public init(rootDirectory: URL) {
@@ -18,10 +18,20 @@ public actor LibraryOrganizationStore {
     private struct Header: Decodable { var schemaVersion: Int }
 
     /// Arquivo ausente vale como vazio. Ilegível: vazio, e o arquivo quebrado vai para `Organization.corrupt-<uuid>.json`
-    /// ao lado, para diagnóstico. Versão maior que a suportada: vazio e somente leitura.
+    /// ao lado, para diagnóstico. Versão maior que a suportada, ou arquivo que existe mas não abre (permissão, disco,
+    /// arquivo só na nuvem): vazio e somente leitura.
     public func load() -> LibraryOrganization {
         isReadOnly = false
-        guard let data = try? Data(contentsOf: fileURL) else { return .empty }
+        let data: Data
+        do {
+            data = try Data(contentsOf: fileURL)
+        } catch CocoaError.fileReadNoSuchFile {
+            return .empty
+        } catch {
+            // "Não consegui ler" não é "não existe": gravar o vazio por cima apagaria favoritos e pastas bons.
+            isReadOnly = true
+            return .empty
+        }
         let decoder = JSONDecoder()
         if let header = try? decoder.decode(Header.self, from: data) {
             if header.schemaVersion > LibraryOrganization.currentSchemaVersion {

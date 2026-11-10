@@ -72,6 +72,25 @@ struct LibraryOrganizationStoreTests {
         #expect(try Data(contentsOf: url) == future)
     }
 
+    @Test("Arquivo que existe mas não abre: somente leitura, e save não apaga o arquivo bom")
+    func unreadableFile() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent(LibraryOrganizationStore.fileName)
+        let good = sample()
+        try await LibraryOrganizationStore(rootDirectory: directory).save(good)
+        let bytes = try Data(contentsOf: url)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: url.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path) }
+        let store = LibraryOrganizationStore(rootDirectory: directory)
+        #expect(await store.load() == .empty)
+        #expect(await store.isReadOnly)
+        try await store.save(.empty)
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path)
+        #expect(try Data(contentsOf: url) == bytes)
+        #expect(await LibraryOrganizationStore(rootDirectory: directory).load() == good)
+    }
+
     @Test("Organization.json na raiz não interfere na listagem de murais")
     func doesNotAffectListing() async throws {
         let directory = try root()

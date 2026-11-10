@@ -12,7 +12,7 @@ final class LibraryOrganizationModel {
     private(set) var organization = LibraryOrganization.empty
     /// Sobe a cada mudança: serve de gatilho para quem precisa reagir sem comparar o valor inteiro.
     private(set) var revision = 0
-    /// O arquivo é de uma versão futura do app: o índice fica só na memória e nada é gravado.
+    /// O arquivo é de uma versão futura do app ou existe mas não abriu: o índice fica só na memória e nada é gravado.
     private(set) var isReadOnly = false
     private(set) var isLoaded = false
 
