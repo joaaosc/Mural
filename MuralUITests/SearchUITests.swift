@@ -117,6 +117,33 @@ final class SearchUITests: XCTestCase {
         XCTAssertFalse(element("search-token-type-foto", in: app).exists, "limpar na galeria também tira as fichas do campo")
     }
 
+    /// Clicar num resultado que é um cartão solto leva o mural até ele: o foco de luz (um véu sem cliques e fora da acessibilidade)
+    /// entra e sai sozinho, e o cartão continua ao alcance do ponteiro. A captura da janela fica anexada para conferir a posição do
+    /// recorte em volta do cartão.
+    @MainActor
+    func testRevealingAFreeCardFromTheSearchKeepsItReachable() {
+        let app = launch()
+        let field = searchField(in: app)
+        field.click()
+        field.typeText("Philosophy")
+
+        let hit = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'search-hit-'")).firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 20), "a busca deveria achar o cartão")
+        hit.click()
+
+        let card = app.buttons["Design Philosophy"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "o mural abre no cartão achado")
+        Thread.sleep(forTimeInterval: 0.35)
+        let during = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        during.name = "foco-de-luz"
+        during.lifetime = .keepAlways
+        add(during)
+
+        // O véu nunca recebe cliques: depois de tocar (ou durante), o cartão segue clicável.
+        Thread.sleep(forTimeInterval: 1.0)
+        XCTAssertTrue(card.isHittable, "o foco de luz não pode cobrir o cartão nem tomar os cliques")
+    }
+
     @MainActor
     func testSearchShortcutWithHiddenSidebarFocusesTheField() {
         let app = launch()
