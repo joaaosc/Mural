@@ -347,7 +347,10 @@ final class WindowToolbarUITests: XCTestCase {
             let app = launch(width: 1240, extra: extra)
             XCTAssertTrue(element("sidebar-quit", in: app).waitForExistence(timeout: 5), "Encerrar existe no rodapé")
             // Clique por coordenada, no meio do quadro do botão: `isHittable` dá falso para os botões do rodapé, com ou sem fundo
-            // por baixo (medido em 09/11), então o que se prova é o clique chegar ao botão no lugar em que ele aparece.
+            // por baixo (medido em 09/11). Em 10/11 a sonda mostrou que o quadro (14 × 14 pt) e a posição na captura estão certos e que
+            // o mesmo vale para QUALQUER elemento a menos de ~25 pt da borda de baixo da janela (a contagem de murais e a barra de
+            // rolagem do mural, fora da lista), enquanto um botão 38 pt acima é clicável: não é do botão nem do `safeAreaBar`, e sim
+            // da faixa de baixo da janela no executor. O que se prova é o clique chegar ao botão no lugar em que ele aparece.
             let settings = element("sidebar-settings", in: app)
             XCTAssertTrue(settings.waitForExistence(timeout: 5), "Ajustes existe no rodapé")
             settings.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
