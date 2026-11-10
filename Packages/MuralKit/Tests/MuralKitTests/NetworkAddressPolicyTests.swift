@@ -207,6 +207,14 @@ struct NetworkAddressPolicyTests {
         #expect(table.asked == ["exemplo.com"])
     }
 
+    @Test("Nome Unicode chega ao resolvedor já em ASCII (punycode), e o que ele aponta para dentro da rede é recusado")
+    func unicodeNamesAreLookedUpAsASCII() async {
+        // O `URL` do Foundation já aplica o IDNA; se um dia deixar de aplicar, o nome Unicode iria cru ao `getaddrinfo`.
+        let table = Table(["xn--mnchen-3ya.de": .addresses(["10.0.0.5"])])
+        #expect(await !isPublic("https://münchen.de", resolving: table))
+        #expect(table.asked == ["xn--mnchen-3ya.de"])
+    }
+
     @Test("O resolvedor do sistema acha o endereço numérico de localhost sem rede e devolve lista não vazia")
     func systemResolverResolvesLocalhost() async {
         guard case .addresses(let addresses) = await HostResolver.system.resolve("localhost") else {
