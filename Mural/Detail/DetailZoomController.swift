@@ -92,9 +92,20 @@ final class DetailZoomController {
         max(tagsMinimumReserve, pillWidth + tagsPillGap)
     }
 
-    func updatePillWidth(_ width: CGFloat) {
+    /// Quem mediu a largura atual: a pílula que saiu de cena só zera a medida se ela ainda for a dona (ver `clearPillWidth`).
+    @ObservationIgnored private var pillOwner: UUID?
+
+    func updatePillWidth(_ width: CGFloat, owner: UUID? = nil) {
+        pillOwner = owner
         let rounded = width.isFinite ? max(0, width.rounded()) : 0
         if rounded != pillWidth { pillWidth = rounded }
+    }
+
+    /// A pílula saiu da tela. Ao trocar de página, a pílula nova pode medir a MESMA largura antes de a antiga sair: o zero da antiga
+    /// apagaria a medida da nova (que não mede de novo, o tamanho não mudou). Só zera quem ainda é o dono da medida.
+    func clearPillWidth(owner: UUID) {
+        guard pillOwner == owner else { return }
+        updatePillWidth(0)
     }
 
     @ObservationIgnored private var pdf: PDFZoomCommands?

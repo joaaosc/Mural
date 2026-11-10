@@ -428,6 +428,19 @@ final class DetailZoomControllerTests {
         #expect(zoom.pillWidth == 0)
     }
 
+    @Test("O zero da pílula antiga não apaga a medida da pílula nova de mesma largura, mas o da dona zera")
+    func oldPillDisappearingKeepsNewPillWidth() {
+        let zoom = controller(.pdf)
+        let old = UUID()
+        let new = UUID()
+        zoom.updatePillWidth(310, owner: old)
+        zoom.updatePillWidth(310, owner: new)
+        zoom.clearPillWidth(owner: old)
+        #expect(zoom.pillWidth == 310)
+        zoom.clearPillWidth(owner: new)
+        #expect(zoom.pillWidth == 0)
+    }
+
     @Test("A pílula de verdade informa a própria largura ao zoom, e ela passa dos 190 pt que as etiquetas reservavam")
     func pillReportsItsRealWidth() async throws {
         let zoom = controller(.pdf)

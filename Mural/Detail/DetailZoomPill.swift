@@ -13,6 +13,8 @@ struct DetailZoomPill: View {
     /// Duas páginas lado a lado no PDF (preferência global, a mesma do menu Visualizar).
     @AppStorage(ReadingTools.twoPagesKey) private var twoPages = false
     private var comfort = ReadingComfortPreference()
+    /// Identifica esta pílula perante o zoom: a medida de uma pílula nova não é apagada pelo `onDisappear` da antiga.
+    @State private var identity = UUID()
 
     var body: some View {
         HStack(spacing: 2) {
@@ -111,9 +113,9 @@ struct DetailZoomPill: View {
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
         } action: { width in
-            zoom.updatePillWidth(width)
+            zoom.updatePillWidth(width, owner: identity)
         }
-        .onDisappear { zoom.updatePillWidth(0) }
+        .onDisappear { zoom.clearPillWidth(owner: identity) }
     }
 
     /// O texto do progresso reserva a largura do mais largo (a posição no fim) e usa dígitos de largura fixa: a pílula não pula
