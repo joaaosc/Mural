@@ -496,6 +496,95 @@ final class DetailPageUITests: XCTestCase {
             "a aba vazia ensina o gesto")
     }
 
+    /// Um livro colado (a pasta `.epub` do app Livros) abre no leitor, vira a página pelo botão e pela seta (o indicador muda)
+    /// e, fechado e aberto de novo, volta à mesma página.
+    @MainActor
+    func testBookOpensTurnsThePageAndReopensOnIt() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        let url = try Self.makeBookFolder(named: "leitor-livro")
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.writeObjects([url as NSURL])
+        app.typeKey("v", modifierFlags: .command)
+        let card = app.buttons["Livro do Leitor"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 8), "⌘V com a pasta .epub deveria criar um cartão de livro")
+        card.click()
+
+        let indicator = app.descendants(matching: .any)["book-page-indicator"].firstMatch
+        let opened = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label BEGINSWITH %@", "Capítulo 1 de 2 · página 1 de "), object: indicator)
+        XCTAssertEqual(XCTWaiter.wait(for: [opened], timeout: 10), .completed, "o livro abre no começo: \(indicator.label)")
+        let firstLabel = indicator.label
+
+        app.buttons["book-next-page"].firstMatch.click()
+        let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", firstLabel), object: indicator)
+        XCTAssertEqual(XCTWaiter.wait(for: [turned], timeout: 5), .completed, "o botão vira a página: \(indicator.label)")
+        let secondLabel = indicator.label
+        XCTAssertTrue(secondLabel.hasPrefix("Capítulo 1 de 2 · página "), secondLabel)
+
+        app.typeKey(.rightArrow, modifierFlags: [])
+        let arrowed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", secondLabel), object: indicator)
+        XCTAssertEqual(XCTWaiter.wait(for: [arrowed], timeout: 5), .completed, "a seta vira a página: \(indicator.label)")
+        let readingLabel = indicator.label
+        attachScreenshot(of: app, named: "livro-virado")
+
+        app.buttons["Voltar"].firstMatch.click()
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "o cartão do livro volta ao mural")
+        card.click()
+        let restored = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", readingLabel), object: indicator)
+        XCTAssertEqual(XCTWaiter.wait(for: [restored], timeout: 10), .completed, "reabre na mesma página: \(indicator.label)")
+        attachScreenshot(of: app, named: "livro-reaberto")
+    }
+
+    /// A pasta `.epub` que o app Livros guarda: dois capítulos, o primeiro longo o bastante para várias páginas.
+    private static func makeBookFolder(named name: String) throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).epub", isDirectory: true)
+        try? FileManager.default.removeItem(at: folder)
+        let paragraph =
+            "<p>Uma página de livro lida dentro do mural, em colunas do tamanho da janela, com o papel do tema e o tamanho "
+            + "de letra da página. Virar a página leva ao trecho seguinte, sem rolar.</p>"
+        let files = [
+            "mimetype": "application/epub+zip",
+            "META-INF/container.xml": """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+              <rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles>
+            </container>
+            """,
+            "OEBPS/content.opf": """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid">
+              <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+                <dc:identifier id="uid">urn:uuid:leitor-de-teste</dc:identifier>
+                <dc:title>Livro do Leitor</dc:title><dc:language>pt-BR</dc:language>
+              </metadata>
+              <manifest>
+                <item id="c1" href="cap1.xhtml" media-type="application/xhtml+xml"/>
+                <item id="c2" href="cap2.xhtml" media-type="application/xhtml+xml"/>
+              </manifest>
+              <spine><itemref idref="c1"/><itemref idref="c2"/></spine>
+            </package>
+            """,
+            "OEBPS/cap1.xhtml": """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <html xmlns="http://www.w3.org/1999/xhtml"><head><title>Um</title></head>
+            <body><h1>Capítulo um</h1>\(String(repeating: paragraph, count: 120))</body></html>
+            """,
+            "OEBPS/cap2.xhtml": """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <html xmlns="http://www.w3.org/1999/xhtml"><head><title>Dois</title></head>
+            <body><h1>Capítulo dois</h1>\(paragraph)</body></html>
+            """,
+        ]
+        for (path, content) in files {
+            let url = folder.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(content.utf8).write(to: url)
+        }
+        return folder
+    }
+
     /// PDF de três páginas com texto de verdade e sumário de três itens (páginas 1, 2 e 3).
     private static func makeReadingPDF(named name: String) throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).pdf")

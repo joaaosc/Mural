@@ -415,10 +415,7 @@ public actor BoardPortablePackageService {
                 try ensureDescendant(asset, of: itemsURL)
                 try ensureAssetExists(asset, named: fileName)
                 try ensureRegularFile(asset)
-                // Enquanto o EPUB não é ligado ao classificador, o livro vale pela extensão do arquivo.
-                let actualKind =
-                    item.kind == .book && asset.pathExtension.lowercased() == "epub"
-                    ? ItemKind.book : ContentClassifier.kind(forFileAt: asset)
+                let actualKind = ContentClassifier.kind(forFileAt: asset)
                 guard actualKind == item.kind else {
                     throw BoardPortablePackageError.assetKindMismatch(item.id, expected: item.kind, actual: actualKind)
                 }

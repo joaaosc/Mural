@@ -35,7 +35,7 @@ final class DetailZoomControllerTests {
     func targetFollowsKindAndEditing() {
         #expect(DetailZoomTarget(kind: .text, isEditing: false) == .text)
         #expect(DetailZoomTarget(kind: .text, isEditing: true) == .none)
-        for kind in [ItemKind.checklist, .reminder, .contact] {
+        for kind in [ItemKind.checklist, .reminder, .contact, .book] {
             #expect(DetailZoomTarget(kind: kind, isEditing: false) == .text)
         }
         #expect(DetailZoomTarget(kind: .image, isEditing: false) == .image)

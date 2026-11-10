@@ -11,7 +11,7 @@ struct ContentClassifierTests {
             ("foto.jpeg", ItemKind.image), ("foto.PNG", .image), ("foto.heic", .image),
             ("clip.mov", .video), ("clip.mp4", .video),
             ("gravacao.m4a", .audio), ("faixa.mp3", .audio), ("som.wav", .audio),
-            ("doc.pdf", .pdf), ("nota.txt", .text), ("nota.md", .text),
+            ("doc.pdf", .pdf), ("nota.txt", .text), ("nota.md", .text), ("livro.epub", .book), ("LIVRO.EPUB", .book),
         ])
     func classifiesFiles(name: String, expected: ItemKind) {
         #expect(ContentClassifier.kind(forFileAt: URL(fileURLWithPath: "/tmp/\(name)")) == expected)

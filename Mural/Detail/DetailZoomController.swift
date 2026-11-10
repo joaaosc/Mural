@@ -2,7 +2,7 @@ import Foundation
 import MuralKit
 import Observation
 
-/// O que a página aberta deixa ampliar: o texto (nota, lista, lembrete e contato), a foto ou o PDF.
+/// O que a página aberta deixa ampliar: o texto (nota, lista, lembrete, contato e livro), a foto ou o PDF.
 enum DetailZoomTarget: Equatable {
     case none
     case text
@@ -13,9 +13,10 @@ enum DetailZoomTarget: Equatable {
     init(kind: ItemKind, isEditing: Bool) {
         switch kind {
         case .text: self = isEditing ? .none : .text
-        case .checklist, .reminder, .contact, .fileReference: self = .text
+        // O livro usa a escala do texto da página: o capítulo reflui nas colunas com a letra maior.
+        case .checklist, .reminder, .contact, .fileReference, .book: self = .text
         case .image: self = .image
-        case .pdf, .book: self = .pdf
+        case .pdf: self = .pdf
         case .sticky, .link, .video, .audio, .music, .folder, .appLink: self = .none
         }
     }

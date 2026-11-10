@@ -1,11 +1,12 @@
 import Foundation
 import MuralBook
 import Testing
+import UniformTypeIdentifiers
 
 @testable import MuralKit
 
 /// O cartão de livro (EPUB) no domínio: importação (zip e pasta do app Livros), recusas, formato 19, tamanho, posição de leitura e
-/// pacote portátil. A ligação com o classificador está desligada; o livro entra por `ItemImporter.importBook`.
+/// pacote portátil. O classificador reconhece o `.epub`: arrastar ou colar um livro cria o cartão de livro.
 @Suite("Cartão de livro (EPUB)")
 struct BookCardTests {
     // MARK: Fixtures
@@ -177,10 +178,21 @@ struct BookCardTests {
         #expect(leftovers(of: importer).isEmpty)
     }
 
-    @Test("A ligação do .epub ao cartão de livro está desligada: o classificador não o reconhece")
-    func classifierLinkIsOff() {
-        #expect(ContentClassifier.classifiesEpubAsBook == false)
-        #expect(ContentClassifier.kind(forFileAt: URL(fileURLWithPath: "/tmp/Livro.epub")) == nil)
+    @Test("O .epub (compactado ou a pasta do Livros) que chega por arquivo vira cartão de livro, também pelo tipo uniforme")
+    func classifierLinksEpubToBook() throws {
+        #expect(ContentClassifier.kind(forFileAt: URL(fileURLWithPath: "/tmp/Livro.epub")) == .book)
+        #expect(ContentClassifier.kind(for: .epub) == .book)
+        let root = try scratch()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let importer = makeImporter(in: root)
+        let folder = try writeEpubFolder(in: root)
+        #expect(try importer.importFile(at: folder).kind == .book, "a pasta do app Livros entra como livro, não como referência")
+        let zip = root.appendingPathComponent("Compactado.epub")
+        try ZipArchive.writeStored(folder: folder, to: zip)
+        let fromZip = try importer.importFile(at: zip)
+        #expect(fromZip.kind == .book && fromZip.fileName?.hasSuffix(".epub") == true)
+        let typed = try importer.importFile(at: zip, contentTypeIdentifier: "org.idpf.epub-container")
+        #expect(typed.kind == .book)
     }
 
     // MARK: Formato, tamanho e posição
