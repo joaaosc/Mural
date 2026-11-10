@@ -476,8 +476,9 @@ struct SyncCoreTests {
 
     @Test("Ligações que outra pessoa grava ou apaga entram na base e no resultado; a leva só de ligações não é vazia")
     func receivedConnectors() throws {
-        var state = BoardSyncState(cloud: Self.cloud)
-        let (_, connector) = Self.connectedBoard()
+        let (board, connector) = Self.connectedBoard()
+        // Os cartões já estão na base: a ligação sem eles espera (`TwoMacsTests`, ligação que chega antes dos cartões).
+        var state = BoardSyncState(cloud: Self.cloud, base: Board(items: board.items))
 
         let received = try SyncCore.receive(saved: [serverConnector(connector, tag: "t1")], deleted: [], into: &state)
 
@@ -582,8 +583,8 @@ struct SyncCoreTests {
 
     @Test("Ligação ilegível na leva é ignorada: o nome vai para os ignorados, as outras entram e nada fica no estado")
     func unreadableConnectorIsSkipped() throws {
-        var state = BoardSyncState(cloud: Self.cloud)
-        let (_, good) = Self.connectedBoard()
+        let (board, good) = Self.connectedBoard()
+        var state = BoardSyncState(cloud: Self.cloud, base: Board(items: board.items))
         var fields = CardRecordMapping.fields(for: BoardConnector(from: UUID(), to: UUID()))
         fields["head"] = .string("diamante")
         let unreadable = SyncFixtures.record(.connector, name: UUID().uuidString, fields: fields)

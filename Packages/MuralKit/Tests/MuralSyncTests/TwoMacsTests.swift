@@ -612,6 +612,129 @@ struct TwoMacsTests {
         #expect(Set(await connectorRecords(macs).map(\.id.name)) == [kept.id.uuidString, arrived.id.uuidString])
     }
 
+    // MARK: Ligação que chega antes dos cartões
+
+    /// O dono cria dois cartões e uma ligação entre eles e envia; a convidada, em dia com o mural ainda vazio, não buscou nada disso.
+    private func linkedCardsSentByTheOwner() async throws -> (macs: TwoMacs, first: BoardItem, second: BoardItem, link: BoardConnector) {
+        let macs = try await TwoMacs.make()
+        try await macs.settle()
+        let first = note("A", x: 10)
+        let second = note("B", x: 200)
+        let link = connector(first, second)
+        try await macs.owner.edit { board in
+            board.add(first)
+            board.add(second)
+            succeeds(board.addConnector(link))
+        }
+        try await macs.owner.engine.sendChanges()
+        return (macs, first, second, link)
+    }
+
+    /// Estes registros do iCloud, nesta ordem, como a convidada os vê.
+    private func guestRecords(_ names: [String], _ macs: TwoMacs) async throws -> [CloudRecord] {
+        let all = try await macs.cloud.fetchChanges(zone: macs.guestZone, since: 0, as: TwoMacs.guestUser).saved
+        let records = names.compactMap { name in all.first { $0.id.name == name } }
+        #expect(records.count == names.count, "todo registro pedido está no iCloud")
+        return records
+    }
+
+    /// Os pedidos de apagar entre as pendências. Numa entrega parcial, o registro do mural pode ficar pendente (a versão do formato
+    /// dele anda com o que já chegou): não conta.
+    private func deletions(_ pending: Set<PendingChange>) -> Set<PendingChange> {
+        pending.filter { if case .delete = $0 { true } else { false } }
+    }
+
+    /// Entrega à convidada só estes registros, numa leva, como uma página da busca do CloudKit que corta a zona no meio, e o motor
+    /// dela recebe o que ficou pendente. O contador do motor não anda: a rodada seguinte entrega a zona de novo.
+    private func deliverToGuest(_ names: [String], _ macs: TwoMacs) async throws {
+        let records = try await guestRecords(names, macs)
+        await macs.guest.engine.add(try await macs.guest.coordinator.handleFetched(saved: records, deleted: []))
+    }
+
+    @Test(
+        "Ligação que chega antes de um dos cartões espera, sem pedido de apagar, e entra quando eles chegam, em levas separadas ou na mesma",
+        arguments: [
+            // Posições em [primeiro cartão, segundo cartão, ligação]; cada lista interna é uma leva.
+            [[2], [0, 1]], [[0, 2], [1]], [[0, 1], [2]], [[2, 0, 1]], [[0, 1, 2]],
+        ])
+    func connectorArrivingBeforeItsCardsIsKept(batches: [[Int]]) async throws {
+        let (macs, first, second, link) = try await linkedCardsSentByTheOwner()
+        defer { macs.cleanUp() }
+        let names = [first.id.uuidString, second.id.uuidString, link.id.uuidString]
+        let linkDeletion = PendingChange.delete(CloudRecordID(zone: macs.guestZone, name: link.id.uuidString))
+
+        for batch in batches {
+            try await deliverToGuest(batch.map { names[$0] }, macs)
+            #expect(!(await macs.guest.engine.pending.contains(linkDeletion)), "a ponta que ainda não chegou não vira pedido de apagar")
+        }
+
+        #expect(await macs.guest.board.connectors == [link], "a ligação entra junto com o último cartão")
+        try await macs.settle()
+        await macs.expectConverged()
+        #expect(await connectorRecords(macs).map(\.id.name) == [link.id.uuidString], "a ligação continua no iCloud")
+    }
+
+    @Test("Ligação cujos cartões não chegam sai da espera depois do prazo sem pedido de apagar; o iCloud e o dono continuam com ela")
+    func waitingConnectorExpiresWithoutDeleting() async throws {
+        let (macs, _, _, link) = try await linkedCardsSentByTheOwner()
+        defer { macs.cleanUp() }
+        try await deliverToGuest([link.id.uuidString], macs)
+        var state = try #require(try await macs.guest.store.state(for: macs.boardID))
+        #expect(state.waitingConnectors.map(\.connector) == [link] && !state.base.connectors.contains(link))
+        state.waitingConnectors[0].since -= SyncCore.connectorWaitLimit + 60
+        try await macs.guest.store.save(state, for: macs.boardID)
+
+        // Outra leva do mural, ainda sem os cartões: é nela que o prazo é conferido.
+        try await deliverToGuest([CloudSchema.muralRecordName], macs)
+
+        let expired = try #require(try await macs.guest.store.state(for: macs.boardID))
+        #expect(expired.waitingConnectors.isEmpty && expired.systemFields[link.id.uuidString] == nil)
+        #expect(deletions(await macs.guest.engine.pending).isEmpty, "sair da espera não pede para apagar nada")
+        #expect(await connectorRecords(macs).map(\.id.name) == [link.id.uuidString])
+        #expect(await macs.owner.board.connectors == [link])
+
+        // O mural inteiro chega de novo, com os cartões: a ligação vem junto, e a espera vencida não deixou rastro.
+        try await macs.settle()
+        await macs.expectConverged()
+        #expect(await macs.guest.board.connectors == [link])
+    }
+
+    @Test("Ligação apagada no outro Mac enquanto espera os cartões sai da espera, e os cartões chegam sem ela")
+    func waitingConnectorDeletedBeforeItsCards() async throws {
+        let (macs, first, second, link) = try await linkedCardsSentByTheOwner()
+        defer { macs.cleanUp() }
+        try await deliverToGuest([link.id.uuidString], macs)
+        try await macs.owner.edit { succeeds($0.removeConnectors(ids: [link.id]) == 1) }
+        try await macs.owner.engine.sendChanges()
+        #expect(await connectorRecords(macs).isEmpty, "controle: o dono apagou a ligação no iCloud")
+
+        let gone = CloudRecordID(zone: macs.guestZone, name: link.id.uuidString)
+        await macs.guest.engine.add(try await macs.guest.coordinator.handleFetched(saved: [], deleted: [gone]))
+        try await deliverToGuest([first.id.uuidString, second.id.uuidString], macs)
+
+        #expect(await macs.guest.board.connectors.isEmpty, "a ligação apagada não entra com os cartões")
+        try await macs.settle()
+        await macs.expectConverged()
+        #expect(await macs.owner.board.connectors.isEmpty)
+        #expect(await connectorRecords(macs).isEmpty)
+    }
+
+    @Test("Ligação à espera sobrevive ao app reaberto: o estado relido do disco a guarda, e ela entra quando os cartões chegam")
+    func waitingConnectorSurvivesARestart() async throws {
+        let (macs, first, second, link) = try await linkedCardsSentByTheOwner()
+        defer { macs.cleanUp() }
+        try await deliverToGuest([link.id.uuidString], macs)
+
+        // O app reaberto: loja e coordenador novos sobre a mesma pasta, com o mesmo mural do app.
+        let store = SyncMetadataStore(directory: macs.guest.root.appendingPathComponent("Sync", isDirectory: true))
+        let reopened = BoardSyncCoordinator(scope: .shared, store: store, host: macs.guest.host)
+        let cards = try await guestRecords([first.id.uuidString, second.id.uuidString], macs)
+        let pending = try await reopened.handleFetched(saved: cards, deleted: [])
+
+        #expect(await macs.guest.board.connectors == [link])
+        #expect(deletions(pending).isEmpty, "nenhum pedido de apagar")
+    }
+
     // MARK: App mais novo
 
     @Test("Registros de app mais novo postos direto no iCloud não aparecem em nenhum Mac e nunca são apagados nem regravados")

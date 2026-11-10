@@ -212,8 +212,11 @@ public enum SyncCore {
     /// esta pessoa mudou e o iCloud ainda não tem continua pendente, porque o mural junto difere da base nova. Um registro ilegível
     /// é ignorado (`skippedRecordNames`) e não derruba a leva; um de app mais novo vai para `unsupportedRecordNames` e nada mais muda
     /// nele. Registros apagados valem depois dos gravados, e o estado só muda se a leva toda passa.
+    ///
+    /// A ligação nova que chega sem um dos seus cartões na base espera fora dela (`BoardSyncState.waitingConnectors`, veja
+    /// `holdConnectorsWithoutCards`); `now` é o relógio do prazo dessa espera.
     public static func receive(
-        saved: [CloudRecord], deleted: [CloudRecordID], into state: inout BoardSyncState
+        saved: [CloudRecord], deleted: [CloudRecordID], into state: inout BoardSyncState, now: Date = .now
     ) throws -> ReceivedChanges {
         var updated = state
         var received = ReceivedChanges(previousBase: state.base, previousBaseName: state.baseName)
@@ -255,6 +258,7 @@ public enum SyncCore {
             if id.name == CloudSchema.muralRecordName { received.name = nil }
         }
 
+        holdConnectorsWithoutCards(known: Set(state.base.connectors.map(\.id)), in: &updated, received: &received, now: now)
         updated.base.formatVersion = updated.base.requiredFormatVersion
         received.changes.layers = updated.layers
         state = updated
@@ -372,6 +376,8 @@ public enum SyncCore {
                 state.base.connectors.removeAll { $0.id == id }
                 forgotten.connectorID = id
             }
+            // A ligação apagada enquanto esperava os cartões não está no mural daqui: só sai da espera.
+            state.waitingConnectors.removeAll { $0.connector.id == id }
             state.layers[id] = nil
         }
         // Sem o registro do mural no iCloud, o nome e a versão voltam a ser pendentes e ele é regravado.
@@ -386,6 +392,44 @@ public enum SyncCore {
         state.unsupportedRecordNames.remove(recordName)
         state.systemFields[recordName] = nil
         return forgotten
+    }
+
+    /// Quanto uma ligação espera pelos seus cartões (`BoardSyncState.waitingConnectors`) antes de sair calada. Longo, porque o cartão
+    /// pode estar preso no Mac de quem o criou (sem espaço no iCloud, sem rede) e chegar dias depois; sem prazo, a ligação cujo cartão
+    /// nunca chega (apagado, grande demais para o iCloud, de app mais novo) ficaria no estado para sempre.
+    public static let connectorWaitLimit: TimeInterval = 30 * 24 * 60 * 60
+
+    /// A ligação nova (fora de `known`, a base de antes da leva) que chega sem um dos seus cartões na base não entra nela: com ela na
+    /// base, o mural daqui sem ela (o conserto da estrutura a tira) pareceria tê-la apagado, e o apagamento subiria para todos os
+    /// Macs. Ela espera, com o valor mais recente e o momento em que chegou, e entra na base e no resultado na leva em que os dois
+    /// cartões estiverem lá, chegue ela antes, junto ou depois deles. Vencido `connectorWaitLimit`, sai calada, com os campos de
+    /// sistema: nunca vira pedido de apagar. A ligação que já estava na base segue a regra de sempre: um cartão dela foi apagado de
+    /// verdade, e ela sai junto no conserto.
+    private static func holdConnectorsWithoutCards(
+        known: Set<UUID>, in state: inout BoardSyncState, received: inout ReceivedChanges, now: Date
+    ) {
+        let cards = Set(state.base.items.map(\.id))
+        func hasCards(_ connector: BoardConnector) -> Bool { cards.contains(connector.from) && cards.contains(connector.to) }
+        var waiting = Dictionary(state.waitingConnectors.map { ($0.connector.id, $0) }, uniquingKeysWith: { first, _ in first })
+
+        for connector in state.base.connectors where !known.contains(connector.id) {
+            waiting[connector.id] =
+                hasCards(connector) ? nil : WaitingConnector(connector: connector, since: waiting[connector.id]?.since ?? now)
+        }
+        state.base.connectors.removeAll { waiting[$0.id] != nil }
+        received.changes.savedConnectors.removeAll { waiting[$0.id] != nil }
+
+        for entry in waiting.values.sorted(by: { $0.connector.id.uuidString < $1.connector.id.uuidString })
+        where hasCards(entry.connector) {
+            state.base.connectors.append(entry.connector)
+            received.changes.savedConnectors.append(entry.connector)
+            waiting[entry.connector.id] = nil
+        }
+        for (id, entry) in waiting where now.timeIntervalSince(entry.since) > connectorWaitLimit {
+            waiting[id] = nil
+            state.systemFields[id.uuidString] = nil
+        }
+        state.waitingConnectors = waiting.values.sorted { $0.connector.id.uuidString < $1.connector.id.uuidString }
     }
 
     /// Os cartões cujo número de empilhamento muda, com o número novo. A mesma conta serve para saber o que enviar e para montar o
