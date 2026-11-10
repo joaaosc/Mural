@@ -62,6 +62,7 @@ struct SyncMetadataStoreTests {
         #expect(loaded.systemFields.isEmpty && loaded.uploadedFiles.isEmpty && loaded.unsupportedRecordNames.isEmpty)
         let object = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: stateFile(id, in: directory))) as? [String: Any])
         #expect(object["baseName"] == nil && object["baseBoardFormatVersion"] == nil)
+        #expect(object["waitingConnectors"] == nil, "sem ligação à espera, o arquivo tem os mesmos bytes de antes do campo")
     }
 
     @Test("Gravar de novo troca o estado, e cada mural guarda o seu")
