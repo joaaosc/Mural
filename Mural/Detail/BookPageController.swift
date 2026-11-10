@@ -208,6 +208,11 @@ final class BookPageController {
     private func load(chapter: Int, target: Target) async {
         guard let page, let server, chapterPaths.indices.contains(chapter), let url = server.url(for: chapterPaths[chapter])
         else { return }
+        // Capítulo acima do teto: o servidor o recusa e o WebKit mostraria uma página em branco, sem erro. Vira o aviso.
+        guard server.canServeDocument(at: chapterPaths[chapter]) else {
+            phase = .unreadable
+            return
+        }
         isSettling = true
         chapterIndex = chapter
         // O decisor só libera esta navegação; uma recarga que o próprio capítulo pedir depois é cancelada.
@@ -281,6 +286,11 @@ final class BookPageController {
                     }
                     return
                 } catch {
+                    // O processo que desenha a página caiu: sem ele a página ficaria em branco, calada. Mesmo aviso de ilegível.
+                    if let navigationError = error as? WebPage.NavigationError, case .webContentProcessTerminated = navigationError {
+                        self?.phase = .unreadable
+                        return
+                    }
                     // Uma falha encerra a sequência; o carregamento que falhou já tratou o erro. Assina de novo, com teto.
                     failures += 1
                     guard !Task.isCancelled, failures < 3, let page else { return }
@@ -306,7 +316,7 @@ final class BookPageController {
 
     // MARK: Script do app
 
-    private struct Metrics {
+    private struct Metrics: Sendable {
         let scrollWidth: Double
         let viewportWidth: Double
         let offset: Double
@@ -345,22 +355,68 @@ final class BookPageController {
 
     private func applyStyle() async {
         guard let page, let style else { return }
-        _ = try? await page.callJavaScript(Self.styleScript, arguments: ["css": style.css], contentWorld: Self.world)
+        _ = await withDeadline {
+            _ = try? await page.callJavaScript(Self.styleScript, arguments: ["css": style.css], contentWorld: Self.world)
+        }
     }
 
     private func measure() async -> Metrics? {
-        guard let page,
-            let values = try? await page.callJavaScript(Self.measureScript, contentWorld: Self.world) as? [String: Any],
-            let width = (values["w"] as? NSNumber)?.doubleValue, let viewport = (values["v"] as? NSNumber)?.doubleValue,
-            viewport > 0
-        else { return nil }
-        return Metrics(scrollWidth: width, viewportWidth: viewport, offset: (values["x"] as? NSNumber)?.doubleValue ?? 0)
+        guard let page else { return nil }
+        let metrics = await withDeadline { () -> Metrics? in
+            guard
+                let values = try? await page.callJavaScript(Self.measureScript, contentWorld: Self.world) as? [String: Any],
+                let width = (values["w"] as? NSNumber)?.doubleValue, let viewport = (values["v"] as? NSNumber)?.doubleValue,
+                viewport > 0
+            else { return nil }
+            return Metrics(scrollWidth: width, viewportWidth: viewport, offset: (values["x"] as? NSNumber)?.doubleValue ?? 0)
+        }
+        return metrics ?? nil
     }
 
     private func scroll(to destination: Int, viewportWidth: Double) async {
         let offset = BookPagination.scrollOffset(page: destination, viewportWidth: viewportWidth, pagesPerSpread: pagesPerSpread)
-        _ = try? await page?.callJavaScript(Self.scrollScript, arguments: ["x": offset], contentWorld: Self.world)
+        if let page {
+            _ = await withDeadline {
+                _ = try? await page.callJavaScript(Self.scrollScript, arguments: ["x": offset], contentWorld: Self.world)
+            }
+        }
         pageIndex = destination
+    }
+
+    // MARK: Prazo
+
+    /// Prazo de cada chamada de script na página. `callJavaScript` não tem tempo-limite: `document.fonts.ready` que não resolve,
+    /// ou um processo de conteúdo que travou, deixaria a página escondida (`isSettling`) e a fila de comandos paradas para sempre.
+    private static let scriptDeadline = Duration.seconds(10)
+
+    /// Roda `work` e devolve o resultado, ou `nil` se passar do prazo. A chamada que estourou não é interrompida (o WebKit não
+    /// permite): ela termina sozinha, sem que ninguém espere por ela.
+    private func withDeadline<T: Sendable>(_ work: @escaping @MainActor () async -> T) async -> T? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
+            let race = DeadlineRace(continuation)
+            Task { race.finish(await work()) }
+            race.timer = Task {
+                try? await Task.sleep(for: Self.scriptDeadline)
+                race.finish(nil)
+            }
+        }
+    }
+
+    /// Entrega o primeiro resultado (o do trabalho ou o do prazo) e ignora o segundo.
+    @MainActor
+    private final class DeadlineRace<T: Sendable> {
+        private var continuation: CheckedContinuation<T?, Never>?
+        var timer: Task<Void, Never>?
+
+        init(_ continuation: CheckedContinuation<T?, Never>) {
+            self.continuation = continuation
+        }
+
+        func finish(_ value: T?) {
+            timer?.cancel()
+            continuation?.resume(returning: value)
+            continuation = nil
+        }
     }
 
     // MARK: Leitura do arquivo

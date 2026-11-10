@@ -36,7 +36,7 @@ nonisolated final class BookNavigationDecider: WebPage.NavigationDeciding {
         let decision = BookNavigationPolicy.decide(
             url: url, bookHost: server.host, isLinkClick: action.navigationType == .linkActivated,
             isDownload: action.shouldPerformDownload, isExpectedLoad: isExpected,
-            targetIsChapter: path.map { chapterPaths.contains($0) } ?? false)
+            targetIsChapter: path.map { chapterPaths.contains($0) && server.canServeDocument(at: $0) } ?? false)
         switch decision {
         case .allow:
             if isExpected { expectedPath = nil }

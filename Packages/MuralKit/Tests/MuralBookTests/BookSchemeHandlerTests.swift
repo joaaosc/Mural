@@ -8,9 +8,9 @@ import Testing
 struct BookSchemeHandlerTests {
     private static let host = "livro-1"
 
-    private func handler(extra: [(String, String)] = [], manifest: String = "", maxResourceSize: Int? = nil) throws
-        -> BookSchemeHandler
-    {
+    private func handler(
+        extra: [(String, String)] = [], manifest: String = "", maxResourceSize: Int? = nil, maxChapterSize: Int? = nil
+    ) throws -> BookSchemeHandler {
         let opf = EpubFixture.opf3(
             manifest: #"<item id="estilo" href="Styles/livro.css" media-type="text/css; charset=utf-8"/>"#
                 + #"<item id="script" href="Text/malicioso.js" media-type="text/javascript"/>"# + manifest)
@@ -22,6 +22,9 @@ struct BookSchemeHandlerTests {
             ] + extra
         let archive = try EpubFixture.archive(files)
         let package = try EpubPackage(archive: archive)
+        if let maxChapterSize {
+            return BookSchemeHandler(host: Self.host, archive: archive, package: package, maxChapterSize: maxChapterSize)
+        }
         if let maxResourceSize {
             return BookSchemeHandler(host: Self.host, archive: archive, package: package, maxResourceSize: maxResourceSize)
         }
@@ -115,6 +118,22 @@ struct BookSchemeHandlerTests {
         let handler = try handler(maxResourceSize: 5)
         #expect(try get(handler, "mural-book://livro-1/OEBPS/Text/cap2.xhtml").statusCode == 404)
         #expect(try get(handler, "mural-book://livro-1/OEBPS/Images/capa.jpg").statusCode == 404)
+    }
+
+    @Test("Capítulo acima do teto próprio não é servido nem aceito como documento; imagem do mesmo tamanho continua saindo")
+    func refusesChapterAboveChapterCap() throws {
+        // `cap2.xhtml` tem 37 bytes; com teto de capítulo de 5, o documento cai e a folha de estilo (16) e a imagem (10) seguem.
+        let handler = try handler(maxChapterSize: 5)
+        let chapter = "OEBPS/Text/cap2.xhtml"
+        #expect(try get(handler, "mural-book://livro-1/\(chapter)").statusCode == 404)
+        #expect(!handler.canServeDocument(at: chapter))
+        let open = try self.handler()
+        #expect(open.canServeDocument(at: chapter))
+        #expect(!open.canServeDocument(at: "OEBPS/Styles/livro.css"), "folha de estilo não é documento")
+        #expect(!open.canServeDocument(at: "OEBPS/fora-do-manifesto.xhtml"))
+        #expect(try get(handler, "mural-book://livro-1/OEBPS/Styles/livro.css").statusCode == 200)
+        #expect(try get(handler, "mural-book://livro-1/OEBPS/Images/capa.jpg").statusCode == 200)
+        #expect(BookSchemeHandler.maxChapterSize < ZipArchive.Limits.maxEntrySize)
     }
 
     // MARK: Navegação

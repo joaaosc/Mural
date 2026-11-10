@@ -15,6 +15,14 @@ public struct BookSchemeHandler: Sendable {
     public static let contentSecurityPolicy =
         "default-src 'none'; img-src mural-book: data:; style-src mural-book: 'unsafe-inline'; font-src mural-book:"
 
+    /// Teto de um capítulo (XHTML ou SVG carregado como documento), bem abaixo do de uma entrada qualquer: o capítulo inteiro vira
+    /// DOM e colunas CSS na memória do WebKit. 8 MiB cobrem os maiores livros de um arquivo só (a Bíblia inteira em texto tem
+    /// ~5 MiB); acima disso o capítulo é recusado e o leitor mostra o aviso de livro ilegível.
+    public static let maxChapterSize = 8 * 1024 * 1024
+
+    /// Tipos carregados como documento da página (os capítulos), sujeitos a `maxChapterSize`.
+    private static let documentMediaTypes: Set<String> = ["application/xhtml+xml", "image/svg+xml"]
+
     /// Os tipos que o leitor serve: páginas XHTML, folhas de estilo, imagens e fontes (com os nomes antigos que os EPUB 2 usam).
     public static let servedMediaTypes: Set<String> = [
         "application/xhtml+xml", "text/css",
@@ -40,12 +48,19 @@ public struct BookSchemeHandler: Sendable {
     /// Caminho no zip → tipo servido: só os itens do manifesto com tipo da lista.
     private let mediaTypes: [String: String]
     private let maxResourceSize: Int
+    private let maxChapterSize: Int
 
-    /// - Parameter maxResourceSize: teto de uma resposta; o padrão é o teto de uma entrada do zip.
-    public init(host: String, archive: ZipArchive, package: EpubPackage, maxResourceSize: Int = ZipArchive.Limits.maxEntrySize) {
+    /// - Parameters:
+    ///   - maxResourceSize: teto de uma resposta; o padrão é o teto de uma entrada do zip.
+    ///   - maxChapterSize: teto de um documento (capítulo); vale também o `maxResourceSize`, se menor.
+    public init(
+        host: String, archive: ZipArchive, package: EpubPackage, maxResourceSize: Int = ZipArchive.Limits.maxEntrySize,
+        maxChapterSize: Int = BookSchemeHandler.maxChapterSize
+    ) {
         self.host = host.lowercased()
         self.archive = archive
         self.maxResourceSize = maxResourceSize
+        self.maxChapterSize = min(maxChapterSize, maxResourceSize)
         var types: [String: String] = [:]
         for item in package.manifest {
             let type = Self.normalizedMediaType(item.mediaType)
@@ -80,10 +95,23 @@ public struct BookSchemeHandler: Sendable {
     /// A resposta a um pedido. Só `GET`.
     public func respond(method: String?, url: URL?) -> Response {
         guard method == "GET", let url, let path = entryPath(of: url), let type = mediaTypes[path],
-            let entry = archive.entry(named: path), entry.size <= maxResourceSize,
+            let entry = archive.entry(named: path), entry.size <= sizeLimit(for: type),
             let data = try? archive.data(for: entry)
         else { return .notFound }
         return Response(statusCode: 200, headers: Self.headers(contentType: type), body: data)
+    }
+
+    /// `true` se o arquivo será entregue como documento (no manifesto, tipo da lista e dentro do teto). O leitor confere ANTES de
+    /// carregar um capítulo: o WebKit mostra a recusa (404 sem corpo) como página em branco, sem erro nenhum.
+    public func canServeDocument(at path: String) -> Bool {
+        guard let type = mediaTypes[path], Self.documentMediaTypes.contains(type), let entry = archive.entry(named: path) else {
+            return false
+        }
+        return entry.size <= sizeLimit(for: type)
+    }
+
+    private func sizeLimit(for type: String) -> Int {
+        Self.documentMediaTypes.contains(type) ? maxChapterSize : maxResourceSize
     }
 
     // MARK: Contas
