@@ -359,6 +359,9 @@ private struct LoadedRootView: View {
         // borda do sistema não aparece neste macOS nem numa janela SwiftUI comum com `.toolbar`, com a janela ativa ou não.
         canvas
             .overlay { emptyBoardHint }
+            // Com "Reduzir transparência" os grupos da barra ficam opacos e os cartões apareceriam nítidos entre eles: a cor do mural
+            // sob a barra, por baixo das páginas abertas.
+            .overlay(alignment: .top) { ReducedTransparencyBarBackdrop(inset: toolbarInset) }
             // O minimapa mora aqui, e não na cadeia de `boardContent`, que já é longa para o verificador de tipos do compilador.
             // Só aparece com o mural na frente e a posição restaurada; ele mesmo decide se o mural passa da janela.
             .overlay(alignment: .bottomTrailing) {
