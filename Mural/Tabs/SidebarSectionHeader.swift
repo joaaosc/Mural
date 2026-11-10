@@ -5,8 +5,9 @@ import SwiftUI
 /// contagem à direita. O cabeçalho de uma pasta de murais recebe murais arrastados da lista e tem o menu da pasta (renomear,
 /// cor, apagar).
 ///
-/// Dois botões, e não um: o chevron só recolhe; o resto da linha é a ação principal do cabeçalho (`onSelect`). Os dois ficam
-/// fora do teclado, como o resto da barra lateral, para o ⌘V continuar chegando ao mural.
+/// Dois botões, e não um: o chevron só recolhe; o resto da linha é a ação principal do cabeçalho (`onSelect`). Os dois entram na
+/// sequência do Tab de quem usa "Acesso total pelo teclado" (→ expande, ← recolhe); o clique não dá o teclado a eles, e o ⌘V
+/// continua chegando ao mural.
 struct SidebarSectionHeader: View {
     let section: SidebarSections.Section
     /// Recolhe ou expande a seção.
@@ -38,6 +39,9 @@ struct SidebarSectionHeader: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// Os resultados da busca não recolhem: sem seta, e as setas do teclado passam adiante.
+    private var canCollapse: Bool { section.kind != .results }
+
     private var row: some View {
         HStack(spacing: 2) {
             if section.kind != .results {
@@ -60,7 +64,7 @@ struct SidebarSectionHeader: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .focusable(false)
+            .disclosureKeys(isExpanded: !section.isCollapsed, isEnabled: canCollapse, toggle: onToggleCollapsed)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(headerLabel)
             .accessibilityValue(section.entries.count == 1 ? "1 mural" : "\(section.entries.count) murais")
@@ -86,7 +90,7 @@ struct SidebarSectionHeader: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .focusable(false)
+        .disclosureKeys(isExpanded: !section.isCollapsed, toggle: onToggleCollapsed)
         .help(section.isCollapsed ? "Expandir \(section.title)" : "Recolher \(section.title)")
         .accessibilityLabel(section.isCollapsed ? "Expandir \(section.title)" : "Recolher \(section.title)")
         .accessibilityValue(section.isCollapsed ? "Recolhida" : "Expandida")

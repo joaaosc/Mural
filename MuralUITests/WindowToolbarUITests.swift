@@ -167,6 +167,35 @@ final class WindowToolbarUITests: XCTestCase {
         narrow.terminate()
     }
 
+    /// O teclado está no elemento: só a descrição de depuração mostra isso (linha `Attributes:`), não há propriedade pública.
+    private func hasKeyboardFocus(_ element: XCUIElement) -> Bool {
+        element.debugDescription.split(separator: "\n").first { $0.contains("Attributes:") }?.contains("Keyboard Focused") ?? false
+    }
+
+    /// Com "Acesso total pelo teclado" o Tab chega à seta de um cabeçalho de seção da lista de murais, e → expande ou ← recolhe.
+    /// Sem a opção ligada o Tab não passa por botões, e o teste se pula.
+    @MainActor
+    func testSectionHeaderIsReachableByKeyboard() throws {
+        try XCTSkipUnless(
+            UserDefaults.standard.integer(forKey: "AppleKeyboardUIMode") >= 2, "exige Acesso total pelo teclado ligado")
+        let app = launch(width: 1240)
+        let toggle = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "sidebar-section-toggle-")).firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "a lista tem um cabeçalho de seção")
+        var reached = false
+        for _ in 0..<20 where !reached {
+            reached = hasKeyboardFocus(toggle)
+            if !reached { app.typeKey(.tab, modifierFlags: []) }
+        }
+        XCTAssertTrue(reached, "o Tab chega à seta do cabeçalho")
+        let before = toggle.value as? String
+        app.typeKey(before == "Expandida" ? .leftArrow : .rightArrow, modifierFlags: [])
+        let flipped = NSPredicate(format: "value != %@", before ?? "")
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: flipped, object: toggle)], timeout: 5), .completed,
+            "a seta do teclado expande ou recolhe a seção")
+        app.terminate()
+    }
+
     /// Com o mural aberto a casa toma o lugar de grade e lista; ela leva à galeria (onde grade e lista voltam e a casa some), e
     /// clicar na barra lateral no mesmo mural que já está aberto sai da galeria e volta ao mural.
     @MainActor

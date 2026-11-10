@@ -32,6 +32,7 @@ struct SidebarMuralRow: View {
     @State private var isHovering = false
     @State private var isNamingFolder = false
     @State private var loadedSummary: BoardSummary?
+    @FocusState private var isExpandFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -74,8 +75,10 @@ struct SidebarMuralRow: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .focusable(false)
-        .opacity(isHovering || isExpanded ? 1 : 0)
+        .focused($isExpandFocused)
+        .disclosureKeys(isExpanded: isExpanded, toggle: onToggleExpanded)
+        // Com o teclado nela a seta aparece, senão a pessoa pararia num botão invisível.
+        .opacity(isHovering || isExpanded || isExpandFocused ? 1 : 0)
         .padding(.trailing, 2)
         .help(isExpanded ? "Ocultar o resumo do mural" : "Mostrar o resumo do mural")
         .accessibilityLabel(isExpanded ? "Ocultar resumo de \(entry.manifest.name)" : "Mostrar resumo de \(entry.manifest.name)")
@@ -104,6 +107,7 @@ struct SidebarMuralRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .disclosureKeys(isExpanded: isExpanded, toggle: onToggleExpanded)
         // O rótulo é só o nome (os testes de interface e o VoiceOver acham o mural por ele); a data vai no valor.
         .accessibilityLabel(entry.manifest.name)
         .accessibilityValue(Self.spokenValue(updatedAt: entry.manifest.updatedAt, role: role))
