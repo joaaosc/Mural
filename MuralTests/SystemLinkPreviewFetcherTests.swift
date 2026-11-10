@@ -154,6 +154,33 @@ struct SystemLinkPreviewFetcherTests {
         #expect(server.requests.allSatisfy { $0.url.scheme == "https" }, "nenhuma requisição saiu por http")
     }
 
+    @Test(
+        "Página que redireciona para a rede local: o salto recusado não chega à reserva, que seguiria o redirecionamento sozinha",
+        arguments: ["http://192.168.1.10/painel", "https://127.0.0.1:8080/", "https://nas.local/"])
+    func refusedRedirectSkipsTheFallback(_ location: String) async throws {
+        let server = StubServer()
+        server.respond("/curto", StubServer.Reply(status: 302, contentType: nil, headers: ["Location": location]))
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva"))
+
+        await #expect(throws: LinkPreviewFetchError.redirectRefused) {
+            try await makeFetcher(probe).fetchPreview(for: server.request("/curto"))
+        }
+        #expect(probe.urls.isEmpty)
+        #expect(server.requestedPaths == ["/curto"])
+    }
+
+    @Test("Um 3xx para outro endereço público não é salto recusado: a reserva continua valendo")
+    func publicRedirectStatusKeepsTheFallback() async throws {
+        let server = StubServer()
+        server.respond("/curto", StubServer.Reply(status: 302, contentType: nil, headers: ["Location": "https://example.com/"]))
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva"))
+
+        let preview = try await makeFetcher(probe).fetchPreview(for: server.request("/curto"))
+
+        #expect(preview.title == "Título da reserva")
+        #expect(probe.urls == [server.url("/curto")])
+    }
+
     @Test("Um endereço que não é da web é recusado sem requisição")
     func nonWebAddressIsRejected() async {
         let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva"))

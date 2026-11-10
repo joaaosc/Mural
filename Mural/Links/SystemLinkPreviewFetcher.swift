@@ -10,6 +10,8 @@ nonisolated enum LinkPreviewFetchError: Error, Equatable {
     case badStatus(Int)
     /// Nem a página, nem a imagem, nem o ícone, nem a reserva trouxeram título, resumo, imagem ou ícone.
     case nothingUseful
+    /// A página redirecionou para fora da internet pública (`NetworkAddressPolicy`) e o salto foi recusado.
+    case redirectRefused
 }
 
 /// Busca a prévia de um link na rede: lê o começo da página (`<head>`), baixa a imagem e o ícone e, se
@@ -139,8 +141,10 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
         preview.iconData = try await firstIcon(in: iconURLs)
 
         // 4. A reserva, só se faltar título ou imagem, e só para o que faltar. Ela só recebe o endereço `https`,
-        // nunca o `http` original, mesmo quando a página não abriu.
-        if preview.title == nil || preview.imageData == nil {
+        // nunca o `http` original, mesmo quando a página não abriu. Nem é chamada quando a página redirecionou para a rede
+        // local: ela segue redirecionamentos por conta própria e faria o pedido que a busca própria recusou.
+        let redirectRefused = (pageFailure as? LinkPreviewFetchError) == .redirectRefused
+        if preview.title == nil || preview.imageData == nil, !redirectRefused {
             preview = try await completing(preview, from: pageURL)
         }
 
@@ -163,6 +167,7 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
 
     private func loadPage(at url: URL) async throws -> Page {
         let output = try await BoundedDownload.load(URLRequest(url: url), using: session) { response in
+            if Self.isRefusedRedirect(response) { throw LinkPreviewFetchError.redirectRefused }
             guard (200..<300).contains(response.statusCode) else { throw LinkPreviewFetchError.badStatus(response.statusCode) }
             switch ContentKind(response) {
             case .html:
@@ -183,6 +188,15 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
         case .other:
             return Page(url: finalURL)
         }
+    }
+
+    /// Um 3xx só chega como resposta final quando o salto não foi seguido: o `BoundedDownload` recusa o destino que não é da
+    /// internet pública e entrega a resposta do redirecionamento. É esse o caso quando o `Location` aponta para fora dela.
+    static func isRefusedRedirect(_ response: HTTPURLResponse) -> Bool {
+        guard (300..<400).contains(response.statusCode), let location = response.value(forHTTPHeaderField: "Location"),
+            let target = URL(string: location, relativeTo: response.url)?.absoluteURL
+        else { return false }
+        return !NetworkAddressPolicy.isPublicWebAddress(target)
     }
 
     /// O tipo de conteúdo da página, pelo `Content-Type`. Sem ele, trata como HTML, como os navegadores.
