@@ -38,6 +38,82 @@ struct SearchIndexTests {
         await titles(index(documents).search(SearchQuery(parsing: query)))
     }
 
+    // MARK: Retrocompatibilidade da linguagem da consulta
+
+    /// Mural pequeno e variado: títulos únicos (sem empate total, para a ordem não depender de ids) e datas em três níveis.
+    private func goldenCorpus() -> [SearchDocument] {
+        let mid = Date(timeIntervalSince1970: 1_500)
+        func board(_ id: BoardID, _ name: String, at date: Date) -> SearchDocument {
+            SearchDocument(
+                id: .board(id), boardID: id, boardName: name, kind: .board, title: name, path: [], parentID: nil,
+                colorTag: nil, tags: [], fields: [.title: name], updatedAt: date)
+        }
+        let free = SearchDocument(
+            id: .freeText(boardA, UUID()), boardID: boardA, boardName: "Casa", kind: .freeText, title: "Gato livre", path: [],
+            parentID: nil, colorTag: nil, tags: [], fields: [.text: "gato solto no jardim"], updatedAt: mid)
+        return [
+            card(boardA, "Receita de bolo", tags: ["cozinha"], fields: [.text: "farinha ovos acucar gato"], at: old),
+            card(boardA, "Gato preto", kind: .sticky, tags: ["animais", "noite"], fields: [.text: "miar a noite"], at: recent),
+            card(
+                boardA, "Compras", kind: .checklist, path: ["Mercado"], fields: [.checklist: "leite pao gato racao foo:bar"], at: mid),
+            card(boardA, "Foto do gato", kind: .image, color: .blue, tags: ["animais"], fields: [.caption: "Gato no sofa"], at: old),
+            free, board(boardA, "Casa", at: recent),
+            card(
+                boardB, name: "Trabalho", "Site da empresa", kind: .link,
+                fields: [.link: "https://example.com Empresa Exemplo"], at: recent),
+            card(
+                boardB, name: "Trabalho", "Reunião", path: ["Projetos", "Cliente"], tags: ["trabalho"],
+                fields: [.text: "pauta do gato e do cachorro"], at: mid),
+            card(
+                boardB, name: "Trabalho", "Cachorro", kind: .image, color: .green,
+                fields: [.caption: "cachorro no parque tipo:xyz"], at: old),
+            card(boardB, name: "Trabalho", "Ideias", kind: .sticky, tags: ["Animais"], fields: [.text: "gato ou cachorro"], at: recent),
+            board(boardB, "Trabalho", at: old),
+        ]
+    }
+
+    /// Fixa ordem e resultado de consultas que já funcionavam antes de OU, escopo por campo e filtros de conteúdo existirem:
+    /// a linguagem nova não pode mudar nenhuma delas.
+    @Test func consultasAntigasMantemResultadoEOrdem() async {
+        let built = await index(goldenCorpus())
+        let expected: [(query: String, titles: [String])] = [
+            // Os resultados saem agrupados por mural (na ordem do melhor resultado de cada um), e dentro do grupo em ordem de pontos.
+            ("gato", ["Gato preto", "Gato livre", "Foto do gato", "Compras", "Receita de bolo", "Ideias", "Reunião"]),
+            ("gato cachorro", ["Ideias", "Reunião"]),
+            ("gato -cachorro", ["Gato preto", "Gato livre", "Foto do gato", "Compras", "Receita de bolo"]),
+            ("\"Gato no sofá\"", ["Foto do gato"]),
+            ("\"gato ou cachorro\"", ["Ideias"]),
+            ("tag:animais", ["Gato preto", "Foto do gato", "Ideias"]),
+            ("tag:anim gato", ["Gato preto", "Foto do gato", "Ideias"]),
+            ("mural:trabalho", ["Trabalho", "Ideias", "Site da empresa", "Reunião", "Cachorro"]),
+            ("mural:casa gato", ["Gato preto", "Gato livre", "Foto do gato", "Compras", "Receita de bolo"]),
+            ("pasta:cliente", ["Reunião"]),
+            ("tipo:nota gato", ["Reunião", "Receita de bolo"]),
+            ("tipo:foto", ["Cachorro", "Foto do gato"]),
+            ("cor:azul", ["Foto do gato"]),
+            ("cor:verde cachorro", ["Cachorro"]),
+            ("tipo:texto", ["Gato livre"]),
+            ("gato tag:animais tipo:postit", ["Gato preto", "Ideias"]),
+            ("foo:bar", ["Compras"]),
+            ("tipo:xyz", ["Cachorro"]),
+            ("-gato", ["Casa", "Trabalho", "Site da empresa", "Cachorro"]),
+            ("gato ou cachorro", ["Ideias"]),
+            ("Gato PRETO", ["Gato preto"]),
+        ]
+        for (query, titles) in expected {
+            #expect(self.titles(await built.search(SearchQuery(parsing: query))) == titles, "\(query)")
+        }
+        // A pontuação e o campo do trecho também ficam como estavam.
+        let hits = await built.search(SearchQuery(parsing: "gato")).groups.flatMap(\.hits)
+        #expect(
+            hits.map { "\($0.document.title)|\($0.score)|\($0.field?.rawValue ?? "-")" } == [
+                "Gato preto|40|-", "Gato livre|40|text", "Foto do gato|20|caption", "Compras|5|checklist", "Receita de bolo|5|text",
+                "Ideias|5|text", "Reunião|5|text",
+            ])
+        #expect(await built.boardIDs(matching: SearchQuery(parsing: "cachorro")) == [boardB])
+        #expect(await built.boardIDs(matching: SearchQuery(parsing: "gato")) == [boardA, boardB])
+    }
+
     @Test func consultaVaziaDevolveVazio() async {
         let results = await index([card(boardA, "x")]).search(SearchQuery(parsing: " "))
         #expect(results == .empty)
