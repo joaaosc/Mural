@@ -107,9 +107,9 @@ struct BoardTabButton: View {
 
     var body: some View {
         Button(action: onSelect) {
-            glassLabel
-                // A animação vale só para o vidro sair de uma aba e surgir na outra; a largura das abas não é animada.
-                // Sem animação com Reduzir Movimento: o vidro troca de aba na hora.
+            label
+                // A animação vale só para o preenchimento sair de uma aba e surgir na outra; a largura das abas não é animada.
+                // Sem animação com Reduzir Movimento: o preenchimento troca de aba na hora.
                 .animation(reduceMotion ? nil : .smooth(duration: 0.28), value: isSelected)
                 .contentShape(.rect)
         }
@@ -148,14 +148,12 @@ struct BoardTabButton: View {
         .accessibilityAction(named: "Fechar aba", onClose)
     }
 
-    /// O rótulo com o vidro aplicado a ele mesmo: o vidro é desenhado ATRÁS do texto, que fica nítido (num fundo separado o
-    /// vidro era composto por cima do texto e o borrava). A aba selecionada é uma cápsula de vidro, também quando é a única; as
-    /// outras usam `.identity` (sem efeito), no mesmo ramo, para a view não ser recriada. Cada aba tem o seu vidro, sem
-    /// `GlassEffectContainer` nem `glassEffectID`: com eles o vidro escorregava entre as abas, mas todas as abas expunham à
-    /// acessibilidade o quadro da selecionada (o realce do VoiceOver ficava no lugar errado e o clique pelo quadro caía nela).
-    /// O botão (`board-tab`, rótulo, traço de selecionado) envolve o vidro, então o elemento de acessibilidade fica por fora.
-    /// Sem `.interactive()`: o clique é do botão.
-    private var glassLabel: some View {
+    /// O rótulo da aba. A faixa inteira já é uma cápsula de vidro do sistema (o item da barra da janela); a aba selecionada vai
+    /// marcada por PREENCHIMENTO translúcido, e não por vidro próprio: vidro sobre vidro (a cápsula do sistema por baixo e outra
+    /// por cima) desenhava contorno duplo e deixava o título menos nítido. O preenchimento vai atrás do texto no próprio rótulo,
+    /// com o mesmo ramo para todas as abas (`.clear` nas outras), para a view não ser recriada ao trocar de aba. O botão
+    /// (`board-tab`, rótulo, traço de selecionado) envolve o rótulo, então o elemento de acessibilidade continua por fora.
+    private var label: some View {
         Text(title)
             .font(.callout.weight(isSelected ? .semibold : .regular))
             .foregroundStyle(isSelected ? .primary : .secondary)
@@ -163,7 +161,7 @@ struct BoardTabButton: View {
             .truncationMode(.middle)
             .padding(.horizontal, 26)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .glassEffect(isSelected ? .regular : .identity, in: .capsule)
+            .background(isSelected ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(.clear), in: .capsule)
     }
 
     /// O ponteiro numa aba que não está selecionada dá um preenchimento leve.
