@@ -1,0 +1,106 @@
+import Foundation
+import MuralKit
+
+/// O mural de exemplo de uma demonstração: um `BoardModel` de verdade, só na memória.
+///
+/// Nada aqui toca o disco nem a biblioteca de murais da pessoa: o modelo nasce com a gravação adiada (`.deferred`, que nunca
+/// grava), a pasta do `BoardStore` não chega a ser criada e nenhum cartão de exemplo tem arquivo. Cada página abre o seu mural
+/// do zero, então o que a pessoa mexeu numa página não vai para a seguinte.
+struct WelcomeDemoContent {
+    let model: BoardModel
+    /// O cartão que "chega" quando a página abre; `nil` onde nada chega.
+    var arrivalID: UUID?
+    /// A pasta da demonstração, quando há uma.
+    var folderID: UUID?
+    /// Os dois cartões da ligação que o botão "Refazer a ligação" desenha de novo.
+    var connection: (from: UUID, to: UUID)?
+    /// O que o mural mostra, para a leitura de tela.
+    var summary: String
+}
+
+/// As três demonstrações que são murais (a leitura e a privacidade têm view própria).
+enum WelcomeDemoScenario {
+    case gather, organize, connect
+
+    func makeContent() -> WelcomeDemoContent {
+        switch self {
+        case .gather: Self.gatherContent()
+        case .organize: Self.organizeContent()
+        case .connect: Self.connectContent()
+        }
+    }
+
+    // MARK: Cartões de exemplo
+
+    private static func note(at x: Double, _ y: Double, parent: UUID? = nil) -> BoardItem {
+        BoardItem(
+            kind: .text, title: "Ideias para a sala", parentID: parent, position: BoardPoint(x: x, y: y),
+            text: "Luz quente, madeira à vista e um canto de leitura junto da janela. Nada de branco frio.")
+    }
+
+    private static func sticky(at x: Double, _ y: Double, text: String, color: StickyColor) -> BoardItem {
+        BoardItem(kind: .sticky, title: text, position: BoardPoint(x: x, y: y), text: text, stickyColor: color)
+    }
+
+    private static func link(at x: Double, _ y: Double) -> BoardItem {
+        BoardItem(
+            kind: .link, title: "Guia de interface da Apple", position: BoardPoint(x: x, y: y),
+            link: LinkInfo(
+                url: URL(string: "https://developer.apple.com/design/human-interface-guidelines")!, siteName: "Apple Developer",
+                summary: "Princípios e padrões para criar apps que parecem do Mac.", preview: .ready(fetchedAt: .now)))
+    }
+
+    private static func shoppingList(at x: Double, _ y: Double) -> BoardItem {
+        let entries = ["Luminária de piso", "Tapete de lã", "Cortinas de linho"].map { ChecklistEntry(text: $0) }
+        return BoardItem(
+            kind: .checklist, title: "Para comprar", position: BoardPoint(x: x, y: y),
+            checklist: ChecklistDocument(title: "Para comprar", sections: [ChecklistSection(title: "Sala", entries: entries)]))
+    }
+
+    private static func makeModel(_ board: Board) -> BoardModel {
+        // Uma pasta que nunca é criada: com a gravação adiada o modelo não escreve nada, e nenhum cartão tem arquivo.
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "MuralBoasVindas-\(UUID().uuidString)", isDirectory: true)
+        return BoardModel(board: board, store: BoardStore(directory: directory), persistence: .deferred)
+    }
+
+    // MARK: Páginas
+
+    private static func gatherContent() -> WelcomeDemoContent {
+        let arriving = sticky(at: 548, 52, text: "Ligar para o marceneiro amanhã.", color: .yellow)
+        let board = Board(items: [note(at: 40, 48), link(at: 196, 38), shoppingList(at: 386, 58), arriving])
+        return WelcomeDemoContent(
+            model: makeModel(board), arrivalID: arriving.id,
+            summary: "Mural de exemplo com uma nota, um link, uma lista e um post-it, que podem ser arrastados.")
+    }
+
+    private static func organizeContent() -> WelcomeDemoContent {
+        let folder = BoardItem(kind: .folder, title: "Fim de semana", position: BoardPoint(x: 56, y: 62))
+        let inside = BoardItem(
+            kind: .text, title: "Roteiro", parentID: folder.id,
+            text: "Sábado: feira de manhã e almoço no parque. Domingo: museu depois do café.")
+        let board = Board(items: [
+            folder, inside, note(at: 340, 52), sticky(at: 520, 80, text: "Reservar a mesa para as oito.", color: .pink),
+        ])
+        return WelcomeDemoContent(
+            model: makeModel(board), folderID: folder.id,
+            summary: "Mural de exemplo com uma pasta que já guarda uma nota, e uma nota e um post-it soltos para arrastar até ela.")
+    }
+
+    private static func connectContent() -> WelcomeDemoContent {
+        let origin = note(at: 84, 66)
+        let target = sticky(at: 450, 98, text: "Decidir até sexta.", color: .orange)
+        let model = makeModel(Board(items: [origin, target]))
+        // Um sublinhado à mão livre sob o post-it.
+        let underline = (0...22).map { step -> BoardPoint in
+            let x = 448 + Double(step) * 5.2
+            return BoardPoint(x: x, y: 232 + 4 * sin(Double(step) * 1.1))
+        }
+        model.addStroke(
+            InkStroke(points: underline, width: 3, color: InkColor(red: 214, green: 48, blue: 49), tool: .pen))
+        model.addConnector(from: origin.id, to: target.id)
+        return WelcomeDemoContent(
+            model: model, connection: (origin.id, target.id),
+            summary: "Mural de exemplo com uma nota ligada por uma seta a um post-it, que tem um sublinhado desenhado à mão.")
+    }
+}
