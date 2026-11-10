@@ -41,6 +41,11 @@ public struct SearchDocument: Identifiable, Sendable, Equatable {
     public var tags: [String]
     public var fields: [SearchField: String]
     public var updatedAt: Date
+    /// Anexos da nota (imagens coladas e cartões embutidos), para `tem:anexo`.
+    public var attachmentCount: Int = 0
+    /// Tarefas ainda por fazer e já feitas da lista do cartão, para `tem:tarefa` e `tarefa:aberta|feita`.
+    public var openTaskCount: Int = 0
+    public var doneTaskCount: Int = 0
 
     /// Quantos níveis de pasta o `path` sobe: o bastante para qualquer organização real, e corta dado corrompido.
     private static let maximumPathDepth = 8
@@ -87,12 +92,14 @@ public struct SearchDocument: Identifiable, Sendable, Equatable {
                     [appLink.title, appLink.subtitle, appLink.place?.name, appLink.place?.address, appLink.app.displayName])
             }
             fields[.embedded] = joined(item.embeddedCards.compactMap { $0.card?.title })
+            let tasks = item.checklist?.progress ?? (done: 0, total: 0)
 
             result.append(
                 SearchDocument(
                     id: .item(boardID, item.id), boardID: boardID, boardName: boardName, kind: .card(item.kind),
                     title: item.title, path: path(of: item, in: byID), parentID: item.parentID, colorTag: item.colorTag,
-                    tags: item.tags, fields: compact(fields), updatedAt: updatedAt))
+                    tags: item.tags, fields: compact(fields), updatedAt: updatedAt, attachmentCount: item.attachments?.count ?? 0,
+                    openTaskCount: tasks.total - tasks.done, doneTaskCount: tasks.done))
         }
 
         for freeText in board.freeTexts {

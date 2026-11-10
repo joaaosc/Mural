@@ -245,6 +245,71 @@ struct SearchIndexTests {
         #expect(byTitle.snippet == nil)
     }
 
+    // MARK: Filtros de conteúdo
+
+    /// Mural montado de verdade (e não documento à mão), para o teste também cobrir a extração dos dados do filtro.
+    private func contentIndex() async -> SearchIndex {
+        func list(_ title: String, _ entries: [ChecklistEntry]) -> BoardItem {
+            BoardItem(
+                kind: .checklist, title: title,
+                checklist: ChecklistDocument(title: title, sections: [ChecklistSection(title: "S", entries: entries)]))
+        }
+        let items = [
+            BoardItem(
+                kind: .text, title: "Com anexo", attachments: [NoteAttachment(fileName: "x.png", pixelWidth: 1, pixelHeight: 1)]),
+            BoardItem(kind: .text, title: "Sem nada"),
+            BoardItem(kind: .link, title: "Site", link: LinkInfo(url: URL(string: "https://example.com")!)),
+            BoardItem(kind: .text, title: "Etiquetado", tags: ["x"]),
+            BoardItem(kind: .image, title: "Foto", caption: "praia"),
+            list("Mista", [ChecklistEntry(text: "a", isDone: true), ChecklistEntry(text: "b")]),
+            list("Abertas", [ChecklistEntry(text: "c")]),
+            list("Feitas", [ChecklistEntry(text: "d", isDone: true)]),
+            BoardItem(kind: .checklist, title: "Vazia", checklist: ChecklistDocument(title: "Vazia", sections: [])),
+        ]
+        let index = SearchIndex()
+        await index.replace(boardID: boardA, board: Board(items: items), name: "Casa", updatedAt: old)
+        return index
+    }
+
+    private func found(_ index: SearchIndex, _ query: String) async -> [String] {
+        await titles(index.search(SearchQuery(parsing: query))).sorted()
+    }
+
+    @Test func temAnexoLinkEtiquetaELegenda() async {
+        let built = await contentIndex()
+        #expect(await found(built, "tem:anexo") == ["Com anexo"])
+        #expect(await found(built, "has:attachment") == ["Com anexo"])
+        #expect(await found(built, "tem:link") == ["Site"])
+        #expect(await found(built, "tem:etiqueta") == ["Etiquetado"])
+        #expect(await found(built, "has:tag") == ["Etiquetado"])
+        #expect(await found(built, "tem:legenda") == ["Foto"])
+    }
+
+    @Test func temTarefaEEstadoDaTarefa() async {
+        let built = await contentIndex()
+        #expect(await found(built, "tem:tarefa") == ["Abertas", "Feitas", "Mista"])
+        #expect(await found(built, "has:task") == ["Abertas", "Feitas", "Mista"])
+        #expect(await found(built, "tarefa:aberta") == ["Abertas", "Mista"])
+        #expect(await found(built, "task:open") == ["Abertas", "Mista"])
+        #expect(await found(built, "tarefa:feita") == ["Feitas", "Mista"])
+        #expect(await found(built, "task:done") == ["Feitas", "Mista"])
+    }
+
+    @Test func filtroDeConteudoValorDesconhecidoNaoFiltraNada() async {
+        let built = await contentIndex()
+        // Vira a palavra "tem:xyz", que nenhum cartão tem: nada casa, em vez de ignorar o filtro e devolver tudo.
+        #expect(await found(built, "tem:xyz").isEmpty)
+    }
+
+    @Test func filtroDeConteudoCombinaComExclusaoEtiquetaEOu() async {
+        let built = await contentIndex()
+        #expect(await found(built, "tem:tarefa -mista") == ["Abertas", "Feitas"])
+        #expect(await found(built, "tarefa:aberta tarefa:feita") == ["Mista"])
+        #expect(await found(built, "tem:etiqueta tag:x") == ["Etiquetado"])
+        #expect(await found(built, "tem:anexo OU tem:link") == ["Com anexo", "Site"])
+        #expect(await found(built, "tem:legenda OU tarefa:feita -mista") == ["Feitas", "Foto"])
+    }
+
     @Test func consultaVaziaDevolveVazio() async {
         let results = await index([card(boardA, "x")]).search(SearchQuery(parsing: " "))
         #expect(results == .empty)

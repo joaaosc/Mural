@@ -2,11 +2,19 @@ import Foundation
 import MuralKit
 
 /// A consulta já interpretada: palavras, frases, exclusões e filtros (`tag:`, `mural:`, `pasta:`, `tipo:`, `cor:`), o escopo por
-/// campo (`título:`, `texto:`, `legenda:`, `link:`), em E dentro de cada lado e em OU entre os lados (`OU`, `OR` ou `|`).
+/// campo (`título:`, `texto:`, `legenda:`, `link:`), os filtros de conteúdo (`tem:`, `tarefa:`), em E dentro de cada lado e em OU entre
+/// os lados (`OU`, `OR` ou `|`).
 public struct SearchQuery: Equatable, Sendable {
     public enum KindFilter: Equatable, Sendable {
         case card(ItemKind)
         case freeText
+    }
+
+    /// O que `tem:` e `tarefa:` pedem do cartão.
+    public enum ContentFilter: Equatable, Sendable {
+        case attachment, link, tag, caption
+        /// Lista com ao menos uma tarefa; `openTask` e `doneTask` pedem uma nesse estado.
+        case task, openTask, doneTask
     }
 
     public enum Term: Equatable, Sendable {
@@ -20,6 +28,7 @@ public struct SearchQuery: Equatable, Sendable {
         case color(TagColor)
         /// O termo só conta se aparecer naquele campo (`título:`, `texto:`, `legenda:`, `link:`).
         case field(SearchField, String)
+        case has(ContentFilter)
     }
 
     /// Os lados do OU: o cartão passa quando casa com TODOS os termos de PELO MENOS um lado. Sem OU há um lado só. Lado sem termo
@@ -50,6 +59,15 @@ public struct SearchQuery: Equatable, Sendable {
         "vermelho": .red, "red": .red, "laranja": .orange, "orange": .orange, "amarelo": .yellow, "yellow": .yellow,
         "verde": .green, "green": .green, "azul": .blue, "blue": .blue, "roxo": .purple, "purple": .purple,
         "cinza": .gray, "gray": .gray,
+    ]
+
+    private static let contentNames: [String: ContentFilter] = [
+        "anexo": .attachment, "attachment": .attachment, "link": .link, "etiqueta": .tag, "tag": .tag, "legenda": .caption,
+        "caption": .caption, "tarefa": .task, "task": .task,
+    ]
+
+    private static let taskStateNames: [String: ContentFilter] = [
+        "aberta": .openTask, "open": .openTask, "feita": .doneTask, "done": .doneTask,
     ]
 
     public init(parsing text: String) {
@@ -169,6 +187,12 @@ public struct SearchQuery: Equatable, Sendable {
         case "texto", "text": return key.isEmpty ? nil : .field(.text, key)
         case "legenda", "caption": return key.isEmpty ? nil : .field(.caption, key)
         case "link": return key.isEmpty ? nil : .field(.link, key)
+        case "tem", "has":
+            if key.isEmpty { return nil }
+            return contentNames[key].map(Term.has) ?? asWord
+        case "tarefa", "task":
+            if key.isEmpty { return nil }
+            return taskStateNames[key].map(Term.has) ?? asWord
         default: return asWord
         }
     }

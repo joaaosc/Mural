@@ -178,4 +178,48 @@ struct SearchQueryTests {
     @Test func campoDentroDoOu() {
         #expect(sides("título:casa OU texto:jardim") == [[.field(.title, "casa")], [.field(.text, "jardim")]])
     }
+
+    // MARK: Filtros de conteúdo
+
+    @Test(arguments: ["tem", "has"]) func temFiltraPorConteudo(_ name: String) {
+        let expected: [(String, SearchQuery.ContentFilter)] = [
+            ("anexo", .attachment), ("attachment", .attachment), ("link", .link), ("etiqueta", .tag), ("tag", .tag),
+            ("legenda", .caption), ("caption", .caption), ("tarefa", .task), ("task", .task),
+        ]
+        for (value, filter) in expected {
+            #expect(terms("\(name):\(value)") == [.has(filter)], "\(name):\(value)")
+        }
+    }
+
+    @Test(arguments: ["tarefa", "task"]) func tarefaPedeEstado(_ name: String) {
+        let expected: [(String, SearchQuery.ContentFilter)] = [
+            ("aberta", .openTask), ("open", .openTask), ("feita", .doneTask), ("done", .doneTask),
+        ]
+        for (value, filter) in expected {
+            #expect(terms("\(name):\(value)") == [.has(filter)], "\(name):\(value)")
+        }
+    }
+
+    @Test func filtroDeConteudoComValorDesconhecidoViraPalavra() {
+        #expect(terms("tem:xyz") == [.word("tem:xyz")])
+        #expect(terms("tarefa:xyz") == [.word("tarefa:xyz")])
+        // "tarefa" é valor de tem:, mas não de tarefa:.
+        #expect(terms("tarefa:tarefa") == [.word("tarefa:tarefa")])
+        #expect(terms("tem:aberta") == [.word("tem:aberta")])
+    }
+
+    @Test func filtroDeConteudoSemValorEIgnorado() {
+        #expect(terms("tem:") == [])
+        #expect(terms("tarefa: casa") == [.word("casa")])
+    }
+
+    @Test func filtroDeConteudoSemDiferenciarMaiusculasEAcentos() {
+        #expect(terms("TEM:Tarefa") == [.has(.task)])
+        #expect(terms("Tarefa:ABERTA") == [.has(.openTask)])
+        #expect(terms("tem:\"Etiqueta\" x") == [.has(.tag), .word("x")])
+    }
+
+    @Test func filtroDeConteudoDentroDoOu() {
+        #expect(sides("tem:anexo OU tarefa:aberta -rascunho") == [[.has(.attachment)], [.has(.openTask), .excluded("rascunho")]])
+    }
 }

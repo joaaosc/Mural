@@ -166,11 +166,26 @@ public actor SearchIndex {
                 default: ok = false
                 }
             case .color(let color): ok = entry.document.colorTag == color
+            case .has(let content): ok = has(entry, content)
             case .field(let field, let value): ok = (field == .title ? entry.titleKey : entry.fieldKeys[field])?.contains(value) ?? false
             }
             if !ok { return false }
         }
         return true
+    }
+
+    /// "Tem legenda?" e "tem link?" é só ver se o campo existe: `SearchDocument.compact` não guarda campo vazio.
+    private static func has(_ entry: Entry, _ content: SearchQuery.ContentFilter) -> Bool {
+        let document = entry.document
+        return switch content {
+        case .attachment: document.attachmentCount > 0
+        case .link: entry.fieldKeys[.link] != nil
+        case .tag: !document.tags.isEmpty
+        case .caption: entry.fieldKeys[.caption] != nil
+        case .task: document.openTaskCount + document.doneTaskCount > 0
+        case .openTask: document.openTaskCount > 0
+        case .doneTask: document.doneTaskCount > 0
+        }
     }
 
     private static func score(_ entry: Entry, _ needles: [Needle]) -> Int {

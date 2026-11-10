@@ -129,6 +129,29 @@ struct SearchDocumentTests {
         #expect(folder.tags == ["Férias", "2026"])
     }
 
+    @Test func contagemDeTarefasEAnexos() throws {
+        let list = ChecklistDocument(
+            title: "L",
+            sections: [
+                ChecklistSection(title: "A", entries: [ChecklistEntry(text: "1", isDone: true), ChecklistEntry(text: "2")]),
+                ChecklistSection(title: "B", entries: [ChecklistEntry(text: "3")]),
+            ])
+        let attachments = [NoteAttachment(fileName: "f", pixelWidth: 1, pixelHeight: 1)]
+        let board = Board(items: [
+            BoardItem(kind: .checklist, title: "Lista", checklist: list),
+            BoardItem(kind: .text, title: "Nota", attachments: attachments), BoardItem(kind: .text, title: "Simples"),
+        ])
+        let checklist = try document(titled: "Lista", in: board)
+        #expect(checklist.openTaskCount == 2)
+        #expect(checklist.doneTaskCount == 1)
+        #expect(checklist.attachmentCount == 0)
+        #expect(try document(titled: "Nota", in: board).attachmentCount == 1)
+        let plain = try document(titled: "Simples", in: board)
+        #expect(plain.attachmentCount == 0 && plain.openTaskCount == 0 && plain.doneTaskCount == 0)
+        let boardDocument = try #require(documents(board).first { $0.kind == .board })
+        #expect(boardDocument.openTaskCount == 0 && boardDocument.attachmentCount == 0)
+    }
+
     @Test func campoVazioNaoEntra() throws {
         let doc = try document(titled: "Vazio", in: Board(items: [BoardItem(kind: .text, title: "Vazio", text: "  ", caption: "")]))
         #expect(doc.fields == [.title: "Vazio"])
