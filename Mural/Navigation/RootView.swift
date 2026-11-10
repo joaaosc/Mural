@@ -69,6 +69,9 @@ private struct LoadedRootView: View {
     @State private var musicArtworkCoordinator: MusicArtworkCoordinator?
     /// Zoom da página aberta (texto, foto ou PDF): o menu Visualizar e a pílula do alto da página agem nele.
     @State private var detailZoom = DetailZoomController()
+    /// Painel de leitura da página de PDF (sumário, busca e duas páginas): o menu Visualizar, a pílula do alto da página e o painel
+    /// agem nele.
+    @State private var readingTools = ReadingTools()
     /// A escala do texto gravada; quando outra janela a muda, esta acompanha.
     @AppStorage(DetailZoomController.textScaleKey) private var storedTextScale = 1.0
     @FocusState private var isCanvasFocused: Bool
@@ -214,6 +217,7 @@ private struct LoadedRootView: View {
         .modifier(trustEnvironment)
         .environment(\.canvasIndicatorTopInset, toolbarInset)
         .environment(detailZoom)
+        .environment(readingTools)
         .modifier(TagColorsProvider(organization: tabs?.organization))
         // A altura da barra da janela: um fundo vazio que passa por baixo dela a enxerga como área segura de cima (≈ 52 pt com a
         // barra de título escondida). Medido depois do `ignoresSafeArea`; dentro de um nó que a ignora, a medida daria 0.
@@ -485,8 +489,11 @@ private struct LoadedRootView: View {
                 .containerCornerOffset(.top)
         } else if case .item? = path.last, detailZoom.target != .none {
             // Some quando a página não tem o que ampliar (link, vídeo, música, post-it, nota em edição).
-            DetailZoomPill(zoom: detailZoom)
+            DetailZoomPill(zoom: detailZoom, reading: readingTools)
                 .padding(12)
+                // Com o painel de leitura aberto, a página recua e a pílula acompanha a borda dela.
+                .padding(.trailing, detailZoom.target == .pdf && readingTools.isPanelOpen ? ReadingPanel.width : 0)
+                .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: readingTools.isPanelOpen)
                 .containerCornerOffset(.top)
                 .disabled(session.restorationPhase != .ready)
                 .transition(.opacity)
@@ -716,9 +723,14 @@ private struct LoadedRootView: View {
     private func withDetailZoom(_ content: some View) -> some View {
         content
             .focusedSceneValue(detailZoom.target != .none && session.restorationPhase == .ready ? detailZoom : nil)
+            // As ferramentas de leitura (⌃⌘I no menu Visualizar) só existem com um PDF aberto.
+            .focusedSceneValue(detailZoom.target == .pdf && session.restorationPhase == .ready ? readingTools : nil)
             .onChange(of: detailZoomTarget, initial: true) { _, target in detailZoom.target = target }
             // Cada página começa com a foto ajustada.
-            .onChange(of: path.last) { _, _ in detailZoom.resetImage() }
+            .onChange(of: path.last) { _, _ in
+                detailZoom.resetImage()
+                readingTools.reset()
+            }
             .onChange(of: storedTextScale) { _, value in detailZoom.adoptStoredTextScale(value) }
     }
 
@@ -1136,8 +1148,14 @@ private struct LoadedRootView: View {
         case .item(let id):
             if let item = model.item(id: id) {
                 // A página mede a própria área: a coluna de leitura de cada tipo acompanha a largura da janela.
-                ReadingLayoutReader {
+                let page = ReadingLayoutReader {
                     ItemDetailView(item: item, model: model, session: session, onClose: goBack, onEditTags: beginEditingTags)
+                }
+                if item.kind == .pdf {
+                    // O PDF ganha o painel de leitura à direita; a página recua na largura dele.
+                    ReadingPanelHost(tools: readingTools, topInset: toolbarInset) { page }
+                } else {
+                    page
                 }
             }
         }

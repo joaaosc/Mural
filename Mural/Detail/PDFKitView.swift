@@ -66,6 +66,8 @@ struct PDFKitView: NSViewRepresentable {
     let session: BoardWindowSession?
     /// ⌘= ⌘− ⌘0 e a pílula de zoom chegam ao `PDFView` por aqui.
     var zoom: DetailZoomController?
+    /// O painel de leitura (sumário, busca, duas páginas) recebe os comandos do `PDFView` por aqui.
+    var reading: ReadingTools?
     let onLoadStateChange: (PDFLoadState) -> Void
 
     func makeNSView(context: Context) -> PDFView {
@@ -75,6 +77,7 @@ struct PDFKitView: NSViewRepresentable {
             zoom.attachPDF(PDFZoomCommands(view: view), owner: context.coordinator)
             context.coordinator.zoom = zoom
         }
+        if let reading { context.coordinator.attachReading(reading, to: view) }
         view.displayMode = .singlePageContinuous
         // O padrão do PDFView é manual: sem isto o quadro abriria na largura toda e encolheria quando a restauração ajustasse.
         view.autoScales = true
@@ -107,6 +110,7 @@ struct PDFKitView: NSViewRepresentable {
         weak var session: BoardWindowSession?
         weak var pdfView: PDFView?
         weak var zoom: DetailZoomController?
+        weak var reading: ReadingTools?
         private var observers: [NSObjectProtocol] = []
         private var pendingCapture: Task<Void, Never>?
         private var savedPosition: ReadingPosition?
@@ -152,6 +156,7 @@ struct PDFKitView: NSViewRepresentable {
             publishLoadState(.loading, for: requestToken)
             // O documento anterior sai já: a posição do item novo não pode ser aplicada nele.
             if view.document != nil { view.document = nil }
+            reading?.setDocument(pageCount: 0)
             documentLoad = Task { [weak self, weak view] in
                 let document = await Coordinator.openDocument(at: url)
                 guard let self, let view, !Task.isCancelled, self.requestedURL == url,
@@ -159,6 +164,7 @@ struct PDFKitView: NSViewRepresentable {
                 else { return }
                 self.isLoadingDocument = false
                 view.document = document
+                self.reading?.setDocument(pageCount: document?.pageCount ?? 0)
                 self.publishLoadState(
                     .result(isValidDocument: document.map { $0.pageCount > 0 } == true),
                     for: requestToken)
@@ -495,8 +501,24 @@ struct PDFKitView: NSViewRepresentable {
                 session?.unregisterReadingFinalizer(for: presentationToken)
             }
             presentationToken = nil
+            reading?.detachPDF(owner: self)
         }
 
+        // MARK: Ferramentas de leitura
+
+        /// Entrega ao painel de leitura os comandos deste `PDFView`.
+        func attachReading(_ tools: ReadingTools, to view: PDFView) {
+            reading = tools
+            tools.attachPDF(readingCommands(for: view), owner: self)
+        }
+
+        /// Comandos que agem no `PDFView` sem segurá-lo: a view some com a página.
+        func readingCommands(for view: PDFView) -> PDFReadingCommands {
+            PDFReadingCommands(goToPage: { [weak view] index in
+                guard let view, let page = view.document?.page(at: index) else { return }
+                view.go(to: page)
+            })
+        }
     }
 }
 

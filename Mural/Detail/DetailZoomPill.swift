@@ -6,6 +6,8 @@ import SwiftUI
 /// Os mesmos comandos estão no menu Visualizar (⌘= ⌘− ⌘0 e Ajustar à Largura).
 struct DetailZoomPill: View {
     let zoom: DetailZoomController
+    /// As ferramentas de leitura do PDF (painel, duas páginas); `nil` nas prévias.
+    var reading: ReadingTools?
 
     var body: some View {
         HStack(spacing: 2) {
@@ -54,6 +56,16 @@ struct DetailZoomPill: View {
                 }
                 button("Aproximar", symbol: "plus.magnifyingglass", shortcut: "⌘=", isEnabled: zoom.canZoomIn) {
                     zoom.zoomIn()
+                }
+                if zoom.target == .pdf, let reading {
+                    // Estado no RÓTULO: o título diz o que o clique faz agora.
+                    button(
+                        reading.isPanelOpen ? "Ocultar painel de leitura" : "Mostrar painel de leitura",
+                        symbol: "sidebar.trailing", shortcut: "⌃⌘I"
+                    ) {
+                        reading.togglePanel()
+                    }
+                    .accessibilityIdentifier("detail-panel-toggle")
                 }
             case .none:
                 EmptyView()

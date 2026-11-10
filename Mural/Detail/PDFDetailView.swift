@@ -11,12 +11,15 @@ struct PDFDetailView: View {
     @State private var retryID = UUID()
     @Environment(\.readingLayout) private var layout
     @Environment(DetailZoomController.self) private var zoom: DetailZoomController?
+    @Environment(ReadingTools.self) private var reading: ReadingTools?
 
     var body: some View {
         Group {
             if let url {
                 ZStack {
-                    PDFKitView(itemID: itemID, url: url, session: session, zoom: zoom, onLoadStateChange: { loadState = $0 })
+                    PDFKitView(
+                        itemID: itemID, url: url, session: session, zoom: zoom, reading: reading,
+                        onLoadStateChange: { loadState = $0 })
                         .id(retryID)
                     switch loadState {
                     case .loading:
