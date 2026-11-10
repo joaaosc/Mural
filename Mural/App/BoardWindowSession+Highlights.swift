@@ -2,12 +2,24 @@ import Foundation
 import MuralKit
 
 extension BoardWindowSession {
-    /// Acrescenta os destaques ao cartão de PDF, como uma ação só no desfazer ("Desfazer Destacar"). Passar do teto de
+    /// Acrescenta os destaques ao cartão de PDF, como uma ação só no desfazer ("Desfazer Destacar"). Com `ids`, os destaques que a
+    /// seleção tocava ganham `color` na MESMA ação: um ⌘Z desfaz o acréscimo e a troca de cor juntos. Passar do teto de
     /// `PDFHighlight.maximumCount` não marca nada e avisa, em vez de cortar calado o que a pessoa acabou de marcar.
     /// - Returns: `true` se os destaques entraram.
     @discardableResult
-    func addHighlights(_ highlights: [PDFHighlight], to itemID: UUID) -> Bool {
+    func addHighlights(
+        _ highlights: [PDFHighlight], to itemID: UUID, recoloring ids: Set<UUID> = [], as color: StickyColor? = nil
+    ) -> Bool {
         guard !isClosed, !highlights.isEmpty, let item = model?.item(id: itemID), item.kind == .pdf else { return false }
+        guard highlights.count <= PDFHighlight.maximumCount else {
+            // Uma seleção só (um ⌘A num livro) já passa do teto: dizer "já tem 0 destaques" seria enganoso.
+            notice = SessionNotice(
+                title: "Limite de destaques",
+                message:
+                    "A seleção tem \(highlights.count) trechos, e o máximo por PDF é \(PDFHighlight.maximumCount). "
+                    + "Selecione um trecho menor e destaque por partes.")
+            return false
+        }
         guard item.highlights.count + highlights.count <= PDFHighlight.maximumCount else {
             notice = SessionNotice(
                 title: "Limite de destaques",
@@ -16,7 +28,13 @@ extension BoardWindowSession {
                     + "Remova algum na aba Destaques do painel de leitura para marcar outro trecho.")
             return false
         }
-        return commitHighlights(item.highlights + highlights, of: itemID, named: "Destacar")
+        let existing = item.highlights.map { highlight in
+            guard let color, ids.contains(highlight.id) else { return highlight }
+            var changed = highlight
+            changed.color = color
+            return changed
+        }
+        return commitHighlights(existing + highlights, of: itemID, named: "Destacar")
     }
 
     /// Tira os destaques do cartão ("Desfazer Remover Destaque").

@@ -143,6 +143,50 @@ struct PDFHighlightPaintingTests {
         #expect(painter.highlightIDs(touching: apart, in: document).isEmpty)
     }
 
+    @Test("Tirar os trechos já marcados de um intervalo deixa os pedaços de fora, em ordem, e o que só encosta não corta")
+    func subtractingCoveredRanges() {
+        func pieces(_ covered: [NSRange], from range: NSRange = NSRange(location: 0, length: 10)) -> [NSRange] {
+            PDFHighlightGeometry.subtracting(covered, from: range)
+        }
+        #expect(pieces([]) == [NSRange(location: 0, length: 10)])
+        #expect(pieces([NSRange(location: 3, length: 2)]) == [NSRange(location: 0, length: 3), NSRange(location: 5, length: 5)])
+        #expect(pieces([NSRange(location: 0, length: 20)]).isEmpty)
+        #expect(pieces([NSRange(location: 0, length: 10)]).isEmpty)
+        // Fora de ordem e depois do fim.
+        #expect(
+            pieces([NSRange(location: 8, length: 5), NSRange(location: 2, length: 2)])
+                == [NSRange(location: 0, length: 2), NSRange(location: 4, length: 4)])
+        // Só encosta nas pontas: nada some.
+        #expect(pieces([NSRange(location: 10, length: 5), NSRange(location: 0, length: 0)]) == [NSRange(location: 0, length: 10)])
+        // Sobrepostos entre si.
+        #expect(
+            pieces([NSRange(location: 2, length: 4), NSRange(location: 3, length: 4)])
+                == [NSRange(location: 0, length: 2), NSRange(location: 7, length: 3)])
+        // Cobre desde antes do começo.
+        #expect(pieces([NSRange(location: 0, length: 6)], from: NSRange(location: 4, length: 6)) == [NSRange(location: 6, length: 4)])
+    }
+
+    @Test("Uma seleção que engloba um destaque e texto solto ganha destaque só no texto solto")
+    func selectionOverAMarkedStretchOnlyMarksTheRest() throws {
+        let document = try PDFReadingFixtures.document(pages: Self.pages)
+        let marked = try highlight("Primeira", onPage: 0, in: document)
+        let page = try #require(document.page(at: 0))
+        let selection = try #require(page.selection(for: try range(of: "Primeira página com", onPage: 0, in: document)))
+        let selected = selection.range(at: 0, on: page)
+
+        let created = PDFHighlightGeometry.highlights(from: selection, in: document, color: .green, excluding: [marked])
+
+        #expect(created.count == 1)
+        let rest = try #require(created.first)
+        #expect(rest.start == marked.start + marked.length, "começa onde o destaque antigo termina")
+        #expect(rest.start + rest.length == NSMaxRange(selected), "vai até o fim da seleção")
+        #expect(rest.color == .green)
+        // Sem nada marcado, a seleção inteira vira destaque; toda dentro do destaque, não sobra nada.
+        #expect(PDFHighlightGeometry.highlights(from: selection, in: document, color: .green).count == 1)
+        let inside = try #require(page.selection(for: try range(of: "Prim", onPage: 0, in: document)))
+        #expect(PDFHighlightGeometry.highlights(from: inside, in: document, color: .green, excluding: [marked]).isEmpty)
+    }
+
     @Test("O estado selecionado da linha de destaque vai no rótulo, depois do não localizado")
     func highlightRowLabelCarriesSelection() {
         func entry(isLocated: Bool) -> ReadingHighlightEntry {

@@ -100,6 +100,44 @@ struct PDFHighlightSessionTests {
         #expect(highlights(fixture).map(\.color) == [.blue], "desfazer devolve o destaque com a cor que tinha")
     }
 
+    @Test("Acrescentar e pintar os tocados é UMA ação: um desfazer devolve a lista e as cores de antes")
+    func addingAndRecoloringIsASingleUndoStep() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let touched = marked()
+        grouped(fixture) { #expect(fixture.session.addHighlights([touched], to: fixture.card.id)) }
+        let rest = marked(start: 20, color: .blue)
+
+        grouped(fixture) {
+            #expect(fixture.session.addHighlights([rest], to: fixture.card.id, recoloring: [touched.id], as: .blue))
+        }
+        #expect(highlights(fixture).map(\.id) == [touched.id, rest.id])
+        #expect(highlights(fixture).map(\.color) == [.blue, .blue])
+        #expect(fixture.undo.undoActionName == "Destacar")
+
+        fixture.undo.undo()
+        #expect(highlights(fixture).map(\.id) == [touched.id], "o trecho novo saiu")
+        #expect(highlights(fixture).map(\.color) == [.yellow], "e o antigo voltou à cor de antes, no mesmo passo")
+        fixture.undo.redo()
+        #expect(highlights(fixture).map(\.color) == [.blue, .blue])
+    }
+
+    @Test("Uma seleção sozinha com mais de 500 trechos tem aviso próprio, sem dizer que o PDF já tem 0")
+    func oversizedSelectionHasItsOwnNotice() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let selection = (0..<(PDFHighlight.maximumCount + 1)).map { marked(start: $0) }
+
+        var added = true
+        grouped(fixture) { added = fixture.session.addHighlights(selection, to: fixture.card.id) }
+
+        #expect(!added)
+        #expect(highlights(fixture).isEmpty)
+        let message = try #require(fixture.session.notice?.message)
+        #expect(message.contains("\(PDFHighlight.maximumCount + 1)"))
+        #expect(!message.contains("já tem"))
+    }
+
     @Test("Passar do teto de 500 avisa e não marca nada")
     func ceilingWarnsInsteadOfFailingSilently() async throws {
         let fixture = try await makeFixture()

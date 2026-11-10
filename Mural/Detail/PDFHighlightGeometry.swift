@@ -32,26 +32,48 @@ enum PDFHighlightGeometry {
     // MARK: Seleção → destaque
 
     /// Um destaque por trecho contínuo da seleção em cada página (uma seleção que atravessa páginas vira um por página). Trechos
-    /// só de espaços ficam de fora: não há o que marcar.
+    /// só de espaços ficam de fora: não há o que marcar. O que `covered` (destaques já pintados) já cobre também fica de fora: uma
+    /// seleção que engloba um destaque e texto solto ganha destaque só no texto solto.
     static func highlights(
-        from selection: PDFSelection, in document: PDFDocument, color: StickyColor, now: Date = .now
+        from selection: PDFSelection, in document: PDFDocument, color: StickyColor, excluding covered: [PDFHighlight] = [],
+        now: Date = .now
     ) -> [PDFHighlight] {
         var result: [PDFHighlight] = []
         for page in selection.pages {
             let index = document.index(for: page)
             guard index != NSNotFound, let text = page.string.map({ $0 as NSString }) else { continue }
+            let alreadyMarked = covered.filter { $0.page == index }.map { NSRange(location: $0.start, length: $0.length) }
             for rangeIndex in 0..<selection.numberOfTextRanges(on: page) {
-                let range = selection.range(at: rangeIndex, on: page)
-                guard range.location != NSNotFound, range.length > 0, NSMaxRange(range) <= text.length else { continue }
-                let piece = text.substring(with: range)
-                guard !piece.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
-                result.append(
-                    PDFHighlight(
-                        page: index, start: range.location, length: range.length, color: color, createdAt: now,
-                        text: String(piece.prefix(PDFHighlight.maximumTextLength))))
+                let selected = selection.range(at: rangeIndex, on: page)
+                guard selected.location != NSNotFound, selected.length > 0, NSMaxRange(selected) <= text.length else { continue }
+                for range in subtracting(alreadyMarked, from: selected) {
+                    let piece = text.substring(with: range)
+                    guard !piece.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+                    result.append(
+                        PDFHighlight(
+                            page: index, start: range.location, length: range.length, color: color, createdAt: now,
+                            text: String(piece.prefix(PDFHighlight.maximumTextLength))))
+                }
             }
         }
         return result
+    }
+
+    /// O que sobra de `range` depois de tirar os intervalos `covered` (em qualquer ordem, podendo se sobrepor), em pedaços
+    /// contínuos e na ordem do texto. Intervalo que só encosta na ponta não corta nada.
+    nonisolated static func subtracting(_ covered: [NSRange], from range: NSRange) -> [NSRange] {
+        var remaining: [NSRange] = []
+        var cursor = range.location
+        let end = NSMaxRange(range)
+        for cover in covered.sorted(by: { $0.location < $1.location }) {
+            if cover.location >= end { break }
+            if NSMaxRange(cover) <= cursor { continue }
+            if cover.location > cursor { remaining.append(NSRange(location: cursor, length: cover.location - cursor)) }
+            cursor = max(cursor, NSMaxRange(cover))
+            if cursor >= end { return remaining }
+        }
+        if cursor < end { remaining.append(NSRange(location: cursor, length: end - cursor)) }
+        return remaining
     }
 
     // MARK: Destaque → lugar no documento

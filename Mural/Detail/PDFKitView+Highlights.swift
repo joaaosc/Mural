@@ -48,18 +48,26 @@ extension PDFKitView.Coordinator {
             hasText: hasText, targets: painter.highlightIDs(touching: selection, in: view.document))
     }
 
-    /// Pinta com a cor os destaques citados ou os que a seleção toca; se ela não toca nenhum, destaca a seleção. O destaque novo
-    /// some da seleção na hora, para a cor aparecer.
+    /// Pinta com a cor os destaques citados; sem citar nenhum, trabalha na seleção: destaca o texto dela que ainda não está
+    /// marcado e pinta com a cor os destaques que ela toca, tudo numa ação só de desfazer. O destaque novo some da seleção na hora,
+    /// para a cor aparecer.
     func applyHighlight(_ color: StickyColor, to targets: Set<UUID>?, in view: PDFView) {
         guard let session, let document = view.document else { return }
-        let touched = targets ?? painter.highlightIDs(touching: view.currentSelection, in: document)
-        if !touched.isEmpty {
-            session.setHighlightColor(color, of: touched, in: itemID)
+        if let targets, !targets.isEmpty {
+            session.setHighlightColor(color, of: targets, in: itemID)
             return
         }
         guard let selection = view.currentSelection else { return }
-        let created = PDFHighlightGeometry.highlights(from: selection, in: document, color: color)
-        guard session.addHighlights(created, to: itemID) else { return }
+        let touched = painter.highlightIDs(touching: selection, in: document)
+        let covering = touched.compactMap { painter.highlight($0) }
+        let created = PDFHighlightGeometry.highlights(from: selection, in: document, color: color, excluding: covering)
+        guard !created.isEmpty else {
+            // A seleção cabe toda dentro de destaques: só a cor muda.
+            if !touched.isEmpty { session.setHighlightColor(color, of: touched, in: itemID) }
+            return
+        }
+        let recolored = Set(covering.filter { $0.color != color }.map(\.id))
+        guard session.addHighlights(created, to: itemID, recoloring: recolored, as: color) else { return }
         view.clearSelection()
     }
 
@@ -76,19 +84,23 @@ extension PDFKitView.Coordinator {
     func highlightMenuItems(at point: NSPoint, in view: PDFView) -> [NSMenuItem] {
         guard session != nil, let tools = reading?.highlights, let document = view.document else { return [] }
         var targets = painter.highlightIDs(touching: view.currentSelection, in: document)
+        // Clique em cima de um trecho pintado: só ele muda. Sem isso, a cor vale para a seleção toda (inclui o que ainda não é destaque).
+        var onHighlight = false
         if let page = view.page(for: point, nearest: false),
             let annotation = page.annotation(at: view.convert(point, to: page)),
             let id = painter.highlightID(for: annotation)
         {
             targets = [id]
+            onHighlight = true
         }
         if !targets.isEmpty {
+            let chosen: Set<UUID>? = onHighlight ? targets : nil
             let current = Set(targets.compactMap { painter.highlight($0)?.color })
             let colors = NSMenu()
             for color in PDFHighlightGeometry.choices {
                 colors.addItem(
                     MenuAction.item(color.displayName, image: Self.swatchImage(color), isOn: current == [color]) {
-                        [weak tools] in tools?.apply(color, to: targets)
+                        [weak tools] in tools?.apply(color, to: chosen)
                     })
             }
             let colorItem = NSMenuItem(title: "Cor do Destaque", action: nil, keyEquivalent: "")
