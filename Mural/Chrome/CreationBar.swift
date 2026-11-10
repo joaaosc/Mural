@@ -61,7 +61,7 @@ struct CreationBar: View {
                     }
                 }
                 .accessibilityIdentifier("create-apps-button")
-                .help("Adicionar de um app da Apple: Atalhos, Gravador, Mapas, Livros ou Tempo")
+                .help("Adicionar de um app da Apple: Atalhos, Gravador, Mapas, Livros, Contatos ou Tempo")
         }
     }
 

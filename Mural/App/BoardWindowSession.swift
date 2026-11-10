@@ -137,6 +137,9 @@ final class BoardWindowSession {
     private(set) var importDestination: BoardImportDestination?
     /// Os tipos que o painel de arquivos aceita neste pedido: qualquer arquivo em "Arquivos…", só áudio no Gravador.
     private(set) var importContentTypes: [UTType] = PasteboardImporter.importableTypes
+    /// O painel deste pedido escolhe vCards de contato: `importFiles` os lê como cartões de contato (`importContactFiles`) em vez
+    /// de importá-los como arquivos.
+    private(set) var importsContacts = false
     private(set) var exportTransfer: MuralExportTransfer?
     private(set) var exportDocument: MuralPackageDocument?
     private(set) var isPreparingExport = false
@@ -834,10 +837,12 @@ final class BoardWindowSession {
     /// navigation are allowed to change while the panel is visible, but they
     /// must not redirect the files to another folder or board.
     func beginFileImport(
-        folderID: UUID? = nil, types: [UTType] = PasteboardImporter.importableTypes, anchor: BoardPoint? = nil
+        folderID: UUID? = nil, types: [UTType] = PasteboardImporter.importableTypes, anchor: BoardPoint? = nil,
+        asContacts: Bool = false
     ) {
         guard !isClosed else { return }
         importContentTypes = types
+        importsContacts = asContacts
         importDestination = BoardImportDestination(
             route: route,
             boardID: boardID,
@@ -903,6 +908,12 @@ final class BoardWindowSession {
 
         guard destination.folderID.map({ model.item(id: $0)?.kind == .folder }) ?? true else {
             error = "A pasta selecionada não existe mais neste mural."
+            return
+        }
+
+        if importsContacts {
+            importsContacts = false
+            if let failure = await importContactFiles(urls, destination: destination) { error = failure }
             return
         }
 

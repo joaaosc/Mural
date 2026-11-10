@@ -104,9 +104,12 @@ struct MuralCommands: Commands {
             // A busca na loja do Livros usa a rede e não depende do app estar instalado para criar o cartão.
             Button("Adicionar do Livros…", action: { actions?.addFromApp(.books) })
                 .disabled(!(actions?.canCreateContent ?? false))
+            // O painel de arquivos escolhe vCards exportados do app Contatos; não depende do app estar aberto.
+            Button("Adicionar Contato…", action: { actions?.addFromApp(.contacts) })
+                .disabled(!(actions?.canCreateContent ?? false))
             Menu("Adicionar de App") {
-                // O Livros já tem o item logo acima, como o Calendário.
-                ForEach(AppleApp.creationSources.filter { $0 != .books }) { app in
+                // O Livros e o Contatos já têm item logo acima, como o Calendário.
+                ForEach(AppleApp.creationSources.filter { $0 != .books && $0 != .contacts }) { app in
                     Button(AppleAppCatalog.shared.displayName(for: app), systemImage: app.symbol) {
                         actions?.addFromApp(app)
                     }

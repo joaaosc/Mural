@@ -4,15 +4,15 @@ import SwiftUI
 
 /// Os apps da Apple que têm botão na barra de criação, na ordem em que aparecem.
 enum AppleApp: String, CaseIterable, Identifiable {
-    case notes, shortcuts, voiceMemos, maps, calendar, weather, books
+    case notes, shortcuts, voiceMemos, maps, calendar, weather, books, contacts
 
     var id: String { rawValue }
 
     /// Apps oferecidos na criação (popover Apps… e menu Arquivo › Adicionar de App). O Notas fica de fora: o app não deixa outros
     /// apps listarem notas; `.notes` segue no tipo só para o cartão e o link colado de murais que já têm notas. O Calendário tem
     /// botão próprio na barra (ao lado de Lembretes…) e item próprio no menu Arquivo. O Livros ocupa no popover o lugar que era dele
-    /// e também tem item próprio no menu Arquivo.
-    static let creationSources: [AppleApp] = [.shortcuts, .voiceMemos, .maps, .books, .weather]
+    /// e também tem item próprio no menu Arquivo, como o Contatos (que abre o painel de arquivos de vCard, sem folha).
+    static let creationSources: [AppleApp] = [.shortcuts, .voiceMemos, .maps, .books, .contacts, .weather]
 
     var bundleID: String {
         switch self {
@@ -23,6 +23,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         case .calendar: "com.apple.iCal"
         case .weather: "com.apple.weather"
         case .books: "com.apple.iBooksX"
+        case .contacts: "com.apple.AddressBook"
         }
     }
 
@@ -36,6 +37,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         case .calendar: "Calendário"
         case .weather: "Tempo"
         case .books: "Livros"
+        case .contacts: "Contatos"
         }
     }
 
@@ -49,6 +51,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         case .calendar: "calendar"
         case .weather: "cloud.sun"
         case .books: "books.vertical"
+        case .contacts: "person.crop.circle"
         }
     }
 
@@ -62,6 +65,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         case .calendar: "Escolher um evento"
         case .weather: "Buscar uma cidade"
         case .books: "Buscar um livro"
+        case .contacts: "Escolher arquivos de contato"
         }
     }
 
@@ -74,6 +78,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         case .maps: .green
         case .weather: .blue
         case .books: .orange
+        case .contacts: .brown
         }
     }
 
@@ -87,6 +92,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         case .calendar: .calendar
         case .weather: .weather
         case .books: .books
+        case .contacts: nil
         }
     }
 
@@ -111,6 +117,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         case .calendar: "Adicionar um evento do Calendário"
         case .weather: "Adicionar a previsão do tempo de um lugar"
         case .books: "Buscar um livro na loja do Livros e adicioná-lo ao mural"
+        case .contacts: "Escolher arquivos de contato (.vcf) exportados do app Contatos e adicioná-los ao mural"
         }
     }
 }

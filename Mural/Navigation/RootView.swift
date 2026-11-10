@@ -1114,6 +1114,11 @@ private struct LoadedRootView: View {
     }
 
     private func openAppSource(_ app: AppleApp) {
+        // Contatos não tem folha: vai direto ao painel de arquivos de vCard.
+        if app == .contacts {
+            session.beginContactImport(folderID: currentFolderID, anchor: session.visibleBoardAnchor)
+            return
+        }
         appSourceRequest = AppSourceRequest(app: app, folderID: currentFolderID, anchor: session.visibleBoardAnchor)
     }
 

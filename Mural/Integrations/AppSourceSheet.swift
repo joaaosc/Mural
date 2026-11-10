@@ -31,8 +31,9 @@ struct AppSourceSheet: View {
             BookSearchSheet(
                 onAdd: { session.addBook($0, into: request.folderID, at: request.anchor) }, provider: LaunchConfiguration.bookSearch(),
                 artwork: LaunchConfiguration.musicArtworkFetcher())
-        case .notes:
-            EmptyView()  // não oferecido na criação (ver `AppleApp.creationSources`)
+        case .notes, .contacts:
+            // Notas não é oferecido; Contatos abre o painel de arquivos direto, sem folha (`BoardWindowSession.beginContactImport`).
+            EmptyView()
         }
     }
 }

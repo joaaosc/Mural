@@ -8,15 +8,15 @@ import Testing
 @Suite("Barra de criação: apps da Apple")
 @MainActor
 struct CreationBarTests {
-    @Test("A criação oferece Atalhos, Gravador, Mapas, Livros, Tempo (sem o Notas e o Calendário, que tem botão próprio)")
+    @Test("A criação oferece Atalhos, Gravador, Mapas, Livros, Contatos, Tempo (sem o Notas e o Calendário, que tem botão próprio)")
     func order() {
-        #expect(AppleApp.creationSources.map(\.rawValue) == ["shortcuts", "voiceMemos", "maps", "books", "weather"])
-        #expect(AppleApp.creationSources.map(\.fallbackName) == ["Atalhos", "Gravador", "Mapas", "Livros", "Tempo"])
+        #expect(AppleApp.creationSources.map(\.rawValue) == ["shortcuts", "voiceMemos", "maps", "books", "contacts", "weather"])
+        #expect(AppleApp.creationSources.map(\.fallbackName) == ["Atalhos", "Gravador", "Mapas", "Livros", "Contatos", "Tempo"])
     }
 
-    @Test("Só o Gravador não gera cartão de link")
+    @Test("Só o Gravador e o Contatos não geram cartão de link")
     func linkApps() {
-        #expect(AppleApp.allCases.filter { $0.appLinkApp == nil } == [.voiceMemos])
+        #expect(AppleApp.allCases.filter { $0.appLinkApp == nil } == [.voiceMemos, .contacts])
         #expect(AppleApp.maps.appLinkApp == .maps)
     }
 
