@@ -723,10 +723,11 @@ private struct LoadedRootView: View {
         return DetailZoomTarget(kind: item.kind, isEditing: session.editingItemID == id)
     }
 
-    /// A página aberta no topo da pilha tem painel de leitura (sumário e busca): PDF e livro.
+    /// A página aberta no topo da pilha tem painel de leitura (sumário e busca): o PDF e o livro. O livro só depois de aberto para
+    /// leitura (`isBook`): recusado (DRM, layout fixo) ou ainda carregando, ele não tem sumário nem texto para buscar.
     private var hasReadingPanel: Bool {
         guard case .item(let id)? = path.last, let kind = model.item(id: id)?.kind else { return false }
-        return kind == .pdf || kind == .book
+        return kind == .pdf || (kind == .book && readingTools.isBook)
     }
 
     /// ⌘= ⌘− ⌘0 agem na página aberta quando ela tem o que ampliar; o mural já deixa de publicar o próprio zoom nesse caso.
