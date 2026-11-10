@@ -71,6 +71,9 @@ final class RevealSpotlight {
 /// meio da animação.
 struct RevealSpotlightOverlay: View {
     let spotlight: RevealSpotlight?
+    /// O mural livre passa sob a barra e a lista, e o véu o acompanha (o quadro vem em pontos da área inteira); a pasta aberta não: o
+    /// véu fica no quadro da própria rolagem.
+    var extendsUnderBars = true
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
@@ -83,10 +86,10 @@ struct RevealSpotlightOverlay: View {
     private static let radius: Float = 16
 
     var body: some View {
-        // A sombra vem do tema, já resolvida para a aparência (uma cor fixa, como no esmaecer dos cartões).
+        // A sombra sai da cor do mural no tema, já resolvida para a aparência (uma cor fixa, como no esmaecer dos cartões).
         let shade = Theme.canvas(for: PaletteAppearance(colorScheme: colorScheme, contrast: contrast))
         // Discreto: no escuro o mural já é escuro, então o véu precisa de um pouco mais para se notar.
-        let dim: Float = colorScheme == .dark ? 0.34 : 0.22
+        let dim: Float = colorScheme == .dark ? 0.3 : 0.15
         let frame = playing?.frame ?? .zero
         Rectangle()
             .fill(.black)
@@ -108,8 +111,7 @@ struct RevealSpotlightOverlay: View {
                     LinearKeyframe(0.0, duration: 0.22)
                 }
             }
-            // O foco cobre a janela inteira, inclusive sob a barra e a lista, por onde o mural passa.
-            .ignoresSafeArea()
+            .ignoresSafeArea(edges: extendsUnderBars ? .all : [])
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .onChange(of: spotlight?.focus, initial: true) { _, new in
