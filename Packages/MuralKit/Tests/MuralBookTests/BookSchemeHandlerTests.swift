@@ -121,11 +121,16 @@ struct BookSchemeHandlerTests {
 
     @Test("Navegação: só o livro aberto carrega; link clicado da web ou e-mail vai para o sistema; o resto é descartado")
     func navigationPolicy() throws {
-        func decide(_ address: String, click: Bool = true, download: Bool = false) -> BookNavigationPolicy.Decision {
-            BookNavigationPolicy.decide(url: URL(string: address), bookHost: "Livro-1", isLinkClick: click, isDownload: download)
+        func decide(
+            _ address: String, click: Bool = true, download: Bool = false, expected: Bool = false, chapter: Bool = true
+        ) -> BookNavigationPolicy.Decision {
+            BookNavigationPolicy.decide(
+                url: URL(string: address), bookHost: "Livro-1", isLinkClick: click, isDownload: download, isExpectedLoad: expected,
+                targetIsChapter: chapter)
         }
-        #expect(decide("mural-book://livro-1/OEBPS/Text/cap2.xhtml#nota", click: false) == .allow)
+        #expect(decide("mural-book://livro-1/OEBPS/Text/cap2.xhtml#nota") == .allow, "clique num capítulo do livro")
         #expect(decide("mural-book://livro-2/OEBPS/Text/cap2.xhtml") == .cancel)
+        #expect(decide("mural-book://livro-2/x.xhtml", click: false, expected: true) == .cancel, "outro livro nem se for esperado")
         #expect(decide("mural-book://livro-1/x.xhtml", download: true) == .cancel)
         let web = try #require(URL(string: "https://exemplo.com/a"))
         #expect(decide("https://exemplo.com/a") == .openExternally(web))
@@ -136,7 +141,29 @@ struct BookSchemeHandlerTests {
         #expect(decide("about:blank") == .cancel)
         #expect(decide("tel:123") == .cancel)
         #expect(decide("https:///sem-host") == .cancel)
-        #expect(BookNavigationPolicy.decide(url: nil, bookHost: "livro-1", isLinkClick: true, isDownload: false) == .cancel)
+        #expect(
+            BookNavigationPolicy.decide(
+                url: nil, bookHost: "livro-1", isLinkClick: true, isDownload: false, isExpectedLoad: true, targetIsChapter: true)
+                == .cancel)
+    }
+
+    @Test("Navegação que a própria página dispara (meta refresh) não carrega; só o capítulo esperado e o clique da pessoa")
+    func pageInitiatedNavigationIsCancelled() {
+        func decide(_ address: String, click: Bool = false, expected: Bool = false, chapter: Bool = true)
+            -> BookNavigationPolicy.Decision
+        {
+            BookNavigationPolicy.decide(
+                url: URL(string: address), bookHost: "livro-1", isLinkClick: click, isDownload: false, isExpectedLoad: expected,
+                targetIsChapter: chapter)
+        }
+        let own = "mural-book://livro-1/OEBPS/Text/cap1.xhtml"
+        #expect(decide(own) == .cancel, "refresh do capítulo para si mesmo, sem que o leitor tenha pedido")
+        #expect(decide("mural-book://livro-1/OEBPS/Text/cap2.xhtml") == .cancel, "refresh para outro capítulo")
+        #expect(decide(own, expected: true) == .allow, "o capítulo que o leitor mandou carregar")
+        #expect(decide("mural-book://livro-1/OEBPS/Text/cap2.xhtml", click: true) == .allow, "clique da pessoa num capítulo")
+        #expect(
+            decide("mural-book://livro-1/OEBPS/Images/capa.jpg", click: true, chapter: false) == .cancel,
+            "link para arquivo que não é capítulo: mediria outro documento e gravaria a posição errada")
     }
 
     // MARK: Paginação

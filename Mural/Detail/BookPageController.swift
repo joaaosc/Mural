@@ -39,6 +39,7 @@ final class BookPageController {
     @ObservationIgnored var onPositionChange: ((Int, Double) -> Void)?
 
     @ObservationIgnored private var server: BookSchemeHandler?
+    @ObservationIgnored private var navigationDecider: BookNavigationDecider?
     @ObservationIgnored private var chapterPaths: [String] = []
     @ObservationIgnored private var style: BookReaderStyle?
     /// O mesmo objeto que a configuração da página usa: trocar o script de estilo aqui vale para o próximo capítulo.
@@ -97,7 +98,9 @@ final class BookPageController {
         configuration.suppressesIncrementalRendering = true
         configuration.userContentController = contentController
         installStyleScript()
-        let page = WebPage(configuration: configuration, navigationDecider: BookNavigationDecider(host: book.server.host))
+        let decider = BookNavigationDecider(server: book.server, chapterPaths: book.chapterPaths)
+        navigationDecider = decider
+        let page = WebPage(configuration: configuration, navigationDecider: decider)
         self.page = page
         phase = .reading
         observeNavigations(of: page)
@@ -207,6 +210,8 @@ final class BookPageController {
         else { return }
         isSettling = true
         chapterIndex = chapter
+        // O decisor só libera esta navegação; uma recarga que o próprio capítulo pedir depois é cancelada.
+        navigationDecider?.expectLoad(of: url)
         do {
             for try await event in page.load(URLRequest(url: url)) {
                 if case .finished = event { break }
@@ -287,11 +292,14 @@ final class BookPageController {
     }
 
     private func navigationFinished() {
-        // O carregamento de capítulo do próprio leitor cuida de si.
-        guard !isSettling, let url = page?.url, let path = server?.entryPath(of: url) else { return }
+        // O carregamento de capítulo do próprio leitor cuida de si. Documento que não é capítulo não é medido nem gravado (o
+        // decisor já cancela o clique para ele; isto cobre qualquer outro caminho): mediria outro arquivo e gravaria a posição errada.
+        guard !isSettling, let url = page?.url, let path = server?.entryPath(of: url),
+            let chapter = chapterPaths.firstIndex(of: path)
+        else { return }
         enqueue { [weak self] in
             guard let self else { return }
-            if let chapter = self.chapterPaths.firstIndex(of: path) { self.chapterIndex = chapter }
+            self.chapterIndex = chapter
             await self.settle(at: .current)
         }
     }
