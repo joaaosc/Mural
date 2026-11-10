@@ -1,3 +1,4 @@
+import AppKit
 import StretchTextUI
 import SwiftUI
 
@@ -29,7 +30,10 @@ extension StretchMarkdownStyle {
             ],
             code: .detail(.callout, design: .monospaced, scale: scale),
             blockSpacing: 14 * scale,
-            indent: 22 * scale)
+            indent: 22 * scale,
+            markColor: readingMark,
+            highlightColor: readingFound,
+            currentHighlightColor: readingCurrentFound)
     }
 
     private static func makeChecklistIntro(scale: Double) -> StretchMarkdownStyle {
@@ -38,7 +42,8 @@ extension StretchMarkdownStyle {
             headings: [.detail(.headline, scale: scale)],
             code: .detail(.callout, scale: scale).monospaced(),
             blockSpacing: 8 * scale,
-            indent: 16 * scale)
+            indent: 16 * scale,
+            markColor: readingMark)
     }
 
     /// Miniatura do cartão: fontes fixas e pequenas, porque o cartão é uma
@@ -48,5 +53,27 @@ extension StretchMarkdownStyle {
         headings: [.system(size: 7, weight: .semibold), .system(size: 6.5, weight: .semibold), .system(size: 6, weight: .semibold)],
         code: .system(size: 5.5, design: .monospaced),
         blockSpacing: 3,
-        indent: 6)
+        indent: 6,
+        markColor: readingMark)
+
+    // MARK: Marca-texto e achados da busca
+
+    /// Fundo do `==trecho==`: o amarelo do sistema, mais firme no claro e mais contido no escuro, para o texto continuar legível
+    /// nos dois (o preto do claro e o branco do escuro seguem sendo a cor do texto, nunca a do fundo).
+    static let readingMark = tint({ .systemYellow }, light: 0.45, dark: 0.32)
+
+    /// Fundo dos achados da busca. Laranja, e não o amarelo do marca-texto: o achado não pode parecer uma marca da pessoa.
+    static let readingFound = tint({ .systemOrange }, light: 0.28, dark: 0.30)
+
+    /// Fundo do achado selecionado: o mesmo laranja, bem mais forte, sem esconder o texto.
+    static let readingCurrentFound = tint({ .systemOrange }, light: 0.62, dark: 0.58)
+
+    /// A cor do sistema com a opacidade de cada aparência. Resolvida a cada desenho: acompanha a troca de claro e escuro.
+    private static func tint(_ base: @escaping @Sendable () -> NSColor, light: Double, dark: Double) -> Color {
+        Color(
+            nsColor: NSColor(name: nil) { appearance in
+                let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                return base().withAlphaComponent(isDark ? dark : light)
+            })
+    }
 }
