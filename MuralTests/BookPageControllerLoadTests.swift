@@ -168,11 +168,21 @@ struct BookPageControllerLoadTests {
             abs(controller.pageIndex - truePage) <= 1,
             "o achado está na página \(truePage + 1) e o leitor foi à página \(controller.pageIndex + 1) de \(controller.pageCount)")
 
+        // O achado fica realçado no texto (por um script do app, o livro não ganha nenhum) e o realce está na página à vista.
+        let marked = await book.highlightedText()
+        #expect(marked?.lowercased() == "farol", "trecho realçado: \(String(describing: marked))")
+        let markedX = try #require(await book.highlightLeft(), "o realce devia ter posição")
+        #expect(markedX >= 0 && markedX < Self.viewport.width, "o realce devia estar na página à vista: x = \(markedX)")
+
         // ⌘G anda para o seguinte (o segundo achado ainda é do capítulo 1: sem recarregar), e ⇧⌘G volta.
         tools.nextResult()
         #expect(tools.currentResult == 1)
         tools.previousResult()
         #expect(tools.currentResult == 0)
+
+        // Limpar a busca tira o realce.
+        tools.clearSearch()
+        await waitUntil("o realce sumir", timeout: Self.deadline) { await book.highlightedText() == nil }
     }
 }
 
@@ -262,6 +272,22 @@ private final class LiveBook {
         let value = try? await page.callJavaScript(
             "const e = document.getElementById(id); return e ? e.getBoundingClientRect().left : null",
             arguments: ["id": id], contentWorld: LiveBookConfig.world)
+        return (value as? NSNumber)?.doubleValue
+    }
+
+    /// O texto do trecho realçado pelo achado da busca (CSS Custom Highlight `mural-find`); `nil` sem realce.
+    func highlightedText() async -> String? {
+        let value = try? await page.callJavaScript(
+            "const h = CSS.highlights.get('mural-find'); return h ? Array.from(h).map(r => r.toString()).join('|') : null",
+            contentWorld: LiveBookConfig.world)
+        return value as? String
+    }
+
+    /// Onde o trecho realçado começa na área visível (x em pontos); `nil` sem realce.
+    func highlightLeft() async -> Double? {
+        let value = try? await page.callJavaScript(
+            "const h = CSS.highlights.get('mural-find'); const r = h && Array.from(h)[0]; return r ? r.getBoundingClientRect().left : null",
+            contentWorld: LiveBookConfig.world)
         return (value as? NSNumber)?.doubleValue
     }
 

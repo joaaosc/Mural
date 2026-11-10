@@ -153,8 +153,19 @@ final class BookPageController {
     }
 
     /// Leva o livro ao capítulo e à página em que cai a fração do texto dele (0 a 1): é o que um achado da busca sabe dizer.
-    func go(toChapter chapter: Int, fraction: Double) {
-        navigate(toChapter: chapter, target: .fraction(fraction))
+    func go(toChapter chapter: Int, fraction: Double, highlighting query: String? = nil) {
+        navigate(toChapter: chapter, target: query.map { .match($0, fraction: fraction) } ?? .fraction(fraction))
+    }
+
+    /// Tira o realce do achado (a busca do painel foi limpa ou trocada).
+    func clearMatchHighlight() {
+        guard page != nil else { return }
+        // Na fila: uma ida a um achado ainda pendente termina antes, e o realce que ela pôs sai junto (fora da fila, ele
+        // reaparecia depois de a busca ser limpa).
+        enqueue { [weak self] in
+            guard let page = self?.page else { return }
+            _ = try? await page.callJavaScript(Self.clearMatchScript, contentWorld: Self.world)
+        }
     }
 
     private func navigate(toChapter chapter: Int, target: Target) {
@@ -204,6 +215,9 @@ final class BookPageController {
         case fraction(Double)
         /// A página em que está o elemento com este `id` (âncora do sumário); sem ele, o começo do capítulo.
         case element(String)
+        /// O achado da busca do painel: a ocorrência de `query` mais perto desta fração do texto, realçada; sem ocorrência no
+        /// documento (o texto do capítulo e o do documento não são idênticos), vale a fração.
+        case match(String, fraction: Double)
         /// Onde a leitura parou (`anchor`), em qualquer layout.
         case anchored
         /// A página que o próprio WebKit mostra (depois de um link interno do livro).
@@ -314,6 +328,14 @@ final class BookPageController {
             destination = BookPagination.spreadStart(of: pageCount - 1, pagesPerSpread: pagesPerSpread)
         case .fraction(let fraction):
             destination = BookPagination.page(forFraction: fraction, pageCount: pageCount, pagesPerSpread: pagesPerSpread)
+        case .match(let query, let fraction):
+            let offset = await matchOffset(query, fraction: fraction)
+            destination =
+                offset.map {
+                    BookPagination.page(
+                        containingOffset: $0, viewportWidth: metrics.viewportWidth, pagesPerSpread: pagesPerSpread,
+                        pageCount: pageCount)
+                } ?? BookPagination.page(forFraction: fraction, pageCount: pageCount, pagesPerSpread: pagesPerSpread)
         case .element(let id):
             let offset = await elementOffset(id)
             destination =
@@ -466,6 +488,46 @@ final class BookPageController {
         }
         return offset ?? nil
     }
+
+    /// Realça a ocorrência de `query` mais perto de `fraction` do texto e devolve a posição dela (script do APP, no mundo isolado:
+    /// o livro não ganha nenhum script). Compara sem maiúsculas nem acentos, letra a letra, para os índices do texto e do DOM
+    /// coincidirem; espaços em sequência no livro não casam com o espaço único da busca (então vale a fração).
+    private func matchOffset(_ query: String, fraction: Double) async -> Double? {
+        guard let page else { return nil }
+        let offset = await withDeadline { () -> Double? in
+            let value = try? await page.callJavaScript(
+                Self.matchScript, arguments: ["q": query, "f": fraction], contentWorld: Self.world)
+            return (value as? NSNumber)?.doubleValue
+        }
+        return offset ?? nil
+    }
+
+    private static let matchScript = """
+        const fold = s => s.split('').map(c => c.normalize('NFD').charAt(0).toLowerCase().charAt(0)).join('').replace(/\\s/g, ' ');
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        const nodes = []; let text = '';
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          if (n.parentElement && /^(SCRIPT|STYLE)$/i.test(n.parentElement.tagName)) continue;
+          nodes.push({ node: n, start: text.length }); text += n.nodeValue;
+        }
+        const haystack = fold(text), needle = fold(q);
+        if (!needle || !window.CSS || !CSS.highlights) return null;
+        CSS.highlights.delete('mural-find');
+        const target = f * haystack.length; let best = -1;
+        for (let i = haystack.indexOf(needle); i >= 0; i = haystack.indexOf(needle, i + 1)) {
+          if (best < 0 || Math.abs(i - target) < Math.abs(best - target)) best = i;
+        }
+        if (best < 0) return null;
+        const place = pos => { let k = nodes.length - 1; while (k > 0 && nodes[k].start > pos) k--; return [nodes[k].node, pos - nodes[k].start]; };
+        const range = document.createRange();
+        const [a, ao] = place(best), [b, bo] = place(best + needle.length - 1);
+        range.setStart(a, ao); range.setEnd(b, bo + 1);
+        CSS.highlights.set('mural-find', new Highlight(range));
+        const root = document.scrollingElement || document.documentElement;
+        return (range.getClientRects()[0] || range.getBoundingClientRect()).left + root.scrollLeft;
+        """
+
+    private static let clearMatchScript = "if (window.CSS && CSS.highlights) CSS.highlights.delete('mural-find');"
 
     private func scroll(to destination: Int, viewportWidth: Double) async {
         let offset = BookPagination.scrollOffset(page: destination, viewportWidth: viewportWidth, pagesPerSpread: pagesPerSpread)

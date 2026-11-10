@@ -37,6 +37,7 @@ struct BookReaderStyle: Equatable {
             body, body * { color: inherit !important; background-color: transparent !important;\(bodyTypography) }
             \(codeRule)
             a { text-decoration: underline !important; }
+            ::highlight(mural-find) { background-color: rgb(255, 214, 10); color: rgb(0, 0, 0); }
             img, svg, video {
               max-width: 100% !important; max-height: calc(100vh - \(2 * Self.verticalMargin)px) !important;
               object-fit: contain !important; break-inside: avoid !important;

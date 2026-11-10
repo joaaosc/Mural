@@ -11,6 +11,8 @@ final class BookReadingBridge {
     /// A busca em andamento e os achados que ela já entregou (a fração de cada um fica aqui, o painel só conhece o trecho).
     private var searchTask: Task<Void, Never>?
     private var hits: [BookSearchHit] = []
+    /// O texto da busca em andamento: o achado escolhido é realçado no capítulo com ele.
+    private var query = ""
     /// Sobe a cada busca; uma resposta atrasada de uma busca antiga (outro texto) é ignorada.
     private var generation = 0
 
@@ -45,6 +47,7 @@ final class BookReadingBridge {
 
     private func search(_ text: String) {
         cancelSearch()
+        query = text
         guard let engine = controller.textSearch else {
             tools.searchDidUpdate(hits: [], isFinished: true, isCapped: false)
             return
@@ -65,12 +68,14 @@ final class BookReadingBridge {
         searchTask?.cancel()
         searchTask = nil
         hits = []
+        query = ""
+        controller.clearMatchHighlight()
     }
 
     /// Escolher um achado leva o livro ao capítulo dele e à página que a fração do texto indica (aproximada).
     private func show(_ index: Int) {
         guard hits.indices.contains(index) else { return }
         let hit = hits[index]
-        controller.go(toChapter: hit.chapterIndex, fraction: hit.fraction)
+        controller.go(toChapter: hit.chapterIndex, fraction: hit.fraction, highlighting: query)
     }
 }
