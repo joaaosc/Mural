@@ -178,6 +178,73 @@ struct SearchIndexTests {
         #expect(await titles(docs, "gato OU tag:") == ["Um"])
     }
 
+    // MARK: Escopo por campo
+
+    @Test func tituloSoAchaNoTitulo() async {
+        let docs = [card(boardA, "Casa grande", fields: [.text: "jardim"]), card(boardA, "Outro", fields: [.text: "casa"])]
+        #expect(await titles(docs, "título:casa") == ["Casa grande"])
+        #expect(await titles(docs, "titulo:jardim").isEmpty)
+        #expect(await titles(docs, "title:casa") == ["Casa grande"])
+        #expect(await titles(docs, "casa").sorted() == ["Casa grande", "Outro"])
+    }
+
+    @Test func textoLegendaELinkSoAchamNoProprioCampo() async {
+        let docs = [
+            card(boardA, "Um", fields: [.text: "gato", .caption: "sofá"]),
+            card(boardA, "Dois", fields: [.caption: "gato", .link: "https://example.com Exemplo"]),
+            card(boardA, "gato", fields: [:]),
+        ]
+        #expect(await titles(docs, "texto:gato") == ["Um"])
+        #expect(await titles(docs, "legenda:gato") == ["Dois"])
+        #expect(await titles(docs, "caption:sofa") == ["Um"])
+        #expect(await titles(docs, "link:example") == ["Dois"])
+        #expect(await titles(docs, "link:gato").isEmpty)
+        #expect(await titles(docs, "gato").count == 3)
+    }
+
+    @Test func campoComFraseExigeAsPalavrasJuntasNoCampo() async {
+        let docs = [
+            card(boardA, "Um", fields: [.text: "em casa andamento", .caption: "em andamento"]),
+            card(boardA, "Dois", fields: [.text: "em andamento"]),
+        ]
+        #expect(await titles(docs, "texto:\"em andamento\"") == ["Dois"])
+    }
+
+    @Test func campoCombinaComExclusaoEtiquetaEOu() async {
+        let docs = [
+            card(boardA, "Gato preto", tags: ["x"]), card(boardA, "Gato branco", tags: ["x"]),
+            card(boardA, "Cachorro", fields: [.text: "peixe"]), card(boardA, "Sem etiqueta"),
+        ]
+        #expect(await titles(docs, "título:gato -preto tag:x") == ["Gato branco"])
+        #expect(await titles(docs, "título:gato -preto OU texto:peixe").sorted() == ["Cachorro", "Gato branco"])
+    }
+
+    @Test func campoPontuaPeloPesoDoCampo() async {
+        let docs = [
+            card(boardA, "gato"), card(boardA, "meu gato"), card(boardA, "a", fields: [.caption: "gato"]),
+            card(boardA, "b", fields: [.text: "gato"]),
+        ]
+        let built = await index(docs)
+        func scores(_ query: String) async -> [Int] {
+            await built.search(SearchQuery(parsing: query)).groups.flatMap(\.hits).map(\.score)
+        }
+        #expect(await scores("título:gato") == [40, 20])
+        #expect(await scores("legenda:gato") == [10])
+        #expect(await scores("texto:gato") == [5])
+    }
+
+    @Test func campoRealcaSoNoProprioCampo() async throws {
+        let docs = [card(boardA, "Gato", fields: [.text: "um gato aqui"])]
+        let built = await index(docs)
+        let byText = try #require(await built.search(SearchQuery(parsing: "texto:gato")).groups.first?.hits.first)
+        #expect(byText.titleMatches.isEmpty)
+        #expect(byText.field == .text)
+        let byTitle = try #require(await built.search(SearchQuery(parsing: "título:gato")).groups.first?.hits.first)
+        #expect(byTitle.titleMatches.map { String(byTitle.document.title[$0]) } == ["Gato"])
+        #expect(byTitle.field == nil)
+        #expect(byTitle.snippet == nil)
+    }
+
     @Test func consultaVaziaDevolveVazio() async {
         let results = await index([card(boardA, "x")]).search(SearchQuery(parsing: " "))
         #expect(results == .empty)

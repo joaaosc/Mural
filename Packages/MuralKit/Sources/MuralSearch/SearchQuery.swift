@@ -1,8 +1,8 @@
 import Foundation
 import MuralKit
 
-/// A consulta já interpretada: palavras, frases, exclusões e filtros (`tag:`, `mural:`, `pasta:`, `tipo:`, `cor:`), em E dentro
-/// de cada lado e em OU entre os lados (`OU`, `OR` ou `|`).
+/// A consulta já interpretada: palavras, frases, exclusões e filtros (`tag:`, `mural:`, `pasta:`, `tipo:`, `cor:`), o escopo por
+/// campo (`título:`, `texto:`, `legenda:`, `link:`), em E dentro de cada lado e em OU entre os lados (`OU`, `OR` ou `|`).
 public struct SearchQuery: Equatable, Sendable {
     public enum KindFilter: Equatable, Sendable {
         case card(ItemKind)
@@ -18,6 +18,8 @@ public struct SearchQuery: Equatable, Sendable {
         case folder(String)
         case kind(KindFilter)
         case color(TagColor)
+        /// O termo só conta se aparecer naquele campo (`título:`, `texto:`, `legenda:`, `link:`).
+        case field(SearchField, String)
     }
 
     /// Os lados do OU: o cartão passa quando casa com TODOS os termos de PELO MENOS um lado. Sem OU há um lado só. Lado sem termo
@@ -163,6 +165,10 @@ public struct SearchQuery: Equatable, Sendable {
         case "cor", "color":
             if key.isEmpty { return nil }
             return colorNames[key].map(Term.color) ?? asWord
+        case "titulo", "title": return key.isEmpty ? nil : .field(.title, key)
+        case "texto", "text": return key.isEmpty ? nil : .field(.text, key)
+        case "legenda", "caption": return key.isEmpty ? nil : .field(.caption, key)
+        case "link": return key.isEmpty ? nil : .field(.link, key)
         default: return asWord
         }
     }

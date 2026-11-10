@@ -6,6 +6,7 @@ public actor SearchIndex {
     /// O documento com tudo já normalizado uma vez, para a consulta só comparar texto.
     private struct Entry {
         let document: SearchDocument
+        let titleKey: String
         let haystack: String
         let fieldKeys: [SearchField: String]
         let tagKeys: [String]
@@ -16,11 +17,21 @@ public actor SearchIndex {
             self.document = document
             let keys = document.fields.mapValues { TagName.key($0) }
             fieldKeys = keys
-            haystack = ([TagName.key(document.title)] + SearchField.allCases.compactMap { keys[$0] }).joined(separator: "\n")
+            titleKey = TagName.key(document.title)
+            haystack = ([titleKey] + SearchField.allCases.compactMap { keys[$0] }).joined(separator: "\n")
             tagKeys = document.tags.map { TagName.key($0) }
             boardKey = TagName.key(document.boardName)
             pathKeys = document.path.map { TagName.key($0) }
         }
+    }
+
+    /// Uma palavra ou frase que pontua e é realçada. `field` vale quando um operador (`título:`, `texto:`…) a prendeu a um campo.
+    private struct Needle: Hashable {
+        let value: String
+        let field: SearchField?
+
+        /// Sem campo preso, vale em todos.
+        func applies(to other: SearchField) -> Bool { field == nil || field == other }
     }
 
     private static let snippetLength = 80
@@ -104,7 +115,7 @@ public actor SearchIndex {
         // Os realces só são calculados para quem sobrou depois do corte.
         let hits = matched.prefix(max(limit, 0)).map { match in
             // Realça o que veio dos lados que casaram. Com um lado só é a lista exata de sempre; com vários, sem repetir palavra.
-            var seen = Set<String>()
+            var seen = Set<Needle>()
             let terms = match.sides.flatMap { positives[$0] }.filter { query.alternatives.count == 1 || seen.insert($0).inserted }
             return Self.hit(match.entry, score: match.score, terms: terms)
         }
@@ -125,10 +136,11 @@ public actor SearchIndex {
     // MARK: Filtro e pontuação
 
     /// As palavras e frases de um lado: as que pontuam e são realçadas.
-    private static func positives(_ terms: [SearchQuery.Term]) -> [String] {
-        terms.compactMap { term -> String? in
+    private static func positives(_ terms: [SearchQuery.Term]) -> [Needle] {
+        terms.compactMap { term -> Needle? in
             switch term {
-            case .word(let value), .phrase(let value): value
+            case .word(let value), .phrase(let value): Needle(value: value, field: nil)
+            case .field(let field, let value): Needle(value: value, field: field)
             default: nil
             }
         }
@@ -154,23 +166,25 @@ public actor SearchIndex {
                 default: ok = false
                 }
             case .color(let color): ok = entry.document.colorTag == color
+            case .field(let field, let value): ok = (field == .title ? entry.titleKey : entry.fieldKeys[field])?.contains(value) ?? false
             }
             if !ok { return false }
         }
         return true
     }
 
-    private static func score(_ entry: Entry, _ terms: [String]) -> Int {
-        let titleKey = TagName.key(entry.document.title)
+    private static func score(_ entry: Entry, _ needles: [Needle]) -> Int {
+        let titleKey = entry.titleKey
         var total = entry.document.kind == .board ? 5 : 0
-        for term in terms {
+        for needle in needles {
+            let term = needle.value
             var best = 0
-            if titleKey.hasPrefix(term) {
+            if needle.applies(to: .title), titleKey.hasPrefix(term) {
                 best = 40
-            } else if titleKey.contains(term) {
+            } else if needle.applies(to: .title), titleKey.contains(term) {
                 best = 20
             } else {
-                for (field, key) in entry.fieldKeys where field != .title && key.contains(term) {
+                for (field, key) in entry.fieldKeys where field != .title && needle.applies(to: field) && key.contains(term) {
                     switch field {
                     case .tags: best = max(best, 15)
                     case .caption, .label: best = max(best, 10)
@@ -185,12 +199,15 @@ public actor SearchIndex {
 
     // MARK: Realce e trecho
 
-    private static func hit(_ entry: Entry, score: Int, terms: [String]) -> SearchHit {
+    private static func hit(_ entry: Entry, score: Int, terms: [Needle]) -> SearchHit {
         let document = entry.document
-        let titleMatches = terms.flatMap { ranges(of: $0, in: document.title) }.sorted { $0.lowerBound < $1.lowerBound }
+        // Termo preso a um campo só é realçado nele.
+        let titleMatches = terms.filter { $0.applies(to: .title) }.flatMap { ranges(of: $0.value, in: document.title) }
+            .sorted { $0.lowerBound < $1.lowerBound }
         for field in snippetPriority {
             guard let text = document.fields[field] else { continue }
-            let found = terms.flatMap { ranges(of: $0, in: text) }.sorted { $0.lowerBound < $1.lowerBound }
+            let found = terms.filter { $0.applies(to: field) }.flatMap { ranges(of: $0.value, in: text) }
+                .sorted { $0.lowerBound < $1.lowerBound }
             if !found.isEmpty {
                 return SearchHit(
                     document: document, score: score, field: field, snippet: snippet(in: text, matches: found),

@@ -142,4 +142,40 @@ struct SearchQueryTests {
         #expect(terms("a b OU c") == [.word("a"), .word("b"), .word("c")])
         #expect(!SearchQuery(parsing: "a OU b").isEmpty)
     }
+
+    // MARK: Escopo por campo
+
+    @Test func escopoPorCampo() {
+        let expected: [(String, SearchField)] = [
+            ("título", .title), ("titulo", .title), ("title", .title), ("texto", .text), ("text", .text),
+            ("legenda", .caption), ("caption", .caption), ("link", .link),
+        ]
+        for (name, field) in expected {
+            #expect(terms("\(name):Casa") == [.field(field, "casa")], "\(name):Casa")
+        }
+    }
+
+    @Test func nomeDoCampoSemDiferenciarMaiusculasEAcentos() {
+        #expect(terms("TÍTULO:Casa") == [.field(.title, "casa")])
+        #expect(terms("Legenda:AÇÃO") == [.field(.caption, "acao")])
+    }
+
+    @Test func campoComFraseEntreAspas() {
+        #expect(terms("título:\"Casa Grande\" x") == [.field(.title, "casa grande"), .word("x")])
+    }
+
+    @Test func campoSemValorEIgnoradoELinkAceitaEndereco() {
+        #expect(terms("título:") == [])
+        #expect(terms("título: casa") == [.word("casa")])
+        #expect(terms("link:https://example.com/a") == [.field(.link, "https://example.com/a")])
+    }
+
+    @Test func campoNegadoContinuaExclusaoDePalavra() {
+        // Antes de existir escopo por campo, "-título:casa" era a exclusão do texto "titulo:casa"; segue assim.
+        #expect(terms("-título:casa") == [.excluded("titulo:casa")])
+    }
+
+    @Test func campoDentroDoOu() {
+        #expect(sides("título:casa OU texto:jardim") == [[.field(.title, "casa")], [.field(.text, "jardim")]])
+    }
 }
