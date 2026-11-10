@@ -548,36 +548,10 @@ final class BookPageController {
     /// a falha para sempre.
     private static let loadDeadline = Duration.seconds(30)
 
-    /// Roda `work` e devolve o resultado, ou `nil` se passar do prazo. A chamada que estourou não é interrompida (o WebKit não
-    /// permite): ela termina sozinha, sem que ninguém espere por ela.
     private func withDeadline<T: Sendable>(
         _ limit: Duration = BookPageController.scriptDeadline, _ work: @escaping @MainActor () async -> T
     ) async -> T? {
-        await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
-            let race = DeadlineRace(continuation)
-            Task { race.finish(await work()) }
-            race.timer = Task {
-                try? await Task.sleep(for: limit)
-                race.finish(nil)
-            }
-        }
-    }
-
-    /// Entrega o primeiro resultado (o do trabalho ou o do prazo) e ignora o segundo.
-    @MainActor
-    private final class DeadlineRace<T: Sendable> {
-        private var continuation: CheckedContinuation<T?, Never>?
-        var timer: Task<Void, Never>?
-
-        init(_ continuation: CheckedContinuation<T?, Never>) {
-            self.continuation = continuation
-        }
-
-        func finish(_ value: T?) {
-            timer?.cancel()
-            continuation?.resume(returning: value)
-            continuation = nil
-        }
+        await runWithDeadline(limit, work)
     }
 
     // MARK: Leitura do arquivo
@@ -625,5 +599,38 @@ final class BookPageController {
             server: BookSchemeHandler(host: host, archive: archive, package: package), chapterPaths: paths,
             title: package.title, author: package.authors.first, cover: cover, isProtected: package.isProtected,
             isFixedLayout: package.isFixedLayout, outline: outline, textSearch: textSearch)
+    }
+}
+
+/// Roda `work` e devolve o resultado, ou `nil` se passar do prazo. A chamada que estourou não é interrompida (o WebKit não
+/// permite): ela termina sozinha, sem que ninguém espere por ela. Serve a toda chamada de `callJavaScript`, que não tem prazo.
+@MainActor
+func runWithDeadline<T: Sendable>(
+    _ limit: Duration, _ work: @escaping @MainActor () async -> T
+) async -> T? {
+    await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
+        let race = DeadlineRace(continuation)
+        Task { race.finish(await work()) }
+        race.timer = Task {
+            try? await Task.sleep(for: limit)
+            race.finish(nil)
+        }
+    }
+}
+
+/// Entrega o primeiro resultado (o do trabalho ou o do prazo) e ignora o segundo.
+@MainActor
+private final class DeadlineRace<T: Sendable> {
+    private var continuation: CheckedContinuation<T?, Never>?
+    var timer: Task<Void, Never>?
+
+    init(_ continuation: CheckedContinuation<T?, Never>) {
+        self.continuation = continuation
+    }
+
+    func finish(_ value: T?) {
+        timer?.cancel()
+        continuation?.resume(returning: value)
+        continuation = nil
     }
 }

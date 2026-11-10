@@ -292,9 +292,15 @@ final class LinkPageController {
     /// O script roda no mundo isolado do app (uma página hostil não troca `requestAnimationFrame`) e leva o próprio prazo: numa
     /// janela encoberta o WebKit suspende os quadros, e a foto sai assim mesmo, como sairia.
     static func capturePreview(of page: WebPage, region: CGRect) async throws -> Data {
-        _ = try? await page.callJavaScript(paintedFrameScript, contentWorld: .defaultClient)
+        // O script leva o prazo de 1 s dentro da página, mas numa página travada (processo de conteúdo parado) a chamada nunca volta:
+        // o prazo de fora (2 s) deixa a captura seguir em vez de prender o cartão em "capturando".
+        _ = await runWithDeadline(paintedFrameDeadline) {
+            _ = try? await page.callJavaScript(paintedFrameScript, contentWorld: .defaultClient)
+        }
         return try await page.exported(as: .image(region: .rect(region), snapshotWidth: snapshotWidth))
     }
+
+    private static let paintedFrameDeadline = Duration.seconds(2)
 
     private static let paintedFrameScript = """
         await new Promise(resolve => {
