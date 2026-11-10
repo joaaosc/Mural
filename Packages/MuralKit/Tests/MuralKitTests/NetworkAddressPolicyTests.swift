@@ -60,11 +60,47 @@ struct NetworkAddressPolicyTests {
     func publicIPv6() {
         #expect(isPublic("https://[2606:4700::1111]/"))
         #expect(isPublic("https://[::ffff:8.8.8.8]/"))
+        #expect(isPublic("https://[64:ff9b::808:808]/"))
+        #expect(isPublic("https://[2002:808:808::1]/"))
+    }
+
+    @Test(
+        "Faixas reservadas de IPv4 que não são sites são recusadas",
+        arguments: [
+            "https://192.0.0.1/", "https://192.0.2.10/", "https://192.88.99.1/", "https://198.18.0.1/", "https://198.19.255.254/",
+            "https://198.51.100.7/", "https://203.0.113.9/",
+        ])
+    func reservedIPv4(_ text: String) {
+        #expect(!isPublic(text))
+    }
+
+    @Test(
+        "IPv6 que embute um IPv4 local ou é reservado é recusado",
+        arguments: [
+            "https://[64:ff9b::7f00:1]/", "https://[64:ff9b::c0a8:101]/", "https://[64:ff9b:1::1]/", "https://[2002:7f00:1::1]/",
+            "https://[2002:c0a8:101::1]/", "https://[2001:0:4136:e378::1]/", "https://[2001:db8::1]/", "https://[100::1]/",
+            "https://[fec0::1]/", "https://[::ffff:0:7f00:1]/", "https://[::127.0.0.1]/",
+        ])
+    func embeddedIPv6(_ text: String) {
+        #expect(!isPublic(text))
+    }
+
+    @Test(
+        "Nomes internos, reservados e escritos com caracteres de largura total são recusados",
+        arguments: [
+            "https://nas.localdomain/", "https://wiki.corp/", "https://roteador.home/", "https://site.intranet/", "https://x.private/",
+            "https://app.test/", "https://a.invalid/", "https://nas。local/", "https://nas.ｌｏｃａｌ/", "https://１２７.０.０.１/",
+        ])
+    func disguisedLocalNames(_ text: String) {
+        #expect(!isPublic(text))
     }
 
     @Test(
         "Formas numéricas que o sistema converteria em IP são recusadas",
-        arguments: ["http://2130706433/", "http://0x7f.1/", "http://127.1/"])
+        arguments: [
+            "http://2130706433/", "http://0x7f.1/", "http://127.1/", "http://0x7f000001/", "http://0177.0.0.1/", "http://127.0.0.01/",
+            "http://%31%32%37.0.0.1/", "http://127.0.0.1./",
+        ])
     func numericForms(_ text: String) {
         #expect(!isPublic(text))
     }

@@ -87,13 +87,15 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
         return tags.isEmpty ? nil : tags.joined(separator: ", ")
     }
 
-    /// Reserva padrão: o LinkPresentation (macOS 26.4 ou mais novo) entrega título, imagem e ícone, em 1 a 6 s.
+    /// Reserva padrão: o LinkPresentation (macOS 26.4 ou mais novo) entrega o título, em 1 a 6 s.
+    ///
+    /// Ele segue redirecionamentos e baixa imagem e ícone por conta própria, sem passar pela `NetworkAddressPolicy`: por isso
+    /// fica sem subrecursos (uma `og:image` da rede local que a busca própria pulou voltaria por aqui) e o resultado é jogado
+    /// fora quando o destino final não é da internet pública.
     static let systemFallback: Fallback = { url in
-        let metadata = try await LinkMetadata(fetching: url, timeout: .seconds(15))
-        // Sem imagem ou sem ícone ainda vale o título.
-        let image = try? await metadata.media(.image, as: Data.self)
-        let icon = try? await metadata.media(.icon, as: Data.self)
-        return FetchedLinkPreview(title: metadata.title, imageData: image, iconData: icon)
+        let metadata = try await LinkMetadata(fetching: url, timeout: .seconds(15), includeSubresources: false)
+        guard NetworkAddressPolicy.isPublicWebAddress(metadata.url) else { return nil }
+        return FetchedLinkPreview(title: metadata.title)
     }
 
     // MARK: Busca

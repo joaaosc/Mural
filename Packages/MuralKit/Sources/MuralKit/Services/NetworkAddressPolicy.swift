@@ -6,14 +6,22 @@ import Foundation
 public enum NetworkAddressPolicy {
     public static func isPublicWebAddress(_ url: URL) -> Bool {
         guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
-            var host = url.host(percentEncoded: false)?.lowercased(), !host.isEmpty
+            var host = url.host(percentEncoded: false), !host.isEmpty
         else { return false }
+        // Como o resolvedor (IDNA) vê o nome: letras e dígitos de largura total viram ASCII e o ponto ideográfico vira ponto,
+        // senão "nas。ｌｏｃａｌ" escaparia da lista de sufixos.
+        host = host.precomposedStringWithCompatibilityMapping.replacingOccurrences(of: "\u{3002}", with: ".").lowercased()
         if host.hasPrefix("["), host.hasSuffix("]") { host = String(host.dropFirst().dropLast()) }
         // Ponto final de nome absoluto ("localhost.").
         while host.hasSuffix(".") { host.removeLast() }
         guard !host.isEmpty else { return false }
 
-        if let v4 = parseIPv4(host) { return isPublic(v4: v4) }
+        if let v4 = parseIPv4(host) {
+            // O `inet_pton` lê "0177.0.0.1" como 177.0.0.1, mas o resolvedor lê o zero à esquerda como octal (127.0.0.1):
+            // só a forma canônica vale.
+            guard v4.map(String.init).joined(separator: ".") == host else { return false }
+            return isPublic(v4: v4)
+        }
         if let v6 = parseIPv6(host) { return isPublic(v6: v6) }
         // Forma numérica que o resolvedor aceitaria (0x7f.1, 2130706433): não é nome público de verdade.
         if host.allSatisfy({ $0.isHexDigit || $0 == "." || $0 == "x" }), host.first?.isNumber == true { return false }
@@ -23,7 +31,11 @@ public enum NetworkAddressPolicy {
         return true
     }
 
-    private static let blockedSuffixes = ["localhost", "local", "internal", "lan", "home.arpa"]
+    /// Nomes que só existem dentro de uma rede (mDNS, roteadores, empresas) ou que são reservados e nunca são públicos.
+    private static let blockedSuffixes = [
+        "localhost", "local", "localdomain", "internal", "intranet", "lan", "home", "corp", "private", "home.arpa", "test",
+        "invalid",
+    ]
 
     private static func parseIPv4(_ text: String) -> [UInt8]? {
         var address = in_addr()
@@ -40,13 +52,15 @@ public enum NetworkAddressPolicy {
     }
 
     private static func isPublic(v4 b: [UInt8]) -> Bool {
-        switch (b[0], b[1]) {
-        case (0, _), (10, _), (127, _): return false
-        case (100, 64...127): return false
-        case (169, 254): return false
-        case (172, 16...31): return false
-        case (192, 168): return false
-        case (224..., _): return false
+        switch (b[0], b[1], b[2]) {
+        case (0, _, _), (10, _, _), (127, _, _): return false
+        case (100, 64...127, _): return false
+        case (169, 254, _): return false
+        case (172, 16...31, _): return false
+        case (192, 168, _): return false
+        // Protocolos da IETF, documentação, retransmissão 6to4 e testes de desempenho: nunca um site.
+        case (192, 0, 0), (192, 0, 2), (192, 88, 99), (198, 18...19, _), (198, 51, 100), (203, 0, 113): return false
+        case (224..., _, _): return false
         default: return true
         }
     }
@@ -54,12 +68,23 @@ public enum NetworkAddressPolicy {
     private static func isPublic(v6 b: [UInt8]) -> Bool {
         // :: e ::1
         if b[0..<15].allSatisfy({ $0 == 0 }), b[15] <= 1 { return false }
-        // fc00::/7, fe80::/10, ff00::/8
+        // fc00::/7, fe80::/10 e o antigo fec0::/10, ff00::/8
         if b[0] & 0xFE == 0xFC || b[0] == 0xFF { return false }
-        if b[0] == 0xFE, b[1] & 0xC0 == 0x80 { return false }
-        // IPv4 mapeado (::ffff:a.b.c.d) e compatível (::a.b.c.d): vale a regra do IPv4 embutido.
+        if b[0] == 0xFE, b[1] >= 0x80 { return false }
+        // Teredo (2001::/32), documentação (2001:db8::/32), descarte (100::/64) e NAT64 de uso local (64:ff9b:1::/48).
+        if b[0] == 0x20, b[1] == 0x01, (b[2], b[3]) == (0, 0) || (b[2], b[3]) == (0x0D, 0xB8) { return false }
+        if b[0] == 0x01, b[1..<8].allSatisfy({ $0 == 0 }) { return false }
+        if b[0..<6] == [0x00, 0x64, 0xFF, 0x9B, 0x00, 0x01] { return false }
+        // IPv4 mapeado (::ffff:a.b.c.d), traduzido (::ffff:0:a.b.c.d), compatível (::a.b.c.d) e NAT64 (64:ff9b::a.b.c.d):
+        // vale a regra do IPv4 embutido.
         if b[0..<10].allSatisfy({ $0 == 0 }), b[10] == 0xFF, b[11] == 0xFF { return isPublic(v4: Array(b[12..<16])) }
+        if b[0..<8].allSatisfy({ $0 == 0 }), b[8] == 0xFF, b[9] == 0xFF, b[10] == 0, b[11] == 0 {
+            return isPublic(v4: Array(b[12..<16]))
+        }
         if b[0..<12].allSatisfy({ $0 == 0 }) { return isPublic(v4: Array(b[12..<16])) }
+        if b[0..<12] == [0x00, 0x64, 0xFF, 0x9B, 0, 0, 0, 0, 0, 0, 0, 0] { return isPublic(v4: Array(b[12..<16])) }
+        // 6to4 (2002:a.b.c.d::/48): o IPv4 vem logo depois do prefixo.
+        if b[0] == 0x20, b[1] == 0x02 { return isPublic(v4: Array(b[2..<6])) }
         return true
     }
 }
