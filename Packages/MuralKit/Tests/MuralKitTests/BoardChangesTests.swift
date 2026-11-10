@@ -65,6 +65,7 @@ private func fullItem() -> BoardItem {
         appLink: AppLinkSnapshot(app: .notes, url: URL(string: "applenotes:note/1")!, title: "Nota"),
         colorTag: .red,
         tags: ["Viagem", "Cliente 001"],
+        highlights: [PDFHighlight(id: id(35), page: 1, start: 2, length: 3, createdAt: date(35), text: "trecho")],
         attachments: [attachment(34)],
         folderPosition: BoardPoint(x: 3, y: 4),
         size: BoardSize(width: 200, height: 150))
@@ -81,7 +82,7 @@ struct BoardItemFieldTests {
         let expected = Set(BoardItem.Field.allCases.map(\.rawValue)).union(["id"])
         let difference = Set(object.keys).symmetricDifference(expected)
         #expect(difference.isEmpty, "propriedade de BoardItem sem BoardItem.Field (ou o contrário): \(difference.sorted())")
-        #expect(BoardItem.Field.allCases.count == 24)
+        #expect(BoardItem.Field.allCases.count == 25)
     }
 
     @Test("Os nomes das propriedades guardadas também são o id e os campos, mesmo que o cartão do teste não as preencha")
@@ -127,6 +128,7 @@ struct BoardItemFieldTests {
         edit(.appLink) { $0.appLink?.title = "Outra nota" }
         edit(.colorTag) { $0.colorTag = .blue }
         edit(.tags) { $0.tags = ["Outra"] }
+        edit(.highlights) { $0.highlights = [] }
         edit(.attachments) { $0.attachments = [] }
         edit(.folderPosition) { $0.folderPosition = nil }
         edit(.size) { $0.size = nil }

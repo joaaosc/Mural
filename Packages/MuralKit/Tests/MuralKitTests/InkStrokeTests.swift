@@ -170,9 +170,10 @@ struct InkStrokeTests {
         #expect(decoded.ink.map(\.id) == [Self.id(100), Self.id(101)])
     }
 
-    @Test("A versão atual do formato é a dos cartões ligados ao Mac, que vem depois das ligações, das etiquetas e da 15 da tinta")
+    @Test("A versão atual do formato é a dos destaques de PDF, depois dos cartões ligados ao Mac, das ligações, das etiquetas e da tinta")
     func currentFormatVersionFollowsInk() {
-        #expect(Board.currentFormatVersion == Board.integrationsFormatVersion)
+        #expect(Board.currentFormatVersion == Board.highlightsFormatVersion)
+        #expect(Board.highlightsFormatVersion > Board.integrationsFormatVersion)
         #expect(Board.integrationsFormatVersion > Board.connectorsFormatVersion)
         #expect(Board.connectorsFormatVersion > Board.tagsFormatVersion)
         #expect(Board.tagsFormatVersion > 15)

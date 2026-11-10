@@ -114,6 +114,11 @@ enum SyncFixtures {
                     isAllDay: false, location: "Sala 2", calendarTitle: "Trabalho", calendarColorHex: "#336699", isMissing: true)),
             colorTag: .purple,
             tags: ["Viagem", "Cliente 001"],
+            highlights: [
+                PDFHighlight(
+                    id: UUID(uuidString: "DDDDDDDD-0000-4000-8000-000000000001")!, page: 2, start: 40, length: 18, color: .pink,
+                    createdAt: otherFractionalDate, text: "Um trecho marcado")
+            ],
             attachments: [NoteAttachment(fileName: "AAAAAAAA-0000-4000-8000-000000000002.png", pixelWidth: 640, pixelHeight: 480)],
             folderPosition: BoardPoint(x: -12, y: 48.5),
             size: BoardSize(width: 210.5, height: 160.25))

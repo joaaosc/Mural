@@ -27,7 +27,9 @@ public struct Board: Codable, Equatable, Sendable {
     /// - 18: cartão de referência a arquivo (`ItemKind.fileReference`, `BoardItem.fileReference`), cartão de áudio
     ///   (`ItemKind.audio`) e cartão de app; builds antigas recusam o mural como ilegível, como na 14, porque leem o tipo do cartão
     ///   antes de conferir a versão.
-    public static let currentFormatVersion = 18
+    /// - 19: destaques de texto nos cartões de PDF (`BoardItem.highlights`), cartão de livro (`ItemKind.book`) e cartão de app do
+    ///   Livros (`AppLinkApp.books`); builds antigas recusam o mural com livro como ilegível, como na 14.
+    public static let currentFormatVersion = 19
 
     /// A versão que as etiquetas com nome exigem. Fica num literal só, usado pela regra e pelos testes, porque outro trabalho em
     /// paralelo também sobe o formato: se ele entrar antes, este número vira 17 num lugar só.
@@ -40,6 +42,9 @@ public struct Board: Codable, Equatable, Sendable {
     /// A versão que os cartões ligados ao Mac e aos apps da Apple exigem (referência a arquivo, áudio e cartão de app). Num literal
     /// só, pelo mesmo motivo das etiquetas e das ligações.
     static let integrationsFormatVersion = 18
+
+    /// A versão que os destaques de PDF exigem. Num literal só, pelo mesmo motivo das etiquetas.
+    static let highlightsFormatVersion = 19
 
     /// Quantos níveis de pasta podem ficar uns dentro dos outros. Uma pasta solta no mural é o nível 1;
     /// uma pasta nunca fica abaixo do nível 8. Cartões que não são pasta cabem em qualquer pasta.
@@ -174,6 +179,7 @@ public struct Board: Codable, Equatable, Sendable {
         if items.contains(where: { $0.kind == .audio || $0.kind == .fileReference || $0.kind == .appLink }) {
             version = max(version, integrationsFormatVersion)
         }
+        if items.contains(where: { !$0.highlights.isEmpty }) { version = max(version, highlightsFormatVersion) }
         return version
     }
 

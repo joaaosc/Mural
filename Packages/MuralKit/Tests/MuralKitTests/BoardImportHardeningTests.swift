@@ -265,6 +265,25 @@ struct BoardImportHardeningTests {
         #expect(board.item(id: long.id)?.tags == [String(repeating: "e", count: 50), "Viagem"])
     }
 
+    @Test("Destaques chegam normalizados no cartão de PDF (teto de 500, trecho de 120, sem intervalo inválido) e somem dos outros tipos")
+    func highlightLimits() async throws {
+        let root = try root()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let many = (0..<520).map { PDFHighlight(page: $0, start: 0, length: 3, text: String(repeating: "t", count: 300)) }
+        let invalid = PDFHighlight(page: -3, start: 0, length: 1, text: "x")
+        let pdf = BoardItem(kind: .pdf, title: "PDF", fileName: "a.pdf", highlights: [invalid] + many)
+        let note = BoardItem(kind: .text, title: "Nota", highlights: [PDFHighlight(page: 0, start: 0, length: 3, text: "x")])
+        let source = try package(at: root, board: Board(items: [pdf, note]))
+        try Data("%PDF-1.4".utf8).write(to: source.appendingPathComponent("Items/a.pdf"))
+
+        let board = try await imported(library(root), from: source).board
+        let highlights = try #require(board.item(id: pdf.id)).highlights
+        #expect(highlights.count == PDFHighlight.maximumCount)
+        #expect(highlights.allSatisfy { $0.page >= 0 && $0.text.count == PDFHighlight.maximumTextLength })
+        #expect(highlights.map(\.page) == Array(0..<PDFHighlight.maximumCount), "ficam os do começo do documento")
+        #expect(board.item(id: note.id)?.highlights == [], "destaque só existe em PDF")
+    }
+
     @Test("Lembrete chega desligado do app Lembretes, com o resto do estado")
     func reminderArrivesDetached() async throws {
         let root = try root()

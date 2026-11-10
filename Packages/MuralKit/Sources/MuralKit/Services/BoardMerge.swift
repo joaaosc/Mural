@@ -67,7 +67,7 @@ public enum BoardMerge {
     ///
     /// - Campo que o local não mudou, vale o do remote; que o remote não mudou, o do local; mudado para o mesmo valor, ele.
     /// - Mudado dos dois jeitos, o texto passa pela `TextMerge`, a lista pela `ChecklistMerge` e os anexos se somam pelo nome do
-    ///   arquivo (primeiro os do remote). Os outros campos ficam como no local, a última mudança a chegar ao iCloud.
+    ///   arquivo (primeiro os do remote), e os destaques de PDF se juntam um a um pelo `id` (`PDFHighlight.merge`), sem conflito. Os outros campos ficam como no local, a última mudança a chegar ao iCloud.
     /// - Se o texto ou a lista colidem, o cartão fica com a versão do remote e o que o local escreveu vira uma cópia de conflito.
     /// - O título de um post-it acompanha o texto final sempre que o texto passa pela junção (juntado ou em colisão), como ao editar o
     ///   post-it; o de uma nota ou lista segue a regra dos campos.
@@ -114,6 +114,8 @@ public enum BoardMerge {
                 } else {
                     collided = true
                 }
+            case .highlights:
+                merged.highlights = PDFHighlight.merge(base: original.highlights, local: mine.highlights, remote: theirs.highlights)
             case .attachments:
                 var seen = Set<String>()
                 let union = ((theirs.attachments ?? []) + (mine.attachments ?? [])).filter { seen.insert($0.fileName).inserted }
@@ -335,6 +337,7 @@ public enum BoardMerge {
         case .appLink: target.appLink = source.appLink
         case .colorTag: target.colorTag = source.colorTag
         case .tags: target.tags = source.tags
+        case .highlights: target.highlights = source.highlights
         case .attachments: target.attachments = source.attachments
         case .folderPosition: target.folderPosition = source.folderPosition
         case .size: target.size = source.size

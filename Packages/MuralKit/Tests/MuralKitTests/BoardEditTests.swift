@@ -105,6 +105,31 @@ struct BoardEditTests {
         #expect(model.item(id: note.id)?.tags == ["Viagem", "Praia"])
     }
 
+    @Test("Marcar um PDF e desfazer devolve os destaques de antes; só PDF aceita; os mesmos destaques não mudam nada")
+    func highlightsRoundTrip() throws {
+        let pdf = BoardItem(kind: .pdf, title: "PDF", position: BoardPoint(x: 50, y: 50), fileName: "a.pdf")
+        let model = BoardModel(
+            board: Board(items: [pdf, note]),
+            store: BoardStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("MuralEdit-\(UUID().uuidString)")),
+            persistence: .deferred)
+        let late = PDFHighlight(page: 2, start: 5, length: 3, text: "depois")
+        let early = PDFHighlight(page: 0, start: 1, length: 4, text: String(repeating: "x", count: 200))
+        let before = model.snapshot(itemIDs: [pdf.id])
+
+        #expect(model.setHighlights([late, early, PDFHighlight(page: -1, start: 0, length: 1, text: "inválido")], for: pdf.id))
+        #expect(model.item(id: pdf.id)?.highlights.map(\.id) == [early.id, late.id], "chegam normalizados e em ordem")
+        #expect(model.item(id: pdf.id)?.highlights.first?.text.count == 120)
+        #expect(model.board.formatVersion == Board.highlightsFormatVersion)
+        #expect(!model.setHighlights([late, early], for: pdf.id), "os mesmos destaques não mudam nada")
+        #expect(!model.setHighlights([early], for: note.id), "só cartão de PDF tem destaques")
+        let edit = try #require(model.edit(since: before))
+
+        let redo = try #require(model.revert(edit))
+        #expect(model.item(id: pdf.id)?.highlights == [])
+        #expect(model.revert(redo) != nil)
+        #expect(model.item(id: pdf.id)?.highlights.map(\.id) == [early.id, late.id])
+    }
+
     @Test("Apagar uma pasta e desfazer devolve tudo com os mesmos ids e na mesma ordem")
     func deleteFolderRoundTrip() throws {
         let model = makeModel()

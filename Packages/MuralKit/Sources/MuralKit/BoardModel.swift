@@ -985,6 +985,19 @@ public final class BoardModel {
         return true
     }
 
+    /// Define os destaques de texto do cartão de PDF, normalizados por `PDFHighlight.normalize`; a lista vazia tira todos.
+    /// - Returns: `false`, sem alterar nada, se o cartão não existe, não é um PDF ou já tem esses destaques depois de normalizados.
+    @discardableResult
+    public func setHighlights(_ highlights: [PDFHighlight], for itemID: UUID) -> Bool {
+        guard !isReadOnly else { return refuseEdit(false) }
+        let highlights = PDFHighlight.normalize(highlights)
+        guard var item = item(id: itemID), item.kind == .pdf, item.highlights != highlights else { return false }
+        item.highlights = highlights
+        board.update(item)
+        persist()
+        return true
+    }
+
     /// Guarda as frases curtas escolhidas, se ainda valem para o texto atual do cartão
     /// (ele pode ter mudado enquanto o modelo escolhia). Vale também num mural só para ver (`isReadOnly`): as frases curtas
     /// são de cada Mac e não vão para as outras pessoas.

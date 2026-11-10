@@ -63,5 +63,7 @@ public enum CloudSchema {
         case fileReference
         // Cartão, desde o formato 18: o cartão de app, em JSON de `AppLinkSnapshot` já sem o "não encontrado" do evento.
         case appLink
+        // Cartão de PDF, desde o formato 19: os destaques de texto, em JSON de `[PDFHighlight]`. Fica de fora quando não há nenhum.
+        case highlights
     }
 }

@@ -45,6 +45,9 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
     /// fica na organização local da biblioteca (`LibraryOrganization.tagColors`), e não aqui, para a mesma etiqueta ter uma cor só
     /// em todos os cartões. Murais anteriores à versão 16 não têm o campo.
     public var tags: [String]
+    /// Trechos marcados pela pessoa, quando `kind == .pdf`, na forma de `PDFHighlight.normalize(_:)`. Murais anteriores à versão 19
+    /// não têm o campo.
+    public var highlights: [PDFHighlight]
     /// Imagens coladas no corpo, quando `kind == .text`. Murais antigos não têm o campo.
     public var attachments: [NoteAttachment]?
     /// Lugar livre do post-it dentro da pasta, depois que a pessoa o arrastou lá: canto superior esquerdo, com `x` a partir
@@ -78,6 +81,7 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
         appLink: AppLinkSnapshot? = nil,
         colorTag: TagColor? = nil,
         tags: [String] = [],
+        highlights: [PDFHighlight] = [],
         attachments: [NoteAttachment]? = nil,
         folderPosition: BoardPoint? = nil,
         size: BoardSize? = nil
@@ -104,6 +108,7 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
         self.appLink = appLink
         self.colorTag = colorTag
         self.tags = tags
+        self.highlights = highlights
         self.attachments = attachments
         self.folderPosition = folderPosition
         self.size = size
@@ -114,7 +119,7 @@ extension BoardItem {
     private enum CodingKeys: String, CodingKey {
         case id, kind, title, createdAt, parentID, position, fileName, text, caption
         case checklist, stickyColor, imageMetadata, tag, keySentences, link, reminder, music, contact, fileReference, appLink
-        case colorTag, tags, attachments, folderPosition, size
+        case colorTag, tags, highlights, attachments, folderPosition, size
     }
 
     public init(from decoder: any Decoder) throws {
@@ -145,6 +150,7 @@ extension BoardItem {
             appLink: try container.decodeIfPresent(AppLinkSnapshot.self, forKey: .appLink),
             colorTag: try container.decodeIfPresent(TagColor.self, forKey: .colorTag),
             tags: try container.decodeIfPresent([String].self, forKey: .tags) ?? [],
+            highlights: try container.decodeIfPresent(PDFHighlightList.self, forKey: .highlights)?.highlights ?? [],
             attachments: try container.decodeIfPresent([NoteAttachment].self, forKey: .attachments),
             folderPosition: try container.decodeIfPresent(BoardPoint.self, forKey: .folderPosition),
             size: try container.decodeIfPresent(BoardSize.self, forKey: .size))
@@ -177,6 +183,10 @@ extension BoardItem {
         if !tags.isEmpty {
             try container.encode(tags, forKey: .tags)
         }
+        // Idem para os destaques de PDF (versão 19).
+        if !highlights.isEmpty {
+            try container.encode(highlights, forKey: .highlights)
+        }
         try container.encodeIfPresent(attachments, forKey: .attachments)
         try container.encodeIfPresent(folderPosition, forKey: .folderPosition)
         try container.encodeIfPresent(size, forKey: .size)
@@ -189,7 +199,7 @@ extension BoardItem {
     public enum Field: String, CaseIterable, Sendable {
         case kind, title, createdAt, parentID, position, fileName, text, caption
         case checklist, stickyColor, imageMetadata, tag, keySentences, link, reminder, music, contact, fileReference, appLink
-        case colorTag, tags, attachments, folderPosition, size
+        case colorTag, tags, highlights, attachments, folderPosition, size
     }
 
     /// Os campos que diferem entre este cartão e `other`. O `id` não entra: é o que liga um cartão ao outro.
@@ -221,6 +231,7 @@ extension BoardItem {
         case .appLink: appLink != other.appLink
         case .colorTag: colorTag != other.colorTag
         case .tags: tags != other.tags
+        case .highlights: highlights != other.highlights
         case .attachments: attachments != other.attachments
         case .folderPosition: folderPosition != other.folderPosition
         case .size: size != other.size

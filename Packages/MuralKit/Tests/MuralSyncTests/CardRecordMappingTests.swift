@@ -123,6 +123,54 @@ struct CardRecordMappingTests {
         #expect(try decodedCard(SyncFixtures.record(.card, name: plain.id.uuidString, fields: plainFields))?.item == plain)
     }
 
+    @Test("Destaques de PDF viajam como lista em JSON e voltam iguais; sem destaque, o campo fica de fora e a versão é a de antes")
+    func highlightsRoundTrip() throws {
+        let highlight = PDFHighlight(
+            id: UUID(uuidString: "DDDDDDDD-0000-4000-8000-000000000002")!, page: 3, start: 10, length: 8, color: .green,
+            createdAt: SyncFixtures.otherFractionalDate, text: "Um trecho marcado")
+        let marked = BoardItem(id: Self.fixedID, kind: .pdf, title: "PDF", fileName: "a.pdf", highlights: [highlight])
+        let fields = try CardRecordMapping.fields(for: marked, layer: 0)
+        guard case .data(let json)? = fields["highlights"] else {
+            Issue.record("o campo highlights deveria ser dados")
+            return
+        }
+        #expect(try JSONSerialization.jsonObject(with: json) is [[String: Any]])
+        #expect(fields["formatVersion"] == .int(19), "o registro declara o formato 19")
+        let record = SyncFixtures.record(.card, name: marked.id.uuidString, fields: fields)
+        #expect(try decodedCard(record)?.item == marked)
+
+        var plain = marked
+        plain.highlights = []
+        let plainFields = try CardRecordMapping.fields(for: plain, layer: 0)
+        #expect(plainFields["highlights"] == nil)
+        #expect(plainFields["formatVersion"] == .int(1))
+        #expect(try decodedCard(SyncFixtures.record(.card, name: plain.id.uuidString, fields: plainFields))?.item == plain)
+    }
+
+    @Test("Registro com destaques vindos de fora: o ilegível some, o resto passa pelos tetos e o cartão fica")
+    func highlightsFromOutsideAreTolerated() throws {
+        let marked = BoardItem(
+            id: Self.fixedID, kind: .pdf, title: "PDF", fileName: "a.pdf",
+            highlights: [PDFHighlight(page: 0, start: 1, length: 2, text: "bom")])
+        var fields = try CardRecordMapping.fields(for: marked, layer: 0)
+        guard case .data(let bytes)? = fields["highlights"] else {
+            Issue.record("o campo highlights deveria ser dados")
+            return
+        }
+        let good = try #require(JSONSerialization.jsonObject(with: bytes) as? [[String: Any]])
+        var broken = good[0]
+        broken["color"] = "magenta"
+        var negative = good[0]
+        negative["id"] = UUID().uuidString
+        negative["page"] = -1
+        let hostile = try JSONSerialization.data(withJSONObject: [broken, good[0], negative, 5] as [Any])
+        fields["highlights"] = .data(hostile)
+
+        let item = try #require(try decodedCard(SyncFixtures.record(.card, name: marked.id.uuidString, fields: fields))?.item)
+        #expect(item.highlights == marked.highlights)
+        #expect(item.title == "PDF")
+    }
+
     @Test("Cartão embutido numa nota viaja no registro sem as partes locais do link")
     func embeddedCardRoundTrips() throws {
         let link = LinkInfo(
@@ -337,7 +385,7 @@ struct CardRecordMappingTests {
             ("layer", .string("alto")), ("formatVersion", .string("10")), ("parentID", .double(2)), ("folderX", .string("1")),
             ("fileName", .int(1)), ("text", .data(Data())), ("caption", .double(1)), ("tag", .int(3)), ("stickyColor", .int(1)),
             ("colorTag", .double(1)), ("checklist", .string("{}")), ("link", .int(1)), ("attachments", .asset(URL(fileURLWithPath: "/x"))),
-            ("tags", .string("Viagem")),
+            ("tags", .string("Viagem")), ("highlights", .string("[]")),
         ]
         for (key, value) in wrong {
             var record = valid
@@ -355,7 +403,7 @@ struct CardRecordMappingTests {
             return try invalidMessage(of: record)
         }
 
-        for key in ["checklist", "imageMetadata", "link", "reminder", "music", "attachments", "tags"] {
+        for key in ["checklist", "imageMetadata", "link", "reminder", "music", "attachments", "tags", "highlights"] {
             #expect(try message(setting: key, to: .data(Data("{".utf8))).contains(key), "\(key): JSON cortado")
             #expect(try message(setting: key, to: .data(Data())).contains(key), "\(key): vazio")
         }
@@ -669,7 +717,7 @@ struct CardRecordMappingTests {
         let sticky = Board(items: [BoardItem(kind: .sticky, title: "a")])
         let withFreeText = Board(freeTexts: [BoardFreeText(text: "oi")])
         let rich = Board(items: [SyncFixtures.fullItem(kind: .text)], freeTexts: [BoardFreeText(text: "oi")])
-        let cases: [(board: Board, version: Int)] = [(Board(), 1), (sticky, 1), (withFreeText, 7), (rich, 16)]
+        let cases: [(board: Board, version: Int)] = [(Board(), 1), (sticky, 1), (withFreeText, 7), (rich, 19)]
 
         for (board, version) in cases {
             let fields = CardRecordMapping.boardFields(name: "Casa 🏠", board: board)

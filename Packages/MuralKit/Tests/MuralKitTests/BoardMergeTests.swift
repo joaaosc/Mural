@@ -241,6 +241,34 @@ struct MergeItemTests {
         #expect(both.conflictCopy == nil)
     }
 
+    @Test("Destaques de PDF se juntam um a um pelo id: os dois criam, o apagado continua apagado, a cor dos dois lados fica a daqui")
+    func highlightsMergeByID() {
+        func mark(_ number: Int, start: Int, color: StickyColor = .yellow) -> PDFHighlight {
+            PDFHighlight(
+                id: id(100 + number), page: 0, start: start, length: 5, color: color, createdAt: date(Double(number)), text: "trecho")
+        }
+        var base = BoardItem(id: id(1), kind: .pdf, title: "PDF", createdAt: date(1), position: corner, fileName: "a.pdf")
+        let shared = mark(1, start: 0)
+        let doomed = mark(2, start: 10)
+        base.highlights = [shared, doomed]
+
+        var local = base
+        local.highlights = [shared, mark(3, start: 20)]
+        var remote = base
+        remote.highlights = [mark(1, start: 0, color: .green), doomed, mark(4, start: 30)]
+
+        let result = BoardMerge.mergeItem(base: base, local: local, remote: remote, now: now)
+        // O daqui apagou o 2; os novos dos dois lados entram.
+        #expect(result.merged.highlights.map(\.id) == [shared.id, id(103), id(104)])
+        #expect(result.merged.highlights.first?.color == .green, "a cor mudada só lá entra")
+        #expect(result.conflictCopy == nil, "destaque nunca gera cópia de conflito")
+
+        local.highlights = [mark(1, start: 0, color: .pink)]
+        let both = BoardMerge.mergeItem(base: base, local: local, remote: remote, now: now)
+        #expect(both.merged.highlights.first?.color == .pink, "mudada dos dois lados, fica a daqui")
+        #expect(both.conflictCopy == nil)
+    }
+
     @Test("O tamanho do post-it mudado só lá entra; mudado dos dois jeitos, fica o daqui")
     func stickySizeFollowsTheFieldRule() {
         let base = sticky(1, text: "Tinta")

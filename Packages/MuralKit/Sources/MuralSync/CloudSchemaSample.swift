@@ -129,6 +129,13 @@ public enum CloudSchemaSample {
                     app: .maps, url: URL(string: "https://maps.apple.com/place?coordinate=-22.95,-43.21&name=Exemplo")!,
                     title: "Lugar de exemplo", subtitle: "Rua de exemplo",
                     place: PlaceInfo(latitude: -22.95, longitude: -43.21, name: "Exemplo", address: "Rua de exemplo"))),
+            // O PDF traz a chave `highlights` (formato 19); o arquivo não vai num registro `MediaFile`, como o do áudio.
+            BoardItem(
+                kind: .pdf, title: "PDF de exemplo", createdAt: date(15), position: place(6, 0), fileName: "\(UUID().uuidString).pdf",
+                highlights: [
+                    PDFHighlight(
+                        id: UUID(), page: 0, start: 12, length: 20, color: .yellow, createdAt: date(16), text: "Trecho marcado de exemplo")
+                ]),
         ]
     }
 }

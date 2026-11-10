@@ -52,8 +52,8 @@ public enum CardRecordMapping {
     ///
     /// O cartão deve chegar na forma `SharedFieldPolicy.shared`: sem as frases curtas, e com o link e a música sem os arquivos e
     /// sem o estado da prévia, que são de cada Mac. Por segurança a forma `shared` é aplicada de novo aqui, então nada local sai.
-    /// Lista, metadados da imagem, link, lembrete, música, anexos e etiquetas viajam como JSON; campo sem valor (ou lista de
-    /// etiquetas vazia) não vira campo do registro.
+    /// Lista, metadados da imagem, link, lembrete, música, anexos, etiquetas e destaques viajam como JSON; campo sem valor (ou lista
+    /// vazia de etiquetas ou destaques) não vira campo do registro.
     /// - Throws: `CardRecordMappingError.recordTooLarge` se os campos somam mais de `maximumFieldBytes`.
     public static func fields(for item: BoardItem, layer: Double) throws -> [String: CloudValue] {
         let shared = SharedFieldPolicy.shared(item)
@@ -88,6 +88,8 @@ public enum CardRecordMapping {
         values[.attachments] = try shared.attachments.map { .data(try SyncJSON.encode($0)) }
         // Sem etiqueta não há campo, como no arquivo: o registro de um cartão sem etiquetas fica igual ao de antes.
         values[.tags] = shared.tags.isEmpty ? nil : .data(try SyncJSON.encode(shared.tags))
+        // Idem para os destaques de PDF (formato 19).
+        values[.highlights] = shared.highlights.isEmpty ? nil : .data(try SyncJSON.encode(shared.highlights))
 
         guard values.values.reduce(0, { $0 + payloadBytes(of: $1) }) <= maximumFieldBytes else {
             throw CardRecordMappingError.recordTooLarge(item.id)
@@ -175,6 +177,8 @@ public enum CardRecordMapping {
             appLink: try reader.json(AppLinkSnapshot.self, .appLink),
             colorTag: colorTag,
             tags: try reader.json([String].self, .tags) ?? [],
+            // Vem de outra pessoa: um destaque ilegível some e a lista passa pelos tetos, como ao importar um pacote.
+            highlights: PDFHighlight.normalize(try reader.json(PDFHighlightList.self, .highlights)?.highlights ?? []),
             attachments: attachments,
             folderPosition: folderPosition,
             size: size)

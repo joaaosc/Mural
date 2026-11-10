@@ -20,8 +20,8 @@ public enum SharedFieldPolicy {
         case .keySentences:
             .local
         case .kind, .title, .createdAt, .parentID, .position, .fileName, .text, .caption, .checklist, .stickyColor, .imageMetadata,
-            .tag, .link, .reminder, .music, .contact, .fileReference, .appLink, .colorTag, .tags, .attachments, .folderPosition,
-            .size:
+            .tag, .link, .reminder, .music, .contact, .fileReference, .appLink, .colorTag, .tags, .highlights, .attachments,
+            .folderPosition, .size:
             .shared
         }
     }

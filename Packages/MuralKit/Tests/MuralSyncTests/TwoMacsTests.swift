@@ -170,6 +170,46 @@ struct TwoMacsTests {
         #expect(untagged.tags.isEmpty, "o campo que sumiu do cartão também some no outro Mac")
     }
 
+    @Test("Os dois Macs marcam o mesmo PDF ao mesmo tempo: os dois destaques sobrevivem, sem cópia, e apagar um continua apagado")
+    func bothMacsHighlightTheSamePDF() async throws {
+        let existing = PDFHighlight(
+            id: UUID(uuidString: "DDDDDDDD-0000-4000-8000-0000000000A1")!, page: 0, start: 0, length: 5, color: .yellow,
+            createdAt: SyncFixtures.fractionalDate, text: "antigo")
+        let pdf = BoardItem(
+            kind: .pdf, title: "PDF", createdAt: SyncFixtures.thirdFractionalDate, position: BoardPoint(x: 30, y: 30),
+            fileName: "AAAAAAAA-0000-4000-8000-000000000004.pdf", highlights: [existing])
+        let macs = try await TwoMacs.make(board: board(pdf), files: ["AAAAAAAA-0000-4000-8000-000000000004.pdf"])
+        defer { macs.cleanUp() }
+        try await macs.settle()
+
+        let fromOwner = PDFHighlight(
+            id: UUID(uuidString: "DDDDDDDD-0000-4000-8000-0000000000B1")!, page: 1, start: 10, length: 6,
+            createdAt: SyncFixtures.fractionalDate, text: "do dono")
+        let fromGuest = PDFHighlight(
+            id: UUID(uuidString: "DDDDDDDD-0000-4000-8000-0000000000B2")!, page: 2, start: 3, length: 9, color: .pink,
+            createdAt: SyncFixtures.otherFractionalDate, text: "da convidada")
+        try await macs.owner.edit { change(&$0, pdf.id) { $0.highlights = PDFHighlight.normalize($0.highlights + [fromOwner]) } }
+        try await macs.guest.edit { change(&$0, pdf.id) { $0.highlights = PDFHighlight.normalize($0.highlights + [fromGuest]) } }
+        try await macs.settle()
+
+        await macs.expectConverged()
+        for mac in [macs.owner, macs.guest] {
+            let merged = try #require(await mac.board.item(id: pdf.id))
+            #expect(merged.highlights.map(\.id) == [existing.id, fromOwner.id, fromGuest.id])
+            #expect(await mac.board.items.count == 1, "a junção não cria cópia de conflito")
+        }
+
+        try await macs.guest.edit { change(&$0, pdf.id) { $0.highlights.removeAll { $0.id == fromOwner.id } } }
+        try await macs.owner.edit { change(&$0, pdf.id) { $0.highlights[0].color = .blue } }
+        try await macs.settle()
+
+        await macs.expectConverged()
+        for mac in [macs.owner, macs.guest] {
+            let merged = try #require(await mac.board.item(id: pdf.id))
+            #expect(merged.highlights.map(\.id) == [existing.id, fromGuest.id], "o que a convidada apagou continua apagado")
+        }
+    }
+
     @Test("A mesma nota em parágrafos diferentes: as duas edições entram no texto, nos dois Macs")
     func sameNoteDifferentParagraphsMerge() async throws {
         let target = note("Nota", text: "Linha 1\nLinha 2\nLinha 3\nLinha 4\nLinha 5")

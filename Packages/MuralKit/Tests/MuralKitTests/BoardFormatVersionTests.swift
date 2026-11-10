@@ -170,6 +170,25 @@ struct BoardFormatVersionTests {
         #expect(board.formatVersion == 1, "sem etiqueta, o mural volta a abrir nas builds anteriores")
     }
 
+    @Test("Destaque de PDF exige a versão 19, também no iCloud; sem destaque, o mural fica na versão de antes")
+    func highlightsRequireVersion19() {
+        #expect(Board.highlightsFormatVersion == 19)
+        #expect(Board.currentFormatVersion >= Board.highlightsFormatVersion, "a build lê os destaques que grava")
+        let pdf = BoardItem(kind: .pdf, title: "PDF", fileName: "a.pdf")
+        var board = Board(items: [pdf, note])
+        #expect(board.formatVersion == 1 && board.requiredFormatVersion == 1 && board.syncFormatVersion == 1)
+
+        var marked = pdf
+        marked.highlights = [PDFHighlight(page: 0, start: 0, length: 4, text: "algo")]
+        board.update(marked)
+        #expect(board.formatVersion == Board.highlightsFormatVersion)
+        #expect(board.requiredFormatVersion == Board.highlightsFormatVersion)
+        #expect(board.syncFormatVersion == Board.highlightsFormatVersion, "os destaques sincronizam, ao contrário da tinta")
+
+        board.update(pdf)
+        #expect(board.formatVersion == 1, "sem destaque, o mural volta a abrir nas builds anteriores")
+    }
+
     @Test("Cartão sem etiqueta não grava a chave tags e lê a lista vazia; com etiquetas, vai e volta igual")
     func tagsAreEncodedOnlyWhenPresent() throws {
         let plainData = try JSONEncoder().encode(note)

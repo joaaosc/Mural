@@ -108,6 +108,8 @@ enum BoardImportNormalizer {
         if let tag = item.tag, tag.count > maximumTagCharacters { item.tag = String(tag.prefix(maximumTagCharacters)) }
         // As etiquetas com nome chegam como o editor as deixaria: um pacote de fora não enche o cartão de etiquetas enormes.
         item.tags = TagName.normalize(item.tags)
+        // Destaque só existe em PDF; os de um pacote de fora chegam como o app os deixaria (tetos, ordem, sem intervalo inválido).
+        item.highlights = item.kind == .pdf ? PDFHighlight.normalize(item.highlights) : []
 
         if item.kind == .image, item.imageMetadata != nil, let fileName = item.fileName {
             item.imageMetadata = item.imageMetadata.flatMap { rereadMetadata($0, at: itemsURL.appendingPathComponent(fileName)) }
