@@ -111,6 +111,8 @@ struct MuralWindowView: View {
         // Diz aos comandos de menu que existe a janela principal com a barra (habilita "Personalizar Barra de Ferramentas…").
         .focusedSceneValue(\.customizableToolbarAvailable, role == .primary)
         .environment(tabs)
+        // O nível de efeitos dos Ajustes, lido uma vez aqui e repassado a tudo o que está na janela (cartões, camadas).
+        .visualEffectsLevelFromPreferences()
         .overlay { QuickOpenPanel(model: tabs.quickOpen) }
         .sheet(isPresented: $isNewBoardPresented) {
             NameSheet(
