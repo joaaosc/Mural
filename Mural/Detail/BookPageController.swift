@@ -225,24 +225,45 @@ final class BookPageController {
         chapterIndex = chapter
         // O decisor só libera esta navegação; uma recarga que o próprio capítulo pedir depois é cancelada.
         navigationDecider?.expectLoad(of: url)
-        do {
-            for try await event in page.load(URLRequest(url: url)) {
-                if case .finished = event { break }
+        // Com prazo: navegação que o WebKit descarta (política que cancela) não termina nem falha, e o capítulo ficaria escondido
+        // para sempre, sem aviso.
+        let outcome = await withDeadline(Self.loadDeadline) { () -> LoadOutcome in
+            do {
+                for try await event in page.load(URLRequest(url: url)) {
+                    if case .finished = event { break }
+                }
+                return .finished
+            } catch {
+                // Interrompido por outra navegação (um clique em link interno no meio do carregamento): segue lendo.
+                if let navigationError = error as? WebPage.NavigationError,
+                    case .failedProvisionalNavigation(let underlying) = navigationError,
+                    LinkPageController.isCancellation(underlying)
+                {
+                    return .interrupted
+                }
+                return .failed
             }
-        } catch {
-            guard !Task.isCancelled else { return }
-            // Interrompido por outra navegação (um clique em link interno no meio do carregamento): segue lendo.
-            if let navigationError = error as? WebPage.NavigationError,
-                case .failedProvisionalNavigation(let underlying) = navigationError, LinkPageController.isCancellation(underlying)
-            {
-                isSettling = false
-                return
-            }
+        }
+        guard !Task.isCancelled, !isStopped else { return }
+        switch outcome {
+        case .finished:
+            break
+        case .interrupted:
+            isSettling = false
+            return
+        case .failed, nil:
+            if outcome == nil { page.stopLoading() }
             phase = .unreadable
             return
         }
         await settle(at: target)
         isSettling = false
+    }
+
+    private enum LoadOutcome: Sendable {
+        case finished
+        case interrupted
+        case failed
     }
 
     /// Aplica o estilo (o script do começo do documento já o pôs; isto garante o de agora), mede e leva à página do alvo.
@@ -399,15 +420,20 @@ final class BookPageController {
     /// Prazo de cada chamada de script na página. `callJavaScript` não tem tempo-limite: `document.fonts.ready` que não resolve,
     /// ou um processo de conteúdo que travou, deixaria a página escondida (`isSettling`) e a fila de comandos paradas para sempre.
     private static let scriptDeadline = Duration.seconds(10)
+    /// Prazo para um capítulo terminar de carregar do zip (já aberto na memória): bem acima do necessário, só para não esconder
+    /// a falha para sempre.
+    private static let loadDeadline = Duration.seconds(30)
 
     /// Roda `work` e devolve o resultado, ou `nil` se passar do prazo. A chamada que estourou não é interrompida (o WebKit não
     /// permite): ela termina sozinha, sem que ninguém espere por ela.
-    private func withDeadline<T: Sendable>(_ work: @escaping @MainActor () async -> T) async -> T? {
+    private func withDeadline<T: Sendable>(
+        _ limit: Duration = BookPageController.scriptDeadline, _ work: @escaping @MainActor () async -> T
+    ) async -> T? {
         await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
             let race = DeadlineRace(continuation)
             Task { race.finish(await work()) }
             race.timer = Task {
-                try? await Task.sleep(for: Self.scriptDeadline)
+                try? await Task.sleep(for: limit)
                 race.finish(nil)
             }
         }
