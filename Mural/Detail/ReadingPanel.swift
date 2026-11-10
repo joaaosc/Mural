@@ -28,6 +28,9 @@ struct ReadingPanel: View {
                     tabButton(tab)
                 }
             }
+            // Três abas com símbolo e título em 280 pt: no corpo normal "Destaques" quebrava em duas linhas.
+            .font(.callout)
+            .lineLimit(1)
             .padding(8)
         }
         .frame(width: Self.width)
