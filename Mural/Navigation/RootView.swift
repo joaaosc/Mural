@@ -668,6 +668,12 @@ private struct LoadedRootView: View {
     }
 
     private func handleEscape() -> KeyPress.Result {
+        // Busca do painel de leitura em curso: o Esc a desfaz antes de qualquer outra coisa (seleção do mural, volta ao mural),
+        // esteja o teclado no campo ou na página.
+        if hasReadingPanel, readingTools.isPanelOpen, !readingTools.query.isEmpty {
+            readingTools.clearSearch()
+            return .handled
+        }
         // A forma nas alças é concluída primeiro, e a ferramenta continua ligada para a próxima: um segundo Esc a desliga.
         if session.ink.hasPendingShape {
             session.ink.commitPendingShape()
@@ -689,11 +695,6 @@ private struct LoadedRootView: View {
         }
         if isFolderInfoPresented {
             isFolderInfoPresented = false
-            return .handled
-        }
-        // Busca do painel de leitura em curso: o Esc a desfaz antes de voltar ao mural, esteja o teclado no campo ou na página.
-        if hasReadingPanel, readingTools.isPanelOpen, !readingTools.query.isEmpty {
-            readingTools.clearSearch()
             return .handled
         }
         guard !path.isEmpty else { return .ignored }
