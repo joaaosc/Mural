@@ -1,7 +1,10 @@
 import CoreGraphics
 import Foundation
+import ImageIO
 import MuralKit
+import SwiftUI
 import Testing
+import UniformTypeIdentifiers
 
 @testable import Mural
 
@@ -147,6 +150,48 @@ struct BookCardTests {
         #expect(BookCard.shouldPlay(since: .distantPast, now: now))
         #expect(!BookCard.shouldPlay(since: now.addingTimeInterval(-0.4), now: now))
         #expect(BookCard.shouldPlay(since: now.addingTimeInterval(-1), now: now))
+    }
+
+    @Test("O brilho clareia uma faixa no meio do tempo e não mexe na capa no começo, no fim nem fora da faixa")
+    func glintShader() throws {
+        let size = CGSize(width: 150, height: 225)
+        func pixel(_ progress: Float, at point: CGPoint) throws -> RenderedPixel {
+            try RenderedPixel.read(
+                Color(red: 0.2, green: 0.2, blue: 0.5)
+                    .colorEffect(ShaderLibrary.default.muralBookGlint(.float2(size), .float(progress))),
+                size: size, at: point)
+        }
+        let onBand = CGPoint(x: 75, y: 112)
+        let rest = try pixel(0, at: onBand)
+        let middle = try pixel(0.5, at: onBand)
+        #expect(middle.red > rest.red + 0.08 && middle.blue > rest.blue + 0.04, "\(rest) → \(middle)")
+        #expect(middle.red < rest.red + 0.2, "sutil: no máximo 16 % de branco")
+        let offBand = try pixel(0.5, at: CGPoint(x: 10, y: 10))
+        #expect(abs(offBand.red - rest.red) < 0.01, "fora da faixa a capa fica como está: \(offBand)")
+        let end = try pixel(1, at: onBand)
+        #expect(abs(end.red - rest.red) < 0.01, "no fim do tempo não sobra brilho: \(end)")
+    }
+
+    /// Quatro instantes do brilho sobre a capa de tecido, anexados ao resultado (a sandbox do app não deixa gravar em outra pasta).
+    @Test("folha de contato do brilho")
+    func glintContactSheet() throws {
+        let size = CGSize(width: 150, height: 225)
+        let sheet = HStack(spacing: 24) {
+            ForEach([Float(0), 0.25, 0.5, 0.75], id: \.self) { progress in
+                BookCoverView(title: "Dom Casmurro", author: "Machado de Assis")
+                    .colorEffect(ShaderLibrary.default.muralBookGlint(.float2(size), .float(progress)))
+            }
+        }
+        .padding(24)
+        .background(Color(white: 0.94))
+        let renderer = ImageRenderer(content: sheet)
+        renderer.scale = 2
+        let image = try #require(renderer.cgImage)
+        let data = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, nil)
+        #expect(CGImageDestinationFinalize(destination))
+        Attachment.record(data as Data, named: "brilho-0-25-50-75.png")
     }
 
     // MARK: Livro de arquivo
