@@ -228,6 +228,28 @@ final class DetailZoomControllerTests {
         }
     }
 
+    @Test("PDF: o quadro só ocupa a largura útil toda com zoom manual")
+    func pdfFrameFollowsManualZoom() {
+        let zoom = controller(.pdf)
+        #expect(zoom.pdfIsFitted, "sem PDF montado vale ajustado")
+        var fitted = true
+        let owner = NSObject()
+        zoom.attachPDF(
+            PDFZoomCommands(
+                zoomIn: { fitted = false }, zoomOut: { fitted = false }, fit: { fitted = true },
+                actualSize: { fitted = false }, isFitted: { fitted }),
+            owner: owner)
+        #expect(zoom.pdfIsFitted)
+        zoom.zoomIn()
+        #expect(!zoom.pdfIsFitted, "o comando reavalia o estado sem esperar a mudança de escala")
+        zoom.fit()
+        #expect(zoom.pdfIsFitted)
+        zoom.actualSize()
+        #expect(!zoom.pdfIsFitted)
+        zoom.detachPDF(owner: owner)
+        #expect(zoom.pdfIsFitted)
+    }
+
     @Test("PDF: os comandos vão só para o PDF montado")
     func pdfCommandsGoToAttachedViewOnly() {
         let zoom = controller(.pdf)

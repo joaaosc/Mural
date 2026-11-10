@@ -76,6 +76,8 @@ struct PDFKitView: NSViewRepresentable {
             context.coordinator.zoom = zoom
         }
         view.displayMode = .singlePageContinuous
+        // O padrão do PDFView é manual: sem isto o quadro abriria na largura toda e encolheria quando a restauração ajustasse.
+        view.autoScales = true
         view.backgroundColor = .clear
         // Abre o documento fora do Main Actor; a restauração espera ele chegar.
         context.coordinator.loadDocument(at: url, into: view)
@@ -517,6 +519,7 @@ extension PDFZoomCommands {
                 view?.scaleFactor = 1
             },
             canZoomIn: { [weak view] in view?.canZoomIn ?? false },
-            canZoomOut: { [weak view] in view?.canZoomOut ?? false })
+            canZoomOut: { [weak view] in view?.canZoomOut ?? false },
+            isFitted: { [weak view] in view?.autoScales ?? true })
     }
 }

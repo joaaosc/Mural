@@ -48,7 +48,8 @@ struct PDFDetailView: View {
                 }
             }
         }
-        .frame(maxWidth: layout.pdfWidth)
+        // Zoom manual: a largura útil toda, para o PDF ampliado não ficar numa janela estreita com rolagem lateral.
+        .frame(maxWidth: layout.pdfWidth(isFitted: zoom?.pdfIsFitted ?? true))
         .padding(.top, 64)
         .padding(.bottom, 70)
     }

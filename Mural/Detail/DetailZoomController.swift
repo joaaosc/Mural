@@ -30,6 +30,8 @@ struct PDFZoomCommands {
     /// Limites do próprio `PDFView` (`canZoomIn` e `canZoomOut`).
     var canZoomIn: () -> Bool = { true }
     var canZoomOut: () -> Bool = { true }
+    /// `PDFView.autoScales`: o PDF está no ajuste (quadro de antes) ou com zoom manual (quadro na largura útil toda).
+    var isFitted: () -> Bool = { true }
 }
 
 /// Zoom da página do cartão: ⌘= ⌘− ⌘0 e a pílula do alto da página agem aqui enquanto uma página está aberta.
@@ -96,6 +98,12 @@ final class DetailZoomController {
         target == .text && fitWidthTextScale.map { $0 != textScale } == true
     }
 
+    /// O `PDFView` está no ajuste automático (acompanha a janela). Sem PDF montado vale ajustado: o quadro começa como sempre foi.
+    var pdfIsFitted: Bool {
+        _ = pdfRevision
+        return pdf?.isFitted() ?? true
+    }
+
     var canZoomIn: Bool {
         switch target {
         case .none: false
@@ -133,7 +141,9 @@ final class DetailZoomController {
         case .none: break
         case .text: setTextScale(textScale + Self.textScaleStep)
         case .image: imageScale = Self.normalized(nextImageScale(up: true), fit: imageFitScale)
-        case .pdf: pdf?.zoomIn()
+        case .pdf:
+            pdf?.zoomIn()
+            pdfScaleDidChange()
         }
     }
 
@@ -144,7 +154,9 @@ final class DetailZoomController {
         case .image:
             guard canZoomOut else { break }
             imageScale = Self.normalized(max(nextImageScale(up: false), imageFitScale), fit: imageFitScale)
-        case .pdf: pdf?.zoomOut()
+        case .pdf:
+            pdf?.zoomOut()
+            pdfScaleDidChange()
         }
     }
 
@@ -154,7 +166,9 @@ final class DetailZoomController {
         case .none: break
         case .text: setTextScale(1)
         case .image: imageScale = Self.normalized(1, fit: imageFitScale)
-        case .pdf: pdf?.actualSize()
+        case .pdf:
+            pdf?.actualSize()
+            pdfScaleDidChange()
         }
     }
 
@@ -164,7 +178,9 @@ final class DetailZoomController {
         case .none: break
         case .text: setTextScale(1)
         case .image: imageScale = nil
-        case .pdf: pdf?.fit()
+        case .pdf:
+            pdf?.fit()
+            pdfScaleDidChange()
         }
     }
 
