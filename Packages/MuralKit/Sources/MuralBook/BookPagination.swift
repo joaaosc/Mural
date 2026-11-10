@@ -57,6 +57,18 @@ public enum BookPagination {
         return min(spread * perSpread, spreadStart(of: max(0, pageCount - 1), pagesPerSpread: perSpread))
     }
 
+    /// A página (começo da página dupla) que contém a posição `offset`, em pontos a partir do começo do capítulo: é onde um elemento
+    /// do livro (âncora do sumário) aparece. Diferente de `page(atScrollOffset:...)`, que acha a página MAIS PRÓXIMA da rolagem de
+    /// agora (arredonda), esta acha a que CONTÉM o ponto (trunca).
+    public static func page(containingOffset offset: Double, viewportWidth: Double, pagesPerSpread: Int, pageCount: Int) -> Int {
+        let perSpread = max(1, pagesPerSpread)
+        guard offset.isFinite, viewportWidth.isFinite, viewportWidth > 0, pageCount > 0 else { return 0 }
+        let pageWidth = viewportWidth / Double(perSpread)
+        // A folga desfaz o arredondamento de ponto flutuante: uma âncora no começo exato de uma coluna fica nela.
+        let page = Int((max(0, offset) / pageWidth + 1e-6).rounded(.down))
+        return spreadStart(of: min(page, pageCount - 1), pagesPerSpread: perSpread)
+    }
+
     /// Para onde a leitura vai ao avançar ou voltar uma página dupla.
     public enum Move: Equatable, Sendable {
         case page(Int)

@@ -218,6 +218,27 @@ struct BookSchemeHandlerTests {
         #expect(BookPagination.fraction(page: 3, pageCount: 0) == 0)
     }
 
+    @Test("A página que contém um ponto do capítulo: trunca (a âncora fica na coluna dela) e para na última página")
+    func pageContainingOffset() {
+        // Colunas de 500 pt numa área de 1.000 (duas por vez): 15 páginas, duplas começando em 0, 2, 4…
+        func page(_ offset: Double, per: Int = 2) -> Int {
+            BookPagination.page(containingOffset: offset, viewportWidth: 1000, pagesPerSpread: per, pageCount: 15)
+        }
+        #expect(page(0) == 0)
+        #expect(page(499) == 0)
+        #expect(page(1000) == 2, "a coluna 3 começa na dupla 2–3")
+        #expect(page(1499) == 2)
+        #expect(page(3000.0000001) == 6, "erro de ponto flutuante não joga a âncora para a coluna anterior")
+        #expect(page(2999.9999999) == 6)
+        #expect(page(7000) == 14, "a última página (15) cai na dupla 14")
+        #expect(page(1e9) == 14, "além do fim: a última dupla")
+        #expect(page(1700, per: 1) == 1, "uma página por vez: colunas de 1.000 pt, o ponto 1.700 está na segunda (índice 1)")
+        #expect(page(-50) == 0)
+        #expect(page(.nan) == 0)
+        #expect(BookPagination.page(containingOffset: 10, viewportWidth: 0, pagesPerSpread: 1, pageCount: 4) == 0)
+        #expect(BookPagination.page(containingOffset: 10, viewportWidth: 1000, pagesPerSpread: 1, pageCount: 0) == 0)
+    }
+
     @Test("Refazer as colunas N vezes não move a leitura: a âncora só muda numa virada de página")
     func relayoutsDoNotDrift() {
         var anchor = BookReadingAnchor()
