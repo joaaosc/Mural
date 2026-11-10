@@ -11,6 +11,12 @@ public enum NetworkAddressPolicy {
         // Como o resolvedor (IDNA) vê o nome: letras e dígitos de largura total viram ASCII e o ponto ideográfico vira ponto,
         // senão "nas。ｌｏｃａｌ" escaparia da lista de sufixos.
         host = host.precomposedStringWithCompatibilityMapping.replacingOccurrences(of: "\u{3002}", with: ".").lowercased()
+        // O IDNA apaga os invisíveis (hífen suave, espaço de largura zero, junções): "127\u{AD}.0.0.1" chegaria ao resolvedor
+        // como 127.0.0.1 depois de passar pelas regras abaixo com outra cara. Nenhum nome público os tem.
+        let isInvisible = { (scalar: Unicode.Scalar) in
+            scalar.properties.isDefaultIgnorableCodePoint || [.control, .format].contains(scalar.properties.generalCategory)
+        }
+        guard !host.unicodeScalars.contains(where: isInvisible) else { return false }
         if host.hasPrefix("["), host.hasSuffix("]") { host = String(host.dropFirst().dropLast()) }
         // Ponto final de nome absoluto ("localhost.").
         while host.hasSuffix(".") { host.removeLast() }

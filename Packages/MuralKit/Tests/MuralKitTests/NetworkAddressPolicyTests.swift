@@ -96,6 +96,17 @@ struct NetworkAddressPolicyTests {
     }
 
     @Test(
+        "Caracteres invisíveis que o IDNA apaga (hífen suave, largura zero, junções, BOM) e de controle são recusados",
+        arguments: [
+            "https://127%C2%AD.0.0.1/", "https://nas.loc%C2%ADal/", "https://192.168.0.1%E2%80%8B/", "https://nas%E2%80%8C.local/",
+            "https://nas.lo%E2%80%8Dcal/", "https://10.0.0.1%E2%81%A0/", "https://%EF%BB%BFlocalhost/", "https://exemplo%09.com/",
+        ])
+    func invisibleCharacters(_ text: String) throws {
+        // Sem a URL o teste passaria sem testar nada.
+        #expect(!NetworkAddressPolicy.isPublicWebAddress(try #require(URL(string: text))))
+    }
+
+    @Test(
         "Formas numéricas que o sistema converteria em IP são recusadas",
         arguments: [
             "http://2130706433/", "http://0x7f.1/", "http://127.1/", "http://0x7f000001/", "http://0177.0.0.1/", "http://127.0.0.01/",
