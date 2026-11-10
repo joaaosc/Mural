@@ -1,13 +1,13 @@
 {
-  "originHash" : "d9a40f175b82aa716cd7434cf5f7957bc09e0ad549b213e1bec0cf0b7ad49443",
+  "originHash" : "ba7a2b6f38d61cc2d62525b4282c9c50edf311e15ccba8819dd7b6bc0b578aa7",
   "pins" : [
     {
       "identity" : "stretchtext",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/joaaosc/StretchText.git",
       "state" : {
-        "revision" : "7e35fd6807df4e0b696e4b9af75f68bd0b1c51bb",
-        "version" : "1.0.2"
+        "revision" : "e869bab65c434915944c82939f400fd337852c0b",
+        "version" : "1.1.0"
       }
     }
   ],
