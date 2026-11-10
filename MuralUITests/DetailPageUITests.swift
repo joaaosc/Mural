@@ -711,6 +711,180 @@ final class DetailPageUITests: XCTestCase {
         attachScreenshot(of: app, named: "nota-menu-aa")
     }
 
+    /// A nota de exemplo da leitura: três seções com lista longa (a página rola), um parágrafo dobrado com a palavra "marceneiro" só
+    /// na segunda frase, e no fim todos os formatos da barra do editor (marca-texto, negrito, itálico, tachado, código, citação,
+    /// linha divisória e tabela).
+    private static func noteReadingSample() -> String {
+        func list(_ prefix: String) -> String { (1...22).map { "- \(prefix) \($0) da lista" }.joined(separator: "\n") }
+        return [
+            "# Diário da obra",
+            "A visita é na segunda. Medir a parede norte antes do meio-dia.",
+            "## Materiais",
+            list("Material"),
+            "## Prazos",
+            "Entrega na sexta. Cobrar o marceneiro sobre a parede do fundo.",
+            list("Prazo"),
+            "## Fechamento",
+            "Texto ==marcado== no fim, com **negrito**, *itálico*, ~~tachado~~ e `código`.",
+            "> Citação do cliente.",
+            "---",
+            "```swift\nlet altura = 2.7\n```",
+            "| Item | Valor |\n| --- | --- |\n| Luz | Quente |",
+        ].joined(separator: "\n\n")
+    }
+
+    /// Cola o texto no campo em foco. Digitar tecla a tecla perde letras quando a página rola e reabre parágrafos a cada tecla.
+    @MainActor
+    private func paste(_ text: String, in app: XCUIApplication) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        app.typeKey("v", modifierFlags: .command)
+    }
+
+    /// Cria uma nota com o texto colado (digitar listas e cercas dispararia as continuações do editor) e a deixa em leitura.
+    @MainActor
+    private func openNoteForReading(titled title: String, markdown: String, in app: XCUIApplication) {
+        app.buttons["Card de texto"].firstMatch.click()
+        app.typeText(title)
+        app.typeKey(.return, modifierFlags: [])
+        let body = app.textViews["Texto da nota em Markdown"]
+        XCTAssertTrue(body.waitForExistence(timeout: 5), "o foco vai para o corpo da nota")
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(markdown, forType: .string)
+        app.typeKey("v", modifierFlags: .command)
+        app.typeKey(.return, modifierFlags: .command)
+        XCTAssertTrue(app.buttons["Editar"].firstMatch.waitForExistence(timeout: 5), "a nota volta para a leitura")
+    }
+
+    /// Painel de leitura da NOTA: o sumário lista os títulos, marca o atual e leva a página até o título; ⌘F acha também no texto
+    /// escondido do parágrafo dobrado (e o abre enquanto a busca vale), ⌘G e ⇧⌘G andam pelos achados. A rolagem e o realce só se
+    /// conferem pelas capturas anexadas.
+    @MainActor
+    func testNoteReadingPanelOutlineAndSearch() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        openNoteForReading(titled: "Diário da obra", markdown: Self.noteReadingSample(), in: app)
+        let window = app.windows.firstMatch
+
+        // O botão da pílula abre o painel; ele tem o sumário e a busca, sem a aba Destaques.
+        let toggle = app.buttons["detail-panel-toggle"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "a pílula da nota tem o botão do painel de leitura")
+        XCTAssertEqual(toggle.label, "Mostrar painel de leitura")
+        toggle.click()
+        XCTAssertTrue(app.descendants(matching: .any)["reading-panel"].firstMatch.waitForExistence(timeout: 5), "o painel abre")
+        XCTAssertTrue(app.buttons["reading-panel-tab-search"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["reading-panel-tab-highlights"].firstMatch.exists, "destaques são do PDF")
+
+        // Sumário: quatro títulos, o primeiro marcado.
+        let titles = ["Diário da obra", "Materiais", "Prazos", "Fechamento"]
+        for (index, title) in titles.enumerated() {
+            let row = app.buttons["reading-outline-row-\(index)"].firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "o sumário tem a linha \(index)")
+            XCTAssertTrue(row.label.hasPrefix(title), "linha \(index): \(row.label)")
+        }
+        let firstMarked = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label == %@", "Diário da obra, selecionado"),
+            object: app.buttons["reading-outline-row-0"].firstMatch)
+        XCTAssertEqual(XCTWaiter.wait(for: [firstMarked], timeout: 5), .completed, "no começo o primeiro título é o atual")
+
+        // Clicar em "Prazos" leva a página até o título e passa a marca.
+        // O título da página não tem id; as linhas do painel têm (`reading-...`).
+        let prazos = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@ AND NOT (identifier BEGINSWITH %@)", "Prazos", "reading-")).firstMatch
+        XCTAssertTrue(prazos.waitForExistence(timeout: 5), "o título está na página")
+        XCTAssertGreaterThan(prazos.frame.minY, window.frame.midY, "antes do clique o título está abaixo da dobra")
+        app.buttons["reading-outline-row-2"].firstMatch.click()
+        let arrived = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in prazos.frame.minY < window.frame.midY && prazos.frame.minY > window.frame.minY },
+            object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [arrived], timeout: 5), .completed, "o título veio para a metade de cima: \(prazos.frame)")
+        let prazosMarked = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label == %@", "Prazos, selecionado"),
+            object: app.buttons["reading-outline-row-2"].firstMatch)
+        XCTAssertEqual(XCTWaiter.wait(for: [prazosMarked], timeout: 5), .completed, "a marca acompanha o título")
+        attachScreenshot(of: app, named: "nota-sumario-prazos")
+
+        // Busca: "marceneiro" só existe na segunda frase do parágrafo dobrado de "Prazos".
+        app.typeKey("f", modifierFlags: .command)
+        let field = app.textFields["reading-search-field"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "⌘F abre a busca da nota")
+        // O foco pedido durante a animação é pedido de novo ~350 ms depois: espera assentar antes de colar.
+        Thread.sleep(forTimeInterval: 0.7)
+        paste("marceneiro", in: app)
+        let count = app.descendants(matching: .any)["reading-search-count"].firstMatch
+        let found = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "1 de 1"), object: count)
+        XCTAssertEqual(XCTWaiter.wait(for: [found], timeout: 8), .completed, "contador: \(count.label)")
+        let row = app.buttons["reading-search-row-0"].firstMatch
+        XCTAssertTrue(row.exists, "o achado vira uma linha")
+        XCTAssertTrue(row.label.hasPrefix("Prazos: "), "a linha diz a seção: \(row.label)")
+        let opened = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'stretch-' AND label CONTAINS 'marceneiro'"))
+        XCTAssertTrue(opened.firstMatch.waitForExistence(timeout: 5), "a busca abre o parágrafo dobrado que guarda o achado")
+        Thread.sleep(forTimeInterval: 0.5)
+        attachScreenshot(of: app, named: "nota-busca-realce")
+
+        // Esc limpa o campo: o parágrafo volta dobrado.
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(opened.firstMatch.waitForNonExistence(timeout: 5), "sem busca o parágrafo volta à frase curta")
+
+        // ⌘G e ⇧⌘G andam pelos dois achados de "parede" (um deles também em parágrafo dobrado).
+        field.click()
+        paste("parede", in: app)
+        let first = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "1 de 2"), object: count)
+        XCTAssertEqual(XCTWaiter.wait(for: [first], timeout: 8), .completed, "contador: \(count.label)")
+        app.typeKey("g", modifierFlags: .command)
+        let second = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "2 de 2"), object: count)
+        XCTAssertEqual(XCTWaiter.wait(for: [second], timeout: 5), .completed, "⌘G vai ao segundo: \(count.label)")
+        app.typeKey("g", modifierFlags: [.command, .shift])
+        let back = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "1 de 2"), object: count)
+        XCTAssertEqual(XCTWaiter.wait(for: [back], timeout: 5), .completed, "⇧⌘G volta ao primeiro: \(count.label)")
+
+        // O painel fecha com ⌃⌘I e leva a busca junto.
+        app.typeKey("i", modifierFlags: [.command, .control])
+        XCTAssertTrue(app.descendants(matching: .any)["reading-panel"].firstMatch.waitForNonExistence(timeout: 5), "⌃⌘I oculta o painel")
+    }
+
+    /// A nota curta com todos os formatos da barra do editor: na página de leitura nenhuma marcação aparece crua (`==`, `**`, `~~`,
+    /// crases), e a página e o cartão no mural vão anexados para a conferência visual (títulos, listas, citação, código, divisória,
+    /// marca-texto e tabela).
+    @MainActor
+    func testNoteFormatsOnPageAndCard() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        openNoteForReading(titled: "Formatos", markdown: Self.noteFormatsSample(), in: app)
+        // O texto de um `StaticText` chega como valor, não como rótulo.
+        let title = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Texto com marca", "Texto com marca"))
+            .firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "o parágrafo aparece sem a marcação de linha")
+        for raw in ["==", "**", "~~", "`"] {
+            let leaked = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", raw, raw))
+            XCTAssertEqual(leaked.count, 0, "\(raw) cru na página: \(leaked.firstMatch.debugDescription)")
+        }
+        Thread.sleep(forTimeInterval: 0.8)
+        attachScreenshot(of: app, named: "nota-formatos-na-pagina")
+
+        app.buttons["Voltar"].firstMatch.click()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10), "volta ao mural")
+        Thread.sleep(forTimeInterval: 0.8)
+        attachScreenshot(of: app, named: "nota-formatos-no-cartao")
+    }
+
+    /// Uma nota curta (cabe inteira no cartão) com os formatos da barra: títulos 1 a 3, marca-texto, negrito, itálico, tachado, código
+    /// em linha, link, listas, tarefa, citação, divisória, bloco de código e tabela.
+    private static func noteFormatsSample() -> String {
+        [
+            "# Título um",
+            "## Título dois",
+            "Texto com ==marca==, **negrito**, *itálico*, ~~tachado~~, `código` e [link](https://example.com).",
+            "- item da lista\n- [ ] tarefa a fazer",
+            "> Citação do cliente.",
+            "---",
+            "```swift\nlet altura = 2.7\n```",
+            "| Item | Valor |\n| --- | --- |\n| Luz | Quente |",
+        ].joined(separator: "\n\n")
+    }
+
     /// Livro: o capítulo e a página estão na pílula (id `book-page-indicator`, como no antigo rodapé) e o menu Aa tem o papel.
     /// Não rodado nesta frente. A cor do papel só se confere pela captura anexada.
     @MainActor
