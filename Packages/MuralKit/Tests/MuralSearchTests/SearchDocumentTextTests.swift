@@ -148,12 +148,46 @@ struct SearchDocumentTextTests {
 
         await small.replace(boardID: board, documents: [card])
         #expect(await small.setDocumentText(text(["x"]), for: card.id))
-        #expect(await small.setDocumentText(text([String(repeating: "palavra ", count: 50)]), for: card.id) == false)
-        // O texto que já estava continua valendo depois da recusa.
-        #expect(await small.documentTextSource(for: card.id) == "a|1|1")
+        #expect(await small.setDocumentText(text([String(repeating: "palavra ", count: 50)], source: "grande"), for: card.id) == false)
         // Trocar o texto do MESMO cartão não conta o antigo duas vezes.
         #expect(await small.setDocumentText(text(["y"], source: "b"), for: card.id))
         #expect(await small.documentTextSource(for: card.id) == "b")
+    }
+
+    @Test func recusaPeloTetoLembraAFonteETiraOTextoAntigo() async {
+        let card = pdfCard()
+        let small = SearchIndex(documentByteLimit: 100)
+        await small.replace(boardID: board, documents: [card])
+        await small.setDocumentText(text(["garantia"]), for: card.id)
+        #expect(await hits(small, "garantia").count == 1)
+
+        // O arquivo mudou e o texto novo não cabe: o velho é de uma versão que não existe mais, e a fonte recusada fica lembrada.
+        let refused = await small.setDocumentText(text([String(repeating: "palavra ", count: 50)], source: "grande"), for: card.id)
+        #expect(refused == false)
+        #expect(await hits(small, "garantia").isEmpty)
+        #expect(await small.documentTextSource(for: card.id) == "grande")
+
+        // Mural relido com o mesmo cartão: a lembrança fica; o cartão sair do mural a esquece.
+        await small.replace(boardID: board, documents: [card])
+        #expect(await small.documentTextSource(for: card.id) == "grande")
+        await small.replace(boardID: board, documents: [])
+        await small.replace(boardID: board, documents: [card])
+        #expect(await small.documentTextSource(for: card.id) == nil)
+    }
+
+    @Test func memoriaLiberadaDaOutraChanceAoQueFoiRecusado() async {
+        let big = pdfCard("Grande")
+        let other = pdfCard("Outro")
+        let small = SearchIndex(documentByteLimit: 100)
+        await small.replace(boardID: board, documents: [big, other])
+        await small.setDocumentText(text([String(repeating: "x", count: 30)], source: "o"), for: other.id)
+        #expect(await small.setDocumentText(text([String(repeating: "y", count: 40)], source: "g"), for: big.id) == false)
+        #expect(await small.documentTextSource(for: big.id) == "g")
+
+        // O outro documento sai do mural: sobra espaço, e a fonte recusada deixa de valer como "já tratada".
+        await small.replace(boardID: board, documents: [big])
+        #expect(await small.documentTextSource(for: big.id) == nil)
+        #expect(await small.setDocumentText(text([String(repeating: "y", count: 40)], source: "g"), for: big.id))
     }
 
     @Test func galeriaEnxergaMuralComAcertoSoNoTextoDoDocumento() async {

@@ -181,6 +181,32 @@ struct DocumentTextIndexerTests {
         #expect(cached.isTruncated && cached.segments.count == 1)
     }
 
+    @Test func documentoRecusadoPeloTetoDeMemoriaNaoEReextraidoACadaPassada() async throws {
+        let folder = try DocumentFixtures.makeDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("A1.pdf")
+        DocumentFixtures.writePDF([String(repeating: "palavra ", count: 40)], to: file)
+        let document = card(kind: .pdf)
+        // Teto de 10 bytes: nenhum texto de verdade cabe.
+        let index = SearchIndex(documentByteLimit: 10)
+        await index.replace(boardID: board, documents: [document])
+        let cache = DocumentTextCache(directory: folder.appendingPathComponent("cache"))
+        let indexer = DocumentTextIndexer(index: index, cache: cache)
+        let job = DocumentTextIndexer.Job(id: document.id, fileURL: file, fileName: "A1.pdf", kind: .pdf)
+        let stamp = try #require(DocumentTextCache.stamp(of: file))
+
+        await indexer.enqueue([job])
+        await indexer.waitUntilIdle()
+        #expect(cache.load(fileName: "A1.pdf", stamp: stamp) != nil, "a primeira passada extraiu")
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("cache"))
+
+        // O cache foi apagado: se a segunda passada extraísse de novo, ele voltaria.
+        await indexer.enqueue([job])
+        await indexer.waitUntilIdle()
+        #expect(cache.load(fileName: "A1.pdf", stamp: stamp) == nil)
+        #expect(await firstHit(index, "palavra") == nil)
+    }
+
     @Test func cancelarEsvaziaAFilaESemFilaOIndexadorFicaOcioso() async throws {
         let folder = try DocumentFixtures.makeDirectory()
         defer { try? FileManager.default.removeItem(at: folder) }

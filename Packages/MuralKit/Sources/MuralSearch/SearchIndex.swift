@@ -51,6 +51,9 @@ public actor SearchIndex {
     private var entries: [BoardID: [Entry]] = [:]
     /// O texto dos documentos fora de `entries`, para sobreviver a `replace` (o mural é relido a cada mudança, o PDF não).
     private var contents: [SearchDocument.ID: IndexedDocumentText] = [:]
+    /// A fonte (`IndexedDocumentText.source`) do texto que não coube no teto, por documento: sem isso o indexador releria o
+    /// arquivo inteiro a cada atualização do mural só para ser recusado de novo.
+    private var rejectedSources: [SearchDocument.ID: String] = [:]
 
     private let documentByteLimit: Int
 
@@ -68,33 +71,45 @@ public actor SearchIndex {
         entries[boardID] = documents.map { Entry($0, content: contents[$0.id]) }
         // O cartão que saiu do mural leva o texto do documento junto.
         let alive = Set(documents.map(\.id))
-        for id in contents.keys where id.boardID == boardID && !alive.contains(id) { contents[id] = nil }
+        let gone = contents.keys.filter { $0.boardID == boardID && !alive.contains($0) }
+        for id in gone { contents[id] = nil }
+        rejectedSources = rejectedSources.filter { $0.key.boardID != boardID || alive.contains($0.key) }
+        // Memória liberada: o que foi recusado por falta de espaço ganha outra chance na próxima passada.
+        if !gone.isEmpty { rejectedSources.removeAll() }
     }
 
     public func remove(boardID: BoardID) {
         entries[boardID] = nil
         for id in contents.keys where id.boardID == boardID { contents[id] = nil }
+        rejectedSources.removeAll()
     }
 
     /// Põe (ou, com `nil`, tira) o texto do PDF ou EPUB de um cartão que já está no índice. Devolve `false` quando o cartão
-    /// não está no índice ou o texto não cabe no teto de memória; nos dois casos nada muda.
+    /// não está no índice (nada muda) ou o texto não cabe no teto de memória: aí a fonte recusada é lembrada
+    /// (`documentTextSource`) e o texto antigo do cartão sai, porque é de uma versão do arquivo que já não existe.
     @discardableResult
     public func setDocumentText(_ text: IndexedDocumentText?, for id: SearchDocument.ID) -> Bool {
         guard let position = entries[id.boardID]?.firstIndex(where: { $0.document.id == id }) else { return false }
+        var stored = text
+        rejectedSources[id] = nil
         if let text {
             let others = contents.reduce(0) { $1.key == id ? $0 : $0 + $1.value.byteCount }
-            guard others + text.byteCount <= documentByteLimit else { return false }
+            if others + text.byteCount > documentByteLimit {
+                rejectedSources[id] = text.source
+                stored = nil
+            }
         }
-        contents[id] = text
+        contents[id] = stored
         // Montado antes de gravar: ler e gravar `entries` na mesma expressão é conflito de acesso.
-        let rebuilt = Entry(entries[id.boardID]![position].document, content: text)
+        let rebuilt = Entry(entries[id.boardID]![position].document, content: stored)
         entries[id.boardID]![position] = rebuilt
-        return true
+        return text == nil || stored != nil
     }
 
-    /// De onde veio o texto guardado do cartão (`IndexedDocumentText.source`); `nil` quando não há.
+    /// De onde veio o texto do cartão que o índice já tratou (`IndexedDocumentText.source`): o guardado ou, se não coube no teto,
+    /// o recusado. `nil` quando nunca foi tratado. O indexador pula o arquivo quando a fonte atual é igual a esta.
     public func documentTextSource(for id: SearchDocument.ID) -> String? {
-        contents[id]?.source
+        contents[id]?.source ?? rejectedSources[id]
     }
 
     public func tagSummary() -> [TagSummary] {
