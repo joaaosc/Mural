@@ -65,7 +65,11 @@ struct RevealSpotlightTests {
         let spotlight = RevealSpotlight()
         spotlight.start(target: UUID(), frame: frame, reduceMotion: false)
         #expect(spotlight.focus != nil)
-        try await Task.sleep(for: .seconds(RevealSpotlight.duration + 0.4))
+        // Espera pela condição, com folga: na suíte inteira os testes disputam o ator principal, e um prazo justo falhava só por carga.
+        let deadline = ContinuousClock.now + .seconds(5)
+        while spotlight.focus != nil, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
         #expect(spotlight.focus == nil)
     }
 
