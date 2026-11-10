@@ -60,10 +60,6 @@ struct BookNoticeView: View {
             return
         }
         // O arquivo do cartão, entregue ao Livros (que guarda uma cópia na biblioteca dele); sem o Livros, ao app padrão.
-        if let books = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.iBooksX") {
-            NSWorkspace.shared.open([url], withApplicationAt: books, configuration: NSWorkspace.OpenConfiguration())
-        } else {
-            NSWorkspace.shared.open(url)
-        }
+        BooksOpener.openFile(url)
     }
 }
