@@ -28,7 +28,7 @@ private struct DropTargetHighlight: ViewModifier {
             .overlay {
                 if state != .none {
                     // À direita a folga é maior para abraçar também a folha de trás da pasta.
-                    RoundedRectangle(cornerRadius: Theme.cardCorner + 3)
+                    RoundedRectangle(cornerRadius: Theme.cardCorner + 3, style: .continuous)
                         .strokeBorder(.tint.opacity(state == .armed ? 1 : 0.35), lineWidth: state == .armed ? 2 : 1.5)
                         .padding(EdgeInsets(top: -3, leading: -3, bottom: -3, trailing: -9))
                         .allowsHitTesting(false)

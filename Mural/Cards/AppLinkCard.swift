@@ -47,7 +47,7 @@ struct AppLinkCard: View {
     /// O Atalhos: ladrilho em degradê da cor do app, símbolo e nome em branco.
     private var shortcuts: some View {
         ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: Theme.cardCorner, style: .continuous)
+            Theme.cardShape
                 .fill(
                     LinearGradient(
                         colors: [appleApp.tint, appleApp.tint.mix(with: .black, by: 0.4)], startPoint: .topLeading,
@@ -149,7 +149,7 @@ private struct WeatherBadgeOnGradient: View {
             .padding(10)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .clipShape(RoundedRectangle(cornerRadius: Theme.cardCorner, style: .continuous))
+        .clipShape(Theme.cardShape)
         .cardShadow()
     }
 }

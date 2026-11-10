@@ -58,7 +58,7 @@ struct MapPlaceCard: View {
             // O papel e a sombra do `paperSheet`, sem o recuo dele: o mapa vai de borda a borda, e o recorte arredondado do cartão
             // inteiro faz os cantos de cima do mapa acompanharem os do cartão.
             .background(Theme.paper)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.cardCorner, style: .continuous))
+            .clipShape(Theme.cardShape)
             .cardShadow()
         } else {
             VStack(alignment: .leading, spacing: 6) {

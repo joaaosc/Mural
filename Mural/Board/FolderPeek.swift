@@ -37,7 +37,7 @@ struct FolderPeek: View {
                             // qualquer forma, e fora do leque não há desfoque nenhum a cada quadro da entrada.
                             .background {
                                 if isFan && entry.item.kind != .video {
-                                    RoundedRectangle(cornerRadius: Theme.cardCorner)
+                                    Theme.shape(for: entry.item.kind)
                                         .fill(.background)
                                         .shadow(color: .black.opacity(0.14), radius: 8, y: 4)
                                 }

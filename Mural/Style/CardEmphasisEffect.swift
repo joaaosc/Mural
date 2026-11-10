@@ -42,7 +42,7 @@ struct CardEmphasisEffect: ViewModifier {
 }
 
 #if DEBUG
-/// Material, vidro e miniatura com o filtro desligado (destaque 1) ao lado dos mesmos sem filtro nenhum: precisam sair iguais,
+/// Material, botão redondo do cartão e miniatura com o filtro desligado (destaque 1) ao lado dos mesmos sem filtro nenhum: precisam sair iguais,
 /// já que o filtro fica sempre na árvore. Embaixo, os mesmos esmaecidos.
 #Preview("Filtro desligado não muda o cartão", traits: .fixedLayout(width: 520, height: 470)) {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("MuralCardEmphasis-preview.png")
@@ -58,7 +58,7 @@ struct CardEmphasisEffect: ViewModifier {
                 .frame(width: 130, height: 100)
             Image(systemName: "play.fill")
                 .frame(width: 26, height: 26)
-                .glassEffect(.regular, in: .circle)
+                .roundCardButtonBackground()
             Text("Texto livre")
                 .padding(10)
                 .background(.regularMaterial, in: .rect(cornerRadius: 8))
