@@ -1,8 +1,9 @@
 import MuralKit
 import SwiftUI
 
-/// O conteúdo da janela do editor de texto: o campo de texto, a contagem de palavras no canto, a barra de ferramentas e o que se abre
-/// para inserir conteúdo (`TextEditorInsertionPresenter`).
+/// O conteúdo da janela do editor de texto: o campo de texto, a contagem de palavras e caracteres no canto, a barra de ferramentas e
+/// o que se abre para inserir conteúdo (`TextEditorInsertionPresenter`). O texto começa no alto da janela e rola por baixo da barra,
+/// onde o vidro dos botões o refrata e ele se dissolve antes deles (`EditorScrollView`).
 ///
 /// Fechar a janela com texto pergunta antes (`dismissalConfirmationDialog`, que vale para o botão de fechar, ⌘W e o fechamento
 /// por código): "Descartar" limpa o documento e fecha, e o texto não fica guardado entre aberturas. Com o documento vazio, ou num
@@ -18,6 +19,8 @@ public struct TextEditorView: View {
 
     /// O item do botão Inserir que está aberto.
     @State private var insertion: TextEditorInsertion?
+    @AppStorage(EditorFontDesign.storageKey, store: EditorFontPreferences.store) private var fontDesign = EditorFontDesign.system
+    @AppStorage(EditorFontSize.storageKey, store: EditorFontPreferences.store) private var fontSize = EditorFontSize.regular
 
     public init(session: TextEditorSession, title: String = "Editor de texto") {
         self.session = session
@@ -30,13 +33,16 @@ public struct TextEditorView: View {
 
     public var body: some View {
         let document = session.document
-        TextEditorBody(document: document)
-            .frame(minWidth: 640, idealWidth: 720, maxWidth: .infinity, minHeight: 320, idealHeight: 520, maxHeight: .infinity)
+        TextEditorBody(document: document, fonts: EditorFonts(design: fontDesign, size: fontSize))
+            .ignoresSafeArea(.container, edges: .top)
+            .frame(minWidth: 640, idealWidth: 1000, maxWidth: .infinity, minHeight: 320, idealHeight: 600, maxHeight: .infinity)
             .overlay(alignment: .bottomTrailing) {
-                TextEditorWordCount(count: document.wordCount)
+                TextEditorWordCount(document: document)
             }
             .toolbar {
-                TextEditorToolbar(actions: actions)
+                TextEditorToolbar(
+                    actions: actions, formatting: formatting, state: document.formattingState, fontDesign: $fontDesign,
+                    fontSize: $fontSize)
             }
             .navigationTitle(title)
             .toolbar(removing: .title)
@@ -46,6 +52,7 @@ public struct TextEditorView: View {
             }
             // Com um item de inserir aberto os comandos de menu do editor ficam desligados.
             .focusedSceneValue(\.textEditorActions, insertion == nil ? actions : nil)
+            .focusedSceneValue(\.markdownFormatting, insertion == nil ? formatting : nil)
             .onAppear { session.isOpen = true }
             .onDisappear { session.isOpen = false }
             .accessibilityElement(children: .contain)
@@ -56,24 +63,31 @@ public struct TextEditorView: View {
         let document = session.document
         return TextEditorActions(
             applyFormat: { document.applyFormat($0) },
-            applyEmphasis: { document.applyEmphasis($0) },
             insert: { insertion = $0 },
             requestPaste: { session.onPasteRequested?() },
             canPaste: session.canRequestPaste,
             insertions: TextEditorInsertion.available(in: services))
     }
+
+    /// As formatações do Markdown, as mesmas da barra e do menu Formatar. "Link…" abre a folha do link, que transforma a seleção em
+    /// link ou, sem seleção, insere o cartão do link.
+    private var formatting: MarkdownFormattingAction {
+        let document = session.document
+        return MarkdownFormattingAction(perform: { document.perform($0) }, requestLink: { insertion = .link })
+    }
 }
 
-/// A contagem de palavras, no canto de baixo à direita do editor. Vidro por cima do texto, para ficar legível com ele rolando atrás;
-/// só informa, então os cliques passam para o campo.
+/// A contagem de palavras e caracteres, no canto de baixo à direita do editor. Vidro por cima do texto, para ficar legível com ele
+/// rolando atrás; só informa, então os cliques passam para o campo. Lê a contagem que o documento refaz na pausa da digitação: só
+/// esta etiqueta muda, e não a cada tecla.
 struct TextEditorWordCount: View {
     /// A altura que a etiqueta ocupa no canto, para o fim do texto não ficar atrás dela.
     static let reservedHeight: CGFloat = 40
 
-    let count: Int
+    let document: TextEditorDocument
 
     var body: some View {
-        Text(TextEditorWording.wordCount(count))
+        Text(TextEditorWording.counts(document.counts))
             .font(.callout)
             .foregroundStyle(.secondary)
             .monospacedDigit()

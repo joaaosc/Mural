@@ -1,4 +1,5 @@
 import AppKit
+import MuralEditorKit
 import MuralKit
 import Testing
 
@@ -62,12 +63,58 @@ struct NoteBodyEditorTests {
         let (textView, controller, _) = makeEditor(text: "olá mundo")
         textView.setSelectedRange(NSRange(location: 4, length: 5))
 
-        controller.toggle(.bold)
+        controller.perform(.inline(.bold))
         #expect(textView.string == "olá **mundo**")
         #expect(textView.selectedRange() == NSRange(location: 6, length: 5))
 
         try #require(textView.undoManager).undo()
         #expect(textView.string == "olá mundo")
+    }
+
+    /// Cada formatação é um passo próprio do ⌘Z, mesmo logo depois de digitar.
+    @Test func formattingAfterTypingUndoesInOneStep() throws {
+        let (textView, controller, _) = makeEditor()
+        let undo = try #require(textView.undoManager)
+        // Os grupos à mão, um por "evento": no teste não há laço de eventos para fechá-los.
+        undo.groupsByEvent = false
+        undo.beginUndoGrouping()
+        textView.insertText("compras", replacementRange: NSRange(location: 0, length: 0))
+        undo.endUndoGrouping()
+        textView.setSelectedRange(NSRange(location: 0, length: 7))
+        undo.beginUndoGrouping()
+        controller.perform(.list(.task))
+        undo.endUndoGrouping()
+        #expect(textView.string == "- [ ] compras")
+
+        undo.undo()
+        #expect(textView.string == "compras", "o ⌘Z tira só a lista, não o que foi digitado")
+    }
+
+    /// Enter num item continua a lista; num item vazio, sai dela. Fora de lista, a tecla segue com o campo.
+    @Test func newlineContinuesTheList() {
+        let (textView, controller, _) = makeEditor(text: "- leite")
+        textView.setSelectedRange(NSRange(location: 7, length: 0))
+        #expect(controller.handle(#selector(NSResponder.insertNewline(_:)), in: textView))
+        #expect(textView.string == "- leite\n- ")
+        #expect(controller.handle(#selector(NSResponder.insertNewline(_:)), in: textView))
+        #expect(textView.string == "- leite\n")
+
+        textView.string = "texto"
+        textView.setSelectedRange(NSRange(location: 5, length: 0))
+        #expect(!controller.handle(#selector(NSResponder.insertNewline(_:)), in: textView))
+    }
+
+    /// O código aparece em mono e o título em negrito, sem mudar o texto.
+    @Test func codeShowsInMonoAndHeadingsInBold() throws {
+        let (textView, _, _) = makeEditor(text: "# Título\ntexto `x`")
+        let fonts = EditorFonts(design: .serif, size: .medium)
+        MarkdownSourceStyler.apply(fonts, to: textView)
+        let storage = try #require(textView.textStorage)
+        func font(at location: Int) -> NSFont? { storage.attribute(.font, at: location, effectiveRange: nil) as? NSFont }
+        #expect(font(at: 0) == fonts.heading)
+        #expect(font(at: 10) == fonts.body)
+        #expect(font(at: 16) == fonts.code)
+        #expect(textView.string == "# Título\ntexto `x`")
     }
 
     @Test func replacePendingSwapsMarkerAndMissingTokenFails() {

@@ -38,6 +38,14 @@ public final class TextEditorDocument {
     /// digitação dá uma sugestão estável.
     public private(set) var suggestion = PasteKindSuggestion(suggested: .text, options: [])
 
+    /// Palavras e caracteres, recalculados junto com a sugestão, na pausa da digitação: a contagem lê o texto inteiro, e o rodapé
+    /// não precisa mudar a cada tecla.
+    public private(set) var counts = TextCounts.zero
+
+    /// O que vale onde está a seleção (negrito, título, lista…), para a barra acender os botões. Só muda quando muda de fato, então a
+    /// barra não é refeita a cada tecla.
+    public private(set) var formattingState = MarkdownFormattingState()
+
     @ObservationIgnored private var suggestionTask: Task<Void, Never>?
     @ObservationIgnored private weak var bridge: EditorAttachmentBridge?
 
@@ -62,13 +70,6 @@ public final class TextEditorDocument {
         var result = text
         while result.last?.isNewline == true { result.removeLast() }
         return result
-    }
-
-    /// Palavras do texto, sem contar as linhas dos cartões e das imagens.
-    public var wordCount: Int {
-        text.split(separator: "\n", omittingEmptySubsequences: true)
-            .filter { !EditorAttachmentBridge.isBlockLine($0) }
-            .reduce(0) { $0 + $1.split(whereSeparator: \.isWhitespace).count }
     }
 
     /// O texto tem linhas de cartões embutidos.
@@ -228,28 +229,42 @@ public final class TextEditorDocument {
         return output.joined(separator: "\n")
     }
 
-    /// Negrito ou itálico na seleção (`MarkdownEmphasis`), desfazível quando há campo. Uma seleção que toca a linha de um cartão
-    /// ou de uma imagem não muda nada: os asteriscos quebrariam a linha de bloco.
-    public func applyEmphasis(_ emphasis: MarkdownEmphasis) {
-        let range = selection ?? text.endIndex..<text.endIndex
-        let touched = text[text.lineRange(for: range)]
-        guard !touched.split(separator: "\n").contains(where: EditorAttachmentBridge.isBlockLine) else { return }
-        let lower = text.distance(from: text.startIndex, to: range.lowerBound)
-        let upper = text.distance(from: text.startIndex, to: range.upperBound)
-        let result = emphasis.toggle(in: text, selection: lower..<upper)
-        guard result.text != text else { return }
-        let newLower = result.text.index(result.text.startIndex, offsetBy: result.selection.lowerBound)
-        let newUpper = result.text.index(result.text.startIndex, offsetBy: result.selection.upperBound)
-        let utf16Range =
-            result.text.utf16.distance(
-                from: result.text.startIndex, to: newLower)..<result.text.utf16.distance(from: result.text.startIndex, to: newUpper)
+    /// Aplica uma formatação do Markdown à seleção (`MarkdownFormatter`): um passo só de desfazer do campo, quando há campo. As linhas
+    /// dos cartões e das imagens nunca são formatadas.
+    public func perform(_ command: MarkdownCommand) {
+        guard let edit = MarkdownFormatter.apply(command, to: text, selection: selectionUTF16) else { return }
+        apply(edit)
+    }
+
+    /// Há texto de uma linha só selecionado: "Link…" o transforma em link, em vez de inserir o cartão do link.
+    public var wrapsSelectionInLink: Bool {
+        MarkdownFormatter.wrapsSelectionInLink(text, selection: selectionUTF16)
+    }
+
+    /// Põe o resultado de uma formatação no texto e escolhe a seleção dele; com campo, pelo caminho que registra o desfazer.
+    func apply(_ edit: MarkdownEdit) {
         if let bridge {
-            bridge.replaceMarkdown(with: result.text)
-            bridge.select(markdownRange: utf16Range)
-        } else {
-            text = result.text
-            selection = newLower..<newUpper
+            if edit.text != text { bridge.replaceMarkdown(with: edit.text) }
+            bridge.select(markdownRange: edit.selection)
+            return
         }
+        text = edit.text
+        let count = text.utf16.count
+        let lower = String.Index(utf16Offset: min(edit.selection.lowerBound, count), in: text)
+        let upper = String.Index(utf16Offset: min(edit.selection.upperBound, count), in: text)
+        selection = lower..<upper
+        updateFormattingState()
+    }
+
+    /// A seleção em unidades UTF-16 do Markdown; sem seleção, o cursor no fim.
+    var selectionUTF16: Range<Int> {
+        guard let selection else {
+            let end = text.utf16.count
+            return end..<end
+        }
+        let lower = text.utf16.distance(from: text.startIndex, to: selection.lowerBound)
+        let upper = text.utf16.distance(from: text.startIndex, to: selection.upperBound)
+        return lower..<upper
     }
 
     /// Esvazia o documento: texto, seleção, cartões e imagens, inclusive os que o ⌘Z poderia trazer de volta.
@@ -260,6 +275,7 @@ public final class TextEditorDocument {
         images = [:]
         decodedImages = [:]
         bridge?.reload("")
+        updateFormattingState()
     }
 
     /// Chamado pelo campo quando o texto ou a seleção mudaram: guarda o Markdown e a seleção nele.
@@ -273,6 +289,12 @@ public final class TextEditorDocument {
                 utf16Offset: min($0.lowerBound, markdown.utf16.count), in: markdown)..<String.Index(
                     utf16Offset: min($0.upperBound, markdown.utf16.count), in: markdown)
         }
+        updateFormattingState()
+    }
+
+    private func updateFormattingState() {
+        let state = MarkdownFormatter.state(of: text, selection: selectionUTF16)
+        if state != formattingState { formattingState = state }
     }
 
     // MARK: Interno
@@ -296,6 +318,8 @@ public final class TextEditorDocument {
             try? await Task.sleep(for: self?.suggestionDelay ?? .zero)
             guard !Task.isCancelled, let self else { return }
             self.suggestion = PasteKindDetector.detect(text: self.text, hasEmbeds: self.hasEmbeds, hasImages: self.hasImages)
+            let counts = TextCounts(markdown: self.text)
+            if counts != self.counts { self.counts = counts }
             self.pruneRecreatableCaches()
         }
     }

@@ -1,9 +1,11 @@
 import AppKit
+import MuralEditorKit
 import MuralKit
 import SwiftUI
 
-/// Edição da nota na própria página: título num campo e corpo em Markdown, em
-/// fonte monoespaçada. ⌘B e ⌘I (menu Formatar) aplicam negrito e itálico na seleção.
+/// Edição da nota na própria página: título num campo e corpo em Markdown, na fonte do editor (a mesma
+/// do editor de texto). O menu Formatar aplica os mesmos estilos da barra do editor (⌘B, ⌘I, títulos,
+/// listas, bloco de código, link…), e Enter e Tab continuam e recuam as listas.
 ///
 /// O texto vai para o rascunho da sessão a cada mudança e só entra no mural ao
 /// concluir, ao sair da página ou ao fechar a janela.
@@ -14,7 +16,11 @@ struct NoteEditorView: View {
     @State private var draft: NoteDraft
     @State private var controller = NoteBodyEditorController()
     @State private var keyMonitor: Any?
+    /// A folha do link está aberta (⌘K ou Formatar › Link…).
+    @State private var isAskingLink = false
     @FocusState private var titleFocused: Bool
+    @AppStorage(EditorFontDesign.storageKey, store: EditorFontPreferences.store) private var fontDesign = EditorFontDesign.system
+    @AppStorage(EditorFontSize.storageKey, store: EditorFontPreferences.store) private var fontSize = EditorFontSize.regular
 
     init(itemID: UUID, session: BoardWindowSession) {
         self.itemID = itemID
@@ -32,16 +38,23 @@ struct NoteEditorView: View {
                 .focused($titleFocused)
                 .onSubmit { controller.focus() }
             NoteBodyEditor(
-                text: $draft.text, controller: controller, onImages: receiveImages,
-                onEscape: { session.finishEditing() })
-            Text("Markdown: # título, - lista, - [ ] tarefa, > citação, **negrito**, *itálico*, imagem: ⌘V.")
+                text: $draft.text, controller: controller, fonts: EditorFonts(design: fontDesign, size: fontSize),
+                onImages: receiveImages, onEscape: { session.finishEditing() })
+            Text("Markdown: # título, - lista, - [ ] tarefa, > citação, **negrito**, ==marca==; tudo no menu Formatar. Imagem: ⌘V.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
         .focusedSceneValue(
             \.markdownFormatting,
-            controller.isFirstResponder ? MarkdownFormattingAction(apply: controller.toggle) : nil
+            controller.isFirstResponder
+                ? MarkdownFormattingAction(perform: controller.perform, requestLink: { isAskingLink = true }) : nil
         )
+        // Com texto selecionado, ele vira o texto do link; sem seleção, entra um link com o nome do site.
+        .sheet(isPresented: $isAskingLink) {
+            LinkInsertSheet(title: controller.wrapsSelectionInLink ? "Transformar em link" : "Inserir link") { urls in
+                if let url = urls.first { controller.perform(.link(url)) }
+            }
+        }
         .onChange(of: draft) { _, newDraft in
             session.setNoteDraft(newDraft, for: itemID)
         }

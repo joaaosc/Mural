@@ -26,8 +26,14 @@ struct TextEditorInsertionPresenter: ViewModifier {
                         document.insertCards(snapshots.map { .reminder($0) })
                     }
                 case .link:
-                    LinkInsertSheet { urls in
-                        _ = document.paste(.links(urls.map { LinkDraft(url: $0) }))
+                    // Com texto selecionado, ele vira o texto do link no Markdown; sem seleção, entra o cartão do link.
+                    let wraps = document.wrapsSelectionInLink
+                    LinkInsertSheet(title: wraps ? "Transformar em link" : "Inserir link") { urls in
+                        if wraps, let url = urls.first {
+                            document.perform(.link(url))
+                        } else {
+                            _ = document.paste(.links(urls.map { LinkDraft(url: $0) }))
+                        }
                     }
                 case .photos, .contact, .finder:
                     EmptyView()

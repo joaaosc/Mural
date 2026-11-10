@@ -270,6 +270,8 @@ final class EditorAttachmentBridge {
     }
 
     private func replace(_ range: NSRange, with attributed: NSAttributedString, in textView: NSTextView) {
+        // Cada troca é um passo próprio do ⌘Z: sem isto, uma formatação logo depois de digitar sairia junto com a digitação.
+        textView.breakUndoCoalescing()
         guard textView.shouldChangeText(in: range, replacementString: attributed.string) else { return }
         textView.textStorage?.replaceCharacters(in: range, with: attributed)
         textView.didChangeText()

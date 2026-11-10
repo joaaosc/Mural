@@ -12,13 +12,18 @@ struct TextEditorWordingTests {
         #expect(TextEditorWording.wordCount(12) == "12 palavras")
     }
 
-    @Test("A barra e o menu oferecem as formatações menos \"como está\", e só quatro têm atalho, sem repetir")
+    @Test("A contagem do rodapé diz palavras e caracteres, no singular só para um")
+    func counts() {
+        #expect(TextEditorWording.counts(TextCounts(words: 3, characters: 13)) == "3 palavras · 13 caracteres")
+        #expect(TextEditorWording.counts(TextCounts(words: 1, characters: 1)) == "1 palavra · 1 caractere")
+    }
+
+    @Test("O menu Editar oferece as transformações menos \"como está\" e as listas (que são do menu Formatar), e só duas têm atalho")
     func formatsAndShortcuts() {
         let formats = TextEditorWording.formats
-        #expect(!formats.contains(.original) && formats.count == PasteTextFormat.allCases.count - 1)
+        #expect(formats == [.tidy, .joinedLines, .lowercase, .uppercase])
         let shortcuts = formats.compactMap(TextEditorWording.shortcut(for:))
-        #expect(shortcuts.count == 4 && Set(shortcuts).count == 4)
-        #expect(TextEditorWording.shortcut(for: .bulletList) == "l" && TextEditorWording.shortcut(for: .uppercase) == "u")
-        #expect(TextEditorWording.shortcut(for: .tidy) == nil)
+        #expect(shortcuts == ["k", "u"])
+        #expect(TextEditorWording.shortcut(for: .bulletList) == nil && TextEditorWording.shortcut(for: .tidy) == nil)
     }
 }

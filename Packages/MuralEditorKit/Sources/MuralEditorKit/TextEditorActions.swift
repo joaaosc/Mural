@@ -1,10 +1,10 @@
 import MuralKit
 import SwiftUI
 
-/// O que o menu Editar e o menu Formatar fazem no editor de texto, publicado enquanto a janela dele é a do foco.
+/// O que o menu Editar faz no editor de texto, publicado enquanto a janela dele é a do foco. As formatações do Markdown vão pelo
+/// menu Formatar (`markdownFormatting`).
 public struct TextEditorActions {
     public let applyFormat: (PasteTextFormat) -> Void
-    public let applyEmphasis: (MarkdownEmphasis) -> Void
     public let insert: (TextEditorInsertion) -> Void
     public let requestPaste: () -> Void
     /// Há texto para colar no mural.

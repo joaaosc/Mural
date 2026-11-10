@@ -1,9 +1,11 @@
 import AppKit
+import MuralEditorKit
 import MuralKit
 import SwiftUI
 
-/// Liga o texto do corpo da nota (AppKit) ao restante do editor: foco, negrito/itálico e inserção de
-/// imagens, tudo pelo caminho de edição do `NSTextView` para que o ⌘Z desfaça.
+/// Liga o texto do corpo da nota (AppKit) ao restante do editor: foco, as formatações do menu Formatar
+/// (`MarkdownFormatter`, as mesmas do editor de texto), Enter e Tab nas listas e inserção de imagens,
+/// tudo pelo caminho de edição do `NSTextView` para que o ⌘Z desfaça, um passo por ação.
 @MainActor @Observable
 final class NoteBodyEditorController {
     /// Verdadeiro enquanto o texto do corpo é o primeiro respondedor.
@@ -42,20 +44,45 @@ final class NoteBodyEditorController {
 
     // MARK: Edição
 
-    /// Negrito ou itálico na seleção, sobre o texto atual; o ⌘Z desfaz.
-    func toggle(_ emphasis: MarkdownEmphasis) {
+    /// Uma formatação do Markdown na seleção, sobre o texto atual; um ⌘Z desfaz.
+    func perform(_ command: MarkdownCommand) {
         guard let textView else { return }
+        commit(MarkdownFormatter.apply(command, to: textView.string, selection: selection(of: textView)), in: textView)
+    }
+
+    /// Há texto de uma linha só selecionado, que o link envolve.
+    var wrapsSelectionInLink: Bool {
+        guard let textView else { return false }
+        return MarkdownFormatter.wrapsSelectionInLink(textView.string, selection: selection(of: textView))
+    }
+
+    /// Enter num item de lista continua a lista (num item vazio, sai dela); Tab e ⇧Tab mudam o nível do item.
+    /// - Returns: `false` fora desses casos, e a tecla fica com o campo.
+    func handle(_ command: Selector, in textView: NSTextView) -> Bool {
         let text = textView.string
-        let range = Range(textView.selectedRange(), in: text) ?? text.endIndex..<text.endIndex
-        let lower = text.distance(from: text.startIndex, to: range.lowerBound)
-        let upper = text.distance(from: text.startIndex, to: range.upperBound)
-        let result = emphasis.toggle(in: text, selection: lower..<upper)
-        replaceString(with: result.text, in: textView)
-        let newText = textView.string
-        let start =
-            newText.index(newText.startIndex, offsetBy: result.selection.lowerBound, limitedBy: newText.endIndex) ?? newText.endIndex
-        let end = newText.index(newText.startIndex, offsetBy: result.selection.upperBound, limitedBy: newText.endIndex) ?? newText.endIndex
-        textView.setSelectedRange(NSRange(start..<end, in: newText))
+        let selection = selection(of: textView)
+        let edit: MarkdownEdit?
+        switch command {
+        case #selector(NSResponder.insertNewline(_:)): edit = MarkdownFormatter.continueBlock(in: text, selection: selection)
+        case #selector(NSResponder.insertTab(_:)): edit = MarkdownFormatter.indent(in: text, selection: selection, outdent: false)
+        case #selector(NSResponder.insertBacktab(_:)): edit = MarkdownFormatter.indent(in: text, selection: selection, outdent: true)
+        default: return false
+        }
+        guard let edit else { return false }
+        commit(edit, in: textView)
+        return true
+    }
+
+    private func selection(of textView: NSTextView) -> Range<Int> {
+        let range = textView.selectedRange()
+        return range.location..<(range.location + range.length)
+    }
+
+    private func commit(_ edit: MarkdownEdit?, in textView: NSTextView) {
+        guard let edit else { return }
+        if edit.text != textView.string { replaceString(with: edit.text, in: textView) }
+        textView.setSelectedRange(NSRange(location: edit.selection.lowerBound, length: edit.selection.count))
+        textView.scrollRangeToVisible(textView.selectedRange())
     }
 
     /// Insere as peças no cursor (no lugar da seleção): texto como veio e uma linha provisória por
@@ -135,6 +162,8 @@ final class NoteBodyEditorController {
         }
         let range = NSRange(location: prefix, length: old.count - prefix - suffix)
         let replacement = String(decoding: new[prefix..<(new.count - suffix)], as: UTF16.self)
+        // Um passo próprio do ⌘Z: sem isto, a formatação logo depois de digitar sairia junto com a digitação.
+        textView.breakUndoCoalescing()
         guard textView.shouldChangeText(in: range, replacementString: replacement) else { return }
         let attributed = NSAttributedString(string: replacement, attributes: textView.typingAttributes)
         textView.textStorage?.replaceCharacters(in: range, with: attributed)
@@ -198,10 +227,12 @@ class MarkdownSourceTextView: NSTextView {
     }
 }
 
-/// Corpo da nota em Markdown: texto puro, monoespaçado, com ⌘V, Editar › Colar e soltar de imagens.
+/// Corpo da nota em Markdown: texto puro, na fonte escolhida para o editor (`EditorFonts`, com o código em mono e
+/// os títulos em negrito), com ⌘V, Editar › Colar, soltar de imagens e a barra de busca do sistema (⌘F).
 struct NoteBodyEditor: NSViewRepresentable {
     @Binding var text: String
     let controller: NoteBodyEditorController
+    let fonts: EditorFonts
     let onImages: ([(token: UUID, source: NoteImagePaste.Source)]) -> Void
     let onEscape: () -> Void
 
@@ -227,16 +258,19 @@ struct NoteBodyEditor: NSViewRepresentable {
         textView.drawsBackground = false
         textView.isAutomaticQuoteSubstitutionEnabled = false
         textView.isAutomaticDashSubstitutionEnabled = false
+        textView.usesFindBar = true
+        textView.isIncrementalSearchingEnabled = true
         textView.setAccessibilityLabel("Texto da nota em Markdown")
 
-        let font = NSFont.monospacedSystemFont(ofSize: NSFont.preferredFont(forTextStyle: .body).pointSize, weight: .regular)
         let style = NSMutableParagraphStyle()
         style.lineSpacing = 3
-        textView.font = font
+        textView.font = fonts.body
         textView.textColor = .labelColor
         textView.defaultParagraphStyle = style
-        textView.typingAttributes = [.font: font, .foregroundColor: NSColor.labelColor, .paragraphStyle: style]
+        textView.typingAttributes = [.font: fonts.body, .foregroundColor: NSColor.labelColor, .paragraphStyle: style]
         textView.string = text
+        MarkdownSourceStyler.apply(fonts, to: textView)
+        context.coordinator.appliedFonts = fonts
 
         textView.delegate = context.coordinator
         scrollView.documentView = textView
@@ -251,13 +285,22 @@ struct NoteBodyEditor: NSViewRepresentable {
         context.coordinator.parent = self
         guard let textView = scrollView.documentView as? MarkdownSourceTextView else { return }
         configure(textView, controller: controller)
+        // Só quando algo veio de fora (outra fonte, texto trocado): o que se digita já é estilizado em `textDidChange`.
+        var needsStyle = false
+        if context.coordinator.appliedFonts != fonts {
+            context.coordinator.appliedFonts = fonts
+            textView.font = fonts.body
+            needsStyle = true
+        }
         if textView.string != text {
             let selection = textView.selectedRange()
             textView.string = text
             let length = (text as NSString).length
             let location = min(selection.location, length)
             textView.setSelectedRange(NSRange(location: location, length: min(selection.length, length - location)))
+            needsStyle = true
         }
+        if needsStyle { MarkdownSourceStyler.apply(fonts, to: textView) }
     }
 
     private func configure(_ textView: MarkdownSourceTextView, controller: NoteBodyEditorController) {
@@ -271,6 +314,8 @@ struct NoteBodyEditor: NSViewRepresentable {
 
     final class Coordinator: NSObject, NSTextViewDelegate {
         var parent: NoteBodyEditor
+        /// A fonte já posta no campo, para trocar só quando a escolha muda.
+        var appliedFonts: EditorFonts?
 
         init(_ parent: NoteBodyEditor) {
             self.parent = parent
@@ -279,6 +324,11 @@ struct NoteBodyEditor: NSViewRepresentable {
         func textDidChange(_ notification: Notification) {
             guard let textView = notification.object as? NSTextView else { return }
             if parent.text != textView.string { parent.text = textView.string }
+            MarkdownSourceStyler.apply(parent.fonts, to: textView)
+        }
+
+        func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+            parent.controller.handle(commandSelector, in: textView)
         }
     }
 }

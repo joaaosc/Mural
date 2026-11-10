@@ -7,29 +7,24 @@ public nonisolated enum TextEditorWording {
         count == 1 ? "1 palavra" : "\(count) palavras"
     }
 
-    /// As formatações do editor, na ordem da barra: todas as de `PasteTextFormat`, menos "como está".
+    /// "12 palavras · 64 caracteres", a contagem do rodapé do editor.
+    public static func counts(_ counts: TextCounts) -> String {
+        let characters = counts.characters == 1 ? "1 caractere" : "\(counts.characters) caracteres"
+        return "\(wordCount(counts.words)) · \(characters)"
+    }
+
+    /// As transformações do texto que o editor oferece (menu Editar e "Transformar texto" na barra): todas as de `PasteTextFormat`,
+    /// menos "como está" e as listas, que no editor são estilos do Markdown e alternam (`MarkdownCommand.list`).
     public static var formats: [PasteTextFormat] {
-        PasteTextFormat.allCases.filter { $0 != .original }
+        PasteTextFormat.allCases.filter { ![.original, .bulletList, .taskList].contains($0) }
     }
 
-    /// As formatações que ficam na barra, as quatro com atalho.
-    public static var toolbarFormats: [PasteTextFormat] {
-        formats.filter { shortcut(for: $0) != nil }
-    }
-
-    /// As que ficam no menu "Mais formatações" da barra: as sem atalho.
-    public static var menuFormats: [PasteTextFormat] {
-        formats.filter { shortcut(for: $0) == nil }
-    }
-
-    /// O atalho de menu da formatação, quando tem: ⌘⇧L lista, ⌘⇧T tarefas, ⌘⇧U maiúsculas, ⌘⇧K minúsculas.
+    /// O atalho de menu da transformação, quando tem: ⌘⇧U maiúsculas, ⌘⇧K minúsculas.
     public static func shortcut(for format: PasteTextFormat) -> Character? {
         switch format {
-        case .bulletList: "l"
-        case .taskList: "t"
         case .uppercase: "u"
         case .lowercase: "k"
-        case .original, .tidy, .joinedLines: nil
+        case .original, .tidy, .joinedLines, .bulletList, .taskList: nil
         }
     }
 }

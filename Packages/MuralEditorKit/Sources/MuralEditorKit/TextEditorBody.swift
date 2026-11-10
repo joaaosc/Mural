@@ -2,18 +2,23 @@ import AppKit
 import MuralKit
 import SwiftUI
 
-/// O campo de texto do editor: `EditorTextView` com a ponte dos anexos, ligado ao `TextEditorDocument`. A tira dos cartões vem dos
-/// serviços do ambiente (`editorServices`).
+/// O campo de texto do editor: `EditorTextView` com a ponte dos anexos, ligado ao `TextEditorDocument`, dentro da rolagem que passa
+/// por baixo da barra (`EditorScrollView`). A tira dos cartões vem dos serviços do ambiente (`editorServices`); a fonte, da escolha
+/// do editor (`EditorFonts`), com o código em mono e os títulos em negrito (`MarkdownSourceStyler`).
 struct TextEditorBody: NSViewRepresentable {
     let document: TextEditorDocument
+    let fonts: EditorFonts
 
     func makeCoordinator() -> Coordinator {
         Coordinator(document: document)
     }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let scrollView = NSTextView.scrollableTextView()
+        let scrollView = EditorScrollView()
+        scrollView.borderType = .noBorder
+        scrollView.hasVerticalScroller = true
         let textView = EditorTextView.make()
+        textView.frame = NSRect(origin: .zero, size: scrollView.contentSize)
         textView.autoresizingMask = [.width]
         textView.isVerticallyResizable = true
         textView.isHorizontallyResizable = false
@@ -23,6 +28,8 @@ struct TextEditorBody: NSViewRepresentable {
         textView.setAccessibilityLabel("Texto do cartão")
 
         context.coordinator.bridge.services = context.environment.resolvedEditorServices
+        context.coordinator.fonts = fonts
+        textView.font = fonts.body
         context.coordinator.install(in: textView)
         textView.delegate = context.coordinator
         scrollView.documentView = textView
@@ -30,25 +37,40 @@ struct TextEditorBody: NSViewRepresentable {
         scrollView.hasHorizontalScroller = false
         scrollView.additionalSafeAreaInsets.bottom = TextEditorWordCount.reservedHeight
         context.coordinator.bridge.reload(document.text)
+        context.coordinator.restyle()
         return scrollView
     }
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         let coordinator = context.coordinator
         let services = context.environment.resolvedEditorServices
+        // O que vem de fora (outros serviços, outro documento, texto trocado, outra fonte) refaz o estilo dos trechos; o que se
+        // digita já é estilizado em `textDidChange`.
+        var needsStyle = false
         if coordinator.bridge.services !== services {
             // Outros serviços: os anexos são redesenhados com a tira deles.
             coordinator.bridge.services = services
             coordinator.bridge.reload(document.text)
+            needsStyle = true
         }
         if coordinator.document !== document {
             // Outro documento: a ponte e o colar passam a servi-lo, e o campo mostra o texto dele.
             coordinator.document = document
             if let textView = scrollView.documentView as? EditorTextView { coordinator.install(in: textView) }
             coordinator.bridge.reload(document.text)
+            needsStyle = true
         }
         // O documento mudou por fora (limpar, abrir): o campo refaz o texto. Mudanças do próprio campo já chegaram ao documento.
-        if coordinator.bridge.markdown() != document.text { coordinator.bridge.reload(document.text) }
+        if coordinator.bridge.markdown() != document.text {
+            coordinator.bridge.reload(document.text)
+            needsStyle = true
+        }
+        if coordinator.fonts != fonts {
+            coordinator.fonts = fonts
+            (scrollView.documentView as? NSTextView)?.font = fonts.body
+            needsStyle = true
+        }
+        if needsStyle { coordinator.restyle() }
     }
 
     /// Leva as mudanças do campo (texto e seleção) para o documento, guarda o desfazer do campo, mantém o cursor fora da linha dos
@@ -57,6 +79,7 @@ struct TextEditorBody: NSViewRepresentable {
     final class Coordinator: NSObject, NSTextViewDelegate {
         var document: TextEditorDocument
         let bridge: EditorAttachmentBridge
+        var fonts = EditorFonts(design: .system, size: .regular)
         /// O desfazer do campo, só dele: recarregar o texto limpa este e nenhum outro.
         private let undo: UndoManager = {
             let manager = UndoManager()
@@ -86,6 +109,13 @@ struct TextEditorBody: NSViewRepresentable {
 
         func textDidChange(_ notification: Notification) {
             sync()
+            restyle()
+        }
+
+        /// O código em mono e os títulos em negrito, no texto que o campo mostra agora.
+        func restyle() {
+            guard let textView = bridge.textView else { return }
+            MarkdownSourceStyler.apply(fonts, to: textView)
         }
 
         func textViewDidChangeSelection(_ notification: Notification) {
@@ -103,13 +133,25 @@ struct TextEditorBody: NSViewRepresentable {
             return NSRange(location: location, length: 0)
         }
 
-        /// ⌫ e Delete junto de um anexo apagam o bloco, em vez de juntar o texto a ele.
+        /// ⌫ e Delete junto de um anexo apagam o bloco, em vez de juntar o texto a ele. Enter num item de lista continua a lista
+        /// (num item vazio, sai dela), e Tab e ⇧Tab mudam o nível do item (`MarkdownFormatter`); fora disso, as teclas de sempre.
         func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+            let markdown = bridge.markdown()
+            let selection = bridge.markdownSelection() ?? markdown.utf16.count..<markdown.utf16.count
+            let edit: MarkdownEdit?
             switch commandSelector {
-            case #selector(NSResponder.deleteBackward(_:)): bridge.deleteAttachmentBackward()
-            case #selector(NSResponder.deleteForward(_:)): bridge.deleteAttachmentForward()
-            default: false
+            case #selector(NSResponder.deleteBackward(_:)): return bridge.deleteAttachmentBackward()
+            case #selector(NSResponder.deleteForward(_:)): return bridge.deleteAttachmentForward()
+            case #selector(NSResponder.insertNewline(_:)): edit = MarkdownFormatter.continueBlock(in: markdown, selection: selection)
+            case #selector(NSResponder.insertTab(_:)): edit = MarkdownFormatter.indent(in: markdown, selection: selection, outdent: false)
+            case #selector(NSResponder.insertBacktab(_:)):
+                edit = MarkdownFormatter.indent(in: markdown, selection: selection, outdent: true)
+            default: return false
             }
+            guard let edit else { return false }
+            document.apply(edit)
+            textView.scrollRangeToVisible(textView.selectedRange())
+            return true
         }
 
         /// Os anexos ficam fora das reescritas das Ferramentas de Escrita.
@@ -136,7 +178,7 @@ private struct TextEditorBodySample: View {
     }()
 
     var body: some View {
-        TextEditorBody(document: document)
+        TextEditorBody(document: document, fonts: EditorFonts(design: .system, size: .regular))
             .frame(width: 520, height: 420)
     }
 }

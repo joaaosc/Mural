@@ -44,7 +44,7 @@ struct EditorApp: App {
                     EditorAutosave.shared?.scheduleSave(session.document)
                 }
         }
-        .defaultSize(width: 720, height: 520)
+        .defaultSize(width: 1000, height: 600)
         .windowResizability(.contentSize)
         // O sistema não restaura a janela: o conteúdo vem do rascunho próprio (`EditorAutosave`), e ela abre a cada abertura do app.
         .restorationBehavior(.disabled)
@@ -55,7 +55,7 @@ struct EditorApp: App {
 }
 
 /// Os menus do auxiliar: Arquivo com Novo e "Colar no Mural…" (⌘↩), e Fechar do sistema; Editar com os itens padrão, as
-/// formatações e Inserir; Formatar com negrito e itálico.
+/// transformações do texto e Inserir; Formatar com os estilos do Markdown e a fonte do editor (⌘= e ⌘− no tamanho da letra).
 struct EditorCommands: Commands {
     let session: TextEditorSession
 

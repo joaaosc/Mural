@@ -1,8 +1,9 @@
 import MuralKit
 import SwiftUI
 
-/// Os itens do editor de texto no menu Editar: as formatações (com os atalhos ⌘⇧L, ⌘⇧T, ⌘⇧U e ⌘⇧K), o submenu Inserir e, no Mural,
-/// "Colar no Mural…" (⌘↩). São os mesmos botões da barra do editor e valem com a janela dele em foco (`textEditorActions`).
+/// Os itens do editor de texto no menu Editar: as transformações do texto (com os atalhos ⌘⇧U e ⌘⇧K), o submenu Inserir e, no
+/// Mural, "Colar no Mural…" (⌘↩). São os mesmos botões da barra do editor e valem com a janela dele em foco (`textEditorActions`).
+/// Os estilos do Markdown (negrito, títulos, listas…) ficam no menu Formatar (`MarkdownFormatMenuContent`).
 ///
 /// O Editor do Mural põe "Colar no Mural…" no menu Arquivo (`TextEditorPasteMenuItem`) e passa `includesPaste: false`.
 public struct TextEditorMenuCommands: Commands {
@@ -53,22 +54,16 @@ public struct TextEditorPasteMenuItem: View {
     }
 }
 
-/// O menu Formatar do Editor do Mural: negrito (⌘B) e itálico (⌘I) no texto do editor. No Mural, o menu Formatar é do app e vale
-/// também para as notas.
+/// O menu Formatar do Editor do Mural: os estilos do Markdown e a fonte do editor (`MarkdownFormatMenuContent`), com ⌘= e ⌘− para o
+/// tamanho da letra. No Mural, o menu Formatar é do app e vale também para as notas.
 public struct TextEditorFormatCommands: Commands {
-    @FocusedValue(\.textEditorActions) private var actions
+    @FocusedValue(\.markdownFormatting) private var formatting
 
     public init() {}
 
     public var body: some Commands {
         CommandMenu("Formatar") {
-            Section {
-                Button("Negrito", systemImage: "bold") { actions?.applyEmphasis(.bold) }
-                    .keyboardShortcut("b", modifiers: .command)
-                Button("Itálico", systemImage: "italic") { actions?.applyEmphasis(.italic) }
-                    .keyboardShortcut("i", modifiers: .command)
-            }
-            .disabled(actions == nil)
+            MarkdownFormatMenuContent(formatting: formatting, includesFontSizeShortcuts: true)
         }
     }
 }

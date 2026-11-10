@@ -151,28 +151,49 @@ struct TextEditorDocumentTests {
         #expect(document.text == line)
     }
 
-    @Test("Negrito e itálico envolvem a seleção; uma seleção que toca a linha de um cartão não muda nada")
-    func emphasis() {
+    @Test("As formatações envolvem a seleção e acendem a barra; a linha de um cartão fica como está")
+    func formatting() throws {
         let document = TextEditorDocument()
         document.text = "ola mundo"
         document.selection = document.text.range(of: "mundo")
-        document.applyEmphasis(.bold)
+        document.perform(.inline(.bold))
         #expect(document.text == "ola **mundo**")
-        #expect(document.text[document.selection!] == "mundo")
+        #expect(document.text[try #require(document.selection)] == "mundo")
+        #expect(document.formattingState.inline == [.bold])
+        document.perform(.list(.task))
+        #expect(document.text == "- [ ] ola **mundo**")
+        #expect(document.formattingState.list == .task)
 
         let (withCard, line) = documentWithCard { line, _ in "ola\n\(line)" }
         withCard.selection = withCard.text.startIndex..<withCard.text.endIndex
-        withCard.applyEmphasis(.italic)
-        #expect(withCard.text == "ola\n\(line)")
+        withCard.perform(.inline(.italic))
+        #expect(withCard.text == "*ola*\n\(line)")
+        withCard.selection = withCard.text.range(of: line)
+        withCard.perform(.list(.bullet))
+        #expect(withCard.text == "*ola*\n\(line)")
     }
 
-    @Test("A contagem de palavras ignora as linhas de cartões e de imagens")
-    func wordCount() {
+    @Test("Link com texto selecionado: a seleção vira o texto do link")
+    func linkWrapsSelection() throws {
         let document = TextEditorDocument()
+        document.text = "ver Apple"
+        document.selection = document.text.range(of: "Apple")
+        #expect(document.wrapsSelectionInLink)
+        document.perform(.link(try #require(URL(string: "https://www.apple.com"))))
+        #expect(document.text == "ver [Apple](https://www.apple.com)")
+        #expect(!document.wrapsSelectionInLink)
+    }
+
+    @Test("A contagem chega depois da pausa e ignora as linhas de cartões e de imagens")
+    func counts() async throws {
+        let document = TextEditorDocument(suggestionDelay: .milliseconds(10))
         document.text = "uma duas  tres\n\nquatro"
-        #expect(document.wordCount == 4)
+        #expect(document.counts == .zero, "a contagem espera a pausa da digitação")
+        try await settle { document.counts.words == 4 }
+        #expect(document.counts.words == 4)
         document.insertCards([music])
-        #expect(document.wordCount == 4)
+        try await settle { document.text.contains("mural-card:") && document.counts.characters == 20 }
+        #expect(document.counts == TextCounts(words: 4, characters: 20))
         #expect(!document.isEmpty)
         #expect(TextEditorDocument().isEmpty)
     }

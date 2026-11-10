@@ -178,9 +178,10 @@ struct MuralCommands: Commands {
                 .keyboardShortcut("f", modifiers: [.command, .option])
             // Painel flutuante com busca aproximada sobre murais, cartões do mural aberto e comandos. Só com a janela do Mural em
             // foco: o painel mora nela.
+            // Com uma nota em edição, ⌘K é do link (Formatar › Link…), como nos editores do sistema; o item segue no menu e na barra.
             Button("Abrir Rápido…") { tabs.presentQuickOpen() }
                 .disabled(!(toolbarAvailable ?? false))
-                .keyboardShortcut("k", modifiers: .command)
+                .keyboardShortcut(formatting == nil ? KeyboardShortcut("k", modifiers: .command) : nil)
         }
         CommandGroup(after: .toolbar) {
             // O sistema não põe este item no menu Visualizar desta janela (só no menu de contexto da barra): o comando abre o
@@ -334,13 +335,8 @@ struct MuralCommands: Commands {
             DrawMenuContent(actions: actions)
         }
         CommandMenu("Formatar") {
-            Section {
-                Button("Negrito") { formatting?.apply(.bold) }
-                    .keyboardShortcut("b", modifiers: .command)
-                Button("Itálico") { formatting?.apply(.italic) }
-                    .keyboardShortcut("i", modifiers: .command)
-            }
-            .disabled(formatting == nil)
+            // Os estilos do Markdown e a fonte, com o foco no editor de texto ou numa nota em edição (os mesmos da barra do editor).
+            MarkdownFormatMenuContent(formatting: formatting)
             PDFHighlightMenuContent(highlights: reading?.highlights)
         }
     }

@@ -229,10 +229,8 @@ struct MuralApp: App {
             TextEditorView(session: textEditor)
                 // A tira dos cartões, a busca de música e os lembretes do Mural.
                 .environment(\.editorServices, MuralEditorServices.shared)
-                // Negrito e itálico do menu Formatar, o mesmo das notas.
-                .focusedSceneValue(\.markdownFormatting, MarkdownFormattingAction(apply: textEditor.document.applyEmphasis))
         }
-        .defaultSize(width: 720, height: 520)
+        .defaultSize(width: 1000, height: 600)
         .windowResizability(.contentSize)
         // O editor nunca volta sozinho (depois de uma queda, por exemplo): um editor vazio restaurado contaria como janela aberta
         // e impediria a abertura da janela dos murais no lançamento.
