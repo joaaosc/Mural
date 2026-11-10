@@ -202,8 +202,8 @@ private struct InkToolsPanelContent: View {
                 .accessibilityIdentifier("ink-clear")
             }
             .padding(.horizontal, 16)
-            .padding(.top, 12)
-            .padding(.bottom, 16)
+            .padding(.top, ScrollDissolve.restingTopInset + 4)
+            .padding(.bottom, ScrollDissolve.restingBottomInset)
         }
         .dissolvesUnderFixedBars()
         .scrollBounceBehavior(.basedOnSize)

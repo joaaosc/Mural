@@ -18,14 +18,34 @@ nonisolated struct ScrollDissolve: Equatable, Sendable {
     var top = Edge()
     var bottom = Edge()
 
-    /// Comprimento do esmaecimento: o bastante para a linha se dissolver sem parecer cortada, curto para a lista não ficar apagada.
-    static let rampLength: CGFloat = 16
+    /// Comprimento do esmaecimento: o bastante para a linha se dissolver sem parecer cortada (uma linha selecionada, com
+    /// preenchimento, não vira uma tarja cortada), curto para a lista não ficar apagada.
+    static let rampLength: CGFloat = 24
     /// Quanto da folga do bloco de cima (o vão entre o campo de busca e a borda do bloco) fica sem linha nenhuma: as linhas
     /// chegam a zero na borda de baixo do último controle, e não depois dela.
     static let topGap: CGFloat = 8
     /// O mesmo embaixo: a rampa termina na borda de cima do rodapé, e o primeiro controle dele começa 10 pt abaixo (o divisor da
     /// seção de música, quando existe, fica exatamente na borda).
     static let bottomGap: CGFloat = 0
+
+    /// A folga que o conteúdo da rolagem deixa junto de cada bloco para a primeira e a última linha ficarem inteiras no repouso:
+    /// a rampa inteira menos a folga que o próprio bloco já traz.
+    static var restingTopInset: CGFloat { rampLength - topGap }
+    static var restingBottomInset: CGFloat { rampLength - bottomGap }
+
+    /// A opacidade da rampa a `fraction` (0 a 1) do caminho: uma curva suave (3t² − 2t³), com inclinação zero nas duas pontas. A
+    /// reta começava a clarear de um golpe na borda da faixa transparente e deixava uma emenda visível.
+    static func rampOpacity(at fraction: CGFloat) -> CGFloat {
+        let t = min(max(fraction, 0), 1)
+        return t * t * (3 - 2 * t)
+    }
+
+    /// A rampa como degradê (de transparente a inteiro); a de baixo é a mesma, espelhada.
+    fileprivate static let rampGradient = Gradient(
+        stops: (0...8).map { step in
+            let fraction = CGFloat(step) / 8
+            return .init(color: .black.opacity(rampOpacity(at: fraction)), location: fraction)
+        })
 
     /// - Parameters:
     ///   - topInset: a altura que o bloco de cima ocupa na lista (o recuo de cima do conteúdo que rola), da borda da lista até a
@@ -49,6 +69,12 @@ nonisolated struct ScrollDissolve: Equatable, Sendable {
 
     init() {}
 
+    /// Faixas dadas direto, para uma lista que não rola sob bloco nenhum (a rampa de baixo de uma folha).
+    init(top: Edge, bottom: Edge) {
+        self.top = top
+        self.bottom = bottom
+    }
+
     /// Sem bloco (recuo zero, negativo ou não numérico) não há esmaecimento; com bloco, o recuo menos a folga fica transparente.
     private static func edge(inset: CGFloat, gap: CGFloat) -> Edge {
         guard inset.isFinite, inset > 0.5 else { return Edge() }
@@ -71,10 +97,10 @@ private struct ScrollDissolveMask: View {
     var body: some View {
         VStack(spacing: 0) {
             Color.clear.frame(height: layout.top.clear)
-            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+            LinearGradient(gradient: ScrollDissolve.rampGradient, startPoint: .top, endPoint: .bottom)
                 .frame(height: layout.top.ramp)
             Color.black
-            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+            LinearGradient(gradient: ScrollDissolve.rampGradient, startPoint: .bottom, endPoint: .top)
                 .frame(height: layout.bottom.ramp)
             Color.clear.frame(height: layout.bottom.clear)
         }
@@ -115,5 +141,15 @@ extension View {
     /// própria `ScrollView`; os blocos ficam direto sobre o vidro do painel.
     func dissolvesUnderFixedBars() -> some View {
         modifier(ScrollDissolveModifier())
+    }
+}
+
+extension View {
+    /// Só a rampa de baixo, para uma lista que termina num rodapé sem vidro por cima (as folhas dos apps): a última linha se
+    /// dissolve em vez de ser cortada pela linha do rodapé. Não mede nada e não mexe nas margens.
+    func dissolvesAtBottomEdge(_ length: CGFloat = ScrollDissolve.rampLength) -> some View {
+        mask {
+            ScrollDissolveMask(layout: ScrollDissolve(top: .init(), bottom: .init(clear: 0, ramp: length)))
+        }
     }
 }

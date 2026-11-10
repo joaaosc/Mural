@@ -178,9 +178,9 @@ struct MuralsSidebar: View {
                 }
             }
             .padding(.horizontal, 10)
-            // Folga que mantém a primeira e a última linha inteiras no repouso: o esmaecimento ocupa os 16 pt junto de cada bloco.
-            .padding(.top, 8)
-            .padding(.bottom, 16)
+            // Folga que mantém a primeira e a última linha inteiras no repouso: o esmaecimento ocupa a rampa junto de cada bloco.
+            .padding(.top, ScrollDissolve.restingTopInset)
+            .padding(.bottom, ScrollDissolve.restingBottomInset)
         }
         .dissolvesUnderFixedBars()
         .overlay { emptyState(sections: sections) }
