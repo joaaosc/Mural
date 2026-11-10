@@ -33,7 +33,9 @@ struct QuickOpenRow: View {
             }
             .padding(.horizontal, 12)
             .frame(height: QuickOpenPanel.rowHeight)
-            .background(isSelected ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(.clear), in: ConcentricRectangle())
+            // 12 = 20 do painel menos 8 de recuo da lista (concêntrico por construção). `ConcentricRectangle` dentro da rolagem não
+            // arredondou o canto na tela (medido), então o raio é fixo.
+            .background(isSelected ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 12))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
