@@ -128,6 +128,7 @@ struct TutorialView: View {
         }
         .padding(28)
         .frame(width: 440)
+        .screenSheen()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tutorial-sheet")
     }

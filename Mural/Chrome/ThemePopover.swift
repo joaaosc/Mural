@@ -41,6 +41,7 @@ struct ThemePopover: View {
         }
         .padding(16)
         .frame(minWidth: 220)
+        .screenSheen()
         .focusable()
         .focusEffectDisabled()
         .focused($isPopoverFocused)

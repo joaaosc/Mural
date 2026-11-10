@@ -25,6 +25,7 @@ struct WelcomeSheet: View {
         .padding(.horizontal, 32)
         .padding(.vertical, 24)
         .frame(width: 760, height: 540)
+        .screenSheen()
         .defaultFocus($isContinueFocused, true)
         // Com a folha ainda entrando, o foco padrão não pega e cai no primeiro controle: pede de novo depois que ela assenta.
         .task {
