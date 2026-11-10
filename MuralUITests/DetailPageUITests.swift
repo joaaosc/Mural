@@ -537,6 +537,77 @@ final class DetailPageUITests: XCTestCase {
         attachScreenshot(of: app, named: "livro-reaberto")
     }
 
+    /// O painel de leitura do livro (⌃⌘I): o sumário marca o capítulo atual, leva ao capítulo e recolhe o nível; a busca (⌘F) conta os
+    /// achados e escolher um leva ao capítulo dele; o livro não tem a aba Destaques.
+    @MainActor
+    func testBookPanelShowsOutlineAndSearches() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        let url = try Self.makeBookFolder(named: "leitor-livro-painel")
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.writeObjects([url as NSURL])
+        app.typeKey("v", modifierFlags: .command)
+        let card = app.buttons["Livro do Leitor"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 8), "⌘V com a pasta .epub deveria criar um cartão de livro")
+        card.click()
+        let indicator = app.descendants(matching: .any)["book-page-indicator"].firstMatch
+        let opened = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label BEGINSWITH %@", "Capítulo 1 de 2 · página 1 de "), object: indicator)
+        XCTAssertEqual(XCTWaiter.wait(for: [opened], timeout: 10), .completed, "o livro abre no começo: \(indicator.label)")
+
+        // O painel abre pelo atalho (o botão da pílula é só do PDF) e tem as abas do livro, sem Destaques.
+        app.typeKey("i", modifierFlags: [.command, .control])
+        XCTAssertTrue(app.descendants(matching: .any)["reading-panel"].firstMatch.waitForExistence(timeout: 5), "⌃⌘I abre o painel")
+        XCTAssertTrue(app.buttons["reading-panel-tab-outline"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["reading-panel-tab-search"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["reading-panel-tab-highlights"].firstMatch.exists, "destaques de livro ficam para depois")
+
+        // Sumário: a linha do capítulo 1 está marcada; clicar na do capítulo 2 leva a ele e passa a marca.
+        let first = app.buttons["reading-outline-row-0"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 5), "o sumário do livro lista as linhas")
+        XCTAssertEqual(first.label, "Capítulo um, selecionado")
+        app.buttons["reading-outline-row-2"].firstMatch.click()
+        let atChapterTwo = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label BEGINSWITH %@", "Capítulo 2 de 2 · página "), object: indicator)
+        XCTAssertEqual(XCTWaiter.wait(for: [atChapterTwo], timeout: 10), .completed, "a linha leva ao capítulo: \(indicator.label)")
+        let marked = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label == %@", "Capítulo dois, selecionado"),
+            object: app.buttons["reading-outline-row-2"].firstMatch)
+        XCTAssertEqual(XCTWaiter.wait(for: [marked], timeout: 5), .completed, "a marca acompanha o capítulo")
+
+        // Recolher o nível esconde a linha filha; abrir devolve.
+        let toggle = app.buttons["reading-outline-toggle-0"].firstMatch
+        XCTAssertEqual(toggle.label, "Recolher Capítulo um")
+        toggle.click()
+        XCTAssertTrue(app.buttons["reading-outline-row-1"].firstMatch.waitForNonExistence(timeout: 5), "recolher esconde a filha")
+        XCTAssertEqual(app.buttons["reading-outline-toggle-0"].firstMatch.label, "Expandir Capítulo um")
+        app.buttons["reading-outline-toggle-0"].firstMatch.click()
+        XCTAssertTrue(app.buttons["reading-outline-row-1"].firstMatch.waitForExistence(timeout: 5), "expandir devolve a filha")
+
+        // Busca: ⌘F no livro abre a aba, a palavra só existe no capítulo 2 (a leitura volta ao 1 antes, para provar a viagem).
+        app.buttons["reading-outline-row-0"].firstMatch.click()
+        let backAtOne = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label BEGINSWITH %@", "Capítulo 1 de 2 · página "), object: indicator)
+        XCTAssertEqual(XCTWaiter.wait(for: [backAtOne], timeout: 10), .completed, "volta ao capítulo 1: \(indicator.label)")
+        app.typeKey("f", modifierFlags: .command)
+        let field = app.textFields["reading-search-field"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "⌘F abre a busca do livro")
+        field.typeText("lanterna")
+        let count = app.descendants(matching: .any)["reading-search-count"].firstMatch
+        let counted = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "1 resultado"), object: count)
+        XCTAssertEqual(XCTWaiter.wait(for: [counted], timeout: 10), .completed, "a contagem do livro: \(count.label)")
+        XCTAssertTrue(indicator.label.hasPrefix("Capítulo 1 de 2"), "digitar não muda a leitura de lugar: \(indicator.label)")
+        let hit = app.buttons["reading-search-row-0"].firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 5))
+        XCTAssertTrue(hit.label.hasPrefix("Capítulo 2 · Capítulo dois: "), hit.label)
+        hit.click()
+        let atHit = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label BEGINSWITH %@", "Capítulo 2 de 2 · página "), object: indicator)
+        XCTAssertEqual(XCTWaiter.wait(for: [atHit], timeout: 10), .completed, "o achado leva ao capítulo dele: \(indicator.label)")
+        attachScreenshot(of: app, named: "livro-painel-busca")
+    }
+
     /// A pasta `.epub` que o app Livros guarda: dois capítulos, o primeiro longo o bastante para várias páginas.
     private static func makeBookFolder(named name: String) throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).epub", isDirectory: true)
@@ -560,11 +631,22 @@ final class DetailPageUITests: XCTestCase {
                 <dc:title>Livro do Leitor</dc:title><dc:language>pt-BR</dc:language>
               </metadata>
               <manifest>
+                <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
                 <item id="c1" href="cap1.xhtml" media-type="application/xhtml+xml"/>
                 <item id="c2" href="cap2.xhtml" media-type="application/xhtml+xml"/>
               </manifest>
               <spine><itemref idref="c1"/><itemref idref="c2"/></spine>
             </package>
+            """,
+            "OEBPS/nav.xhtml": """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
+            <head><title>Sumário</title></head>
+            <body><nav epub:type="toc"><ol>
+              <li><a href="cap1.xhtml">Capítulo um</a>
+                <ol><li><a href="cap1.xhtml">Começo do um</a></li></ol></li>
+              <li><a href="cap2.xhtml#dois">Capítulo dois</a></li>
+            </ol></nav></body></html>
             """,
             "OEBPS/cap1.xhtml": """
             <?xml version="1.0" encoding="UTF-8"?>
@@ -574,7 +656,7 @@ final class DetailPageUITests: XCTestCase {
             "OEBPS/cap2.xhtml": """
             <?xml version="1.0" encoding="UTF-8"?>
             <html xmlns="http://www.w3.org/1999/xhtml"><head><title>Dois</title></head>
-            <body><h1>Capítulo dois</h1>\(paragraph)</body></html>
+            <body><h1 id="dois">Capítulo dois</h1>\(paragraph)<p>Uma lanterna acesa na proa.</p></body></html>
             """,
         ]
         for (path, content) in files {
