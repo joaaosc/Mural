@@ -14,6 +14,7 @@ struct BookCard: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.cardIsDimmed) private var isDimmed
+    @Environment(\.cardIsHovered) private var isHovered
     /// Os pousos do ponteiro que tocaram o brilho. Só este cartão guarda o número, e só muda no pouso: nada por quadro.
     @State private var plays = 0
     @State private var lastPlay = Date.distantPast
@@ -39,12 +40,23 @@ struct BookCard: View {
                 .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .contentShape(Theme.shape(for: .book))
-        .onHover { inside in
+        // O ponteiro vem do `CardButton` (que já o acompanha para a música): é o `onHover` de fora do botão, junto dos outros do cartão.
+        .onChange(of: isHovered) { _, inside in
             guard inside, !reduceMotion, !isDimmed, Self.shouldPlay(since: lastPlay, now: .now) else { return }
             lastPlay = .now
             plays &+= 1
         }
     }
+}
+
+extension BoardItem {
+    /// Desenhado pelo `BookCard`: o livro de arquivo e o cartão do Livros.
+    var isBookCard: Bool { kind == .book || appLink?.app == .books }
+}
+
+extension EnvironmentValues {
+    /// O ponteiro está sobre o cartão. Quem o põe é o `CardButton` (só para os tipos que reagem ao pouso: o livro e a música).
+    @Entry var cardIsHovered = false
 }
 
 #if DEBUG

@@ -74,6 +74,7 @@ struct CardButton: View {
                 if rendersContent {
                     CardView(item: item, model: model)
                         .environment(\.hoverVideoPreviewEnabled, allowsHoverVideo)
+                        .environment(\.cardIsHovered, isHovering)
                     // A legenda e as etiquetas dividem o canto de baixo: as etiquetas ficam acima da legenda.
                     VStack(alignment: .leading, spacing: 0) {
                         CardTagsRow(tags: item.tags)
@@ -129,7 +130,7 @@ struct CardButton: View {
         .overlay(alignment: .topLeading) { musicToggle }
         .overlay(alignment: .trailing) { audioToggle }
         .overlay(alignment: .bottomTrailing) { shortcutRun }
-        .onHover { if item.kind == .music { isHovering = $0 } }
+        .onHover { if item.kind == .music || item.isBookCard { isHovering = $0 } }
         .contextMenu {
             DeferredMenu {
                 Button("Abrir", action: onOpen)
