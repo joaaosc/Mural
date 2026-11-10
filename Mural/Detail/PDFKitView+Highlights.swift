@@ -63,12 +63,11 @@ extension PDFKitView.Coordinator {
         view.clearSelection()
     }
 
-    /// Leva o PDF ao trecho e o seleciona, como um achado da busca.
+    /// Leva o PDF ao trecho. Sem selecioná-lo: a seleção cobriria a cor do destaque.
     func showHighlight(_ id: UUID, in view: PDFView) {
         guard let document = view.document, let highlight = painter.highlight(id),
             let selection = PDFHighlightGeometry.locate(highlight, in: document)
         else { return }
-        view.setCurrentSelection(selection, animate: true)
         view.go(to: selection)
     }
 

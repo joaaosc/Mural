@@ -8,7 +8,7 @@ struct PDFHighlightCommands {
     var apply: (StickyColor, Set<UUID>?) -> Void
     /// Tira os destaques do cartão.
     var remove: (Set<UUID>) -> Void
-    /// Leva o PDF ao trecho e o seleciona.
+    /// Leva o PDF ao trecho.
     var show: (UUID) -> Void
 }
 

@@ -471,6 +471,9 @@ final class DetailPageUITests: XCTestCase {
         XCTAssertTrue(firstRow.waitForExistence(timeout: 5), "o trecho destacado vira uma linha da aba")
         XCTAssertTrue(firstRow.label.contains("Primeira página"), "a linha traz o trecho: \(firstRow.label)")
         XCTAssertTrue(firstRow.label.contains("amarelo"), "a cor padrão é o amarelo: \(firstRow.label)")
+        // A linha leva o PDF ao trecho: a captura mostra a cor pintada na página.
+        firstRow.click()
+        Thread.sleep(forTimeInterval: 0.6)
         attachScreenshot(of: app, named: "destaques-lista")
 
         // Fecha a página e abre de novo: o destaque mora no mural.
