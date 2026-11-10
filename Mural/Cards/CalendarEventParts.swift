@@ -61,12 +61,17 @@ struct CalendarEventBlock: View {
     var titleFont: Font = .subheadline.bold()
     var continues = false
 
+    /// A forma do bloco: canto fixo e contínuo; embaixo reta quando o evento continua além do que o bloco mostra.
+    static func shape(continues: Bool) -> UnevenRoundedRectangle {
+        let bottom = continues ? 0 : Theme.eventBlockCorner
+        return UnevenRoundedRectangle(
+            topLeadingRadius: Theme.eventBlockCorner, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom,
+            topTrailingRadius: Theme.eventBlockCorner, style: .continuous)
+    }
+
     var body: some View {
         let accent = event.accent(isPast: isPast)
-        let corner = Theme.insetCorners
-        let shape = ConcentricRectangle(
-            topLeadingCorner: corner, topTrailingCorner: corner,
-            bottomLeadingCorner: continues ? .fixed(0) : corner, bottomTrailingCorner: continues ? .fixed(0) : corner)
+        let shape = Self.shape(continues: continues)
         let time = Text(CalendarEventFormat.timeText(event)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
         ViewThatFits(in: .vertical) {
             VStack(alignment: .leading, spacing: 1) {

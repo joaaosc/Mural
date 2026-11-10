@@ -65,10 +65,13 @@ enum Theme {
     static let mediaCorner: CGFloat = 12
     /// Post-it: papel de verdade, quase reto.
     static let stickyCorner: CGFloat = 3
-    /// O menor raio de uma forma que mora dentro de um cartão (legenda, faixa de evento). Perto de um canto ela acompanha o raio
-    /// do cartão menos o recuo (`ConcentricRectangle` sob o `containerShape` do `CardButton`); longe dos cantos, ou quando o
-    /// recuo come o raio, fica neste piso em vez de virar uma quina.
+    /// O menor raio da legenda, que mora dentro do cartão. Perto de um canto ela acompanha o raio do cartão menos o recuo
+    /// (`ConcentricRectangle` sob o `containerShape` do `CardButton`); quando o recuo come o raio, fica neste piso em vez de virar
+    /// uma quina.
     static let insetCorner: CGFloat = 4
+    /// A faixa do evento do Calendário: fica longe dos cantos do cartão, então o raio é fixo. Também não depende de
+    /// `containerShape`, que a capa e a exportação não põem.
+    static let eventBlockCorner: CGFloat = 5
     /// O ícone do site no cartão de link (10 pt): a proporção de um ícone de app.
     static let iconCorner: CGFloat = 2
 
