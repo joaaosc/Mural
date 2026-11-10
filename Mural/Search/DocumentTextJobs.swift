@@ -10,13 +10,15 @@ extension DocumentTextCache {
 }
 
 extension LibrarySearchModel {
-    /// Um pedido de extração para cada PDF e EPUB do mural, apontando para o arquivo na pasta `Items/` do pacote. Sem o pacote
-    /// (rota sem mural) ou sem o arquivo no disco ainda (importado e não gravado), o indexador simplesmente pula o pedido.
-    func documentJobs(for board: Board, boardID: BoardID, route: BoardRoute) async -> [DocumentTextIndexer.Job] {
+    /// Um pedido de extração para cada PDF e EPUB do mural, apontando para o arquivo na pasta `Items/` do pacote. Sem o arquivo no
+    /// disco ainda (importado e não gravado), o indexador simplesmente pula o pedido.
+    ///
+    /// Devolve `nil` quando a pasta do mural não foi achada (rota sem mural): NÃO é "sem documentos". Quem chama não pode contar
+    /// os arquivos desse mural como inexistentes, senão a poda do cache apagaria o texto dos PDFs dele.
+    func documentJobs(for board: Board, boardID: BoardID, route: BoardRoute) async -> [DocumentTextIndexer.Job]? {
         let documents = board.items.filter { ($0.kind == .pdf || $0.kind == .book) && $0.fileName != nil }
-        guard !documents.isEmpty, let package = try? await library.repository(for: route).packageURL(for: boardID) else {
-            return []
-        }
+        guard !documents.isEmpty else { return [] }
+        guard let package = try? await library.repository(for: route).packageURL(for: boardID) else { return nil }
         let items = package.appendingPathComponent("Items", isDirectory: true)
         return documents.compactMap { item in
             guard let name = item.fileName else { return nil }

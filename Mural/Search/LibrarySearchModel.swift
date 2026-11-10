@@ -247,7 +247,12 @@ final class LibrarySearchModel {
             }
             await index.replace(
                 boardID: boardID, board: board, name: entry.manifest.name, updatedAt: entry.manifest.updatedAt)
-            let documents = await documentJobs(for: board, boardID: boardID, route: entry.route)
+            guard let documents = await documentJobs(for: board, boardID: boardID, route: entry.route) else {
+                // Sem a pasta do mural a lista de arquivos dele é desconhecida: sem poda nesta passada, e sem marca, para a
+                // próxima tentar de novo.
+                readEveryBoard = false
+                continue
+            }
             documentFileNames[boardID] = Set(documents.map(\.fileName))
             await documentIndexer.enqueue(documents)
             marks[boardID] = Mark(contentRevision: entry.manifest.contentRevision, name: entry.manifest.name)

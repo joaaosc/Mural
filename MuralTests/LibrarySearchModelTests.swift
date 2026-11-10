@@ -240,6 +240,24 @@ struct LibrarySearchModelTests {
         #expect(hit.snippet?.text.contains("garantia cobre") == true)
     }
 
+    @Test("Sem a pasta do mural os pedidos de documento são desconhecidos (nil), não uma lista vazia que apagaria o cache")
+    func unknownPackageIsNotAnEmptyDocumentList() async throws {
+        let (library, directory) = try makeLibrary()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let route = try await library.createNamedBoard("Manuais")
+        let boardID = try #require(try await library.open(route)).manifest.id
+        let search = LibrarySearchModel(library: library, documentCache: nil)
+        let pdf = BoardItem(kind: .pdf, title: "Manual", fileName: "A1.pdf")
+
+        let found = await search.documentJobs(for: Board(items: [pdf]), boardID: boardID, route: route)
+        #expect(found?.map(\.fileName) == ["A1.pdf"])
+        // Rota sem mural: a pasta não existe, e isso não é "o mural não tem documentos".
+        #expect(await search.documentJobs(for: Board(items: [pdf]), boardID: boardID, route: .library) == nil)
+        // Mural sem PDF nem livro não precisa da pasta para saber que a lista é vazia.
+        let note = BoardItem(kind: .text, title: "Nota")
+        #expect(await search.documentJobs(for: Board(items: [note]), boardID: boardID, route: .library)?.isEmpty == true)
+    }
+
     @Test("Sugestões compactas escondem o que já virou ficha")
     func unselectedSuggestions() {
         let search = LibrarySearchModel(library: BoardLibrary(rootDirectory: FileManager.default.temporaryDirectory))
