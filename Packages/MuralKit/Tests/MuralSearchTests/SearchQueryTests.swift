@@ -7,6 +7,7 @@ struct SearchQueryTests {
     typealias Term = SearchQuery.Term
 
     private func terms(_ text: String) -> [Term] { SearchQuery(parsing: text).terms }
+    private func sides(_ text: String) -> [[Term]] { SearchQuery(parsing: text).alternatives }
 
     @Test func palavrasSaoNormalizadas() {
         #expect(terms("  Ação  VIAGEM ") == [.word("acao"), .word("viagem")])
@@ -85,5 +86,60 @@ struct SearchQueryTests {
         #expect(terms("tipo:xyz") == [.word("tipo:xyz")])
         #expect(terms("cor:xyz") == [.word("cor:xyz")])
         #expect(terms("foo:bar") == [.word("foo:bar")])
+    }
+
+    // MARK: OU
+
+    @Test(arguments: ["OU", "OR", "|"]) func ouSeparaOsLadosEOEPrendeMais(_ separator: String) {
+        #expect(sides("casa jardim \(separator) quintal") == [[.word("casa"), .word("jardim")], [.word("quintal")]])
+        #expect(sides("a \(separator) b \(separator) c") == [[.word("a")], [.word("b")], [.word("c")]])
+    }
+
+    @Test func barraColadaTambemSepara() {
+        #expect(sides("casa|quintal") == [[.word("casa")], [.word("quintal")]])
+        #expect(sides("casa |quintal") == [[.word("casa")], [.word("quintal")]])
+        #expect(sides("tag:a|tag:b") == [[.tag("a")], [.tag("b")]])
+    }
+
+    @Test func ouEmMinusculoContinuaPalavraComum() {
+        #expect(sides("casa ou quintal") == [[.word("casa"), .word("ou"), .word("quintal")]])
+        #expect(sides("casa or quintal") == [[.word("casa"), .word("or"), .word("quintal")]])
+        #expect(sides("casa Ou quintal") == [[.word("casa"), .word("ou"), .word("quintal")]])
+    }
+
+    @Test func ouNoComecoNoFimOuRepetidoViraPalavra() {
+        #expect(sides("OU casa") == [[.word("ou"), .word("casa")]])
+        #expect(sides("casa OU") == [[.word("casa"), .word("ou")]])
+        #expect(sides("OU") == [[.word("ou")]])
+        #expect(sides("casa OU OU quintal") == [[.word("casa"), .word("ou"), .word("ou"), .word("quintal")]])
+        #expect(sides("casa || quintal") == [[.word("casa"), .word("|"), .word("|"), .word("quintal")]])
+        #expect(sides("|") == [[.word("|")]])
+        // Um OU válido continua separando mesmo que outro, no fim, vire palavra.
+        #expect(sides("a OU b OU") == [[.word("a")], [.word("b"), .word("ou")]])
+    }
+
+    @Test func ouDentroDeAspasNaoSepara() {
+        #expect(sides("\"casa OU quintal\"") == [[.phrase("casa ou quintal")]])
+        #expect(sides("\"casa|quintal\"") == [[.phrase("casa|quintal")]])
+        #expect(sides("tag:\"a OU b\"") == [[.tag("a ou b")]])
+        #expect(sides("-\"a OU b\"") == [[.excluded("a ou b")]])
+    }
+
+    @Test func exclusaoEOperadoresValemEmCadaLado() {
+        #expect(
+            sides("casa -rascunho OU tag:viagem cor:azul")
+                == [[.word("casa"), .excluded("rascunho")], [.tag("viagem"), .color(.blue)]])
+        #expect(sides("-a OU -b") == [[.excluded("a")], [.excluded("b")]])
+    }
+
+    @Test func ladoSemTermoSome() {
+        #expect(sides("casa OU tag:") == [[.word("casa")]])
+        #expect(sides("tag: OU casa") == [[.word("casa")]])
+        #expect(SearchQuery(parsing: "tag: OU cor:").isEmpty)
+    }
+
+    @Test func termsJuntaOsLadosNaOrdemEscrita() {
+        #expect(terms("a b OU c") == [.word("a"), .word("b"), .word("c")])
+        #expect(!SearchQuery(parsing: "a OU b").isEmpty)
     }
 }

@@ -69,7 +69,7 @@ public actor SearchIndex {
     public func boardIDs(matching query: SearchQuery) -> Set<BoardID> {
         guard !query.isEmpty else { return [] }
         var found = Set<BoardID>()
-        for (boardID, boardEntries) in entries where boardEntries.contains(where: { Self.passes($0, query.terms) }) {
+        for (boardID, boardEntries) in entries where boardEntries.contains(where: { Self.passes($0, query) }) {
             found.insert(boardID)
         }
         return found
@@ -77,18 +77,16 @@ public actor SearchIndex {
 
     public func search(_ query: SearchQuery, limit: Int = 200) -> SearchResults {
         guard !query.isEmpty else { return .empty }
-        let positives = query.terms.compactMap { term -> String? in
-            switch term {
-            case .word(let value), .phrase(let value): value
-            default: nil
-            }
-        }
+        let positives = query.alternatives.map(Self.positives)
 
         // shortcut: varredura linear de todos os documentos a cada consulta; indexar por palavra quando passar de ~100 mil cartões
-        var matched: [(entry: Entry, score: Int)] = []
+        var matched: [(entry: Entry, score: Int, sides: [Int])] = []
         for boardEntries in entries.values {
-            for entry in boardEntries where Self.passes(entry, query.terms) {
-                matched.append((entry, Self.score(entry, positives)))
+            for entry in boardEntries {
+                let sides = query.alternatives.indices.filter { Self.passes(entry, query.alternatives[$0]) }
+                // Com mais de um lado casando, vale a pontuação do melhor.
+                guard let best = sides.map({ Self.score(entry, positives[$0]) }).max() else { continue }
+                matched.append((entry, best, sides))
             }
         }
         matched.sort { lhs, rhs in
@@ -104,7 +102,12 @@ public actor SearchIndex {
 
         let total = matched.count
         // Os realces só são calculados para quem sobrou depois do corte.
-        let hits = matched.prefix(max(limit, 0)).map { Self.hit($0.entry, score: $0.score, terms: positives) }
+        let hits = matched.prefix(max(limit, 0)).map { match in
+            // Realça o que veio dos lados que casaram. Com um lado só é a lista exata de sempre; com vários, sem repetir palavra.
+            var seen = Set<String>()
+            let terms = match.sides.flatMap { positives[$0] }.filter { query.alternatives.count == 1 || seen.insert($0).inserted }
+            return Self.hit(match.entry, score: match.score, terms: terms)
+        }
 
         var order: [BoardID] = []
         var byBoard: [BoardID: [SearchHit]] = [:]
@@ -120,6 +123,20 @@ public actor SearchIndex {
     }
 
     // MARK: Filtro e pontuação
+
+    /// As palavras e frases de um lado: as que pontuam e são realçadas.
+    private static func positives(_ terms: [SearchQuery.Term]) -> [String] {
+        terms.compactMap { term -> String? in
+            switch term {
+            case .word(let value), .phrase(let value): value
+            default: nil
+            }
+        }
+    }
+
+    private static func passes(_ entry: Entry, _ query: SearchQuery) -> Bool {
+        query.alternatives.contains { passes(entry, $0) }
+    }
 
     private static func passes(_ entry: Entry, _ terms: [SearchQuery.Term]) -> Bool {
         for term in terms {

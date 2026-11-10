@@ -114,6 +114,70 @@ struct SearchIndexTests {
         #expect(await built.boardIDs(matching: SearchQuery(parsing: "gato")) == [boardA, boardB])
     }
 
+    // MARK: OU
+
+    @Test func ouDevolveQuemCasaComQualquerLado() async {
+        let docs = [
+            card(boardA, "Um", fields: [.text: "gato"]), card(boardA, "Dois", fields: [.text: "cachorro"]),
+            card(boardA, "Tres", fields: [.text: "peixe"]),
+        ]
+        #expect(await titles(docs, "gato OU cachorro").sorted() == ["Dois", "Um"])
+        #expect(await titles(docs, "gato OR cachorro").sorted() == ["Dois", "Um"])
+        #expect(await titles(docs, "gato|cachorro").sorted() == ["Dois", "Um"])
+        // Em minúsculas é só uma palavra: ninguém tem "ou" no texto.
+        #expect(await titles(docs, "gato ou cachorro").isEmpty)
+    }
+
+    @Test func eImplicitoPrendeMaisQueOu() async {
+        let docs = [
+            card(boardA, "Um", fields: [.text: "casa jardim"]), card(boardA, "Dois", fields: [.text: "casa"]),
+            card(boardA, "Tres", fields: [.text: "quintal"]), card(boardA, "Quatro", fields: [.text: "jardim"]),
+        ]
+        #expect(await titles(docs, "casa jardim OU quintal").sorted() == ["Tres", "Um"])
+    }
+
+    @Test func exclusaoETagValemEmCadaLadoDoOu() async {
+        let docs = [
+            card(boardA, "Um", tags: ["viagem"], fields: [.text: "gato"]), card(boardA, "Dois", fields: [.text: "gato rascunho"]),
+            card(boardA, "Tres", tags: ["viagem"], fields: [.text: "peixe"]), card(boardA, "Quatro", fields: [.text: "peixe"]),
+        ]
+        // Lado 1: gato sem rascunho. Lado 2: etiqueta viagem.
+        #expect(await titles(docs, "gato -rascunho OU tag:viagem").sorted() == ["Tres", "Um"])
+        #expect(await titles(docs, "tag:viagem peixe OU gato -rascunho").sorted() == ["Tres", "Um"])
+    }
+
+    @Test func ouPontuaPeloMelhorLadoSemSomar() async throws {
+        let docs = [card(boardA, "gato", fields: [.text: "cachorro"])]
+        let hit = try #require(await index(docs).search(SearchQuery(parsing: "gato OU cachorro")).groups.first?.hits.first)
+        #expect(hit.score == 40)
+    }
+
+    @Test func ouRealcaOQueCasouNosLadosQueCasaram() async throws {
+        let docs = [
+            card(boardA, "Um", fields: [.text: "um gato aqui"]), card(boardA, "Dois", fields: [.text: "um cachorro ali"]),
+            card(boardA, "Tres", fields: [.text: "gato e cachorro e gato"]),
+        ]
+        let hits = await index(docs).search(SearchQuery(parsing: "gato OU cachorro")).groups.flatMap(\.hits)
+        func marked(_ title: String) throws -> [String] {
+            let snippet = try #require(hits.first { $0.document.title == title }?.snippet)
+            return snippet.matches.map { String(snippet.text[$0]) }
+        }
+        #expect(try marked("Um") == ["gato"])
+        #expect(try marked("Dois") == ["cachorro"])
+        #expect(try marked("Tres") == ["gato", "cachorro", "gato"])
+    }
+
+    @Test func ouTambemValeParaAGaleria() async {
+        let docs = [card(boardA, name: "A", "x", fields: [.text: "gato"]), card(boardB, name: "B", "y", fields: [.text: "cachorro"])]
+        let ids = await index(docs).boardIDs(matching: SearchQuery(parsing: "gato OU cachorro"))
+        #expect(ids == [boardA, boardB])
+    }
+
+    @Test func ouComUmLadoSemTermoBuscaSoOOutro() async {
+        let docs = [card(boardA, "Um", fields: [.text: "gato"]), card(boardA, "Dois", fields: [.text: "peixe"])]
+        #expect(await titles(docs, "gato OU tag:") == ["Um"])
+    }
+
     @Test func consultaVaziaDevolveVazio() async {
         let results = await index([card(boardA, "x")]).search(SearchQuery(parsing: " "))
         #expect(results == .empty)
