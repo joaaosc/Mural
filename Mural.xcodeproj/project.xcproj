@@ -75,6 +75,10 @@
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "MuralKit",
+          "product-name": "MuralBook",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "MuralKit",
           "product-name": "MuralKit",
           "build-phase": { "build-phase": "frameworks" },
         }, {
