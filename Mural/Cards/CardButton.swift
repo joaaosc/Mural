@@ -483,6 +483,16 @@ private struct ReminderToggleButton: View {
     }
 }
 
+extension View {
+    /// O fundo dos botões redondos de dentro do cartão: material comum (o vidro fica na camada de controles, não no conteúdo) e um
+    /// contorno fino, sem o qual o círculo some sobre papel escuro ou sobre uma foto da mesma luminância. O material desenha
+    /// também sob o shader de esmaecer do mural (medido nos três botões, no claro e no escuro).
+    func roundCardButtonBackground() -> some View {
+        background(.regularMaterial, in: .circle)
+            .overlay { Circle().strokeBorder(.separator) }
+    }
+}
+
 /// Tocar/pausar do cartão de música. O botão cresce com `scaleEffect` (como a alça de `ResizeHandle`) até ter 20 pt na tela,
 /// preso ao canto de cima à esquerda, sem mudar o desenho com o mural no zoom normal.
 private struct MusicToggleButton: View {
@@ -508,7 +518,7 @@ private struct MusicToggleButton: View {
                 }
             }
             .frame(width: Self.side, height: Self.side)
-            .background(.regularMaterial, in: .circle)
+            .roundCardButtonBackground()
             .contentShape(.circle)
         }
         .buttonStyle(.plain)
@@ -533,7 +543,7 @@ private struct ShortcutRunButton: View {
             Image(systemName: "play.fill")
                 .font(.system(size: 12, weight: .semibold))
                 .frame(width: Self.side, height: Self.side)
-                .background(.regularMaterial, in: .circle)
+                .roundCardButtonBackground()
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
@@ -566,7 +576,7 @@ private struct AudioToggleButton: View {
             Image(systemName: playing ? "pause.fill" : "play.fill")
                 .font(.system(size: 12, weight: .semibold))
                 .frame(width: Self.side, height: Self.side)
-                .background(.regularMaterial, in: .circle)
+                .roundCardButtonBackground()
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
