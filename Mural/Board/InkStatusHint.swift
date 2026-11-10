@@ -31,9 +31,9 @@ struct InkStatusHint: View {
                     .font(.callout)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
-                    .background(.regularMaterial, in: .capsule)
-                    // Um elemento só, com o texto no RÓTULO (como o cartão de instrução da barra lateral), para o VoiceOver e os
-                    // testes lerem o aviso inteiro.
+                    .glassEffect(.regular, in: .capsule)
+                    // Um elemento só, com o texto no RÓTULO (como o cartão de instrução da barra lateral): o vidro embrulha o
+                    // texto num contêiner próprio, e só o rótulo de um elemento montado aqui fora chega ao VoiceOver e aos testes.
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(text)
                     .accessibilityIdentifier("ink-status-hint")

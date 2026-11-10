@@ -258,9 +258,13 @@ private struct LoadedRootView: View {
         .overlay(alignment: .bottom) {
             // O aviso da ferramenta de desenho fica logo acima da barra de criar, longe do minimapa (canto de baixo à direita).
             // Sem espaçamento na pilha: o aviso traz o próprio vão, e sem ferramenta ligada ele fica vazio e não empurra a barra.
-            VStack(spacing: 0) {
-                if session.canDraw { InkStatusHint(ink: session.ink) }
-                bottomBar
+            // As duas superfícies de vidro vizinhas (o aviso e a barra) num contêiner só: o sistema as desenha juntas. Espaçamento 0:
+            // nunca se fundem (há 8 pt entre elas) e não há `glassEffectID`, que trocaria o quadro de acessibilidade dos botões.
+            GlassEffectContainer(spacing: 0) {
+                VStack(spacing: 0) {
+                    if session.canDraw { InkStatusHint(ink: session.ink) }
+                    bottomBar
+                }
             }
         }
         .overlay {

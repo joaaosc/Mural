@@ -15,7 +15,8 @@ struct ResizeProportionBadge: View {
             .monospacedDigit()
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(.regularMaterial, in: .capsule)
+            // Flutua sobre o mural, fora do cartão: é camada de controles, então é vidro (o que fica DENTRO do cartão é conteúdo).
+            .glassEffect(.regular, in: .capsule)
             .fixedSize()
             .allowsHitTesting(false)
             .accessibilityHidden(true)
