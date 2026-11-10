@@ -6,16 +6,25 @@ import Testing
 @Suite("Momentos dos cartões")
 @MainActor
 struct CardMomentsTests {
-    @Test("No máximo 12 cartões por vez, e um momento novo no mesmo cartão toca de novo")
+    @Test("Até 8 cartões tocam de uma vez; passou disso, nenhum toca. Um momento novo no mesmo cartão toca de novo")
     func capAndReplay() throws {
         let moments = CardMoments()
-        let ids = (0..<20).map { _ in UUID() }
-        moments.start(.arrival, for: ids, now: 100)
-        #expect(ids.compactMap { moments.moment(for: $0) }.count == CardMoments.maximumAtOnce)
+        let few = (0..<CardMoments.maximumAtOnce).map { _ in UUID() }
+        moments.start(.arrival, for: few, now: 100)
+        #expect(few.compactMap { moments.moment(for: $0) }.count == CardMoments.maximumAtOnce)
 
-        let before = try #require(moments.moment(for: ids[0]))
-        moments.start(.snap, for: [ids[0]], now: 101)
-        let after = try #require(moments.moment(for: ids[0]))
+        // Colar 50 cartões: nenhum ganha o momento (nem os primeiros).
+        let many = (0..<50).map { _ in UUID() }
+        moments.start(.arrival, for: many, now: 101)
+        #expect(many.allSatisfy { moments.moment(for: $0) == nil })
+        // Um a mais que o teto já passa dele.
+        let justOver = (0...CardMoments.maximumAtOnce).map { _ in UUID() }
+        moments.start(.arrival, for: justOver, now: 101)
+        #expect(justOver.allSatisfy { moments.moment(for: $0) == nil })
+
+        let before = try #require(moments.moment(for: few[0]))
+        moments.start(.snap, for: [few[0]], now: 102)
+        let after = try #require(moments.moment(for: few[0]))
         #expect(after.kind == .snap && after != before)
     }
 

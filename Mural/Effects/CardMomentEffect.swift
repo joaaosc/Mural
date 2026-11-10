@@ -57,8 +57,9 @@ final class CardMoments {
         fileprivate(set) var moment: Moment?
     }
 
-    /// Quantos cartões ganham o momento de uma vez: colar 50 fotos não liga 50 filtros ao mesmo tempo.
-    static let maximumAtOnce = 12
+    /// Até quantos cartões ganham o momento de uma vez. Passou disso (colar 50 fotos), NENHUM toca: uma chuva de ondulações em
+    /// posições soltas deixa de ser um detalhe discreto, e cada uma seria um filtro ligado ao mesmo tempo.
+    static let maximumAtOnce = 8
 
     @ObservationIgnored private var slots: [UUID: Slot] = [:]
     @ObservationIgnored private var serial = 0
@@ -76,7 +77,10 @@ final class CardMoments {
     }
 
     func start(_ kind: Moment.Kind, for ids: some Sequence<UUID>, now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
-        for id in ids.prefix(Self.maximumAtOnce) {
+        // Um a mais que o teto basta para saber que passou dele, sem percorrer uma lista enorme.
+        let targets = Array(ids.prefix(Self.maximumAtOnce + 1))
+        guard targets.count <= Self.maximumAtOnce else { return }
+        for id in targets {
             serial &+= 1
             slot(for: id).moment = Moment(kind: kind, serial: serial, startedAt: now)
         }
