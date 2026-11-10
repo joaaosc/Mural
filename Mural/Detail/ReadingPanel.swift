@@ -16,6 +16,7 @@ struct ReadingPanel: View {
             switch tools.tab {
             case .outline: ReadingOutlineList(tools: tools)
             case .search: ReadingSearchView(tools: tools)
+            case .highlights: ReadingHighlightsList(highlights: tools.highlights, hasDocument: tools.hasDocument)
             }
         }
         // O seletor de abas fica direto sobre o vidro, sem faixa nem divisor: as linhas rolam por baixo dele e se dissolvem

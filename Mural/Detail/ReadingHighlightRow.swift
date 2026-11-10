@@ -1,0 +1,67 @@
+import MuralKit
+import SwiftUI
+
+/// Uma linha da aba "Destaques": a cor, a página e o trecho marcado. O menu de contexto troca a cor e remove.
+struct ReadingHighlightRow: View {
+    let entry: ReadingHighlightEntry
+    let isSelected: Bool
+    let identifier: String
+    let highlights: ReadingHighlights
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .top, spacing: 8) {
+                Circle()
+                    .fill(Color(nsColor: PDFHighlightGeometry.swatch(entry.highlight.color)))
+                    .frame(width: 8, height: 8)
+                    .padding(.top, 4)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Página \(entry.pageLabel)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(snippet)
+                        .lineLimit(3)
+                        .multilineTextAlignment(.leading)
+                        .foregroundStyle(entry.isLocated ? .primary : .secondary)
+                }
+            }
+            .padding(.vertical, 6)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(isSelected ? Color.accentColor.opacity(0.18) : .clear, in: .rect(cornerRadius: 8))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Picker("Cor do Destaque", selection: colorBinding) {
+                ForEach(PDFHighlightGeometry.choices, id: \.self) { color in
+                    Text(color.displayName).tag(color)
+                }
+            }
+            .pickerStyle(.inline)
+            Divider()
+            Button("Remover Destaque", systemImage: "trash") { highlights.remove([entry.id]) }
+        }
+        // Texto e estado no RÓTULO de um elemento só (o valor de elemento que não é controle não chega ao XCUITest).
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier(identifier)
+    }
+
+    /// O trecho numa linha só: as quebras do PDF viram espaço.
+    private var snippet: String {
+        entry.highlight.text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// A marca do menu fica na cor atual; escolher outra pinta o destaque (e vira a cor padrão).
+    private var colorBinding: Binding<StickyColor> {
+        Binding(get: { entry.highlight.color }, set: { highlights.apply($0, to: [entry.id]) })
+    }
+
+    private var accessibilityText: String {
+        let state = entry.isLocated ? "" : ", não localizado"
+        return "Página \(entry.pageLabel), \(entry.highlight.color.displayName.lowercased())\(state): \(snippet)"
+    }
+}

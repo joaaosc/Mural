@@ -450,6 +450,49 @@ final class DetailPageUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [onePage], timeout: 5), .completed, "uma página de novo: \(toggle.label)")
     }
 
+    /// Destacar: seleciona o texto do PDF, ⌃⌘H destaca, a aba Destaques lista o trecho, o destaque continua depois de fechar e
+    /// reabrir a página, e ⌘Z o tira. A seleção é o ⌘A do próprio PDF (texto de todas as páginas, um destaque por página): o
+    /// arrasto dependeria de onde o PDFKit põe o texto na janela.
+    @MainActor
+    func testHighlightSelectionListsItSurvivesReopenAndUndoRemovesIt() throws {
+        let app = launch()
+        try openReadingPDF(in: app)
+        let window = app.windows.firstMatch
+        // Clique no meio da página para o PDF ficar com o teclado; então ⌘A seleciona o texto dele.
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).click()
+        app.typeKey("a", modifierFlags: .command)
+        app.typeKey("h", modifierFlags: [.command, .control])
+
+        app.buttons["detail-panel-toggle"].firstMatch.click()
+        let tab = app.buttons["reading-panel-tab-highlights"].firstMatch
+        XCTAssertTrue(tab.waitForExistence(timeout: 5), "o painel tem a aba Destaques")
+        tab.click()
+        let firstRow = app.buttons["reading-highlight-row-0"].firstMatch
+        XCTAssertTrue(firstRow.waitForExistence(timeout: 5), "o trecho destacado vira uma linha da aba")
+        XCTAssertTrue(firstRow.label.contains("Primeira página"), "a linha traz o trecho: \(firstRow.label)")
+        XCTAssertTrue(firstRow.label.contains("amarelo"), "a cor padrão é o amarelo: \(firstRow.label)")
+        attachScreenshot(of: app, named: "destaques-lista")
+
+        // Fecha a página e abre de novo: o destaque mora no mural.
+        app.buttons["Voltar"].firstMatch.click()
+        let card = app.buttons["leitura-pdf"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "de volta ao mural")
+        card.click()
+        let toggle = app.buttons["detail-panel-toggle"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "a página do PDF abre de novo")
+        toggle.click()
+        XCTAssertTrue(tab.waitForExistence(timeout: 5))
+        tab.click()
+        XCTAssertTrue(firstRow.waitForExistence(timeout: 5), "o destaque continua depois de reabrir")
+        attachScreenshot(of: app, named: "destaques-reaberto")
+
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(firstRow.waitForNonExistence(timeout: 5), "⌘Z tira o destaque")
+        XCTAssertTrue(
+            app.descendants(matching: .any)["reading-highlights-empty"].firstMatch.waitForExistence(timeout: 5),
+            "a aba vazia ensina o gesto")
+    }
+
     /// PDF de três páginas com texto de verdade e sumário de três itens (páginas 1, 2 e 3).
     private static func makeReadingPDF(named name: String) throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).pdf")
