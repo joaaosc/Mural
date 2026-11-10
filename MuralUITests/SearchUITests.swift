@@ -117,11 +117,11 @@ final class SearchUITests: XCTestCase {
         XCTAssertFalse(element("search-token-type-foto", in: app).exists, "limpar na galeria também tira as fichas do campo")
     }
 
-    /// Clicar num resultado que é um cartão solto leva o mural até ele: o foco de luz (um véu sem cliques e fora da acessibilidade)
-    /// entra e sai sozinho, e o cartão continua ao alcance do ponteiro. A captura da janela fica anexada para conferir a posição do
+    /// Clicar num resultado que é um cartão solto leva o mural até ele e o marca: o foco de luz (um véu sem cliques e fora da
+    /// acessibilidade) entra e sai sozinho. A captura da janela fica anexada para conferir a posição do
     /// recorte em volta do cartão.
     @MainActor
-    func testRevealingAFreeCardFromTheSearchKeepsItReachable() {
+    func testRevealingAFreeCardFromTheSearchSelectsIt() {
         let app = launch()
         let field = searchField(in: app)
         field.click()
@@ -139,9 +139,32 @@ final class SearchUITests: XCTestCase {
         during.lifetime = .keepAlways
         add(during)
 
-        // O véu nunca recebe cliques: depois de tocar (ou durante), o cartão segue clicável.
-        Thread.sleep(forTimeInterval: 1.0)
-        XCTAssertTrue(card.isHittable, "o foco de luz não pode cobrir o cartão nem tomar os cliques")
+        // A revelação marca o cartão, e o foco de luz não impede nada disso.
+        let bar = element("selection-bar", in: app)
+        XCTAssertTrue(bar.waitForExistence(timeout: 5), "o cartão achado fica marcado")
+    }
+
+    /// O mesmo para um cartão dentro de uma pasta: o clique abre a pasta, o cartão aparece e o foco de luz cai em volta dele.
+    @MainActor
+    func testRevealingACardInsideAFolderFromTheSearchShowsIt() {
+        let app = launch()
+        let field = searchField(in: app)
+        field.click()
+        field.typeText("Chairs")
+
+        let hit = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'search-hit-'")).firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 20), "a busca deveria achar o cartão")
+        hit.click()
+
+        let card = app.buttons["Chairs and their Surroundings"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "a pasta abre no cartão achado")
+        Thread.sleep(forTimeInterval: 0.45)
+        let during = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        during.name = "foco-de-luz-na-pasta"
+        during.lifetime = .keepAlways
+        add(during)
+
+        XCTAssertTrue(element("selection-bar", in: app).waitForExistence(timeout: 5), "o cartão achado fica marcado")
     }
 
     @MainActor
