@@ -7,15 +7,15 @@ final class WindowToolbarUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// Abre a cópia de teste numa janela de `width` pt e abre o rascunho de exemplo, para haver uma aba.
+    /// Abre a cópia de teste numa janela de `width` pt e abre o rascunho de exemplo, para haver uma aba. `extra` leva pares de
+    /// preferência, como `-appAppearance dark`.
     @MainActor
-    private func launch(width: Int) -> XCUIApplication {
+    private func launch(width: Int, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
         // O par de preferência vem antes de `-uiTesting`, como nas outras classes.
-        app.launchArguments = [
-            "-ApplePersistenceIgnoreState", "YES", "-uiTestingWindowWidth", "\(width)", "-uiTesting",
-        ]
+        app.launchArguments =
+            ["-ApplePersistenceIgnoreState", "YES"] + extra + ["-uiTestingWindowWidth", "\(width)", "-uiTesting"]
         app.launch()
         app.activate()
         let draft = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
@@ -270,6 +270,22 @@ final class WindowToolbarUITests: XCTestCase {
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "board-tab").count, 2)
         attachWindow(app, "vidro-2-abas-escuro")
         app.terminate()
+    }
+
+    /// A lista de murais com material por baixo do bloco do alto (barra, seletor e busca) e do rodapé: os controles continuam
+    /// existindo e recebendo clique. As capturas da janela, no claro e no escuro, servem para ver o material e o esmaecimento.
+    @MainActor
+    func testSidebarEdgeMaterialKeepsControlsHittable() throws {
+        for (extra, name) in [([String](), "lista-material-claro"), (["-appAppearance", "dark"], "lista-material-escuro")] {
+            let app = launch(width: 1240, extra: extra)
+            for id in ["sidebar-mode", "sidebar-search", "sidebar-settings", "sidebar-quit"] {
+                let control = app.descendants(matching: .any)[id].firstMatch
+                XCTAssertTrue(control.waitForExistence(timeout: 5), "\(id) existe com o material por baixo")
+                XCTAssertTrue(control.isHittable, "\(id) recebe clique com o material por baixo")
+            }
+            attachWindow(app, name)
+            app.terminate()
+        }
     }
 
     /// Abas demais para uma janela estreita (800 pt: abaixo de 761 a barra lateral não cabe com um mural aberto e os murais não se abrem pela lista): a faixa rola e a aba selecionada fica à mostra depois de trocar de aba.
