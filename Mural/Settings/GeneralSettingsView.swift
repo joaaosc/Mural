@@ -11,6 +11,7 @@ struct GeneralSettingsView: View {
     /// As cópias no iCloud Drive; `nil` sem iCloud Drive (nos testes, ou sem o entitlement): a opção não aparece.
     var driveMirror: DriveMirrorController?
     @AppStorage(HapticFeedback.enabledKey) private var hapticFeedback = true
+    @AppStorage(VisualEffectsLevel.storageKey) private var effectsLevel = VisualEffectsLevel.default
     @AppStorage(TutorialPreference.showsButtonKey) private var showsTutorialButton = true
     /// Lida pelo mesmo leitor do lançador (`usesSeparateApp`), que entende também o "NO" dos argumentos de lançamento: o
     /// interruptor mostra o caminho que o painel e o menu Janela vão de fato seguir.
@@ -52,6 +53,7 @@ struct GeneralSettingsView: View {
             Section {
                 AppAppearancePicker()
                 ThemePalettePicker(selection: Bindable(ThemeStore.shared).defaultPalette)
+                VisualEffectsLevelPicker(level: $effectsLevel)
             } header: {
                 Text("Aparência")
             } footer: {
@@ -99,6 +101,26 @@ struct GeneralSettingsView: View {
 
     private func quit() {
         NSApplication.shared.terminate(nil)
+    }
+}
+
+/// "Efeitos visuais" (Completos, Sutis, Desligados) com a frase do que o nível escolhido faz.
+private struct VisualEffectsLevelPicker: View {
+    @Binding var level: VisualEffectsLevel
+
+    var body: some View {
+        Picker("Efeitos visuais", selection: $level) {
+            ForEach(VisualEffectsLevel.allCases) { option in
+                Text(option.title).tag(option)
+            }
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("settings-visual-effects")
+        Text(level.explanation)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("settings-visual-effects-explanation")
     }
 }
 

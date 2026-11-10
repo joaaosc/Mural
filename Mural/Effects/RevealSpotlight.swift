@@ -99,6 +99,7 @@ private struct SpotlightVeil: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.visualEffectsLevel) private var level
     @State private var plays = 0
 
     /// A largura da borda suave do recorte, em pontos. Fora do ator principal: o animador de quadros a lê num fecho `Sendable`.
@@ -137,6 +138,7 @@ private struct SpotlightVeil: View {
             .ignoresSafeArea(edges: extendsUnderBars ? .all : [])
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-            .onAppear { plays &+= 1 }
+            // Com os efeitos desligados nos Ajustes a camada monta e some com o foco sem tocar (fica em 0, filtro desligado).
+            .onAppear { if level != .off { plays &+= 1 } }
     }
 }

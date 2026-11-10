@@ -10,12 +10,14 @@ struct BookGlintEffect: ViewModifier {
     let size: CGSize
     /// Falso com Reduzir Movimento.
     let isEnabled: Bool
+    @Environment(\.visualEffectsLevel) private var level
 
     /// Dentro do teto de 0,6 s dos efeitos do mural.
     static let duration = 0.55
 
     func body(content: Content) -> some View {
-        content.keyframeAnimator(initialValue: 0.0, trigger: plays) { [size, isEnabled] content, progress in
+        let isEnabled = isEnabled && level != .off
+        return content.keyframeAnimator(initialValue: 0.0, trigger: plays) { [size, isEnabled] content, progress in
             content.colorEffect(
                 ShaderLibrary.default.muralBookGlint(.float2(size), .float(Float(progress))),
                 isEnabled: isEnabled && progress > 0 && progress < 1)

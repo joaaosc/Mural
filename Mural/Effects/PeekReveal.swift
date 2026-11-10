@@ -30,6 +30,7 @@ struct PeekReveal: Transition {
 struct PeekRevealEffect: ViewModifier {
     var progress: Double
     @AnimatableIgnored var side: FolderPeekPlacement.Side = .trailing
+    @AnimatableIgnored @Environment(\.visualEffectsLevel) private var level
 
     /// Largura da borda suave, em pontos.
     private static let feather: Float = 64
@@ -49,7 +50,7 @@ struct PeekRevealEffect: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(Self.bleed)
-            .visualEffect { [progress, direction, feather = Self.feather] content, proxy in
+            .visualEffect { [progress, direction, feather = Self.feather, isEnabled = level != .off] content, proxy in
                 content.colorEffect(
                     ShaderLibrary.default.muralPeekReveal(
                         .float2(proxy.size),
@@ -57,7 +58,7 @@ struct PeekRevealEffect: ViewModifier {
                         .float(feather),
                         .float(Float(progress))
                     ),
-                    isEnabled: progress < 1
+                    isEnabled: isEnabled && progress < 1
                 )
             }
             .padding(-Self.bleed)

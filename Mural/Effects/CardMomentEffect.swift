@@ -105,11 +105,12 @@ struct CardMomentEffect: ViewModifier {
     let isEnabled: Bool
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.visualEffectsLevel) private var level
     @State private var plays = 0
     @State private var playing: CardMoments.Moment?
 
     func body(content: Content) -> some View {
-        let moment = isEnabled ? moments?.slot(for: id).moment : nil
+        let moment = isEnabled && level != .off ? moments?.slot(for: id).moment : nil
         // O brilho mistura para uma cor: branco no escuro e a de destaque no claro, onde clarear um papel branco não se vê.
         let highlight = colorScheme == .dark ? Color.white : Color.accentColor
         let mode = playing?.mode ?? 0

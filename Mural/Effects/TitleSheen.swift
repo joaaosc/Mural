@@ -7,12 +7,14 @@ import SwiftUI
 struct TitleSheen: ViewModifier {
     let trigger: Int
     let isEnabled: Bool
+    @Environment(\.visualEffectsLevel) private var level
 
     /// A duração da passada, em segundos.
     static let duration: Double = 0.6
 
     func body(content: Content) -> some View {
-        content.keyframeAnimator(initialValue: 0.0, trigger: trigger) { content, progress in
+        let isEnabled = isEnabled && level != .off
+        return content.keyframeAnimator(initialValue: 0.0, trigger: trigger) { content, progress in
             content.visualEffect { view, proxy in
                 view.colorEffect(
                     ShaderLibrary.default.muralTitleSheen(

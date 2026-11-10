@@ -25,6 +25,7 @@ struct FolderHoverShrink: ViewModifier {
     /// Se o cartão pode passar pelo shader. Falso nos cartões de vídeo: o filtro Metal envolveria a camada nativa do
     /// player e a prévia ao passar o ponteiro deixaria de aparecer. Não muda durante um arrasto.
     @AnimatableIgnored var allowsDistortion = true
+    @AnimatableIgnored @Environment(\.visualEffectsLevel) private var level
 
     /// Lado maior do cartão encolhido, em pontos.
     static let minimumLongestSide: CGFloat = 72
@@ -40,7 +41,7 @@ struct FolderHoverShrink: ViewModifier {
 
     func body(content: Content) -> some View {
         // Os dois ramos dependem só de valores fixos durante o gesto (`allowsDistortion`, Reduzir Movimento).
-        if allowsDistortion && !reduceMotion {
+        if allowsDistortion && !reduceMotion && level != .off {
             // Distância da âncora ao canto mais longe: limita o quanto a amostra se desloca.
             let reachX = max(abs(anchor.x), abs(size.width - anchor.x)) * Self.pinch
             let reachY = max(abs(anchor.y), abs(size.height - anchor.y)) * Self.pinch
