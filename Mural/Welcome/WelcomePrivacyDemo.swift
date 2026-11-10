@@ -4,7 +4,7 @@ import SwiftUI
 /// antes de começar. A escolha é opcional: o tema padrão continua valendo se a pessoa não tocar na grade.
 struct WelcomePrivacyDemo: View {
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: 24) {
             HStack(alignment: .top, spacing: 24) {
                 fact(
                     "internaldrive", title: "Tudo fica no seu Mac",
@@ -13,10 +13,10 @@ struct WelcomePrivacyDemo: View {
                     "icloud", title: "O iCloud é opcional",
                     text: "Ligue só se quiser ver os murais em outros Macs. Desligado, nada sai daqui.")
                 fact(
-                    "hand.raised", title: "A internet, só com a sua permissão",
+                    "hand.raised", title: "A rede, só com permissão",
                     text: "O que vem de fora só é buscado na rede depois que você permitir.")
             }
-            VStack(spacing: 10) {
+            VStack(spacing: 12) {
                 Text("Escolha um tema, se quiser").font(.headline)
                 ThemePalettePicker(selection: Bindable(ThemeStore.shared).defaultPalette, identifierPrefix: "welcome-theme")
             }
@@ -25,7 +25,7 @@ struct WelcomePrivacyDemo: View {
     }
 
     private func fact(_ symbol: String, title: String, text: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             Image(systemName: symbol)
                 .font(.title2)
                 .foregroundStyle(.tint)

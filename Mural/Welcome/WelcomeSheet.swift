@@ -43,8 +43,8 @@ struct WelcomeSheet: View {
 
     /// Título, frase e demonstração trocam juntos. A transição é curta; com Reduzir Movimento, só a opacidade.
     private var pageContent: some View {
-        VStack(spacing: 14) {
-            VStack(spacing: 6) {
+        VStack(spacing: 16) {
+            VStack(spacing: 8) {
                 Text(model.page.title)
                     .font(.title.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
@@ -55,7 +55,7 @@ struct WelcomeSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             // Duas linhas reservadas: a demonstração não muda de lugar de uma página para outra.
-            .frame(maxWidth: 580, minHeight: 66, alignment: .top)
+            .frame(maxWidth: 580, minHeight: 72, alignment: .top)
             WelcomeDemo(page: model.page)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
