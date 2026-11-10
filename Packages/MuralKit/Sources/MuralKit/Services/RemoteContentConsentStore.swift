@@ -17,23 +17,33 @@ public struct RemoteContentConsentStore: Sendable {
     private var blocked: Set<BoardID>
     /// Murais que vieram de um arquivo. Diferente de `blocked`, a permissão não tira daqui: o mural continua não sendo "próprio".
     private var imported: Set<BoardID>
+    /// O arquivo existe mas não abriu ou não decodificou. Sem saber quais murais vieram de fora, a falha é fechada: todo
+    /// mural fica sem buscas (até a pessoa permitir, só nesta sessão) e conta como importado; nada é gravado por cima.
+    private var isUnreadable = false
+    private var allowedWhileUnreadable: Set<BoardID> = []
 
-    /// Lê o arquivo de `directory`. Arquivo ausente ou ilegível vale como vazio: o app nunca trava por causa dele.
+    /// Lê o arquivo de `directory`. Arquivo ausente vale como vazio; ilegível bloqueia (ver `isUnreadable`). Nunca lança.
     public init(directory: URL) {
         fileURL = directory.appendingPathComponent(Self.fileName, isDirectory: false)
-        if let data = try? Data(contentsOf: fileURL), let stored = try? JSONDecoder().decode(Stored.self, from: data) {
+        blocked = []
+        imported = []
+        do {
+            let stored = try JSONDecoder().decode(Stored.self, from: Data(contentsOf: fileURL))
             blocked = Set(stored.blocked)
             imported = Set(stored.imported ?? [])
-        } else {
-            blocked = []
-            imported = []
+        } catch CocoaError.fileReadNoSuchFile {
+            // Ninguém importou nada ainda.
+        } catch {
+            isUnreadable = true
         }
     }
 
-    public func isBlocked(_ id: BoardID) -> Bool { blocked.contains(id) }
+    public func isBlocked(_ id: BoardID) -> Bool {
+        blocked.contains(id) || (isUnreadable && !allowedWhileUnreadable.contains(id))
+    }
 
     /// O mural veio de um arquivo `.mural`, mesmo depois de a pessoa permitir as buscas.
-    public func isImported(_ id: BoardID) -> Bool { imported.contains(id) }
+    public func isImported(_ id: BoardID) -> Bool { imported.contains(id) || isUnreadable }
 
     /// Marca o mural recém-importado como sem permissão (e como importado).
     public mutating func block(_ id: BoardID) {
@@ -44,7 +54,10 @@ public struct RemoteContentConsentStore: Sendable {
     }
 
     /// A pessoa permitiu as buscas deste mural; ele segue marcado como importado.
-    public mutating func allow(_ id: BoardID) { update { $0.blocked.remove(id) } }
+    public mutating func allow(_ id: BoardID) {
+        if isUnreadable { allowedWhileUnreadable.insert(id) }
+        update { $0.blocked.remove(id) }
+    }
 
     /// O mural foi apagado: some do arquivo.
     public mutating func forget(_ id: BoardID) {
@@ -65,6 +78,8 @@ public struct RemoteContentConsentStore: Sendable {
     }
 
     private func save() {
+        // Gravar por cima de um arquivo que não deu para ler apagaria a lista de murais vindos de fora.
+        guard !isUnreadable else { return }
         // Ordem estável pelo texto do id, para o arquivo não mudar à toa.
         let stored = Stored(
             blocked: blocked.sorted { $0.description < $1.description },

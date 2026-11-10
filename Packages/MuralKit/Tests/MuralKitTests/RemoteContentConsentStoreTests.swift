@@ -39,17 +39,34 @@ struct RemoteContentConsentStoreTests {
         #expect(!final.isBlocked(first) && !final.isBlocked(second))
     }
 
-    @Test("Arquivo ilegível vale como vazio e pode ser regravado")
+    @Test("Arquivo ilegível falha fechado: todo mural bloqueado e importado, permissão só na sessão, nada regravado")
     func corruptedFile() throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let file = directory.appendingPathComponent(RemoteContentConsentStore.fileName)
-        try Data("isto não é JSON".utf8).write(to: file)
+        let broken = Data("isto não é JSON".utf8)
+        try broken.write(to: file)
         var store = RemoteContentConsentStore(directory: directory)
         let id = BoardID()
-        #expect(!store.isBlocked(id))
-        store.block(id)
+        let other = BoardID()
+        #expect(store.isBlocked(id) && store.isImported(id))
+        store.block(other)
+        store.allow(id)
+        #expect(!store.isBlocked(id) && store.isBlocked(other))
+        #expect(try Data(contentsOf: file) == broken)
         #expect(RemoteContentConsentStore(directory: directory).isBlocked(id))
+    }
+
+    @Test("Arquivo que existe mas não abre também falha fechado")
+    func unreadableFile() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent(RemoteContentConsentStore.fileName)
+        var original = RemoteContentConsentStore(directory: directory)
+        original.block(BoardID())
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: file.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path) }
+        #expect(RemoteContentConsentStore(directory: directory).isBlocked(BoardID()))
     }
 
     @Test("Pasta que ainda não existe é criada na primeira gravação")
