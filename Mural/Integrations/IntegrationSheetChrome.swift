@@ -1,6 +1,15 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+extension View {
+    /// O tamanho comum das folhas de "adicionar por app" (440 a 560 pt por 320 a 440 pt); a de Lugares, com a prévia ao lado, é mais
+    /// larga.
+    func integrationSheetSize(minWidth: CGFloat = 440, idealWidth: CGFloat = 560) -> some View {
+        frame(minWidth: minWidth, idealWidth: idealWidth, minHeight: 320, idealHeight: 440)
+            .presentationSizing(.form)
+    }
+}
+
 /// Cabeçalho comum das folhas de integração: símbolo monocromático, título e uma linha de apoio. Mesma linguagem do
 /// cabeçalho dos cartões de app.
 struct IntegrationSheetHeader: View {
@@ -107,5 +116,12 @@ struct IntegrationSheetFooter<Leading: View>: View {
                 .accessibilityIdentifier(addID)
         }
         .padding(12)
+    }
+}
+
+extension IntegrationSheetFooter where Leading == EmptyView {
+    /// O rodapé sem botões extras à esquerda (Calendário e Lembretes).
+    init(addTitle: String, addID: String, canAdd: Bool, onCancel: @escaping () -> Void, onAdd: @escaping () -> Void) {
+        self.init(addTitle: addTitle, addID: addID, canAdd: canAdd, onCancel: onCancel, onAdd: onAdd) { EmptyView() }
     }
 }

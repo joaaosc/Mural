@@ -52,8 +52,7 @@ struct ShortcutPickerSheet: View {
                     .accessibilityIdentifier("shortcut-picker-paste")
             }
         }
-        .frame(minWidth: 440, idealWidth: 560, minHeight: 320, idealHeight: 440)
-        .presentationSizing(.form)
+        .integrationSheetSize()
         .task { access = await provider.authorization() }
         .task(id: access) {
             guard access == .granted, entries == nil, !loadFailed else { return }
@@ -82,7 +81,7 @@ struct ShortcutPickerSheet: View {
                 "O acesso ao \(appName) está desligado. Ative o Mural em Ajustes do Sistema › Privacidade e Segurança › Automação, "
                     + "ou cole o link de um atalho."
             ) {
-                Button("Abrir Ajustes do Sistema") { SystemSettingsPane.automation.open() }
+                Button("Abrir Ajustes do Sistema…") { SystemSettingsPane.automation.open() }
             }
             .accessibilityIdentifier("shortcut-picker-denied")
         case .unavailable:
@@ -120,10 +119,7 @@ struct ShortcutPickerSheet: View {
     private func picker(_ entries: [ShortcutEntry]) -> some View {
         let folders = ShortcutGrouping.folders(entries, query: query)
         return VStack(spacing: 0) {
-            TextField("Buscar atalho", text: $query)
-                .textFieldStyle(.roundedBorder)
-                .padding(10)
-                .accessibilityIdentifier("shortcut-picker-search")
+            IntegrationSearchField(prompt: "Buscar atalho", text: $query, identifier: "shortcut-picker-search")
             if folders.isEmpty {
                 if query.isEmpty {
                     ContentUnavailableView(

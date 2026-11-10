@@ -63,6 +63,9 @@ struct ReminderPickerSheet: View {
         _access = State(initialValue: provider.access)
     }
 
+    /// O nome do app (não há `AppleApp` para ele, só para os que viram cartão de app).
+    private static let appName = "Lembretes"
+
     private var visible: [ReminderSnapshot] {
         ReminderPickerFilter.visible(loaded, query: query, showCompleted: showCompleted)
     }
@@ -70,7 +73,7 @@ struct ReminderPickerSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             IntegrationSheetHeader(
-                symbol: "checklist.checked", title: "Adicionar Lembretes",
+                symbol: "checklist.checked", title: "Adicionar do \(Self.appName)",
                 subtitle: "Marque os lembretes que viram cartões no mural.")
             Divider()
             switch access {
@@ -82,8 +85,7 @@ struct ReminderPickerSheet: View {
             Divider()
             footer
         }
-        .frame(minWidth: 440, idealWidth: 560, minHeight: 320, idealHeight: 420)
-        .presentationSizing(.form)
+        .integrationSheetSize()
         .task(id: access) {
             guard access == .granted else { return }
             lists = provider.lists()
@@ -109,7 +111,7 @@ struct ReminderPickerSheet: View {
     private var denied: some View {
         message(
             "O acesso ao Lembretes está desligado. Ative o Mural em Ajustes do Sistema › Privacidade e Segurança › Lembretes.",
-            button: "Abrir Ajustes do Sistema"
+            button: "Abrir Ajustes do Sistema…"
         ) {
             SystemSettingsPane.reminders.open()
         }
@@ -150,11 +152,12 @@ struct ReminderPickerSheet: View {
             .frame(width: 170)
             Divider()
             VStack(spacing: 0) {
-                HStack {
-                    TextField("Buscar por título", text: $query).textFieldStyle(.roundedBorder)
-                    Toggle("Mostrar concluídos", isOn: $showCompleted).toggleStyle(.checkbox)
+                HStack(spacing: 0) {
+                    IntegrationSearchField(prompt: "Buscar por título", text: $query, identifier: "reminder-picker-search")
+                    Toggle("Mostrar concluídos", isOn: $showCompleted)
+                        .toggleStyle(.checkbox)
+                        .padding(.trailing, 12)
                 }
-                .padding(10)
                 if visibleReminders.isEmpty {
                     ContentUnavailableView("Nenhum lembrete", systemImage: "checklist")
                 } else {
@@ -180,19 +183,13 @@ struct ReminderPickerSheet: View {
     }
 
     private var footer: some View {
-        HStack {
-            Spacer()
-            Button("Cancelar", role: .cancel) { dismiss() }
-                .keyboardShortcut(.cancelAction)
-            Button("Adicionar (\(chosen.count))") {
+        IntegrationSheetFooter(
+            addTitle: "Adicionar (\(chosen.count))", addID: "reminder-picker-add", canAdd: !chosen.isEmpty,
+            onCancel: { dismiss() },
+            onAdd: {
                 onPick(chosen)
                 dismiss()
-            }
-            .keyboardShortcut(.defaultAction)
-            .buttonStyle(.borderedProminent)
-            .disabled(chosen.isEmpty)
-        }
-        .padding(12)
+            })
     }
 
     private func loadSelectedList() async {

@@ -28,8 +28,7 @@ struct PlaceSearchSheet: View {
                 }
             }
         }
-        .frame(minWidth: 560, idealWidth: 600, minHeight: 320, idealHeight: 440)
-        .presentationSizing(.form)
+        .integrationSheetSize(minWidth: 560, idealWidth: 600)
     }
 }
 
@@ -43,7 +42,6 @@ private struct PlaceSearchContent: View {
     @State private var previewItemID = UUID()
     @State private var addTask: Task<Void, Never>?
     @State private var isAdding = false
-    @FocusState private var isSearchFocused: Bool
     @FocusState private var isListFocused: Bool
 
     private var app: AppleApp { request.app }
@@ -78,15 +76,9 @@ private struct PlaceSearchContent: View {
                 // Leitura explícita, por gesto: ler a área de transferência ao abrir faria o macOS pedir permissão sem contexto.
                 Button("Colar link do \(appName)", action: pasteLink)
                     .accessibilityIdentifier("place-search-paste")
-                Button("Abrir \(appName)") { AppleAppCatalog.shared.open(app) }
+                Button("Abrir \(appName)…") { AppleAppCatalog.shared.open(app) }
                     .accessibilityIdentifier("place-search-open")
             }
-        }
-        .task {
-            isSearchFocused = true
-            // Foco pedido durante a animação da folha pode não pegar: pede de novo quando ela assenta.
-            try? await Task.sleep(for: .milliseconds(350))
-            if !isSearchFocused { isSearchFocused = true }
         }
         .onChange(of: model.selectedID) { errorMessage = nil }
         .onChange(of: model.statusMessage) { _, message in
@@ -99,18 +91,15 @@ private struct PlaceSearchContent: View {
 
     private var searchColumn: some View {
         VStack(spacing: 0) {
-            TextField(isCity ? "Buscar cidade" : "Buscar lugar", text: $model.query)
-                .textFieldStyle(.roundedBorder)
-                .focused($isSearchFocused)
-                .padding(12)
-                .onSubmit { if model.returnPressed() { add() } }
-                .onKeyPress(.downArrow) {
+            IntegrationSearchField(
+                prompt: isCity ? "Buscar cidade" : "Buscar lugar", text: $model.query, identifier: "place-search-field",
+                onSubmit: { if model.returnPressed() { add() } },
+                onDownArrow: {
                     guard let first = model.suggestions.first else { return .ignored }
                     if model.selectedID == nil { model.select(first.id) }
                     isListFocused = true
                     return .handled
-                }
-                .accessibilityIdentifier("place-search-field")
+                })
             suggestionList
         }
     }

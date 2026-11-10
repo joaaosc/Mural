@@ -41,12 +41,11 @@ struct VoiceMemoSheet: View {
                     dismiss()
                 }
             ) {
-                Button("Abrir \(name)") { AppleAppCatalog.shared.open(.voiceMemos) }
+                Button("Abrir \(name)…") { AppleAppCatalog.shared.open(.voiceMemos) }
                     .accessibilityIdentifier("voice-memo-open")
             }
         }
-        .frame(minWidth: 440, idealWidth: 560, minHeight: 320, idealHeight: 440)
-        .presentationSizing(.form)
+        .integrationSheetSize()
     }
 
     /// Tipo pelo conteúdo do arquivo, com a extensão como reserva. Vídeo com áudio (.mp4, .mov) não é áudio: fica de fora.

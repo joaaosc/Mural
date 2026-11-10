@@ -57,7 +57,7 @@ struct CalendarEventPickerSheet: View {
             case .denied:
                 message(
                     "O acesso ao Calendário está desligado. Ative o Mural em Ajustes do Sistema › Privacidade e Segurança › Calendários.",
-                    button: "Abrir Ajustes do Sistema"
+                    button: "Abrir Ajustes do Sistema…"
                 ) {
                     SystemSettingsPane.calendars.open()
                 }
@@ -74,8 +74,7 @@ struct CalendarEventPickerSheet: View {
             Divider()
             footer
         }
-        .frame(minWidth: 440, idealWidth: 520, minHeight: 320, idealHeight: 440)
-        .presentationSizing(.form)
+        .integrationSheetSize()
         // O corte de 500 eventos vale DEPOIS do filtro: trocar de calendário relê.
         .task(id: ReloadKey(access: access, selection: calendarSelection)) {
             guard access == .granted else { return }
@@ -132,10 +131,7 @@ struct CalendarEventPickerSheet: View {
 
     private func eventColumn(_ days: [CalendarEventGrouping.Day]) -> some View {
         VStack(spacing: 0) {
-            TextField("Buscar por título", text: $query)
-                .textFieldStyle(.roundedBorder)
-                .padding(10)
-                .accessibilityIdentifier("calendar-picker-search")
+            IntegrationSearchField(prompt: "Buscar por título", text: $query, identifier: "calendar-picker-search")
             if days.isEmpty {
                 ContentUnavailableView("Nenhum evento", systemImage: "calendar")
             } else {
@@ -199,25 +195,14 @@ struct CalendarEventPickerSheet: View {
                     .padding(.top, 8)
                     .accessibilityIdentifier("calendar-picker-hidden-chosen")
             }
-            footerButtons
+            IntegrationSheetFooter(
+                addTitle: "Adicionar (\(chosen.count))", addID: "calendar-picker-add", canAdd: !chosen.isEmpty,
+                onCancel: { dismiss() },
+                onAdd: {
+                    onPick(chosen)
+                    dismiss()
+                })
         }
-    }
-
-    private var footerButtons: some View {
-        HStack {
-            Spacer()
-            Button("Cancelar", role: .cancel) { dismiss() }
-                .keyboardShortcut(.cancelAction)
-            Button("Adicionar (\(chosen.count))") {
-                onPick(chosen)
-                dismiss()
-            }
-            .keyboardShortcut(.defaultAction)
-            .buttonStyle(.borderedProminent)
-            .disabled(chosen.isEmpty)
-            .accessibilityIdentifier("calendar-picker-add")
-        }
-        .padding(12)
     }
 }
 

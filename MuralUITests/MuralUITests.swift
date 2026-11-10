@@ -2746,7 +2746,7 @@ final class MuralUITests: XCTestCase {
         let second = app.checkBoxes["Pagar a luz"]
         XCTAssertTrue(second.waitForExistence(timeout: 5))
         second.click()
-        app.buttons["Adicionar (2)"].click()
+        app.buttons["reminder-picker-add"].click()
 
         XCTAssertTrue(app.buttons["Comprar pão"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Pagar a luz"].firstMatch.exists)

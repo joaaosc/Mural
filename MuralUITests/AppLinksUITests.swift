@@ -123,6 +123,36 @@ final class AppLinksUITests: XCTestCase {
         XCTAssertTrue(zone.waitForNonExistence(timeout: 5), "Esc fecha a folha")
     }
 
+    /// O teclado está no elemento: só a descrição de depuração mostra isso (linha `Attributes:`), não há propriedade pública.
+    private func hasKeyboardFocus(_ element: XCUIElement) -> Bool {
+        element.debugDescription.split(separator: "\n").first { $0.contains("Attributes:") }?.contains("Keyboard Focused") ?? false
+    }
+
+    /// Cada folha de "adicionar por app" abre com o campo de busca com o teclado (pedido de novo quando a folha assenta) e fecha
+    /// com Esc.
+    @MainActor
+    func testEverySheetOpensWithFocusedSearchAndEscapeCloses() throws {
+        let app = launch()
+        let opens: [(name: String, field: String, open: () -> Void)] = [
+            ("Lugares", "place-search-field", { self.openAppSource(app, "maps") }),
+            ("Tempo", "place-search-field", { self.openAppSource(app, "weather") }),
+            ("Atalhos", "shortcut-picker-search", { self.openAppSource(app, "shortcuts") }),
+            ("Calendário", "calendar-picker-search", { app.buttons["create-calendar-button"].firstMatch.click() }),
+            ("Lembretes", "reminder-picker-search", { app.buttons["Lembretes…"].firstMatch.click() }),
+        ]
+        for sheet in opens {
+            sheet.open()
+            let field = app.textFields[sheet.field]
+            XCTAssertTrue(field.waitForExistence(timeout: 5), "\(sheet.name): a folha tem o campo de busca")
+            let focused = NSPredicate { _, _ in self.hasKeyboardFocus(field) }
+            XCTAssertEqual(
+                XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: focused, object: nil)], timeout: 5), .completed,
+                "\(sheet.name): o campo de busca abre com o teclado")
+            app.typeKey(.escape, modifierFlags: [])
+            XCTAssertTrue(field.waitForNonExistence(timeout: 5), "\(sheet.name): Esc fecha a folha")
+        }
+    }
+
     @MainActor
     func testDarkAppearanceCaptures() throws {
         let app = launch(dark: true)
