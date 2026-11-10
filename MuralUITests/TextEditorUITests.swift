@@ -141,6 +141,16 @@ final class TextEditorUITests: XCTestCase {
             state.name = "estado-do-negrito-\(appearance)"
             state.lifetime = .keepAlways
             add(state)
+            let boldOn = XCTAttachment(screenshot: window.screenshot())
+            boldOn.name = "negrito-aceso-\(appearance)"
+            boldOn.lifetime = .keepAlways
+            add(boldOn)
+
+            // Uma ação, um ⌘Z: desfazer tira só o negrito (não o que foi digitado antes), e refazer o devolve.
+            app.typeKey("z", modifierFlags: .command)
+            waitForText("Compras", in: app)
+            app.typeKey("z", modifierFlags: [.command, .shift])
+            waitForText("**Compras**", in: app)
 
             // Bloco de código pelo botão, numa linha nova: as cercas envolvem a linha do cursor.
             app.typeKey(.rightArrow, modifierFlags: .command)
@@ -157,6 +167,11 @@ final class TextEditorUITests: XCTestCase {
             XCTAssertTrue(mono.waitForExistence(timeout: 5), "o menu da fonte deveria oferecer Mono")
             mono.click()
             XCTAssertEqual(fieldText(in: app).lowercased(), formatted.lowercased(), "trocar a fonte não muda o texto")
+
+            // Enter num item de lista continua a lista, com o marcador do item seguinte.
+            app.typeKey(.downArrow, modifierFlags: .command)
+            field.typeText("\n- leite\n")
+            waitForText(formatted + "\n- leite\n- ", in: app)
 
             // Texto longo depois do bloco: o campo rola até o fim e as primeiras linhas passam por baixo da barra.
             app.typeKey(.downArrow, modifierFlags: .command)
