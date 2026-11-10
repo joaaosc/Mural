@@ -23,8 +23,6 @@ struct MuralsSidebar: View {
     @State private var editingFolder: BoardFolder?
     /// A pasta à espera da confirmação para ser apagada.
     @State private var deletingFolder: BoardFolder?
-    /// Altura da barra da janela por cima da lista, para a faixa de desfoque das linhas que rolam até ela.
-    @State private var toolbarInset: CGFloat = 0
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openSettings) private var openSettings
 
@@ -64,9 +62,6 @@ struct MuralsSidebar: View {
                 InkToolsPanel(tabs: tabs)
             }
         }
-        // A mesma faixa de desfoque do mural, da mesma altura: as linhas que rolam até a barra da janela ficam desfocadas como os
-        // cartões, e a faixa segue sem corte da lista para o mural. Por cima das linhas e por baixo do seletor e do campo de busca.
-        .overlay(alignment: .top) { ToolbarEdgeEffect(inset: toolbarInset) }
         .safeAreaBar(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
                 SidebarModePicker(tabs: tabs)
@@ -85,12 +80,6 @@ struct MuralsSidebar: View {
         .background {
             SidebarGlass()
                 .ignoresSafeArea(edges: .vertical)
-                // Medido depois do `ignoresSafeArea`: ali o nó ainda enxerga a barra da janela (≈ 52 pt com a barra de título escondida).
-                .onGeometryChange(for: CGFloat.self) {
-                    $0.safeAreaInsets.top
-                } action: {
-                    toolbarInset = $0
-                }
         }
         // A área inteira da lista recebe o clique, também onde não há botão: o mural que passa por baixo dela não.
         .contentShape(.rect)

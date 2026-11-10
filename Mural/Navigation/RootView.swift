@@ -357,11 +357,6 @@ private struct LoadedRootView: View {
     private var backgroundCanvas: some View {
         canvas
             .overlay { emptyBoardHint }
-            // O desfoque dos cartões sob a barra da janela é do mural, como o minimapa: as páginas abertas (pasta, foto, PDF, nota)
-            // ficam por cima dele e não ganham faixa. A barra flutuante de filtros, camada acima de tudo isto, também fica por cima.
-            .overlay(alignment: .top) {
-                ToolbarEdgeEffect(inset: toolbarInset, reducedTransparencyColor: Theme.canvas)
-            }
             // O minimapa mora aqui, e não na cadeia de `boardContent`, que já é longa para o verificador de tipos do compilador.
             // Só aparece com o mural na frente e a posição restaurada; ele mesmo decide se o mural passa da janela.
             .overlay(alignment: .bottomTrailing) {
