@@ -9,6 +9,10 @@ struct ThemePopover: View {
     let store: ThemeStore
     let dismiss: () -> Void
 
+    /// O foco inicial vai para o próprio popover, e não para o primeiro controle: o seletor de aparência abria com o anel de foco
+    /// do teclado em volta do segmento escolhido.
+    @FocusState private var isPopoverFocused: Bool
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             // Claro ou escuro vale para o app inteiro (não só para este mural), como nos Ajustes.
@@ -37,5 +41,15 @@ struct ThemePopover: View {
         }
         .padding(16)
         .frame(minWidth: 220)
+        .focusable()
+        .focusEffectDisabled()
+        .focused($isPopoverFocused)
+        .defaultFocus($isPopoverFocused, true)
+        // Foco pedido com o popover ainda entrando pode não pegar: pede de novo quando ele assenta.
+        .task {
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            isPopoverFocused = true
+        }
     }
 }
