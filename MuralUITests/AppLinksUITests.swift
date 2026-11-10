@@ -136,6 +136,7 @@ final class AppLinksUITests: XCTestCase {
         let opens: [(name: String, field: String, open: () -> Void)] = [
             ("Lugares", "place-search-field", { self.openAppSource(app, "maps") }),
             ("Tempo", "place-search-field", { self.openAppSource(app, "weather") }),
+            ("Livros", "book-search-field", { self.openAppSource(app, "books") }),
             ("Atalhos", "shortcut-picker-search", { self.openAppSource(app, "shortcuts") }),
             ("Calendário", "calendar-picker-search", { app.buttons["create-calendar-button"].firstMatch.click() }),
             ("Lembretes", "reminder-picker-search", { app.buttons["Lembretes…"].firstMatch.click() }),
@@ -256,6 +257,74 @@ final class AppLinksUITests: XCTestCase {
         XCTAssertEqual(
             XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: hasForecast, object: card)], timeout: 10), .completed,
             "a previsão falsa deveria chegar ao cartão: \(String(describing: card.value))")
+    }
+
+    /// Apps… → Livros → buscar (a busca falsa devolve sempre os mesmos três livros) → escolher a linha → Adicionar: o cartão de
+    /// capa dura aparece com o rótulo "Livro, título, de autor".
+    @MainActor
+    private func addBook(_ app: XCUIApplication, row index: Int, label: String, attachingSheetAs sheetName: String? = nil) {
+        openAppSource(app, "books")
+        let field = app.textFields["book-search-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "a folha de livros tem o campo de busca")
+        field.click()
+        field.typeText("Machado")
+        let row = app.descendants(matching: .any)["book-search-row-\(index)"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "a busca falsa devolve a linha \(index)")
+        row.click()
+        if let sheetName { attach(app, sheetName) }
+        let add = app.buttons["book-search-add"]
+        let enabled = NSPredicate(format: "isEnabled == true")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: add)], timeout: 5), .completed)
+        add.click()
+        XCTAssertTrue(app.buttons[label].waitForExistence(timeout: 5), "o cartão \(label) deveria aparecer")
+    }
+
+    private let casmurro = "Livro, Dom Casmurro, de Machado de Assis"
+    private let longTitle = "Livro, Um Título Muito Longo Que Não Cabe em Uma Linha Só da Capa de Tecido"
+
+    @MainActor
+    func testBookSearchCreatesCoverCardAndUndoRemovesIt() throws {
+        let app = launch()
+        addBook(app, row: 0, label: casmurro, attachingSheetAs: "folha-livros")
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(app.buttons[casmurro].waitForNonExistence(timeout: 5), "⌘Z tira o cartão criado")
+    }
+
+    /// Um livro com capa (a falsa, sem rede) e um sem capa nem autor, lado a lado, no claro e no escuro.
+    @MainActor
+    private func captureBookCards(dark: Bool) {
+        let app = launch(dark: dark)
+        addBook(app, row: 0, label: casmurro)
+        addBook(app, row: 2, label: longTitle)
+        // A capa baixa depois de o cartão nascer: dá tempo antes da captura.
+        _ = XCTWaiter().wait(for: [XCTestExpectation()], timeout: 1.5)
+        attach(app, dark ? "livros-escuro" : "livros-claro")
+    }
+
+    @MainActor
+    func testBookCardsLightCapture() throws { captureBookCards(dark: false) }
+
+    @MainActor
+    func testBookCardsDarkCapture() throws { captureBookCards(dark: true) }
+
+    /// O item "Adicionar do Livros…" do menu Arquivo abre a mesma folha de busca.
+    @MainActor
+    func testFileMenuOpensBookSearch() throws {
+        let app = launch()
+        app.activate()
+        let menuBar = app.menuBars.firstMatch
+        XCTAssertTrue(menuBar.waitForExistence(timeout: 5))
+        menuBar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).hover()
+        let file = app.menuBars.menuBarItems["Arquivo"].firstMatch
+        XCTAssertTrue(file.waitForExistence(timeout: 5), "o menu Arquivo deveria estar na barra")
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: file)
+        XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 5), .completed)
+        file.click()
+        let item = file.menuItems["Adicionar do Livros…"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "o menu Arquivo tem Adicionar do Livros…")
+        item.click()
+        XCTAssertTrue(app.textFields["book-search-field"].waitForExistence(timeout: 5), "o item abre a folha de busca de livros")
+        app.typeKey(.escape, modifierFlags: [])
     }
 
     @MainActor
