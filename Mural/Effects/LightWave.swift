@@ -79,11 +79,22 @@ final class LightWaves {
 }
 
 /// O véu das ondas: UMA camada por cima da janela inteira (e das páginas abertas), com um filtro Metal ligado só enquanto uma onda
-/// toca. Fica sempre na mesma árvore (sem `if`), não recebe cliques e não existe para a acessibilidade.
+/// toca. Só existe na árvore enquanto há onda no modelo (o véu vazio por cima do mural deixava o mural sem clique para a
+/// acessibilidade); não recebe cliques e não existe para a acessibilidade. Só esta view lê `waves.current`: o mural e a janela não
+/// são reavaliados a cada onda.
+struct LightWaveOverlay: View {
+    let waves: LightWaves
+
+    var body: some View {
+        if waves.current != nil { LightWaveVeil(waves: waves) }
+    }
+}
+
+/// O desenho do véu, montado só enquanto toca. Montado, a onda do modelo chega pelo `onChange(initial:)` e põe a contagem em 1.
 ///
 /// O animador só toca quando o gatilho muda e termina parado no valor final (0): por isso o gatilho é uma contagem desta view, que
 /// sobe a cada onda nova. A onda tocada é guardada à parte, para ela poder terminar no modelo sem tirar a onda do meio da animação.
-struct LightWaveOverlay: View {
+private struct LightWaveVeil: View {
     let waves: LightWaves
 
     @Environment(\.colorScheme) private var colorScheme
@@ -103,6 +114,7 @@ struct LightWaveOverlay: View {
         let isDark = colorScheme == .dark
         // No claro, clarear o papel não se vê: o anel leva a cor de destaque.
         let tone: Color = isDark ? .white : .accentColor
+        let strength = isDark ? Self.darkStrength : Self.lightStrength
         Rectangle()
             .fill(.black)
             .keyframeAnimator(initialValue: 0.0, trigger: plays) { content, progress in
@@ -110,7 +122,7 @@ struct LightWaveOverlay: View {
                     .colorEffect(
                         ShaderLibrary.default.muralLightWave(
                             .float2(Float(center.x), Float(center.y)), .float(Float(progress)), .float(radius), .float(inward),
-                            .float(isDark ? Self.darkStrength : Self.lightStrength), .color(tone)),
+                            .float(strength), .color(tone)),
                         isEnabled: progress > 0 && progress < 1
                     )
                     .opacity(progress > 0 && progress < 1 ? 1 : 0)

@@ -50,12 +50,23 @@ final class ConnectorGlint {
 }
 
 /// A camada do brilho: UMA, no mural, sobre as ligações e sob os cartões, do tamanho da caixa da ligação que brilha (mais uma folga
-/// para o halo), com um filtro Metal ligado só enquanto o brilho toca. Não recebe cliques e não existe para a acessibilidade.
+/// para o halo), com um filtro Metal ligado só enquanto o brilho toca. Só existe na árvore enquanto há brilho no modelo; não recebe
+/// cliques e não existe para a acessibilidade.
+struct ConnectorGlintLayer: View {
+    let glint: ConnectorGlint?
+    let lines: [ConnectorGeometry.Line]
+
+    var body: some View {
+        if glint?.current != nil { ConnectorGlintStroke(glint: glint, lines: lines) }
+    }
+}
+
+/// O desenho do brilho, montado só enquanto toca. Montado, o brilho do modelo chega pelo `onChange(initial:)` e põe a contagem em 1.
 ///
 /// O animador só toca quando o gatilho muda e termina parado no valor final (0): por isso o gatilho é uma contagem desta view, que
 /// sobe a cada brilho novo. A ligação tocada é guardada à parte, para o brilho poder terminar no modelo sem tirá-la do meio da
 /// animação. Se a ligação sair da tela, ou for apagada durante o brilho, a camada fica sem linha e nada é desenhado.
-struct ConnectorGlintLayer: View {
+private struct ConnectorGlintStroke: View {
     let glint: ConnectorGlint?
     let lines: [ConnectorGeometry.Line]
 
