@@ -79,7 +79,7 @@ struct WelcomeReadingDemo: View {
         .foregroundStyle(.primary)
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(.regularMaterial, in: .capsule)
+        .background(.background, in: .capsule)
         .overlay { Capsule().strokeBorder(.separator) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Tamanho do texto")

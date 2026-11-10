@@ -75,12 +75,12 @@ enum WelcomeDemoScenario {
     }
 
     private static func organizeContent() -> WelcomeDemoContent {
-        let folder = BoardItem(kind: .folder, title: "Fim de semana", position: BoardPoint(x: 70, y: 104))
+        let folder = BoardItem(kind: .folder, title: "Fim de semana", position: BoardPoint(x: 56, y: 104))
         let inside = BoardItem(
             kind: .text, title: "Roteiro", parentID: folder.id,
             text: "Sábado: feira de manhã e almoço no parque. Domingo: museu depois do café.")
         let board = Board(items: [
-            folder, inside, note(at: 340, 109), sticky(at: 500, 129, text: "Reservar a mesa para as oito.", color: .pink),
+            folder, inside, note(at: 364, 109), sticky(at: 520, 129, text: "Reservar a mesa para as oito.", color: .pink),
         ])
         return WelcomeDemoContent(
             model: makeModel(board), folderID: folder.id,

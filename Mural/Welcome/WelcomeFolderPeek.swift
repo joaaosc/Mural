@@ -38,7 +38,8 @@ struct WelcomeFolderPeek: View {
             }
         }
         .padding(Self.padding)
-        .background(.regularMaterial, in: .rect(cornerRadius: 12, style: .continuous))
+        // Fundo sólido, sem vidro nem material: a prévia é conteúdo da demonstração, como os cartões.
+        .background(.background, in: .rect(cornerRadius: 12, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.separator) }
         .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
         // Enfeite que repete o que o cartão da pasta já diz.
