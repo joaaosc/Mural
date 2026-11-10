@@ -148,3 +148,13 @@ public struct SearchDocument: Identifiable, Sendable, Equatable {
         fields.filter { !$0.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 }
+
+extension SearchDocument {
+    /// Referência a um cartão com o que basta para localizá-lo (mural e id), para quem vai revelá-lo sem ter passado pelo índice.
+    /// Fica numa extensão para o struct manter o inicializador de todos os campos.
+    public init(locating itemID: UUID, kind: ItemKind, title: String, in boardID: BoardID, boardName: String) {
+        self.init(
+            id: .item(boardID, itemID), boardID: boardID, boardName: boardName, kind: .card(kind), title: title, path: [],
+            parentID: nil, colorTag: nil, tags: [], fields: [:], updatedAt: .distantPast)
+    }
+}
