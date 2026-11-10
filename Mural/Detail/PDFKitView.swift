@@ -70,6 +70,8 @@ struct PDFKitView: NSViewRepresentable {
     var reading: ReadingTools?
     /// Duas páginas lado a lado (a preferência `pdfTwoPages`) em vez de uma coluna de páginas.
     var twoPages = false
+    /// Os destaques do cartão (`BoardItem.highlights`), a fonte das anotações pintadas.
+    var highlights: [PDFHighlight] = []
     let onLoadStateChange: (PDFLoadState) -> Void
 
     /// Uma coluna de páginas ou duas lado a lado, como um livro aberto (a primeira sozinha, como a capa). Aplicado antes da
@@ -80,8 +82,9 @@ struct PDFKitView: NSViewRepresentable {
     }
 
     func makeNSView(context: Context) -> PDFView {
-        let view = PDFView()
+        let view = HighlightingPDFView()
         view.delegate = context.coordinator
+        context.coordinator.highlightList = highlights
         if let zoom {
             zoom.attachPDF(PDFZoomCommands(view: view), owner: context.coordinator)
             context.coordinator.zoom = zoom
@@ -103,6 +106,7 @@ struct PDFKitView: NSViewRepresentable {
             context.coordinator.loadDocument(at: url, into: view)
         }
         context.coordinator.setTwoPages(twoPages, in: view)
+        context.coordinator.paintHighlights(highlights, in: view)
     }
 
     func makeCoordinator() -> Coordinator {
@@ -155,6 +159,9 @@ struct PDFKitView: NSViewRepresentable {
         private var isLoadingDocument = false
         private var loadStatePublication = PDFLoadStatePublication()
         private let onLoadStateChange: (PDFLoadState) -> Void
+        /// As anotações de destaque do documento aberto e a lista de que elas saíram (`PDFKitView+Highlights`).
+        let painter = PDFHighlightPainter()
+        var highlightList: [PDFHighlight] = []
 
         /// Link dentro do PDF: o arquivo pode ser de um .mural alheio, então só abre endereços seguros.
         /// Implementar este método substitui o padrão do PDFKit, que abriria qualquer esquema.
@@ -183,6 +190,7 @@ struct PDFKitView: NSViewRepresentable {
                 self.isLoadingDocument = false
                 view.document = document
                 self.publishReadingDocument(document)
+                self.paintHighlights(self.highlightList, in: view)
                 self.publishLoadState(
                     .result(isValidDocument: document.map { $0.pageCount > 0 } == true),
                     for: requestToken)
@@ -238,6 +246,13 @@ struct PDFKitView: NSViewRepresentable {
                         }
                     })
             }
+            observers.append(
+                center.addObserver(forName: .PDFViewSelectionChanged, object: view, queue: .main) { [weak self, weak view] _ in
+                    Task { @MainActor [weak self, weak view] in
+                        guard let self, let view else { return }
+                        self.publishHighlightSelection(in: view)
+                    }
+                })
             installLayoutObservers(on: view)
             restore(in: view)
         }
@@ -522,6 +537,8 @@ struct PDFKitView: NSViewRepresentable {
             }
             presentationToken = nil
             cancelSearch(in: pdfView)
+            painter.removeAll()
+            reading?.highlights.detach(owner: self)
             reading?.detachPDF(owner: self)
         }
 
@@ -541,6 +558,7 @@ struct PDFKitView: NSViewRepresentable {
         func attachReading(_ tools: ReadingTools, to view: PDFView) {
             reading = tools
             tools.attachPDF(readingCommands(for: view), owner: self)
+            attachHighlights(tools.highlights, to: view)
             tools.setRestoring(isRestoring)
         }
 

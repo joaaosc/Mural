@@ -20,8 +20,10 @@ struct PDFDetailView: View {
                 ZStack {
                     PDFKitView(
                         itemID: itemID, url: url, session: session, zoom: zoom, reading: reading,
-                        twoPages: twoPages, onLoadStateChange: { loadState = $0 })
-                        .id(retryID)
+                        twoPages: twoPages, highlights: session?.model?.item(id: itemID)?.highlights ?? [],
+                        onLoadStateChange: { loadState = $0 }
+                    )
+                    .id(retryID)
                     switch loadState {
                     case .loading:
                         ProgressView("Carregando PDF…")

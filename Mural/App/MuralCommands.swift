@@ -325,6 +325,7 @@ struct MuralCommands: Commands {
                     .keyboardShortcut("i", modifiers: .command)
             }
             .disabled(formatting == nil)
+            PDFHighlightMenuContent(highlights: reading?.highlights)
         }
     }
 }

@@ -57,6 +57,9 @@ final class ReadingTools {
     /// a restauração, então o botão fica desligado até ela terminar.
     private(set) var isRestoringPosition = true
 
+    /// Os destaques do PDF aberto (aba "Destaques" e menu Formatar).
+    let highlights = ReadingHighlights()
+
     @ObservationIgnored private var commands: PDFReadingCommands?
     @ObservationIgnored private var owner: ObjectIdentifier?
 
