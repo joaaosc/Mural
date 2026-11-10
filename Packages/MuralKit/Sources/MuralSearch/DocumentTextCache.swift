@@ -7,8 +7,10 @@ import Foundation
 /// data de modificação (`Stamp`): arquivo mudado = cache velho = refaz. Leitura tolerante: cache ilegível, de outra versão,
 /// grande demais ou de outro arquivo conta como ausente, nunca como erro.
 public struct DocumentTextCache: Sendable {
-    /// Sobe quando a forma de `DocumentText` ou os tetos da extração mudam; cache de versão antiga é ignorado e reescrito.
-    public static let formatVersion = 1
+    /// Sobe quando a forma de `DocumentText` ou os tetos da extração mudam; cache de versão antiga é ignorado e apagado na poda.
+    /// A 2 veio com a correção que parou de marcar como completo o texto cortado pelo tempo: os arquivos da 1 podem ter texto
+    /// cortado e valer como inteiro.
+    public static let formatVersion = 2
     /// Cache maior que isto não é lido: o teto da extração (3 MiB de texto) cabe com folga no JSON, e um arquivo maior é lixo.
     static let maxFileBytes = 16 * 1024 * 1024
 
@@ -58,17 +60,20 @@ public struct DocumentTextCache: Sendable {
         try? data.write(to: url, options: .atomic)
     }
 
-    /// Apaga o cache de quem não está em `fileNames` (documento removido do mural). Só chame com a lista COMPLETA dos
-    /// arquivos vivos: uma lista curta apagaria cache bom (que seria refeito, mas é trabalho perdido).
+    /// Apaga o cache de quem não está em `fileNames` (documento removido do mural) e todo o cache de versão antiga, de quem
+    /// estiver vivo ou não: a versão mora na extensão do arquivo, então não é preciso abrir cada um para saber. Só chame com a
+    /// lista COMPLETA dos arquivos vivos: uma lista curta apagaria cache bom (que seria refeito, mas é trabalho perdido).
     public func prune(keeping fileNames: Set<String>) {
         let keep = Set(fileNames.compactMap { cacheURL(for: $0)?.lastPathComponent })
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
-        for file in files where file.pathExtension == Self.fileExtension && !keep.contains(file.lastPathComponent) {
+        for file in files where file.pathExtension.hasPrefix(Self.fileExtensionPrefix) && !keep.contains(file.lastPathComponent) {
             try? FileManager.default.removeItem(at: file)
         }
     }
 
-    private static let fileExtension = "textcache"
+    static let fileExtensionPrefix = "textcache"
+    /// `textcache2`, `textcache3`…: a extensão carrega a versão (a 1 gravava só `textcache`).
+    static let fileExtension = fileExtensionPrefix + String(formatVersion)
 
     /// Só nomes simples: o nome vem do `board.json`, que pode ter vindo de fora, e não pode sair de `directory`.
     private func cacheURL(for fileName: String) -> URL? {
