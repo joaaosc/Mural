@@ -39,7 +39,8 @@ struct SelectionBar: View {
         }
         .labelStyle(.iconOnly)
         .buttonStyle(CreationBarButtonStyle(horizontalPadding: 8))
-        .padding(3)
+        // O mesmo recuo da barra de criar: trocar de uma para a outra não faz a barra pular.
+        .padding(4)
         .glassEffect(.regular, in: .capsule)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("selection-bar")
