@@ -43,7 +43,7 @@ static inline float momentHash(float2 cell) {
         float field = mix(n, bias, 0.3);
         float visible = smoothstep(0.0, 0.1, field - (progress * 1.3 - 0.1));
         half4 grain = layer.sample(position + float2(0.0, 6.0 * progress * (0.3 + 0.7 * n)));
-        grain.rgb = mix(grain.rgb, highlight.rgb * grain.a, half(0.55 * 4.0 * visible * (1.0 - visible)));
+        grain.rgb = mix(grain.rgb, highlight.rgb * grain.a, half(0.4 * 4.0 * visible * (1.0 - visible)));
         return grain * half(visible);
     }
     half4 color = layer.sample(position);

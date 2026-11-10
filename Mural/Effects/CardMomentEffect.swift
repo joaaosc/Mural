@@ -67,10 +67,21 @@ final class CardMoments {
     /// posições soltas deixa de ser um detalhe discreto, e cada uma seria um filtro ligado ao mesmo tempo.
     static let maximumAtOnce = 8
 
+    /// Um cartão apagado que ainda se desfaz na tela: o cartão como era e onde ele ficava na pilha do mural.
+    struct Departure: Equatable {
+        let item: BoardItem
+        /// O cartão solto que vinha logo antes e o que vinha logo depois dele na ordem do mural: o desenho o devolve a esse ponto da
+        /// pilha, e o cartão não pula para cima dos vizinhos que o cobriam (nem passa por baixo dos que ele cobria).
+        let after: UUID?
+        let before: UUID?
+        /// A posição dele na ordem do mural, para vários apagados juntos voltarem em ordem.
+        let index: Int
+    }
+
     /// Os cartões apagados que ainda se desfazem na tela. O modelo já os tirou (apagar vale na hora, com desfazer), mas a view de
     /// cada um continua montada, com a mesma identidade, até o grão acabar: o canvas os acrescenta à lista que desenha
     /// (`drawing(_:in:)`). Só os cartões da ação, no máximo `maximumAtOnce`.
-    private(set) var departing: [UUID: BoardItem] = [:]
+    private(set) var departing: [UUID: Departure] = [:]
 
     @ObservationIgnored private var slots: [UUID: Slot] = [:]
     @ObservationIgnored private var serial = 0
@@ -105,18 +116,18 @@ final class CardMoments {
         kind != .video && kind != .folder
     }
 
-    /// Faz os cartões apagados (`items`, tirados do modelo ANTES de apagar) se desfazerem em grão. Passou do teto de uma vez (apagar
-    /// 30 cartões), nenhum se desfaz: somem secos, como sem o efeito. Chamar DEPOIS de apagar: `forget` zera a caixa do cartão.
-    func dissolve(_ items: [BoardItem], now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
-        guard items.count <= Self.maximumAtOnce else { return }
-        let targets = items.filter { Self.dissolves($0.kind) }
+    /// Faz os cartões apagados (`departures`, tirados do modelo ANTES de apagar) se desfazerem em grão. Passou do teto de uma vez
+    /// (apagar 30 cartões), nenhum se desfaz: somem secos, como sem o efeito. Chamar DEPOIS de apagar: `forget` zera a caixa do cartão.
+    func dissolve(_ departures: [Departure], now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        guard departures.count <= Self.maximumAtOnce else { return }
+        let targets = departures.filter { Self.dissolves($0.item.kind) }
         guard !targets.isEmpty else { return }
-        for item in targets {
+        for departure in targets {
             serial &+= 1
-            departing[item.id] = item
-            slot(for: item.id).moment = Moment(kind: .dissolve, serial: serial, startedAt: now)
+            departing[departure.item.id] = departure
+            slot(for: departure.item.id).moment = Moment(kind: .dissolve, serial: serial, startedAt: now)
         }
-        let ids = targets.map(\.id)
+        let ids = targets.map(\.item.id)
         // Um pouco depois do fim do grão o cartão, já transparente, sai da árvore.
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(Self.dissolveDuration + 0.1))
@@ -135,11 +146,24 @@ final class CardMoments {
         departing[id] != nil
     }
 
-    /// A lista de cartões a desenhar: a do canvas mais os que ainda se desfazem e o modelo já não tem.
+    /// A lista de cartões a desenhar: a do canvas mais os que ainda se desfazem e o modelo já não tem, cada um no ponto da pilha em
+    /// que estava (logo depois do cartão que vinha antes dele; sem esse, logo antes do que vinha depois; sem nenhum dos dois à vista,
+    /// por último).
     func drawing(_ items: [BoardItem], in model: BoardModel) -> [BoardItem] {
         guard !departing.isEmpty else { return items }
-        let gone = departing.values.filter { model.item(id: $0.id) == nil }
-        return gone.isEmpty ? items : items + gone
+        let gone = departing.values.filter { model.item(id: $0.item.id) == nil }.sorted { $0.index < $1.index }
+        guard !gone.isEmpty else { return items }
+        var result = items
+        for departure in gone {
+            if let after = departure.after, let at = result.firstIndex(where: { $0.id == after }) {
+                result.insert(departure.item, at: at + 1)
+            } else if let before = departure.before, let at = result.firstIndex(where: { $0.id == before }) {
+                result.insert(departure.item, at: at)
+            } else {
+                result.append(departure.item)
+            }
+        }
+        return result
     }
 
     /// O cartão saiu do mural: a caixa dele não é mais lida.

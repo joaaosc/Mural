@@ -12,18 +12,27 @@ extension BoardWindowSession {
 
     // MARK: Apagar
 
-    /// Os cartões soltos que vão se desfazer em grão, tirados do modelo ANTES de apagar (depois, não há mais o que desenhar).
-    /// Vazio onde não há mural à vista (uma pasta aberta cobre o canvas) ou com os efeitos desligados.
-    func departureSnapshots(of ids: some Collection<UUID>, allowed: Bool = BoardWindowSession.transientEffectsAllowed) -> [BoardItem] {
+    /// Os cartões soltos que vão se desfazer em grão, tirados do modelo ANTES de apagar (depois, não há mais o que desenhar), cada
+    /// um com o lugar dele na pilha do mural. Vazio onde não há mural à vista (uma pasta aberta cobre o canvas) ou com os efeitos
+    /// desligados.
+    func departureSnapshots(
+        of ids: some Collection<UUID>, allowed: Bool = BoardWindowSession.transientEffectsAllowed
+    ) -> [CardMoments.Departure] {
         guard allowed, path.isEmpty, let model else { return [] }
-        return ids.compactMap { model.item(id: $0) }.filter { $0.parentID == nil }
+        let roots = model.rootItems
+        return roots.enumerated().compactMap { index, item in
+            guard ids.contains(item.id) else { return nil }
+            return CardMoments.Departure(
+                item: item, after: index > 0 ? roots[index - 1].id : nil,
+                before: index + 1 < roots.count ? roots[index + 1].id : nil, index: index)
+        }
     }
 
     /// Começa o grão dos que realmente saíram do modelo (`snapshots` vem de `departureSnapshots`). Se apagar foi recusado, o cartão
     /// continua no mural e não se desfaz.
-    func playDeparture(of snapshots: [BoardItem]) {
+    func playDeparture(of snapshots: [CardMoments.Departure]) {
         guard let model, !snapshots.isEmpty else { return }
-        moments.dissolve(snapshots.filter { model.item(id: $0.id) == nil })
+        moments.dissolve(snapshots.filter { model.item(id: $0.item.id) == nil })
     }
 
     // MARK: Ligações
