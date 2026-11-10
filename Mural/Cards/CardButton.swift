@@ -130,6 +130,7 @@ struct CardButton: View {
         .overlay(alignment: .topLeading) { musicToggle }
         .overlay(alignment: .trailing) { audioToggle }
         .overlay(alignment: .bottomTrailing) { shortcutRun }
+        .overlay(alignment: .bottomLeading) { contactActions }
         .onHover { if item.kind == .music || item.isBookCard { isHovering = $0 } }
         .contextMenu {
             DeferredMenu {
@@ -220,6 +221,15 @@ struct CardButton: View {
             AppLinkOpener.canRun(snapshot, ownBoard: isOwnBoard)
         {
             ShortcutRunButton(title: item.title) { reportAppLink(AppLinkOpener.run(snapshot, ownBoard: isOwnBoard)) }
+        }
+    }
+
+    /// Ligar, mensagem e e-mail no pé do cartão de contato: fora do botão do cartão (botão dentro de botão não recebe o clique),
+    /// só onde o cartão é desenhado e com o seletor de ⌘ fechado.
+    @ViewBuilder
+    private var contactActions: some View {
+        if item.kind == .contact, rendersContent, let contact = item.contact, selection?.isActive != true {
+            ContactCardActions(contact: contact) { model.lastError = $0 }
         }
     }
 

@@ -1642,7 +1642,7 @@ final class MuralUITests: XCTestCase {
         pasteboard.setData(Data(vCard.utf8), forType: NSPasteboard.PasteboardType("public.vcard"))
         app.typeKey("v", modifierFlags: .command)
 
-        let card = app.buttons["Beltrana Mural"].firstMatch
+        let card = app.buttons["Contato, Beltrana Mural"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 10), "o vCard colado deveria virar um cartão de contato")
         let attachment = XCTAttachment(screenshot: card.screenshot())
         attachment.name = "Cartão de contato"

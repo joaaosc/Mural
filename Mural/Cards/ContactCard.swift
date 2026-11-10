@@ -1,90 +1,102 @@
 import MuralKit
 import SwiftUI
 
-/// Círculo da pessoa: a foto reduzida, se o arquivo está na pasta de prévias; sem ela, as iniciais sobre um fundo neutro.
-struct ContactAvatar: View {
-    let contact: ContactSnapshot
-    var diameter: CGFloat
-    var maxPixelSize = ContactAvatar.thumbnailMaxPixelSize
-
-    /// Tamanho em pixels em que a foto é decodificada; o mesmo que o renderizador de capas pré-aquece.
-    static let thumbnailMaxPixelSize = 160
-
-    @Environment(\.linkPreviewFiles) private var files
-
-    var body: some View {
-        Circle()
-            .fill(Theme.paper.mix(with: .black, by: 0.08))
-            .overlay { content }
-            .clipShape(.circle)
-            .frame(width: diameter, height: diameter)
-            .accessibilityHidden(true)
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        if let name = contact.thumbnailFile, let url = files?.existingURL(for: name) {
-            ThumbnailView(url: url, kind: .image, maxPixelSize: maxPixelSize)
-        } else {
-            Text(contact.initials)
-                .font(.system(size: diameter * 0.4, weight: .semibold))
-                .foregroundStyle(.secondary)
-        }
-    }
-}
-
-/// Contato em miniatura: foto ou iniciais, nome, organização e o telefone principal (na falta dele, o e-mail).
-/// As fontes são fixas, como nas outras miniaturas.
+/// Contato no mural: o monograma (ou a foto) sobre a cor do nome, o nome em destaque, a empresa logo abaixo e, no pé, o lugar dos
+/// botões de ligar, mandar mensagem e escrever um e-mail (só os que o contato permite). É conteúdo, não controle: papel comum com
+/// um véu da cor do nome, sem vidro.
+///
+/// Os botões não estão aqui: botão dentro do botão do cartão não recebe o clique, então eles moram numa sobreposição do
+/// `CardButton` (`ContactCardActions`) que cai exatamente no pé reservado por este desenho (`inset`, `actionSide`). As fontes são
+/// fixas, como nas outras miniaturas.
 struct ContactCard: View {
     let contact: ContactSnapshot
 
+    /// Recuo do cartão, lado do botão redondo e vão entre eles; o pé do cartão e a sobreposição dos botões usam os mesmos números.
+    static let inset: CGFloat = 10
+    static let actionSide: CGFloat = 28
+    static let actionSpacing: CGFloat = 8
+
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ContactAvatar(contact: contact, diameter: 28)
-            Text(contact.displayName)
-                .font(.system(size: 9, weight: .semibold))
-                .lineLimit(2)
-            if let organization = contact.organization, !organization.isEmpty, organization != contact.displayName {
-                Text(organization).font(.system(size: 7)).foregroundStyle(.secondary).lineLimit(1)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 8) {
+                ContactAvatar(contact: contact, diameter: 36)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(contact.displayName)
+                        .font(.system(size: 12, weight: .semibold))
+                        .lineLimit(2)
+                    if let organization {
+                        Text(organization).font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
             }
             Spacer(minLength: 0)
-            if let reach = contact.primaryPhone ?? contact.primaryEmail {
-                Text(reach).font(.system(size: 6.5, weight: .medium)).foregroundStyle(.secondary).lineLimit(1)
-            }
+            // O pé dos botões: o espaço existe só quando há o que ligar ou escrever.
+            Color.clear.frame(height: contact.quickActions.isEmpty ? 0 : Self.actionSide)
         }
-        .paperSheet()
+        .padding(Self.inset)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background { paper }
+        .cardShadow()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
     }
 
+    /// A empresa, quando não é o próprio nome mostrado.
+    private var organization: String? {
+        guard let organization = contact.organization, !organization.isEmpty, organization != contact.displayName else { return nil }
+        return organization
+    }
+
+    /// O papel com um véu da cor do nome que nasce no canto de cima e some antes do meio: o cartão fica pessoal sem perder o papel.
+    private var paper: some View {
+        let tint = Color(ContactTint(name: contact.displayName).monogram(dark: colorScheme == .dark).top)
+        return Theme.cardShape
+            .fill(Theme.paper)
+            .overlay {
+                Theme.cardShape.fill(
+                    LinearGradient(
+                        colors: [tint.opacity(colorScheme == .dark ? 0.22 : 0.16), tint.opacity(0)],
+                        startPoint: .topLeading, endPoint: UnitPoint(x: 0.75, y: 0.8)))
+            }
+    }
+
     private var accessibilityText: String {
-        ([contact.spokenDetails[0], contact.displayName] + contact.spokenDetails.dropFirst()).joined(separator: ", ")
+        (["Contato", contact.displayName] + contact.spokenDetails).joined(separator: ", ")
     }
 }
 
 #if DEBUG
+/// Os cartões como o mural os mostra: o cartão e, por cima, os botões que o `CardButton` põe.
 private struct ContactCardRow: View {
+    private let contacts = [
+        ContactSnapshot(
+            givenName: "Beatriz", familyName: "Almeida", organization: "Ateliê Almeida",
+            phones: [LabeledValue(label: "celular", value: "+55 21 99999-0000")], emails: [LabeledValue(value: "beatriz@example.com")]),
+        ContactSnapshot(organization: "Marcenaria Silva", emails: [LabeledValue(value: "contato@silva.example")]),
+        ContactSnapshot(givenName: "Carlos Eduardo", familyName: "Albuquerque de Mello e Souza"),
+        ContactSnapshot(givenName: "José", familyName: "Ribeiro", phones: [LabeledValue(value: "(11) 3333-4444")]),
+    ]
+
     var body: some View {
         HStack(spacing: 16) {
-            ContactCard(
-                contact: ContactSnapshot(
-                    givenName: "Fulana", familyName: "de Tal", organization: "Empresa",
-                    phones: [LabeledValue(label: "celular", value: "+55 21 99999-0000")])
-            )
-            .frame(width: 160, height: 96)
-            ContactCard(contact: ContactSnapshot(organization: "Marcenaria Silva", emails: [LabeledValue(value: "contato@silva.example")]))
-                .frame(width: 160, height: 96)
+            ForEach(contacts, id: \.dedupeKey) { contact in
+                ContactCard(contact: contact)
+                    .frame(width: 160, height: 96)
+                    .overlay(alignment: .bottomLeading) { ContactCardActions(contact: contact, onFailure: { _ in }) }
+            }
         }
         .padding(24)
         .background(Theme.canvas)
     }
 }
 
-#Preview("Contatos, claro", traits: .fixedLayout(width: 400, height: 150)) {
+#Preview("Contatos, claro", traits: .fixedLayout(width: 760, height: 150)) {
     ContactCardRow().preferredColorScheme(.light)
 }
 
-#Preview("Contatos, escuro", traits: .fixedLayout(width: 400, height: 150)) {
+#Preview("Contatos, escuro", traits: .fixedLayout(width: 760, height: 150)) {
     ContactCardRow().preferredColorScheme(.dark)
 }
 #endif

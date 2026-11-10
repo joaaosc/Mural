@@ -11,9 +11,9 @@ extension MusicSnapshot {
 }
 
 extension ContactSnapshot {
-    /// "Contato", a organização e o telefone ou e-mail; o nome fica por conta do rótulo do cartão.
+    /// A organização e o telefone ou e-mail; "Contato" e o nome ficam por conta do rótulo do cartão.
     var spokenDetails: [String] {
-        var parts = ["Contato"]
+        var parts: [String] = []
         if let organization, !organization.isEmpty, organization != displayName { parts.append(organization) }
         if let reach = primaryPhone ?? primaryEmail { parts.append(reach) }
         return parts
@@ -38,9 +38,11 @@ enum VideoPreviewPhase: Equatable {
 /// leria só o título, sem a contagem da pasta, o prazo do lembrete ou o artista.
 enum CardAccessibilityValue {
     /// O rótulo do cartão: o título; no livro, "Livro, <título>, de <autor>" (o autor só quando o cartão o guarda: o livro de arquivo
-    /// não guarda).
+    /// não guarda); no contato, "Contato, <nome>".
     static func label(for item: BoardItem) -> String {
         switch item.kind {
+        case .contact:
+            return "Contato, \(item.title)"
         case .book:
             return "Livro, \(item.title)"
         case .appLink:

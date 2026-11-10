@@ -113,6 +113,46 @@ final class AppLinksUITests: XCTestCase {
         row.click()
     }
 
+    /// "Contatos" no popover Apps… (o seletor é falso em `-uiTesting`: um contato de exemplo, sem painel nem agenda de verdade) cria
+    /// o cartão estilizado com os três botões de ação, e ⌘Z o tira. Os botões não são clicados: abririam o FaceTime, o Mensagens e o
+    /// Mail de quem roda o teste.
+    @MainActor
+    private func checkContactCardFromApps(dark: Bool) throws {
+        let app = launch(dark: dark)
+        openAppSource(app, "contacts")
+        let card = app.buttons["Contato, Beatriz Almeida"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "escolher Contatos deveria criar o cartão com o rótulo \"Contato, <nome>\"")
+        for (id, label) in [
+            ("contact-action-call", "Ligar para Beatriz Almeida"),
+            ("contact-action-message", "Enviar mensagem para Beatriz Almeida"),
+            ("contact-action-email", "Escrever para Beatriz Almeida"),
+        ] {
+            let button = app.buttons[id].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 5), "o cartão tem o botão \(id)")
+            XCTAssertEqual(button.label, label)
+            XCTAssertGreaterThanOrEqual(button.frame.width, 28, "o alvo de clique de \(id) tem ao menos 28 pt")
+        }
+        attach(app, dark ? "contato-escuro" : "contato-claro")
+        // O cartão sozinho, na resolução da tela, para julgar texto, véu e botões de perto.
+        let closeUp = XCTAttachment(screenshot: card.screenshot())
+        closeUp.name = dark ? "contato-cartao-escuro" : "contato-cartao-claro"
+        closeUp.lifetime = .keepAlways
+        add(closeUp)
+
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5), "⌘Z deveria tirar o cartão de contato")
+    }
+
+    @MainActor
+    func testContactsFromAppsPopoverCreatesCardAndUndoRemovesIt() throws {
+        try checkContactCardFromApps(dark: false)
+    }
+
+    @MainActor
+    func testContactsFromAppsPopoverCreatesCardInDarkAppearance() throws {
+        try checkContactCardFromApps(dark: true)
+    }
+
     @MainActor
     func testEscapeClosesSheet() throws {
         let app = launch()
