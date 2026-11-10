@@ -77,13 +77,17 @@ struct BoardLayoutTests {
         let search = try item("https://maps.apple.com/?q=Lugar")
         let weather = try item("weather://?lat=1&lng=2&city=Rio")
         let note = try item("applenotes:note/1")
+        let book = try item("https://books.apple.com/br/book/dom-casmurro/id548161153")
         func sides(_ size: (width: Double, height: Double)) -> [Double] { [size.width, size.height] }
         #expect(sides(BoardLayout.cardSize(for: map)) == [300, 300] && sides(BoardLayout.size(of: map)) == [300, 300])
         #expect(sides(BoardLayout.cardSize(for: search)) == [240, 120], "sem lugar, o mapa não aparece")
         #expect(sides(BoardLayout.cardSize(for: weather)) == [240, 160])
         #expect(sides(BoardLayout.cardSize(for: note)) == [240, 120] && sides(BoardLayout.cardSize(for: .appLink)) == [240, 120])
+        #expect(sides(BoardLayout.cardSize(for: book)) == [150, 225], "livro: capa em pé")
+        #expect(sides(BoardLayout.size(of: book)) == [150, 225])
         #expect(BoardLayout.aspectRatio(for: map) == 1)
         #expect(BoardLayout.aspectRatio(for: note) == 2)
+        #expect(BoardLayout.aspectRatio(for: book) == 2.0 / 3.0)
     }
 
     @Test("Link tem tamanho e proporção próprios")

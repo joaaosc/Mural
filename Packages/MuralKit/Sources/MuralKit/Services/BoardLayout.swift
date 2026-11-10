@@ -34,7 +34,8 @@ public enum BoardLayout {
         }
     }
 
-    /// Tamanho padrão de um cartão que já existe: o do tipo, menos no cartão de app, que muda com o app (o mapa pede mais espaço).
+    /// Tamanho padrão de um cartão que já existe: o do tipo, menos no cartão de app, que muda com o app (o mapa pede mais espaço, e
+    /// o livro da loja tem o tamanho do livro de arquivo: uma capa em pé 2:3).
     public static func cardSize(for item: BoardItem) -> (width: Double, height: Double) {
         guard item.kind == .appLink, let appLink = item.appLink else { return cardSize(for: item.kind) }
         switch appLink.app {
@@ -43,6 +44,7 @@ public enum BoardLayout {
         // cresce uma vez, sobre o vizinho.
         case .maps where appLink.place != nil: return (300, 300)
         case .weather: return (240, 160)
+        case .books: return cardSize(for: .book)
         default: return cardSize(for: .appLink)
         }
     }
