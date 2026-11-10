@@ -134,21 +134,38 @@ struct DetailZoomPill: View {
     }
 
     /// "Aa": fonte, entrelinha e, no livro, o papel. Cada grupo é um seletor embutido no menu do sistema (marca na escolha atual).
+    /// O livro tem preferências próprias de fonte e entrelinha, com "Original" (a da editora) no começo e como padrão.
     private func comfortMenu(showsPaper: Bool) -> some View {
         Menu {
             Section("Fonte") {
-                Picker("Fonte", selection: comfort.$fontDesign) {
-                    ForEach(ReadingFontDesign.allCases) { Text($0.title).tag($0) }
+                if showsPaper {
+                    Picker("Fonte", selection: comfort.$bookFont) {
+                        ForEach(BookFont.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                } else {
+                    Picker("Fonte", selection: comfort.$fontDesign) {
+                        ForEach(ReadingFontDesign.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
                 }
-                .pickerStyle(.inline)
-                .labelsHidden()
             }
             Section("Entrelinha") {
-                Picker("Entrelinha", selection: comfort.$lineSpacing) {
-                    ForEach(ReadingLineSpacing.allCases) { Text($0.title).tag($0) }
+                if showsPaper {
+                    Picker("Entrelinha", selection: comfort.$bookLineSpacing) {
+                        ForEach(BookLineSpacing.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                } else {
+                    Picker("Entrelinha", selection: comfort.$lineSpacing) {
+                        ForEach(ReadingLineSpacing.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
                 }
-                .pickerStyle(.inline)
-                .labelsHidden()
             }
             if showsPaper {
                 Section("Papel") {

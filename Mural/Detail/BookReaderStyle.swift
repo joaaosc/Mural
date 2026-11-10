@@ -1,15 +1,17 @@
 import Foundation
 
 /// A folha de estilo que o APP põe em cada capítulo do livro: papel e tinta (o do tema do mural, sépia ou escuro), a fonte e a
-/// entrelinha do menu "Aa", o tamanho do texto da página e as colunas que dividem o capítulo em páginas.
+/// entrelinha do menu "Aa" (só quando a pessoa escolhe uma; "Original" deixa as da editora), o tamanho do texto da página e as colunas que dividem o capítulo em páginas.
 ///
 /// As regras levam `!important` para valer sobre as do livro (que chegam depois, no `<head>` dele). A margem lateral de cada
 /// página é metade do vão entre as colunas, então uma página dupla ocupa exatamente a largura visível e virar a página é rolar
 /// essa largura inteira (`BookPagination`).
 struct BookReaderStyle: Equatable {
     var look: ReadingPaperLook
-    var fontDesign: ReadingFontDesign
-    var lineSpacing: ReadingLineSpacing
+    /// `nil` = fonte da editora: nenhuma regra `font-family` (nem a do código) é escrita.
+    var fontDesign: ReadingFontDesign?
+    /// `nil` = entrelinha da editora: nenhuma regra `line-height` é escrita.
+    var lineSpacing: ReadingLineSpacing?
     var textScale: Double
     var pagesPerSpread: Int
 
@@ -32,17 +34,27 @@ struct BookReaderStyle: Equatable {
               font-size: \(Int(fontSize))px !important; -webkit-text-size-adjust: none !important;
             }
             body { margin: 0 !important; padding: 0 !important; background: transparent !important; color: inherit !important; }
-            body, body * {
-              color: inherit !important; background-color: transparent !important;
-              font-family: \(fontDesign.cssFamily) !important; line-height: \(lineSpacing.cssLineHeight) !important;
-            }
-            code, kbd, pre, samp, tt, code *, pre * { font-family: ui-monospace, Menlo, monospace !important; }
+            body, body * { color: inherit !important; background-color: transparent !important;\(bodyTypography) }
+            \(codeRule)
             a { text-decoration: underline !important; }
             img, svg, video {
               max-width: 100% !important; max-height: calc(100vh - \(2 * Self.verticalMargin)px) !important;
               object-fit: contain !important; break-inside: avoid !important;
             }
             """
+    }
+
+    /// Fonte e entrelinha impostas ao texto; vazio no que ficou em "Original".
+    private var bodyTypography: String {
+        var rules = ""
+        if let fontDesign { rules += " font-family: \(fontDesign.cssFamily) !important;" }
+        if let lineSpacing { rules += " line-height: \(lineSpacing.cssLineHeight) !important;" }
+        return rules
+    }
+
+    /// O código segue em monoespaçado só quando o app impõe a fonte; na fonte da editora, a do código dela.
+    private var codeRule: String {
+        fontDesign == nil ? "" : "code, kbd, pre, samp, tt, code *, pre * { font-family: ui-monospace, Menlo, monospace !important; }"
     }
 
     private static func css(_ color: PaletteRGB, opacity: Double? = nil) -> String {

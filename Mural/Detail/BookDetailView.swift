@@ -65,7 +65,7 @@ struct BookDetailView: View {
 
     private var style: BookReaderStyle {
         BookReaderStyle(
-            look: paperLook, fontDesign: comfort.fontDesign, lineSpacing: comfort.lineSpacing, textScale: textScale,
+            look: paperLook, fontDesign: comfort.bookFont.design, lineSpacing: comfort.bookLineSpacing.spacing, textScale: textScale,
             pagesPerSpread: layout.bookShowsTwoPages ? 2 : 1)
     }
 

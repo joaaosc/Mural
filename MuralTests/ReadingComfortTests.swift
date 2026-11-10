@@ -10,8 +10,8 @@ struct ReadingComfortTests {
     private let lightTheme = PaletteRGB(0.98, 0.98, 0.97)
 
     private func style(
-        paper: ReadingPaper = .theme, appearance: PaletteAppearance = .light, font: ReadingFontDesign = .serif,
-        spacing: ReadingLineSpacing = .normal
+        paper: ReadingPaper = .theme, appearance: PaletteAppearance = .light, font: ReadingFontDesign? = .serif,
+        spacing: ReadingLineSpacing? = .normal
     ) -> BookReaderStyle {
         BookReaderStyle(
             look: paper.look(themePaper: lightTheme, appearance: appearance), fontDesign: font, lineSpacing: spacing,
@@ -26,6 +26,45 @@ struct ReadingComfortTests {
         #expect(ReadingFontDesign.allCases.map(\.rawValue) == ["serif", "sans"])
         #expect(ReadingLineSpacing.allCases.map(\.rawValue) == ["compact", "normal", "loose"])
         #expect(ReadingPaper.allCases.map(\.rawValue) == ["theme", "sepia", "dark"])
+    }
+
+    @Test("O livro tem fonte e entrelinha em chaves próprias, separadas da nota, e o padrão dele é Original")
+    func bookPreferencesAreSeparateAndDefaultToOriginal() {
+        #expect(ReadingComfort.bookFontKey == "bookReadingFont")
+        #expect(ReadingComfort.bookLineSpacingKey == "bookReadingLineSpacing")
+        let bookKeys: Set = [ReadingComfort.bookFontKey, ReadingComfort.bookLineSpacingKey]
+        #expect(bookKeys.isDisjoint(with: [ReadingComfort.fontDesignKey, ReadingComfort.lineSpacingKey]))
+        #expect(BookFont.allCases.map(\.rawValue) == ["original", "serif", "sans"])
+        #expect(BookLineSpacing.allCases.map(\.rawValue) == ["original", "compact", "normal", "loose"])
+        #expect(BookFont.allCases.first == .original && BookLineSpacing.allCases.first == .original)
+        #expect(BookFont.original.design == nil && BookLineSpacing.original.spacing == nil)
+        #expect(BookFont.allCases.dropFirst().map(\.design) == ReadingFontDesign.allCases)
+        #expect(BookLineSpacing.allCases.dropFirst().map(\.spacing) == ReadingLineSpacing.allCases)
+        #expect(BookFont.allCases.map(\.title) == ["Original", "Com serifa", "Sem serifa"])
+        #expect(BookLineSpacing.allCases.map(\.title) == ["Original", "Compacta", "Normal", "Ampla"])
+    }
+
+    @Test("Em Original o CSS do livro não escreve font-family nem line-height: valem a fonte e a entrelinha da editora")
+    func originalTypographyWritesNoFontOrLineHeightRules() {
+        let original = style(font: nil, spacing: nil).css
+        #expect(!original.contains("font-family"))
+        #expect(!original.contains("line-height"))
+        // Papel, tinta, colunas e tamanho continuam sendo do app.
+        #expect(original.contains("color: rgba(0, 0, 0, 0.86) !important"))
+        #expect(original.contains("column-count: 1 !important"))
+        #expect(original.contains("font-size: 18px !important"))
+        #expect(original.contains("body, body * { color: inherit !important; background-color: transparent !important; }"))
+    }
+
+    @Test("Fonte e entrelinha são impostas de forma independente: escolher uma não força a outra")
+    func fontAndLineSpacingAreForcedIndependently() {
+        let fontOnly = style(font: .serif, spacing: nil).css
+        #expect(fontOnly.contains("font-family: \(ReadingFontDesign.serif.cssFamily) !important"))
+        #expect(!fontOnly.contains("line-height"))
+        let spacingOnly = style(font: nil, spacing: .loose).css
+        #expect(spacingOnly.contains("line-height: \(ReadingLineSpacing.loose.cssLineHeight) !important"))
+        #expect(!spacingOnly.contains("font-family"), "sem fonte imposta, o código também fica com a fonte da editora")
+        #expect(style() != style(font: nil, spacing: nil))
     }
 
     @Test("O padrão é a nota de antes: com serifa, 5 pt entre as linhas e o papel do tema")

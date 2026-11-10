@@ -66,6 +66,62 @@ enum ReadingLineSpacing: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// A fonte do LIVRO: a da editora (padrão) ou uma das duas do sistema. Preferência separada da nota (`ReadingFontDesign`): o
+/// livro abre como a editora o compôs, e só vira New York ou San Francisco se a pessoa pedir.
+enum BookFont: String, CaseIterable, Identifiable, Sendable {
+    case original
+    case serif
+    case sans
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .original: "Original"
+        case .serif: ReadingFontDesign.serif.title
+        case .sans: ReadingFontDesign.sans.title
+        }
+    }
+
+    /// O desenho que o CSS do app impõe; `nil` na fonte da editora (o app não escreve `font-family`).
+    var design: ReadingFontDesign? {
+        switch self {
+        case .original: nil
+        case .serif: .serif
+        case .sans: .sans
+        }
+    }
+}
+
+/// A entrelinha do LIVRO: a da editora (padrão) ou um dos três passos. Só é imposta quando a pessoa escolhe um passo.
+enum BookLineSpacing: String, CaseIterable, Identifiable, Sendable {
+    case original
+    case compact
+    case normal
+    case loose
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .original: "Original"
+        case .compact: ReadingLineSpacing.compact.title
+        case .normal: ReadingLineSpacing.normal.title
+        case .loose: ReadingLineSpacing.loose.title
+        }
+    }
+
+    /// O passo que o CSS do app impõe; `nil` na entrelinha da editora (o app não escreve `line-height`).
+    var spacing: ReadingLineSpacing? {
+        switch self {
+        case .original: nil
+        case .compact: .compact
+        case .normal: .normal
+        case .loose: .loose
+        }
+    }
+}
+
 /// O papel do livro: o do tema do mural, sépia ou escuro. A nota não usa: o papel dela é o fundo da página, que não é do estilo
 /// do pacote de texto (ele só leva fontes e espaçamentos).
 enum ReadingPaper: String, CaseIterable, Identifiable, Sendable {
@@ -122,6 +178,9 @@ struct ReadingComfort: Equatable, Sendable {
     static let fontDesignKey = "readingFontDesign"
     static let lineSpacingKey = "readingLineSpacing"
     static let paperKey = "readingPaper"
+    /// Fonte e entrelinha do LIVRO, em chaves próprias: o padrão deles é "Original", e o da nota segue o de sempre.
+    static let bookFontKey = "bookReadingFont"
+    static let bookLineSpacingKey = "bookReadingLineSpacing"
 
     var fontDesign = ReadingFontDesign.serif
     var lineSpacing = ReadingLineSpacing.normal
@@ -143,6 +202,8 @@ struct ReadingComfortPreference: DynamicProperty {
     @AppStorage(ReadingComfort.fontDesignKey) var fontDesign = ReadingFontDesign.serif
     @AppStorage(ReadingComfort.lineSpacingKey) var lineSpacing = ReadingLineSpacing.normal
     @AppStorage(ReadingComfort.paperKey) var paper = ReadingPaper.theme
+    @AppStorage(ReadingComfort.bookFontKey) var bookFont = BookFont.original
+    @AppStorage(ReadingComfort.bookLineSpacingKey) var bookLineSpacing = BookLineSpacing.original
 
     var value: ReadingComfort {
         ReadingComfort(fontDesign: fontDesign, lineSpacing: lineSpacing, paper: paper)
