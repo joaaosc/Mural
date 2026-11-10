@@ -1,7 +1,7 @@
 import Foundation
 import Synchronization
 
-/// Servidor falso de um teste: responde, sem rede, aos endereços de um host só dele (`stub-<uuid>.test`).
+/// Servidor falso de um teste: responde, sem rede, aos endereços de um host só dele (`stub-<uuid>.example`).
 /// Como cada teste tem o seu host, os testes rodam em paralelo sem se misturar.
 ///
 /// Para valer, a sessão precisa usar `StubURLProtocol.session(configuration:)`.
@@ -35,7 +35,7 @@ final class StubServer: Sendable {
         var interruptedPaths: [String] = []
     }
 
-    let host = "stub-\(UUID().uuidString.lowercased()).test"
+    let host = "stub-\(UUID().uuidString.lowercased()).example"
     private let state = Mutex(State())
 
     init() {
