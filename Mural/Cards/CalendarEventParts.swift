@@ -63,9 +63,10 @@ struct CalendarEventBlock: View {
 
     var body: some View {
         let accent = event.accent(isPast: isPast)
-        let shape = UnevenRoundedRectangle(
-            topLeadingRadius: 5, bottomLeadingRadius: continues ? 0 : 5, bottomTrailingRadius: continues ? 0 : 5,
-            topTrailingRadius: 5)
+        let corner = Theme.insetCorners
+        let shape = ConcentricRectangle(
+            topLeadingCorner: corner, topTrailingCorner: corner,
+            bottomLeadingCorner: continues ? .fixed(0) : corner, bottomTrailingCorner: continues ? .fixed(0) : corner)
         let time = Text(CalendarEventFormat.timeText(event)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
         ViewThatFits(in: .vertical) {
             VStack(alignment: .leading, spacing: 1) {

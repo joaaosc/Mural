@@ -83,7 +83,9 @@ struct CardButton: View {
                     Color.clear
                 }
             }
-            .overlay { CardFocusRing() }
+            // A forma do cartão, para as formas de dentro (`ConcentricRectangle`) acompanharem o raio dele.
+            .containerShape(Theme.shape(for: item.kind))
+            .overlay { CardFocusRing(kind: item.kind) }
             .onPreferenceChange(VideoPreviewPhaseKey.self) { videoPreview = $0 }
             .onPreferenceChange(CardTargetMissingKey.self) { isMediaMissing = $0 }
             .onPreferenceChange(CardAudioDurationKey.self) { audioDuration = $0 }
@@ -107,7 +109,8 @@ struct CardButton: View {
         }
         .overlay {
             if selected {
-                Theme.cardShape
+                // `strokeBorder` desenha para dentro: a borda de fora do anel é a do cartão, no raio dele (distância zero).
+                Theme.shape(for: item.kind)
                     .strokeBorder(.tint, lineWidth: 3)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)

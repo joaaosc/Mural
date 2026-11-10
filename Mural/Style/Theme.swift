@@ -72,6 +72,9 @@ enum Theme {
     /// O ícone do site no cartão de link (10 pt): a proporção de um ícone de app.
     static let iconCorner: CGFloat = 2
 
+    /// O canto de uma forma de dentro do cartão: concêntrico com o do cartão, nunca abaixo de `insetCorner`.
+    static var insetCorners: Edge.Corner.Style { .concentric(minimum: .fixed(insetCorner)) }
+
     /// O raio do cartão de um tipo: post-it, foto e vídeo têm o próprio; os demais, o do papel. O PDF é papel.
     static func corner(for kind: ItemKind) -> CGFloat {
         switch kind {

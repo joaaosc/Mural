@@ -14,7 +14,8 @@ struct CardCaptionView: View {
                 .padding(.horizontal, 6)
                 .padding(.vertical, 4)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.thinMaterial, in: .rect(cornerRadius: 4))
+                // A legenda fica a 5 pt da borda: o canto dela é o do cartão menos esse recuo (uniforme, para os quatro serem iguais).
+                .background(.thinMaterial, in: ConcentricRectangle(corners: Theme.insetCorners, isUniform: true))
                 .padding(5)
                 .allowsHitTesting(false)
         }
