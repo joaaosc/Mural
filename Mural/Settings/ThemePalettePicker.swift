@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// O seletor de paleta: uma grade de amostras, cada uma com o mural, a página e o papel da paleta e o nome embaixo. Serve
@@ -49,6 +50,8 @@ struct ThemePalettePicker: View {
         LazyVGrid(columns: Self.columns, alignment: .leading, spacing: 12) {
             ForEach(ThemePalette.allCases) { palette in
                 PaletteSwatchButton(palette: palette, isSelected: selection == palette) {
+                    // Antes de trocar: a onda da troca parte do ponteiro e precisa saber a paleta de agora (`ThemeSpread`).
+                    ThemeSpread.shared.request(from: NSEvent.mouseLocation, previous: ThemeStore.shared.palette)
                     selection = palette
                 }
                 .focused($focusedPalette, equals: palette)
