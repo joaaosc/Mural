@@ -272,20 +272,53 @@ final class WindowToolbarUITests: XCTestCase {
         app.terminate()
     }
 
-    /// A lista de murais com material por baixo do bloco do alto (barra, seletor e busca) e do rodapé: os controles continuam
-    /// existindo e recebendo clique. As capturas da janela, no claro e no escuro, servem para ver o material e o esmaecimento.
+    /// A lista de murais com material por baixo do bloco do alto (barra, seletor e busca) e do rodapé continua em uso de verdade: o
+    /// seletor troca de modo, a busca recebe texto e mostra resultados, e Ajustes e Sair recebem clique. As capturas da janela, no
+    /// claro, no escuro e no modo Desenhar, servem para ver o material e o esmaecimento.
     @MainActor
-    func testSidebarEdgeMaterialKeepsControlsHittable() throws {
+    func testSidebarEdgeMaterialKeepsControlsInUse() throws {
         for (extra, name) in [([String](), "lista-material-claro"), (["-appAppearance", "dark"], "lista-material-escuro")] {
             let app = launch(width: 1240, extra: extra)
-            for id in ["sidebar-mode", "sidebar-search", "sidebar-settings", "sidebar-quit"] {
-                let control = app.descendants(matching: .any)[id].firstMatch
-                XCTAssertTrue(control.waitForExistence(timeout: 5), "\(id) existe com o material por baixo")
-                XCTAssertTrue(control.isHittable, "\(id) recebe clique com o material por baixo")
+            for id in ["sidebar-settings", "sidebar-quit"] {
+                let button = element(id, in: app)
+                XCTAssertTrue(button.waitForExistence(timeout: 5), "\(id) existe com o material por baixo")
+                XCTAssertTrue(button.isHittable, "\(id) recebe clique com o material por baixo")
             }
             attachWindow(app, name)
+
+            // O seletor é um grupo de segmentos: usa-se o segmento, e o painel de tinta aparece e some com o modo.
+            openSidebarMode("Desenhar", in: app)
+            XCTAssertTrue(element("ink-panel", in: app).waitForExistence(timeout: 5), "o modo Desenhar mostra o painel de tinta")
+            if extra.isEmpty { attachWindow(app, "lista-material-desenhar") }
+            openSidebarMode("Murais", in: app)
+            XCTAssertTrue(element("ink-panel", in: app).waitForNonExistence(timeout: 5), "voltar a Murais tira o painel de tinta")
+
+            // A busca recebe o texto e mostra resultados; limpar traz a lista de volta.
+            let field = app.textFields["sidebar-search"].firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 5), "a busca existe de novo no modo Murais")
+            field.click()
+            field.typeText("Chairs")
+            XCTAssertTrue(element("search-summary", in: app).waitForExistence(timeout: 20), "a busca mostra os resultados")
+            element("sidebar-search-clear", in: app).click()
+            XCTAssertTrue(element("search-summary", in: app).waitForNonExistence(timeout: 5), "limpar a busca volta à lista")
             app.terminate()
         }
+    }
+
+    @MainActor
+    private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)[identifier].firstMatch
+    }
+
+    /// Troca o modo da barra lateral ("Murais" ou "Desenhar"). Os segmentos do `Picker` segmentado saem com o nome do símbolo como
+    /// identificador, então o segmento é achado pelo rótulo (o mesmo padrão de `DrawingUITests`).
+    @MainActor
+    private func openSidebarMode(_ name: String, in app: XCUIApplication) {
+        let label = NSPredicate(format: "label == %@", name)
+        var segment = app.radioButtons.matching(label).firstMatch
+        if !segment.waitForExistence(timeout: 5) { segment = app.segmentedControls.buttons.matching(label).firstMatch }
+        XCTAssertTrue(segment.waitForExistence(timeout: 5), "o seletor da barra lateral tem o segmento \(name)")
+        segment.click()
     }
 
     /// Abas demais para uma janela estreita (800 pt: abaixo de 761 a barra lateral não cabe com um mural aberto e os murais não se abrem pela lista): a faixa rola e a aba selecionada fica à mostra depois de trocar de aba.
