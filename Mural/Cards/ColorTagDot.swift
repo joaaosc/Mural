@@ -17,7 +17,7 @@ struct ColorTagDot: View {
                 if differentiateWithoutColor {
                     Image(systemName: color.symbolName)
                         .font(.system(size: 7, weight: .bold))
-                        .foregroundStyle(.white)
+                        .glyphColor(on: color.color)
                 }
             }
             .frame(width: differentiateWithoutColor ? 16 : 10, height: differentiateWithoutColor ? 16 : 10)

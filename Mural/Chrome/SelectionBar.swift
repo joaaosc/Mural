@@ -59,7 +59,7 @@ struct SelectionBar: View {
                             if differentiateWithoutColor {
                                 Image(systemName: color.symbolName)
                                     .font(.system(size: 8, weight: .bold))
-                                    .foregroundStyle(.white)
+                                    .glyphColor(on: color.color)
                             }
                         }
                         .frame(

@@ -154,7 +154,7 @@ struct ShortcutPickerSheet: View {
                     .overlay {
                         Image(systemName: AppleApp.shortcuts.symbol)
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(.white)
+                            .glyphColor(on: Color(hex: entry.colorHex))
                     }
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {

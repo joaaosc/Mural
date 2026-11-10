@@ -146,7 +146,7 @@ struct SidebarSectionHeader: View {
     }
 }
 
-/// O símbolo branco (ou o emoji) num círculo da cor da seção. Sem ícone, a pasta mostra `folder.fill`.
+/// O símbolo (branco ou escuro, o que se lê na cor) ou o emoji num círculo da cor da seção. Sem ícone, a pasta mostra `folder.fill`.
 private struct SidebarSectionIcon: View {
     let icon: BoardFolderIcon?
     /// `nil` é "Automática": a cor de destaque do sistema.
@@ -158,9 +158,10 @@ private struct SidebarSectionIcon: View {
             case .emoji(let text):
                 Text(text).font(.system(size: 10))
             case .symbol(let name):
-                Image(systemName: folderSymbolName(name)).font(.system(size: 9, weight: .semibold)).foregroundStyle(.white)
+                Image(systemName: folderSymbolName(name)).font(.system(size: 9, weight: .semibold))
+                    .glyphColor(on: color.folderColor)
             case nil:
-                Image(systemName: "folder.fill").font(.system(size: 9, weight: .semibold)).foregroundStyle(.white)
+                Image(systemName: "folder.fill").font(.system(size: 9, weight: .semibold)).glyphColor(on: color.folderColor)
             }
         }
         .frame(width: 18, height: 18)
