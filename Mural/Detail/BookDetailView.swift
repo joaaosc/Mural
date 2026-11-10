@@ -7,13 +7,17 @@ import WebKit
 ///
 /// A página é conteúdo: papel com a forma e a sombra dos cartões, sem vidro. Os botões das bordas, as setas, o espaço e o
 /// deslizar de dois dedos viram a página; a pílula de zoom diz o capítulo e a página. A posição (capítulo e fração) é
-/// gravada a cada página e restaurada ao reabrir, com o livro escondido até chegar à página guardada.
+/// gravada a cada página e restaurada ao reabrir, com o livro escondido até chegar à página guardada. O sumário e a busca no texto
+/// ficam no painel de leitura da direita (⌃⌘I, ⌘F), o mesmo do PDF.
 struct BookDetailView: View {
     let item: BoardItem
     let fileURL: URL?
     let session: BoardWindowSession?
 
     @State private var controller = BookPageController()
+    /// A ligação com o painel de leitura (sumário e busca); nasce quando o livro termina de abrir.
+    @State private var bridge: BookReadingBridge?
+    @Environment(ReadingTools.self) private var reading: ReadingTools?
     @Environment(\.readingLayout) private var layout
     @Environment(\.detailTextScale) private var textScale
     @Environment(\.colorScheme) private var colorScheme
@@ -41,7 +45,10 @@ struct BookDetailView: View {
         .onDisappear {
             controller.stop()
             zoom?.progress.withdraw(owner: item.id)
+            bridge?.detach()
+            bridge = nil
         }
+        .onChange(of: controller.chapterIndex) { bridge?.chapterDidChange() }
         .onChange(of: style) { _, style in controller.updateStyle(style) }
         .onChange(of: layout) { controller.relayout() }
         .onChange(of: progress, initial: true) { _, progress in
@@ -148,5 +155,11 @@ struct BookDetailView: View {
         }
         await controller.open(fileURL: fileURL, itemID: item.id, start: start, style: style)
         if let session, let token { _ = session.finishReadingRestore(token: token) }
+        // Só livro que abriu para leitura tem painel; a página pode ter sido fechada enquanto o zip abria.
+        if let reading, controller.phase == .reading, !Task.isCancelled {
+            let bridge = BookReadingBridge(controller: controller, tools: reading)
+            bridge.attach()
+            self.bridge = bridge
+        }
     }
 }

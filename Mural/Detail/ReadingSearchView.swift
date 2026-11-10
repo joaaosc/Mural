@@ -48,7 +48,7 @@ struct ReadingSearchView: View {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            TextField("Buscar no documento", text: $tools.query)
+            TextField(tools.isBook ? "Buscar no livro" : "Buscar no documento", text: $tools.query)
                 .textFieldStyle(.plain)
                 .focused($isFieldFocused)
                 // Return anda para o próximo achado, como no Preview; Esc limpa o texto (e, com o campo vazio, fecha o painel)
@@ -76,7 +76,10 @@ struct ReadingSearchView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
                     ForEach(tools.results) { hit in
-                        ReadingSearchRow(hit: hit, isCurrent: tools.currentResult == hit.id) {
+                        ReadingSearchRow(
+                            hit: hit, place: tools.isBook ? hit.pageLabel : "Página \(hit.pageLabel)",
+                            isCurrent: tools.currentResult == hit.id
+                        ) {
                             tools.selectResult(hit.id)
                         }
                         .id(hit.id)

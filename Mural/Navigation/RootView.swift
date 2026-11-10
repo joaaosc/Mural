@@ -496,7 +496,7 @@ private struct LoadedRootView: View {
             DetailZoomPill(zoom: detailZoom, reading: readingTools)
                 .padding(12)
                 // Com o painel de leitura aberto, a página recua e a pílula acompanha a borda dela.
-                .padding(.trailing, detailZoom.target == .pdf && readingTools.isPanelOpen ? ReadingPanel.width : 0)
+                .padding(.trailing, hasReadingPanel && readingTools.isPanelOpen ? ReadingPanel.width : 0)
                 .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: readingTools.isPanelOpen)
                 .containerCornerOffset(.top)
                 .disabled(session.restorationPhase != .ready)
@@ -723,12 +723,18 @@ private struct LoadedRootView: View {
         return DetailZoomTarget(kind: item.kind, isEditing: session.editingItemID == id)
     }
 
+    /// A página aberta no topo da pilha tem painel de leitura (sumário e busca): PDF e livro.
+    private var hasReadingPanel: Bool {
+        guard case .item(let id)? = path.last, let kind = model.item(id: id)?.kind else { return false }
+        return kind == .pdf || kind == .book
+    }
+
     /// ⌘= ⌘− ⌘0 agem na página aberta quando ela tem o que ampliar; o mural já deixa de publicar o próprio zoom nesse caso.
     private func withDetailZoom(_ content: some View) -> some View {
         content
             .focusedSceneValue(detailZoom.target != .none && session.restorationPhase == .ready ? detailZoom : nil)
-            // As ferramentas de leitura (⌃⌘I no menu Visualizar) só existem com um PDF aberto.
-            .focusedSceneValue(detailZoom.target == .pdf && session.restorationPhase == .ready ? readingTools : nil)
+            // As ferramentas de leitura (⌃⌘I no menu Visualizar) só existem com um PDF ou um livro aberto.
+            .focusedSceneValue(hasReadingPanel && session.restorationPhase == .ready ? readingTools : nil)
             .onChange(of: detailZoomTarget, initial: true) { _, target in detailZoom.target = target }
             // Cada página começa com a foto ajustada.
             .onChange(of: path.last) { _, _ in
@@ -1157,8 +1163,8 @@ private struct LoadedRootView: View {
                 let page = ReadingLayoutReader {
                     ItemDetailView(item: item, model: model, session: session, onClose: goBack, onEditTags: beginEditingTags)
                 }
-                if item.kind == .pdf {
-                    // O PDF ganha o painel de leitura à direita; a página recua na largura dele.
+                if item.kind == .pdf || item.kind == .book {
+                    // O PDF e o livro ganham o painel de leitura à direita; a página recua na largura dele.
                     ReadingPanelHost(tools: readingTools, topInset: toolbarInset) { page }
                 } else {
                     page

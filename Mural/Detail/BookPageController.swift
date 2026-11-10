@@ -34,6 +34,10 @@ final class BookPageController {
     private(set) var bookTitle: String?
     private(set) var author: String?
     private(set) var cover: CGImage?
+    /// O sumário do livro, já ligado aos capítulos do leitor; vazio quando o livro não tem sumário legível.
+    private(set) var outline: [BookOutlineEntry] = []
+    /// A busca no texto do livro (abre o zip por conta própria, fora do ator principal); `nil` até o livro abrir.
+    private(set) var textSearch: BookTextSearch?
 
     /// Cada página nova (capítulo e fração do capítulo já lida); a página do cartão grava a posição de leitura.
     @ObservationIgnored var onPositionChange: ((Int, Double) -> Void)?
@@ -52,6 +56,8 @@ final class BookPageController {
     @ObservationIgnored private var isStopped = false
     /// A fração da última virada de página de verdade: o que as refeitas das colunas usam para achar a página.
     @ObservationIgnored private var anchor = BookReadingAnchor()
+    /// O capítulo que a página mostra de fato (`nil` enquanto carrega): ir a um achado do capítulo aberto só leva à página dele.
+    @ObservationIgnored private var loadedChapter: Int?
 
     /// Mundo de script do app, separado do da página: o livro (mesmo que tivesse script) não alcança estas funções.
     private static let world = WKContentWorld.world(name: "mural-book-reader")
@@ -91,6 +97,8 @@ final class BookPageController {
         server = book.server
         chapterPaths = book.chapterPaths
         chapterCount = book.chapterPaths.count
+        outline = book.outline
+        textSearch = book.textSearch
 
         var configuration = WebPage.Configuration()
         // Nada do livro fica gravado em disco (cache, armazenamento de site).
@@ -139,6 +147,29 @@ final class BookPageController {
         }
     }
 
+    /// Leva o livro ao capítulo e, quando o capítulo tem a âncora (`id` do sumário), à página dela. Entra na fila, como as viradas.
+    func go(toChapter chapter: Int, fragment: String? = nil) {
+        navigate(toChapter: chapter, target: fragment.map { .element($0) } ?? .start)
+    }
+
+    /// Leva o livro ao capítulo e à página em que cai a fração do texto dele (0 a 1): é o que um achado da busca sabe dizer.
+    func go(toChapter chapter: Int, fraction: Double) {
+        navigate(toChapter: chapter, target: .fraction(fraction))
+    }
+
+    private func navigate(toChapter chapter: Int, target: Target) {
+        guard !isStopped, phase == .reading, page != nil, chapterPaths.indices.contains(chapter) else { return }
+        enqueue { [weak self] in
+            guard let self else { return }
+            // O capítulo já está na página: recarregá-lo piscaria e perderia o estado; basta levar à página do alvo.
+            if self.loadedChapter == chapter {
+                await self.settle(at: target)
+            } else {
+                await self.load(chapter: chapter, target: target)
+            }
+        }
+    }
+
     /// O tema, o tamanho do texto ou o número de páginas lado a lado mudou: o próximo capítulo já nasce com o estilo novo, e o
     /// de agora refaz as colunas mantendo o trecho que se lia.
     func updateStyle(_ style: BookReaderStyle) {
@@ -171,6 +202,8 @@ final class BookPageController {
         case start
         case end
         case fraction(Double)
+        /// A página em que está o elemento com este `id` (âncora do sumário); sem ele, o começo do capítulo.
+        case element(String)
         /// Onde a leitura parou (`anchor`), em qualquer layout.
         case anchored
         /// A página que o próprio WebKit mostra (depois de um link interno do livro).
@@ -222,6 +255,7 @@ final class BookPageController {
             return
         }
         isSettling = true
+        loadedChapter = nil
         chapterIndex = chapter
         // O decisor só libera esta navegação; uma recarga que o próprio capítulo pedir depois é cancelada.
         navigationDecider?.expectLoad(of: url)
@@ -256,6 +290,7 @@ final class BookPageController {
             phase = .unreadable
             return
         }
+        loadedChapter = chapter
         await settle(at: target)
         isSettling = false
     }
@@ -279,6 +314,14 @@ final class BookPageController {
             destination = BookPagination.spreadStart(of: pageCount - 1, pagesPerSpread: pagesPerSpread)
         case .fraction(let fraction):
             destination = BookPagination.page(forFraction: fraction, pageCount: pageCount, pagesPerSpread: pagesPerSpread)
+        case .element(let id):
+            let offset = await elementOffset(id)
+            destination =
+                offset.map {
+                    BookPagination.page(
+                        containingOffset: $0, viewportWidth: metrics.viewportWidth, pagesPerSpread: pagesPerSpread,
+                        pageCount: pageCount)
+                } ?? 0
         case .anchored:
             destination = anchor.page(pageCount: pageCount, pagesPerSpread: pagesPerSpread)
         case .current:
@@ -342,6 +385,7 @@ final class BookPageController {
         enqueue { [weak self] in
             guard let self else { return }
             self.chapterIndex = chapter
+            self.loadedChapter = chapter
             await self.settle(at: .current)
         }
     }
@@ -368,6 +412,15 @@ final class BookPageController {
         if (document.fonts) { await document.fonts.ready; }
         const root = document.scrollingElement || document.documentElement;
         return { w: root.scrollWidth, v: root.clientWidth, x: root.scrollLeft };
+        """
+
+    /// Onde começa o elemento do `id` (ou `name`), em pontos a partir do começo do capítulo; `null` se o capítulo não o tem. É do
+    /// app (mundo próprio): o script do livro continua desligado. O `id` entra como argumento, nunca colado no texto do script.
+    private static let elementScript = """
+        const target = document.getElementById(id) || document.getElementsByName(id)[0];
+        if (!target) { return null; }
+        const root = document.scrollingElement || document.documentElement;
+        return target.getBoundingClientRect().left + root.scrollLeft;
         """
 
     private static let scrollScript = """
@@ -403,6 +456,15 @@ final class BookPageController {
             return Metrics(scrollWidth: width, viewportWidth: viewport, offset: (values["x"] as? NSNumber)?.doubleValue ?? 0)
         }
         return metrics ?? nil
+    }
+
+    private func elementOffset(_ id: String) async -> Double? {
+        guard let page else { return nil }
+        let offset = await withDeadline { () -> Double? in
+            let value = try? await page.callJavaScript(Self.elementScript, arguments: ["id": id], contentWorld: Self.world)
+            return (value as? NSNumber)?.doubleValue
+        }
+        return offset ?? nil
     }
 
     private func scroll(to destination: Int, viewportWidth: Double) async {
@@ -466,6 +528,8 @@ final class BookPageController {
         let cover: CGImage?
         let isProtected: Bool
         let isFixedLayout: Bool
+        let outline: [BookOutlineEntry]
+        let textSearch: BookTextSearch?
     }
 
     /// Abre o zip e o OPF fora do ator principal. Os capítulos são os da ordem de leitura linear que o leitor mostra (XHTML ou
@@ -486,9 +550,18 @@ final class BookPageController {
             let type = item.mediaType.split(separator: ";").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
             return readable.contains(type.lowercased())
         }
+        let paths = chapters.map(\.path)
+        // Livro recusado (DRM, layout fixo) não abre no leitor: sem sumário nem busca.
+        var outline: [BookOutlineEntry] = []
+        var textSearch: BookTextSearch?
+        if !unsupported {
+            outline = BookOutlineEntry.entries(from: EpubOutline(package: package, archive: archive), chapterPaths: paths)
+            textSearch = BookTextSearch(
+                archive: archive, chapterPaths: paths, titles: BookOutlineEntry.titles(of: outline, chapterCount: paths.count))
+        }
         return OpenedBook(
-            server: BookSchemeHandler(host: host, archive: archive, package: package), chapterPaths: chapters.map(\.path),
+            server: BookSchemeHandler(host: host, archive: archive, package: package), chapterPaths: paths,
             title: package.title, author: package.authors.first, cover: cover, isProtected: package.isProtected,
-            isFixedLayout: package.isFixedLayout)
+            isFixedLayout: package.isFixedLayout, outline: outline, textSearch: textSearch)
     }
 }

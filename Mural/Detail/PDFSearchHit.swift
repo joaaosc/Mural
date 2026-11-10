@@ -2,7 +2,7 @@ import Foundation
 
 /// Um achado da busca no PDF, já pronto para a lista do painel: a página e o trecho em volta. Só valores simples; a seleção do
 /// `PDFKit` (que realça e leva o documento até o achado) fica com quem busca (`PDFDocumentSearch`).
-struct PDFSearchHit: Equatable, Identifiable, Sendable {
+nonisolated struct PDFSearchHit: Equatable, Identifiable, Sendable {
     /// Posição na lista de achados (também o número do id de acessibilidade da linha).
     let id: Int
     /// Índice da página, a partir de 0.

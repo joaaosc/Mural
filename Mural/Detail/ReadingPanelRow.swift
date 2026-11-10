@@ -45,7 +45,7 @@ struct ReadingPanelRow: View {
     }
 
     private var accessibilityText: String {
-        guard let pageNumber else { return title }
-        return "\(title), página \(pageNumber)"
+        let text = pageNumber.map { "\(title), página \($0)" } ?? title
+        return isSelected ? "\(text), selecionado" : text
     }
 }

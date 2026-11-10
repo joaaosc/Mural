@@ -1,17 +1,21 @@
 import SwiftUI
 
-/// Uma linha da lista de achados: a página e o trecho em volta. O achado selecionado ganha o fundo de destaque.
+/// Uma linha da lista de achados: a página (ou o capítulo, no livro) e o trecho em volta. O achado selecionado ganha o fundo de
+/// destaque.
 struct ReadingSearchRow: View {
     let hit: PDFSearchHit
+    /// Onde o achado está, como a linha o diz: "Página 4" ou "Capítulo 3 · Título".
+    let place: String
     let isCurrent: Bool
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Página \(hit.pageLabel)")
+                Text(place)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
                 Text(hit.snippet)
                     .lineLimit(3)
                     .multilineTextAlignment(.leading)
@@ -25,7 +29,7 @@ struct ReadingSearchRow: View {
         .buttonStyle(.plain)
         // Texto e estado no RÓTULO de um elemento só (o valor de elemento que não é controle não chega ao XCUITest).
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Página \(hit.pageLabel): \(hit.snippet)")
+        .accessibilityLabel("\(place): \(hit.snippet)")
         .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("reading-search-row-\(hit.id)")
     }

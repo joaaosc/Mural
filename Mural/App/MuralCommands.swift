@@ -246,7 +246,7 @@ struct MuralCommands: Commands {
                 .disabled(!(actions?.canFilter ?? false))
             }
             Section {
-                // Só com um PDF aberto: o painel (sumário e busca) e as duas páginas.
+                // Só com um PDF ou um livro aberto: o painel (sumário e busca); as duas páginas, só no PDF.
                 Button(reading?.isPanelOpen == true ? "Ocultar Painel de Leitura" : "Mostrar Painel de Leitura") {
                     reading?.togglePanel()
                 }

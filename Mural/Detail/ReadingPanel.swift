@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// O painel de leitura da página de PDF, à direita: vidro como o da lista de murais, com o que o documento oferece.
+/// O painel de leitura da página de PDF ou de livro, à direita: vidro como o da lista de murais, com o que o documento oferece.
 struct ReadingPanel: View {
     /// Largura do painel e recuo da página enquanto ele está aberto.
     static let width: CGFloat = 280
@@ -14,7 +14,8 @@ struct ReadingPanel: View {
         // montada de novo a cada troca de aba.
         ZStack {
             switch tools.tab {
-            case .outline: ReadingOutlineList(tools: tools)
+            case .outline:
+                if tools.isBook { ReadingBookOutlineList(tools: tools) } else { ReadingOutlineList(tools: tools) }
             case .search: ReadingSearchView(tools: tools)
             case .highlights: ReadingHighlightsList(highlights: tools.highlights, hasDocument: tools.hasDocument)
             }
@@ -24,7 +25,7 @@ struct ReadingPanel: View {
         // não é nativo.
         .safeAreaBar(edge: .top, spacing: 0) {
             HStack(spacing: 4) {
-                ForEach(ReadingPanelTab.allCases) { tab in
+                ForEach(tools.availableTabs) { tab in
                     tabButton(tab)
                 }
             }

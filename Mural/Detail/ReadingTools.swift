@@ -14,6 +14,18 @@ struct PDFReadingCommands {
     var showResult: (Int) -> Void = { _ in }
 }
 
+/// Comandos que o leitor de livros entrega às ferramentas de leitura ao abrir o livro (o painel é o mesmo do PDF).
+struct BookReadingCommands {
+    /// Leva o livro ao capítulo (posição na ordem de leitura) e, havendo, à âncora dele.
+    var goToChapter: (Int, String?) -> Void
+    /// Começa a busca pelo texto (já sem espaços nas pontas), cancelando a anterior. Os achados voltam por `searchDidUpdate`.
+    var search: (String) -> Void
+    /// Cancela a busca em andamento.
+    var cancelSearch: () -> Void
+    /// Leva o livro ao achado da lista (a posição na lista de achados).
+    var showResult: (Int) -> Void
+}
+
 /// Em que ponto está a busca no documento.
 enum ReadingSearchPhase: Equatable, Sendable {
     case idle
@@ -21,8 +33,11 @@ enum ReadingSearchPhase: Equatable, Sendable {
     case finished
 }
 
-/// As ferramentas de leitura da página de PDF aberta: o painel da direita (aberto ou não), o que ele mostra e o que o documento
-/// entregou. Uma instância por janela, esvaziada a cada troca de página (`reset()`), como o `DetailZoomController`.
+/// As ferramentas de leitura da página de PDF ou de livro aberta: o painel da direita (aberto ou não), o que ele mostra e o que o
+/// documento entregou. Uma instância por janela, esvaziada a cada troca de página (`reset()`), como o `DetailZoomController`.
+///
+/// No livro, a busca usa a mesma lista e o mesmo contador do PDF: o "lugar" do achado (`PDFSearchHit.pageIndex`, `pageLabel`) é o
+/// capítulo. O livro não tem destaques, e o sumário vem de `bookOutline`.
 @MainActor
 @Observable
 final class ReadingTools {
@@ -38,6 +53,15 @@ final class ReadingTools {
 
     /// O sumário do PDF aberto, achatado; vazio quando o documento não tem sumário.
     private(set) var outline: [PDFOutlineEntry] = []
+
+    /// A página aberta é um livro (EPUB): o painel mostra o sumário e a busca dele, sem destaques.
+    private(set) var isBook = false
+    /// O sumário do livro aberto, achatado; vazio quando o livro não tem sumário.
+    private(set) var bookOutline: [BookOutlineEntry] = []
+    /// Quantos capítulos o livro aberto tem; 0 enquanto ele carrega.
+    private(set) var bookChapterCount = 0
+    /// O capítulo em que a leitura está (posição na ordem de leitura).
+    private(set) var bookChapter = 0
 
     /// A aba do painel à mostra.
     var tab: ReadingPanelTab = .outline
@@ -61,16 +85,23 @@ final class ReadingTools {
     let highlights = ReadingHighlights()
 
     @ObservationIgnored private var commands: PDFReadingCommands?
+    @ObservationIgnored private var goToBookChapter: ((Int, String?) -> Void)?
     /// A página (a partir de 0) em que a busca em andamento quer o primeiro achado escolhido; `nil` escolhe o primeiro do documento.
     @ObservationIgnored private var preferredPage: Int?
     @ObservationIgnored private var owner: ObjectIdentifier?
 
-    var hasDocument: Bool { pageCount > 0 }
+    var hasDocument: Bool { pageCount > 0 || bookChapterCount > 0 }
+
+    /// As abas que o painel oferece: o livro não tem destaques (ficam para o PDF).
+    var availableTabs: [ReadingPanelTab] {
+        isBook ? [.outline, .search] : ReadingPanelTab.allCases
+    }
 
     var hasResults: Bool { !results.isEmpty }
 
     /// Dá para trocar entre uma e duas páginas: o documento abriu e a posição de leitura já foi restaurada.
-    var canToggleTwoPages: Bool { hasDocument && !isRestoringPosition }
+    /// Só vale para o PDF: o livro decide sozinho entre uma e duas páginas, pela largura da janela.
+    var canToggleTwoPages: Bool { !isBook && hasDocument && !isRestoringPosition }
 
     // MARK: Painel
 
@@ -101,6 +132,11 @@ final class ReadingTools {
     func attachPDF(_ commands: PDFReadingCommands, owner: AnyObject) {
         self.commands = commands
         self.owner = ObjectIdentifier(owner)
+        // Se a saída do livro anterior chegar depois (outro dono), o que era dele não pode sobrar no painel do PDF.
+        isBook = false
+        goToBookChapter = nil
+        if bookChapterCount != 0 { bookChapterCount = 0 }
+        if !bookOutline.isEmpty { bookOutline = [] }
     }
 
     func detachPDF(owner: AnyObject) {
@@ -108,6 +144,50 @@ final class ReadingTools {
         commands = nil
         self.owner = nil
         setDocument(pageCount: 0)
+    }
+
+    /// O leitor de livros entrega os comandos ao abrir o livro; `owner` evita que a saída de um livro antigo apague os do novo.
+    func attachBook(_ book: BookReadingCommands, owner: AnyObject) {
+        // A busca reaproveita os comandos do PDF (não há páginas a visitar).
+        commands = PDFReadingCommands(
+            goToPage: { _ in }, search: book.search, cancelSearch: book.cancelSearch, showResult: book.showResult)
+        goToBookChapter = book.goToChapter
+        self.owner = ObjectIdentifier(owner)
+        isBook = true
+        // O mesmo cuidado, ao contrário: nada de PDF sobra no painel do livro.
+        setDocument(pageCount: 0)
+    }
+
+    func detachBook(owner: AnyObject) {
+        guard self.owner == ObjectIdentifier(owner) else { return }
+        commands = nil
+        goToBookChapter = nil
+        self.owner = nil
+        isBook = false
+        setBook(outline: [], chapterCount: 0)
+    }
+
+    /// O livro abriu (ou saiu): o painel mostra o sumário dele ou, sem sumário, a lista de capítulos.
+    func setBook(outline: [BookOutlineEntry], chapterCount: Int) {
+        let count = max(0, chapterCount)
+        if bookChapterCount != count { bookChapterCount = count }
+        let entries = count > 0 ? outline : []
+        if bookOutline != entries { bookOutline = entries }
+        if count == 0 {
+            bookChapter = 0
+            if searchPhase != .idle || !query.isEmpty { clearSearch() }
+        }
+    }
+
+    /// A leitura chegou a outro capítulo (virada de página, sumário, achado): o sumário marca a linha dele.
+    func setBookChapter(_ chapter: Int) {
+        if bookChapter != chapter { bookChapter = chapter }
+    }
+
+    /// Leva o livro ao capítulo e à âncora dele (clique numa linha do sumário).
+    func goToChapter(_ chapter: Int, fragment: String? = nil) {
+        guard (0..<bookChapterCount).contains(chapter) else { return }
+        goToBookChapter?(chapter, fragment)
     }
 
     // MARK: Busca
@@ -155,7 +235,9 @@ final class ReadingTools {
         results = hits
         resultsAreCapped = isCapped
         searchPhase = isFinished ? .finished : .searching
-        guard currentResult == nil, !hits.isEmpty else { return }
+        // No livro, escolher um achado troca de capítulo (e grava a posição de leitura): só quando a pessoa escolhe, nunca enquanto
+        // digita.
+        guard currentResult == nil, !hits.isEmpty, !isBook else { return }
         if let page = preferredPage, let onPage = hits.firstIndex(where: { $0.pageIndex == page }) {
             selectResult(onPage)
         } else if preferredPage == nil || isFinished {
@@ -198,6 +280,7 @@ final class ReadingTools {
             return "Nenhum resultado"
         case .searching, .finished:
             let total = resultsAreCapped ? "\(results.count)+" : "\(results.count)"
+            if isBook, currentResult == nil { return results.count == 1 && !resultsAreCapped ? "1 resultado" : "\(total) resultados" }
             return "\((currentResult ?? 0) + 1) de \(total)"
         }
     }
