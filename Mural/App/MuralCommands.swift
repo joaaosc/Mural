@@ -261,9 +261,13 @@ struct MuralCommands: Commands {
         // Antes dos itens do sistema (Localizar etc.), para o ⌘F valer aqui quando um PDF está aberto; sem PDF, o item fica apagado e
         // o ⌘F segue para quem o usava.
         CommandGroup(before: .textEditing) {
-            Button("Buscar…") { reading?.beginSearch() }
-                .keyboardShortcut("f", modifiers: .command)
-                .disabled(reading == nil)
+            // Com um PDF aberto, busca nele; no mural (ou numa pasta), busca só neste mural. Na página de um texto o item fica
+            // apagado, e o ⌘F segue para a busca do editor.
+            Button("Buscar…") {
+                if let reading { reading.beginSearch() } else { tabs.searchInSelectedBoard() }
+            }
+            .keyboardShortcut("f", modifiers: .command)
+            .disabled(reading == nil && !(actions?.canMark ?? false))
             Button("Buscar Próximo") { reading?.nextResult() }
                 .keyboardShortcut("g", modifiers: .command)
                 .disabled(!(reading?.hasResults ?? false))

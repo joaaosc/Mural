@@ -8,6 +8,8 @@ struct SearchToken: Identifiable, Hashable {
         case tag
         case type
         case color
+        /// "Neste mural": restringe a busca a um mural (⌘F no mural). Não vira operador: o índice recebe o mural à parte.
+        case scope
     }
 
     let kind: Kind
@@ -29,10 +31,21 @@ struct SearchToken: Identifiable, Hashable {
         case .tag: name = "tag"
         case .type: name = "tipo"
         case .color: name = "cor"
+        case .scope: return ""
         }
         // Aspas dentro do nome fechariam o valor antes da hora: somem do operador (a busca ignora pontuação nas comparações).
         let safe = value.replacingOccurrences(of: "\"", with: "")
         return safe.contains(where: \.isWhitespace) ? "\(name):\"\(safe)\"" : "\(name):\(safe)"
+    }
+
+    static func scope(_ boardID: BoardID) -> SearchToken {
+        SearchToken(kind: .scope, value: boardID.description, title: "Neste mural", symbol: "rectangle.on.rectangle", color: nil)
+    }
+
+    /// O mural da ficha de escopo.
+    var scopeBoardID: BoardID? {
+        guard kind == .scope, let id = UUID(uuidString: value) else { return nil }
+        return BoardID(rawValue: id)
     }
 
     static func tag(_ name: String) -> SearchToken {

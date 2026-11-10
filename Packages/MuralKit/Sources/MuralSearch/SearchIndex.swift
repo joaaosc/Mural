@@ -115,22 +115,24 @@ public actor SearchIndex {
 
     /// Todos os murais com algum documento que passa na consulta, sem o corte de `search(limit:)`. A galeria precisa do conjunto
     /// completo: com o corte, um mural com resultado fora dos primeiros 200 sumiria dela.
-    public func boardIDs(matching query: SearchQuery) -> Set<BoardID> {
+    public func boardIDs(matching query: SearchQuery, in scope: BoardID? = nil) -> Set<BoardID> {
         guard !query.isEmpty else { return [] }
         var found = Set<BoardID>()
-        for (boardID, boardEntries) in entries where boardEntries.contains(where: { Self.passes($0, query) }) {
+        for (boardID, boardEntries) in entries
+        where (scope == nil || scope == boardID) && boardEntries.contains(where: { Self.passes($0, query) }) {
             found.insert(boardID)
         }
         return found
     }
 
-    public func search(_ query: SearchQuery, limit: Int = 200) -> SearchResults {
+    /// Com `scope`, só os documentos daquele mural entram (e contam para o corte de `limit`).
+    public func search(_ query: SearchQuery, limit: Int = 200, in scope: BoardID? = nil) -> SearchResults {
         guard !query.isEmpty else { return .empty }
         let positives = query.alternatives.map(Self.positives)
 
         // shortcut: varredura linear de todos os documentos a cada consulta; indexar por palavra quando passar de ~100 mil cartões
         var matched: [(entry: Entry, score: Int, sides: [Int])] = []
-        for boardEntries in entries.values {
+        for (boardID, boardEntries) in entries where scope == nil || scope == boardID {
             for entry in boardEntries {
                 let sides = query.alternatives.indices.filter { Self.passes(entry, query.alternatives[$0]) }
                 // Com mais de um lado casando, vale a pontuação do melhor.

@@ -70,6 +70,14 @@ final class LibrarySearchModel {
     /// Há algo a buscar (texto ou ficha que a consulta entenda). Com `false`, a barra mostra a lista de murais ou as sugestões.
     var isActive: Bool { !SearchQuery(parsing: composedQuery).isEmpty }
 
+    /// O mural a que a busca está restrita (ficha "Neste mural"), se houver.
+    var scopeBoardID: BoardID? { tokens.lazy.compactMap(\.scopeBoardID).first }
+
+    /// Restringe a busca a um mural; chamar de novo com o mesmo mural não desliga (ao contrário de `toggle`).
+    func scope(to boardID: BoardID) {
+        tokens = tokens.filter { $0.kind != .scope } + [.scope(boardID)]
+    }
+
     /// Liga ou desliga uma ficha. Tipo e cor valem um por vez (um cartão só tem um de cada), então a nova troca a anterior; as
     /// etiquetas se acumulam.
     func toggle(_ token: SearchToken) {
@@ -140,8 +148,9 @@ final class LibrarySearchModel {
             resultBoardIDs = nil
             return
         }
-        let found = await index.search(parsed)
-        let boards = await index.boardIDs(matching: parsed)
+        let scope = scopeBoardID
+        let found = await index.search(parsed, in: scope)
+        let boards = await index.boardIDs(matching: parsed, in: scope)
         // A consulta pode ter mudado durante a espera pelo ator do índice: o resultado velho não vale.
         guard !Task.isCancelled else { return }
         results = found
@@ -184,6 +193,7 @@ final class LibrarySearchModel {
         if !text.isEmpty {
             ids.formUnion(entries.filter { $0.manifest.name.localizedStandardContains(text) }.map(\.manifest.id))
         }
+        if let scope = scopeBoardID { ids.formIntersection([scope]) }
         if let resultBoardIDs {
             ids.formUnion(resultBoardIDs)
         } else if text.isEmpty {
