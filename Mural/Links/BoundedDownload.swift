@@ -46,10 +46,15 @@ nonisolated final class BoundedDownload: NSObject, URLSessionDataDelegate, Senda
         /// Quantos bytes de `data` já foram examinados à procura do marcador de fim.
         var scannedBytes = 0
         var ending: Ending?
+        /// Um redirecionamento foi recusado (destino fora da internet pública): a resposta 3xx que chega em seguida não vale.
+        var refusedRedirect = false
 
         /// O resultado final, quando a tarefa de rede termina com `completionError` (ou sem erro).
         func outcome(completionError: (any Error)?) -> Result<Output, any Error> {
             if isCancelled { return .failure(CancellationError()) }
+            // Salto recusado: a tarefa termina cancelada (com a resposta 3xx ou, em protocolos de teste, sem resposta nenhuma);
+            // para quem chamou é sempre o mesmo erro.
+            if refusedRedirect { return .failure(BoundedDownload.refusedRedirectError) }
             switch ending {
             case .failed(let error)?:
                 return .failure(error)
@@ -63,10 +68,15 @@ nonisolated final class BoundedDownload: NSObject, URLSessionDataDelegate, Senda
         }
     }
 
+    /// O erro de quando um redirecionamento é recusado por apontar para fora da internet pública.
+    static var refusedRedirectError: URLError { URLError(.redirectToNonExistentLocation) }
+
     private let makePlan: @Sendable (HTTPURLResponse) throws -> Plan?
+    private let resolver: HostResolver
     private let state = Mutex(State())
 
-    private init(makePlan: @escaping @Sendable (HTTPURLResponse) throws -> Plan?) {
+    private init(resolver: HostResolver, makePlan: @escaping @Sendable (HTTPURLResponse) throws -> Plan?) {
+        self.resolver = resolver
         self.makePlan = makePlan
         super.init()
     }
@@ -74,11 +84,14 @@ nonisolated final class BoundedDownload: NSObject, URLSessionDataDelegate, Senda
     /// Baixa a resposta de `request`.
     /// - Parameter plan: recebe a resposta assim que o cabeçalho chega e decide o que ler do corpo. Devolver
     ///   `nil` encerra a transferência sem ler o corpo (`data` vem vazio); lançar um erro faz o download falhar.
-    /// - Throws: `CancellationError` se a tarefa for cancelada; o erro de `plan`; `URLError` de rede ou de limite.
+    /// - Parameter resolver: consultado antes de cada redirecionamento (`NetworkAddressPolicy`); injetável nos testes.
+    /// - Throws: `CancellationError` se a tarefa for cancelada; o erro de `plan`; `URLError` de rede ou de limite;
+    ///   `refusedRedirectError` se um redirecionamento apontava para fora da internet pública.
     static func load(
-        _ request: URLRequest, using session: URLSession, plan: @escaping @Sendable (HTTPURLResponse) throws -> Plan?
+        _ request: URLRequest, using session: URLSession, resolver: HostResolver = .system,
+        plan: @escaping @Sendable (HTTPURLResponse) throws -> Plan?
     ) async throws -> Output {
-        let download = BoundedDownload(makePlan: plan)
+        let download = BoundedDownload(resolver: resolver, makePlan: plan)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Output, any Error>) in
                 download.start(request, using: session, continuation: continuation)
@@ -127,6 +140,11 @@ nonisolated final class BoundedDownload: NSObject, URLSessionDataDelegate, Senda
             completionHandler(.cancel)
             return
         }
+        // O 3xx de um salto recusado: nem o plano de quem chamou deve tratá-lo como uma página; o fim é `refusedRedirectError`.
+        if state.withLock({ $0.refusedRedirect }) {
+            completionHandler(.cancel)
+            return
+        }
         let decision = Result { try makePlan(http) }
         let disposition = state.withLock { state -> URLSession.ResponseDisposition in
             state.response = http
@@ -149,17 +167,27 @@ nonisolated final class BoundedDownload: NSObject, URLSessionDataDelegate, Senda
         completionHandler(disposition)
     }
 
-    /// Segue o redirecionamento só se o destino também for da internet pública: uma página pública não pode
-    /// mandar a busca para a rede local. Recusado, a resposta do redirecionamento é a que vale (e o status
-    /// 3xx faz a busca falhar como falha comum).
+    /// Segue o redirecionamento só se o destino também for da internet pública, inclusive pelo que o NOME aponta (um nome
+    /// público registrado para 10.0.0.5 ou 127.0.0.1 é recusado): uma página pública não pode mandar a busca para a rede local.
+    /// A consulta do nome sai da fila de callbacks da sessão e da thread principal (`Task` fora de qualquer ator). Recusado, a
+    /// resposta do redirecionamento chega marcada (`refusedRedirect`) e o download falha com `refusedRedirectError`.
     func urlSession(
         _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
         newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void
     ) {
-        if let url = request.url, NetworkAddressPolicy.isPublicWebAddress(url) {
-            completionHandler(request)
-        } else {
+        guard let url = request.url else {
+            state.withLock { $0.refusedRedirect = true }
             completionHandler(nil)
+            return
+        }
+        let resolver = resolver
+        Task {
+            if await NetworkAddressPolicy.isPublicWebAddress(url, resolver: resolver) {
+                completionHandler(request)
+            } else {
+                state.withLock { $0.refusedRedirect = true }
+                completionHandler(nil)
+            }
         }
     }
 

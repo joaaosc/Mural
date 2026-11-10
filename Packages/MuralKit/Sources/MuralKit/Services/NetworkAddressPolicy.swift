@@ -5,9 +5,41 @@ import Foundation
 /// e o próprio Mac, para que um mural vindo de fora não use o app para sondar o que está atrás do roteador.
 public enum NetworkAddressPolicy {
     public static func isPublicWebAddress(_ url: URL) -> Bool {
+        guard let host = canonicalHost(of: url) else { return false }
+        return isPublic(canonicalHost: host)
+    }
+
+    /// Como `isPublicWebAddress(_:)`, e além disso, para um NOME (não um número), consulta o que ele aponta: se QUALQUER endereço
+    /// devolvido não for público pela mesma política (um nome público registrado para 10.0.0.5 ou 127.0.0.1), recusa. Chamar antes
+    /// de cada salto da busca (página, imagem, ícone, redirecionamento).
+    /// - Nome que não resolve segue como na versão simples: a conexão falha sozinha. Prazo estourado recusa (ver `HostResolver`).
+    /// - Limite que resta: o sistema resolve o nome DE NOVO ao conectar, e um servidor de nomes hostil pode responder outra
+    ///   coisa na segunda vez (DNS rebinding). Fechar isso exigiria conectar direto ao endereço já conferido, o que o
+    ///   `URLSession` não permite sem perder o certificado do nome; a conferência aqui cobre o caso comum (nome fixo para dentro
+    ///   da rede) e o mDNSResponder, que guarda a resposta e a devolve na conexão seguinte.
+    public static func isPublicWebAddress(_ url: URL, resolver: HostResolver) async -> Bool {
+        guard let host = canonicalHost(of: url), isPublic(canonicalHost: host) else { return false }
+        // Endereço numérico já foi conferido acima; só nome tem o que consultar.
+        guard parseIPv4(host) == nil, parseIPv6(host) == nil else { return true }
+        switch await resolver.resolve(host) {
+        case .unresolved: return true
+        case .timedOut: return false
+        case .addresses(let addresses): return addresses.allSatisfy(isPublicAddress)
+        }
+    }
+
+    /// Um endereço numérico devolvido pelo resolvedor. Texto que não é endereço nenhum não passa.
+    private static func isPublicAddress(_ text: String) -> Bool {
+        if let v4 = parseIPv4(text) { return isPublic(v4: v4) }
+        if let v6 = parseIPv6(text) { return isPublic(v6: v6) }
+        return false
+    }
+
+    /// O nome do servidor como o resolvedor (IDNA) o vê, ou `nil` se o endereço nem é de web.
+    private static func canonicalHost(of url: URL) -> String? {
         guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
             var host = url.host(percentEncoded: false), !host.isEmpty
-        else { return false }
+        else { return nil }
         // Como o resolvedor (IDNA) vê o nome: letras e dígitos de largura total viram ASCII e o ponto ideográfico vira ponto,
         // senão "nas。ｌｏｃａｌ" escaparia da lista de sufixos.
         host = host.precomposedStringWithCompatibilityMapping.replacingOccurrences(of: "\u{3002}", with: ".").lowercased()
@@ -16,12 +48,14 @@ public enum NetworkAddressPolicy {
         let isInvisible = { (scalar: Unicode.Scalar) in
             scalar.properties.isDefaultIgnorableCodePoint || [.control, .format].contains(scalar.properties.generalCategory)
         }
-        guard !host.unicodeScalars.contains(where: isInvisible) else { return false }
+        guard !host.unicodeScalars.contains(where: isInvisible) else { return nil }
         if host.hasPrefix("["), host.hasSuffix("]") { host = String(host.dropFirst().dropLast()) }
         // Ponto final de nome absoluto ("localhost.").
         while host.hasSuffix(".") { host.removeLast() }
-        guard !host.isEmpty else { return false }
+        return host.isEmpty ? nil : host
+    }
 
+    private static func isPublic(canonicalHost host: String) -> Bool {
         if let v4 = parseIPv4(host) {
             // O `inet_pton` lê "0177.0.0.1" como 177.0.0.1, mas o resolvedor lê o zero à esquerda como octal (127.0.0.1):
             // só a forma canônica vale.

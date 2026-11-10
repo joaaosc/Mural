@@ -25,7 +25,8 @@ nonisolated enum LinkPreviewFetchError: Error, Equatable {
 ///   uma de 1×1 pixel do Safari, por exemplo, passa a vez para a `og:image`.
 /// - A imagem que veio com o link (a do Safari ao copiar um favorito) vale mais que a `og:image` da página, menos num pedido
 ///   de atualização (`LinkPreviewRequest.isRefresh`), que a ignora e procura a imagem de novo na página.
-/// - Só endereços da internet pública são buscados (`NetworkAddressPolicy`), inclusive nos redirecionamentos.
+/// - Só endereços da internet pública são buscados (`NetworkAddressPolicy`), inclusive nos redirecionamentos, e isso vale pelo que
+///   o NOME aponta: um nome público registrado para 10.0.0.5 ou 127.0.0.1 é recusado antes de cada salto (página, imagem, ícone).
 /// - O `<head>` tem prioridade; a reserva só completa o que faltar.
 nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
     /// Reserva: recebe o endereço da página e devolve o que achou, ou `nil`.
@@ -49,14 +50,20 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
     /// A sessão desta instância. Fica visível para os testes conferirem que o padrão é a compartilhada.
     let session: URLSession
     private let fallback: Fallback
+    private let resolver: HostResolver
 
     /// - Parameters:
     ///   - session: sessão das buscas; por padrão a compartilhada (`sharedSession`), e os testes injetam uma com
     ///     um `URLProtocol` de mentira.
     ///   - fallback: reserva; a padrão usa o `LinkMetadata` do LinkPresentation.
-    init(session: URLSession = SystemLinkPreviewFetcher.sharedSession, fallback: @escaping Fallback = systemFallback) {
+    ///   - resolver: resolve os nomes antes de cada salto; os testes injetam um de mentira (sem DNS).
+    init(
+        session: URLSession = SystemLinkPreviewFetcher.sharedSession, fallback: @escaping Fallback = systemFallback,
+        resolver: HostResolver = .system
+    ) {
         self.session = session
         self.fallback = fallback
+        self.resolver = resolver
     }
 
     // MARK: Configuração
@@ -96,7 +103,7 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
     /// fora quando o destino final não é da internet pública.
     static let systemFallback: Fallback = { url in
         let metadata = try await LinkMetadata(fetching: url, timeout: .seconds(15), includeSubresources: false)
-        guard NetworkAddressPolicy.isPublicWebAddress(metadata.url) else { return nil }
+        guard await NetworkAddressPolicy.isPublicWebAddress(metadata.url, resolver: .system) else { return nil }
         return FetchedLinkPreview(title: metadata.title)
     }
 
@@ -104,7 +111,9 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
 
     func fetchPreview(for request: LinkPreviewRequest) async throws -> FetchedLinkPreview {
         // Rede local e o próprio Mac ficam de fora: o endereço vem de dentro do mural e pode não ter sido digitado por esta pessoa.
-        guard let pageURL = WebLink.secureVariant(of: request.url), NetworkAddressPolicy.isPublicWebAddress(pageURL) else {
+        guard let pageURL = WebLink.secureVariant(of: request.url),
+            await NetworkAddressPolicy.isPublicWebAddress(pageURL, resolver: resolver)
+        else {
             throw LinkPreviewFetchError.unsupportedAddress
         }
         try Task.checkCancellation()
@@ -166,17 +175,23 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
     }
 
     private func loadPage(at url: URL) async throws -> Page {
-        let output = try await BoundedDownload.load(URLRequest(url: url), using: session) { response in
-            if Self.isRefusedRedirect(response) { throw LinkPreviewFetchError.redirectRefused }
-            guard (200..<300).contains(response.statusCode) else { throw LinkPreviewFetchError.badStatus(response.statusCode) }
-            switch ContentKind(response) {
-            case .html:
-                return BoundedDownload.Plan(maximumBytes: Self.pageByteLimit, failsAboveMaximum: false, endMarker: Self.headEnd)
-            case .image:
-                return BoundedDownload.Plan(maximumBytes: Self.imageByteLimit, failsAboveMaximum: true)
-            case .other:
-                return nil
+        let output: BoundedDownload.Output
+        do {
+            output = try await BoundedDownload.load(URLRequest(url: url), using: session, resolver: resolver) { response in
+                if Self.isRefusedRedirect(response) { throw LinkPreviewFetchError.redirectRefused }
+                guard (200..<300).contains(response.statusCode) else { throw LinkPreviewFetchError.badStatus(response.statusCode) }
+                switch ContentKind(response) {
+                case .html:
+                    return BoundedDownload.Plan(maximumBytes: Self.pageByteLimit, failsAboveMaximum: false, endMarker: Self.headEnd)
+                case .image:
+                    return BoundedDownload.Plan(maximumBytes: Self.imageByteLimit, failsAboveMaximum: true)
+                case .other:
+                    return nil
+                }
             }
+        } catch let error as URLError where error.code == BoundedDownload.refusedRedirectError.code {
+            // O salto apontava para fora da internet pública (pelo número ou pelo que o nome resolve): mesmo destino de um 3xx recusado.
+            throw LinkPreviewFetchError.redirectRefused
         }
         let finalURL = output.response.url ?? url
         switch ContentKind(output.response) {
@@ -227,8 +242,9 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
         var tried = Set<URL>()
         for url in urls {
             let secure = WebLink.secureVariant(of: url) ?? url
-            guard tried.insert(secure).inserted, NetworkAddressPolicy.isPublicWebAddress(secure) else { continue }
+            guard tried.insert(secure).inserted else { continue }
             try Task.checkCancellation()
+            guard await NetworkAddressPolicy.isPublicWebAddress(secure, resolver: resolver) else { continue }
             var data = alreadyLoaded[secure]
             if data == nil { data = try await downloadFile(at: secure, byteLimit: Self.imageByteLimit) }
             if let data, LinkPreviewFiles.canStoreImage(data) { return (data, secure) }
@@ -241,8 +257,9 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
         var tried = Set<URL>()
         for url in urls {
             let secure = WebLink.secureVariant(of: url) ?? url
-            guard tried.insert(secure).inserted, NetworkAddressPolicy.isPublicWebAddress(secure) else { continue }
+            guard tried.insert(secure).inserted else { continue }
             try Task.checkCancellation()
+            guard await NetworkAddressPolicy.isPublicWebAddress(secure, resolver: resolver) else { continue }
             if let data = try await downloadFile(at: secure, byteLimit: Self.iconByteLimit), LinkPreviewFiles.canStoreIcon(data) {
                 return data
             }
@@ -255,7 +272,7 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
         var request = URLRequest(url: url)
         request.setValue(Self.imageAccept, forHTTPHeaderField: "Accept")
         do {
-            let output = try await BoundedDownload.load(request, using: session) { response in
+            let output = try await BoundedDownload.load(request, using: session, resolver: resolver) { response in
                 guard (200..<300).contains(response.statusCode) else { throw LinkPreviewFetchError.badStatus(response.statusCode) }
                 return BoundedDownload.Plan(maximumBytes: byteLimit, failsAboveMaximum: true)
             }

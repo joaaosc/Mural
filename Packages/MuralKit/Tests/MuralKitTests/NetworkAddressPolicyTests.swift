@@ -128,4 +128,91 @@ struct NetworkAddressPolicyTests {
         #expect(!isPublic("https:///caminho"))
         #expect(!isPublic("https://"))
     }
+
+    // MARK: Nome público que aponta para endereço privado
+
+    /// Resolvedor de mentira: devolve o que a tabela diz para o nome (e anota quais nomes foram consultados).
+    private final class Table: @unchecked Sendable {
+        var answers: [String: HostResolver.Resolution]
+        private(set) var asked: [String] = []
+        init(_ answers: [String: HostResolver.Resolution]) { self.answers = answers }
+        var resolver: HostResolver {
+            HostResolver { [self] host in
+                asked.append(host)
+                return answers[host] ?? .unresolved
+            }
+        }
+    }
+
+    private func isPublic(_ text: String, resolving table: Table) async -> Bool {
+        guard let url = URL(string: text) else { return false }
+        return await NetworkAddressPolicy.isPublicWebAddress(url, resolver: table.resolver)
+    }
+
+    @Test(
+        "Nome público que resolve para endereço privado é recusado",
+        arguments: ["10.0.0.5", "127.0.0.1", "192.168.1.20", "169.254.169.254", "::1", "fe80::1%en0", "fd00::7", "::ffff:10.1.2.3"])
+    func publicNameResolvingToPrivateAddress(_ address: String) async {
+        let table = Table(["intranet-disfarcada.example.com": .addresses([address])])
+        #expect(await !isPublic("https://intranet-disfarcada.example.com/painel", resolving: table))
+        #expect(table.asked == ["intranet-disfarcada.example.com"])
+    }
+
+    @Test("Basta UM endereço privado entre os devolvidos para recusar")
+    func anyPrivateAddressRefuses() async {
+        let table = Table(["misto.example.com": .addresses(["93.184.216.34", "2606:2800:220:1::1", "10.0.0.9"])])
+        #expect(await !isPublic("https://misto.example.com/", resolving: table))
+    }
+
+    @Test("Nome que resolve só para endereços públicos passa")
+    func publicNameResolvingToPublicAddresses() async {
+        let table = Table(["www.example.com": .addresses(["93.184.216.34", "2606:2800:220:1:248:1893:25c8:1946"])])
+        #expect(await isPublic("https://www.example.com/a", resolving: table))
+    }
+
+    @Test("Nome que não resolve segue como antes: a conexão falha sozinha")
+    func unresolvedNameStillPasses() async {
+        let table = Table([:])
+        #expect(await isPublic("https://nao-existe.example.com/", resolving: table))
+    }
+
+    @Test("Prazo estourado na consulta recusa: o sistema guardaria a resposta tardia para a conexão seguinte")
+    func timeoutRefuses() async {
+        let table = Table(["lento.example.com": .timedOut])
+        #expect(await !isPublic("https://lento.example.com/", resolving: table))
+    }
+
+    @Test("Resposta que não é endereço nenhum não passa")
+    func garbageAnswerRefuses() async {
+        let table = Table(["estranho.example.com": .addresses(["não é endereço"])])
+        #expect(await !isPublic("https://estranho.example.com/", resolving: table))
+    }
+
+    @Test("O que a política simples recusa não chega a consultar nada, e endereço numérico público não precisa de consulta")
+    func resolverIsOnlyAskedForNamesThatPassedTheSimpleRules() async {
+        let table = Table(["nas.local": .addresses(["93.184.216.34"]), "localhost": .addresses(["93.184.216.34"])])
+        #expect(await !isPublic("https://nas.local/", resolving: table))
+        #expect(await !isPublic("http://localhost/", resolving: table))
+        #expect(await !isPublic("https://10.0.0.1/", resolving: table))
+        #expect(await !isPublic("ftp://example.com/", resolving: table))
+        #expect(await isPublic("https://8.8.8.8/", resolving: table))
+        #expect(await isPublic("https://[2001:4860:4860::8888]/", resolving: table))
+        #expect(table.asked.isEmpty)
+    }
+
+    @Test("O nome é consultado como o resolvedor o vê: minúsculas, sem ponto final")
+    func nameIsCanonicalisedBeforeTheLookup() async {
+        let table = Table(["exemplo.com": .addresses(["93.184.216.34"])])
+        #expect(await isPublic("https://EXEMPLO.com./x", resolving: table))
+        #expect(table.asked == ["exemplo.com"])
+    }
+
+    @Test("O resolvedor do sistema acha o endereço numérico de localhost sem rede e devolve lista não vazia")
+    func systemResolverResolvesLocalhost() async {
+        guard case .addresses(let addresses) = await HostResolver.system.resolve("localhost") else {
+            Issue.record("localhost deveria resolver")
+            return
+        }
+        #expect(addresses.contains { $0 == "127.0.0.1" || $0 == "::1" })
+    }
 }

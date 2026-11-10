@@ -704,13 +704,84 @@ struct SystemLinkPreviewFetcherTests {
                 == "pt-BR, en;q=0.9, es;q=0.8, fr;q=0.7, de;q=0.6")
     }
 
+    // MARK: Nome público que aponta para a rede local
+
+    @Test("Página cujo nome público resolve para a rede local é recusada sem nenhuma requisição")
+    func pageNameResolvingToPrivateAddressIsRefused() async throws {
+        let server = StubServer()
+        server.respond("/painel", html: StubPage.html())
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva"))
+
+        await #expect(throws: LinkPreviewFetchError.unsupportedAddress) {
+            try await makeFetcher(probe, privateHosts: [server.host]).fetchPreview(for: server.request("/painel"))
+        }
+        #expect(server.requests.isEmpty, "nada saiu para o endereço de dentro da rede")
+        #expect(probe.urls.isEmpty)
+    }
+
+    @Test("og:image e ícone cujo nome resolve para a rede local são pulados; os públicos seguem")
+    func imageAndIconNamesResolvingToPrivateAddressAreSkipped() async throws {
+        let page = StubServer()
+        let inside = StubServer()
+        let image = try TestImage.png(width: 400, height: 210)
+        let icon = try TestImage.png(width: 64, height: 64)
+        let hiddenImage = inside.url("/capa.png").absoluteString
+        let hiddenIcon = inside.url("/icone.png").absoluteString
+        page.respond("/artigo", html: StubPage.html(image: hiddenImage, icons: [hiddenIcon, "/publico.png"]))
+        page.respond("/publico.png", image: icon)
+        page.respond("/favicon.ico", status: 404)
+        inside.respond("/capa.png", image: image)
+        inside.respond("/icone.png", image: icon)
+        let probe = FallbackProbe()
+
+        let preview = try await makeFetcher(probe, privateHosts: [inside.host]).fetchPreview(for: page.request("/artigo"))
+
+        #expect(preview.title == "Título da página")
+        #expect(preview.imageData == nil, "a og:image estava atrás de um nome que aponta para dentro da rede")
+        #expect(preview.iconData == icon, "o ícone público da própria página segue valendo")
+        #expect(inside.requests.isEmpty, "nenhuma requisição chegou ao nome que aponta para dentro da rede")
+    }
+
+    @Test("Redirecionamento para um nome que resolve para a rede local é recusado e a reserva não é chamada")
+    func redirectToNameResolvingToPrivateAddressIsRefused() async throws {
+        let page = StubServer()
+        let inside = StubServer()
+        inside.respond("/segredo", html: StubPage.html(title: "Painel do roteador"))
+        page.respond("/curto", StubServer.Reply(redirect: inside.url("/segredo").absoluteString))
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva"))
+
+        await #expect(throws: LinkPreviewFetchError.redirectRefused) {
+            try await makeFetcher(probe, privateHosts: [inside.host]).fetchPreview(for: page.request("/curto"))
+        }
+        #expect(inside.requests.isEmpty)
+        #expect(probe.urls.isEmpty, "a reserva seguiria o redirecionamento por conta própria")
+    }
+
+    @Test("Redirecionamento para um nome que resolve para endereço público continua sendo seguido")
+    func redirectToPublicNameIsFollowed() async throws {
+        let page = StubServer()
+        let target = StubServer()
+        page.respond("/curto", StubServer.Reply(redirect: target.url("/final").absoluteString))
+        target.respond("/final", html: StubPage.html(title: "Título final"))
+
+        let preview = try await makeFetcher().fetchPreview(for: page.request("/curto"))
+
+        #expect(preview.title == "Título final")
+        #expect(target.requestedPaths.first == "/final", "o salto foi seguido até o destino público")
+    }
+
     // MARK: Apoio
 
     /// O buscador sobre uma sessão que só fala com os servidores falsos, com prazo curto para um erro não travar o teste.
-    private func makeFetcher(_ probe: FallbackProbe = FallbackProbe()) -> SystemLinkPreviewFetcher {
+    /// Os nomes não vão ao DNS: cada um resolve para um endereço público, menos os de `privateHosts`, que apontam para 10.0.0.7.
+    private func makeFetcher(_ probe: FallbackProbe = FallbackProbe(), privateHosts: Set<String> = []) -> SystemLinkPreviewFetcher {
         let configuration = SystemLinkPreviewFetcher.defaultConfiguration(languages: ["pt-BR", "en"])
         configuration.timeoutIntervalForRequest = 5
-        return SystemLinkPreviewFetcher(session: StubURLProtocol.session(configuration: configuration), fallback: probe.fallback)
+        let resolver = HostResolver { host in
+            .addresses([privateHosts.contains(host) ? "10.0.0.7" : "93.184.216.34"])
+        }
+        return SystemLinkPreviewFetcher(
+            session: StubURLProtocol.session(configuration: configuration), fallback: probe.fallback, resolver: resolver)
     }
 }
 
