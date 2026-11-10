@@ -143,7 +143,7 @@ private struct LoadedRootView: View {
 
     /// O mural livre, com tudo o que os cartões chamam.
     private var canvas: some View {
-        canvasView.environment(session.moments)
+        canvasView.environment(session.moments).environment(session.spotlight)
     }
 
     private var canvasView: some View {

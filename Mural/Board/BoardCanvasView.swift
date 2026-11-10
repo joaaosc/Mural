@@ -97,6 +97,8 @@ struct BoardCanvasView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Os momentos curtos dos cartões (`CardMomentEffect`); ausente fora de um mural com sessão.
     @Environment(CardMoments.self) private var moments: CardMoments?
+    /// O foco de luz da busca (`RevealSpotlightOverlay`); ausente fora de um mural com sessão.
+    @Environment(RevealSpotlight.self) private var spotlight: RevealSpotlight?
     @Environment(\.accessibilityEnabled) private var accessibilityEnabled
 
     /// Folga em volta dos cartões, para o mural não terminar colado no último.
@@ -287,6 +289,8 @@ struct BoardCanvasView: View {
         // O VoiceOver (e os testes) leem quantos traços de tinta o mural tem: a tinta não tem elementos próprios.
         .accessibilityIdentifier("board-canvas")
         .accessibilityValue(InkWording.strokeCount(model.board.ink.count))
+        // Uma camada só por cima do mural: o foco de luz de quando a busca leva a um cartão (fora da acessibilidade, sem cliques).
+        .overlay { RevealSpotlightOverlay(spotlight: spotlight) }
         // Na área segura, o sistema já recua as barras de rolagem para fora da barra da janela e da lista de murais.
         .discreetScrollIndicators([.horizontal, .vertical])
         // O fundo do mural passa por baixo da barra e da lista junto com os cartões.

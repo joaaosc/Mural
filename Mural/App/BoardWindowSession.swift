@@ -102,6 +102,8 @@ final class BoardWindowSession {
     let actions: FocusedBoardActions
     /// Os momentos curtos dos cartões deste mural (chegar, receber um cartão, encaixar), lidos pelo filtro de cada cartão.
     let moments = CardMoments()
+    /// O foco de luz de quando a busca leva a um cartão (`RevealSpotlight`), desenhado por uma camada só sobre o mural.
+    let spotlight = RevealSpotlight()
     /// Changes only when this presentation is explicitly invalidated.  It is
     /// deliberately independent of the board's autosave generation.
     private(set) var presentationEpoch = UUID()

@@ -26,6 +26,30 @@ enum SearchReveal {
         let size = BoardLayout.size(of: freeText)
         return CGPoint(x: freeText.position.x + size.width / 2, y: freeText.position.y + size.height / 2)
     }
+
+    /// O quadro do alvo no mural em pontos do mural (o canto de cima à esquerda e o tamanho do domínio).
+    static func logicalFrame(of item: BoardItem) -> CGRect {
+        let size = BoardLayout.size(of: item)
+        return CGRect(x: item.position.x, y: item.position.y, width: size.width, height: size.height)
+    }
+
+    static func logicalFrame(of freeText: BoardFreeText) -> CGRect {
+        let size = BoardLayout.size(of: freeText)
+        return CGRect(x: freeText.position.x, y: freeText.position.y, width: size.width, height: size.height)
+    }
+
+    /// Onde o quadro `logical` (pontos do mural) fica na tela, em pontos da área INTEIRA do mural, com a faixa sob a barra e a lista
+    /// (`CanvasScrollMetrics.visibleRect`): é onde o véu do foco de luz desenha. Posição no conteúdo ampliado = origem + ponto × zoom;
+    /// a origem da área inteira é o canto de `visibleRect`. `nil` quando o quadro cai fora da área (rolagem ainda sem medida, alvo
+    /// que o `ScrollView` não alcança): sem alvo à vista, o véu escureceria tudo sem destacar nada.
+    static func spotlightFrame(of logical: CGRect, in metrics: CanvasScrollMetrics, zoom: CGFloat, origin: CGPoint) -> CGRect? {
+        let frame = CGRect(
+            x: origin.x + logical.minX * zoom - metrics.visibleRect.minX,
+            y: origin.y + logical.minY * zoom - metrics.visibleRect.minY,
+            width: logical.width * zoom, height: logical.height * zoom)
+        let area = CGRect(origin: .zero, size: metrics.visibleRect.size)
+        return frame.intersects(area) ? frame : nil
+    }
 }
 
 extension BoardWindowSession {
@@ -61,13 +85,17 @@ extension BoardWindowSession {
             openRevealLevel(target)
             // `selectableItemIDs` sai de `path`, que acabou de mudar: a marcação vale já, sem esperar o próximo quadro.
             select([itemID])
-            if target.isEmpty { centerCanvas(on: SearchReveal.logicalCenter(of: item)) }
+            if target.isEmpty {
+                centerCanvas(on: SearchReveal.logicalCenter(of: item))
+                lightUp(itemID, at: SearchReveal.logicalFrame(of: item))
+            }
             return !target.isEmpty
         case .freeText(_, let textID):
             // Texto livre só existe no mural solto e não tem marcação: basta voltar a ele e centralizar.
             guard let freeText = model.freeText(id: textID) else { return false }
             openRevealLevel([])
             centerCanvas(on: SearchReveal.logicalCenter(of: freeText))
+            lightUp(textID, at: SearchReveal.logicalFrame(of: freeText))
             return false
         }
     }
@@ -76,6 +104,16 @@ extension BoardWindowSession {
     /// ela renovaria a geração de navegação, e a pasta aberta deixaria de gravar a posição de leitura até ser reaberta.
     private func openRevealLevel(_ target: [Destination]) {
         if path != target || filter != nil { setNavigation(path: target, filter: nil) }
+    }
+
+    /// O foco de luz no alvo recém-centralizado. `centerCanvas` já deixou a geometria do controlador no lugar de chegada (a rolagem
+    /// em si só acontece no próximo quadro), então a conta vale já. Sem quadro à vista não há foco.
+    private func lightUp(_ id: UUID, at logical: CGRect) {
+        guard
+            let frame = SearchReveal.spotlightFrame(
+                of: logical, in: zoom.metrics, zoom: zoom.zoom, origin: zoom.canvasOrigin)
+        else { return }
+        spotlight.start(target: id, frame: frame, reduceMotion: zoom.reduceMotion)
     }
 
     /// O mesmo caminho do clique no minimapa: o ponto no meio da área útil, no alcance do `ScrollView`, com o estado do mural já
