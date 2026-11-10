@@ -70,6 +70,8 @@ struct MuralsSidebar: View {
                     SearchFieldView(search: search, isFocused: $isSearchFocused)
                 }
             }
+            // Largura inteira: no modo Desenhar o bloco é só o seletor, estreito, e o material cobriria só a largura dele.
+            .frame(maxWidth: .infinity)
             .background { SidebarEdgeMaterial(edge: .top) }
         }
         // Uma barra, e não um recuo: com muitos murais a lista passa por baixo, e a seção de música precisa continuar legível.
