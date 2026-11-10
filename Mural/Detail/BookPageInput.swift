@@ -1,6 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 import SwiftUI
+import WebKit
 
 /// Vira as páginas do livro pelo teclado (← →, espaço e ⇧espaço) e pelo deslizar horizontal de dois dedos: uma página por gesto.
 ///
@@ -65,11 +66,25 @@ struct BookPageInput: NSViewRepresentable {
             onTurn(steps > 0)
         }
 
-        /// `nil` quando a tecla não é de virar página nesta janela: outra janela, folha aberta ou texto sendo digitado.
+        /// Quem fica com a tecla: a página só a trata quando o foco está no livro (o `WKWebView`, depois de um clique no texto) ou
+        /// em lugar nenhum. Botão, lista, campo e o controle que a Tab acompanha ficam com a tecla (espaço aciona o botão focado).
+        ///
+        /// - Parameter isKeyboardNavigating: a pessoa anda pelos controles com a Tab (`KeyboardNavigation`). O foco dos controles
+        ///   do SwiftUI mora na vista raiz, que não os distingue da página; só a Tab diz que ele está num controle.
+        static func pageOwnsKeys(firstResponder: NSResponder?, window: NSWindow, isKeyboardNavigating: Bool) -> Bool {
+            guard let view = firstResponder as? NSView else { return firstResponder == nil || firstResponder === window }
+            if sequence(first: view, next: \.superview).contains(where: { $0 is WKWebView }) { return true }
+            if view is NSControl || view is NSText { return false }
+            return !isKeyboardNavigating
+        }
+
+        /// `nil` quando a tecla não é de virar página nesta janela: outra janela, folha aberta ou o foco fora do livro.
         private func direction(of event: NSEvent) -> Bool? {
-            guard let window, event.window === window, window.attachedSheet == nil, !(window.firstResponder is NSText) else {
-                return nil
-            }
+            guard let window, event.window === window, window.attachedSheet == nil,
+                Self.pageOwnsKeys(
+                    firstResponder: window.firstResponder, window: window,
+                    isKeyboardNavigating: KeyboardNavigation.shared.isActive)
+            else { return nil }
             let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
                 .subtracting([.numericPad, .function, .capsLock])
             switch Int(event.keyCode) {
