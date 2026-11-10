@@ -9,6 +9,7 @@ let package = Package(
         .library(name: "MuralKit", targets: ["MuralKit"]),
         .library(name: "MuralSync", targets: ["MuralSync"]),
         .library(name: "MuralSearch", targets: ["MuralSearch"]),
+        .library(name: "MuralBook", targets: ["MuralBook"]),
     ],
     dependencies: [
         // Dependência remota usada pelos recursos de seleção e geração de texto.
@@ -33,6 +34,11 @@ let package = Package(
             dependencies: ["MuralKit"],
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
         ),
+        // Leitor de zip e de EPUB: só Foundation e Compression, sem depender do domínio do mural.
+        .target(
+            name: "MuralBook",
+            swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
+        ),
         .testTarget(
             name: "MuralKitTests",
             dependencies: ["MuralKit"],
@@ -46,6 +52,11 @@ let package = Package(
         .testTarget(
             name: "MuralSearchTests",
             dependencies: ["MuralSearch", "MuralKit"],
+            swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
+        ),
+        .testTarget(
+            name: "MuralBookTests",
+            dependencies: ["MuralBook"],
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
         ),
     ]
