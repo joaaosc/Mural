@@ -41,13 +41,14 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     init(tabs: MuralTabs, undoState: UndoState) {
         self.tabs = tabs
         self.undoState = undoState
-        toolbar = NSToolbar(identifier: "mural.window.3")
+        toolbar = NSToolbar(identifier: Self.toolbarIdentifier)
         super.init()
         toolbar.delegate = self
         toolbar.displayMode = .iconOnly
         toolbar.allowsDisplayModeCustomization = false
         toolbar.allowsUserCustomization = true
         toolbar.autosavesConfiguration = true
+        tabs.windowToolbar = self
     }
 
     /// Põe a barra na janela. O título fica escondido: o nome do mural já está na aba.
@@ -121,17 +122,50 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
 
     // MARK: Conjunto
 
-    /// O conjunto padrão: barra lateral | histórico | zoom | o mural | abas | a galeria | criar. O `.space` separa as cápsulas; o
-    /// duplo entre a lista e o histórico dá um vão visível entre o botão da lista e a cápsula de desfazer.
+    /// A configuração que a pessoa grava (ordem e itens) vale mais do que o padrão: mudar `defaultIdentifiers` exige um número novo.
+    static let toolbarIdentifier = "mural.window.4"
+
+    /// O conjunto padrão, em seis grupos: lista | histórico | visão e mural | abas | informação e compartilhar | navegação e
+    /// criar. O `.space` separa as cápsulas; o duplo entre a lista e o histórico dá um vão visível entre o botão da lista e a
+    /// cápsula de desfazer. Mudar a ordem exige trocar o identificador da barra (a configuração gravada vence o padrão).
     static let defaultIdentifiers: [NSToolbarItem.Identifier] = [
-        .sidebarEdge, .sidebar, .space, .space, .undo, .redo, .space, .zoom, .space, .theme, .textEditor, .favorite, .space,
+        .sidebarEdge, .sidebar, .space, .space, .undo, .redo, .space, .zoom, .theme, .textEditor, .favorite, .space,
         .tabs, .space,
-        .info, .export, .help, .iCloudShare, .space, .home, .galleryGrid, .galleryList, .panel, .space, .newBoardFolder, .newBoard,
+        .info, .export, .help, .iCloudShare, .space, .home, .galleryGrid, .galleryList, .panel, .newBoardFolder, .newBoard,
     ]
 
     /// Os que ficam na paleta de personalização, fora do padrão.
     static let optionalIdentifiers: [NSToolbarItem.Identifier] = [
         .fit, .minimap, .newNote, .newSticky, .appearance,
+    ]
+
+    /// O comando da barra de menus que faz o mesmo que cada botão da barra (padrão e paleta); a borda da lista não é botão. Todo
+    /// item novo da barra entra aqui: a ação precisa ter caminho pelo teclado e pelo menu (HIG › Toolbars), e o teste de
+    /// `SidebarEdgeMetricsTests` falha se algum identificador ficar sem comando.
+    static let menuEquivalents: [NSToolbarItem.Identifier: String] = [
+        .sidebar: "Visualizar › Mostrar Barra Lateral",
+        .undo: "Editar › Desfazer",
+        .redo: "Editar › Refazer",
+        .zoom: "Visualizar › Aproximar, Afastar, Tamanho Real",
+        .theme: "Visualizar › Tema do Mural…",
+        .textEditor: "Janela › Abrir Editor de Texto",
+        .favorite: "Arquivo › Adicionar aos Favoritos",
+        .tabs: "Janela › Mostrar Aba Seguinte, Mostrar Aba Anterior",
+        .info: "Arquivo › Informações do Mural…",
+        .export: "Arquivo › Exportar como Imagem…, Salvar uma Cópia…",
+        .help: "Ajuda › Tutorial do Mural",
+        .iCloudShare: "Arquivo › Compartilhar…",
+        .home: "Visualizar › Galeria em Grade, Galeria em Lista",
+        .galleryGrid: "Visualizar › Galeria em Grade",
+        .galleryList: "Visualizar › Galeria em Lista",
+        .panel: "Janela › Abrir Painel de Murais",
+        .newBoardFolder: "Arquivo › Nova Pasta de Murais…",
+        .newBoard: "Arquivo › Novo Mural…",
+        .fit: "Visualizar › Ajustar à Janela",
+        .minimap: "Visualizar › Mostrar Minimapa",
+        .newNote: "Arquivo › Novo Card de Texto",
+        .newSticky: "Arquivo › Novo Sticker",
+        .appearance: "Visualizar › Aparência",
     ]
 
     /// A borda e o botão da lista ficam sempre nas duas primeiras posições: personalizar não os move.
@@ -305,8 +339,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             action: #selector(showTheme)
         ) { [weak self] button, _ in
             guard let tabs = self?.tabs else { return }
-            // O estado de visualização só aceita gravação depois que o mural terminou de restaurar a posição.
-            button.isEnabled = tabs.selected?.session.restorationPhase == .ready && tabs.hasVisibleBoard
+            button.isEnabled = tabs.canShowTheme
             let theme = Self.themeDescription(tabs)
             button.toolTip = "Tema do mural: \(theme)"
             button.setAccessibilityValue(theme)
@@ -319,7 +352,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             help: "Adicionar aos favoritos", action: #selector(toggleFavorite)
         ) { [weak self] button, _ in
             guard let self else { return }
-            let state = favoriteState()
+            let state = tabs.favoriteState
             button.isEnabled = state.canToggle
             button.image = Self.symbol(state.isFavorite ? "heart.fill" : "heart", title: "Favorito")
             button.toolTip = state.isFavorite ? "Tirar dos favoritos" : "Adicionar aos favoritos"
@@ -334,7 +367,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             help: "Informações do mural", action: #selector(showInfo)
         ) { [weak self] button, _ in
             guard let tabs = self?.tabs else { return }
-            button.isEnabled = tabs.selected?.session.model != nil && tabs.hasVisibleBoard
+            button.isEnabled = tabs.canShowInfo
         }
     }
 
@@ -386,7 +419,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             guard let self else { return }
             // Com um mural na frente a casa toma o lugar de grade e lista.
             if item.isHidden != tabs.hasVisibleBoard { item.isHidden = tabs.hasVisibleBoard }
-            button.state = isGalleryShown(as: layout) ? .on : .off
+            button.state = tabs.isGalleryShown(as: layout, stored: MuralTabs.storedGalleryLayout) ? .on : .off
         }
         (item.view as? NSButton)?.setButtonType(.pushOnPushOff)
         item.visibilityPriority = .low
@@ -505,22 +538,18 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     @objc private func newSticky() { tabs.selected?.session.actions.newSticky() }
     @objc private func openTextEditor() { EditorHelperLauncher.openEditor() }
     @objc private func showAllBoards() { tabs.setGalleryShown(true) }
-    @objc private func toggleGalleryGrid() { toggleGallery(.grid) }
-    @objc private func toggleGalleryList() { toggleGallery(.list) }
+    @objc private func toggleGalleryGrid() { tabs.toggleGallery(.grid) }
+    @objc private func toggleGalleryList() { tabs.toggleGallery(.list) }
 
-    @objc private func toggleFavorite() {
-        let state = favoriteState()
-        guard state.canToggle, let boardID = state.boardID, let organization = tabs.organization else { return }
-        Task { await organization.toggleFavorite(boardID) }
-    }
+    @objc private func toggleFavorite() { tabs.toggleSelectedFavorite() }
 
     @objc private func chooseAppearance(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let choice = AppAppearance(rawValue: raw) else { return }
-        AppearancePreferences.store.set(choice.rawValue, forKey: AppAppearance.storageKey)
-        AppAppearance.apply(choice)
+        AppearancePreferences.choose(choice)
     }
 
-    @objc private func showTheme(_ sender: Any?) {
+    /// O botão Tema e o comando Visualizar › Tema do Mural… abrem o mesmo popover.
+    @objc func showTheme(_ sender: Any?) {
         guard let session = tabs.selected?.session else { return }
         present(item: .theme) { [weak self] dismiss in
             ThemePopover(session: session, store: .shared, dismiss: dismiss)
@@ -528,7 +557,8 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         }
     }
 
-    @objc private func showInfo(_ sender: Any?) {
+    /// O botão Informações e o comando equivalente do menu abrem o mesmo popover.
+    @objc func showInfo(_ sender: Any?) {
         guard let session = tabs.selected?.session else { return }
         let tabs = tabs
         present(item: .info) { _ in
@@ -546,47 +576,24 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             closePopover()
             if wasSame { return }
         }
-        guard let anchor = toolbar.items.first(where: { $0.itemIdentifier == identifier }) else { return }
+        let anchor = toolbar.isVisible ? toolbar.items.first(where: { $0.itemIdentifier == identifier }) : nil
+        // Pelo menu o botão pode não existir (tirado da barra pela personalização, ou barra oculta): o popover abre no topo do mural.
+        guard anchor != nil || mainWindow?.contentView != nil else { return }
         let popover = NSPopover()
         popover.behavior = .transient
         let host = PopoverHost(rootView: AnyView(content { [weak popover] in popover?.performClose(nil) }))
         host.toolbarItemIdentifier = identifier
         popover.contentViewController = host
-        popover.show(relativeTo: anchor)
+        if let anchor {
+            popover.show(relativeTo: anchor)
+        } else if let view = mainWindow?.contentView {
+            let top = NSRect(x: view.bounds.midX, y: view.isFlipped ? view.bounds.minY : view.bounds.maxY, width: 1, height: 1)
+            popover.show(relativeTo: top, of: view, preferredEdge: view.isFlipped ? .maxY : .minY)
+        }
         self.popover = popover
     }
 
     // MARK: Estado
-
-    private func favoriteState() -> (boardID: BoardID?, isFavorite: Bool, canToggle: Bool) {
-        // Com a galeria na frente o mural da aba está escondido: o coração não age nele.
-        let boardID = tabs.hasVisibleBoard ? tabs.selected?.boardID : nil
-        let organization = tabs.organization
-        let isFavorite = boardID.map { organization?.isFavorite($0) ?? false } ?? false
-        // Antes de o índice carregar, ou com ele só para leitura, a gravação seria perdida.
-        let canToggle = boardID != nil && organization?.isLoaded == true && organization?.isReadOnly == false
-        return (boardID, isFavorite, canToggle)
-    }
-
-    private var galleryLayout: BoardGalleryLayout {
-        UserDefaults.standard.string(forKey: BoardGalleryLayout.storageKey).flatMap(BoardGalleryLayout.init(rawValue:))
-            ?? .grid
-    }
-
-    /// Ligado quando a galeria está à mostra naquele formato (sem abas ela fica sempre).
-    private func isGalleryShown(as layout: BoardGalleryLayout) -> Bool {
-        (tabs.tabs.isEmpty || tabs.showsGallery) && galleryLayout == layout
-    }
-
-    /// Ligar troca o formato e mostra a galeria; desligar volta ao mural da aba.
-    private func toggleGallery(_ layout: BoardGalleryLayout) {
-        if isGalleryShown(as: layout) {
-            tabs.setGalleryShown(false)
-        } else {
-            UserDefaults.standard.set(layout.rawValue, forKey: BoardGalleryLayout.storageKey)
-            tabs.setGalleryShown(true)
-        }
-    }
 
     /// "Quente" quando o mural tem tema próprio; "Padrão (Neutro)" quando segue o app.
     private static func themeDescription(_ tabs: MuralTabs) -> String {

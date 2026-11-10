@@ -231,6 +231,8 @@ final class MuralTabs {
 
     /// A janela do Mural. Uma segunda janela que apareça entrega a vez a esta.
     @ObservationIgnored private(set) weak var window: NSWindow?
+    /// A barra da janela: os comandos de menu que abrem os popovers dela (tema, informações) passam por aqui.
+    @ObservationIgnored weak var windowToolbar: WindowToolbar?
     /// Abre a janela quando não há nenhuma (ação do SwiftUI registrada pelos menus).
     @ObservationIgnored var openMainWindow: (@MainActor () -> Void)?
     /// O tocador do app; os testes trocam.

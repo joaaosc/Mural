@@ -11,6 +11,12 @@ enum AppearancePreferences {
         guard !isTesting else { return UserDefaults(suiteName: "com.joaocosta.Mural.uitests") ?? .standard }
         return AppAppearance.sharedPreferences()
     }()
+
+    /// Grava a escolha e aplica na hora ao app inteiro: a barra da janela e o menu Visualizar usam o mesmo caminho.
+    static func choose(_ choice: AppAppearance) {
+        store.set(choice.rawValue, forKey: AppAppearance.storageKey)
+        AppAppearance.apply(choice)
+    }
 }
 
 /// Automática, Clara ou Escura, como em Ajustes do Sistema › Aparência. Usado nos Ajustes e no popover do tema: os dois

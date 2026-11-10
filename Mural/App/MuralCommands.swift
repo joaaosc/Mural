@@ -125,6 +125,12 @@ struct MuralCommands: Commands {
                 .disabled(!(actions?.canRetryFlush ?? false))
             Button("Renomear Mural…", action: { actions?.rename() })
                 .disabled(!(actions?.canRename ?? false))
+            // Os mesmos botões Favorito e Informações da barra da janela, com a mesma regra de habilitado (`MuralTabs+Toolbar`).
+            let favorite = tabs.favoriteState
+            Button(favorite.isFavorite ? "Tirar dos Favoritos" : "Adicionar aos Favoritos") { tabs.toggleSelectedFavorite() }
+                .disabled(!favorite.canToggle)
+            Button("Informações do Mural…") { tabs.windowToolbar?.showInfo(nil) }
+                .disabled(!tabs.canShowInfo)
             // Habilitado quando o botão Compartilhar da barra está: sem o entitlement de CloudKit (`CloudSyncController.current` é
             // `nil`) o item fica desabilitado; com `-uiTesting` o controlador existe e usa o iCloud falso.
             Button("Compartilhar…") { tabs.requestShareSelected() }
@@ -232,6 +238,7 @@ struct MuralCommands: Commands {
         // As formatações, o Inserir e o "Colar no Mural…" do editor de texto, os mesmos botões da barra dele; valem com a janela dele
         // em foco.
         TextEditorMenuCommands()
+        ToolbarEquivalentCommands(tabs: tabs)
         CommandGroup(before: .windowArrangement) {
             Button("Mostrar Aba Seguinte") { tabs.selectNext() }
                 .keyboardShortcut(.tab, modifiers: .control)

@@ -130,6 +130,43 @@ final class WindowToolbarUITests: XCTestCase {
         }
     }
 
+    /// A ordem padrão em seis grupos (lista | histórico | zoom, tema, editor, favorito | abas | informação e compartilhar |
+    /// casa, painel, criar): a 1240 pt todos os botões à mostra, da esquerda para a direita, com a faixa de abas entre o favorito
+    /// e as informações; a 1024 pt o transbordo só leva o fim da barra (nunca deixa um item sumido antes de outro à mostra).
+    @MainActor
+    func testToolbarKeepsTheGroupedOrder() throws {
+        let order = [
+            "murals-sidebar-button", "toolbar-undo", "toolbar-redo", "toolbar-theme", "toolbar-text-editor", "toolbar-favorite",
+            "toolbar-info", "toolbar-home", "toolbar-panel", "sidebar-new-folder", "new-board-button",
+        ]
+        let wide = launch(width: 1240)
+        let full = state(of: wide)
+        var previous = -CGFloat.infinity
+        for key in order {
+            let frame = try XCTUnwrap(full.buttons[key], "\(key) está na barra a 1240 pt")
+            XCTAssertGreaterThan(frame.minX, previous, "\(key) vem depois do anterior na ordem dos grupos")
+            previous = frame.minX
+        }
+        let favorite = try XCTUnwrap(full.buttons["toolbar-favorite"])
+        let info = try XCTUnwrap(full.buttons["toolbar-info"])
+        XCTAssertGreaterThan(full.strip.minX, favorite.maxX, "a faixa de abas vem depois do favorito")
+        XCTAssertLessThan(full.strip.maxX, info.minX, "a faixa de abas vem antes das informações")
+        wide.terminate()
+
+        let narrow = launch(width: 1024)
+        let shown = state(of: narrow)
+        attach(narrow, shown, "barra-agrupada-1024")
+        var missing: String?
+        for key in order {
+            if shown.buttons[key] == nil {
+                missing = missing ?? key
+            } else if let missing {
+                XCTFail("\(key) está à mostra a 1024 pt, mas \(missing), antes dele, foi para o transbordo")
+            }
+        }
+        narrow.terminate()
+    }
+
     /// Com o mural aberto a casa toma o lugar de grade e lista; ela leva à galeria (onde grade e lista voltam e a casa some), e
     /// clicar na barra lateral no mesmo mural que já está aberto sai da galeria e volta ao mural.
     @MainActor

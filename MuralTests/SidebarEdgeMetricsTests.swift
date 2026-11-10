@@ -55,6 +55,31 @@ struct SidebarEdgeMetricsTests {
         #expect(!WindowToolbar.optionalIdentifiers.contains(.textEditor))
     }
 
+    @Test("A ordem padrão tem seis grupos por função e mantém todos os itens")
+    func defaultGroups() {
+        let groups = WindowToolbar.defaultIdentifiers.split(separator: .space).map(Array.init)
+        #expect(
+            groups == [
+                [.sidebarEdge, .sidebar],
+                [.undo, .redo],
+                [.zoom, .theme, .textEditor, .favorite],
+                [.tabs],
+                [.info, .export, .help, .iCloudShare],
+                [.home, .galleryGrid, .galleryList, .panel, .newBoardFolder, .newBoard],
+            ])
+    }
+
+    @Test("Todo botão da barra, do padrão e da paleta, tem um comando equivalente na barra de menus")
+    func everyToolbarItemHasMenuEquivalent() {
+        let buttons = Set(WindowToolbar.defaultIdentifiers + WindowToolbar.optionalIdentifiers)
+            .subtracting([.sidebarEdge, .space, .flexibleSpace])
+        for identifier in buttons {
+            #expect(WindowToolbar.menuEquivalents[identifier] != nil, "Sem comando de menu: \(identifier.rawValue)")
+        }
+        // A tabela não guarda identificador que saiu da barra.
+        #expect(Set(WindowToolbar.menuEquivalents.keys).isSubset(of: buttons))
+    }
+
     @Test("Há um vão duplo entre o botão da lista e a cápsula de desfazer")
     func gapBetweenSidebarAndUndo() {
         let ids = WindowToolbar.defaultIdentifiers
