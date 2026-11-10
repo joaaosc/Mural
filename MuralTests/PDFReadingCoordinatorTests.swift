@@ -98,10 +98,12 @@ struct PDFReadingCoordinatorTests {
 
     @Test("Duas páginas: o PDFView muda de modo, liga o ajuste automático e continua na mesma página")
     func twoPagesKeepsThePage() async throws {
-        let document = try PDFReadingFixtures.document(pages: ["Um", "Dois", "Três"])
+        // Doze páginas e a sexta como alvo: com a rolagem folgada acima e abaixo, o PDFView consegue pôr o destino no alto do
+        // quadro nos dois modos (num documento curto o fim da rolagem esconderia a diferença).
+        let document = try PDFReadingFixtures.document(pages: (1...12).map { "Página \($0)" })
         let rig = makeRig(document)
-        rig.view.go(to: try #require(document.page(at: 2)))
-        #expect(await PDFReadingFixtures.wait { currentIndex(of: rig.view, in: document) == 2 })
+        rig.view.go(to: try #require(document.page(at: 5)))
+        #expect(await PDFReadingFixtures.wait { currentIndex(of: rig.view, in: document) == 5 })
         rig.view.autoScales = false
 
         rig.coordinator.setTwoPages(true, in: rig.view)
@@ -109,13 +111,13 @@ struct PDFReadingCoordinatorTests {
         #expect(rig.view.displaysAsBook)
         #expect(rig.view.autoScales, "a escala de uma página não serve para duas")
         try await Task.sleep(for: .milliseconds(250))
-        #expect(currentIndex(of: rig.view, in: document) == 2)
+        #expect(currentIndex(of: rig.view, in: document) == 5)
 
         rig.coordinator.setTwoPages(false, in: rig.view)
         #expect(rig.view.displayMode == .singlePageContinuous)
         #expect(!rig.view.displaysAsBook)
         try await Task.sleep(for: .milliseconds(250))
-        #expect(currentIndex(of: rig.view, in: document) == 2)
+        #expect(currentIndex(of: rig.view, in: document) == 5)
         rig.coordinator.invalidate()
     }
 
