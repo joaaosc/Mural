@@ -273,17 +273,23 @@ final class WindowToolbarUITests: XCTestCase {
     }
 
     /// A lista de murais com material por baixo do bloco do alto (barra, seletor e busca) e do rodapé continua em uso de verdade: o
-    /// seletor troca de modo, a busca recebe texto e mostra resultados, e Ajustes e Sair recebem clique. As capturas da janela, no
-    /// claro, no escuro e no modo Desenhar, servem para ver o material e o esmaecimento.
+    /// seletor troca de modo, a busca recebe texto e mostra resultados, e o botão de Ajustes do rodapé abre os Ajustes. As capturas
+    /// da janela, no claro, no escuro e no modo Desenhar, servem para ver o material e o esmaecimento.
     @MainActor
     func testSidebarEdgeMaterialKeepsControlsInUse() throws {
         for (extra, name) in [([String](), "lista-material-claro"), (["-appAppearance", "dark"], "lista-material-escuro")] {
             let app = launch(width: 1240, extra: extra)
-            for id in ["sidebar-settings", "sidebar-quit"] {
-                let button = element(id, in: app)
-                XCTAssertTrue(button.waitForExistence(timeout: 5), "\(id) existe com o material por baixo")
-                XCTAssertTrue(button.isHittable, "\(id) recebe clique com o material por baixo")
-            }
+            XCTAssertTrue(element("sidebar-quit", in: app).waitForExistence(timeout: 5), "Encerrar existe no rodapé")
+            // Clique por coordenada, no meio do quadro do botão: `isHittable` dá falso para os botões do rodapé com ou sem o
+            // material (medido em 09/11), então o que se prova é o clique chegar ao botão no lugar em que ele aparece.
+            let settings = element("sidebar-settings", in: app)
+            XCTAssertTrue(settings.waitForExistence(timeout: 5), "Ajustes existe no rodapé")
+            settings.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+            let settingsControl = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier BEGINSWITH %@", "settings-")).firstMatch
+            XCTAssertTrue(settingsControl.waitForExistence(timeout: 5), "o botão do rodapé abre os Ajustes")
+            app.typeKey("w", modifierFlags: .command)
+            XCTAssertTrue(settingsControl.waitForNonExistence(timeout: 5), "⌘W fecha os Ajustes")
             attachWindow(app, name)
 
             // O seletor é um grupo de segmentos: usa-se o segmento, e o painel de tinta aparece e some com o modo.
