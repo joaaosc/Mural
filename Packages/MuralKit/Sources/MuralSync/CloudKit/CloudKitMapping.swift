@@ -242,6 +242,13 @@ enum CloudKitMapping {
         transientErrorCodes.contains(error.code)
     }
 
+    /// Um erro ao montar o registro de uma gravação só tira a pendência da fila se for definitivo: o cartão passa do limite (já virou
+    /// aviso do mural) ou o registro guardado é inválido. Os outros (ler o banco de sincronização ou o mural, conta ou disco
+    /// indisponível naquele instante) podem passar, e tirar a pendência deixaria a mudança parada até a próxima gravação do mural.
+    static func dropsPendingSave(after error: any Error) -> Bool {
+        error is CardRecordMappingError
+    }
+
     /// A recusa do CloudKit no vocabulário do coordenador: conflito (com a versão do servidor), registro sumido, zona sumida, cota,
     /// permissão e o resto. Um conflito cuja versão do servidor não converte ou não veio vira `.other`.
     static func saveFailure(for error: CKError, recordID: CKRecord.ID) -> SyncSaveFailure {

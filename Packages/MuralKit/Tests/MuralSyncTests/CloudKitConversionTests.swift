@@ -437,6 +437,15 @@ struct CloudKitConversionTests {
         #expect(!CloudKitMapping.isTransient(CKError(.quotaExceeded)) && !CloudKitMapping.isTransient(CKError(.permissionFailure)))
     }
 
+    @Test("Montar o registro: só cartão grande demais ou registro inválido tiram a pendência; erro de leitura a mantém")
+    func recordBuildingErrorsKeepPending() {
+        #expect(CloudKitMapping.dropsPendingSave(after: CardRecordMappingError.recordTooLarge(UUID())))
+        #expect(CloudKitMapping.dropsPendingSave(after: CardRecordMappingError.invalidRecord("campo")))
+        #expect(!CloudKitMapping.dropsPendingSave(after: CocoaError(.fileReadUnknown)))
+        #expect(!CloudKitMapping.dropsPendingSave(after: CKError(.networkUnavailable)))
+        #expect(!CloudKitMapping.dropsPendingSave(after: CancellationError()))
+    }
+
     @Test("Busca: o registro que não converte fica de fora da leva e os outros seguem; as zonas são as do que seguiu")
     func fetchOutcomeSkipsUnreadableRecords() throws {
         let good = ckRecord(name: "11111111-2222-3333-4444-555555555555")

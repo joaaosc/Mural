@@ -52,6 +52,9 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     private var syncEngine: CKSyncEngine?
     /// Quem recebe os convites que as buscas trazem; sem ninguém ligado, eles são descartados.
     private var shareHandler: (@Sendable ([ShareSummary]) -> Void)?
+    /// Gravações cujo registro não foi montado neste envio por um erro que pode passar (`CloudKitMapping.dropsPendingSave`): ficam na
+    /// fila do motor, mas fora dos lotes até o envio acabar (`didSendChanges`), senão o motor pediria o mesmo lote sem fim.
+    private var deferredSaves: Set<CKRecord.ID> = []
 
     /// - Parameters:
     ///   - container: o container do app (`iCloud.com.joaocosta.Mural`), já criado por quem confere o entitlement.
@@ -242,7 +245,9 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             }
         case .didFetchChanges: note("didFetchChanges")
         case .willSendChanges: note("willSendChanges")
-        case .didSendChanges: note("didSendChanges")
+        case .didSendChanges:
+            deferredSaves.removeAll()
+            note("didSendChanges")
         @unknown default: note("evento desconhecido")
         }
     }
@@ -260,19 +265,20 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     }
 
     /// O lote de envio: as pendências do escopo pedido, no máximo `maximumBatchSize`, em ordem fixa. Cada registro é pedido ao
-    /// coordenador e convertido; o que ele não monta (`nil`, cartão grande demais ou erro) sai da fila do motor e fica de fora. A
-    /// diferença com a base é a fila de verdade, então o que sai daqui volta quando o app chamar `add(_:)` de novo.
+    /// coordenador e convertido; o que ele não monta de vez (`nil`, cartão grande demais, registro inválido) sai da fila do motor e
+    /// fica de fora, e o que falhou por um erro que pode passar fica na fila, adiado até o próximo envio. A diferença com a base é a
+    /// fila de verdade, então o que sai daqui volta quando o app chamar `add(_:)` de novo.
     public func nextRecordZoneChangeBatch(
         _ context: CKSyncEngine.SendChangesContext, syncEngine: CKSyncEngine
     ) async -> CKSyncEngine.RecordZoneChangeBatch? {
         let requested = context.options.scope
+        let deferred = deferredSaves
         let pending = syncEngine.state.pendingRecordZoneChanges
-            .filter { requested.contains($0) }
+            .filter { requested.contains($0) && !Self.isDeferred($0, in: deferred) }
             .sorted(by: Self.isOrdered)
             .prefix(Self.maximumBatchSize)
-        let coordinator = coordinator
         return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: Array(pending)) { recordID in
-            await Self.record(for: recordID, coordinator: coordinator, engine: syncEngine)
+            await self.record(for: recordID, engine: syncEngine)
         }
     }
 
@@ -487,17 +493,26 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
         if !missing.isEmpty { engine.state.add(pendingRecordZoneChanges: missing.map(\.engineChange)) }
     }
 
-    /// O registro de uma pendência de gravação. Quando o coordenador não o monta, a pendência sai da fila do motor e o lote o ignora.
-    private static func record(for recordID: CKRecord.ID, coordinator: BoardSyncCoordinator, engine: CKSyncEngine) async -> CKRecord? {
+    /// O registro de uma pendência de gravação. Quando o coordenador não o monta de vez, a pendência sai da fila do motor e o lote o
+    /// ignora; quando o erro pode passar (ler o banco ou o mural), ela fica na fila e só sai deste envio (`deferredSaves`).
+    private func record(for recordID: CKRecord.ID, engine: CKSyncEngine) async -> CKRecord? {
         do {
             if let record = try await coordinator.record(for: CloudRecordID(recordID)) { return try record.makeCKRecord() }
         } catch {
             // `recordTooLarge` já virou aviso do mural no coordenador.
             Logger.sync.error(
                 "Registro não montado: \(recordID.recordName, privacy: .public) (\(String(describing: error), privacy: .public))")
+            guard CloudKitMapping.dropsPendingSave(after: error) else {
+                deferredSaves.insert(recordID)
+                return nil
+            }
         }
         engine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
         return nil
+    }
+
+    private static func isDeferred(_ change: CKSyncEngine.PendingRecordZoneChange, in deferred: Set<CKRecord.ID>) -> Bool {
+        if case .saveRecord(let id) = change { deferred.contains(id) } else { false }
     }
 
     /// Ordem fixa: por zona, gravações antes de apagamentos e depois pelo nome do registro, como no `InMemorySyncEngine`.
