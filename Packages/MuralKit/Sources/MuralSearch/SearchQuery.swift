@@ -13,6 +13,8 @@ public struct SearchQuery: Equatable, Sendable {
     /// O que `tem:` e `tarefa:` pedem do cartão.
     public enum ContentFilter: Equatable, Sendable {
         case attachment, link, tag, caption
+        /// PDF com ao menos um trecho destacado.
+        case highlight
         /// Lista com ao menos uma tarefa; `openTask` e `doneTask` pedem uma nesse estado.
         case task, openTask, doneTask
     }
@@ -63,7 +65,7 @@ public struct SearchQuery: Equatable, Sendable {
 
     private static let contentNames: [String: ContentFilter] = [
         "anexo": .attachment, "attachment": .attachment, "link": .link, "etiqueta": .tag, "tag": .tag, "legenda": .caption,
-        "caption": .caption, "tarefa": .task, "task": .task,
+        "caption": .caption, "tarefa": .task, "task": .task, "destaque": .highlight, "highlight": .highlight,
     ]
 
     private static let taskStateNames: [String: ContentFilter] = [

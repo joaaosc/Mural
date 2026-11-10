@@ -185,6 +185,7 @@ public actor SearchIndex {
         case .task: document.openTaskCount + document.doneTaskCount > 0
         case .openTask: document.openTaskCount > 0
         case .doneTask: document.doneTaskCount > 0
+        case .highlight: document.highlightCount > 0
         }
     }
 

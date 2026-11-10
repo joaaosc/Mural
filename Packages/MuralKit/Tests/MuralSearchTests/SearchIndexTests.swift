@@ -265,6 +265,8 @@ struct SearchIndexTests {
             list("Abertas", [ChecklistEntry(text: "c")]),
             list("Feitas", [ChecklistEntry(text: "d", isDone: true)]),
             BoardItem(kind: .checklist, title: "Vazia", checklist: ChecklistDocument(title: "Vazia", sections: [])),
+            BoardItem(kind: .pdf, title: "Lido", highlights: [PDFHighlight(page: 0, start: 0, length: 4, text: "Lido")]),
+            BoardItem(kind: .pdf, title: "Sem marca"),
         ]
         let index = SearchIndex()
         await index.replace(boardID: boardA, board: Board(items: items), name: "Casa", updatedAt: old)
@@ -283,6 +285,8 @@ struct SearchIndexTests {
         #expect(await found(built, "tem:etiqueta") == ["Etiquetado"])
         #expect(await found(built, "has:tag") == ["Etiquetado"])
         #expect(await found(built, "tem:legenda") == ["Foto"])
+        #expect(await found(built, "tem:destaque") == ["Lido"])
+        #expect(await found(built, "has:highlight") == ["Lido"])
     }
 
     @Test func temTarefaEEstadoDaTarefa() async {

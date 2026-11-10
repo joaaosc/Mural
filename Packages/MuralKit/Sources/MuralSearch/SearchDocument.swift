@@ -46,6 +46,8 @@ public struct SearchDocument: Identifiable, Sendable, Equatable {
     /// Tarefas ainda por fazer e já feitas da lista do cartão, para `tem:tarefa` e `tarefa:aberta|feita`.
     public var openTaskCount: Int = 0
     public var doneTaskCount: Int = 0
+    /// Trechos destacados do PDF, para `tem:destaque`.
+    public var highlightCount: Int = 0
 
     /// Quantos níveis de pasta o `path` sobe: o bastante para qualquer organização real, e corta dado corrompido.
     private static let maximumPathDepth = 8
@@ -99,7 +101,7 @@ public struct SearchDocument: Identifiable, Sendable, Equatable {
                     id: .item(boardID, item.id), boardID: boardID, boardName: boardName, kind: .card(item.kind),
                     title: item.title, path: path(of: item, in: byID), parentID: item.parentID, colorTag: item.colorTag,
                     tags: item.tags, fields: compact(fields), updatedAt: updatedAt, attachmentCount: item.attachments?.count ?? 0,
-                    openTaskCount: tasks.total - tasks.done, doneTaskCount: tasks.done))
+                    openTaskCount: tasks.total - tasks.done, doneTaskCount: tasks.done, highlightCount: item.highlights.count))
         }
 
         for freeText in board.freeTexts {

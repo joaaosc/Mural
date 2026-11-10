@@ -184,7 +184,8 @@ struct SearchQueryTests {
     @Test(arguments: ["tem", "has"]) func temFiltraPorConteudo(_ name: String) {
         let expected: [(String, SearchQuery.ContentFilter)] = [
             ("anexo", .attachment), ("attachment", .attachment), ("link", .link), ("etiqueta", .tag), ("tag", .tag),
-            ("legenda", .caption), ("caption", .caption), ("tarefa", .task), ("task", .task),
+            ("legenda", .caption), ("caption", .caption), ("tarefa", .task), ("task", .task), ("destaque", .highlight),
+            ("highlight", .highlight),
         ]
         for (value, filter) in expected {
             #expect(terms("\(name):\(value)") == [.has(filter)], "\(name):\(value)")
