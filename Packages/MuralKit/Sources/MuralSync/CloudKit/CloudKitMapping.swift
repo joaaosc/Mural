@@ -264,6 +264,27 @@ enum CloudKitMapping {
         }
     }
 
+    /// O próximo lote de envio, na ordem dada, com até `limit` pendências: os apagamentos entram direto e cada gravação só se
+    /// `record` devolver o registro (que vai junto, para o lote não pedir de novo). Escolher DEPOIS de saber o que sai evita o lote
+    /// vazio: com o corte antes, se as primeiras `limit` pendências fossem todas adiadas, o lote não teria nada, o motor encerraria
+    /// o envio (e `didSendChanges` esqueceria os adiados) e o envio seguinte escolheria as mesmas, sem nunca chegar às outras.
+    static func nextBatch(
+        from ordered: [CKSyncEngine.PendingRecordZoneChange], limit: Int,
+        record: @Sendable (CKRecord.ID) async -> CKRecord?
+    ) async -> (changes: [CKSyncEngine.PendingRecordZoneChange], records: [CKRecord.ID: CKRecord]) {
+        var changes: [CKSyncEngine.PendingRecordZoneChange] = []
+        var records: [CKRecord.ID: CKRecord] = [:]
+        for change in ordered {
+            guard changes.count < limit else { break }
+            if case .saveRecord(let id) = change {
+                guard let saved = await record(id) else { continue }
+                records[id] = saved
+            }
+            changes.append(change)
+        }
+        return (changes, records)
+    }
+
     /// A recusa do CloudKit no vocabulário do coordenador: conflito (com a versão do servidor), registro sumido, zona sumida, cota,
     /// permissão e o resto. Um conflito cuja versão do servidor não converte ou não veio vira `.other`.
     static func saveFailure(for error: CKError, recordID: CKRecord.ID) -> SyncSaveFailure {

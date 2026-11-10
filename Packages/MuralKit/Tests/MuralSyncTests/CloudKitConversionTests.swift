@@ -475,6 +475,42 @@ struct CloudKitConversionTests {
         #expect(try CloudKitMapping.recordToSend(marked).recordID == marked.id.ckRecordID)
     }
 
+    @Test("Lote de envio: as primeiras 100 adiadas não deixam o lote vazio; ele segue com as seguintes, até o máximo")
+    func batchSkipsDeferredSavesInsteadOfComingOutEmpty() async throws {
+        let zone = CKRecordZone.ID(zoneName: Self.zoneName, ownerName: CKCurrentUserDefaultName)
+        let ids = (0..<250).map { CKRecord.ID(recordName: String(format: "r%03d", $0), zoneID: zone) }
+        let ordered = ids.map { CKSyncEngine.PendingRecordZoneChange.saveRecord($0) }
+        let failing = Set(ids.prefix(100))
+        let provider: @Sendable (CKRecord.ID) async -> CKRecord? = { id in
+            failing.contains(id) ? nil : CKRecord(recordType: "Card", recordID: id)
+        }
+
+        // O corte antes de saber o que sai: as 100 primeiras, todas adiadas, dão um lote sem nada.
+        let cutFirst = await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: Array(ordered.prefix(100)), recordProvider: provider)
+        #expect(cutFirst?.recordsToSave.isEmpty ?? true)
+
+        let chosen = await CloudKitMapping.nextBatch(from: ordered, limit: 100, record: provider)
+        #expect(chosen.changes.count == 100)
+        #expect(Set(chosen.records.keys) == Set(ids[100..<200]))
+        let batch = await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: chosen.changes) { chosen.records[$0] }
+        #expect(batch?.recordsToSave.map(\.recordID) == Array(ids[100..<200]))
+    }
+
+    @Test("Lote de envio: apagamentos entram sem pedir registro e contam no máximo; sem nada que saia, o lote é vazio")
+    func batchCountsDeletesAndCanBeEmpty() async throws {
+        let zone = CKRecordZone.ID(zoneName: Self.zoneName, ownerName: CKCurrentUserDefaultName)
+        let ids = (0..<5).map { CKRecord.ID(recordName: "d\($0)", zoneID: zone) }
+        let deletes = ids.map { CKSyncEngine.PendingRecordZoneChange.deleteRecord($0) }
+        let chosen = await CloudKitMapping.nextBatch(from: deletes, limit: 3) { _ in
+            Issue.record("apagamento não pede registro")
+            return nil
+        }
+        #expect(chosen.changes.count == 3 && chosen.records.isEmpty)
+
+        let none = await CloudKitMapping.nextBatch(from: ids.map { .saveRecord($0) }, limit: 3) { _ in nil }
+        #expect(none.changes.isEmpty)
+    }
+
     @Test("Busca: o registro que não converte fica de fora da leva e os outros seguem; as zonas são as do que seguiu")
     func fetchOutcomeSkipsUnreadableRecords() throws {
         let good = ckRecord(name: "11111111-2222-3333-4444-555555555555")

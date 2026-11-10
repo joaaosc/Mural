@@ -266,20 +266,23 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
 
     /// O lote de envio: as pendências do escopo pedido, no máximo `maximumBatchSize`, em ordem fixa. Cada registro é pedido ao
     /// coordenador e convertido; o que ele não monta de vez (`nil`, cartão grande demais, registro inválido) sai da fila do motor e
-    /// fica de fora, e o que falhou por um erro que pode passar fica na fila, adiado até o próximo envio. A diferença com a base é a
-    /// fila de verdade, então o que sai daqui volta quando o app chamar `add(_:)` de novo.
+    /// fica de fora, e o que falhou por um erro que pode passar fica na fila, adiado até o próximo envio. Os que ficam de fora não
+    /// contam no máximo (`CloudKitMapping.nextBatch`). A diferença com a base é a fila de verdade, então o que sai daqui volta
+    /// quando o app chamar `add(_:)` de novo.
     public func nextRecordZoneChangeBatch(
         _ context: CKSyncEngine.SendChangesContext, syncEngine: CKSyncEngine
     ) async -> CKSyncEngine.RecordZoneChangeBatch? {
         let requested = context.options.scope
         let deferred = deferredSaves
-        let pending = syncEngine.state.pendingRecordZoneChanges
+        let ordered = syncEngine.state.pendingRecordZoneChanges
             .filter { requested.contains($0) && !Self.isDeferred($0, in: deferred) }
             .sorted(by: Self.isOrdered)
-            .prefix(Self.maximumBatchSize)
-        return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: Array(pending)) { recordID in
+        let chosen = await CloudKitMapping.nextBatch(from: ordered, limit: Self.maximumBatchSize) { recordID in
             await self.record(for: recordID, engine: syncEngine)
         }
+        guard !chosen.changes.isEmpty else { return nil }
+        let records = chosen.records
+        return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: chosen.changes) { records[$0] }
     }
 
     // MARK: Eventos
