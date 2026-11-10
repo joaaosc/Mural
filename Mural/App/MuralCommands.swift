@@ -249,6 +249,20 @@ struct MuralCommands: Commands {
                     .disabled(!(actions?.canTileBoard ?? false))
             }
         }
+        // Antes dos itens do sistema (Localizar etc.), para o ⌘F valer aqui quando um PDF está aberto; sem PDF, o item fica apagado e
+        // o ⌘F segue para quem o usava.
+        CommandGroup(before: .textEditing) {
+            Button("Buscar…") { reading?.beginSearch() }
+                .keyboardShortcut("f", modifiers: .command)
+                .disabled(reading == nil)
+            Button("Buscar Próximo") { reading?.nextResult() }
+                .keyboardShortcut("g", modifiers: .command)
+                .disabled(!(reading?.hasResults ?? false))
+            Button("Buscar Anterior") { reading?.previousResult() }
+                .keyboardShortcut("g", modifiers: [.command, .shift])
+                .disabled(!(reading?.hasResults ?? false))
+            Divider()
+        }
         // As formatações, o Inserir e o "Colar no Mural…" do editor de texto, os mesmos botões da barra dele; valem com a janela dele
         // em foco.
         TextEditorMenuCommands()

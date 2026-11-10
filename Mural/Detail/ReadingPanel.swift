@@ -11,7 +11,17 @@ struct ReadingPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ReadingOutlineList(tools: tools)
+            HStack(spacing: 4) {
+                ForEach(ReadingPanelTab.allCases) { tab in
+                    tabButton(tab)
+                }
+            }
+            .padding(8)
+            Divider()
+            switch tools.tab {
+            case .outline: ReadingOutlineList(tools: tools)
+            case .search: ReadingSearchView(tools: tools)
+            }
         }
         .frame(width: Self.width)
         .frame(maxHeight: .infinity)
@@ -21,5 +31,24 @@ struct ReadingPanel: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Painel de leitura")
         .accessibilityIdentifier("reading-panel")
+    }
+
+    /// Aba como botão simples; o selecionado vai no RÓTULO, que é o que o XCUITest e o VoiceOver leem.
+    private func tabButton(_ tab: ReadingPanelTab) -> some View {
+        let isSelected = tools.tab == tab
+        return Button {
+            tools.tab = tab
+        } label: {
+            Label(tab.title, systemImage: tab.symbol)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+                .background(isSelected ? Color.primary.opacity(0.12) : .clear, in: .capsule)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(isSelected ? "\(tab.title), selecionada" : tab.title)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier(tab.identifier)
     }
 }

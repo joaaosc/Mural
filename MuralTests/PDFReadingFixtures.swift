@@ -41,6 +41,16 @@ enum PDFReadingFixtures {
         return document
     }
 
+    /// Espera a condição ficar verdadeira (os avisos do PDFKit chegam no ator principal, que só os recebe quando o teste cede a vez).
+    static func wait(timeout: Duration = .seconds(10), until condition: @MainActor () -> Bool) async -> Bool {
+        let deadline = ContinuousClock.now.advanced(by: timeout)
+        while !condition() {
+            if ContinuousClock.now > deadline { return false }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return true
+    }
+
     private static func dictionary(_ node: PDFFixtureOutline) -> [CFString: Any] {
         var result: [CFString: Any] = [kCGPDFOutlineTitle: node.title, kCGPDFOutlineDestination: node.page]
         if !node.children.isEmpty { result[kCGPDFOutlineChildren] = node.children.map(dictionary) }

@@ -133,6 +133,9 @@ struct PDFKitView: NSViewRepresentable {
         static let restoreTimeout: Duration = .milliseconds(1500)
         weak var observedClipView: NSClipView?
         private var documentLoad: Task<Void, Never>?
+        /// A busca do painel de leitura em curso, e o aviso adiado dos achados que chegam aos poucos.
+        private var search: PDFDocumentSearch?
+        private var searchPublish: Task<Void, Never>?
         private var requestedURL: URL?
         private var isLoadingDocument = false
         private var loadStatePublication = PDFLoadStatePublication()
@@ -501,6 +504,7 @@ struct PDFKitView: NSViewRepresentable {
                 session?.unregisterReadingFinalizer(for: presentationToken)
             }
             presentationToken = nil
+            cancelSearch(in: pdfView)
             reading?.detachPDF(owner: self)
         }
 
@@ -524,10 +528,78 @@ struct PDFKitView: NSViewRepresentable {
 
         /// Comandos que agem no `PDFView` sem segurá-lo: a view some com a página.
         func readingCommands(for view: PDFView) -> PDFReadingCommands {
-            PDFReadingCommands(goToPage: { [weak view] index in
-                guard let view, let page = view.document?.page(at: index) else { return }
-                view.go(to: page)
-            })
+            PDFReadingCommands(
+                goToPage: { [weak view] index in
+                    guard let view, let page = view.document?.page(at: index) else { return }
+                    view.go(to: page)
+                },
+                search: { [weak self, weak view] text in
+                    guard let self, let view else { return }
+                    self.startSearch(text, in: view)
+                },
+                cancelSearch: { [weak self, weak view] in self?.cancelSearch(in: view) },
+                showResult: { [weak self, weak view] index in
+                    guard let self, let view else { return }
+                    self.showSearchResult(index, in: view)
+                })
+        }
+
+        // MARK: Busca no documento
+
+        /// Começa a busca pelo texto, cancelando a anterior.
+        func startSearch(_ text: String, in view: PDFView) {
+            cancelSearch(in: view)
+            guard let document = view.document else { return }
+            let run = PDFDocumentSearch(document: document, query: text)
+            run.onChange = { [weak self, weak view] in
+                guard let self, let view else { return }
+                self.scheduleSearchPublish(in: view)
+            }
+            search = run
+            run.start()
+        }
+
+        /// Cancela a busca e tira o realce e a seleção que ela deixou no documento.
+        func cancelSearch(in view: PDFView?) {
+            searchPublish?.cancel()
+            searchPublish = nil
+            guard let run = search else { return }
+            run.cancel()
+            search = nil
+            view?.highlightedSelections = nil
+            if !run.selections.isEmpty { view?.clearSelection() }
+        }
+
+        /// O PDFKit entrega os achados um a um; a lista do painel e o realce são refeitos no máximo a cada 60 ms, e na hora ao fim.
+        private func scheduleSearchPublish(in view: PDFView) {
+            guard let run = search else { return }
+            if run.isFinished {
+                searchPublish?.cancel()
+                searchPublish = nil
+                publishSearch(in: view)
+                return
+            }
+            guard searchPublish == nil else { return }
+            searchPublish = Task { [weak self, weak view] in
+                try? await Task.sleep(for: .milliseconds(60))
+                guard let self, let view, !Task.isCancelled else { return }
+                self.searchPublish = nil
+                self.publishSearch(in: view)
+            }
+        }
+
+        private func publishSearch(in view: PDFView) {
+            guard let run = search else { return }
+            view.highlightedSelections = run.selections.isEmpty ? nil : run.selections
+            reading?.searchDidUpdate(hits: run.hits, isFinished: run.isFinished, isCapped: run.isCapped)
+        }
+
+        /// Seleciona o achado no PDF e leva a rolagem até ele.
+        func showSearchResult(_ index: Int, in view: PDFView) {
+            guard let run = search, run.selections.indices.contains(index) else { return }
+            let selection = run.selections[index]
+            view.setCurrentSelection(selection, animate: true)
+            view.go(to: selection)
         }
     }
 }
