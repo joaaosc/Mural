@@ -62,6 +62,8 @@ struct MuralsSidebar: View {
                 InkToolsPanel(tabs: tabs)
             }
         }
+        // Material próprio nos dois blocos fixos (`SidebarEdgeMaterial`): medido em 09/11, o efeito de borda do sistema não aparece
+        // neste macOS nem numa janela SwiftUI comum com `.toolbar`, com a janela ativa ou não, e as linhas passavam nítidas por baixo.
         .safeAreaBar(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
                 SidebarModePicker(tabs: tabs)
