@@ -16,7 +16,7 @@ struct TitleSheen: ViewModifier {
             content.visualEffect { view, proxy in
                 view.colorEffect(
                     ShaderLibrary.default.muralTitleSheen(
-                        .float2(proxy.size), .float(Float(progress)), .float(0.7), .color(.accentColor)),
+                        .float2(proxy.size), .float(Float(progress)), .float(0.45), .color(.accentColor)),
                     isEnabled: isEnabled && progress > 0 && progress < 1)
             }
         } keyframes: { _ in
