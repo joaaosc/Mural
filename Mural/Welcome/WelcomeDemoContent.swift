@@ -67,20 +67,20 @@ enum WelcomeDemoScenario {
     // MARK: Páginas
 
     private static func gatherContent() -> WelcomeDemoContent {
-        let arriving = sticky(at: 548, 52, text: "Ligar para o marceneiro amanhã.", color: .yellow)
-        let board = Board(items: [note(at: 40, 48), link(at: 196, 38), shoppingList(at: 386, 58), arriving])
+        let arriving = sticky(at: 548, 129, text: "Ligar para o marceneiro amanhã.", color: .yellow)
+        let board = Board(items: [note(at: 40, 109), link(at: 196, 99), shoppingList(at: 386, 109), arriving])
         return WelcomeDemoContent(
             model: makeModel(board), arrivalID: arriving.id,
             summary: "Mural de exemplo com uma nota, um link, uma lista e um post-it, que podem ser arrastados.")
     }
 
     private static func organizeContent() -> WelcomeDemoContent {
-        let folder = BoardItem(kind: .folder, title: "Fim de semana", position: BoardPoint(x: 56, y: 62))
+        let folder = BoardItem(kind: .folder, title: "Fim de semana", position: BoardPoint(x: 70, y: 104))
         let inside = BoardItem(
             kind: .text, title: "Roteiro", parentID: folder.id,
             text: "Sábado: feira de manhã e almoço no parque. Domingo: museu depois do café.")
         let board = Board(items: [
-            folder, inside, note(at: 340, 52), sticky(at: 520, 80, text: "Reservar a mesa para as oito.", color: .pink),
+            folder, inside, note(at: 340, 109), sticky(at: 500, 129, text: "Reservar a mesa para as oito.", color: .pink),
         ])
         return WelcomeDemoContent(
             model: makeModel(board), folderID: folder.id,
@@ -88,13 +88,13 @@ enum WelcomeDemoScenario {
     }
 
     private static func connectContent() -> WelcomeDemoContent {
-        let origin = note(at: 84, 66)
-        let target = sticky(at: 450, 98, text: "Decidir até sexta.", color: .orange)
+        let origin = note(at: 84, 109)
+        let target = sticky(at: 450, 129, text: "Decidir até sexta.", color: .orange)
         let model = makeModel(Board(items: [origin, target]))
         // Um sublinhado à mão livre sob o post-it.
         let underline = (0...22).map { step -> BoardPoint in
             let x = 448 + Double(step) * 5.2
-            return BoardPoint(x: x, y: 232 + 4 * sin(Double(step) * 1.1))
+            return BoardPoint(x: x, y: 263 + 4 * sin(Double(step) * 1.1))
         }
         model.addStroke(
             InkStroke(points: underline, width: 3, color: InkColor(red: 214, green: 48, blue: 49), tool: .pen))
