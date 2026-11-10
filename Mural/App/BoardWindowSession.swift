@@ -1228,8 +1228,14 @@ final class BoardWindowSession {
     /// Cria um cartão para cada lembrete, na pasta aberta ou no mural.
     @discardableResult
     func addReminders(_ snapshots: [ReminderSnapshot]) -> [UUID] {
+        addReminders(snapshots, into: currentFolderID)
+    }
+
+    /// Cria um cartão para cada lembrete na pasta pedida (a de quando a folha abriu), com uma entrada de desfazer só.
+    @discardableResult
+    func addReminders(_ snapshots: [ReminderSnapshot], into folderID: UUID?) -> [UUID] {
         guard acceptsNewContent, let model, !snapshots.isEmpty else { return [] }
-        let created = model.addReminders(snapshots, into: currentFolderID)
+        let created = model.addReminders(snapshots, into: folderID)
         recordCreation("Adicionar Lembretes", items: Set(created.map(\.id)))
         captureBoardIfNeeded()
         return created.map(\.id)

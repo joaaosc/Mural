@@ -42,7 +42,8 @@ private struct LoadedRootView: View {
     @State private var isRenamePresented = false
     @State private var boardNameDraft = ""
     @State private var isNewFolderPresented = false
-    @State private var isReminderPickerPresented = false
+    /// A folha de Lembretes, com o destino de quando abriu.
+    @State private var reminderRequest: ReminderPickerRequest?
     @State private var isPhotoPickerPresented = false
     /// App da Apple escolhido em "Apps…": a folha dele abre com o destino de agora.
     @State private var appSourceRequest: AppSourceRequest?
@@ -872,7 +873,7 @@ private struct LoadedRootView: View {
                             session.beginPhotoImport(folderID: currentFolderID)
                             isPhotoPickerPresented = true
                         },
-                        onAddReminders: { isReminderPickerPresented = true },
+                        onAddReminders: { openReminderPicker() },
                         onAddCalendar: { openAppSource(.calendar) },
                         onAddFromApp: { openAppSource($0) })
                 }
@@ -963,8 +964,8 @@ private struct LoadedRootView: View {
             .sheet(item: $taggingCard) { request in
                 tagsSheet(for: request.id)
             }
-            .sheet(isPresented: $isReminderPickerPresented) {
-                ReminderPickerSheet(session: session)
+            .sheet(item: $reminderRequest) { request in
+                ReminderPickerSheet(session: session, request: request)
             }
             .sheet(
                 item: $appSourceRequest,
@@ -1077,10 +1078,14 @@ private struct LoadedRootView: View {
         case .tileBoard:
             tileBoard()
         case .addReminders:
-            if session.acceptsNewContent { isReminderPickerPresented = true }
+            if session.acceptsNewContent { openReminderPicker() }
         case .addFromApp(let app):
             if session.acceptsNewContent { openAppSource(app) }
         }
+    }
+
+    private func openReminderPicker() {
+        reminderRequest = ReminderPickerRequest(folderID: currentFolderID)
     }
 
     private func openAppSource(_ app: AppleApp) {

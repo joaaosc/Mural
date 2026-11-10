@@ -25,6 +25,15 @@ enum ReminderPickerFilter {
     }
 }
 
+/// O pedido da folha de Lembretes. A pasta é a de quando a folha abriu, como nas folhas dos outros apps (`AppSourceRequest`): a
+/// navegação pode mudar enquanto ela está aberta, e o cartão não pode ir parar em outra pasta.
+///
+/// Só a pasta, e não o ponto do mural: `BoardModel.addReminders` (pacote `MuralKit`) não recebe âncora e posiciona os cartões sozinho.
+struct ReminderPickerRequest: Identifiable {
+    let id = UUID()
+    let folderID: UUID?
+}
+
 /// Folha para escolher lembretes do app Lembretes e pôr um cartão de cada no mural.
 struct ReminderPickerSheet: View {
     /// De onde vêm as listas e os lembretes.
@@ -42,9 +51,9 @@ struct ReminderPickerSheet: View {
     /// Escolhidos, na ordem da marcação; vale entre listas.
     @State private var chosen: [ReminderSnapshot] = []
 
-    /// A folha de um mural aberto: os escolhidos viram cartões de lembrete nele.
-    init(session: BoardWindowSession) {
-        self.init(provider: session.reminders) { _ = session.addReminders($0) }
+    /// A folha de um mural aberto: os escolhidos viram cartões de lembrete na pasta de quando ela abriu.
+    init(session: BoardWindowSession, request: ReminderPickerRequest) {
+        self.init(provider: session.reminders) { _ = session.addReminders($0, into: request.folderID) }
     }
 
     /// A folha com quem recebe a escolha (o editor de texto embute cada lembrete numa nota).

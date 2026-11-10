@@ -72,6 +72,23 @@ struct RemindersSessionTests {
         #expect(item.parentID == folder.id)
     }
 
+    @Test("addReminders(into:) usa a pasta guardada ao abrir a folha, mesmo com a navegação em outra")
+    func addIntoRequestedFolder() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, fake) = try await makeSession(directory: directory)
+        let model = try #require(session.model)
+        let requested = model.createFolder(named: "Pedida")
+        let other = model.createFolder(named: "Aberta depois")
+        session.setNavigation(path: [.collection(other.id)], filter: nil)
+        let snapshot = await firstSnapshot(fake)
+        let id = try #require(session.addReminders([snapshot], into: requested.id).first)
+        #expect(model.item(id: id)?.parentID == requested.id)
+        // Sem pasta pedida, o cartão vai para a raiz do mural, e não para a pasta aberta agora.
+        let second = try #require(session.addReminders([snapshot], into: nil).first)
+        #expect(model.item(id: second)?.parentID == nil)
+    }
+
     @Test("refresh atualiza título e estado mudados no Lembretes")
     func refreshUpdates() async throws {
         let directory = try root()
