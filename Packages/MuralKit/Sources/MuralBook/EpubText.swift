@@ -35,8 +35,9 @@ public struct EpubText: Equatable, Sendable {
         self.init(xhtml: try archive.data(named: path))
     }
 
-    private static func strictText(_ data: Data) -> TextAccumulator? {
-        guard data.range(of: Data("<!ENTITY".utf8)) == nil else { return nil }
+    /// `nil` quando o XML é inválido ou declara entidades (em qualquer codificação): quem chama cai no modo tolerante.
+    static func strictText(_ data: Data) -> TextAccumulator? {
+        guard !XMLParsing.declaresEntities(data) else { return nil }
         let collector = TextCollector()
         let parser = XMLParser(data: data)
         parser.shouldResolveExternalEntities = false
@@ -90,7 +91,7 @@ private let blockElements: Set<String> = [
 /// Elementos cujo conteúdo não é texto de leitura.
 private let skippedElements: Set<String> = ["head", "script", "style"]
 
-private final class TextCollector: NSObject, XMLParserDelegate {
+private final class TextCollector: EntityRejectingDelegate {
     var accumulator = TextAccumulator()
     /// 0 fora de um elemento ignorado; dentro, conta a profundidade para saber quando o elemento ignorado fecha.
     private var skipDepth = 0

@@ -72,4 +72,61 @@ struct EpubXMLSafetyTests {
         #expect(throws: EpubError.invalidXML("OEBPS/content.opf")) { try self.package(opf: "") }
         #expect(throws: EpubError.invalidXML("OEBPS/content.opf")) { try self.package(opf: "isto não é xml") }
     }
+
+    // MARK: Entidades em outras codificações
+
+    /// Duas variantes de DTD interno: a cadeia que se multiplica (o `libxml2` desta versão já a recusa por conta própria)
+    /// e uma entidade simples, que ele aceita; só a recusa do nosso lado barra a segunda.
+    private let entityVariants: [(declarations: String, reference: String)] = [
+        (
+            """
+            <!ENTITY a "aaaaaaaaaa">
+            <!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">
+            <!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;">
+            """, "&c;"
+        ),
+        (#"<!ENTITY a "aaaaaaaaaa">"#, "&a;"),
+    ]
+
+    private func document(encoding: String, declarations: String, _ body: String) -> String {
+        """
+        <?xml version="1.0" encoding="\(encoding)"?>
+        <!DOCTYPE package [\(declarations)]>
+        \(body)
+        """
+    }
+
+    @Test(.timeLimit(.minutes(1))) func entidadesSaoRecusadasEmQualquerCodificacao() throws {
+        // Em UTF-16 as letras de `<!ENTITY` têm um zero entre elas e a busca nos bytes crus não as vê.
+        for (label, encoding) in [("UTF-8", String.Encoding.utf8), ("UTF-16", .utf16)] {
+            for variant in entityVariants {
+                let opf = document(
+                    encoding: label, declarations: variant.declarations,
+                    """
+                    <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+                      <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>\(variant.reference)</dc:title></metadata>
+                      <manifest/><spine/>
+                    </package>
+                    """)
+                let zip = ZipBuilder([
+                    ZipBuilder.deflated("META-INF/container.xml", EpubFixture.container()),
+                    ZipBuilder.deflated("OEBPS/content.opf", try #require(opf.data(using: encoding))),
+                ]).build()
+                #expect(throws: EpubError.invalidXML("OEBPS/content.opf"), "\(label), \(variant.reference)") {
+                    try EpubPackage(archive: ZipArchive(data: zip))
+                }
+            }
+        }
+    }
+
+    @Test func capituloQueDeclaraEntidadesNaoPassaPeloLeitorEstrito() throws {
+        for variant in entityVariants {
+            let xhtml = document(
+                encoding: "UTF-16", declarations: variant.declarations, "<html><body><p>\(variant.reference)</p></body></html>")
+            #expect(EpubText.strictText(try #require(xhtml.data(using: .utf16))) == nil, "\(variant.reference)")
+        }
+        // Controle: o mesmo capítulo em UTF-16, sem declarações, é lido normalmente.
+        let plain = document(encoding: "UTF-16", declarations: "", "<html><body><p>texto</p></body></html>")
+        #expect(EpubText.strictText(try #require(plain.data(using: .utf16)))?.text == "texto")
+    }
 }

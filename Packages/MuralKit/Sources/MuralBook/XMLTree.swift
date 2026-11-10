@@ -87,10 +87,14 @@ enum XMLParsing {
         return try parse(try archive.data(for: entry), path: path)
     }
 
+    /// `true` se os bytes contêm `<!ENTITY` em ASCII/UTF-8.
+    static func declaresEntities(_ data: Data) -> Bool { data.range(of: Data("<!ENTITY".utf8)) != nil }
+
     static func parse(_ data: Data, path: String) throws -> XMLTreeNode {
         guard data.count <= maxBytes else { throw EpubError.xmlTooLarge(path) }
         // Entidades internas (`<!ENTITY>`) podem se multiplicar ("bilhão de risadas"); EPUB legítimo não precisa delas.
-        guard data.range(of: Data("<!ENTITY".utf8)) == nil else { throw EpubError.invalidXML(path) }
+        // A busca nos bytes é só o atalho barato (não vê UTF-16); `EntityRejectingDelegate` barra o resto durante a leitura.
+        guard !declaresEntities(data) else { throw EpubError.invalidXML(path) }
 
         let builder = TreeBuilder()
         let parser = XMLParser(data: data)
@@ -107,7 +111,32 @@ func localName(_ qualified: String) -> String {
     qualified.split(separator: ":").last.map(String.init) ?? qualified
 }
 
-private final class TreeBuilder: NSObject, XMLParserDelegate {
+/// Base dos delegados que leem XML de fora: aborta a leitura ao ver QUALQUER declaração de entidade (interna, externa ou
+/// não analisada) ou um pedido para resolver entidade externa. Vale em qualquer codificação, ao contrário da busca por
+/// `<!ENTITY` nos bytes, e o `parse()` devolve `false` quando a leitura é abortada.
+class EntityRejectingDelegate: NSObject, XMLParserDelegate {
+    func parser(_ parser: XMLParser, foundInternalEntityDeclarationWithName name: String, value: String?) {
+        parser.abortParsing()
+    }
+
+    func parser(_ parser: XMLParser, foundExternalEntityDeclarationWithName name: String, publicID: String?, systemID: String?) {
+        parser.abortParsing()
+    }
+
+    func parser(
+        _ parser: XMLParser, foundUnparsedEntityDeclarationWithName name: String, publicID: String?, systemID: String?,
+        notationName: String?
+    ) {
+        parser.abortParsing()
+    }
+
+    func parser(_ parser: XMLParser, resolveExternalEntityName name: String, systemID: String?) -> Data? {
+        parser.abortParsing()
+        return nil
+    }
+}
+
+private final class TreeBuilder: EntityRejectingDelegate {
     var root: XMLTreeNode?
     var exceededLimits = false
     private var stack: [XMLTreeNode] = []
