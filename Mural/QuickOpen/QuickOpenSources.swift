@@ -38,10 +38,11 @@ enum QuickOpenSources {
         let boardID = tab.boardID
         let route = tab.route
         let boardName = tab.title
+        let trails = folderTrails(in: board)
         return board.items.compactMap { item in
             let title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !title.isEmpty else { return nil }
-            let folders = board.ancestors(of: item.id).reversed().map(\.title).joined(separator: " › ")
+            let folders = trails[item.id] ?? ""
             let document = SearchDocument(locating: item.id, kind: item.kind, title: title, in: boardID, boardName: boardName)
             return QuickOpenItem(
                 id: "card-\(item.id.uuidString)", kind: .card, title: title, detail: folders.isEmpty ? nil : folders,
@@ -50,5 +51,25 @@ enum QuickOpenSources {
                 tabs.search?.open(document, route: route, tabs: tabs)
             }
         }
+    }
+
+    /// A trilha de pastas de cada cartão ("Casa › Cozinha"; vazia para o que está solto no mural). Sobe os pais por um dicionário
+    /// montado uma vez: `Board.ancestors(of:)` acha cada pai com uma busca linear, e com milhares de cartões isso travava o
+    /// ator principal ao abrir o painel. Mesma regra de `Board.ancestors(of:)`: só pastas, e para num pai ausente ou repetido.
+    static func folderTrails(in board: Board) -> [UUID: String] {
+        let byID = Dictionary(board.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var trails: [UUID: String] = [:]
+        trails.reserveCapacity(board.items.count)
+        for item in board.items where trails[item.id] == nil {
+            var titles: [String] = []
+            var visited: Set<UUID> = [item.id]
+            var next = byID[item.id]?.parentID
+            while let parentID = next, let parent = byID[parentID], parent.kind == .folder, visited.insert(parentID).inserted {
+                titles.append(parent.title)
+                next = parent.parentID
+            }
+            trails[item.id] = titles.reversed().joined(separator: " › ")
+        }
+        return trails
     }
 }
