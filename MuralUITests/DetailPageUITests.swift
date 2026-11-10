@@ -137,6 +137,11 @@ final class DetailPageUITests: XCTestCase {
         let windowWidth = widenWindow(app)
         // A escala gravada é a das preferências reais do app: parte do tamanho padrão do texto.
         app.typeKey("0", modifierFlags: .command)
+        // `detailTextScale` é a preferência real do app: ⌘0, com a página aberta, a devolve ao padrão em qualquer desfecho.
+        addTeardownBlock { @MainActor in
+            guard app.state != .notRunning else { return }
+            app.typeKey("0", modifierFlags: .command)
+        }
         let base = settledFrame(of: column).width
         let usable = windowWidth - 2 * 40
         XCTAssertLessThanOrEqual(base, usable + 1, "a coluna nunca passa da largura útil")
@@ -427,6 +432,11 @@ final class DetailPageUITests: XCTestCase {
         attachScreenshot(of: app, named: "uma-pagina-na-3")
 
         toggle.click()
+        // `pdfTwoPages` é a preferência real do app: se o teste cair com duas páginas ligadas, o botão volta a uma em qualquer desfecho.
+        addTeardownBlock { @MainActor in
+            guard app.state != .notRunning, toggle.exists, toggle.isEnabled, toggle.label == "Mostrar uma página" else { return }
+            toggle.click()
+        }
         let twoPages = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "label == %@", "Mostrar uma página"), object: toggle)
         XCTAssertEqual(XCTWaiter.wait(for: [twoPages], timeout: 5), .completed, "duas páginas ligadas: \(toggle.label)")

@@ -2015,6 +2015,14 @@ final class MuralUITests: XCTestCase {
         try XCTSkipUnless(custom.isHittable, "a amostra está fora da tela: \(custom.frame)")
 
         custom.click()
+        // O tema padrão é uma preferência real do app: o neutro volta a ser o padrão em qualquer desfecho (idempotente).
+        addTeardownBlock { @MainActor in
+            guard app.state != .notRunning else { return }
+            let neutral = app.buttons["settings-theme-neutral"].firstMatch
+            guard neutral.exists, !neutral.isSelected else { return }
+            reveal(neutral)
+            if neutral.isHittable { neutral.click() }
+        }
         let followed = NSPredicate { _, _ in (theme.value as? String) == "Padrão (Personalizado)" }
         let followsCustom = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: followed, object: nil)], timeout: 5)
         let customSelected = custom.isSelected
