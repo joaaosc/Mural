@@ -17,6 +17,7 @@ struct TextDetailView: View {
     @Environment(\.detailTextScale) private var textScale
     /// Zoom da janela, só para publicar o progresso da leitura; `nil` nas prévias.
     @Environment(DetailZoomController.self) private var zoom: DetailZoomController?
+    private var comfort = ReadingComfortPreference()
     @State private var scaleAnchor = TextScaleAnchor()
 
     var body: some View {
@@ -48,6 +49,7 @@ struct TextDetailView: View {
         } else {
             ScrollView {
                 NotePageContent(item: item, model: model, session: session)
+                    .environment(\.readingComfort, comfort.value)
                     .frame(maxWidth: layout.noteWidth(scale: textScale), alignment: .leading)
                     // A coluna inteira, medida pelos testes de interface (a largura acompanha a janela).
                     .uiTestProbe("note-page-column")
@@ -64,8 +66,9 @@ struct TextDetailView: View {
                 metrics = newMetrics
                 publishProgress(newMetrics)
                 if let targetY = scaleAnchor.update(
-                    scale: textScale, columnWidth: layout.noteWidth(scale: textScale), oldVisibleMinY: oldMetrics.visibleRect.minY,
-                    oldContentHeight: oldMetrics.contentSize.height, newContentHeight: newMetrics.contentSize.height)
+                    scale: textScale, columnWidth: layout.noteWidth(scale: textScale), layoutKey: comfort.value.noteLayoutKey,
+                    oldVisibleMinY: oldMetrics.visibleRect.minY, oldContentHeight: oldMetrics.contentSize.height,
+                    newContentHeight: newMetrics.contentSize.height)
                 {
                     scrollPosition.scrollTo(y: targetY)
                     capturePosition(visibleContentY: targetY, contentHeight: newMetrics.contentSize.height)

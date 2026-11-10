@@ -587,6 +587,82 @@ final class DetailPageUITests: XCTestCase {
 
     // MARK: Progresso de leitura e menu "Aa" na pílula de zoom
 
+    /// Abre o menu "Aa" da pílula e escolhe a linha de título `title`.
+    @MainActor
+    private static func chooseComfort(_ title: String, in app: XCUIApplication) {
+        let menu = app.descendants(matching: .any)["detail-comfort-menu"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "a pílula tem o menu Aa")
+        menu.click()
+        let item = app.menuItems[title].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "o menu Aa tem \"\(title)\"")
+        item.click()
+    }
+
+    /// Nota: a pílula mostra a porcentagem lida e o menu Aa (fonte e entrelinha, sem papel). A entrelinha ampla deixa a coluna mais
+    /// alta que a compacta. As escolhas são preferências reais do app: o fim do teste devolve as do padrão.
+    /// Não rodado nesta frente (o Mac estava em uso).
+    @MainActor
+    func testNotePillShowsProgressAndComfortMenuChangesLineSpacing() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        let column = openLongNoteForReading(in: app)
+        let progress = app.descendants(matching: .any)["detail-reading-progress"].firstMatch
+        XCTAssertTrue(progress.waitForExistence(timeout: 5), "a pílula da nota mostra o progresso")
+        XCTAssertTrue(progress.label.hasSuffix("por cento lido"), "rótulo falado: \(progress.label)")
+
+        Self.chooseComfort("Compacta", in: app)
+        addTeardownBlock { @MainActor in
+            guard app.state != .notRunning else { return }
+            Self.chooseComfort("Normal", in: app)
+            Self.chooseComfort("Com serifa", in: app)
+        }
+        let compact = settledFrame(of: column).height
+        Self.chooseComfort("Ampla", in: app)
+        let loose = settledFrame(of: column).height
+        XCTAssertGreaterThan(loose, compact + 20, "entrelinha ampla alonga a coluna: \(compact) → \(loose)")
+
+        // O papel não vale para a nota (o estilo do pacote de texto só leva fontes e espaçamentos).
+        app.descendants(matching: .any)["detail-comfort-menu"].firstMatch.click()
+        XCTAssertTrue(app.menuItems["Sem serifa"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.menuItems["Sépia"].firstMatch.exists, "a nota não tem a escolha de papel")
+        app.typeKey(.escape, modifierFlags: [])
+        attachScreenshot(of: app, named: "nota-menu-aa")
+    }
+
+    /// Livro: o capítulo e a página estão na pílula (id `book-page-indicator`, como no antigo rodapé) e o menu Aa tem o papel.
+    /// Não rodado nesta frente. A cor do papel só se confere pela captura anexada.
+    @MainActor
+    func testBookPillShowsChapterAndPageAndPaperMenu() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        let url = try Self.makeBookFolder(named: "leitor-livro-aa")
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.writeObjects([url as NSURL])
+        app.typeKey("v", modifierFlags: .command)
+        let card = app.buttons["Livro do Leitor"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 8), "⌘V com a pasta .epub deveria criar um cartão de livro")
+        card.click()
+
+        let indicator = app.descendants(matching: .any)["book-page-indicator"].firstMatch
+        let opened = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label BEGINSWITH %@", "Capítulo 1 de 2 · página 1 de "), object: indicator)
+        XCTAssertEqual(XCTWaiter.wait(for: [opened], timeout: 10), .completed, "o livro abre no começo: \(indicator.label)")
+        XCTAssertTrue(
+            app.descendants(matching: .any)["detail-zoom-pill"].firstMatch.descendants(matching: .any)["book-page-indicator"].exists,
+            "o indicador mora na pílula de zoom")
+
+        Self.chooseComfort("Escuro", in: app)
+        addTeardownBlock { @MainActor in
+            guard app.state != .notRunning else { return }
+            Self.chooseComfort("Tema", in: app)
+        }
+        XCTAssertTrue(indicator.exists, "trocar o papel não tira o indicador")
+        attachScreenshot(of: app, named: "livro-papel-escuro")
+        Self.chooseComfort("Sépia", in: app)
+        attachScreenshot(of: app, named: "livro-papel-sepia")
+    }
+
     /// PDF: a pílula mostra "Página 1 de 3", acompanha a página e não tem o menu Aa.
     /// Não rodado nesta frente.
     @MainActor

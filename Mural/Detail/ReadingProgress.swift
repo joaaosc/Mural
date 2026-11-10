@@ -37,6 +37,18 @@ enum ReadingProgressValue: Equatable, Sendable {
         }
     }
 
+    /// Fonte e entrelinha valem para a nota e para o livro; o PDF não tem texto corrido que o app possa refazer.
+    var showsComfortMenu: Bool {
+        if case .page = self { return false }
+        return true
+    }
+
+    /// O papel só vale para o livro (ver `ReadingPaper`).
+    var appliesPaper: Bool {
+        if case .book = self { return true }
+        return false
+    }
+
     /// O livro mantém o id que o indicador do rodapé tinha.
     var accessibilityID: String {
         if case .book = self { return "book-page-indicator" }

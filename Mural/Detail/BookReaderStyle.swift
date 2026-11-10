@@ -1,14 +1,15 @@
 import Foundation
 
-/// A folha de estilo que o APP põe em cada capítulo do livro: papel e tinta do tema do mural (claro ou escuro), o tamanho do
-/// texto da página e as colunas que dividem o capítulo em páginas.
+/// A folha de estilo que o APP põe em cada capítulo do livro: papel e tinta (o do tema do mural, sépia ou escuro), a fonte e a
+/// entrelinha do menu "Aa", o tamanho do texto da página e as colunas que dividem o capítulo em páginas.
 ///
 /// As regras levam `!important` para valer sobre as do livro (que chegam depois, no `<head>` dele). A margem lateral de cada
 /// página é metade do vão entre as colunas, então uma página dupla ocupa exatamente a largura visível e virar a página é rolar
 /// essa largura inteira (`BookPagination`).
 struct BookReaderStyle: Equatable {
-    var paper: PaletteRGB
-    var isDark: Bool
+    var look: ReadingPaperLook
+    var fontDesign: ReadingFontDesign
+    var lineSpacing: ReadingLineSpacing
     var textScale: Double
     var pagesPerSpread: Int
 
@@ -19,19 +20,23 @@ struct BookReaderStyle: Equatable {
 
     var css: String {
         let fontSize = (Self.baseFontSize * (textScale.isFinite ? textScale : 1)).rounded()
-        let ink = isDark ? "rgba(255, 255, 255, 0.86)" : "rgba(0, 0, 0, 0.86)"
+        let ink = Self.css(look.ink, opacity: look.inkOpacity)
         return """
-            :root { color-scheme: \(isDark ? "dark" : "light") !important; }
+            :root { color-scheme: \(look.isDark ? "dark" : "light") !important; }
             html {
               box-sizing: border-box !important; height: 100vh !important; margin: 0 !important;
               padding: \(Self.verticalMargin)px \(Self.sideMargin)px !important;
               column-count: \(max(1, pagesPerSpread)) !important; column-gap: \(2 * Self.sideMargin)px !important;
               column-fill: auto !important; overflow: hidden !important;
-              background: \(Self.css(paper)) !important; color: \(ink) !important;
-              font-size: \(Int(fontSize))px !important; line-height: 1.5; -webkit-text-size-adjust: none !important;
+              background: \(Self.css(look.paper)) !important; color: \(ink) !important;
+              font-size: \(Int(fontSize))px !important; -webkit-text-size-adjust: none !important;
             }
             body { margin: 0 !important; padding: 0 !important; background: transparent !important; color: inherit !important; }
-            body * { color: inherit !important; background-color: transparent !important; }
+            body, body * {
+              color: inherit !important; background-color: transparent !important;
+              font-family: \(fontDesign.cssFamily) !important; line-height: \(lineSpacing.cssLineHeight) !important;
+            }
+            code, kbd, pre, samp, tt, code *, pre * { font-family: ui-monospace, Menlo, monospace !important; }
             a { text-decoration: underline !important; }
             img, svg, video {
               max-width: 100% !important; max-height: calc(100vh - \(2 * Self.verticalMargin)px) !important;
@@ -40,8 +45,9 @@ struct BookReaderStyle: Equatable {
             """
     }
 
-    private static func css(_ color: PaletteRGB) -> String {
+    private static func css(_ color: PaletteRGB, opacity: Double? = nil) -> String {
         func channel(_ value: Double) -> Int { Int((min(max(value.isFinite ? value : 1, 0), 1) * 255).rounded()) }
-        return "rgb(\(channel(color.red)), \(channel(color.green)), \(channel(color.blue)))"
+        let components = "\(channel(color.red)), \(channel(color.green)), \(channel(color.blue))"
+        return opacity.map { "rgba(\(components), \($0))" } ?? "rgb(\(components))"
     }
 }

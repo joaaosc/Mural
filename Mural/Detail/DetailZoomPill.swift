@@ -1,16 +1,18 @@
 import SwiftUI
 
 /// Pílula de zoom no alto da página do cartão: tamanho do texto, ou afastar, ajustar, tamanho real e aproximar na foto e no PDF.
-/// No fim dela, o quanto já se leu (PDF, nota e livro).
+/// No fim dela, o quanto já se leu (PDF, nota e livro) e, na nota e no livro, o menu "Aa" com fonte, entrelinha e papel.
 ///
-/// Mesmo desenho das pílulas de ações (`ActionPill`): um vidro só, com botões sem borda por cima, sem vidro sobre vidro.
-/// Os mesmos comandos de zoom estão no menu Visualizar (⌘= ⌘− ⌘0 e Ajustar à Largura).
+/// Mesmo desenho das pílulas de ações (`ActionPill`): um vidro só, com botões sem borda por cima, sem vidro sobre vidro. O menu
+/// é o `Menu` do sistema, aberto por um botão da própria pílula. Os mesmos comandos de zoom estão no menu Visualizar (⌘= ⌘− ⌘0 e
+/// Ajustar à Largura).
 struct DetailZoomPill: View {
     let zoom: DetailZoomController
     /// As ferramentas de leitura do PDF (painel, duas páginas); `nil` nas prévias.
     var reading: ReadingTools?
     /// Duas páginas lado a lado no PDF (preferência global, a mesma do menu Visualizar).
     @AppStorage(ReadingTools.twoPagesKey) private var twoPages = false
+    private var comfort = ReadingComfortPreference()
 
     var body: some View {
         HStack(spacing: 2) {
@@ -86,6 +88,7 @@ struct DetailZoomPill: View {
                     .frame(height: 16)
                     .padding(.horizontal, 4)
                 progressLabel(progress)
+                if progress.showsComfortMenu { comfortMenu(showsPaper: progress.appliesPaper) }
             }
         }
         .font(.body.weight(.medium))
@@ -111,6 +114,46 @@ struct DetailZoomPill: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(progress.spokenLabel)
         .accessibilityIdentifier(progress.accessibilityID)
+    }
+
+    /// "Aa": fonte, entrelinha e, no livro, o papel. Cada grupo é um seletor embutido no menu do sistema (marca na escolha atual).
+    private func comfortMenu(showsPaper: Bool) -> some View {
+        Menu {
+            Section("Fonte") {
+                Picker("Fonte", selection: comfort.$fontDesign) {
+                    ForEach(ReadingFontDesign.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            }
+            Section("Entrelinha") {
+                Picker("Entrelinha", selection: comfort.$lineSpacing) {
+                    ForEach(ReadingLineSpacing.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            }
+            if showsPaper {
+                Section("Papel") {
+                    Picker("Papel", selection: comfort.$paper) {
+                        ForEach(ReadingPaper.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                }
+            }
+        } label: {
+            Label("Aparência do texto", systemImage: "textformat")
+                .labelStyle(.iconOnly)
+                .frame(width: 34, height: 30)
+                .contentShape(.rect)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .foregroundStyle(.primary)
+        .help(showsPaper ? "Fonte, entrelinha e papel do texto" : "Fonte e entrelinha do texto")
+        .accessibilityIdentifier("detail-comfort-menu")
     }
 
     private func button(

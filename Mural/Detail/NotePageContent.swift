@@ -13,6 +13,7 @@ struct NotePageContent: View {
     let session: BoardWindowSession?
 
     @Environment(\.detailTextScale) private var textScale
+    @Environment(\.readingComfort) private var comfort
 
     var body: some View {
         let result = NoteFolding.fold(for: item)
@@ -23,8 +24,8 @@ struct NotePageContent: View {
                 .textSelection(.enabled)
             if let result {
                 FoldedTextView(itemID: item.id, result: result, session: session)
-                    .stretchMarkdownStyle(.notePage(scale: textScale))
-                    .lineSpacing(5 * textScale)
+                    .stretchMarkdownStyle(.notePage(scale: textScale, design: comfort.fontDesign))
+                    .lineSpacing(comfort.lineSpacing.noteSpacing * textScale)
                     .modifier(NoteTaskToggle(itemID: item.id, source: result.segmentation.source, session: session))
                     .stretchMarkdownImage {
                         NoteImageView(image: $0, item: item, model: model, maxPixelSize: 1600, session: session)

@@ -69,6 +69,15 @@ struct ReadingProgressTests {
         #expect(value.sizingText.contains("100"))
     }
 
+    @Test("O menu Aa vale na nota e no livro, não no PDF; o papel, só no livro")
+    func comfortMenuAvailability() {
+        #expect(ReadingProgressValue.page(1, pages: 9).showsComfortMenu == false)
+        #expect(ReadingProgressValue.percent(10).showsComfortMenu)
+        #expect(ReadingProgressValue.book(chapter: 1, chapters: 2, page: 1, pages: 3).showsComfortMenu)
+        #expect(ReadingProgressValue.percent(10).appliesPaper == false)
+        #expect(ReadingProgressValue.book(chapter: 1, chapters: 2, page: 1, pages: 3).appliesPaper)
+    }
+
     @Test("Só o dono retira o valor: a página que sai depois da nova não apaga o dela")
     func onlyTheOwnerWithdraws() {
         let progress = ReadingProgress()

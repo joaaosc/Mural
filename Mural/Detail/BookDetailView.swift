@@ -3,7 +3,7 @@ import SwiftUI
 import WebKit
 
 /// Livro (EPUB) na página do cartão: uma página por vez em janela estreita e duas lado a lado em janela larga
-/// (`ReadingLayout.bookShowsTwoPages`), no papel do tema do mural e no tamanho de texto da página (⌘= ⌘− ⌘0).
+/// (`ReadingLayout.bookShowsTwoPages`), no papel, na fonte e na entrelinha do menu "Aa" e no tamanho de texto da página (⌘= ⌘− ⌘0).
 ///
 /// A página é conteúdo: papel com a forma e a sombra dos cartões, sem vidro. Os botões das bordas, as setas, o espaço e o
 /// deslizar de dois dedos viram a página; a pílula de zoom diz o capítulo e a página. A posição (capítulo e fração) é
@@ -20,6 +20,7 @@ struct BookDetailView: View {
     @Environment(\.colorSchemeContrast) private var contrast
     /// Zoom da janela, só para publicar o capítulo e a página na pílula; `nil` nas prévias.
     @Environment(DetailZoomController.self) private var zoom: DetailZoomController?
+    private var comfort = ReadingComfortPreference()
 
     var body: some View {
         // Contêiner de verdade: os modificadores abaixo não se repetem a cada troca de fase.
@@ -50,9 +51,14 @@ struct BookDetailView: View {
 
     private var appearance: PaletteAppearance { PaletteAppearance(colorScheme: colorScheme, contrast: contrast) }
 
+    /// O papel e a tinta do livro: o do tema do mural, sépia ou escuro (menu "Aa" da pílula de zoom).
+    private var paperLook: ReadingPaperLook {
+        comfort.paper.look(themePaper: ThemeStore.shared.palette.tones(appearance).paper, appearance: appearance)
+    }
+
     private var style: BookReaderStyle {
         BookReaderStyle(
-            paper: ThemeStore.shared.palette.tones(appearance).paper, isDark: appearance.isDark, textScale: textScale,
+            look: paperLook, fontDesign: comfort.fontDesign, lineSpacing: comfort.lineSpacing, textScale: textScale,
             pagesPerSpread: layout.bookShowsTwoPages ? 2 : 1)
     }
 
@@ -99,7 +105,7 @@ struct BookDetailView: View {
 
     /// O papel do livro, igual ao fundo que a folha de estilo dá ao capítulo: com o livro escondido, a página não pisca.
     private var paperColor: Color {
-        let paper = ThemeStore.shared.palette.tones(appearance).paper
+        let paper = paperLook.paper
         return Color(red: paper.red, green: paper.green, blue: paper.blue)
     }
 

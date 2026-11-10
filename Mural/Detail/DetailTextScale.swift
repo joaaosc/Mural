@@ -82,23 +82,27 @@ extension View {
 struct TextScaleAnchor {
     private var measuredScale: Double?
     private var measuredWidth: CGFloat?
+    private var measuredLayoutKey = 0
 
+    /// `layoutKey` muda quando algo além da escala e da largura refaz o texto (fonte e entrelinha do menu "Aa").
     mutating func update(
-        scale: Double, columnWidth: CGFloat = 0, oldVisibleMinY: CGFloat, oldContentHeight: CGFloat,
+        scale: Double, columnWidth: CGFloat = 0, layoutKey: Int = 0, oldVisibleMinY: CGFloat, oldContentHeight: CGFloat,
         newContentHeight: CGFloat
     ) -> CGFloat? {
         guard let measuredScale, let measuredWidth,
-            measuredScale != scale || abs(measuredWidth - columnWidth) > 0.5,
+            measuredScale != scale || abs(measuredWidth - columnWidth) > 0.5 || measuredLayoutKey != layoutKey,
             oldContentHeight > 0
         else {
             measuredScale = scale
             measuredWidth = columnWidth
+            measuredLayoutKey = layoutKey
             return nil
         }
-        // A escala ou a largura mudou, mas o texto ainda não foi refeito: espera a próxima medida.
+        // A escala, a largura ou o layout mudou, mas o texto ainda não foi refeito: espera a próxima medida.
         guard newContentHeight > 0, abs(newContentHeight - oldContentHeight) > 0.5 else { return nil }
         self.measuredScale = scale
         self.measuredWidth = columnWidth
+        measuredLayoutKey = layoutKey
         return max(0, oldVisibleMinY) / oldContentHeight * newContentHeight
     }
 }
