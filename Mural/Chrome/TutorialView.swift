@@ -56,8 +56,9 @@ struct TutorialView: View {
 
     @State private var index = 0
     @AppStorage(TutorialPreference.showsButtonKey) private var showsButton = true
-    /// Com o Teclado Completo, o sistema punha o foco no primeiro controle ("Não mostrar este botão") e o anel dele parecia um
-    /// quadrado solto na folha: o foco nasce no botão principal, e o outro continua ao alcance do Tab.
+    /// O sistema põe o foco do teclado no primeiro controle da folha ("Não mostrar este botão"), e no macOS 27 o foco de um botão
+    /// de link é um retângulo azul-claro em volta dele (medido em 09/11). O foco nasce no botão de avançar; o link continua ao
+    /// alcance do Tab.
     @FocusState private var isNextFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -118,6 +119,13 @@ struct TutorialView: View {
             }
         }
         .defaultFocus($isNextFocused, true)
+        // Com a folha ainda entrando, o foco padrão não pega e cai no primeiro controle (o link): pede de novo depois que ela
+        // assenta, como no campo de busca da barra lateral.
+        .task {
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            isNextFocused = true
+        }
         .padding(28)
         .frame(width: 440)
         .accessibilityElement(children: .contain)
