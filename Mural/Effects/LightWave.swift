@@ -64,6 +64,14 @@ final class LightWaves {
         if current?.serial == serial { current = nil }
     }
 
+    /// A onda de uma mudança de caminho: só a pasta do mural livre que abre (do mural para ela) ou fecha (dela para o mural). Entre
+    /// níveis de dentro de pastas ou de cartões, nada: a onda nasce de um cartão que está no mural.
+    static func folderTransition(from previous: [Destination], to path: [Destination]) -> (kind: Wave.Kind, folderID: UUID)? {
+        if previous.isEmpty, path.count == 1, case .collection(let id) = path[0] { return (.folderOpen, id) }
+        if path.isEmpty, previous.count == 1, case .collection(let id) = previous[0] { return (.folderClose, id) }
+        return nil
+    }
+
     /// Onde o quadro `logical` (pontos do mural) fica na janela, pelo centro; `nil` fora da área visível.
     static func center(of logical: CGRect, in metrics: CanvasScrollMetrics, zoom: CGFloat, origin: CGPoint) -> CGPoint? {
         SearchReveal.spotlightFrame(of: logical, in: metrics, zoom: zoom, origin: origin).map { CGPoint(x: $0.midX, y: $0.midY) }

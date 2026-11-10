@@ -41,4 +41,17 @@ extension BoardWindowSession {
         else { return }
         waves.start(.landing, at: center)
     }
+
+    /// A onda da pasta que abre ou fecha, a partir do cartão dela no mural livre.
+    func playFolderWave(
+        from previous: [Destination], to current: [Destination], allowed: Bool = BoardWindowSession.transientEffectsAllowed
+    ) {
+        guard allowed, let transition = LightWaves.folderTransition(from: previous, to: current), let model,
+            let folder = model.item(id: transition.folderID), folder.parentID == nil
+        else { return }
+        let size = BoardLayout.size(of: folder)
+        let frame = CGRect(x: folder.position.x, y: folder.position.y, width: size.width, height: size.height)
+        guard let center = LightWaves.center(of: frame, in: zoom.metrics, zoom: zoom.zoom, origin: zoom.canvasOrigin) else { return }
+        waves.start(transition.kind, at: center)
+    }
 }

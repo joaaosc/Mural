@@ -711,6 +711,7 @@ final class BoardWindowSession {
         let previousPath = self.path
         self.path = Self.destinations(from: newPath, board: model.board)
         if self.path != previousPath {
+            playFolderWave(from: previousPath, to: self.path)
             isMarkingMode = false
             selectedItemIDs = []
             selectedConnectorID = nil

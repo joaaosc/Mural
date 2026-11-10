@@ -50,6 +50,25 @@ struct LightWavesTests {
         #expect(waves.current == nil)
     }
 
+    @Test("Só a pasta do mural livre abre ou fecha com onda: entre níveis de dentro de pastas e cartões, nenhuma")
+    func folderTransitions() {
+        let folder = UUID()
+        let inner = UUID()
+        let note = UUID()
+        let opened = LightWaves.folderTransition(from: [], to: [.collection(folder)])
+        #expect(opened?.kind == .folderOpen && opened?.folderID == folder)
+        let closed = LightWaves.folderTransition(from: [.collection(folder)], to: [])
+        #expect(closed?.kind == .folderClose && closed?.folderID == folder)
+
+        #expect(LightWaves.folderTransition(from: [.collection(folder)], to: [.collection(folder), .collection(inner)]) == nil)
+        #expect(LightWaves.folderTransition(from: [.collection(folder), .collection(inner)], to: [.collection(folder)]) == nil)
+        #expect(LightWaves.folderTransition(from: [], to: [.item(note)]) == nil)
+        #expect(LightWaves.folderTransition(from: [.item(note)], to: []) == nil)
+        #expect(LightWaves.folderTransition(from: [.collection(folder)], to: [.collection(folder)]) == nil)
+        // Do mural a uma pasta dentro de pasta (busca que abre direto no fundo): não é o cartão do mural que abre.
+        #expect(LightWaves.folderTransition(from: [], to: [.collection(folder), .collection(inner)]) == nil)
+    }
+
     /// A janela de 1 240 × 800 com a lista de murais à esquerda (241) e a barra em cima (52) das medidas de 07/11.
     private var metrics: CanvasScrollMetrics {
         CanvasScrollMetrics(
