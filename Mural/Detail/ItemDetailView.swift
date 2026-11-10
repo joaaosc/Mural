@@ -18,6 +18,7 @@ struct ItemDetailView: View {
     var body: some View {
         content
             .environment(\.detailTextScale, zoom?.textScale ?? 1)
+            .modifier(TextFitScaleReporter(kind: item.kind, zoom: zoom))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(alignment: .top) {
                 if item.kind != .folder, !item.tags.isEmpty {
@@ -131,6 +132,18 @@ struct ItemDetailView: View {
     }
 }
 
+/// Informa ao zoom a escala em que a coluna do texto ocupa a largura útil. Fica num modificador próprio para que a medida da
+/// página (que muda a cada 8 pt ao redimensionar a janela) refaça só ele, e não o corpo inteiro da página.
+private struct TextFitScaleReporter: ViewModifier {
+    let kind: ItemKind
+    let zoom: DetailZoomController?
+    @Environment(\.readingLayout) private var layout
+
+    func body(content: Content) -> some View {
+        content.onChange(of: layout.fitTextScale(for: kind), initial: true) { _, scale in zoom?.updateTextFitScale(scale) }
+    }
+}
+
 /// As etiquetas do cartão na página, no alto dela, sobre o conteúdo: todas, quebrando linha, na cor de cada uma.
 /// Clicar numa cápsula abre o editor de etiquetas.
 private struct DetailTagsRow: View {
@@ -150,7 +163,7 @@ private struct DetailTagsRow: View {
         }
         // Abaixo da barra da janela e entre o botão Voltar (à esquerda) e o zoom da página (à direita), sem empurrar o conteúdo.
         .padding(.leading, 100)
-        .padding(.trailing, 150)
+        .padding(.trailing, 190)
         .padding(.top, 56)
         .frame(maxWidth: .infinity, alignment: .leading)
         // Texto no RÓTULO de um elemento só; o clique fica nas cápsulas (escondidas da leitura, que já tem o rótulo).

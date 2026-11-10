@@ -42,7 +42,7 @@ struct PDFZoomCommands {
 @Observable
 final class DetailZoomController {
     static let textScaleKey = "detailTextScale"
-    static let textScaleRange: ClosedRange<Double> = 1.0...1.6
+    static let textScaleRange: ClosedRange<Double> = 1.0...2.4
     static let textScaleStep = 0.1
     /// Cada ⌘= ou ⌘− na foto multiplica ou divide a escala por este fator.
     static let imageStep: CGFloat = 1.25
@@ -55,8 +55,12 @@ final class DetailZoomController {
     /// Muda com a página aberta (`RootView`).
     var target: DetailZoomTarget = .none
 
-    /// Multiplicador das fontes da página (1,0 a 1,6).
+    /// Multiplicador das fontes da página (1,0 a 2,4); a coluna de leitura cresce junto (`ReadingLayout.noteWidth(scale:)`).
     private(set) var textScale: Double
+
+    /// Escala em que a coluna da página aberta ocupa a largura útil, já no passo de 0,1 e dentro da faixa, informada pela
+    /// própria página a cada mudança de largura (`updateTextFitScale`). `nil`: a página não tem coluna de texto medida.
+    private(set) var fitWidthTextScale: Double?
 
     /// Escala da foto em relação ao tamanho real (1 = um pixel por ponto). `nil`: ajustada à página.
     private(set) var imageScale: CGFloat?
@@ -84,6 +88,12 @@ final class DetailZoomController {
     /// O menor entre o teto da escala (800 % ou 4 × o ajuste) e o teto em pontos (20 × o ajuste), nunca abaixo do tamanho real.
     var maxImageScale: CGFloat {
         max(1, min(max(Self.imageMaxScale, imageFitScale * 4), imageFitScale * Self.imageMaxFrameFactor))
+    }
+
+    /// "Ajustar à largura" está ao alcance: página de texto com coluna medida e escala ainda diferente da do ajuste (no teto,
+    /// um ajuste que passa de 2,4 vale 2,4 e o botão se apaga ali).
+    var canFitTextWidth: Bool {
+        target == .text && fitWidthTextScale.map { $0 != textScale } == true
     }
 
     var canZoomIn: Bool {
@@ -160,6 +170,21 @@ final class DetailZoomController {
 
     // MARK: Texto
 
+    /// "Ajustar à largura": leva o texto à escala em que a coluna ocupa a largura útil da página.
+    func fitTextWidth() {
+        guard canFitTextWidth, let scale = fitWidthTextScale else { return }
+        setTextScale(scale)
+    }
+
+    /// A página mediu de novo a escala exata do ajuste (janela redimensionada, outra página). Arredonda para CIMA no passo de
+    /// 0,1, para a coluna chegar à largura útil (ela é cortada nela), e limita à faixa. Só grava quando muda.
+    func updateTextFitScale(_ scale: CGFloat?) {
+        let stepped = scale.map { exact in
+            Self.normalizedTextScale((Double(exact) / Self.textScaleStep - 1e-6).rounded(.up) * Self.textScaleStep)
+        }
+        if stepped != fitWidthTextScale { fitWidthTextScale = stepped }
+    }
+
     func setTextScale(_ value: Double) {
         let normalized = Self.normalizedTextScale(value)
         guard normalized != textScale else { return }
@@ -173,7 +198,7 @@ final class DetailZoomController {
         if normalized != textScale { textScale = normalized }
     }
 
-    /// Arredonda para o passo de 0,1 (sem acumular erro de ponto flutuante) e limita a 1,0–1,6.
+    /// Arredonda para o passo de 0,1 (sem acumular erro de ponto flutuante) e limita a 1,0–2,4.
     static func normalizedTextScale(_ value: Double) -> Double {
         guard value.isFinite else { return 1 }
         let stepped = (value / textScaleStep).rounded() * textScaleStep

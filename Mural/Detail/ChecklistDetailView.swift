@@ -45,7 +45,7 @@ struct ChecklistDetailView: View {
                     }
                 }
             }
-            .frame(maxWidth: layout.formWidth, alignment: .leading)
+            .frame(maxWidth: layout.formWidth(scale: textScale), alignment: .leading)
             .padding(.top, 100)
             .padding(.bottom, 110)
             .padding(.horizontal, 40)
@@ -57,7 +57,7 @@ struct ChecklistDetailView: View {
         } action: { oldMetrics, newMetrics in
             metrics = newMetrics
             if let targetY = scaleAnchor.update(
-                scale: textScale, columnWidth: layout.formWidth, oldVisibleMinY: oldMetrics.visibleRect.minY,
+                scale: textScale, columnWidth: layout.formWidth(scale: textScale), oldVisibleMinY: oldMetrics.visibleRect.minY,
                 oldContentHeight: oldMetrics.contentSize.height, newContentHeight: newMetrics.contentSize.height)
             {
                 scrollPosition.scrollTo(y: targetY)

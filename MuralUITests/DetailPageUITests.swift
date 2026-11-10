@@ -84,11 +84,9 @@ final class DetailPageUITests: XCTestCase {
         return last
     }
 
-    /// Com a janela alargada, a coluna de leitura da nota passa dos 600 pt de antes.
+    /// Cria uma nota longa e a deixa em leitura (coluna medida pela sonda `note-page-column`).
     @MainActor
-    func testNoteColumnGrowsWithWideWindow() throws {
-        let app = launch()
-        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+    private func openLongNoteForReading(in app: XCUIApplication) -> XCUIElement {
         app.buttons["Card de texto"].firstMatch.click()
         app.typeText("Coluna larga")
         app.typeKey(.return, modifierFlags: [])
@@ -102,6 +100,15 @@ final class DetailPageUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Editar"].firstMatch.waitForExistence(timeout: 5), "a nota volta para a leitura")
         let column = app.descendants(matching: .any)["note-page-column"].firstMatch
         XCTAssertTrue(column.waitForExistence(timeout: 5), "a coluna de leitura da nota existe")
+        return column
+    }
+
+    /// Com a janela alargada, a coluna de leitura da nota passa dos 600 pt de antes.
+    @MainActor
+    func testNoteColumnGrowsWithWideWindow() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        let column = openLongNoteForReading(in: app)
         // A janela padrão (1240 pt) já é larga: a coluna passa dos 600 pt de antes sem precisar alargar.
         let initial = settledFrame(of: column).width
         attachScreenshot(of: app, named: "nota-1240")
@@ -118,6 +125,45 @@ final class DetailPageUITests: XCTestCase {
         if width > narrow + 80 {
             XCTAssertGreaterThan(wide, initial, "com a janela mais larga a coluna cresce: \(initial) → \(wide)")
         }
+    }
+
+    /// ⌘= alarga a coluna da nota junto com a fonte; "Ajustar à largura" a leva à largura útil da página (ou ao teto de 240 %).
+    @MainActor
+    func testZoomWidensTheNoteColumn() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        let column = openLongNoteForReading(in: app)
+        // A janela no máximo que a tela deixar; a conta abaixo vale para qualquer largura.
+        let windowWidth = widenWindow(app)
+        // A escala gravada é a das preferências reais do app: parte do tamanho padrão do texto.
+        app.typeKey("0", modifierFlags: .command)
+        let base = settledFrame(of: column).width
+        let usable = windowWidth - 2 * 40
+        XCTAssertLessThanOrEqual(base, usable + 1, "a coluna nunca passa da largura útil")
+
+        let pill = app.descendants(matching: .any)["detail-zoom-pill"].firstMatch
+        XCTAssertTrue(pill.waitForExistence(timeout: 5), "a pílula de zoom aparece na página da nota")
+        let fit = app.descendants(matching: .any)["detail-fit-width"].firstMatch
+        XCTAssertTrue(fit.waitForExistence(timeout: 5), "a pílula tem Ajustar à largura")
+
+        // Cada ⌘= multiplica fonte e coluna: a coluna cresce até a largura útil e não passa dela.
+        app.typeKey("=", modifierFlags: .command)
+        let stepped = settledFrame(of: column).width
+        if base < usable - 1 {
+            XCTAssertGreaterThan(stepped, base + 1, "⌘= alarga a coluna: \(base) → \(stepped)")
+        }
+        XCTAssertLessThanOrEqual(stepped, usable + 1)
+
+        // Ajustar à largura: a coluna chega à largura útil (ou ao teto de 2,4 × a coluna de antes) e o botão se apaga.
+        if fit.isEnabled { fit.click() }
+        let fitted = settledFrame(of: column).width
+        attachScreenshot(of: app, named: "nota-ajustada")
+        XCTAssertEqual(fitted, min(usable, base * 2.4), accuracy: 24, "ajustada: \(fitted) pt em janela de \(windowWidth) pt")
+        XCTAssertFalse(fit.isEnabled, "já ajustada, o botão se apaga")
+
+        // ⌘0 volta ao tamanho padrão do texto e à coluna de antes.
+        app.typeKey("0", modifierFlags: .command)
+        XCTAssertEqual(settledFrame(of: column).width, base, accuracy: 2, "⌘0 devolve a coluna de antes")
     }
 
     /// ⌘= para no teto da foto, a pílula desabilita "Aproximar" e ⌘− volta a afastar.

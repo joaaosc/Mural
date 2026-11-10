@@ -1,4 +1,5 @@
 import CoreGraphics
+import MuralKit
 import Testing
 
 @testable import Mural
@@ -45,6 +46,32 @@ struct TextScaleAnchorTests {
         let target = anchor.update(
             scale: 1.2, columnWidth: 700, oldVisibleMinY: 200, oldContentHeight: 1000, newContentHeight: 1100)
         #expect(target == 220)
+    }
+
+    @Test("Zoom que alarga a coluna: escala e largura chegam juntas e a fração do texto no alto se mantém")
+    func zoomWithWiderColumn() {
+        // Janela de 1.240 pt: a coluna da nota vai de 719,2 a 1.150,72 pt quando a escala sobe de 1,0 a 1,6.
+        let layout = ReadingLayout(pageSize: CGSize(width: 1240, height: 800))
+        var anchor = TextScaleAnchor()
+        _ = anchor.update(
+            scale: 1, columnWidth: layout.noteWidth(scale: 1), oldVisibleMinY: 1000, oldContentHeight: 4000,
+            newContentHeight: 4000)
+        // Escala e largura já são as novas, mas o texto ainda não foi refeito: espera.
+        #expect(
+            anchor.update(
+                scale: 1.6, columnWidth: layout.noteWidth(scale: 1.6), oldVisibleMinY: 1000, oldContentHeight: 4000,
+                newContentHeight: 4000) == nil)
+        // Fonte maior em coluna mais larga: o conteúdo ficou 15 % mais alto e o mesmo quarto do texto continua no alto.
+        let target = anchor.update(
+            scale: 1.6, columnWidth: layout.noteWidth(scale: 1.6), oldVisibleMinY: 1000, oldContentHeight: 4000,
+            newContentHeight: 4600)
+        #expect(target == 1150)
+        // A largura útil cortou a coluna: subir a escala sem a largura mudar (já na largura útil) ainda reancora pela escala.
+        #expect(layout.noteWidth(scale: 2.4) == layout.noteWidth(scale: 2.3))
+        let atCap = anchor.update(
+            scale: 2.3, columnWidth: layout.noteWidth(scale: 2.3), oldVisibleMinY: 1150, oldContentHeight: 4600,
+            newContentHeight: 5000)
+        #expect(atCap == 1250)
     }
 
     @Test("No topo continua no topo")

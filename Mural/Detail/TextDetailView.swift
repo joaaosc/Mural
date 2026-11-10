@@ -46,7 +46,7 @@ struct TextDetailView: View {
         } else {
             ScrollView {
                 NotePageContent(item: item, model: model, session: session)
-                    .frame(maxWidth: layout.noteWidth, alignment: .leading)
+                    .frame(maxWidth: layout.noteWidth(scale: textScale), alignment: .leading)
                     // A coluna inteira, medida pelos testes de interface (a largura acompanha a janela).
                     .uiTestProbe("note-page-column")
                     .padding(.top, 110)
@@ -61,7 +61,7 @@ struct TextDetailView: View {
             } action: { oldMetrics, newMetrics in
                 metrics = newMetrics
                 if let targetY = scaleAnchor.update(
-                    scale: textScale, columnWidth: layout.noteWidth, oldVisibleMinY: oldMetrics.visibleRect.minY,
+                    scale: textScale, columnWidth: layout.noteWidth(scale: textScale), oldVisibleMinY: oldMetrics.visibleRect.minY,
                     oldContentHeight: oldMetrics.contentSize.height, newContentHeight: newMetrics.contentSize.height)
                 {
                     scrollPosition.scrollTo(y: targetY)

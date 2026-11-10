@@ -7,6 +7,7 @@ import SwiftUI
 struct ContactDetailView: View {
     let item: BoardItem
     @Environment(\.readingLayout) private var layout
+    @Environment(\.detailTextScale) private var textScale
 
     var body: some View {
         let contact = item.contact
@@ -28,7 +29,7 @@ struct ContactDetailView: View {
                 }
             }
             .detailFont(.body)
-            .frame(maxWidth: layout.formWidth, alignment: .leading)
+            .frame(maxWidth: layout.formWidth(scale: textScale), alignment: .leading)
             .padding(.top, 100)
             .padding(.bottom, 110)
             .padding(.horizontal, 40)

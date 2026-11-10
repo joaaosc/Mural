@@ -7,6 +7,7 @@ import SwiftUI
 struct ReminderDetailView: View {
     let item: BoardItem
     @Environment(\.readingLayout) private var layout
+    @Environment(\.detailTextScale) private var textScale
 
     var body: some View {
         let reminder = item.reminder
@@ -41,7 +42,7 @@ struct ReminderDetailView: View {
             }
             // O que não tem fonte própria (avisos, link) cresce junto com ⌘=.
             .detailFont(.body)
-            .frame(maxWidth: layout.formWidth, alignment: .leading)
+            .frame(maxWidth: layout.formWidth(scale: textScale), alignment: .leading)
             .padding(.top, 100)
             .padding(.bottom, 110)
             .padding(.horizontal, 40)

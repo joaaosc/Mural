@@ -181,6 +181,9 @@ struct MuralCommands: Commands {
                 }
                 .keyboardShortcut("0", modifiers: .command)
                 .disabled(detailZoom == nil && zoom == nil)
+                // Só do texto da página (nota, lista, lembrete, contato): leva o zoom à escala em que a coluna ocupa a largura útil.
+                Button("Ajustar à Largura") { detailZoom?.fitTextWidth() }
+                    .disabled(!(detailZoom?.canFitTextWidth ?? false))
                 // Só do mural: a página tem o "Ajustar" na pílula de zoom.
                 Button("Ajustar à Janela") { zoom?.fitToWindow() }
                     .keyboardShortcut("9", modifiers: .command)

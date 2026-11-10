@@ -45,22 +45,22 @@ final class DetailZoomControllerTests {
         }
     }
 
-    @Test("Texto anda de 0,1 em 0,1 entre 1,0 e 1,6, sem erro acumulado")
+    @Test("Texto anda de 0,1 em 0,1 entre 1,0 e 2,4, sem erro acumulado")
     func textStepsWithinLimits() {
         let zoom = controller(.text)
         #expect(zoom.textScale == 1)
         #expect(!zoom.canZoomOut)
         zoom.zoomOut()
         #expect(zoom.textScale == 1)
-        for expected in [1.1, 1.2, 1.3, 1.4, 1.5, 1.6] {
+        for expected in [1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4] {
             zoom.zoomIn()
             #expect(zoom.textScale == expected)
         }
         #expect(!zoom.canZoomIn)
         zoom.zoomIn()
-        #expect(zoom.textScale == 1.6)
+        #expect(zoom.textScale == 2.4)
         zoom.zoomOut()
-        #expect(zoom.textScale == 1.5)
+        #expect(zoom.textScale == 2.3)
     }
 
     @Test("⌘0 volta o texto a 100 % e a escala fica gravada para as outras janelas")
@@ -78,6 +78,9 @@ final class DetailZoomControllerTests {
     @Test("Escala gravada fora do intervalo ou fora do passo é corrigida")
     func storedTextScaleIsNormalized() {
         defaults.set(3.7, forKey: DetailZoomController.textScaleKey)
+        #expect(DetailZoomController(defaults: defaults).textScale == 2.4)
+        // A escala de antes (o teto era 1,6) continua valendo.
+        defaults.set(1.6, forKey: DetailZoomController.textScaleKey)
         #expect(DetailZoomController(defaults: defaults).textScale == 1.6)
         defaults.set(1.23, forKey: DetailZoomController.textScaleKey)
         #expect(DetailZoomController(defaults: defaults).textScale == 1.2)
@@ -158,6 +161,71 @@ final class DetailZoomControllerTests {
         #expect(zoom.imageScale == DetailZoomController.imageMaxScale, "ampliação inválida é ignorada")
         zoom.resetImage()
         #expect(zoom.imageScale == nil)
+    }
+
+    @Test("Ajustar à largura: leva o texto à escala do ajuste, arredondada para cima, e se apaga quando já está ajustado")
+    func fitTextWidthTogglesWithTheFitScale() {
+        let zoom = controller(.text)
+        #expect(!zoom.canFitTextWidth, "a página ainda não informou o ajuste")
+        zoom.fitTextWidth()
+        #expect(zoom.textScale == 1)
+
+        // 1.160 ÷ 719,2 = 1,6129: o passo de 0,1 acima é 1,7, onde a coluna chega à largura útil.
+        zoom.updateTextFitScale(1.6129)
+        #expect(zoom.fitWidthTextScale == 1.7)
+        #expect(zoom.canFitTextWidth)
+        zoom.fitTextWidth()
+        #expect(zoom.textScale == 1.7)
+        #expect(!zoom.canFitTextWidth, "já ajustado")
+        #expect(defaults.double(forKey: DetailZoomController.textScaleKey) == 1.7)
+
+        zoom.zoomIn()
+        #expect(zoom.canFitTextWidth, "saiu do ajuste")
+        zoom.fitTextWidth()
+        #expect(zoom.textScale == 1.7, "volta ao ajuste")
+        zoom.actualSize()
+        #expect(zoom.textScale == 1)
+        #expect(zoom.canFitTextWidth)
+
+        // Janela redimensionada: a página informa o ajuste novo.
+        zoom.updateTextFitScale(2.0)
+        #expect(zoom.fitWidthTextScale == 2.0)
+        zoom.updateTextFitScale(nil)
+        #expect(!zoom.canFitTextWidth, "página sem coluna de texto")
+    }
+
+    @Test("Ajustar à largura: ajuste exato fica no passo, abaixo de 1 vale 1 e acima de 2,4 vale o teto")
+    func fitTextWidthIsClampedToTheRange() {
+        let zoom = controller(.text)
+        zoom.updateTextFitScale(1.6)
+        #expect(zoom.fitWidthTextScale == 1.6, "sem subir um passo à toa")
+        zoom.updateTextFitScale(1.61)
+        #expect(zoom.fitWidthTextScale == 1.7)
+
+        // Janela estreita: a coluna de antes já passa da largura, nada a ajustar em escala 1.
+        zoom.updateTextFitScale(0.8)
+        #expect(zoom.fitWidthTextScale == 1)
+        #expect(!zoom.canFitTextWidth)
+
+        // Janela de 5.120 pt: o ajuste pediria 4,58; vale o teto, e lá o botão se apaga.
+        zoom.updateTextFitScale(4.58)
+        #expect(zoom.fitWidthTextScale == 2.4)
+        #expect(zoom.canFitTextWidth)
+        zoom.fitTextWidth()
+        #expect(zoom.textScale == 2.4)
+        #expect(!zoom.canFitTextWidth, "no teto")
+        #expect(!zoom.canZoomIn)
+    }
+
+    @Test("Ajustar à largura só vale na página de texto")
+    func fitTextWidthIgnoresOtherTargets() {
+        for target in [DetailZoomTarget.none, .image, .pdf] {
+            let zoom = controller(target)
+            zoom.updateTextFitScale(1.6)
+            #expect(!zoom.canFitTextWidth)
+            zoom.fitTextWidth()
+            #expect(zoom.textScale == 1)
+        }
     }
 
     @Test("PDF: os comandos vão só para o PDF montado")

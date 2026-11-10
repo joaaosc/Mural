@@ -3,7 +3,7 @@ import SwiftUI
 /// Pílula de zoom no alto da página do cartão: tamanho do texto, ou afastar, ajustar, tamanho real e aproximar na foto e no PDF.
 ///
 /// Mesmo desenho das pílulas de ações (`ActionPill`): um vidro só, com botões sem borda por cima, sem vidro sobre vidro.
-/// Os mesmos comandos estão no menu Visualizar (⌘= ⌘− ⌘0).
+/// Os mesmos comandos estão no menu Visualizar (⌘= ⌘− ⌘0 e Ajustar à Largura).
 struct DetailZoomPill: View {
     let zoom: DetailZoomController
 
@@ -38,6 +38,10 @@ struct DetailZoomPill: View {
                 button("Aumentar o texto", symbol: "textformat.size.larger", shortcut: "⌘=", isEnabled: zoom.canZoomIn) {
                     zoom.zoomIn()
                 }
+                button("Ajustar à largura", symbol: "arrow.left.and.right", shortcut: nil, isEnabled: zoom.canFitTextWidth) {
+                    zoom.fitTextWidth()
+                }
+                .accessibilityIdentifier("detail-fit-width")
             case .image, .pdf:
                 button("Afastar", symbol: "minus.magnifyingglass", shortcut: "⌘−", isEnabled: zoom.canZoomOut) {
                     zoom.zoomOut()
