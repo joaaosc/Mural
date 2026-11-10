@@ -895,6 +895,8 @@ private struct LoadedRootView: View {
                 }
             }
             .nowPlayingObstacle()
+            // A margem lateral faz a barra compacta (só ícones) entrar antes de a completa encostar nas bordas.
+            .padding(.horizontal, 16)
             .padding(.bottom, 18)
             .transition(.opacity)
             .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: session.isSelecting)
