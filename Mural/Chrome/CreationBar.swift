@@ -41,19 +41,6 @@ struct CreationBar: View {
         .buttonStyle(CreationBarButtonStyle())
         .padding(4)
         .glassEffect(.regular, in: .capsule)
-        // Âncora fora do `ViewThatFits` (que monta as duas formas): sobrevive à troca de forma com o popover aberto.
-        .overlay(alignment: .trailing) {
-            Color.clear
-                .frame(width: 36, height: 1)
-                .popover(isPresented: $isAppsPresented, arrowEdge: .top) {
-                    AppSourcesPopover(catalog: catalog) { app in
-                        pendingApp = app
-                        isAppsPresented = false
-                    }
-                }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
         .onChange(of: isAppsPresented) { _, presented in
             guard !presented, let app = pendingApp else { return }
             pendingApp = nil
@@ -65,6 +52,14 @@ struct CreationBar: View {
         Group {
             Divider().frame(height: 16)
             Button("Apps…", systemImage: "square.grid.2x2") { isAppsPresented.toggle() }
+                // O popover nasce do próprio botão (HIG › Popovers). Só a forma à mostra do `ViewThatFits` fica montada (medido:
+                // a outra não recebe `onAppear`), então não há dois popovers; trocar de forma com ele aberto o refaz no botão novo.
+                .popover(isPresented: $isAppsPresented, arrowEdge: .top) {
+                    AppSourcesPopover(catalog: catalog) { app in
+                        pendingApp = app
+                        isAppsPresented = false
+                    }
+                }
                 .accessibilityIdentifier("create-apps-button")
                 .help("Adicionar de um app da Apple: Atalhos, Gravador, Mapas ou Tempo")
         }
