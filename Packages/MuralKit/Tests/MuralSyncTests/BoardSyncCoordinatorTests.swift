@@ -326,6 +326,18 @@ struct BoardSyncCoordinatorTests {
         #expect(received.changes.deletedItemIDs == [note.id])
     }
 
+    @Test("Dados do app apagados do iCloud pela pessoa, numa gravação: o mural sai como dados apagados, não como zona apagada")
+    func userErasedZoneOnSaveKeepsTheBoard() async throws {
+        let setup = try await syncedSetup(board: Board(items: [makeNote()]))
+        defer { cleanUp(setup) }
+
+        let pending = try await setup.coordinator.handleSent(saved: [], deleted: [], failures: [.zoneErasedByUser(setup.zone)])
+
+        #expect(pending.isEmpty)
+        #expect(await setup.host.removals == [SyncTestHost.Removal(board: setup.boardID, reason: .cloudDataErased)])
+        #expect(try await setup.store.state(for: setup.boardID) == nil)
+    }
+
     @Test("Zona inexistente numa gravação: o mural é removido, como numa zona apagada")
     func missingZoneOnSaveRemovesTheBoard() async throws {
         let setup = try await syncedSetup(board: Board(items: [makeNote()]))

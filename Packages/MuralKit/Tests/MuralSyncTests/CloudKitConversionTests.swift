@@ -348,7 +348,7 @@ struct CloudKitConversionTests {
         let expected: [(CKError.Code, SyncSaveFailure)] = [
             (.unknownItem, .unknownItem(id)),
             (.zoneNotFound, .zoneMissing(id.zone)),
-            (.userDeletedZone, .zoneMissing(id.zone)),
+            (.userDeletedZone, .zoneErasedByUser(id.zone)),
             (.quotaExceeded, .quotaExceeded(id)),
             (.permissionFailure, .permission(id)),
             (.networkFailure, .other(id, "erro do iCloud (código \(CKError.Code.networkFailure.rawValue))")),
@@ -373,6 +373,18 @@ struct CloudKitConversionTests {
         scope: CloudDatabaseScope, reason: CKDatabase.DatabaseChange.Deletion.Reason, expected: BoardRemovalReason
     ) {
         #expect(CloudKitMapping.removalReason(for: reason, in: scope) == expected)
+    }
+
+    @Test(
+        "Zona que a busca completa não acha: dados apagados do iCloud pela pessoa deixam o mural no Mac",
+        arguments: [
+            (CloudDatabaseScope.private, CKError.Code.userDeletedZone, BoardRemovalReason.cloudDataErased),
+            (.private, .zoneNotFound, .zoneDeleted),
+            (.shared, .userDeletedZone, .accessRevoked),
+            (.shared, .zoneNotFound, .accessRevoked),
+        ])
+    func removalReasonForMissingZone(scope: CloudDatabaseScope, code: CKError.Code, expected: BoardRemovalReason) {
+        #expect(CloudKitMapping.removalReason(forMissingZone: code, in: scope) == expected)
     }
 
     // MARK: Resultado de envio e de busca

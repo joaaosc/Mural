@@ -185,7 +185,7 @@ enum CloudKitMapping {
             for failure in failures {
                 switch failure {
                 case .quotaExceeded(let id), .permission(let id), .other(let id, _): refused.insert(id)
-                case .conflict, .unknownItem, .zoneMissing: break
+                case .conflict, .unknownItem, .zoneMissing, .zoneErasedByUser: break
                 }
             }
             return refused
@@ -265,8 +265,10 @@ enum CloudKitMapping {
             }
         case .unknownItem:
             return .unknownItem(id)
-        case .zoneNotFound, .userDeletedZone:
+        case .zoneNotFound:
             return .zoneMissing(id.zone)
+        case .userDeletedZone:
+            return .zoneErasedByUser(id.zone)
         case .quotaExceeded:
             return .quotaExceeded(id)
         case .permissionFailure:
@@ -404,6 +406,13 @@ enum CloudKitMapping {
     }
 
     // MARK: Zona apagada
+
+    /// Por que a zona que a busca completa não achou deixou de existir para este Mac. `userDeletedZone` é a pessoa apagando os
+    /// dados do app no iCloud, como `.purged`: o mural é dela e fica no Mac. `zoneNotFound` no privado é o mural apagado em outro Mac.
+    static func removalReason(forMissingZone code: CKError.Code, in scope: CloudDatabaseScope) -> BoardRemovalReason {
+        guard scope == .private else { return .accessRevoked }
+        return code == .userDeletedZone ? .cloudDataErased : .zoneDeleted
+    }
 
     /// Por que a zona apagada deixou de existir para este Mac. No banco compartilhado, toda zona que some é acesso perdido (o dono
     /// apagou, parou de compartilhar ou removeu esta pessoa). No privado, `.deleted` é o dono apagando o mural ou parando de

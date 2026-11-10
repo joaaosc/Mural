@@ -81,6 +81,9 @@ public enum SyncSaveFailure: Equatable, Sendable {
     /// Apagado no iCloud enquanto este Mac o regravava. Vale só para gravação: apagar o que já não existe conta como apagado.
     case unknownItem(CloudRecordID)
     case zoneMissing(CloudZoneID)
+    /// A pessoa apagou os dados do app no iCloud (`userDeletedZone`): a zona sumiu como em `zoneMissing`, mas o mural é dela e fica
+    /// no Mac, só sem sincronização (`BoardRemovalReason.cloudDataErased`).
+    case zoneErasedByUser(CloudZoneID)
     /// Sem espaço no iCloud do dono do mural.
     case quotaExceeded(CloudRecordID)
     /// Quem só pode ver o mural tentou gravar.
@@ -323,7 +326,8 @@ public actor BoardSyncCoordinator {
     ///
     /// Os aceitos entram na base (`SyncCore.confirmSaved`/`confirmDeleted`) e o estado é gravado. Um conflito traz a versão do
     /// servidor e um `unknownItem` o registro apagado: os dois passam por `SyncCore.receive` e `host.applyRemote`, como o que chega
-    /// de uma busca. `zoneMissing` remove o mural como `handleZoneDeleted(_:reason:)` com `.zoneDeleted`. Cota e permissão viram
+    /// de uma busca. `zoneMissing` remove o mural como `handleZoneDeleted(_:reason:)` com `.zoneDeleted`, e `zoneErasedByUser` com
+    /// `.cloudDataErased` (o pacote fica no Mac). Cota e permissão viram
     /// `issues()`.
     /// - Returns: o que continua pendente dos murais do lote, para o motor devolver ao `CKSyncEngine`.
     public func handleSent(
@@ -335,6 +339,10 @@ public actor BoardSyncCoordinator {
         var pending = Set<PendingChange>()
         for (id, batch) in Self.batches(saved: saved, deleted: deleted, failures: failures) {
             guard var state = try await loadState(for: id) else { continue }
+            if batch.failures.contains(where: { if case .zoneErasedByUser = $0 { true } else { false } }) {
+                try await remove(id, reason: .cloudDataErased)
+                continue
+            }
             if batch.failures.contains(where: { if case .zoneMissing = $0 { true } else { false } }) {
                 try await remove(id, reason: .zoneDeleted)
                 continue
@@ -353,7 +361,7 @@ public actor BoardSyncCoordinator {
                 switch failure {
                 case .conflict(let serverRecord): serverRecords.append(serverRecord)
                 case .unknownItem(let recordID): vanished.append(recordID)
-                case .quotaExceeded, .permission, .other, .zoneMissing: break
+                case .quotaExceeded, .permission, .other, .zoneMissing, .zoneErasedByUser: break
                 }
             }
             if !serverRecords.isEmpty || !vanished.isEmpty {
@@ -591,7 +599,7 @@ public actor BoardSyncCoordinator {
             case .permission: refusals.append(.readOnly)
             case .quotaExceeded: refusals.append(.quotaExceeded)
             case .other(_, let message): refusals.append(.other(message))
-            case .conflict, .unknownItem, .zoneMissing: break
+            case .conflict, .unknownItem, .zoneMissing, .zoneErasedByUser: break
             }
         }
         if let issue = refusals.first(where: { $0 == .readOnly }) ?? refusals.first(where: { $0 == .quotaExceeded }) ?? refusals.first {
@@ -662,7 +670,7 @@ extension SyncSaveFailure {
         switch self {
         case .conflict(let serverRecord): serverRecord.id.zone
         case .unknownItem(let id), .quotaExceeded(let id), .permission(let id), .other(let id, _): id.zone
-        case .zoneMissing(let zone): zone
+        case .zoneMissing(let zone), .zoneErasedByUser(let zone): zone
         }
     }
 }

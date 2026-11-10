@@ -411,7 +411,8 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             } catch let error as CKError where error.code == .zoneNotFound || error.code == .userDeletedZone {
                 Self.replacePending(in: [zone], with: [], settled: [CloudKitMapping.zoneShareRecordID(in: zone)], engine: engine)
                 do {
-                    try await coordinator.handleZoneDeleted(zone, reason: scope == .private ? .zoneDeleted : .accessRevoked)
+                    let reason = CloudKitMapping.removalReason(forMissingZone: error.code, in: scope)
+                    try await coordinator.handleZoneDeleted(zone, reason: reason)
                 } catch {
                     Logger.sync.error("Zona \(zone.name, privacy: .public) não tratada: \(String(describing: error), privacy: .public)")
                 }
