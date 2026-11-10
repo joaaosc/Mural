@@ -143,6 +143,22 @@ struct PDFHighlightPaintingTests {
         #expect(painter.highlightIDs(touching: apart, in: document).isEmpty)
     }
 
+    @Test("O estado selecionado da linha de destaque vai no rótulo, depois do não localizado")
+    func highlightRowLabelCarriesSelection() {
+        func entry(isLocated: Bool) -> ReadingHighlightEntry {
+            ReadingHighlightEntry(
+                highlight: PDFHighlight(page: 3, start: 0, length: 9, color: .yellow, text: "um\n  trecho"), pageLabel: "iv",
+                isLocated: isLocated)
+        }
+        #expect(ReadingHighlightRow.accessibilityText(for: entry(isLocated: true), isSelected: false) == "Página iv, amarelo: um trecho")
+        #expect(
+            ReadingHighlightRow.accessibilityText(for: entry(isLocated: true), isSelected: true)
+                == "Página iv, amarelo, selecionado: um trecho")
+        #expect(
+            ReadingHighlightRow.accessibilityText(for: entry(isLocated: false), isSelected: true)
+                == "Página iv, amarelo, não localizado, selecionado: um trecho")
+    }
+
     @Test("A cor escolhida por último vira a padrão; Destacar sem cor usa ela")
     func lastChosenColorBecomesTheDefault() throws {
         let suite = "MuralPDFHighlightColorTests"

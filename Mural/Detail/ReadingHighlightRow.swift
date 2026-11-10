@@ -45,13 +45,15 @@ struct ReadingHighlightRow: View {
         }
         // Texto e estado no RÓTULO de um elemento só (o valor de elemento que não é controle não chega ao XCUITest).
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText)
+        .accessibilityLabel(Self.accessibilityText(for: entry, isSelected: isSelected))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier(identifier)
     }
 
     /// O trecho numa linha só: as quebras do PDF viram espaço.
-    private var snippet: String {
+    private var snippet: String { Self.snippet(of: entry) }
+
+    private static func snippet(of entry: ReadingHighlightEntry) -> String {
         entry.highlight.text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
@@ -60,8 +62,9 @@ struct ReadingHighlightRow: View {
         Binding(get: { entry.highlight.color }, set: { highlights.apply($0, to: [entry.id]) })
     }
 
-    private var accessibilityText: String {
-        let state = entry.isLocated ? "" : ", não localizado"
-        return "Página \(entry.pageLabel), \(entry.highlight.color.displayName.lowercased())\(state): \(snippet)"
+    /// O estado vai no RÓTULO (o traço de seleção sozinho não chega ao teste de interface), como no `QuickOpenRow`.
+    static func accessibilityText(for entry: ReadingHighlightEntry, isSelected: Bool) -> String {
+        let state = (entry.isLocated ? "" : ", não localizado") + (isSelected ? ", selecionado" : "")
+        return "Página \(entry.pageLabel), \(entry.highlight.color.displayName.lowercased())\(state): \(snippet(of: entry))"
     }
 }
