@@ -11,7 +11,7 @@ struct AppSourcesPopoverTests {
     func hints() {
         #expect(
             AppleApp.creationSources.map(\.pickerHint) == [
-                "Escolher um atalho", "Arrastar uma gravação", "Buscar um lugar", "Buscar uma cidade",
+                "Escolher um atalho", "Arrastar uma gravação", "Buscar um lugar", "Buscar um livro", "Buscar uma cidade",
             ])
     }
 
@@ -19,7 +19,7 @@ struct AppSourcesPopoverTests {
     func ids() {
         #expect(
             AppleApp.creationSources.map { "create-app-\($0.rawValue)" } == [
-                "create-app-shortcuts", "create-app-voiceMemos", "create-app-maps", "create-app-weather",
+                "create-app-shortcuts", "create-app-voiceMemos", "create-app-maps", "create-app-books", "create-app-weather",
             ])
     }
 

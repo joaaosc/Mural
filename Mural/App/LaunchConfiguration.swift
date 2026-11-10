@@ -168,6 +168,12 @@ enum LaunchConfiguration {
         return SystemMusicArtworkFetcher()
     }
 
+    /// Quem busca livros na loja: nos testes de interface, a busca falsa, sem rede; no resto, a da loja do Livros.
+    static func bookSearch(arguments: [String] = ProcessInfo.processInfo.arguments) -> any BookSearchProviding {
+        if arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep") { return FakeBookSearch() }
+        return ITunesBookSearch()
+    }
+
     /// De onde vem o iCloud: nos testes de interface, o iCloud falso, em memória; com o entitlement de CloudKit, o de verdade; no
     /// resto, nenhum. Sem o entitlement o app nem cria `CKContainer` (criá-lo encerra o app). O app aberto só para hospedar os
     /// testes unitários (`XCTestConfigurationFilePath`) fica sem sincronização: com o entitlement, ele tocaria a conta iCloud real

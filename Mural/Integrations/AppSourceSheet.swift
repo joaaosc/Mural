@@ -27,7 +27,11 @@ struct AppSourceSheet: View {
             PlaceSearchSheet(session: session, request: request)
         case .shortcuts:
             ShortcutPickerSheet(session: session, request: request)
-        case .notes, .books:
+        case .books:
+            BookSearchSheet(
+                onAdd: { session.addBook($0, into: request.folderID, at: request.anchor) }, provider: LaunchConfiguration.bookSearch(),
+                artwork: LaunchConfiguration.musicArtworkFetcher())
+        case .notes:
             EmptyView()  // não oferecido na criação (ver `AppleApp.creationSources`)
         }
     }

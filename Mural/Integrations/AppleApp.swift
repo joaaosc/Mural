@@ -10,8 +10,9 @@ enum AppleApp: String, CaseIterable, Identifiable {
 
     /// Apps oferecidos na criação (popover Apps… e menu Arquivo › Adicionar de App). O Notas fica de fora: o app não deixa outros
     /// apps listarem notas; `.notes` segue no tipo só para o cartão e o link colado de murais que já têm notas. O Calendário tem
-    /// botão próprio na barra (ao lado de Lembretes…) e item próprio no menu Arquivo.
-    static let creationSources: [AppleApp] = [.shortcuts, .voiceMemos, .maps, .weather]
+    /// botão próprio na barra (ao lado de Lembretes…) e item próprio no menu Arquivo. O Livros ocupa no popover o lugar que era dele
+    /// e também tem item próprio no menu Arquivo.
+    static let creationSources: [AppleApp] = [.shortcuts, .voiceMemos, .maps, .books, .weather]
 
     var bundleID: String {
         switch self {
@@ -60,7 +61,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         case .maps: "Buscar um lugar"
         case .calendar: "Escolher um evento"
         case .weather: "Buscar uma cidade"
-        case .books: "Colar o link de um livro"
+        case .books: "Buscar um livro"
         }
     }
 
@@ -109,7 +110,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         case .maps: "Buscar um endereço ou lugar no Mapas e adicioná-lo ao mural"
         case .calendar: "Adicionar um evento do Calendário"
         case .weather: "Adicionar a previsão do tempo de um lugar"
-        case .books: "Adicionar um livro do Livros (cole o link copiado)"
+        case .books: "Buscar um livro na loja do Livros e adicioná-lo ao mural"
         }
     }
 }

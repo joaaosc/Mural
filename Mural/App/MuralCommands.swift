@@ -101,8 +101,12 @@ struct MuralCommands: Commands {
             // Sem checar se o app Calendário está instalado: a folha usa o EventKit e não depende dele.
             Button("Adicionar do Calendário…", action: { actions?.addFromApp(.calendar) })
                 .disabled(!(actions?.canCreateContent ?? false))
+            // A busca na loja do Livros usa a rede e não depende do app estar instalado para criar o cartão.
+            Button("Adicionar do Livros…", action: { actions?.addFromApp(.books) })
+                .disabled(!(actions?.canCreateContent ?? false))
             Menu("Adicionar de App") {
-                ForEach(AppleApp.creationSources) { app in
+                // O Livros já tem o item logo acima, como o Calendário.
+                ForEach(AppleApp.creationSources.filter { $0 != .books }) { app in
                     Button(AppleAppCatalog.shared.displayName(for: app), systemImage: app.symbol) {
                         actions?.addFromApp(app)
                     }
