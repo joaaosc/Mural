@@ -32,6 +32,7 @@ struct MuralWindowView: View {
     @State private var isNewFolderPresented = false
     @State private var isPackageImporterPresented = false
     @State private var isTutorialPresented = false
+    @State private var isWelcomePresented = false
     @State private var alert: WindowAlert?
     /// Quais murais importados de arquivo ainda não podem buscar na internet; `nil` fora do app.
     @Environment(RemoteContentConsent.self) private var remoteContent: RemoteContentConsent?
@@ -137,6 +138,14 @@ struct MuralWindowView: View {
         .sheet(isPresented: $isTutorialPresented) {
             TutorialView { isTutorialPresented = false }
         }
+        .sheet(isPresented: $isWelcomePresented) {
+            WelcomeSheet { isWelcomePresented = false }
+        }
+        // Ajuda › Boas-vindas ao Mural; `initial` pega o pedido feito antes de a janela existir.
+        .onChange(of: WelcomeRequests.shared.isPending, initial: true) { _, isPending in
+            if isPending, WelcomeRequests.shared.take() { isWelcomePresented = true }
+        }
+        .task { await presentWelcomeOnFirstLaunch() }
         .fileImporter(
             isPresented: $isPackageImporterPresented,
             allowedContentTypes: [.muralPackage],
@@ -246,6 +255,23 @@ struct MuralWindowView: View {
                 }
             }
             consumeRequest()
+        }
+    }
+
+    // MARK: Boas-vindas
+
+    /// Na primeira abertura depois da instalação, mostra a tela de boas-vindas. Espera a janela assentar (abas restauradas, avisos
+    /// do iCloud) e não aparece por cima de outra folha ou alerta; nesse caso fica para a próxima abertura.
+    private func presentWelcomeOnFirstLaunch() async {
+        try? await Task.sleep(for: .milliseconds(800))
+        guard !Task.isCancelled, !isWelcomePresented else { return }
+        let isAnotherSheetPresented =
+            isNewBoardPresented || isNewFolderPresented || isPackageImporterPresented || isTutorialPresented
+            || tabs.renameRequest != nil || tabs.deletionRequest != nil || alert != nil
+        if WelcomePolicy.shouldPresentOnLaunch(
+            defaults: .standard, isTesting: WelcomePolicy.isRunningTests, isAnotherSheetPresented: isAnotherSheetPresented)
+        {
+            isWelcomePresented = true
         }
     }
 

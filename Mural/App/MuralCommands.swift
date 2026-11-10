@@ -289,6 +289,11 @@ struct MuralCommands: Commands {
         CommandGroup(replacing: .help) {
             Button("Ajuda do Mural") { tabs.requestTutorial() }
                 .keyboardShortcut("?", modifiers: .command)
+            // A tela da primeira abertura, a qualquer momento.
+            Button("Boas-vindas ao Mural") {
+                WelcomeRequests.shared.request()
+                tabs.showWindow()
+            }
         }
         CommandMenu("Cartão") {
             Toggle(
