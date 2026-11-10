@@ -93,6 +93,18 @@ public struct ReadingLayout: Equatable, Sendable {
     /// PDF em duas páginas lado a lado: a mesma conta de `pdfWidth`, com o teto em 2.400 pt (as duas páginas pedem o dobro).
     public var pdfTwoPagesWidth: CGFloat { Self.clamp(available.width - 2 * 64, 900, 2400) }
 
+    /// Livro: duas páginas lado a lado a partir de 1.000 pt de largura útil (cada uma com pelo menos 500); abaixo, uma.
+    public static let bookTwoPagesMinWidth: CGFloat = 1000
+
+    public var bookShowsTwoPages: Bool { available.width >= Self.bookTwoPagesMinWidth }
+
+    /// Largura da área do livro: uma página até 680 pt ou duas até 1.360, nunca mais que a largura útil. Sem medida, uma página
+    /// de 680.
+    public var bookWidth: CGFloat {
+        let ceiling: CGFloat = bookShowsTwoPages ? 1360 : 680
+        return available.width > 0 ? min(available.width, ceiling) : ceiling
+    }
+
     /// PDF com zoom manual: a largura útil toda (nunca menos que `pdfWidth`), para o documento ampliado não ficar numa janela
     /// estreita com rolagem lateral. Ajustado à página, vale `pdfWidth` (`pdfTwoPagesWidth` em duas páginas).
     public func pdfWidth(isFitted: Bool, twoPages: Bool = false) -> CGFloat {

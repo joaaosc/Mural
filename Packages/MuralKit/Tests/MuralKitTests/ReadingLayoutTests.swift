@@ -282,4 +282,15 @@ struct ReadingLayoutTests {
         // O padrão do parâmetro é uma página.
         #expect(page(3440).pdfWidth(isFitted: true) == page(3440).pdfWidth(isFitted: true, twoPages: false))
     }
+
+    @Test("Livro: uma página até 1.000 pt úteis, duas a partir daí, sem passar da largura útil")
+    func bookPages() {
+        #expect(!layout(999).bookShowsTwoPages)
+        #expect(layout(1000).bookShowsTwoPages)
+        #expect(layout(999).bookWidth == 680)
+        #expect(layout(500).bookWidth == 500, "janela estreita: a largura útil")
+        #expect(layout(1200).bookWidth == 1200)
+        #expect(layout(3000).bookWidth == 1360)
+        #expect(layout(0).bookWidth == 680, "sem medida")
+    }
 }
