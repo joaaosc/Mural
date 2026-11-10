@@ -256,7 +256,7 @@ public actor BoardRepository {
             if manifest.contentRevision == existingManifest.contentRevision,
                 manifest.workspaceRevision == existingManifest.workspaceRevision
             {
-                let currentBoard = try decode(Board.self, from: Data(contentsOf: package.appendingPathComponent("board.json")))
+                let currentBoard = try decodeBoard(at: package.appendingPathComponent("board.json"))
                 let currentWorkspace = try loadWorkspaceForComparison(at: package, board: currentBoard)
                 guard currentBoard == snapshot.board, currentWorkspace == workspace else {
                     throw BoardRepositoryError.conflictingRevision(
@@ -508,9 +508,17 @@ public actor BoardRepository {
 
     /// Lê o `board.json`: arquivo ilegível vira `corruptedBoard` e formato mais novo que o desta build, `futureBoardFormat`.
     private func decodeBoard(at url: URL) throws -> Board {
+        let data: Data
         let board: Board
         do {
-            board = try decode(Board.self, from: Data(contentsOf: url))
+            data = try Data(contentsOf: url)
+        } catch {
+            throw BoardRepositoryError.corruptedBoard(String(describing: error))
+        }
+        // A versão é lida antes do resto: um mural futuro, com tipos e campos que esta build não conhece, não é "ilegível".
+        if let future = Board.futureFormatVersion(in: data) { throw BoardRepositoryError.futureBoardFormat(future) }
+        do {
+            board = try decode(Board.self, from: data)
         } catch {
             throw BoardRepositoryError.corruptedBoard(String(describing: error))
         }

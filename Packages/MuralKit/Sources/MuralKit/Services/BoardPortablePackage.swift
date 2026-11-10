@@ -218,6 +218,8 @@ public actor BoardPortablePackageService {
         guard manifest.schemaVersion <= BoardManifest.currentSchemaVersion else {
             throw BoardPortablePackageError.futureManifestSchema(manifest.schemaVersion)
         }
+        // A versão primeiro: um pacote de uma build mais nova pode ter tipos e campos que esta não conhece.
+        if let future = Board.futureFormatVersion(in: boardData) { throw BoardPortablePackageError.futureBoardSchema(future) }
         let board: Board
         do { board = try decode(Board.self, from: boardData) } catch {
             throw BoardPortablePackageError.invalidBoard(String(describing: error))
@@ -350,6 +352,8 @@ public actor BoardPortablePackageService {
         guard manifest.schemaVersion <= BoardManifest.currentSchemaVersion else {
             throw BoardPortablePackageError.futureManifestSchema(manifest.schemaVersion)
         }
+        // A versão primeiro: um pacote de uma build mais nova pode ter tipos e campos que esta não conhece.
+        if let future = Board.futureFormatVersion(in: boardData) { throw BoardPortablePackageError.futureBoardSchema(future) }
         let board: Board
         do { board = try decode(Board.self, from: boardData) } catch {
             throw BoardPortablePackageError.invalidBoard(String(describing: error))

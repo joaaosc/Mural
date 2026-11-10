@@ -134,6 +134,20 @@ public struct Board: Codable, Equatable, Sendable {
     /// elas as perderia ao regravar o mural, então o certo é ela deixá-lo como está.
     public var syncFormatVersion: Int { Self.minimumFormatVersion(for: items, freeTexts: freeTexts, connectors: connectors) }
 
+    /// A versão do formato gravada num `board.json`, lida antes de decodificar o resto, quando é maior que a desta build.
+    ///
+    /// Um mural de uma build mais nova pode ter tipos de cartão e campos que esta build não conhece: decodificá-lo inteiro o
+    /// faria parecer ilegível, em vez de "de uma versão mais nova". Quem recebe um `board.json` de fora do processo chama isto
+    /// primeiro e, com resposta, recusa o mural sem tentar o resto. Se a versão não puder ser lida, devolve `nil` e a
+    /// decodificação completa que vem a seguir é quem reporta o arquivo ilegível.
+    static func futureFormatVersion(in data: Data) -> Int? {
+        struct Probe: Decodable { let formatVersion: Int }
+        guard let probe = try? JSONDecoder().decode(Probe.self, from: data), probe.formatVersion > currentFormatVersion else {
+            return nil
+        }
+        return probe.formatVersion
+    }
+
     /// Cartão de contato avulso, ou contato embutido numa nota.
     private static func usesContact(_ item: BoardItem) -> Bool {
         item.kind == .contact
