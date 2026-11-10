@@ -67,8 +67,8 @@ struct BookDetailView: View {
                 .accessibilityLabel(controller.positionLabel)
                 .accessibilityIdentifier("book-page-indicator")
         }
-        // Abaixo da barra da janela e acima da pílula de ações.
-        .padding(.top, 96)
+        // Abaixo do botão Voltar (a 96 pt a página ficava sob ele) e acima da pílula de ações.
+        .padding(.top, 124)
         .padding(.bottom, 92)
     }
 
