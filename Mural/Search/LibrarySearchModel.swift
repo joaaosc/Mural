@@ -31,6 +31,15 @@ final class LibrarySearchModel {
         let itemID: UUID
     }
 
+    /// O PDF que a busca de conteúdo abriu e onde ligar a busca interna dele: a página do achado e o termo. Quem atende é a página
+    /// do PDF (`PDFDetailView`), que o consome (`consumePDFSearch`); um pedido que ninguém atendeu some sozinho.
+    struct PendingPDFSearch: Equatable {
+        let id: UInt64
+        let itemID: UUID
+        let pageIndex: Int
+        let term: String
+    }
+
     /// `nil` quando a consulta está vazia (a tela mostra o painel de etiquetas).
     private(set) var results: SearchResults?
     /// Todos os murais com resultado, sem o corte de 200 resultados de `results` (a galeria usa este).
@@ -38,6 +47,7 @@ final class LibrarySearchModel {
     private(set) var tags: [TagSummary] = []
     private(set) var phase: Phase = .idle
     private(set) var pendingReveal: PendingReveal?
+    private(set) var pendingPDFSearch: PendingPDFSearch?
 
     /// O texto digitado; a busca roda 150 ms depois da última tecla, para não varrer o índice a cada letra.
     var query = "" {
@@ -250,11 +260,22 @@ final class LibrarySearchModel {
     /// do anterior.
     func open(_ hit: SearchHit, tabs: MuralTabs) {
         guard let route = routes[hit.document.boardID] else { return }
-        open(hit.document, route: route, tabs: tabs)
+        open(hit.document, route: route, tabs: tabs, pdfSearch: Self.pdfSearch(for: hit))
+    }
+
+    /// A página e o termo para a busca interna do PDF, quando o resultado veio do texto de um PDF. O termo é o trecho achado como
+    /// está no texto do documento (a busca do PDF ignora maiúsculas e acentos).
+    private static func pdfSearch(for hit: SearchHit) -> (pageIndex: Int, term: String)? {
+        guard hit.field == .documentText, let location = hit.location, location.kind == .pdf, let snippet = hit.snippet,
+            let first = snippet.matches.first
+        else { return nil }
+        return (location.index, String(snippet.text[first]))
     }
 
     /// O mesmo caminho do clique num resultado, para quem já sabe a rota do mural (o Abrir Rápido).
-    func open(_ document: SearchDocument, route: BoardRoute, tabs: MuralTabs) {
+    func open(
+        _ document: SearchDocument, route: BoardRoute, tabs: MuralTabs, pdfSearch: (pageIndex: Int, term: String)? = nil
+    ) {
         // `open` só devolve `nil` para uma rota sem mural.
         guard let tab = tabs.open(route) else { return }
         tabs.focusBoard()
@@ -263,6 +284,17 @@ final class LibrarySearchModel {
         revealTask = Task { [weak self] in
             guard await session.waitUntilReady(timeout: SearchReveal.readinessTimeout), !Task.isCancelled else { return }
             let inFolder = session.reveal(document)
+            if let pdfSearch, case .item(_, let itemID) = document.id, let model = session.model, let self {
+                // Abre a página do PDF e deixa o pedido: a busca interna só roda depois de o documento abrir.
+                session.setNavigation(path: SearchReveal.path(to: itemID, in: model.board) + [.item(itemID)], filter: nil)
+                self.revealCount &+= 1
+                let request = PendingPDFSearch(
+                    id: self.revealCount, itemID: itemID, pageIndex: pdfSearch.pageIndex, term: pdfSearch.term)
+                self.pendingPDFSearch = request
+                try? await Task.sleep(for: .seconds(20))
+                self.consumePDFSearch(request.id)
+                return
+            }
             guard inFolder, case .item(_, let itemID) = document.id, let self else { return }
             self.revealCount &+= 1
             let reveal = PendingReveal(id: self.revealCount, boardID: document.boardID, itemID: itemID)
@@ -272,6 +304,11 @@ final class LibrarySearchModel {
             try? await Task.sleep(for: .seconds(3))
             self.consumeReveal(reveal.id)
         }
+    }
+
+    /// A página do PDF atendeu o pedido (ou ele venceu). Só limpa se ainda for o mesmo.
+    func consumePDFSearch(_ id: UInt64) {
+        if pendingPDFSearch?.id == id { pendingPDFSearch = nil }
     }
 
     /// A pasta atendeu o pedido (ou ele venceu). Só limpa se ainda for o mesmo, para não apagar um mais novo.

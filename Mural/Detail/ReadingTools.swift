@@ -61,6 +61,8 @@ final class ReadingTools {
     let highlights = ReadingHighlights()
 
     @ObservationIgnored private var commands: PDFReadingCommands?
+    /// A página (a partir de 0) em que a busca em andamento quer o primeiro achado escolhido; `nil` escolhe o primeiro do documento.
+    @ObservationIgnored private var preferredPage: Int?
     @ObservationIgnored private var owner: ObjectIdentifier?
 
     var hasDocument: Bool { pageCount > 0 }
@@ -117,9 +119,12 @@ final class ReadingTools {
         searchFocusRequest &+= 1
     }
 
-    /// Busca o texto no documento. A cada tecla: cancela a busca anterior e esvazia a lista; texto vazio só cancela.
-    func search(for text: String) {
+    /// Busca o texto no documento. A cada tecla: cancela a busca anterior e esvazia a lista; texto vazio só cancela. Com
+    /// `preferringPage`, o achado escolhido de início é o primeiro daquela página (se o documento não tiver nenhum nela, o do
+    /// começo), em vez de saltar para o primeiro do documento.
+    func search(for text: String, preferringPage page: Int? = nil) {
         if query != text { query = text }
+        preferredPage = page
         results = []
         currentResult = nil
         resultsAreCapped = false
@@ -150,7 +155,13 @@ final class ReadingTools {
         results = hits
         resultsAreCapped = isCapped
         searchPhase = isFinished ? .finished : .searching
-        if currentResult == nil, !hits.isEmpty { selectResult(0) }
+        guard currentResult == nil, !hits.isEmpty else { return }
+        if let page = preferredPage, let onPage = hits.firstIndex(where: { $0.pageIndex == page }) {
+            selectResult(onPage)
+        } else if preferredPage == nil || isFinished {
+            // Sem página preferida, o primeiro que chegar; com ela, só se esperou até o fim e a página não tem achado.
+            selectResult(0)
+        }
     }
 
     func nextResult() {

@@ -12,6 +12,7 @@ struct PDFDetailView: View {
     @Environment(\.readingLayout) private var layout
     @Environment(DetailZoomController.self) private var zoom: DetailZoomController?
     @Environment(ReadingTools.self) private var reading: ReadingTools?
+    @Environment(MuralTabs.self) private var tabs: MuralTabs?
     @AppStorage(ReadingTools.twoPagesKey) private var twoPages = false
 
     var body: some View {
@@ -58,5 +59,12 @@ struct PDFDetailView: View {
         .frame(maxWidth: layout.pdfWidth(isFitted: zoom?.pdfIsFitted ?? true, twoPages: twoPages))
         .padding(.top, 64)
         .padding(.bottom, 70)
+        // Resultado da busca de conteúdo que veio do texto deste PDF: vai à página e liga a busca interna no termo.
+        .task(id: tabs?.search?.pendingPDFSearch?.id) {
+            guard let search = tabs?.search, let request = search.pendingPDFSearch, request.itemID == itemID, let reading
+            else { return }
+            await reading.startSearch(for: request.term, onPage: request.pageIndex)
+            search.consumePDFSearch(request.id)
+        }
     }
 }
