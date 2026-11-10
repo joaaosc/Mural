@@ -15,6 +15,8 @@ final class LibraryOrganizationModel {
     /// O arquivo é de uma versão futura do app ou existe mas não abriu: o índice fica só na memória e nada é gravado.
     private(set) var isReadOnly = false
     private(set) var isLoaded = false
+    /// "Recomeçar…" não conseguiu guardar o arquivo antigo ao lado: nada foi mexido e o índice segue somente leitura.
+    private(set) var startOverFailed = false
 
     /// A lista de murais avisa que favoritos e pastas não puderam ser lidos. Só depois da leitura inicial: antes dela o valor
     /// ainda é o de partida, e o aviso piscaria a cada abertura.
@@ -66,8 +68,26 @@ final class LibraryOrganizationModel {
         isReloading = true
         defer { isReloading = false }
         let loaded = await store.load()
-        guard !(await store.isReadOnly) else { return }
+        // "Recomeçar…" pode ter liberado o store durante a releitura: a memória dele já vale e não volta ao que o disco tinha.
+        guard isReadOnly, !(await store.isReadOnly) else { return }
         organization = loaded
+        isReadOnly = false
+        revision &+= 1
+    }
+
+    /// Saída do somente leitura (botão "Recomeçar…" do aviso): o arquivo atual é guardado ao lado, sem apagar nada, e a lista
+    /// começa vazia e gravável. Se o arquivo não pôde ser guardado, nada muda e `startOverFailed` acende o aviso.
+    func startOver() async {
+        await load()
+        guard isReadOnly, !isReloading else { return }
+        do {
+            try await store.startOver()
+        } catch {
+            startOverFailed = true
+            return
+        }
+        startOverFailed = false
+        organization = .empty
         isReadOnly = false
         revision &+= 1
     }

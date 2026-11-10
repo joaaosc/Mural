@@ -2,18 +2,50 @@ import SwiftUI
 
 /// O aviso no alto da lista de murais quando o arquivo de favoritos e pastas não pôde ser lido: o índice fica só na memória e
 /// nada é gravado por cima. Texto discreto e sem vidro (a lista já é um painel de vidro); o texto vai no RÓTULO de um elemento só.
+/// "Recomeçar…" é a saída: guarda o arquivo atual ao lado (nunca o apaga) e começa uma lista vazia e gravável.
 struct SidebarOrganizationNotice: View {
-    static let message = "Favoritos e pastas não puderam ser lidos; ficam como estão até reabrir o app."
+    static let message = "Favoritos e pastas não puderam ser lidos; ficam como estão até recomeçar ou reabrir o app."
+    static let failureMessage = "Não foi possível guardar o arquivo antigo; nada foi alterado."
+
+    let organization: LibraryOrganizationModel
+    @State private var isConfirming = false
 
     var body: some View {
-        Label(Self.message, systemImage: "exclamationmark.triangle")
+        VStack(alignment: .leading, spacing: 4) {
+            Label(Self.message, systemImage: "exclamationmark.triangle")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Self.message)
+                .accessibilityIdentifier("sidebar-organization-readonly")
+            if organization.startOverFailed {
+                Text(Self.failureMessage)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .accessibilityIdentifier("sidebar-organization-reset-failed")
+            }
+            // O alvo de clique de 28 pt vai DENTRO do rótulo: um `frame` por fora do botão não aumenta a área clicável.
+            Button {
+                isConfirming = true
+            } label: {
+                Text("Recomeçar…")
+                    .frame(minHeight: 28, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.link)
             .font(.caption)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 8)
-            .padding(.bottom, 8)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Self.message)
-            .accessibilityIdentifier("sidebar-organization-readonly")
+            .accessibilityIdentifier("sidebar-organization-reset")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 8)
+        .padding(.bottom, 8)
+        .confirmationDialog("Recomeçar favoritos e pastas?", isPresented: $isConfirming) {
+            Button("Recomeçar") { Task { await organization.startOver() } }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text(
+                "O arquivo atual é guardado na pasta da biblioteca como Organization.unreadable-<data>.json, sem ser apagado, e a lista começa vazia."
+            )
+        }
     }
 }

@@ -45,6 +45,37 @@ public actor LibraryOrganizationStore {
         return .empty
     }
 
+    /// Saída do modo somente leitura: o arquivo atual (de versão futura ou que não abre) é GUARDADO ao lado, como
+    /// `Organization.unreadable-<data>.json`, nunca apagado, e o store volta a ser gravável. Devolve onde o arquivo foi parar
+    /// (`nil` se ele já não existia). Se o arquivo não pôde ser movido, lança e continua somente leitura: gravar por cima
+    /// destruiria o único exemplar.
+    @discardableResult
+    public func startOver(now: Date = Date()) throws -> URL? {
+        guard isReadOnly else { return nil }
+        do {
+            _ = try FileManager.default.attributesOfItem(atPath: fileURL.path)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+            // Só o "não existe" libera; qualquer outra falha (pasta ilegível) lança e mantém o somente leitura.
+            isReadOnly = false
+            return nil
+        }
+        // Sem ":" (o Finder o mostra como "/"); local e fixo, para o nome não depender do idioma do sistema.
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd'T'HH-mm-ss"
+        let stamp = formatter.string(from: now)
+        var aside = directory.appendingPathComponent("Organization.unreadable-\(stamp).json")
+        // Dois "recomeços" no mesmo segundo não podem se sobrescrever: o guardado é o único exemplar do arquivo.
+        var attempt = 2
+        while FileManager.default.fileExists(atPath: aside.path) {
+            aside = directory.appendingPathComponent("Organization.unreadable-\(stamp)-\(attempt).json")
+            attempt += 1
+        }
+        try FileManager.default.moveItem(at: fileURL, to: aside)
+        isReadOnly = false
+        return aside
+    }
+
     /// Grava de forma atômica (temporário e troca), com chaves ordenadas: o mesmo valor dá os mesmos bytes. Sem efeito em
     /// modo somente leitura.
     public func save(_ organization: LibraryOrganization) throws {

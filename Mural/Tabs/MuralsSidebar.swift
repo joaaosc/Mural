@@ -137,7 +137,7 @@ struct MuralsSidebar: View {
         let organization = tabs.organization
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 2) {
-                if organization?.showsReadOnlyNotice == true { SidebarOrganizationNotice() }
+                if let organization, organization.showsReadOnlyNotice { SidebarOrganizationNotice(organization: organization) }
                 ForEach(sections) { section in
                     header(for: section)
                         .padding(.top, section.id == sections.first?.id ? 0 : 10)

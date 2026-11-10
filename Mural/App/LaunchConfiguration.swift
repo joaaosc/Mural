@@ -39,8 +39,18 @@ enum LaunchConfiguration {
         if arguments.contains("-uiTesting") {
             try? FileManager.default.removeItem(at: root)
             seedBoards(count: seededBoardCount(arguments: arguments), in: root)
+            seedUnreadableOrganization(in: root, arguments: arguments)
         }
         return BoardStore(directory: root)
+    }
+
+    /// `-uiTestingUnreadableOrganization` (junto de `-uiTesting`): deixa na biblioteca dos testes de interface um
+    /// `Organization.json` de uma versão futura, para o app abrir com favoritos e pastas em somente leitura e o teste conferir o
+    /// aviso e o "Recomeçar…". Só mexe na pasta dos testes (`root` já é a dela quando o `-uiTesting` está na linha).
+    private static func seedUnreadableOrganization(in root: URL, arguments: [String]) {
+        guard arguments.contains("-uiTesting"), arguments.contains("-uiTestingUnreadableOrganization") else { return }
+        try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try? Data(#"{"schemaVersion": 9999}"#.utf8).write(to: root.appendingPathComponent(LibraryOrganizationStore.fileName))
     }
 
     /// `-uiTestingBoards N` (junto de `-uiTesting`): cria N murais vazios, "Mural 01"…, na biblioteca dos testes de interface,

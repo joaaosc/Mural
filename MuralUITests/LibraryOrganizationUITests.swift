@@ -275,6 +275,31 @@ final class LibraryOrganizationUITests: XCTestCase {
         XCTAssertTrue(sidebarRow("Mural Gama", in: app).waitForNonExistence(timeout: 5), "e o antigo some")
     }
 
+    /// Favoritos e pastas ilegíveis (arquivo de versão futura na biblioteca dos testes): o aviso da lista oferece "Recomeçar…", que
+    /// pede confirmação, guarda o arquivo ao lado e devolve a lista a um estado gravável (o botão de nova pasta volta a funcionar).
+    @MainActor
+    func testReadOnlyOrganizationNoticeOffersStartOver() throws {
+        let app = launch(extraArguments: ["-uiTestingUnreadableOrganization"])
+        let notice = app.descendants(matching: .any)["sidebar-organization-readonly"].firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 10), "o arquivo ilegível acende o aviso da lista")
+        let newFolder = app.buttons["sidebar-new-folder"].firstMatch
+        XCTAssertTrue(newFolder.waitForExistence(timeout: 5))
+        XCTAssertFalse(newFolder.isEnabled, "somente leitura: sem criar pasta")
+        capture(app, "organizacao-somente-leitura")
+
+        // O botão de estilo link aparece como "Link" na árvore de acessibilidade, não como botão.
+        let reset = app.descendants(matching: .any)["sidebar-organization-reset"].firstMatch
+        XCTAssertTrue(reset.waitForExistence(timeout: 5), "o aviso tem o botão Recomeçar…")
+        reset.click()
+        let confirm = app.sheets.buttons["Recomeçar"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "pede confirmação antes de mexer no arquivo")
+        confirm.click()
+
+        XCTAssertTrue(notice.waitForNonExistence(timeout: 10), "recomeçado, o aviso some")
+        XCTAssertTrue(wait(10) { newFolder.isEnabled }, "a lista volta a aceitar pastas")
+        capture(app, "organizacao-recomecada")
+    }
+
     /// O coração da barra de ferramentas faz a seção "Favoritos" aparecer na barra lateral com o mural da aba.
     @MainActor
     func testFavoriteFromToolbarShowsFavoritesSection() throws {

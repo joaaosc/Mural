@@ -32,6 +32,57 @@ struct LibraryOrganizationModelTests {
         #expect(model.showsReadOnlyNotice)
     }
 
+    @Test("Recomeçar: guarda o arquivo ao lado, some o aviso e a lista volta a aceitar pastas e favoritos")
+    func startOverMakesTheIndexWritableAgain() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let future = Data(#"{"schemaVersion": 9999}"#.utf8)
+        try future.write(to: directory.appending(path: LibraryOrganizationStore.fileName))
+        let model = LibraryOrganizationModel(directory: directory)
+        await model.load()
+        #expect(model.showsReadOnlyNotice)
+        let board = BoardID()
+        await model.setFavorite(board, true)
+        #expect(try Data(contentsOf: directory.appending(path: LibraryOrganizationStore.fileName)) == future, "somente leitura não grava")
+
+        await model.startOver()
+
+        #expect(!model.isReadOnly)
+        #expect(!model.showsReadOnlyNotice)
+        #expect(!model.startOverFailed)
+        #expect(!model.isFavorite(board), "o que foi montado sobre o índice vazio, sem gravar, não vira a nova lista")
+        let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        let aside = try #require(names.first { $0.hasPrefix("Organization.unreadable-") })
+        #expect(try Data(contentsOf: directory.appending(path: aside)) == future)
+        let folder = await model.createFolder(named: "Obra")
+        await model.setFavorite(board, true)
+        let saved = await LibraryOrganizationStore(rootDirectory: directory).load()
+        #expect(saved.favorites == [board])
+        #expect(saved.folder(withID: folder.id)?.name == "Obra")
+    }
+
+    @Test("Recomeçar que falha ao guardar o arquivo: segue somente leitura, avisa e não mexe no arquivo")
+    func startOverFailureKeepsTheNotice() async throws {
+        let directory = try root()
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let url = directory.appending(path: LibraryOrganizationStore.fileName)
+        let future = Data(#"{"schemaVersion": 9999}"#.utf8)
+        try future.write(to: url)
+        let model = LibraryOrganizationModel(directory: directory)
+        await model.load()
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directory.path)
+
+        await model.startOver()
+
+        #expect(model.isReadOnly)
+        #expect(model.showsReadOnlyNotice)
+        #expect(model.startOverFailed)
+        #expect(try Data(contentsOf: url) == future)
+    }
+
     @Test("Favoritar sobe a revisão e grava no disco")
     func favoriteBumpsRevisionAndSaves() async throws {
         let directory = try root()

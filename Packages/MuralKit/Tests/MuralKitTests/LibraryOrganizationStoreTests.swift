@@ -91,6 +91,106 @@ struct LibraryOrganizationStoreTests {
         #expect(await LibraryOrganizationStore(rootDirectory: directory).load() == good)
     }
 
+    @Test("Recomeçar: o arquivo de versão futura vai para Organization.unreadable-<data>.json, intacto, e o store volta a gravar")
+    func startOverKeepsTheFutureFileAside() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent(LibraryOrganizationStore.fileName)
+        let future = Data(#"{"schemaVersion":99,"novidade":[1,2]}"#.utf8)
+        try future.write(to: url)
+        let store = LibraryOrganizationStore(rootDirectory: directory)
+        _ = await store.load()
+        #expect(await store.isReadOnly)
+
+        let aside = try #require(try await store.startOver(now: Date(timeIntervalSince1970: 200 * 86_400)))
+
+        #expect(aside.lastPathComponent.hasPrefix("Organization.unreadable-1970-07-"), "meio de ano: o dia local não depende do fuso")
+        #expect(aside.lastPathComponent.hasSuffix(".json"))
+        #expect(!aside.lastPathComponent.contains(":"))
+        #expect(try Data(contentsOf: aside) == future, "o arquivo guardado é o original, byte a byte")
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+        #expect(await !store.isReadOnly)
+        let value = sample()
+        try await store.save(value)
+        #expect(await LibraryOrganizationStore(rootDirectory: directory).load() == value)
+        #expect(try Data(contentsOf: aside) == future, "gravar o novo não toca no guardado")
+    }
+
+    @Test("Recomeçar duas vezes no mesmo instante não sobrescreve o arquivo guardado antes")
+    func startOverNeverOverwritesAnEarlierAsideFile() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent(LibraryOrganizationStore.fileName)
+        let instant = Date(timeIntervalSince1970: 86_400)
+        var asides: [URL] = []
+        for version in [90, 91] {
+            try Data(#"{"schemaVersion":\#(version)}"#.utf8).write(to: url)
+            let store = LibraryOrganizationStore(rootDirectory: directory)
+            _ = await store.load()
+            asides.append(try #require(try await store.startOver(now: instant)))
+        }
+        #expect(Set(asides).count == 2)
+        #expect(try String(contentsOf: asides[0], encoding: .utf8).contains("90"))
+        #expect(try String(contentsOf: asides[1], encoding: .utf8).contains("91"))
+    }
+
+    @Test("Recomeçar com o arquivo ilegível por permissão: guarda ao lado e volta a gravar")
+    func startOverWorksForAnUnreadableFile() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent(LibraryOrganizationStore.fileName)
+        let good = sample()
+        try await LibraryOrganizationStore(rootDirectory: directory).save(good)
+        let bytes = try Data(contentsOf: url)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: url.path)
+        let store = LibraryOrganizationStore(rootDirectory: directory)
+        _ = await store.load()
+        #expect(await store.isReadOnly)
+
+        let aside = try #require(try await store.startOver())
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: aside.path)
+
+        #expect(try Data(contentsOf: aside) == bytes)
+        #expect(await !store.isReadOnly)
+        try await store.save(.empty)
+        #expect(await LibraryOrganizationStore(rootDirectory: directory).load() == .empty)
+    }
+
+    @Test("Recomeçar que não consegue mover o arquivo: lança, continua somente leitura e o original fica onde estava")
+    func startOverFailureStaysReadOnly() async throws {
+        let directory = try root()
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let url = directory.appendingPathComponent(LibraryOrganizationStore.fileName)
+        let future = Data(#"{"schemaVersion":99}"#.utf8)
+        try future.write(to: url)
+        let store = LibraryOrganizationStore(rootDirectory: directory)
+        _ = await store.load()
+        // Pasta sem permissão de escrita: renomear dentro dela falha.
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directory.path)
+
+        await #expect(throws: (any Error).self) { try await store.startOver() }
+
+        #expect(await store.isReadOnly)
+        try await store.save(sample())
+        #expect(try Data(contentsOf: url) == future, "somente leitura: o save segue sem efeito")
+    }
+
+    @Test("Recomeçar sem estar somente leitura não mexe em nada")
+    func startOverIsNoOpWhenWritable() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = LibraryOrganizationStore(rootDirectory: directory)
+        try await store.save(sample())
+        let url = directory.appendingPathComponent(LibraryOrganizationStore.fileName)
+        let bytes = try Data(contentsOf: url)
+        _ = await store.load()
+        #expect(try await store.startOver() == nil)
+        #expect(try Data(contentsOf: url) == bytes)
+    }
+
     @Test("Organization.json na raiz não interfere na listagem de murais")
     func doesNotAffectListing() async throws {
         let directory = try root()
