@@ -98,6 +98,22 @@ struct ZipWriteTests {
         }
     }
 
+    @Test func pastaRaizQueEhAtalhoSimbolicoEhRecusada() throws {
+        try withTemporaryDirectory { root in
+            let real = root.appendingPathComponent("Real")
+            try write("alheio", to: real.appendingPathComponent("alheio.txt"))
+            let link = root.appendingPathComponent("Atalho")
+            try FileManager.default.createSymbolicLink(at: link, withDestinationURL: real)
+
+            let destination = root.appendingPathComponent("saida.zip")
+            #expect(throws: ZipError.unsafeName("Atalho")) { try ZipArchive.writeStored(folder: link, to: destination) }
+            // O mesmo atalho informado com barra final (como vem de um seletor de pastas).
+            let withSlash = URL(fileURLWithPath: link.path + "/")
+            #expect(throws: ZipError.unsafeName("Atalho")) { try ZipArchive.writeStored(folder: withSlash, to: destination) }
+            #expect(!FileManager.default.fileExists(atPath: destination.path))
+        }
+    }
+
     @Test func destinoDentroDaPastaEhRecusado() throws {
         try withTemporaryDirectory { root in
             let folder = root.appendingPathComponent("Livro")

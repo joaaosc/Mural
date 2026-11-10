@@ -19,7 +19,8 @@ public enum ZipError: Error, Equatable, Sendable {
     case zip64Unsupported
     case encrypted(String)
     case unsupportedMethod(name: String, method: Int)
-    /// Nome vazio, absoluto, com barra invertida, com `..` ou com caractere de controle.
+    /// Nome vazio, absoluto, com barra invertida, com `..` ou com caractere de controle. No gravador, também a pasta de
+    /// entrada que é atalho simbólico.
     case unsafeName(String)
     /// Cabeçalho local inválido ou dados da entrada fora do arquivo.
     case entryOutOfBounds(String)

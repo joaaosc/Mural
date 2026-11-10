@@ -5,13 +5,17 @@ extension ZipArchive {
     ///
     /// - A entrada `mimetype` (se existir na raiz) vai primeiro, como o formato EPUB exige; o resto em ordem alfabética,
     ///   para o resultado ser sempre o mesmo para a mesma pasta.
-    /// - Atalhos simbólicos não são seguidos nem incluídos (um atalho para fora da pasta vazaria arquivos alheios);
-    ///   só arquivos comuns entram, e `.DS_Store` é ignorado.
+    /// - Atalhos simbólicos não são seguidos nem incluídos (um atalho para fora da pasta vazaria arquivos alheios), e a
+    ///   própria pasta de entrada não pode ser um atalho; só arquivos comuns entram, e `.DS_Store` é ignorado.
     /// - Valem os mesmos tetos do leitor (número de entradas, tamanho por entrada e total), então o resultado sempre abre
     ///   em `ZipArchive`. Se algo falhar, o arquivo parcial é apagado.
     public static func writeStored(folder: URL, to destination: URL) throws {
         let root = folder.standardizedFileURL.path
         guard !destination.standardizedFileURL.path.hasPrefix(root + "/") else { throw ZipError.destinationInsideFolder }
+        // A própria pasta de entrada também não pode ser um atalho: ele levaria para fora de onde a pessoa apontou.
+        // (`attributesOfItem` usa `lstat`, então não segue o atalho; `path` já vem sem a barra final.)
+        let rootType = (try? FileManager.default.attributesOfItem(atPath: folder.path))?[.type] as? FileAttributeType
+        if rootType == .typeSymbolicLink { throw ZipError.unsafeName(folder.lastPathComponent) }
 
         var files: [(name: String, url: URL)] = []
         var total = 0
