@@ -355,8 +355,8 @@ private struct LoadedRootView: View {
     }
 
     private var backgroundCanvas: some View {
-        // Sem faixa sob a barra da janela: os cartões passam por baixo e só o vidro dos grupos os desfoca. Medido em 09/11, o efeito de
-        // borda do sistema não aparece neste macOS nem numa janela SwiftUI comum com `.toolbar`, com a janela ativa ou não.
+        // Sem faixa sob a barra da janela: os cartões passam por baixo e só o vidro dos grupos os desfoca (o porquê está em
+        // `SidebarEdgeMaterial`).
         canvas
             .overlay { emptyBoardHint }
             // Com "Reduzir transparência" os grupos da barra ficam opacos e os cartões apareceriam nítidos entre eles: a cor do mural
