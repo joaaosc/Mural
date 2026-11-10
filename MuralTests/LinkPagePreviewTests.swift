@@ -141,10 +141,11 @@ struct LinkPagePreviewTests {
         window.close()
     }
 
-    /// Captura como o app faz: a região de `LinkPreviewCrop` sobre a área visível, com largura de 800 pontos.
+    /// Captura pelo mesmo código do app (`LinkPageController.capturePreview`): a região de `LinkPreviewCrop` sobre a área visível,
+    /// com largura de 800 pontos. Nada de espera própria do teste: se a foto sai antes da primeira pintura, o defeito é do produto.
     private func capture(_ page: WebPage) async throws -> CGImage {
         let region = try #require(LinkPreviewCrop.region(inViewportOf: Self.viewport, aspectRatio: LinkCard.imageAspectRatio))
-        let data = try await page.exported(as: .image(region: .rect(region), snapshotWidth: 800))
+        let data = try await LinkPageController.capturePreview(of: page, region: region)
         let source = try #require(CGImageSourceCreateWithData(data as CFData, nil), "a captura não é uma imagem")
         return try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
     }

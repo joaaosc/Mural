@@ -270,7 +270,7 @@ final class LinkPageController {
         previewState = .capturing
         Task {
             do {
-                let data = try await page.exported(as: .image(region: .rect(region), snapshotWidth: Self.snapshotWidth))
+                let data = try await Self.capturePreview(of: page, region: region)
                 guard let name = try await Self.storePreviewImage(data, itemID: itemID, files: files) else {
                     throw PreviewError.unreadableImage
                 }
@@ -282,6 +282,27 @@ final class LinkPageController {
             }
         }
     }
+
+    /// A foto da `region` da área visível, em `snapshotWidth` pontos de largura.
+    ///
+    /// O WebKit só entrega uma foto com a página quando o primeiro quadro já foi pintado e entregue à janela; `afterScreenUpdates`
+    /// (que o `exported` liga) não cobre uma página que acabou de carregar. Com o Mac carregado o intervalo entre "carregou" e
+    /// "pintou" cresce, e a foto saía em branco no lugar do conteúdo. Por isso, antes da foto, espera-se o próximo quadro de
+    /// verdade: dois `requestAnimationFrame` seguidos (o segundo só dispara depois de o primeiro quadro ter sido pintado).
+    /// O script roda no mundo isolado do app (uma página hostil não troca `requestAnimationFrame`) e leva o próprio prazo: numa
+    /// janela encoberta o WebKit suspende os quadros, e a foto sai assim mesmo, como sairia.
+    static func capturePreview(of page: WebPage, region: CGRect) async throws -> Data {
+        _ = try? await page.callJavaScript(paintedFrameScript, contentWorld: .defaultClient)
+        return try await page.exported(as: .image(region: .rect(region), snapshotWidth: snapshotWidth))
+    }
+
+    private static let paintedFrameScript = """
+        await new Promise(resolve => {
+            const timer = setTimeout(resolve, 1000);
+            requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(timer); resolve(); }));
+        });
+        return true;
+        """
 
     /// Reduz e grava a imagem fora da thread principal. `nil` se os dados não forem uma imagem aceita.
     @concurrent
