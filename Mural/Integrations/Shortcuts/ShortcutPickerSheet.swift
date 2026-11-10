@@ -136,6 +136,8 @@ struct ShortcutPickerSheet: View {
                         }
                     }
                 }
+                .scrollContentBackground(.hidden)
+                .dissolvesAtBottomEdge()
                 .accessibilityIdentifier("shortcut-picker-list")
             }
         }

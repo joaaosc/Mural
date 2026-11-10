@@ -149,15 +149,17 @@ struct ReminderPickerSheet: View {
                 }
                 .tag(list.id)
             }
+            .scrollContentBackground(.hidden)
             .frame(width: 170)
             Divider()
             VStack(spacing: 0) {
-                HStack(spacing: 0) {
-                    IntegrationSearchField(prompt: "Buscar por título", text: $query, identifier: "reminder-picker-search")
-                    Toggle("Mostrar concluídos", isOn: $showCompleted)
-                        .toggleStyle(.checkbox)
-                        .padding(.trailing, 12)
-                }
+                IntegrationSearchField(prompt: "Buscar por título", text: $query, identifier: "reminder-picker-search")
+                // Numa linha própria: ao lado do campo ele o apertava e o texto de busca saía cortado ("Buscar por títu").
+                Toggle("Mostrar concluídos", isOn: $showCompleted)
+                    .toggleStyle(.checkbox)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
                 if visibleReminders.isEmpty {
                     ContentUnavailableView("Nenhum lembrete", systemImage: "checklist")
                 } else {
@@ -168,6 +170,8 @@ struct ReminderPickerSheet: View {
                         .toggleStyle(.checkbox)
                         .accessibilityLabel(snapshot.title)
                     }
+                    .scrollContentBackground(.hidden)
+                    .dissolvesAtBottomEdge()
                 }
             }
         }

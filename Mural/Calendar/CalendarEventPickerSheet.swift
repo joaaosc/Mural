@@ -125,6 +125,7 @@ struct CalendarEventPickerSheet: View {
                 .tag(calendar.id)
             }
         }
+        .scrollContentBackground(.hidden)
         .frame(width: 170)
         .accessibilityIdentifier("calendar-picker-calendars")
     }
@@ -146,6 +147,8 @@ struct CalendarEventPickerSheet: View {
                         }
                     }
                 }
+                .scrollContentBackground(.hidden)
+                .dissolvesAtBottomEdge()
                 .accessibilityIdentifier("calendar-picker-list")
             }
         }
