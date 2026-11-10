@@ -1,3 +1,5 @@
+import CoreGraphics
+import CoreText
 import Foundation
 import MuralKit
 import MuralSearch
@@ -188,6 +190,54 @@ struct LibrarySearchModelTests {
         #expect(SearchField.caption.foundDescription == "na legenda")
         #expect(SearchField.tags.foundDescription == "na etiqueta")
         #expect(SearchField.embedded.foundDescription == "no cartão embutido")
+        #expect(SearchField.documentText.foundDescription == "no texto do documento")
+        #expect(SearchLocation(kind: .pdf, index: 11, label: "12").foundDescription == "página 12")
+        #expect(SearchLocation(kind: .epub, index: 2, label: "O Fim").foundDescription == "capítulo “O Fim”")
+        #expect(SearchLocation(kind: .epub, index: 2, label: "").foundDescription == "capítulo 3")
+    }
+
+    /// PDF de uma linha por página, escrito na pasta `Items/` do pacote do mural antes de o mural ser gravado.
+    private func writePDF(_ pages: [String], to url: URL) {
+        var box = CGRect(x: 0, y: 0, width: 612, height: 792)
+        guard let context = CGContext(url as CFURL, mediaBox: &box, nil) else { return }
+        let font = CTFontCreateWithName("Helvetica" as CFString, 14, nil)
+        for text in pages {
+            context.beginPDFPage(nil)
+            let attributed = NSAttributedString(string: text, attributes: [kCTFontAttributeName as NSAttributedString.Key: font])
+            context.textPosition = CGPoint(x: 36, y: 700)
+            CTLineDraw(CTLineCreateWithAttributedString(attributed), context)
+            context.endPDFPage()
+        }
+        context.closePDF()
+    }
+
+    @Test("O texto de um PDF do mural entra no índice e o resultado traz a página")
+    func findsTextInsideAPDF() async throws {
+        let (library, directory) = try makeLibrary()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let route = try await library.createNamedBoard("Manuais")
+        var snapshot = try #require(try await library.open(route))
+        let item = BoardItem(kind: .pdf, title: "Aspirador", fileName: "\(UUID().uuidString).pdf")
+        let items = try await library.repository(for: route).packageURL(for: snapshot.manifest.id)
+            .appendingPathComponent("Items", isDirectory: true)
+        try FileManager.default.createDirectory(at: items, withIntermediateDirectories: true)
+        writePDF(["capa do manual", "a garantia cobre defeitos"], to: items.appendingPathComponent(try #require(item.fileName)))
+        snapshot.board = Board(items: [item])
+        snapshot.manifest.contentRevision += 1
+        try await library.repository(for: route).save(snapshot)
+
+        let cache = DocumentTextCache(directory: directory.appendingPathComponent("cache-de-texto"))
+        let search = LibrarySearchModel(library: library, documentCache: cache)
+        let tabs = MuralTabs(registry: BoardSessionRegistry(library: library))
+        await search.refresh(entries: try await library.listSaved(), tabs: tabs)
+
+        search.query = "garantia"
+        try await wait { search.results?.groups.first?.hits.first?.location != nil }
+        let hit = try #require(search.results?.groups.first?.hits.first)
+        #expect(hit.document.title == "Aspirador")
+        #expect(hit.field == .documentText)
+        #expect(hit.location == SearchLocation(kind: .pdf, index: 1, label: "2"))
+        #expect(hit.snippet?.text.contains("garantia cobre") == true)
     }
 
     @Test("Sugestões compactas escondem o que já virou ficha")

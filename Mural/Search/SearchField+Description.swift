@@ -16,6 +16,18 @@ extension SearchField {
         case .fileReference: "no arquivo"
         case .appLink: "no cartão de app"
         case .embedded: "no cartão embutido"
+        case .documentText: "no texto do documento"
+        }
+    }
+}
+
+extension SearchLocation {
+    /// A página do PDF (pelo rótulo que o documento dá a ela) ou o capítulo do EPUB (pelo título do sumário, ou pela posição
+    /// quando o livro não o traz).
+    var foundDescription: String {
+        switch kind {
+        case .pdf: "página \(label)"
+        case .epub: label.isEmpty ? "capítulo \(index + 1)" : "capítulo “\(label)”"
         }
     }
 }

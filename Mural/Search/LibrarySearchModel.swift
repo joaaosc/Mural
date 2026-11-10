@@ -86,7 +86,7 @@ final class LibrarySearchModel {
         resultBoardIDs = nil
     }
 
-    @ObservationIgnored private let library: BoardLibrary
+    @ObservationIgnored let library: BoardLibrary
     @ObservationIgnored private let index = SearchIndex()
     @ObservationIgnored private var marks: [BoardID: Mark] = [:]
     @ObservationIgnored private var routes: [BoardID: BoardRoute] = [:]
@@ -94,9 +94,24 @@ final class LibrarySearchModel {
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
     @ObservationIgnored private var revealTask: Task<Void, Never>?
     @ObservationIgnored private var revealCount: UInt64 = 0
+    /// Os nomes dos arquivos de PDF e EPUB de cada mural indexado: a lista COMPLETA dos que existem, para o cache de texto em
+    /// disco apagar o de quem saiu (`pruneDocumentCache`).
+    @ObservationIgnored private var documentFileNames: [BoardID: Set<String>] = [:]
+    @ObservationIgnored private let documentCache: DocumentTextCache?
+    /// Extrai, em segundo plano e um arquivo por vez, o texto dos PDFs e EPUBs e o põe no índice. Preguiçoso porque o aviso de
+    /// "mais um documento indexado" precisa de `self`.
+    @ObservationIgnored private lazy var documentIndexer = DocumentTextIndexer(
+        index: index, cache: documentCache, didIndex: { [weak self] in await self?.documentTextDidChange() })
 
-    init(library: BoardLibrary) {
+    init(library: BoardLibrary, documentCache: DocumentTextCache? = .standard) {
         self.library = library
+        self.documentCache = documentCache
+    }
+
+    /// Mais um documento ganhou texto no índice: a consulta em andamento pode ter novos resultados. Refazê-la passa pela mesma
+    /// pausa de 150 ms da digitação, então uma rajada de documentos (cache lido de uma vez) vira uma busca só.
+    private func documentTextDidChange() {
+        if isActive { scheduleSearch() }
     }
 
     private func scheduleSearch() {
@@ -187,11 +202,13 @@ final class LibrarySearchModel {
             await index.remove(boardID: boardID)
             marks[boardID] = nil
             routes[boardID] = nil
+            documentFileNames[boardID] = nil
         }
 
         let stale = entries.filter { entry in
             marks[entry.manifest.id] != Mark(contentRevision: entry.manifest.contentRevision, name: entry.manifest.name)
         }
+        var readEveryBoard = true
         for (position, entry) in stale.enumerated() {
             if Task.isCancelled { return }
             phase = .indexing(done: position, total: stale.count)
@@ -204,15 +221,23 @@ final class LibrarySearchModel {
                 board = try? await library.readBoard(entry.route)
             }
             routes[boardID] = entry.route
-            guard let board else { continue }
+            guard let board else {
+                readEveryBoard = false
+                continue
+            }
             await index.replace(
                 boardID: boardID, board: board, name: entry.manifest.name, updatedAt: entry.manifest.updatedAt)
+            let documents = await documentJobs(for: board, boardID: boardID, route: entry.route)
+            documentFileNames[boardID] = Set(documents.map(\.fileName))
+            await documentIndexer.enqueue(documents)
             marks[boardID] = Mark(contentRevision: entry.manifest.contentRevision, name: entry.manifest.name)
             // Leitura e gravação passam pelo mesmo ator do repositório: cede a vez entre um mural e outro.
             await Task.yield()
         }
         if Task.isCancelled { return }
 
+        // Só com todos os murais lidos a lista de arquivos vivos está completa; senão apagaria cache de documento que existe.
+        if readEveryBoard { await documentIndexer.prune(keeping: documentFileNames.values.reduce(into: []) { $0.formUnion($1) }) }
         tags = await index.tagSummary()
         phase = .ready
         if isActive { await runSearch() }

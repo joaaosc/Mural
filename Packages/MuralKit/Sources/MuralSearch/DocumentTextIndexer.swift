@@ -55,6 +55,12 @@ public actor DocumentTextIndexer {
         worker?.cancel()
     }
 
+    /// Apaga do cache em disco o texto de quem não está em `fileNames` (ver `DocumentTextCache.prune`). Roda aqui, fora do
+    /// ator principal, porque percorre a pasta do cache.
+    public func prune(keeping fileNames: Set<String>) {
+        cache?.prune(keeping: fileNames)
+    }
+
     /// Espera a fila esvaziar. Só os testes precisam disto.
     public func waitUntilIdle() async {
         while let current = worker { await current.value }

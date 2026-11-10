@@ -45,4 +45,10 @@ public struct SearchLocation: Equatable, Sendable {
     /// PDF: a página (a partir de 0). EPUB: a posição do capítulo na ordem de leitura (a partir de 0).
     public var index: Int
     public var label: String
+
+    public init(kind: DocumentText.Kind, index: Int, label: String) {
+        self.kind = kind
+        self.index = index
+        self.label = label
+    }
 }

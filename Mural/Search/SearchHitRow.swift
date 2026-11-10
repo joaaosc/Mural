@@ -101,7 +101,10 @@ struct SearchHitRow: View {
 
     /// Onde a consulta apareceu neste resultado. Sem campo e sem realce no título, a consulta era só de filtros: nada a dizer.
     static func locationDescription(of hit: SearchHit) -> String? {
-        if let field = hit.field { return field.foundDescription }
+        if let field = hit.field {
+            guard let location = hit.location else { return field.foundDescription }
+            return "\(field.foundDescription), \(location.foundDescription)"
+        }
         guard !hit.titleMatches.isEmpty else { return nil }
         return hit.document.kind == .board ? "no nome do mural" : SearchField.title.foundDescription
     }
