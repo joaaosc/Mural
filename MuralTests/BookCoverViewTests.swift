@@ -51,7 +51,7 @@ struct BookCoverViewTests {
         #expect(image.width == 300 && image.height == 450)
     }
 
-    @Test("a imagem cobre o tecido e a lombada fica mais escura que o resto da capa")
+    @Test("a imagem cobre o tecido e a lombada é um vinco um pouco mais escuro que o resto da capa")
     func layers() throws {
         let size = CGSize(width: 150, height: 225)
         let fabric = try RenderedPixel.read(BookCoverView(title: "X", author: nil), size: size, at: CGPoint(x: 60, y: 150))
@@ -61,8 +61,31 @@ struct BookCoverViewTests {
         #expect(abs(covered.red - fabric.red) + abs(covered.green - fabric.green) > 0.2, "\(fabric) \(covered)")
 
         let spine = try RenderedPixel.read(
-            BookCoverView(title: "X", author: nil, cover: Self.solid(red: 1, green: 0, blue: 0)), size: size, at: CGPoint(x: 3, y: 110))
-        #expect(spine.red < covered.red - 0.15, "\(spine) \(covered)")
+            BookCoverView(title: "X", author: nil, cover: Self.solid(red: 1, green: 0, blue: 0)), size: size, at: CGPoint(x: 1, y: 110))
+        #expect(spine.red < covered.red - 0.05, "\(spine) \(covered)")
+    }
+
+    @Test("a sombra da lombada é um vinco: opacidade máxima 0,18 no claro e 0,28 no escuro")
+    func spineOpacityCeiling() {
+        #expect(BookCoverView.spineOpacity(isDark: false) <= 0.18)
+        #expect(BookCoverView.spineOpacity(isDark: true) <= 0.28)
+    }
+
+    @Test("a lombada não cobre a capa: escurece pouco na borda e a arte volta ao normal antes de 6 % da largura")
+    func spineStaysThin() throws {
+        let size = CGSize(width: 150, height: 225)
+        let red = Self.solid(red: 1, green: 0, blue: 0)
+        for (scheme, floor) in [(ColorScheme.light, 0.80), (ColorScheme.dark, 0.72)] {
+            let edge = try RenderedPixel.read(
+                BookCoverView(title: "X", author: nil, cover: red).environment(\.colorScheme, scheme),
+                size: size, at: CGPoint(x: 1, y: 110))
+            #expect(edge.red > floor, "\(scheme): o ponto mais escuro da lombada não passa de \(1 - floor) de preto: \(edge)")
+            // 10 pt = 6,7 % de 150: já é capa, sem sombra nenhuma.
+            let inside = try RenderedPixel.read(
+                BookCoverView(title: "X", author: nil, cover: red).environment(\.colorScheme, scheme),
+                size: size, at: CGPoint(x: 10, y: 110))
+            #expect(inside.red > 0.97, "\(scheme): \(inside)")
+        }
     }
 
     @Test("a borda de páginas aparece à direita, clara, fora da capa")

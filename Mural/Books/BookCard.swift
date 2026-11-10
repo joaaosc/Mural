@@ -2,7 +2,7 @@ import MuralKit
 import SwiftUI
 
 /// Cartão de livro, um só para o livro de arquivo (`ItemKind.book`) e para o da loja (`AppLinkApp.books`): a capa dura de
-/// `BookCoverView` (lombada com sombra leve à esquerda, borda de páginas à direita, cantos arredondados só do lado de fora) na
+/// `BookCoverView` (vinco discreto da lombada à esquerda, borda de páginas à direita, cantos arredondados só do lado de fora) na
 /// proporção 2:3. É conteúdo, não controle: sem vidro, só tecido, imagem e a sombra comum dos cartões.
 ///
 /// Quando o ponteiro pousa no cartão passa uma faixa de luz pela capa, uma vez (`BookGlintEffect`); com Reduzir Movimento, nada.

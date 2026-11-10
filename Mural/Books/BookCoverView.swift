@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// O livro de capa dura, só desenho: capa na proporção 2:3, lombada escura à esquerda com um fio de luz ao lado, borda de
-/// páginas à direita e embaixo, cantos arredondados só do lado de fora e a sombra dos cartões. Sem capa (ou enquanto ela
+/// O livro de capa dura, só desenho: capa na proporção 2:3, vinco discreto da lombada à esquerda com um fio de luz ao lado,
+/// borda de páginas à direita e embaixo, cantos arredondados só do lado de fora e a sombra dos cartões. Sem capa (ou enquanto ela
 /// carrega), uma capa de tecido na cor de destaque esmaecida, com o título em serifa e o autor embaixo.
 ///
 /// Tudo é medido a partir de `width` (a referência é 150 × 225 pt; legível a partir de 75 × 112), a árvore é a mesma com ou sem
@@ -19,7 +19,10 @@ struct BookCoverView: View {
     private var height: CGFloat { width * 1.5 }
     /// O quanto das páginas aparece à direita e embaixo.
     private var pagesEdge: CGFloat { max(1.5, width * 0.02) }
-    private var spineWidth: CGFloat { max(3, width * 0.07) }
+    /// O vinco da lombada: com o fio de luz ao lado, ocupa até ~6 % da largura (era 7 % só de sombra, que escurecia a capa).
+    private var spineWidth: CGFloat { max(1.5, width * 0.05) }
+    /// A opacidade MÁXIMA do vinco (na borda esquerda, sumindo em degradê até a capa): sombra de lombada, não véu sobre a arte.
+    static func spineOpacity(isDark: Bool) -> Double { isDark ? 0.28 : 0.18 }
     /// O canto do cartão (`Theme.cardCorner`, definido para 150 pt de largura) proporcional ao livro: o anel de seleção e o de foco do
     /// cartão têm esse mesmo raio, e a miniatura de lista não fica com um canto maior que a capa.
     private var cornerRadius: CGFloat { max(2, Theme.cardCorner * width / 150) }
@@ -107,18 +110,19 @@ struct BookCoverView: View {
         }
         .multilineTextAlignment(.center)
         .foregroundStyle(.white.opacity(0.92))
-        .padding(.leading, spineWidth + width * 0.06)
+        .padding(.leading, spineWidth + width * 0.08)
         .padding(.trailing, width * 0.07)
         .padding(.vertical, width * 0.09)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .opacity(showsText ? 1 : 0)
     }
 
-    /// A lombada: uma faixa mais escura, com um fio de luz do lado de dentro (o vinco da dobradiça).
+    /// A lombada: um vinco fino que some em degradê, com um fio de luz do lado de dentro (a dobradiça). Não chega a cobrir a arte.
     private var spine: some View {
         HStack(spacing: 0) {
             LinearGradient(
-                colors: [.black.opacity(0.34), .black.opacity(0.12)], startPoint: .leading, endPoint: .trailing
+                colors: [.black.opacity(Self.spineOpacity(isDark: colorScheme == .dark)), .black.opacity(0)],
+                startPoint: .leading, endPoint: .trailing
             )
             .frame(width: spineWidth)
             Rectangle().fill(.white.opacity(0.28)).frame(width: hairline)
