@@ -45,7 +45,8 @@ extension EditorServices {
         EditorCardWording.label(for: card, title: title)
     }
 
-    public var cardCornerRadius: CGFloat { 8 }
+    // O mesmo raio do cartão de papel do Mural (`Theme.cardCorner`): a nota tem os mesmos cantos nos dois apps.
+    public var cardCornerRadius: CGFloat { 10 }
 
     public var musicCatalog: (any EditorMusicCatalog)? { nil }
 
