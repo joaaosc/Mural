@@ -403,30 +403,51 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             return
         }
         for zone in zones {
-            let scratch = FileManager.default.temporaryDirectory
-                .appendingPathComponent("MuralFullFetch-\(UUID().uuidString)", isDirectory: true)
-            defer { try? FileManager.default.removeItem(at: scratch) }
-            do {
-                // A marca vem antes da rede: um evento que chegue enquanto a zona é lida invalida este instantâneo.
-                let stamp = await coordinator.fullFetchStamp(for: zone)
-                let fetched = try await Self.allRecords(in: zone.ckZoneID, database: engine.database, copyingAssetsTo: scratch)
-                let remaining = try await coordinator.handleFullFetch(zone, records: fetched.records, stamp: stamp)
-                Self.replacePending(in: [zone], with: remaining, engine: engine)
-                deliver(fetched.shares)
-            } catch let error as CKError where error.code == .zoneNotFound || error.code == .userDeletedZone {
-                Self.replacePending(in: [zone], with: [], settled: [CloudKitMapping.zoneShareRecordID(in: zone)], engine: engine)
-                do {
-                    let reason = CloudKitMapping.removalReason(forMissingZone: error.code, in: scope)
-                    try await coordinator.handleZoneDeleted(zone, reason: reason)
-                } catch {
-                    Logger.sync.error("Zona \(zone.name, privacy: .public) não tratada: \(String(describing: error), privacy: .public)")
-                }
-            } catch {
-                // A marca continua: a próxima chamada de `fetchNow()` tenta de novo.
-                Logger.sync.error(
-                    "Busca completa da zona \(zone.name, privacy: .public) falhou: \(String(describing: error), privacy: .public)")
+            for attempt in 0...Self.fullFetchRetries {
+                // Uma pausa curta deixa terminar a leva do motor que acabou de invalidar o instantâneo.
+                if attempt > 0 { try? await Task.sleep(for: .seconds(1)) }
+                guard await fullFetch(zone, attempt: attempt, engine: engine) else { break }
             }
         }
+    }
+
+    /// Quantas vezes a busca completa de uma zona é repetida quando o instantâneo é descartado por um evento que chegou durante a
+    /// leitura. Na adoção isso é o normal: o motor busca as mudanças da zona nova ao mesmo tempo.
+    private static let fullFetchRetries = 3
+
+    /// Uma busca completa da zona.
+    /// - Returns: se o instantâneo foi descartado (o estado mudou durante a leitura) e vale repetir.
+    private func fullFetch(_ zone: CloudZoneID, attempt: Int, engine: CKSyncEngine) async -> Bool {
+        let scratch = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MuralFullFetch-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        do {
+            // A marca vem antes da rede: um evento que chegue enquanto a zona é lida invalida este instantâneo.
+            let stamp = await coordinator.fullFetchStamp(for: zone)
+            let fetched = try await Self.allRecords(in: zone.ckZoneID, database: engine.database, copyingAssetsTo: scratch)
+            let remaining = try await coordinator.handleFullFetch(zone, records: fetched.records, stamp: stamp)
+            Self.replacePending(in: [zone], with: remaining, engine: engine)
+            deliver(fetched.shares)
+        } catch BoardSyncCoordinatorError.staleFullFetch {
+            // As marcas continuam; depois da última repetição, a próxima chamada de `fetchNow()` tenta de novo.
+            Logger.sync.notice(
+                "Busca completa da zona \(zone.name, privacy: .public) descartada (tentativa \(attempt + 1) de \(Self.fullFetchRetries + 1)): o estado mudou durante a leitura"
+            )
+            return true
+        } catch let error as CKError where error.code == .zoneNotFound || error.code == .userDeletedZone {
+            Self.replacePending(in: [zone], with: [], settled: [CloudKitMapping.zoneShareRecordID(in: zone)], engine: engine)
+            do {
+                let reason = CloudKitMapping.removalReason(forMissingZone: error.code, in: scope)
+                try await coordinator.handleZoneDeleted(zone, reason: reason)
+            } catch {
+                Logger.sync.error("Zona \(zone.name, privacy: .public) não tratada: \(String(describing: error), privacy: .public)")
+            }
+        } catch {
+            // A marca continua: a próxima chamada de `fetchNow()` tenta de novo.
+            Logger.sync.error(
+                "Busca completa da zona \(zone.name, privacy: .public) falhou: \(String(describing: error), privacy: .public)")
+        }
+        return false
     }
 
     /// Todos os registros que a zona tem agora: as mudanças desde o começo (`since: nil`), página a página. Um registro que falha ou

@@ -113,6 +113,9 @@ public enum SyncIssue: Equatable, Sendable {
 public enum BoardSyncCoordinatorError: Error, Equatable, Sendable {
     /// O banco do mural (`BoardCloudInfo.database`) não é o do coordenador.
     case wrongDatabase(BoardID)
+    /// A busca completa da zona foi descartada: o estado do mural mudou enquanto ela lia a zona (`handleFullFetch`). As marcas
+    /// ficam; quem chamou repete com marca nova.
+    case staleFullFetch(CloudZoneID)
 }
 
 /// A orquestração da sincronização dos murais de um banco do iCloud: junta o estado guardado (`SyncMetadataStore`), a regra
@@ -434,14 +437,16 @@ public actor BoardSyncCoordinator {
     ///
     /// Com `stamp` (de `fullFetchStamp(for:)`, pedido antes da busca), um estado gravado depois dela (um cartão criado em outro Mac
     /// que chegou enquanto a zona era lida, um envio confirmado) torna o instantâneo velho: ele seria lido como apagamento do que é
-    /// novo. Nada é aplicado e as marcas ficam, para a próxima busca completa.
+    /// novo. Nada é aplicado e as marcas ficam, para a próxima busca completa; o descarte é lançado, para quem chamou repetir já
+    /// (calado, o mural adotado ficaria esperando a primeira busca até a próxima ativação do app).
     /// - Returns: as pendências do mural com o estado novo, para o motor.
+    /// - Throws: `BoardSyncCoordinatorError.staleFullFetch` quando o instantâneo é descartado.
     public func handleFullFetch(_ zone: CloudZoneID, records: [CloudRecord], stamp: Int? = nil) async throws -> Set<PendingChange> {
         guard let id = CloudSchema.boardID(fromZoneName: zone.name) else { return [] }
         await acquireEventLock()
         defer { releaseEventLock() }
         guard var state = try await loadState(for: id) else { return [] }
-        if let stamp, stamp != stateWrites[id, default: 0] { return await pendingChanges(for: id, state: state) }
+        if let stamp, stamp != stateWrites[id, default: 0] { throw BoardSyncCoordinatorError.staleFullFetch(zone) }
 
         let inZone = records.filter { $0.id.zone.name == zone.name }
         let present = Set(inZone.map(\.id.name))

@@ -436,7 +436,10 @@ struct BoardSyncCoordinatorTests {
         // Enquanto a zona era lida, outro Mac criou um cartão e ele chegou pela busca comum.
         let arrived = makeNote("Novo", x: 30)
         _ = try await setup.coordinator.handleFetched(saved: [try serverCard(arrived, layer: top, mark: "s-1", in: setup)], deleted: [])
-        _ = try await setup.coordinator.handleFullFetch(setup.zone, records: snapshot, stamp: stamp)
+        // O descarte é avisado (calado, quem chamou não saberia repetir).
+        await #expect(throws: BoardSyncCoordinatorError.staleFullFetch(setup.zone)) {
+            _ = try await setup.coordinator.handleFullFetch(setup.zone, records: snapshot, stamp: stamp)
+        }
 
         #expect(Set(await setup.host.board(setup.boardID).items.map(\.id)) == [kept.id, arrived.id])
         #expect(Set(try await storedState(setup).base.items.map(\.id)) == [kept.id, arrived.id])
@@ -760,6 +763,28 @@ struct BoardSyncCoordinatorTests {
         let done = try await storedState(setup)
         #expect(!done.isAwaitingFirstFetch && !done.needsFullFetch)
         #expect(await setup.coordinator.issues().isEmpty)
+    }
+
+    @Test("Adoção: a busca do motor que chega durante a busca completa a descarta com aviso, e a repetição com marca nova encerra a espera")
+    func staleFullFetchAfterAdoptionIsSignaledAndRetried() async throws {
+        let setup = try await adoptedSetup()
+        defer { cleanUp(setup) }
+        let note = makeNote("Do iCloud")
+        let card = try serverCard(note, layer: 1, mark: "s-1", in: setup)
+        let records = [card, serverBoard(name: "Casa", formatVersion: Board(items: [note]).requiredFormatVersion, mark: "m-1", in: setup)]
+        let stamp = await setup.coordinator.fullFetchStamp(for: setup.zone)
+
+        // O motor busca as mudanças da zona recém-adotada ao mesmo tempo.
+        _ = try await setup.coordinator.handleFetched(saved: [card], deleted: [])
+        await #expect(throws: BoardSyncCoordinatorError.staleFullFetch(setup.zone)) {
+            _ = try await setup.coordinator.handleFullFetch(setup.zone, records: records, stamp: stamp)
+        }
+        #expect(try await setup.coordinator.boardsAwaitingFirstFetch() == [setup.boardID])
+
+        let fresh = await setup.coordinator.fullFetchStamp(for: setup.zone)
+        _ = try await setup.coordinator.handleFullFetch(setup.zone, records: records, stamp: fresh)
+        #expect(try await setup.coordinator.boardsAwaitingFirstFetch().isEmpty)
+        #expect(try await setup.coordinator.zonesNeedingFullFetch().isEmpty)
     }
 
     @Test("Quem espera a primeira busca vem do estado guardado: a gravação que falhou não o esconde, e só a busca completa o tira")
