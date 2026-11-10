@@ -120,7 +120,8 @@ struct ContactVCardReaderTests {
         #expect(ContactDialing.dialString("ramal") == nil)
         #expect(ContactDialing.dialString("٣٣٣") == nil)
         #expect(ContactDialing.telURL("+55 21 9")?.absoluteString == "tel:+55219")
-        #expect(ContactDialing.mailURL(" a b@example.com ")?.absoluteString == "mailto:a%20b@example.com")
+        #expect(ContactDialing.mailURL(" ab@example.com ")?.absoluteString == "mailto:ab@example.com")
+        #expect(ContactDialing.mailURL("a b@example.com") == nil, "espaço no meio do endereço não é e-mail")
         #expect(ContactDialing.mailURL("  ") == nil)
     }
 }

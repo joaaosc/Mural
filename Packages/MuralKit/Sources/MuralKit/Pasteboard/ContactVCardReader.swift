@@ -44,12 +44,18 @@ public enum ContactVCardReader {
         if found.isEmpty {
             let options: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
             let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL] ?? []
-            if !urls.isEmpty, urls.allSatisfy(isVCardFile) {
-                for url in urls {
-                    if let data = fileData(at: url) { found += drafts(fromVCard: data) }
-                    if found.count >= maximumContacts { break }
-                }
-            }
+            if !urls.isEmpty, urls.allSatisfy(isVCardFile) { found = drafts(fromFiles: urls) }
+        }
+        return unique(found)
+    }
+
+    /// Os contatos de arquivos de vCard (o painel de arquivos), sem repetir, na ordem da primeira ocorrência. Arquivo vazio, maior
+    /// que 32 MB ou que não seja um vCard legível é ignorado. Lê o disco: chamar fora do ator principal.
+    public static func drafts(fromFiles urls: [URL]) -> [ContactDraft] {
+        var found: [ContactDraft] = []
+        for url in urls {
+            if let data = fileData(at: url) { found += drafts(fromVCard: data) }
+            if found.count >= maximumContacts { break }
         }
         return unique(found)
     }
