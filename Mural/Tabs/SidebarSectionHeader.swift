@@ -67,7 +67,8 @@ struct SidebarSectionHeader: View {
             .accessibilityAddTraits(isFilterSelected ? [.isHeader, .isSelected] : .isHeader)
             .accessibilityIdentifier(identifier)
         }
-        .padding(.leading, 2)
+        // Sem seta (resultados da busca) o recuo de 2 pt continua, para o título não andar.
+        .padding(.leading, section.kind == .results ? 2 : 0)
         .padding(.trailing, 8)
         .background(rowBackground, in: .rect(cornerRadius: 8))
     }
@@ -80,7 +81,8 @@ struct SidebarSectionHeader: View {
                 .foregroundStyle(.secondary)
                 .rotationEffect(.degrees(section.isCollapsed ? 0 : 90))
                 .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: section.isCollapsed)
-                .frame(width: 18, height: 22)
+                // 20 pt de largura é o piso do alvo de clique no macOS (HIG › Pointing devices); os 2 pt a mais saem do recuo à esquerda.
+                .frame(width: 20, height: 22)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

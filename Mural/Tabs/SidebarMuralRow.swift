@@ -69,13 +69,14 @@ struct SidebarMuralRow: View {
                 .foregroundStyle(.secondary)
                 .rotationEffect(.degrees(isExpanded ? 90 : 0))
                 .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: isExpanded)
-                .frame(width: 18, height: 28)
+                // 20 pt de largura é o piso do alvo de clique no macOS; o recuo à direita encolheu 2 pt para a linha não mudar.
+                .frame(width: 20, height: 28)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .focusable(false)
         .opacity(isHovering || isExpanded ? 1 : 0)
-        .padding(.trailing, 4)
+        .padding(.trailing, 2)
         .help(isExpanded ? "Ocultar o resumo do mural" : "Mostrar o resumo do mural")
         .accessibilityLabel(isExpanded ? "Ocultar resumo de \(entry.manifest.name)" : "Mostrar resumo de \(entry.manifest.name)")
         .accessibilityValue(isExpanded ? "Expandido" : "Recolhido")
