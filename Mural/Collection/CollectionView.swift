@@ -22,6 +22,7 @@ struct CollectionView: View {
 
     /// Traz o pedido da busca para centralizar um cartão desta pasta; opcional porque as prévias não têm janela.
     @Environment(MuralTabs.self) private var tabs: MuralTabs?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scrollPosition = ScrollPosition(idType: UUID.self)
     @State private var itemFrames: [UUID: CGRect] = [:]
     @State private var scrollMetrics = CanvasScrollMetrics(contentOffset: .zero, containerSize: .zero, contentSize: .zero)
@@ -125,7 +126,10 @@ struct CollectionView: View {
             guard let reveal, reveal.boardID == session?.boardID, model.item(id: reveal.itemID)?.parentID == folder.id else { return }
             scrollPosition.scrollTo(id: reveal.itemID, anchor: .center)
             tabs?.search?.consumeReveal(reveal.id)
+            lightUp(reveal.itemID)
         }
+        // O foco de luz da busca (uma camada só, fora da acessibilidade e sem cliques) sobre a pasta aberta.
+        .overlay { RevealSpotlightOverlay(spotlight: session?.spotlight, extendsUnderBars: false) }
         // Limpeza adiada do gesto inativo, cancelada se outro gesto começar ou a pasta sair da tela.
         .task(id: isDraggingSticky) {
             guard !isDraggingSticky else { return }
@@ -146,6 +150,20 @@ struct CollectionView: View {
         }
         .readingRestoreTimeout(isRestoring: restoring) { endRestore() }
         .accessibilityHidden(restoring)
+    }
+
+    /// O foco de luz no cartão que a busca trouxe. O `scrollTo(id:)` só vale no próximo layout, então espera a rolagem chegar antes
+    /// de medir: o quadro do cartão (espaço do conteúdo) menos o canto da área inteira dá o lugar dele na tela. Sem quadro medido, ou
+    /// com a pasta já fechada, não há foco.
+    private func lightUp(_ id: UUID) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(120))
+            guard let frame = itemFrames[id], let session, session.path.last == .collection(folder.id) else { return }
+            let area = scrollMetrics.visibleRect
+            let onScreen = frame.offsetBy(dx: -area.minX, dy: -area.minY)
+            guard onScreen.intersects(CGRect(origin: .zero, size: area.size)) else { return }
+            session.spotlight.start(target: id, frame: onScreen, reduceMotion: reduceMotion)
+        }
     }
 
     private func splitChildren(
