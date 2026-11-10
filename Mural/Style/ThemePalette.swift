@@ -6,7 +6,8 @@ import SwiftUI
 /// com variante clara, escura e de alto contraste: claro e escuro continuam seguindo o sistema.
 ///
 /// As quatro primeiras foram desenhadas à mão; as outras saem de uma receita (`PaletteRecipe`), que só escolhe matiz,
-/// saturação e profundidade. O `rawValue` vai para as preferências e para o estado de cada mural: nunca mude um nome.
+/// saturação e profundidade. A última, `custom`, é a mesma receita com os três números escolhidos pela pessoa (guardados
+/// no `ThemeStore`, e não aqui). O `rawValue` vai para as preferências e para o estado de cada mural: nunca mude um nome.
 enum ThemePalette: String, CaseIterable, Identifiable, Sendable {
     /// Os cinzas de sempre.
     case neutral
@@ -26,6 +27,8 @@ enum ThemePalette: String, CaseIterable, Identifiable, Sendable {
     case terracotta
     case graphite
     case plum
+    /// O tema próprio: um só por app, com a receita escolhida pela pessoa (`ThemeStore.customRecipe`).
+    case custom
 
     var id: String { rawValue }
 
@@ -45,14 +48,21 @@ enum ThemePalette: String, CaseIterable, Identifiable, Sendable {
         case .terracotta: "Terracota"
         case .graphite: "Grafite"
         case .plum: "Ameixa"
+        case .custom: "Personalizado"
         }
     }
 
     /// A receita das paletas geradas; `nil` nas quatro desenhadas à mão. Matiz em graus, saturação HSL do mural no claro
-    /// e profundidade (o quanto o mural escurece), as duas de 0 a 1.
+    /// e profundidade (o quanto o mural escurece), as duas de 0 a 1. A do tema próprio é a que a pessoa escolheu, e
+    /// ler daqui registra a dependência no `ThemeStore` (que é `@Observable`): quem lê no `body` refaz ao mudar.
     var recipe: PaletteRecipe? {
+        self == .custom ? ThemeStore.shared.customRecipe : fixedRecipe
+    }
+
+    /// A receita fixa das dez geradas de fábrica; `nil` nas desenhadas à mão e no tema próprio, cuja receita muda.
+    private var fixedRecipe: PaletteRecipe? {
         switch self {
-        case .neutral, .warm, .cool, .sage: nil
+        case .neutral, .warm, .cool, .sage, .custom: nil
         case .lavender: PaletteRecipe(hue: 265, saturation: 0.35, depth: 0.2)
         case .rose: PaletteRecipe(hue: 345, saturation: 0.40, depth: 0.1)
         case .peach: PaletteRecipe(hue: 25, saturation: 0.55)
@@ -99,29 +109,32 @@ enum ThemePalette: String, CaseIterable, Identifiable, Sendable {
         let paperBack: Color
     }
 
-    var colors: Colors { Self.colorsByPalette[self]! }
+    var colors: Colors { self == .custom ? ThemeStore.shared.customColors : Self.colorsByPalette[self]! }
 
     /// Os tons da paleta numa aparência, em sRGB: a mesma conta que as cores dinâmicas fazem, sem passar pelo AppKit.
     func tones(_ appearance: PaletteAppearance) -> PaletteTones {
-        Self.toneSets[self]!.tones(appearance)
+        (self == .custom ? ThemeStore.shared.customToneSet : Self.toneSets[self]!).tones(appearance)
     }
+
+    /// As paletas de receita fixa: todas menos o tema próprio, que muda em uso e por isso não entra nas tabelas abaixo
+    /// (o `ThemeStore` refaz os tons e as cores dele a cada receita).
+    private static let fixedPalettes = allCases.filter { $0 != .custom }
 
     /// Os tons são calculados uma vez por paleta (a receita faz uma busca por tom), e as cores dinâmicas, montadas a
     /// partir deles: `NSColor` dinâmico resolve claro, escuro e alto contraste na hora de desenhar.
     private static let toneSets: [ThemePalette: PaletteToneSet] = Dictionary(
-        uniqueKeysWithValues: allCases.map { ($0, $0.recipe?.toneSet ?? $0.handmadeToneSet) })
+        uniqueKeysWithValues: fixedPalettes.map { ($0, $0.fixedRecipe?.toneSet ?? $0.handmadeToneSet) })
 
     private static let colorsByPalette: [ThemePalette: Colors] = Dictionary(
-        uniqueKeysWithValues: allCases.map { palette in
-            let set = toneSets[palette]!
-            let color = { (role: KeyPath<PaletteTones, PaletteRGB>) in Self.dynamic(set, role) }
-            return (
-                palette,
-                Colors(
-                    canvas: color(\.canvas), canvasDeep: color(\.canvasDeep), page: color(\.page),
-                    paper: color(\.paper), paperBack: color(\.paperBack))
-            )
-        })
+        uniqueKeysWithValues: fixedPalettes.map { ($0, Self.colors(from: toneSets[$0]!)) })
+
+    /// As cores dinâmicas de um conjunto de tons.
+    fileprivate static func colors(from set: PaletteToneSet) -> Colors {
+        let color = { (role: KeyPath<PaletteTones, PaletteRGB>) in Self.dynamic(set, role) }
+        return Colors(
+            canvas: color(\.canvas), canvasDeep: color(\.canvasDeep), page: color(\.page),
+            paper: color(\.paper), paperBack: color(\.paperBack))
+    }
 
     /// As quatro desenhadas à mão. O mural claro e o papel escuro foram afinados para o papel ficar ao menos 1,3:1 sobre o
     /// mural (ver `PaletteRecipe`), como nas geradas.
@@ -239,7 +252,55 @@ final class ThemeStore {
     }
 
     /// As cores da paleta atual.
-    var colors: ThemePalette.Colors { palette.colors }
+    var colors: ThemePalette.Colors { palette == .custom ? customColors : palette.colors }
+
+    // MARK: Tema próprio
+
+    /// A chave das preferências da receita do tema próprio: três números, `[matiz, saturação, profundidade]`.
+    static let customRecipeKey = "themeCustomRecipe"
+
+    /// A receita do tema próprio, a que as cores dele seguem agora. Enquanto a pessoa arrasta na roda de cor, ela anda a
+    /// intervalos curtos (`previewCustomRecipe`) para o app mudar ao vivo, sem gravar; o que vale é a receita gravada
+    /// (`commitCustomRecipe`), e é a marca dessa que vai no nome da capa.
+    private(set) var customRecipe: PaletteRecipe
+
+    /// A marca, só de letras, da receita já gravada (`PaletteRecipe.coverMark`). Muda só ao gravar, e não a cada passo da
+    /// prévia: as capas não são refeitas enquanto a pessoa ainda está arrastando.
+    private(set) var customCoverMark: String
+
+    /// Os tons do tema próprio na receita de agora, refeitos quando a receita muda.
+    var customToneSet: PaletteToneSet { customTheme.toneSet }
+
+    /// As cores dinâmicas do tema próprio na receita de agora, refeitas quando a receita muda.
+    var customColors: ThemePalette.Colors { customTheme.colors }
+
+    /// Só a última receita fica pronta: os tons custam uma busca por tom (10 cores), e a prévia pede a mesma receita
+    /// muitas vezes por quadro. Fora da Observação de propósito; quem a invalida é a leitura de `customRecipe`.
+    @ObservationIgnored private var customCache: (recipe: PaletteRecipe, toneSet: PaletteToneSet, colors: ThemePalette.Colors)?
+
+    private var customTheme: (toneSet: PaletteToneSet, colors: ThemePalette.Colors) {
+        let recipe = customRecipe
+        if let customCache, customCache.recipe == recipe { return (customCache.toneSet, customCache.colors) }
+        let toneSet = recipe.toneSet
+        let colors = ThemePalette.colors(from: toneSet)
+        customCache = (recipe, toneSet, colors)
+        return (toneSet, colors)
+    }
+
+    /// Mostra a receita no app (as views que leem as cores do tema próprio se refazem), sem gravar. Os números saem
+    /// ajustados às faixas do tema próprio.
+    func previewCustomRecipe(_ recipe: PaletteRecipe) {
+        let next = recipe.normalizedForCustomTheme
+        if customRecipe != next { customRecipe = next }
+    }
+
+    /// Mostra e grava a receita nas preferências. É o que refaz as capas dos murais que usam o tema próprio.
+    func commitCustomRecipe(_ recipe: PaletteRecipe) {
+        previewCustomRecipe(recipe)
+        preferences.set(customRecipe.storedValues, forKey: Self.customRecipeKey)
+        let mark = customRecipe.coverMark
+        if customCoverMark != mark { customCoverMark = mark }
+    }
 
     private let preferences: UserDefaults
 
@@ -248,6 +309,9 @@ final class ThemeStore {
         let stored = preferences.string(forKey: Self.key).flatMap(ThemePalette.init(rawValue:)) ?? .neutral
         defaultPalette = stored
         palette = stored
+        let recipe = PaletteRecipe.custom(fromStored: preferences.object(forKey: Self.customRecipeKey))
+        customRecipe = recipe
+        customCoverMark = recipe.coverMark
     }
 
     static func defaultPreferences() -> UserDefaults {

@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import Observation
 import SwiftUI
 import Testing
 
@@ -124,14 +125,15 @@ struct ThemePaletteTests {
         #expect(
             ThemePalette.allCases.map(\.rawValue) == [
                 "neutral", "warm", "cool", "sage", "lavender", "rose", "peach", "mint", "sky", "navy", "olive",
-                "terracotta", "graphite", "plum",
+                "terracotta", "graphite", "plum", "custom",
             ])
         #expect(Set(ThemePalette.allCases.map(\.title)).count == ThemePalette.allCases.count, "nomes repetidos")
         #expect(ThemePalette.lavender.title == "Lavanda")
         #expect(ThemePalette.plum.title == "Ameixa")
+        #expect(ThemePalette.custom.title == "Personalizado")
     }
 
-    @Test("As quatro de sempre continuam desenhadas à mão; as dez novas saem da receita")
+    @Test("As quatro de sempre continuam desenhadas à mão; as dez novas e o tema próprio saem da receita")
     func recipesCoverOnlyTheNewPalettes() {
         let handmade: [ThemePalette] = [.neutral, .warm, .cool, .sage]
         for palette in ThemePalette.allCases {
@@ -225,6 +227,187 @@ struct ThemePaletteTests {
             let withShadow = tones.canvas.mixed(with: tones.shadow, fraction: PaletteTones.shadowOpacity).relativeLuminance
             let ratio = (canvas - withShadow) / (canvas - withBlack)
             #expect((0.8...1.2).contains(ratio), "\(palette) \(appearance): \(ratio)")
+        }
+    }
+
+    // MARK: - Tema próprio
+
+    /// Um aviso de que a Observação disparou; a classe existe porque o `onChange` é `@Sendable`.
+    private final class Flag: @unchecked Sendable {
+        var isRaised = false
+    }
+
+    @Test("Sem nada guardado o tema próprio começa na receita de partida e abrir não escreve nas preferências")
+    func customRecipeStartsAtTheDefault() {
+        let defaults = makeDefaults()
+        let store = ThemeStore(preferences: defaults)
+        #expect(store.customRecipe == .customDefault)
+        #expect(store.customCoverMark == PaletteRecipe.customDefault.coverMark)
+        #expect(defaults.object(forKey: ThemeStore.customRecipeKey) == nil)
+    }
+
+    @Test("A receita do tema próprio faz ida e volta nas preferências")
+    func customRecipeRoundTrips() {
+        let defaults = makeDefaults()
+        let recipe = PaletteRecipe(hue: 265, saturation: 0.35, depth: 0.2)
+        ThemeStore(preferences: defaults).commitCustomRecipe(recipe)
+
+        #expect(defaults.array(forKey: ThemeStore.customRecipeKey) as? [Double] == [265, 0.35, 0.2])
+        let reopened = ThemeStore(preferences: defaults)
+        #expect(reopened.customRecipe == recipe)
+        #expect(reopened.customCoverMark == recipe.coverMark)
+    }
+
+    @Test("A prévia mostra a receita sem gravar e sem mudar a marca da capa; gravar faz as duas coisas")
+    func previewDoesNotPersist() {
+        let defaults = makeDefaults()
+        let store = ThemeStore(preferences: defaults)
+        let first = store.customCoverMark
+        let recipe = PaletteRecipe(hue: 20, saturation: 0.5, depth: 0.1)
+
+        store.previewCustomRecipe(recipe)
+        #expect(store.customRecipe == recipe)
+        #expect(store.customCoverMark == first, "as capas não são refeitas a cada passo da prévia")
+        #expect(defaults.object(forKey: ThemeStore.customRecipeKey) == nil)
+        #expect(ThemeStore(preferences: defaults).customRecipe == .customDefault)
+
+        store.commitCustomRecipe(recipe)
+        #expect(store.customCoverMark == recipe.coverMark)
+        #expect(ThemeStore(preferences: defaults).customRecipe == recipe)
+    }
+
+    @Test(
+        "Leitura tolerante: número fora da faixa é ajustado",
+        arguments: [
+            ([400, 0.9, 2], PaletteRecipe(hue: 40, saturation: 0.6, depth: 1)),
+            ([-30, -1, -1], PaletteRecipe(hue: 330, saturation: 0, depth: 0)),
+            ([359.6, 0.123, 0.456], PaletteRecipe(hue: 0, saturation: 0.12, depth: 0.46)),
+            ([360, 0.6, 1], PaletteRecipe(hue: 0, saturation: 0.6, depth: 1)),
+        ] as [([Double], PaletteRecipe)])
+    func storedRecipeIsClamped(stored: [Double], expected: PaletteRecipe) {
+        let defaults = makeDefaults()
+        defaults.set(stored, forKey: ThemeStore.customRecipeKey)
+        #expect(ThemeStore(preferences: defaults).customRecipe == expected)
+    }
+
+    @Test("Leitura tolerante: o que não é uma lista de três números vale a receita de partida")
+    func unreadableStoredRecipeFallsBack() {
+        let unreadable: [Any?] = [
+            nil, "roxo", 7, [Double](), [1.0, 2.0], [1.0, 2.0, 3.0, 4.0], ["a", "b", "c"], [1.0, "b", 0.2],
+            [Double.nan, 0.3, 0.3], [Double.infinity, 0.3, 0.3], ["hue": 1],
+        ]
+        for value in unreadable {
+            #expect(PaletteRecipe.custom(fromStored: value) == .customDefault, "\(String(describing: value))")
+        }
+        // Inteiros também são números.
+        #expect(PaletteRecipe.custom(fromStored: [265, 0, 1]) == PaletteRecipe(hue: 265, saturation: 0, depth: 1))
+    }
+
+    @Test("Trocar a receita refaz os tons e as cores do tema próprio e não toca nas outras paletas")
+    func changingTheRecipeRebuildsOnlyTheCustomPalette() {
+        let store = ThemeStore.shared
+        let original = store.customRecipe
+        defer { store.previewCustomRecipe(original) }
+        let lavender = ThemePalette.lavender.tones(.light)
+        let lavenderColor = Self.resolved(ThemePalette.lavender.colors.canvas, in: .aqua)
+
+        let warm = PaletteRecipe(hue: 20, saturation: 0.5, depth: 0)
+        let cold = PaletteRecipe(hue: 200, saturation: 0.5, depth: 0)
+        store.previewCustomRecipe(warm)
+        let warmTones = ThemePalette.custom.tones(.light)
+        let warmColor = Self.resolved(ThemePalette.custom.colors.canvas, in: .aqua)
+        store.previewCustomRecipe(cold)
+        let coldTones = ThemePalette.custom.tones(.light)
+        let coldColor = Self.resolved(ThemePalette.custom.colors.canvas, in: .aqua)
+
+        #expect(warmTones == warm.toneSet.light)
+        #expect(coldTones == cold.toneSet.light, "o cache não guarda a receita velha")
+        #expect(warmTones != coldTones)
+        #expect(abs(warmColor.redComponent - warmTones.canvas.red) < 0.002)
+        #expect(abs(coldColor.blueComponent - coldTones.canvas.blue) < 0.002)
+        #expect(abs(warmColor.redComponent - coldColor.redComponent) > 0.02, "as cores dinâmicas também mudaram")
+        #expect(ThemePalette.custom.recipe == cold)
+
+        #expect(ThemePalette.lavender.tones(.light) == lavender)
+        #expect(Self.resolved(ThemePalette.lavender.colors.canvas, in: .aqua) == lavenderColor)
+
+        // Voltar a uma receita já vista devolve as cores dela.
+        store.previewCustomRecipe(warm)
+        #expect(ThemePalette.custom.tones(.light) == warmTones)
+    }
+
+    @Test("Quem lê as cores do tema próprio é avisado quando a receita muda, e o tema ativo segue o tema próprio")
+    func recipeChangeNotifiesReaders() {
+        let store = ThemeStore(preferences: makeDefaults())
+        store.activate(boardTheme: ThemePalette.custom.rawValue)
+        #expect(store.palette == .custom)
+
+        let flag = Flag()
+        withObservationTracking {
+            _ = store.colors
+        } onChange: {
+            flag.isRaised = true
+        }
+        store.previewCustomRecipe(PaletteRecipe(hue: 20, saturation: 0.5, depth: 0))
+        #expect(flag.isRaised, "ler as cores do tema próprio depende da receita")
+
+        // As cores da loja são as do tema próprio dela, e não as de outra loja.
+        let resolved = Self.resolved(store.colors.canvas, in: .aqua)
+        #expect(abs(resolved.redComponent - store.customRecipe.toneSet.light.canvas.red) < 0.002)
+    }
+
+    @Test("Um nome de tema desconhecido continua valendo sem tema próprio, e o nome custom vale como o tema próprio")
+    func customNameIsKnownAndOthersAreNot() {
+        let store = ThemeStore(preferences: makeDefaults())
+        store.activate(boardTheme: "personalizado")
+        #expect(store.palette == store.defaultPalette)
+        store.activate(boardTheme: "custom")
+        #expect(store.palette == .custom)
+    }
+
+    @Test("Marca da capa: cinco letras minúsculas, uma por receita, e a mesma para receitas que se ajustam à mesma")
+    func coverMarkIdentifiesTheRecipe() {
+        var marks = Set<String>()
+        var count = 0
+        for hue in stride(from: 0.0, to: 360, by: 15) {
+            for saturation in stride(from: 0, through: 60, by: 5) {
+                for depth in [0.0, 0.25, 0.5, 1] {
+                    let mark = PaletteRecipe(hue: hue, saturation: Double(saturation) / 100, depth: depth).coverMark
+                    #expect(mark.utf8.count == 5 && mark.utf8.allSatisfy { (97...122).contains($0) }, "\(mark)")
+                    marks.insert(mark)
+                    count += 1
+                }
+            }
+        }
+        #expect(marks.count == count, "receitas diferentes deram a mesma marca")
+        #expect(PaletteRecipe(hue: 360, saturation: 0.3, depth: 0).coverMark == PaletteRecipe(hue: 0, saturation: 0.3, depth: 0).coverMark)
+        #expect(
+            PaletteRecipe(hue: 10.4, saturation: 0.304, depth: 0).coverMark == PaletteRecipe(hue: 10, saturation: 0.3, depth: 0).coverMark)
+        // Os extremos cabem nas cinco letras sem repetir.
+        #expect(PaletteRecipe(hue: 359, saturation: 0.6, depth: 1).coverMark != PaletteRecipe(hue: 0, saturation: 0, depth: 0).coverMark)
+        #expect(PaletteRecipe(hue: 0, saturation: 0, depth: 0).coverMark == "aaaaa")
+    }
+
+    @Test("Em toda a grade de receitas o texto tem 4,5:1 sobre o papel e sobre a página, nas quatro aparências")
+    func customRecipeGridHasEnoughContrast() {
+        for hue in stride(from: 0.0, through: 330, by: 30) {
+            for saturation in [0.1, 0.35, 0.55] {
+                for depth in [0.0, 0.5, 1] {
+                    let recipe = PaletteRecipe(hue: hue, saturation: saturation, depth: depth)
+                    let set = recipe.toneSet
+                    for appearance in PaletteAppearance.allCases {
+                        let tones = set.tones(appearance)
+                        let onPaper = PaletteRGB.contrastRatio(Self.primaryText(over: tones.paper, dark: appearance.isDark), tones.paper)
+                        let onPage = PaletteRGB.contrastRatio(Self.primaryText(over: tones.page, dark: appearance.isDark), tones.page)
+                        let label = "matiz \(hue), saturação \(saturation), profundidade \(depth), \(appearance)"
+                        #expect(onPaper >= Self.minimumTextContrast, "papel: \(onPaper); \(label)")
+                        #expect(onPage >= Self.minimumTextContrast, "página: \(onPage); \(label)")
+                        #expect(
+                            PaletteRGB.contrastRatio(tones.paper, tones.canvas) >= Self.minimumPaperContrast,
+                            "papel sobre o mural; \(label)")
+                    }
+                }
+            }
         }
     }
 
