@@ -1008,11 +1008,11 @@ final class MuralUITests: XCTestCase {
         XCTAssertFalse(app.buttons["toolbar-help"].firstMatch.exists, "o botão de ajuda deveria estar escondido")
     }
 
-    /// Ajuda › Tutorial do Mural abre a mesma folha do botão.
+    /// Ajuda › Ajuda do Mural abre a mesma folha do botão.
     @MainActor
     func testHelpMenuOpensTheTutorial() throws {
         let app = launch()
-        chooseMenuCommand("Tutorial do Mural", in: app)
+        chooseMenuCommand("Ajuda do Mural", in: app)
         let sheet = app.descendants(matching: .any)["tutorial-sheet"].firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 5), "a folha do tutorial deveria abrir")
         app.buttons["tutorial-close"].firstMatch.click()
