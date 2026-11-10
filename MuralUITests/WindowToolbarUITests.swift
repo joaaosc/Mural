@@ -338,16 +338,16 @@ final class WindowToolbarUITests: XCTestCase {
         app.terminate()
     }
 
-    /// A lista de murais com material por baixo do bloco do alto (barra, seletor e busca) e do rodapé continua em uso de verdade: o
-    /// seletor troca de modo, a busca recebe texto e mostra resultados, e o botão de Ajustes do rodapé abre os Ajustes. As capturas
-    /// da janela, no claro, no escuro e no modo Desenhar, servem para ver o material e o esmaecimento.
+    /// A lista de murais com as linhas se dissolvendo sob o bloco do alto (barra, seletor e busca) e sob o rodapé continua em uso de
+    /// verdade: o seletor troca de modo, a busca recebe texto e mostra resultados, e o botão de Ajustes do rodapé abre os Ajustes. As
+    /// capturas da janela, no claro, no escuro e no modo Desenhar, servem para ver o vidro único e o esmaecimento.
     @MainActor
-    func testSidebarEdgeMaterialKeepsControlsInUse() throws {
-        for (extra, name) in [([String](), "lista-material-claro"), (["-appAppearance", "dark"], "lista-material-escuro")] {
+    func testSidebarFadeKeepsControlsInUse() throws {
+        for (extra, name) in [([String](), "lista-esmaecida-claro"), (["-appAppearance", "dark"], "lista-esmaecida-escuro")] {
             let app = launch(width: 1240, extra: extra)
             XCTAssertTrue(element("sidebar-quit", in: app).waitForExistence(timeout: 5), "Encerrar existe no rodapé")
-            // Clique por coordenada, no meio do quadro do botão: `isHittable` dá falso para os botões do rodapé com ou sem o
-            // material (medido em 09/11), então o que se prova é o clique chegar ao botão no lugar em que ele aparece.
+            // Clique por coordenada, no meio do quadro do botão: `isHittable` dá falso para os botões do rodapé, com ou sem fundo
+            // por baixo (medido em 09/11), então o que se prova é o clique chegar ao botão no lugar em que ele aparece.
             let settings = element("sidebar-settings", in: app)
             XCTAssertTrue(settings.waitForExistence(timeout: 5), "Ajustes existe no rodapé")
             settings.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
@@ -361,7 +361,7 @@ final class WindowToolbarUITests: XCTestCase {
             // O seletor é um grupo de segmentos: usa-se o segmento, e o painel de tinta aparece e some com o modo.
             openSidebarMode("Desenhar", in: app)
             XCTAssertTrue(element("ink-panel", in: app).waitForExistence(timeout: 5), "o modo Desenhar mostra o painel de tinta")
-            if extra.isEmpty { attachWindow(app, "lista-material-desenhar") }
+            if extra.isEmpty { attachWindow(app, "lista-esmaecida-desenhar") }
             openSidebarMode("Murais", in: app)
             XCTAssertTrue(element("ink-panel", in: app).waitForNonExistence(timeout: 5), "voltar a Murais tira o painel de tinta")
 

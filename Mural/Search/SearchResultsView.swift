@@ -19,8 +19,10 @@ struct SearchResultsView: View {
                 content
             }
             .padding(.horizontal, 10)
-            .padding(.top, 4)
+            .padding(.top, 8)
+            .padding(.bottom, 16)
         }
+        .dissolvesUnderFixedBars()
     }
 
     @ViewBuilder

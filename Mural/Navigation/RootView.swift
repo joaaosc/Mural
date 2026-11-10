@@ -360,8 +360,8 @@ private struct LoadedRootView: View {
     }
 
     private var backgroundCanvas: some View {
-        // Sem faixa sob a barra da janela: os cartões passam por baixo e só o vidro dos grupos os desfoca (o porquê está em
-        // `SidebarEdgeMaterial`).
+        // Sem faixa sob a barra da janela: os cartões passam por baixo e só o vidro dos grupos os desfoca (o efeito de borda do
+        // sistema não desenha nada neste macOS, e um material fosco ali esconderia a refração).
         canvas
             .overlay { emptyBoardHint }
             // Com "Reduzir transparência" os grupos da barra ficam opacos e os cartões apareceriam nítidos entre eles: a cor do mural

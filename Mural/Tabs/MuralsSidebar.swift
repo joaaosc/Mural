@@ -62,7 +62,9 @@ struct MuralsSidebar: View {
                 InkToolsPanel(tabs: tabs)
             }
         }
-        // Material próprio nos dois blocos fixos; o porquê está em `SidebarEdgeMaterial`.
+        // Os dois blocos fixos ficam direto sobre o vidro da lista, que é um só de cima a baixo e refrata o mural também ali. As
+        // linhas que rolam por baixo deles se dissolvem (`dissolvesUnderFixedBars`, nas rolagens), em vez de passar nítidas atrás do
+        // seletor, da busca e da contagem.
         .safeAreaBar(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
                 SidebarModePicker(tabs: tabs)
@@ -70,13 +72,13 @@ struct MuralsSidebar: View {
                     SearchFieldView(search: search, isFocused: $isSearchFocused)
                 }
             }
-            // Largura inteira: no modo Desenhar o bloco é só o seletor, estreito, e o material cobriria só a largura dele.
-            .frame(maxWidth: .infinity)
-            .background { SidebarEdgeMaterial(edge: .top) }
+            // No modo Desenhar o bloco é só o seletor, sem a folga de baixo que o campo de busca já traz: a mesma folga mantém o
+            // fim do esmaecimento das linhas no mesmo lugar nos dois modos.
+            .padding(.bottom, tabs.sidebarMode == .draw ? 8 : 0)
         }
         // Uma barra, e não um recuo: com muitos murais a lista passa por baixo, e a seção de música precisa continuar legível.
         .safeAreaBar(edge: .bottom, spacing: 0) {
-            footer.background { SidebarEdgeMaterial(edge: .bottom) }
+            footer
         }
         .frame(width: Self.width)
         // O vidro vai de cima a baixo da janela, por baixo da barra dela e dos semáforos; o conteúdo da lista começa abaixo da barra.
@@ -176,8 +178,11 @@ struct MuralsSidebar: View {
                 }
             }
             .padding(.horizontal, 10)
-            .padding(.top, 4)
+            // Folga que mantém a primeira e a última linha inteiras no repouso: o esmaecimento ocupa os 16 pt junto de cada bloco.
+            .padding(.top, 8)
+            .padding(.bottom, 16)
         }
+        .dissolvesUnderFixedBars()
         .overlay { emptyState(sections: sections) }
     }
 
