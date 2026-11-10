@@ -17,7 +17,6 @@ struct LoadedBookCover: View {
     let origin: Origin
     var width: CGFloat
     var showsShadow = true
-    var fetcher: any MusicArtworkFetching = LaunchConfiguration.musicArtworkFetcher()
 
     /// O mesmo tamanho que o `ThumbnailView` pede (e que a exportação da capa do mural pré-carrega): sem ele, a miniatura do
     /// livro não achava o que já estava em cache.
@@ -56,7 +55,8 @@ struct LoadedBookCover: View {
             // Mural de fora (importado) só busca na rede depois de a pessoa permitir.
             guard let url, remoteContentAllowed else { return }
             image = BookCoverLoader.cached(url)
-            if image == nil { image = await BookCoverLoader.load(url, using: fetcher) }
+            // Nos testes de interface, o buscador falso (sem rede); é lido só aqui, quando a imagem falta de fato.
+            if image == nil { image = await BookCoverLoader.load(url, using: LaunchConfiguration.musicArtworkFetcher()) }
         case .file(let url):
             guard let request = fileRequest else { return }
             image = await ThumbnailCache.shared.image(for: request)
