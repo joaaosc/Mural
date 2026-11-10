@@ -153,7 +153,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         .tabs: "Janela › Mostrar Aba Seguinte, Mostrar Aba Anterior",
         .info: "Arquivo › Informações do Mural…",
         .export: "Arquivo › Exportar como Imagem…, Salvar uma Cópia…",
-        .help: "Ajuda › Tutorial do Mural",
+        .help: "Ajuda › Ajuda do Mural",
         .iCloudShare: "Arquivo › Compartilhar…",
         .home: "Visualizar › Galeria em Grade, Galeria em Lista",
         .galleryGrid: "Visualizar › Galeria em Grade",

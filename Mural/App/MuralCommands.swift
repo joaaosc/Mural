@@ -257,8 +257,10 @@ struct MuralCommands: Commands {
             Button("Abrir Editor de Texto") { EditorHelperLauncher.showEditor() }
             Divider()
         }
-        CommandGroup(after: .help) {
-            Button("Tutorial do Mural") { tabs.requestTutorial() }
+        // O app não tem Livro de Ajuda: o item padrão "Ajuda do Mural" ficava apagado. Aqui ele abre o tutorial.
+        CommandGroup(replacing: .help) {
+            Button("Ajuda do Mural") { tabs.requestTutorial() }
+                .keyboardShortcut("?", modifiers: .command)
         }
         CommandMenu("Cartão") {
             Toggle(
