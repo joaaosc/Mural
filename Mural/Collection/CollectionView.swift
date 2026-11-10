@@ -35,6 +35,8 @@ struct CollectionView: View {
     @State private var placementArea: CGRect = .zero
     /// Volta sozinho a falso, inclusive quando o gesto é cancelado sem `onEnded`.
     @GestureState private var isDraggingSticky = false
+    /// A espera de 120 ms antes do foco de luz da busca: cancelada por um pedido novo e quando a pasta sai da tela.
+    @State private var lightUpTask: Task<Void, Never>?
 
     /// Nome do espaço de coordenadas em que os quadros e os arrastos são medidos. `nonisolated`: as medições
     /// (`onGeometryChange`) leem o nome fora do MainActor.
@@ -130,6 +132,7 @@ struct CollectionView: View {
         }
         // O foco de luz da busca (uma camada só, fora da acessibilidade e sem cliques) sobre a pasta aberta.
         .overlay { RevealSpotlightOverlay(spotlight: session?.spotlight, extendsUnderBars: false) }
+        .onDisappear { lightUpTask?.cancel() }
         // Limpeza adiada do gesto inativo, cancelada se outro gesto começar ou a pasta sair da tela.
         .task(id: isDraggingSticky) {
             guard !isDraggingSticky else { return }
@@ -156,9 +159,10 @@ struct CollectionView: View {
     /// de medir: o quadro do cartão (espaço do conteúdo) menos o canto da área inteira dá o lugar dele na tela. Sem quadro medido, ou
     /// com a pasta já fechada, não há foco.
     private func lightUp(_ id: UUID) {
-        Task { @MainActor in
+        lightUpTask?.cancel()
+        lightUpTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(120))
-            guard let frame = itemFrames[id], let session, session.path.last == .collection(folder.id) else { return }
+            guard !Task.isCancelled, let frame = itemFrames[id], let session, session.path.last == .collection(folder.id) else { return }
             let area = scrollMetrics.visibleRect
             let onScreen = frame.offsetBy(dx: -area.minX, dy: -area.minY)
             guard onScreen.intersects(CGRect(origin: .zero, size: area.size)) else { return }
