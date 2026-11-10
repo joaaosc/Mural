@@ -23,4 +23,21 @@ struct BoardBytesStabilityTests {
         encoder.outputFormatting = [.sortedKeys]
         #expect(try encoder.encode(board) == Self.legacy)
     }
+
+    /// Mural da versão 18 com cartão de app (sem a chave `book`) e áudio: nem o livro nem o app Livros mexem nos bytes dos outros.
+    private static let legacy18 = Data(
+        #"""
+        {"formatVersion":18,"items":[{"appLink":{"app":"shortcuts","title":"Atalho","url":"https://www.icloud.com/shortcuts/abc"},"createdAt":700000000,"id":"44444444-4444-4444-8444-444444444444","kind":"appLink","position":{"x":120,"y":80},"title":"Atalho"},{"createdAt":700000001,"fileName":"BBBBBBBB-0000-4000-8000-000000000005.m4a","id":"55555555-5555-4555-8555-555555555555","kind":"audio","position":{"x":300,"y":80},"title":"Voz"}]}
+        """#.utf8)
+
+    @Test("O mural da versão 18 (cartão de app e áudio) é lido e regravado byte a byte, sem a chave book")
+    func legacyVersion18KeepsItsBytes() throws {
+        let board = try JSONDecoder().decode(Board.self, from: Self.legacy18)
+        #expect(board.formatVersion == 18)
+        #expect(board.requiredFormatVersion == 18, "a versão exigida não sobe sem livro nem destaque")
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        #expect(try encoder.encode(board) == Self.legacy18)
+    }
 }
