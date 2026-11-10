@@ -26,6 +26,10 @@ enum ReadingSearchPhase: Equatable, Sendable {
 @MainActor
 @Observable
 final class ReadingTools {
+    /// A preferência global de duas páginas (`@AppStorage`), a mesma para todos os PDFs.
+    /// shortcut: uma preferência só para todos os documentos; por documento fica para depois, junto das notas.
+    static let twoPagesKey = "pdfTwoPages"
+
     /// O painel está à mostra.
     private(set) var isPanelOpen = false
 
@@ -49,12 +53,19 @@ final class ReadingTools {
     /// Sobe a cada pedido de foco no campo de busca (⌘F); o campo atende o que ainda não atendeu.
     private(set) var searchFocusRequest = 0
 
+    /// O PDF ainda está voltando à posição de leitura gravada. Trocar de uma para duas páginas nessa hora disputaria a posição com
+    /// a restauração, então o botão fica desligado até ela terminar.
+    private(set) var isRestoringPosition = true
+
     @ObservationIgnored private var commands: PDFReadingCommands?
     @ObservationIgnored private var owner: ObjectIdentifier?
 
     var hasDocument: Bool { pageCount > 0 }
 
     var hasResults: Bool { !results.isEmpty }
+
+    /// Dá para trocar entre uma e duas páginas: o documento abriu e a posição de leitura já foi restaurada.
+    var canToggleTwoPages: Bool { hasDocument && !isRestoringPosition }
 
     // MARK: Painel
 
@@ -186,6 +197,10 @@ final class ReadingTools {
         if self.outline != entries { self.outline = entries }
         // Documento que saiu: os achados e o texto buscado eram dele.
         if count == 0, searchPhase != .idle || !query.isEmpty { clearSearch() }
+    }
+
+    func setRestoring(_ isRestoring: Bool) {
+        if isRestoringPosition != isRestoring { isRestoringPosition = isRestoring }
     }
 
     func goToPage(_ index: Int) {

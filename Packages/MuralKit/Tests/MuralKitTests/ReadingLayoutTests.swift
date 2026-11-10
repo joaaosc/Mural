@@ -262,4 +262,24 @@ struct ReadingLayoutTests {
         #expect(page(600).pdfWidth(isFitted: false) == 900)
         #expect(layout(0).pdfWidth(isFitted: false) == 900, "sem medida")
     }
+
+    @Test("PDF em duas páginas: o teto sobe para 2 400 pt e uma página continua como antes")
+    func pdfTwoPagesWidth() {
+        // 3.360 úteis menos 128 de margem: 3.232 passam do teto de uma página (1.400) e do de duas (2.400).
+        #expect(page(3440).pdfWidth(isFitted: true, twoPages: false) == 1400)
+        #expect(page(3440).pdfWidth(isFitted: true, twoPages: true) == 2400)
+        // Entre os tetos: 1.920 úteis menos 128 dão 1.792, que só cabe em duas páginas.
+        #expect(page(2000).pdfWidth(isFitted: true, twoPages: false) == 1400)
+        #expect(abs(page(2000).pdfWidth(isFitted: true, twoPages: true) - 1792) < 0.001)
+        // Abaixo de 1.400 as duas contas coincidem.
+        #expect(page(1240).pdfWidth(isFitted: true, twoPages: true) == page(1240).pdfWidth)
+        // Zoom manual em duas páginas: a largura útil toda, nunca menos que o ajustado.
+        #expect(abs(page(3440).pdfWidth(isFitted: false, twoPages: true) - 3360) < 0.001)
+        #expect(abs(page(2000).pdfWidth(isFitted: false, twoPages: true) - 1920) < 0.001)
+        // Janela estreita e sem medida: o mínimo de 900 de antes.
+        #expect(page(600).pdfWidth(isFitted: true, twoPages: true) == 900)
+        #expect(layout(0).pdfWidth(isFitted: true, twoPages: true) == 900, "sem medida")
+        // O padrão do parâmetro é uma página.
+        #expect(page(3440).pdfWidth(isFitted: true) == page(3440).pdfWidth(isFitted: true, twoPages: false))
+    }
 }

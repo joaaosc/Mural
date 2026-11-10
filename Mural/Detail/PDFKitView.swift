@@ -68,7 +68,16 @@ struct PDFKitView: NSViewRepresentable {
     var zoom: DetailZoomController?
     /// O painel de leitura (sumário, busca, duas páginas) recebe os comandos do `PDFView` por aqui.
     var reading: ReadingTools?
+    /// Duas páginas lado a lado (a preferência `pdfTwoPages`) em vez de uma coluna de páginas.
+    var twoPages = false
     let onLoadStateChange: (PDFLoadState) -> Void
+
+    /// Uma coluna de páginas ou duas lado a lado, como um livro aberto (a primeira sozinha, como a capa). Aplicado antes da
+    /// instalação e da restauração da posição, para o PDF abrir já no modo certo.
+    static func configureDisplay(of view: PDFView, twoPages: Bool) {
+        view.displayMode = twoPages ? .twoUpContinuous : .singlePageContinuous
+        view.displaysAsBook = twoPages
+    }
 
     func makeNSView(context: Context) -> PDFView {
         let view = PDFView()
@@ -78,7 +87,8 @@ struct PDFKitView: NSViewRepresentable {
             context.coordinator.zoom = zoom
         }
         if let reading { context.coordinator.attachReading(reading, to: view) }
-        view.displayMode = .singlePageContinuous
+        Self.configureDisplay(of: view, twoPages: twoPages)
+        context.coordinator.displaysTwoPages = twoPages
         // O padrão do PDFView é manual: sem isto o quadro abriria na largura toda e encolheria quando a restauração ajustasse.
         view.autoScales = true
         view.backgroundColor = .clear
@@ -92,6 +102,7 @@ struct PDFKitView: NSViewRepresentable {
         if context.coordinator.update(url: url, in: view) {
             context.coordinator.loadDocument(at: url, into: view)
         }
+        context.coordinator.setTwoPages(twoPages, in: view)
     }
 
     func makeCoordinator() -> Coordinator {
@@ -115,7 +126,10 @@ struct PDFKitView: NSViewRepresentable {
         private var pendingCapture: Task<Void, Never>?
         private var savedPosition: ReadingPosition?
         private var presentationToken: ReadingPresentationToken?
-        private var isRestoring = true
+        private var isRestoring = true {
+            // O botão de duas páginas espera a restauração terminar (ver `setTwoPages`).
+            didSet { if isRestoring != oldValue { reading?.setRestoring(isRestoring) } }
+        }
         private var restoreApplied = false
         private var expectedPageIndex: Int?
         private var expectedScale: CGFloat?
@@ -524,6 +538,22 @@ struct PDFKitView: NSViewRepresentable {
         func attachReading(_ tools: ReadingTools, to view: PDFView) {
             reading = tools
             tools.attachPDF(readingCommands(for: view), owner: self)
+            tools.setRestoring(isRestoring)
+        }
+
+        /// O modo de exibição em uso: uma coluna de páginas ou duas lado a lado.
+        var displaysTwoPages = false
+
+        /// Troca entre uma e duas páginas guardando o destino de agora: o ajuste automático volta a ligar (a escala de uma página
+        /// não serve para duas) e o PDF retorna ao destino. Durante a restauração da posição só o modo muda; a restauração, que
+        /// reaplica o destino salvo a cada mudança de layout, segue sozinha.
+        func setTwoPages(_ twoPages: Bool, in view: PDFView) {
+            guard twoPages != displaysTwoPages else { return }
+            displaysTwoPages = twoPages
+            let destination = isRestoring ? nil : view.currentDestination
+            PDFKitView.configureDisplay(of: view, twoPages: twoPages)
+            view.autoScales = true
+            if let destination { view.go(to: destination) }
         }
 
         /// Comandos que agem no `PDFView` sem segurá-lo: a view some com a página.

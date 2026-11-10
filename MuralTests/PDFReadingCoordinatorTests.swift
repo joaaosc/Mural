@@ -14,7 +14,7 @@ struct PDFReadingCoordinatorTests {
     }
 
     /// Um `PDFView` com o documento já dentro e as ferramentas ligadas a ele pelo coordenador, como o `makeNSView` faz.
-    private func rig(_ document: PDFDocument) -> Rig {
+    private func makeRig(_ document: PDFDocument) -> Rig {
         let view = PDFView(frame: CGRect(x: 0, y: 0, width: 900, height: 600))
         view.document = document
         let coordinator = PDFKitView.Coordinator(
@@ -22,16 +22,21 @@ struct PDFReadingCoordinatorTests {
         let tools = ReadingTools()
         coordinator.attachReading(tools, to: view)
         tools.setDocument(pageCount: document.pageCount)
+        // Sem sessão não há posição a restaurar: a instalação libera o botão de duas páginas.
+        coordinator.install(on: view)
         return Rig(view: view, coordinator: coordinator, tools: tools)
     }
 
+    private func currentIndex(of view: PDFView, in document: PDFDocument) -> Int? {
+        view.currentPage.map { document.index(for: $0) }
+    }
+
     @Test("Clicar numa linha do painel leva o PDFView até a página")
-    func goToPageMovesTheView() throws {
+    func goToPageMovesTheView() async throws {
         let document = try PDFReadingFixtures.document(pages: ["Um", "Dois", "Três"])
-        let rig = rig(document)
+        let rig = makeRig(document)
         rig.tools.goToPage(2)
-        let page = try #require(rig.view.currentPage)
-        #expect(document.index(for: page) == 2)
+        #expect(await PDFReadingFixtures.wait { currentIndex(of: rig.view, in: document) == 2 })
         rig.coordinator.invalidate()
     }
 
@@ -40,7 +45,7 @@ struct PDFReadingCoordinatorTests {
         let document = try PDFReadingFixtures.document(pages: [
             "Introdução. A ação do usuário é simples.", "AÇÃO em maiúsculas e acao sem acento.", "Terceira página sem nada.",
         ])
-        let rig = rig(document)
+        let rig = makeRig(document)
         rig.tools.beginSearch()
         rig.tools.search(for: "acao")
         #expect(await PDFReadingFixtures.wait { rig.tools.searchPhase == .finished })
@@ -51,8 +56,10 @@ struct PDFReadingCoordinatorTests {
 
         rig.tools.nextResult()
         #expect(rig.tools.searchSummary == "2 de 3")
-        let page = try #require(rig.view.currentPage)
-        #expect(document.index(for: page) == rig.tools.results[1].pageIndex)
+        #expect(
+            await PDFReadingFixtures.wait {
+                currentIndex(of: rig.view, in: document) == rig.tools.results[1].pageIndex
+            })
 
         rig.tools.close()
         #expect((rig.view.highlightedSelections ?? []).isEmpty)
@@ -65,7 +72,7 @@ struct PDFReadingCoordinatorTests {
     func typingCancelsThePreviousSearch() async throws {
         let body = (0..<40).map { "linha \($0) com palavra e Palavra e PALAVRA." }.joined(separator: "\n")
         let document = try PDFReadingFixtures.document(pages: Array(repeating: body, count: 10))
-        let rig = rig(document)
+        let rig = makeRig(document)
         rig.tools.search(for: "palavra")
         rig.tools.search(for: "linha 39")
         #expect(await PDFReadingFixtures.wait { rig.tools.searchPhase == .finished })
@@ -76,7 +83,7 @@ struct PDFReadingCoordinatorTests {
     @Test("Ao fechar a página o coordenador solta os comandos e esvazia o painel")
     func invalidateDetachesTheTools() async throws {
         let document = try PDFReadingFixtures.document(pages: ["Um texto", "Outro texto"])
-        let rig = rig(document)
+        let rig = makeRig(document)
         rig.tools.search(for: "texto")
         #expect(await PDFReadingFixtures.wait { rig.tools.searchPhase == .finished })
         rig.coordinator.invalidate()
@@ -85,5 +92,56 @@ struct PDFReadingCoordinatorTests {
         #expect(rig.tools.searchPhase == .idle)
         rig.tools.goToPage(0)
         #expect(!document.isFinding)
+    }
+
+    // MARK: Duas páginas
+
+    @Test("Duas páginas: o PDFView muda de modo, liga o ajuste automático e continua na mesma página")
+    func twoPagesKeepsThePage() async throws {
+        let document = try PDFReadingFixtures.document(pages: ["Um", "Dois", "Três"])
+        let rig = makeRig(document)
+        rig.view.go(to: try #require(document.page(at: 2)))
+        #expect(await PDFReadingFixtures.wait { currentIndex(of: rig.view, in: document) == 2 })
+        rig.view.autoScales = false
+
+        rig.coordinator.setTwoPages(true, in: rig.view)
+        #expect(rig.view.displayMode == .twoUpContinuous)
+        #expect(rig.view.displaysAsBook)
+        #expect(rig.view.autoScales, "a escala de uma página não serve para duas")
+        try await Task.sleep(for: .milliseconds(250))
+        #expect(currentIndex(of: rig.view, in: document) == 2)
+
+        rig.coordinator.setTwoPages(false, in: rig.view)
+        #expect(rig.view.displayMode == .singlePageContinuous)
+        #expect(!rig.view.displaysAsBook)
+        try await Task.sleep(for: .milliseconds(250))
+        #expect(currentIndex(of: rig.view, in: document) == 2)
+        rig.coordinator.invalidate()
+    }
+
+    @Test("Pedir o modo que já está em uso não refaz nada")
+    func sameModeIsIgnored() throws {
+        let document = try PDFReadingFixtures.document(pages: ["Um", "Dois"])
+        let rig = makeRig(document)
+        rig.view.autoScales = false
+        rig.coordinator.setTwoPages(false, in: rig.view)
+        #expect(!rig.view.autoScales, "o zoom manual fica quando o modo não muda")
+        rig.coordinator.invalidate()
+    }
+
+    @Test("O botão de duas páginas espera a restauração da posição terminar")
+    func twoPagesButtonWaitsForRestoration() throws {
+        let document = try PDFReadingFixtures.document(pages: ["Um", "Dois"])
+        let view = PDFView(frame: CGRect(x: 0, y: 0, width: 900, height: 600))
+        view.document = document
+        let coordinator = PDFKitView.Coordinator(
+            itemID: UUID(), url: URL(fileURLWithPath: "/tmp/leitura.pdf"), session: nil, onLoadStateChange: { _ in })
+        let tools = ReadingTools()
+        coordinator.attachReading(tools, to: view)
+        tools.setDocument(pageCount: document.pageCount)
+        #expect(!tools.canToggleTwoPages, "a posição ainda não foi restaurada")
+        coordinator.install(on: view)
+        #expect(tools.canToggleTwoPages)
+        coordinator.invalidate()
     }
 }

@@ -90,9 +90,15 @@ public struct ReadingLayout: Equatable, Sendable {
     /// PDF: a largura toda menos 64 pt de cada lado, entre os 900 de antes e 1.400.
     public var pdfWidth: CGFloat { Self.clamp(available.width - 2 * 64, 900, 1400) }
 
+    /// PDF em duas páginas lado a lado: a mesma conta de `pdfWidth`, com o teto em 2.400 pt (as duas páginas pedem o dobro).
+    public var pdfTwoPagesWidth: CGFloat { Self.clamp(available.width - 2 * 64, 900, 2400) }
+
     /// PDF com zoom manual: a largura útil toda (nunca menos que `pdfWidth`), para o documento ampliado não ficar numa janela
-    /// estreita com rolagem lateral. Ajustado à página, vale `pdfWidth`.
-    public func pdfWidth(isFitted: Bool) -> CGFloat { isFitted ? pdfWidth : max(pdfWidth, available.width) }
+    /// estreita com rolagem lateral. Ajustado à página, vale `pdfWidth` (`pdfTwoPagesWidth` em duas páginas).
+    public func pdfWidth(isFitted: Bool, twoPages: Bool = false) -> CGFloat {
+        let fitted = twoPages ? pdfTwoPagesWidth : pdfWidth
+        return isFitted ? fitted : max(fitted, available.width)
+    }
 
     /// Post-it ampliado: 60 % do lado menor da página, entre 420 e 720 pt.
     public var stickySide: CGFloat { Self.clamp(0.6 * min(available.width, available.height), 420, 720) }

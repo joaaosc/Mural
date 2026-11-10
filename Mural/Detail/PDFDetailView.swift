@@ -12,6 +12,7 @@ struct PDFDetailView: View {
     @Environment(\.readingLayout) private var layout
     @Environment(DetailZoomController.self) private var zoom: DetailZoomController?
     @Environment(ReadingTools.self) private var reading: ReadingTools?
+    @AppStorage(ReadingTools.twoPagesKey) private var twoPages = false
 
     var body: some View {
         Group {
@@ -19,7 +20,7 @@ struct PDFDetailView: View {
                 ZStack {
                     PDFKitView(
                         itemID: itemID, url: url, session: session, zoom: zoom, reading: reading,
-                        onLoadStateChange: { loadState = $0 })
+                        twoPages: twoPages, onLoadStateChange: { loadState = $0 })
                         .id(retryID)
                     switch loadState {
                     case .loading:
@@ -52,7 +53,7 @@ struct PDFDetailView: View {
             }
         }
         // Zoom manual: a largura útil toda, para o PDF ampliado não ficar numa janela estreita com rolagem lateral.
-        .frame(maxWidth: layout.pdfWidth(isFitted: zoom?.pdfIsFitted ?? true))
+        .frame(maxWidth: layout.pdfWidth(isFitted: zoom?.pdfIsFitted ?? true, twoPages: twoPages))
         .padding(.top, 64)
         .padding(.bottom, 70)
     }

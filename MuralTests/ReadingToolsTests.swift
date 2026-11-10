@@ -112,6 +112,22 @@ struct ReadingToolsTests {
         #expect(recorder.visitedPages == [1])
     }
 
+    @Test("Trocar entre uma e duas páginas só vale com o documento aberto e a posição restaurada")
+    func twoPagesToggleNeedsDocumentAndRestoredPosition() {
+        let tools = ReadingTools()
+        #expect(ReadingTools.twoPagesKey == "pdfTwoPages")
+        #expect(!tools.canToggleTwoPages)
+        tools.setDocument(pageCount: 3)
+        #expect(!tools.canToggleTwoPages, "a restauração da posição ainda não terminou")
+        tools.setRestoring(false)
+        #expect(tools.canToggleTwoPages)
+        tools.setRestoring(true)
+        #expect(!tools.canToggleTwoPages)
+        tools.setRestoring(false)
+        tools.setDocument(pageCount: 0)
+        #expect(!tools.canToggleTwoPages, "sem documento não há o que trocar")
+    }
+
     // MARK: Busca
 
     @Test("⌘F abre o painel na aba Busca e pede o foco do campo a cada vez")

@@ -8,6 +8,8 @@ struct DetailZoomPill: View {
     let zoom: DetailZoomController
     /// As ferramentas de leitura do PDF (painel, duas páginas); `nil` nas prévias.
     var reading: ReadingTools?
+    /// Duas páginas lado a lado no PDF (preferência global, a mesma do menu Visualizar).
+    @AppStorage(ReadingTools.twoPagesKey) private var twoPages = false
 
     var body: some View {
         HStack(spacing: 2) {
@@ -66,6 +68,14 @@ struct DetailZoomPill: View {
                         reading.togglePanel()
                     }
                     .accessibilityIdentifier("detail-panel-toggle")
+                    button(
+                        twoPages ? "Mostrar uma página" : "Mostrar duas páginas",
+                        symbol: twoPages ? "rectangle.split.2x1.fill" : "rectangle.split.2x1", shortcut: nil,
+                        isEnabled: reading.canToggleTwoPages
+                    ) {
+                        twoPages.toggle()
+                    }
+                    .accessibilityIdentifier("detail-two-pages")
                 }
             case .none:
                 EmptyView()

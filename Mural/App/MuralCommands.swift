@@ -13,6 +13,8 @@ struct MuralCommands: Commands {
     @FocusedValue(DetailZoomController.self) private var detailZoom
     /// Painel de leitura do PDF aberto; `nil` fora de uma página de PDF.
     @FocusedValue(ReadingTools.self) private var reading
+    /// Duas páginas lado a lado no PDF; a mesma preferência do botão da pílula de zoom.
+    @AppStorage(ReadingTools.twoPagesKey) private var pdfTwoPages = false
     @FocusedValue(FocusedBoardActions.self) private var actions
     @FocusedValue(\.markdownFormatting) private var formatting
     /// `true` enquanto a janela principal (a que tem a barra de ferramentas) está em foco.
@@ -235,12 +237,14 @@ struct MuralCommands: Commands {
                 .disabled(!(actions?.canFilter ?? false))
             }
             Section {
-                // Só com um PDF aberto: sumário, busca e (nos próximos itens) as duas páginas.
+                // Só com um PDF aberto: o painel (sumário e busca) e as duas páginas.
                 Button(reading?.isPanelOpen == true ? "Ocultar Painel de Leitura" : "Mostrar Painel de Leitura") {
                     reading?.togglePanel()
                 }
                 .keyboardShortcut("i", modifiers: [.command, .control])
                 .disabled(reading == nil)
+                Button(pdfTwoPages ? "Mostrar Uma Página" : "Mostrar Duas Páginas") { pdfTwoPages.toggle() }
+                    .disabled(!(reading?.canToggleTwoPages ?? false))
             }
             Section {
                 // Mosaico como num gerenciador de janelas; ⌘Z devolve os cartões.
