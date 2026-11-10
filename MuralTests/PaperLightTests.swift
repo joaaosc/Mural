@@ -63,9 +63,9 @@ struct PaperLightTests {
         }
     }
 
-    @Test("A variação de luminância não passa de 3 % e a animação não passa de 20 quadros por segundo")
+    @Test("A variação de luminância não passa de 3 % e a animação não passa de 4 quadros por segundo")
     func budget() {
         #expect(PaperLight.maximumStrength <= 0.03)
-        #expect(PaperLight.framesPerSecond <= 20)
+        #expect(PaperLight.framesPerSecond <= 4)
     }
 }

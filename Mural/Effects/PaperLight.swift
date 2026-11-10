@@ -2,11 +2,13 @@ import SwiftUI
 
 /// A luz de fundo do papel (shader Metal `muralPaperLight`): um jogo de luz muito lento e suave por baixo dos cartões do mural,
 /// como papel sob luz natural. É o efeito de fundo do app, então tem as regras dele: UMA camada por janela, no máximo 20 quadros
-/// por segundo, pausada (filtro desligado, sem desenhar nada) quando não há quem olhe, e com variação de luminância de no máximo
+/// por segundo (aqui, 4), fora da árvore (nada montado) quando não há quem olhe, e com variação de luminância de no máximo
 /// ~3 %.
 nonisolated enum PaperLight {
-    /// Teto de quadros por segundo da animação (`TimelineView`).
-    static let framesPerSecond = 20.0
+    /// Quadros por segundo da animação (`TimelineView`), bem abaixo do teto de 20: a luz anda ~10 pt por segundo, então 4 quadros por
+    /// segundo dão saltos de ~2,5 pt (invisíveis num degradê tão largo e fraco). Medido em Debug com o mural parado: 4 quadros/s
+    /// custaram ~0,1 a 1 % de um núcleo (desligado: ~0 %); 5, 10 e 20 custaram 12 a 15 % numa rodada anterior (talvez com ruído de GPU de outro trabalho), então não suba disso sem medir de novo.
+    static let framesPerSecond = 4.0
     /// O alfa máximo do véu de luz, e com ele a variação máxima de luminância.
     static let maximumStrength: Float = 0.03
     /// Quanto o mural fica calmo (sem rolagem, zoom ou arrasto) antes de a luz voltar: rolar e parar em seguida não liga e desliga.
@@ -73,8 +75,9 @@ final class PaperLightActivity {
     var isBusy: Bool { isScrolling || isDragging || isPinching }
 }
 
-/// A camada de luz: um `Rectangle` por baixo dos cartões (no fundo do mural, por cima do degradê), com o filtro ligado só
-/// enquanto a luz anda ou entra e sai. Não recebe cliques e não existe para a acessibilidade.
+/// A camada de luz: UMA, no fundo do mural (por cima do degradê, por baixo dos cartões). O retângulo, o relógio e o filtro Metal só
+/// existem na árvore enquanto a luz anda (entra e sai por transição de opacidade); fora disso a camada é um contêiner vazio, sem
+/// nada a desenhar. Não recebe cliques e não existe para a acessibilidade.
 struct PaperLightLayer: View {
     let activity: PaperLightActivity
 
@@ -84,7 +87,7 @@ struct PaperLightLayer: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-    /// A luz está ligada (entrando ou andando). Falso: o filtro sai de cena depois da saída suave.
+    /// A luz está na árvore (entrando ou andando). Falso: nada montado.
     @State private var isRunning = false
     /// O instante em que a luz começou a andar desta vez; o tempo do shader conta daqui.
     @State private var runStart = Date.now
@@ -97,14 +100,20 @@ struct PaperLightLayer: View {
         let allowed = conditions.allowsRunning
         let appearance = PaletteAppearance(colorScheme: colorScheme, contrast: contrast)
         let tone = PaperLight.tone(in: ThemeStore.shared.palette.tones(appearance), isDark: appearance.isDark).color()
-        TimelineView(.animation(minimumInterval: 1 / PaperLight.framesPerSecond, paused: !isRunning)) { timeline in
-            Rectangle()
-                .fill(.black)
-                .modifier(
-                    PaperLightPass(
-                        amount: isRunning ? 1 : 0, elapsed: Float(max(0, timeline.date.timeIntervalSince(runStart))),
-                        tone: tone))
+        ZStack {
+            if isRunning {
+                TimelineView(.animation(minimumInterval: 1 / PaperLight.framesPerSecond)) { timeline in
+                    Rectangle()
+                        .fill(.black)
+                        .colorEffect(
+                            ShaderLibrary.default.muralPaperLight(
+                                .float(Float(max(0, timeline.date.timeIntervalSince(runStart)))),
+                                .float(PaperLight.maximumStrength), .color(tone)))
+                }
+                .transition(.opacity)
+            }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .task(id: allowed) {
@@ -120,24 +129,5 @@ struct PaperLightLayer: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
-    }
-}
-
-/// O filtro da luz, com a entrada e a saída suaves (`amount` de 0 a 1 animado). Em 0 o filtro fica desligado e a camada nem é
-/// desenhada: um `Rectangle` preto sem o filtro cobriria o mural.
-@Animatable
-struct PaperLightPass: ViewModifier {
-    var amount: Double
-    @AnimatableIgnored var elapsed: Float
-    @AnimatableIgnored var tone: Color
-
-    func body(content: Content) -> some View {
-        content
-            .colorEffect(
-                ShaderLibrary.default.muralPaperLight(
-                    .float(elapsed), .float(Float(amount) * PaperLight.maximumStrength), .color(tone)),
-                isEnabled: amount > 0.001
-            )
-            .opacity(amount > 0.001 ? 1 : 0)
     }
 }
