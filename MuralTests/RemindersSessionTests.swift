@@ -89,6 +89,19 @@ struct RemindersSessionTests {
         #expect(model.item(id: second)?.parentID == nil)
     }
 
+    @Test("addReminders(into:) com pasta apagada enquanto a folha estava aberta põe os cartões na raiz")
+    func addIntoDeletedFolderGoesToRoot() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, fake) = try await makeSession(directory: directory)
+        let model = try #require(session.model)
+        let requested = model.createFolder(named: "Apagada")
+        model.delete(requested.id)
+        let snapshot = await firstSnapshot(fake)
+        let id = try #require(session.addReminders([snapshot], into: requested.id).first)
+        #expect(model.item(id: id)?.parentID == nil)
+    }
+
     @Test("refresh atualiza título e estado mudados no Lembretes")
     func refreshUpdates() async throws {
         let directory = try root()

@@ -1235,7 +1235,9 @@ final class BoardWindowSession {
     @discardableResult
     func addReminders(_ snapshots: [ReminderSnapshot], into folderID: UUID?) -> [UUID] {
         guard acceptsNewContent, let model, !snapshots.isEmpty else { return [] }
-        let created = model.addReminders(snapshots, into: folderID)
+        // A pasta guardada ao abrir a folha pode ter sido apagada (por outro Mac) enquanto ela estava aberta: vai para a raiz.
+        let parentID = folderID.flatMap { id in model.item(id: id)?.kind == .folder ? id : nil }
+        let created = model.addReminders(snapshots, into: parentID)
         recordCreation("Adicionar Lembretes", items: Set(created.map(\.id)))
         captureBoardIfNeeded()
         return created.map(\.id)
