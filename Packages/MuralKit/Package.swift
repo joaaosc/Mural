@@ -13,7 +13,7 @@ let package = Package(
     ],
     dependencies: [
         // Dependência remota usada pelos recursos de seleção e geração de texto.
-        .package(url: "https://github.com/joaaosc/StretchText.git", from: "1.0.0")
+        .package(url: "https://github.com/joaaosc/StretchText.git", from: "1.1.0")
     ],
     targets: [
         .target(

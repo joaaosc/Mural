@@ -19,7 +19,7 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../MuralKit"),
-        .package(url: "https://github.com/joaaosc/StretchText.git", from: "1.0.0"),
+        .package(url: "https://github.com/joaaosc/StretchText.git", from: "1.1.0"),
     ],
     targets: [
         .target(
