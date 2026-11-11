@@ -34,6 +34,13 @@ struct MapSnapshotCacheTests {
         #expect(key(latitude: -23.5505) != key(latitude: -23.5515))
     }
 
+    @Test("O cache tem teto em bytes de pixels, e o custo de cada mapa é o tamanho dele em RGBA")
+    func hasAByteLimit() {
+        #expect(key().byteCost == 300 * 2 * 140 * 2 * 4)
+        #expect(MapSnapshotCache().byteLimit == MapSnapshotCache.defaultByteLimit)
+        #expect(MapSnapshotCache(byteLimit: 1_000).byteLimit == 1_000)
+    }
+
     @Test("No máximo dois renders ao mesmo tempo")
     func limitsConcurrency() async {
         var running = 0

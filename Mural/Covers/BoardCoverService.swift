@@ -90,6 +90,7 @@ final class BoardCoverService {
     private let defaultPalette: @MainActor () -> ThemePalette
     private let customCoverMark: @MainActor () -> String
     private let memoryLimit: Int
+    private let memoryByteLimit: Int
     /// Quanto o mural aberto precisa ficar sem mudar para a capa dele ser redesenhada (o desenho ocupa a thread principal).
     private let liveRedrawDelay: Duration
 
@@ -106,6 +107,7 @@ final class BoardCoverService {
     /// Os murais dos pedidos, para refazer a capa de um deles quando o tema muda sem novo pedido.
     @ObservationIgnored private var knownEntries: [BoardID: BoardLibraryEntry] = [:]
     @ObservationIgnored private var isObservingThemes = false
+    @ObservationIgnored private var memoryPressure: (any DispatchSourceMemoryPressure)?
     @ObservationIgnored private var isDrainScheduled = false
     /// Os redesenhos que esperam a pausa nas mudanças, um por mural aberto: cada mudança nova refaz a espera.
     @ObservationIgnored private var liveRedraws: [BoardID: Task<Void, Never>] = [:]
@@ -126,6 +128,7 @@ final class BoardCoverService {
     ///   - render: quem desenha a capa; os testes trocam por um que conta as chamadas.
     ///   - memoryLimit: quantas imagens ficam na memória; passando disso, saem as menos recentes que nenhum pedido vivo
     ///     inclui (a união dos pedidos de todos os requisitantes nunca é descartada, mesmo acima do limite).
+    ///   - memoryByteLimit: quantos bytes de pixels as imagens fora de qualquer pedido podem somar; vale junto com `memoryLimit`.
     ///   - liveRedrawDelay: a pausa nas mudanças de um mural aberto, com capa já à mostra, antes de a capa ser redesenhada; os
     ///     testes encurtam.
     init(
@@ -139,6 +142,7 @@ final class BoardCoverService {
             await BoardCoverRenderer.render(board: $0, model: $1, linkPreviewFiles: $2, palette: $3)
         },
         memoryLimit: Int = 30,
+        memoryByteLimit: Int = 48 * 1024 * 1024,
         liveRedrawDelay: Duration = .seconds(2)
     ) {
         self.library = library
@@ -149,6 +153,7 @@ final class BoardCoverService {
         self.customCoverMark = customCoverMark
         self.render = render
         self.memoryLimit = memoryLimit
+        self.memoryByteLimit = memoryByteLimit
         self.liveRedrawDelay = liveRedrawDelay
     }
 
@@ -166,6 +171,7 @@ final class BoardCoverService {
         pending = mine + pending.filter { !seen.contains($0.manifest.id) && wanted.contains($0.manifest.id) }
         for entry in entries { knownEntries[entry.manifest.id] = entry }
         observeThemesIfNeeded()
+        observeMemoryPressureIfNeeded()
         for id in seen { touch(id) }
         trimMemory()
         if !pending.isEmpty { scheduleDrain() }
@@ -476,15 +482,38 @@ final class BoardCoverService {
         memory[id] = nil
     }
 
-    /// Passando de `memoryLimit` imagens, descarta as menos recentes que nenhum pedido vivo inclui.
+    /// Os bytes de pixels de uma imagem na memória.
+    nonisolated static func byteCount(of image: CGImage) -> Int { image.bytesPerRow * image.height }
+
+    /// Passando de `memoryLimit` imagens ou de `memoryByteLimit` bytes, descarta as menos recentes que nenhum pedido vivo inclui.
     private func trimMemory() {
-        guard images.count > memoryLimit else { return }
+        var bytes = images.values.reduce(0) { $0 + Self.byteCount(of: $1) }
+        guard images.count > memoryLimit || bytes > memoryByteLimit else { return }
+        let requested = requestedIDs
         let leastRecentFirst = images.keys
-            .filter { !requestedIDs.contains($0) }
+            .filter { !requested.contains($0) }
             .sorted { (memory[$0]?.lastUse ?? 0) < (memory[$1]?.lastUse ?? 0) }
-        for id in leastRecentFirst where images.count > memoryLimit {
+        for id in leastRecentFirst where images.count > memoryLimit || bytes > memoryByteLimit {
+            bytes -= images[id].map(Self.byteCount(of:)) ?? 0
             forget(id)
         }
+    }
+
+    /// Solta todas as imagens que nenhum pedido vivo inclui (o que não está na tela); as pedidas ficam.
+    func releaseUnrequested() {
+        let requested = requestedIDs
+        for id in Array(images.keys) where !requested.contains(id) { forget(id) }
+    }
+
+    /// Com o sistema pedindo memória (aviso ou crítico), solta o que ninguém está vendo. A fonte vive tanto quanto o serviço.
+    private func observeMemoryPressureIfNeeded() {
+        guard memoryPressure == nil else { return }
+        let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
+        source.setEventHandler { [weak self] in
+            MainActor.assumeIsolated { self?.releaseUnrequested() }
+        }
+        source.resume()
+        memoryPressure = source
     }
 
     // MARK: Disco, fora da thread principal
@@ -492,10 +521,8 @@ final class BoardCoverService {
     /// A capa mais recente do mural no disco, decodificada na hora para a vitrine não decodificar ao desenhar.
     @concurrent
     private nonisolated static func readStoredCover(files: BoardCoverFiles, boardID: BoardID) async -> StoredCover? {
-        let options: [CFString: Any] = [kCGImageSourceShouldCacheImmediately: true]
         guard let cover = files.latest(for: boardID),
-            let source = CGImageSourceCreateWithURL(cover.url as CFURL, nil),
-            let image = CGImageSourceCreateImageAtIndex(source, 0, options as CFDictionary)
+            let image = decodeCover(at: cover.url, maxPixelSize: coverMaxPixelSize)
         else { return nil }
         return StoredCover(revision: cover.revision, variant: cover.variant, image: image)
     }
@@ -511,4 +538,22 @@ final class BoardCoverService {
     private nonisolated static func sweepCovers(files: BoardCoverFiles, keeping boardIDs: Set<BoardID>) async {
         files.sweep(keeping: boardIDs)
     }
+}
+
+/// O lado maior, em pixels, com que uma capa do disco é decodificada: o tamanho com que o desenho a grava
+/// (320 pt de `BoardCoverView.size` na escala 2 do `BoardCoverRenderer`; um teste confere a conta). Um arquivo maior que isso (corrompido, de outra versão) não
+/// ocupa mais memória do que uma capa normal.
+nonisolated let coverMaxPixelSize = 640
+
+/// Decodifica a imagem do arquivo sem passar de `maxPixelSize` no lado maior (ImageIO), já pronta para desenhar. Devolve
+/// `nil` se o arquivo não é uma imagem legível.
+nonisolated func decodeCover(at url: URL, maxPixelSize: Int) -> CGImage? {
+    let options: [CFString: Any] = [
+        kCGImageSourceCreateThumbnailFromImageAlways: true,
+        kCGImageSourceCreateThumbnailWithTransform: true,
+        kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
+        kCGImageSourceShouldCacheImmediately: true,
+    ]
+    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+    return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
 }

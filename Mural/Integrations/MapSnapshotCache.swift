@@ -27,6 +27,9 @@ final class MapSnapshotCache {
             self.scale = max(1, Int(scale.rounded()))
         }
 
+        /// Os bytes de pixels da imagem (RGBA) que este pedido gera: o custo dela no cache.
+        var byteCost: Int { width * scale * height * scale * 4 }
+
         fileprivate var cacheName: NSString { "\(latitudeE4),\(longitudeE4),\(width)x\(height),\(isDark),\(scale)" as NSString }
     }
 
@@ -47,10 +50,19 @@ final class MapSnapshotCache {
     private let maxConcurrent: Int
     private let render: (Key) async -> NSImage?
 
-    init(maxConcurrent: Int = 2, render: @escaping (Key) async -> NSImage? = MapSnapshotCache.renderWithMapKit) {
+    /// O teto de pixels guardados: os mapas de cartões que saíram da tela não passam disso, qualquer que seja o tamanho deles.
+    static let defaultByteLimit = 32 * 1024 * 1024
+
+    var byteLimit: Int { cache.totalCostLimit }
+
+    init(
+        maxConcurrent: Int = 2, byteLimit: Int = MapSnapshotCache.defaultByteLimit,
+        render: @escaping (Key) async -> NSImage? = MapSnapshotCache.renderWithMapKit
+    ) {
         self.maxConcurrent = maxConcurrent
         self.render = render
         cache.countLimit = 60
+        cache.totalCostLimit = byteLimit
     }
 
     func cachedImage(for key: Key) -> NSImage? { cache.object(forKey: key.cacheName) }
@@ -76,7 +88,7 @@ final class MapSnapshotCache {
             let image = Task.isCancelled ? nil : await render(key)
             if inFlight[key] === pending { inFlight[key] = nil }
             if let image {
-                cache.setObject(image, forKey: key.cacheName)
+                cache.setObject(image, forKey: key.cacheName, cost: key.byteCost)
             } else if !Task.isCancelled {
                 failures[key] = Date()
             }

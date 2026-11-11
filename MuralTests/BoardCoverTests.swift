@@ -458,6 +458,63 @@ struct BoardCoverTests {
         #expect(probe.calls == 4, "a capa dispensada voltou do disco, sem novo desenho")
     }
 
+    @Test("O limite em bytes também descarta as capas fora do pedido, mesmo abaixo do limite de quantidade")
+    func byteLimitDropsLeastRecentOutsideTheRequest() async throws {
+        let fixture = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        var entries: [BoardLibraryEntry] = []
+        for name in ["A", "B", "C"] {
+            entries.append(try await makeBoard(name, revision: 1, in: fixture))
+        }
+        // Teto de 1 byte: nenhuma imagem cabe, então só as do pedido vivo ficam.
+        let service = makeService(fixture, probe: CoverRenderProbe(), memoryLimit: 30, memoryByteLimit: 1)
+
+        service.request(entries)
+        await service.waitUntilIdle()
+        #expect(service.images.count == 3, "todas estão no pedido: nenhuma sai")
+
+        service.request([entries[2]])
+        #expect(Set(service.images.keys) == [entries[2].manifest.id])
+    }
+
+    @Test("Pressão de memória solta o que o pedido não inclui e mantém o que está na tela")
+    func releaseUnrequestedKeepsOnlyTheRequest() async throws {
+        let fixture = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        var entries: [BoardLibraryEntry] = []
+        for name in ["A", "B", "C"] {
+            entries.append(try await makeBoard(name, revision: 1, in: fixture))
+        }
+        let service = makeService(fixture, probe: CoverRenderProbe())
+        service.request(entries)
+        await service.waitUntilIdle()
+        #expect(service.images.count == 3)
+
+        // Pedido reduzido a uma capa com o limite folgado: as outras continuam na memória até a pressão chegar.
+        service.request([entries[0]])
+        #expect(service.images.count == 3)
+        service.releaseUnrequested()
+        #expect(Set(service.images.keys) == [entries[0].manifest.id])
+    }
+
+    @Test("A capa do disco é decodificada sem passar do tamanho pedido, e uma menor não é ampliada")
+    func decodeNeverExceedsTheRequestedSize() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("capa-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let big = directory.appendingPathComponent("grande.png")
+        let small = directory.appendingPathComponent("pequena.png")
+        try Self.solidPNG(width: 1_200, height: 800, color: Self.red).write(to: big)
+        try Self.solidPNG(width: 200, height: 100, color: Self.red).write(to: small)
+
+        #expect(CGFloat(coverMaxPixelSize) == BoardCoverView.size.width * BoardCoverRenderer.scale)
+        let reduced = try #require(decodeCover(at: big, maxPixelSize: 640))
+        #expect(max(reduced.width, reduced.height) == 640)
+        let kept = try #require(decodeCover(at: small, maxPixelSize: 640))
+        #expect(kept.width == 200 && kept.height == 100)
+        #expect(decodeCover(at: directory.appendingPathComponent("nada.png"), maxPixelSize: 640) == nil)
+    }
+
     // MARK: Serviço, mural aberto
 
     @Test("Mural aberto: desenha do modelo vivo, só de novo se mudou, e nada vai para o disco")
@@ -885,12 +942,12 @@ struct BoardCoverTests {
 
     private func makeService(
         _ fixture: Fixture, probe: CoverRenderProbe, live: [LiveBoard] = [], defaultPalette: ThemePalette = .neutral,
-        memoryLimit: Int = 30, liveRedrawDelay: Duration = .seconds(2)
+        memoryLimit: Int = 30, memoryByteLimit: Int = 48 * 1024 * 1024, liveRedrawDelay: Duration = .seconds(2)
     ) -> BoardCoverService {
         BoardCoverService(
             library: fixture.library, files: fixture.files, liveBoards: { live }, linkPreviewFiles: { _ in nil },
             defaultPalette: { defaultPalette }, render: probe.render, memoryLimit: memoryLimit,
-            liveRedrawDelay: liveRedrawDelay)
+            memoryByteLimit: memoryByteLimit, liveRedrawDelay: liveRedrawDelay)
     }
 
     /// Um modelo sobre uma pasta de pacote, sem gravar nada.
