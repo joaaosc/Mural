@@ -115,9 +115,16 @@ public final class EditorDraftSender {
         await watch?.value
     }
 
+    /// A resposta costuma vir em segundos; depois do primeiro minuto a pessoa está longe do Mural, e conferir a pasta a cada
+    /// `base` por até 15 min é despertar à toa: a espera passa a 5 vezes `base`.
+    nonisolated static func pollDelay(base: Duration, elapsed: Duration) -> Duration {
+        elapsed < .seconds(60) ? base : base * 5
+    }
+
     private func waitForOutcome(_ id: UUID, in outbox: EditorOutbox) async {
         let clock = ContinuousClock()
-        let deadline = clock.now + watchLimit
+        let start = clock.now
+        let deadline = start + watchLimit
         while !Task.isCancelled, clock.now < deadline {
             switch outbox.outcome(for: id) {
             case .pasted(let receipt):
@@ -131,7 +138,7 @@ public final class EditorDraftSender {
                 if !Task.isCancelled, status == .cancelled { status = .idle }
                 return
             case nil:
-                try? await Task.sleep(for: pollInterval)
+                try? await Task.sleep(for: Self.pollDelay(base: pollInterval, elapsed: clock.now - start))
             }
         }
         if !Task.isCancelled, status == .waiting { status = .idle }

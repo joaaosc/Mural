@@ -134,3 +134,12 @@ struct EditorDraftSenderTests {
         #expect(sender.status == .failed("A pasta compartilhada com o Mural não está disponível."))
     }
 }
+
+@Suite("Intervalo da conferência do envio")
+struct EditorDraftSenderPollDelayTests {
+    @Test("passado o primeiro minuto, a conferência fica 5 vezes mais espaçada")
+    func slowsDown() {
+        #expect(EditorDraftSender.pollDelay(base: .seconds(1), elapsed: .seconds(10)) == .seconds(1))
+        #expect(EditorDraftSender.pollDelay(base: .seconds(1), elapsed: .seconds(61)) == .seconds(5))
+    }
+}
