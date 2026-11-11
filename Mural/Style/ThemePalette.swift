@@ -129,7 +129,7 @@ enum ThemePalette: String, CaseIterable, Identifiable, Sendable {
         uniqueKeysWithValues: fixedPalettes.map { ($0, Self.colors(from: toneSets[$0]!)) })
 
     /// As cores dinâmicas de um conjunto de tons.
-    fileprivate static func colors(from set: PaletteToneSet) -> Colors {
+    static func colors(from set: PaletteToneSet) -> Colors {
         let color = { (role: KeyPath<PaletteTones, PaletteRGB>) in Self.dynamic(set, role) }
         return Colors(
             canvas: color(\.canvas), canvasDeep: color(\.canvasDeep), page: color(\.page),
@@ -294,23 +294,86 @@ final class ThemeStore {
         if customRecipe != next { customRecipe = next }
     }
 
-    /// Mostra e grava a receita nas preferências. É o que refaz as capas dos murais que usam o tema próprio.
+    /// Mostra e grava a receita nas preferências, e já atualiza a marca da capa (refaz as capas dos murais que usam o
+    /// tema próprio). Para quem não tem o que esperar; o editor usa `finishCustomRecipe`, que adia a marca.
     func commitCustomRecipe(_ recipe: PaletteRecipe) {
         previewCustomRecipe(recipe)
         preferences.set(customRecipe.storedValues, forKey: Self.customRecipeKey)
-        let mark = customRecipe.coverMark
+        persistedRecipe = customRecipe
+        flushCustomCoverMark()
+    }
+
+    // MARK: Ajuste ao vivo (o editor do tema próprio)
+
+    /// A receita que está nas preferências (ou a de partida, se nada foi gravado). Serve para não regravar o que não mudou.
+    @ObservationIgnored private var persistedRecipe: PaletteRecipe
+
+    /// Quanto sem mudança até o app receber a receita do editor, e quanto sem ajuste até as capas serem refeitas. São
+    /// parâmetros para o teste não esperar segundos de relógio.
+    @ObservationIgnored private let applyDelay: Duration
+    @ObservationIgnored private let coverDelay: Duration
+
+    @ObservationIgnored private var pendingApply: Task<Void, Never>?
+    @ObservationIgnored private var pendingCoverMark: Task<Void, Never>?
+
+    /// O editor mudou o rascunho: o app só recebe a receita quando ele fica `applyDelay` sem mudar (a espera recomeça a cada
+    /// chamada). Com o ponteiro ainda arrastando (`isAdjusting`) só mostra; sem ponteiro (setas, teclado, VoiceOver) não
+    /// há "soltar" e a receita também é gravada.
+    func scheduleCustomRecipe(_ recipe: PaletteRecipe, isAdjusting: Bool) {
+        pendingApply?.cancel()
+        pendingApply = Task { [applyDelay] in
+            try? await Task.sleep(for: applyDelay)
+            guard !Task.isCancelled else { return }
+            pendingApply = nil
+            if isAdjusting { previewCustomRecipe(recipe) } else { persistCustomRecipe(recipe) }
+        }
+    }
+
+    /// O ponteiro soltou (ou o editor fechou): mostra e grava na hora o que sobrou do arrasto. A marca da capa só muda
+    /// depois de `coverDelay` sem novo ajuste, para uma rajada de ajustes refazer as capas uma vez.
+    func finishCustomRecipe(_ recipe: PaletteRecipe) {
+        pendingApply?.cancel()
+        pendingApply = nil
+        persistCustomRecipe(recipe)
+    }
+
+    /// Atualiza já a marca da capa, se uma troca ainda está esperando (ao fechar o editor).
+    func flushCustomCoverMark() {
+        pendingCoverMark?.cancel()
+        pendingCoverMark = nil
+        let mark = persistedRecipe.coverMark
         if customCoverMark != mark { customCoverMark = mark }
+    }
+
+    private func persistCustomRecipe(_ recipe: PaletteRecipe) {
+        previewCustomRecipe(recipe)
+        guard customRecipe != persistedRecipe else { return }
+        preferences.set(customRecipe.storedValues, forKey: Self.customRecipeKey)
+        persistedRecipe = customRecipe
+        pendingCoverMark?.cancel()
+        pendingCoverMark = Task { [coverDelay] in
+            try? await Task.sleep(for: coverDelay)
+            guard !Task.isCancelled else { return }
+            pendingCoverMark = nil
+            flushCustomCoverMark()
+        }
     }
 
     private let preferences: UserDefaults
 
-    init(preferences: UserDefaults = ThemeStore.defaultPreferences()) {
+    init(
+        preferences: UserDefaults = ThemeStore.defaultPreferences(), applyDelay: Duration = .milliseconds(120),
+        coverDelay: Duration = .milliseconds(1500)
+    ) {
         self.preferences = preferences
+        self.applyDelay = applyDelay
+        self.coverDelay = coverDelay
         let stored = preferences.string(forKey: Self.key).flatMap(ThemePalette.init(rawValue:)) ?? .neutral
         defaultPalette = stored
         palette = stored
         let recipe = PaletteRecipe.custom(fromStored: preferences.object(forKey: Self.customRecipeKey))
         customRecipe = recipe
+        persistedRecipe = recipe
         customCoverMark = recipe.coverMark
     }
 
