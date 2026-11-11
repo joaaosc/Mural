@@ -104,6 +104,8 @@ struct BoardCanvasView: View {
     /// O brilho da ligação nova (`ConnectorGlintLayer`); ausente fora de um mural com sessão.
     @Environment(ConnectorGlint.self) private var connectorGlint: ConnectorGlint?
     @Environment(\.accessibilityEnabled) private var accessibilityEnabled
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
 
     /// Folga em volta dos cartões, para o mural não terminar colado no último.
     private static let margin: CGFloat = 240
@@ -158,7 +160,9 @@ struct BoardCanvasView: View {
             ].compactMap { $0 })
         // A seleção por retângulo usa o mapa geométrico completo capturado no início
         // do gesto; os cartões fora da viewport não precisam entrar na árvore visual.
-        let forceAll = accessibilityEnabled
+        let accessibilityMode = CanvasAccessibilityMode(
+            accessibilityEnabled: accessibilityEnabled, voiceOver: voiceOverEnabled, switchControl: switchControlEnabled)
+        let forceAll = accessibilityMode.keepsEveryItem
         let cullingKey = CanvasRenderCulling.Key(
             boardID: boardID,
             generation: generation,
@@ -209,61 +213,84 @@ struct BoardCanvasView: View {
                 // O brilho de uma ligação nova percorre a linha por cima dela e por baixo de todos os cartões.
                 ConnectorGlintLayer(glint: connectorGlint, lines: connectorLines)
                     .zIndex(-9)
+                // Um item só por posição da lista, inteiro ou leve (nunca os dois): a ordem dos itens na árvore de acessibilidade
+                // fica a mesma de quando todos eram inteiros.
                 ForEach(renderedItems) { item in
-                    let itemEmphasis = currentFocus.emphasis(for: item)
-                    let itemSize = displayedSize(for: item, cachedSizes: itemSizes, override: itemSizeOverride)
-                    let shrink = hoverShrinkState(for: item, size: itemSize)
-                    cardGroup(
-                        for: item, size: itemSize, focus: currentFocus,
-                        rendersContent: rendered.visualItemIDs.contains(item.id) || moments?.isDeparting(item.id) == true,
-                        peek: peek
-                    )
-                    .cardEmphasis(itemEmphasis, usesShader: CardEmphasisEffect.usesShader(for: item.kind))
-                    // Com uma página aberta (`open`), o canvas fica coberto por ela: a mudança de destaque não anima por baixo.
-                    .transaction(value: itemEmphasis) { transaction in
-                        if !hero.presented.isEmpty { transaction.animation = nil }
+                    if rendered.isStandIn(item: item.id, mode: accessibilityMode), moments?.isDeparting(item.id) != true {
+                        // Fora do recorte, com um cliente de acessibilidade que não é leitor de tela: só o rótulo, no lugar do cartão.
+                        let size = displayedSize(for: item, cachedSizes: itemSizes, override: itemSizeOverride)
+                        CanvasAccessibleStandIn(
+                            label: CardAccessibilityValue.label(for: item), isButton: true,
+                            frame: CGRect(x: item.position.x, y: item.position.y, width: size.width, height: size.height), zoom: zoom
+                        )
+                        .zIndex(currentFocus.layer(for: item))
+                    } else {
+                        let itemEmphasis = currentFocus.emphasis(for: item)
+                        let itemSize = displayedSize(for: item, cachedSizes: itemSizes, override: itemSizeOverride)
+                        let shrink = hoverShrinkState(for: item, size: itemSize)
+                        cardGroup(
+                            for: item, size: itemSize, focus: currentFocus,
+                            rendersContent: rendered.visualItemIDs.contains(item.id) || moments?.isDeparting(item.id) == true,
+                            peek: peek
+                        )
+                        .cardEmphasis(itemEmphasis, usesShader: CardEmphasisEffect.usesShader(for: item.kind))
+                        // Com uma página aberta (`open`), o canvas fica coberto por ela: a mudança de destaque não anima por baixo.
+                        .transaction(value: itemEmphasis) { transaction in
+                            if !hero.presented.isEmpty { transaction.animation = nil }
+                        }
+                        // Sobre uma pasta: encolhe em direção ao ponteiro para a pasta continuar visível. O vídeo só encolhe, sem o
+                        // shader, para a prévia ao passar o ponteiro continuar funcionando.
+                        .modifier(
+                            FolderHoverShrink(
+                                progress: shrink.isShrunk ? 1 : 0, anchor: shrink.anchor, minScale: shrink.minScale,
+                                size: CGSize(width: itemSize.width, height: itemSize.height), reduceMotion: reduceMotion,
+                                allowsDistortion: item.kind != .video)
+                        )
+                        .animation(reduceMotion ? .easeOut(duration: 0.12) : .smooth(duration: 0.35), value: shrink.isShrunk)
+                        // Guardado numa pasta: encolhe em direção a ela e some antes de sair do mural.
+                        .scaleEffect(storing == item.id ? 0.1 : 1, anchor: storeAnchor(for: item, size: itemSize))
+                        .opacity(storing == item.id ? 0 : 1)
+                        .offset(offset(for: item))
+                        // A camada, com a subida acima do véu da pasta em foco, do arrastado e do destino, mora num modificador: só
+                        // ele (e só nas pastas e no arrastado) lê a pasta em foco.
+                        .modifier(
+                            FolderFocusLayer(
+                                focus: folderFocus, item: item, resting: currentFocus, emphasis: itemEmphasis,
+                                isGroupDragged: drag?.origins[item.id] != nil))
                     }
-                    // Sobre uma pasta: encolhe em direção ao ponteiro para a pasta continuar visível. O vídeo só encolhe, sem o
-                    // shader, para a prévia ao passar o ponteiro continuar funcionando.
-                    .modifier(
-                        FolderHoverShrink(
-                            progress: shrink.isShrunk ? 1 : 0, anchor: shrink.anchor, minScale: shrink.minScale,
-                            size: CGSize(width: itemSize.width, height: itemSize.height), reduceMotion: reduceMotion,
-                            allowsDistortion: item.kind != .video)
-                    )
-                    .animation(reduceMotion ? .easeOut(duration: 0.12) : .smooth(duration: 0.35), value: shrink.isShrunk)
-                    // Guardado numa pasta: encolhe em direção a ela e some antes de sair do mural.
-                    .scaleEffect(storing == item.id ? 0.1 : 1, anchor: storeAnchor(for: item, size: itemSize))
-                    .opacity(storing == item.id ? 0 : 1)
-                    .offset(offset(for: item))
-                    // A camada, com a subida acima do véu da pasta em foco, do arrastado e do destino, mora num modificador: só ele
-                    // (e só nas pastas e no arrastado) lê a pasta em foco.
-                    .modifier(
-                        FolderFocusLayer(
-                            focus: folderFocus, item: item, resting: currentFocus, emphasis: itemEmphasis,
-                            isGroupDragged: drag?.origins[item.id] != nil))
                 }
                 ForEach(renderedFreeTexts) { freeText in
                     let freeTextSize = displayedSize(for: freeText, cachedSizes: freeTextSizes, override: freeTextSizeOverride)
-                    BoardFreeTextView(
-                        freeText: freeText,
-                        size: freeTextSize,
-                        rendersContent: rendered.visualFreeTextIDs.contains(freeText.id),
-                        onEdit: { onFreeTextEdit?(freeText.id) },
-                        onDelete: { onFreeTextDelete?(freeText.id) },
-                        onNudge: { delta in nudgeFreeText(freeText.id, by: delta) },
-                        onResize: { size in
-                            withAnimation(reduceMotion ? nil : .smooth) { commitResize(.freeText(freeText.id), to: size) }
-                        }
-                    )
-                    // A alça vem antes do gesto: o arrasto que começa nela chega ao gesto do texto, que decide pelo canto.
-                    .resizeHandle(isVisible: showsResizeHandle(for: .freeText(freeText.id)), zoom: zoom.zoom)
-                    .resizeCornerPointer(size: freeTextSize, zoom: zoom.zoom, isEnabled: allowsResizeCornerPointer)
-                    .onHover { inside in resizableHoverChanged(.freeText(freeText.id), inside: inside) }
-                    .offset(freeTextOffset(for: freeText))
-                    // Com uma pasta em foco, o véu (logo acima) esmaece os textos livres junto com os cartões.
-                    .zIndex(BoardFocus.freeTextLayer)
-                    .highPriorityGesture(freeTextMoveGesture(for: freeText))
+                    if rendered.isStandIn(freeText: freeText.id, mode: accessibilityMode) {
+                        // O mesmo rótulo de `BoardFreeTextView`.
+                        CanvasAccessibleStandIn(
+                            label: freeText.text.isEmpty ? "Texto livre vazio" : freeText.text, isButton: false,
+                            frame: CGRect(
+                                x: freeText.position.x, y: freeText.position.y, width: freeTextSize.width, height: freeTextSize.height),
+                            zoom: zoom
+                        )
+                        .zIndex(BoardFocus.freeTextLayer)
+                    } else {
+                        BoardFreeTextView(
+                            freeText: freeText,
+                            size: freeTextSize,
+                            rendersContent: rendered.visualFreeTextIDs.contains(freeText.id),
+                            onEdit: { onFreeTextEdit?(freeText.id) },
+                            onDelete: { onFreeTextDelete?(freeText.id) },
+                            onNudge: { delta in nudgeFreeText(freeText.id, by: delta) },
+                            onResize: { size in
+                                withAnimation(reduceMotion ? nil : .smooth) { commitResize(.freeText(freeText.id), to: size) }
+                            }
+                        )
+                        // A alça vem antes do gesto: o arrasto que começa nela chega ao gesto do texto, que decide pelo canto.
+                        .resizeHandle(isVisible: showsResizeHandle(for: .freeText(freeText.id)), zoom: zoom.zoom)
+                        .resizeCornerPointer(size: freeTextSize, zoom: zoom.zoom, isEnabled: allowsResizeCornerPointer)
+                        .onHover { inside in resizableHoverChanged(.freeText(freeText.id), inside: inside) }
+                        .offset(freeTextOffset(for: freeText))
+                        // Com uma pasta em foco, o véu (logo acima) esmaece os textos livres junto com os cartões.
+                        .zIndex(BoardFocus.freeTextLayer)
+                        .highPriorityGesture(freeTextMoveGesture(for: freeText))
+                    }
                 }
                 // Uma camada só esmaece o mural com uma pasta em foco; a pasta, o destino e o arrastado sobem acima dela
                 // (`BoardFocus.layer`).

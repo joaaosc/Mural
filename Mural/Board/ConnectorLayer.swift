@@ -5,8 +5,9 @@ import SwiftUI
 ///
 /// Todas as linhas saem num `Canvas` só (`ConnectorCanvas`), do tamanho da parte da região visível que elas ocupam e em pontos da
 /// tela, como a tinta. Por cima dele, cada ligação à vista ganha uma área de clique transparente do formato do traço engrossado
-/// (`ConnectorHitTarget`), com o menu e o elemento de acessibilidade dela. Com a leitura de tela ligada, todas ganham a área, para
-/// a pessoa chegar a qualquer uma, como os cartões fora da tela.
+/// (`ConnectorHitTarget`), com o menu e o elemento de acessibilidade dela. Com o VoiceOver ou o Controle por Botão ligados, todas
+/// ganham a área, para a pessoa chegar a qualquer uma, como os cartões fora da tela; com outro cliente de acessibilidade, só as à
+/// vista, como os cartões inteiros (`CanvasAccessibilityMode`).
 struct ConnectorLayer: View {
     let lines: [ConnectorGeometry.Line]
     /// O recorte visível do mural (`renderViewport`), em pontos do mural: só muda quando a rolagem sai da faixa de folga.
@@ -18,6 +19,8 @@ struct ConnectorLayer: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityEnabled) private var accessibilityEnabled
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
 
     var body: some View {
         if !lines.isEmpty, let region = InkRenderCache.region(around: viewport) {
@@ -30,7 +33,9 @@ struct ConnectorLayer: View {
                     .equatable()
                 }
                 if let actions {
-                    ForEach(accessibilityEnabled ? lines : visible) { line in
+                    let mode = CanvasAccessibilityMode(
+                        accessibilityEnabled: accessibilityEnabled, voiceOver: voiceOverEnabled, switchControl: switchControlEnabled)
+                    ForEach(mode == .everything ? lines : visible) { line in
                         ConnectorHitTarget(
                             line: line, label: Self.accessibilityLabel(for: line.connector, title: title),
                             isSelected: line.id == actions.selectedID, actions: actions)

@@ -6,7 +6,8 @@ import OSLog
 /// Seleção geométrica dos elementos que precisam existir na árvore do canvas agora.
 /// O frame do `ScrollView` continua cobrindo o mural inteiro; só os elementos fora da
 /// janela (com uma margem de pré-carregamento) deixam de construir prévias SwiftUI.
-/// Com acessibilidade ativa, os controles permanecem presentes sem suas prévias distantes.
+/// Com acessibilidade ativa (`forceAll`), todos os itens ficam na lista: inteiros, sem as prévias distantes, para o VoiceOver e o
+/// Controle por Botão, e como elementos leves fora do recorte para os outros clientes (`CanvasAccessibilityMode`).
 enum CanvasRenderCulling {
     // A margem excede a histerese de 0,25 janela para atualizar o recorte antes de expor cartões novos.
     static let defaultOverscan: CGFloat = 0.5
@@ -39,6 +40,15 @@ enum CanvasRenderCulling {
         let freeTexts: [BoardFreeText]
         let visualItemIDs: Set<UUID>
         let visualFreeTextIDs: Set<UUID>
+
+        /// No modo dos elementos leves, o item da lista que fica fora do recorte entra como elemento leve, e não inteiro.
+        func isStandIn(item id: UUID, mode: CanvasAccessibilityMode) -> Bool {
+            mode == .standIns && !visualItemIDs.contains(id)
+        }
+
+        func isStandIn(freeText id: UUID, mode: CanvasAccessibilityMode) -> Bool {
+            mode == .standIns && !visualFreeTextIDs.contains(id)
+        }
     }
 
     final class Cache {
