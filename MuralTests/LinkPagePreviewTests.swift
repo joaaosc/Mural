@@ -132,6 +132,15 @@ struct LinkPagePreviewTests {
             let width = try? await page.callJavaScript("return document.readyState === 'complete' ? window.innerWidth : 0") as? NSNumber
             return width?.doubleValue == Self.viewport.width
         }
+        // E pintada: dois quadros depois do carregamento (com prazo, porque o WebKit pode adiar quadros de janela coberta). Com a
+        // máquina ocupada a captura saía antes da primeira pintura e vinha branca.
+        _ = try? await page.callJavaScript(
+            """
+            return await Promise.race([
+                new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))),
+                new Promise(done => setTimeout(() => done(false), 5000))
+            ])
+            """)
         #expect(controller.failure == nil, "a página falhou: \(String(describing: controller.failure))")
         return (controller, window)
     }

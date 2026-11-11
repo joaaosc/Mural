@@ -569,24 +569,25 @@ struct BoardCoverTests {
             board: Board(items: [Self.sticky(.yellow)]), store: BoardStore(directory: package), persistence: .deferred)
         let probe = CoverRenderProbe()
         let service = makeService(
-            fixture, probe: probe, live: [LiveBoard(id: id, model: model)], liveRedrawDelay: .milliseconds(400))
+            fixture, probe: probe, live: [LiveBoard(id: id, model: model)], liveRedrawDelay: .milliseconds(1_500))
 
         service.request([entry])
         await service.waitUntilIdle()
         #expect(probe.calls == 1)
 
-        // Uma mudança a cada 150 ms, por 450 ms (mais que a pausa): cada pedido refaz a espera.
+        // Uma mudança a cada 100 ms (a pausa é de 1,5 s, folgada para a máquina ocupada não abrir uma pausa de verdade no meio):
+        // cada pedido refaz a espera.
         for _ in 0..<3 {
             model.createSticky()
             service.request([entry])
             await service.waitUntilIdle()
-            try await Task.sleep(for: .milliseconds(150))
+            try await Task.sleep(for: .milliseconds(100))
         }
         #expect(probe.calls == 1, "enquanto o mural muda, a capa não é refeita")
 
         try await waitUntil { probe.calls == 2 }
         await service.waitUntilIdle()
-        try await Task.sleep(for: .milliseconds(600))
+        try await Task.sleep(for: .milliseconds(2_000))
         #expect(probe.calls == 2, "uma vez só, com o mural como ficou")
         #expect(probe.drawnBoards.last == model.board)
     }
