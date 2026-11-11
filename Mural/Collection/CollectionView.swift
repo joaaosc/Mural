@@ -26,7 +26,8 @@ struct CollectionView: View {
     @State private var scrollPosition = ScrollPosition(idType: UUID.self)
     /// Arranjo da página calculado dos dados (sem views), refeito só quando a pasta, o mural ou a largura mudam.
     @State private var geometryCache = FolderPageGeometryCache()
-    @State private var scrollMetrics = CanvasScrollMetrics(contentOffset: .zero, containerSize: .zero, contentSize: .zero)
+    /// Fora da Observação: gravar a rolagem a cada quadro num `@State` refaria a página inteira a cada quadro.
+    @State private var scrollState = FolderScrollState()
     @State private var pendingRestore: ReadingPosition?
     @State private var restoring = false
     @State private var presentationToken: ReadingPresentationToken?
@@ -44,6 +45,8 @@ struct CollectionView: View {
     private nonisolated static let space = "collection-content"
     /// Recuo de baixo da página (o de cima e o da esquerda moram em `FolderPageGeometry.contentOrigin`).
     private static let bottomPadding: CGFloat = 90
+
+    private var scrollMetrics: CanvasScrollMetrics { scrollState.metrics }
 
     /// Quadro de cada cartão no espaço do conteúdo, tirado do arranjo (existe para todos, montados ou não).
     private var itemFrames: [UUID: CGRect] { geometryCache.latest?.contentFrameByID ?? [:] }
@@ -155,7 +158,7 @@ struct CollectionView: View {
         .onScrollGeometryChange(for: CanvasScrollMetrics.self) { geometry in
             CanvasScrollMetrics(geometry)
         } action: { _, metrics in
-            scrollMetrics = metrics
+            scrollState.metrics = metrics
             recordNewStickyPlace(metrics)
             confirmRestoreIfPossible()
         }
