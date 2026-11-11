@@ -31,7 +31,8 @@ nonisolated enum PaperLight {
         var isWindowActive: Bool
         /// Uma pasta ou página aberta cobre o mural: ele nem aparece.
         var isCovered: Bool
-        /// Rolagem, pinça de zoom ou arrasto de cartão em andamento: o mural já está se mexendo, e o quadro é todo do conteúdo.
+        /// Rolagem, pinça de zoom ou arrasto de cartão em andamento, ou uma pasta em foco: o mural já está se mexendo (ou
+        /// esmaecido), e o quadro é todo do conteúdo.
         var isBusy: Bool
         /// Teste de interface ou captura sem `testingFlag`.
         var isSuppressed: Bool
@@ -61,7 +62,7 @@ nonisolated enum PaperLight {
     }
 }
 
-/// O que o canvas sabe e a camada de luz precisa: rolagem, arrasto e pinça de agora e se há página por cima. Fica fora do canvas
+/// O que o canvas sabe e a camada de luz precisa: rolagem, arrasto, pinça e pasta em foco de agora e se há página por cima. Fica fora do canvas
 /// para o canvas não ser reavaliado a cada mudança (só a camada de luz lê estes valores); cada campo muda só na transição
 /// (começou, parou), nunca a cada quadro.
 @MainActor
@@ -71,8 +72,10 @@ final class PaperLightActivity {
     var isDragging = false
     var isPinching = false
     var isCovered = false
+    /// Uma pasta em foco: o véu (`FolderFocusVeil`) esmaece o mural, e a luz por baixo não precisa andar.
+    var isFocusingFolder = false
 
-    var isBusy: Bool { isScrolling || isDragging || isPinching }
+    var isBusy: Bool { isScrolling || isDragging || isPinching || isFocusingFolder }
 }
 
 /// A camada de luz: UMA, no fundo do mural (por cima do degradê, por baixo dos cartões). O retângulo, o relógio e o filtro Metal só

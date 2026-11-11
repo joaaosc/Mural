@@ -15,24 +15,43 @@ struct BoardFocus: Equatable {
     var filter: BoardFilter?
     var colorFilter: TagColor?
 
-    /// Destaque do cartão (1 = normal): o arrastado e a pasta de destino nunca esmaecem; com
-    /// uma pasta em foco, o resto do mural esmaece; senão, valem os filtros.
+    /// A camada dos textos livres: acima de qualquer cartão em repouso.
+    static let freeTextLayer: Double = 100
+    /// A camada do véu que esmaece o mural com uma pasta em foco (`FolderFocusVeil`): acima dos textos livres, que ele também cobre.
+    static let veilLayer: Double = 200
+    /// A partir daqui fica quem não pode esmaecer enquanto o véu está montado: a pasta em foco, a pasta de destino e o cartão
+    /// arrastado, nessa ordem de baixo para cima.
+    static let aboveVeilLayer: Double = 300
+
+    /// Há uma pasta em foco: o véu cobre o resto do mural.
+    var hasVeil: Bool { hoveredFolder != nil }
+
+    /// Destaque do cartão (1 = normal): o arrastado e a pasta de destino nunca esmaecem; os outros seguem os filtros. A pasta em
+    /// foco não muda o destaque de ninguém: quem esmaece o resto do mural é o véu, uma camada só por cima de todos, em vez de um
+    /// filtro em cada cartão.
     func emphasis(for item: BoardItem) -> Double {
         if item.id == dragged || item.id == dropTarget { return 1 }
-        if let hoveredFolder, hoveredFolder != item.id { return 0.3 }
         return BoardFilter.emphasis(for: item, kind: filter, color: colorFilter)
     }
 
-    /// Empilhamento: o arrastado por cima de tudo, a pasta de destino logo abaixo dele, a pasta
-    /// em foco acima do resto e, com um filtro, os destacados à frente dos esmaecidos. Como o
-    /// esmaecido continua sólido, um cartão apagado por cima esconderia parte do destacado.
-    /// As fotos ficam sempre abaixo dos demais cartões (as esmaecidas ainda mais embaixo), exceto enquanto arrastadas.
+    /// Empilhamento: o arrastado por cima de tudo, a pasta de destino logo abaixo dele e, com um filtro, os destacados à frente
+    /// dos esmaecidos. Como o esmaecido continua sólido, um cartão apagado por cima esconderia parte do destacado. As fotos ficam
+    /// sempre abaixo dos demais cartões (as esmaecidas ainda mais embaixo), exceto enquanto arrastadas. Com o véu montado, a
+    /// pasta em foco, o destino e o arrastado sobem para cima dele, na mesma ordem entre si; o resto não muda de camada.
     func layer(for item: BoardItem, emphasis: Double? = nil) -> Double {
+        if hasVeil, let rank = rankAboveVeil(of: item.id) { return Self.aboveVeilLayer + rank }
         if item.id == dragged { return 4 }
         if item.id == dropTarget { return 3 }
-        if item.id == hoveredFolder { return 2 }
         let isDimmed = (emphasis ?? self.emphasis(for: item)) < 1
         if item.kind == .image { return isDimmed ? -2 : -1 }
         return isDimmed ? 0 : 1
+    }
+
+    /// A ordem acima do véu: arrastado, destino e pasta em foco; `nil` para quem fica por baixo dele.
+    private func rankAboveVeil(of id: UUID) -> Double? {
+        if id == dragged { return 2 }
+        if id == dropTarget { return 1 }
+        if id == hoveredFolder { return 0 }
+        return nil
     }
 }

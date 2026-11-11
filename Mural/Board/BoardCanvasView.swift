@@ -206,7 +206,7 @@ struct BoardCanvasView: View {
                         peek: peek
                     )
                     .cardEmphasis(itemEmphasis, usesShader: CardEmphasisEffect.usesShader(for: item.kind))
-                    // Aberta a pasta (`open`), o canvas fica coberto pela página dela: o esmaecimento que sai não anima por baixo.
+                    // Com uma página aberta (`open`), o canvas fica coberto por ela: a mudança de destaque não anima por baixo.
                     .transaction(value: itemEmphasis) { transaction in
                         if !hero.presented.isEmpty { transaction.animation = nil }
                     }
@@ -242,15 +242,15 @@ struct BoardCanvasView: View {
                     .resizeHandle(isVisible: showsResizeHandle(for: .freeText(freeText.id)), zoom: zoom.zoom)
                     .resizeCornerPointer(size: freeTextSize, zoom: zoom.zoom, isEnabled: allowsResizeCornerPointer)
                     .onHover { inside in resizableHoverChanged(.freeText(freeText.id), inside: inside) }
-                    // O texto livre não tem view do AppKit dentro (o editor abre como folha, pelo `RootView`): o filtro é seguro.
-                    .cardEmphasis(hoveredFolder == nil ? 1 : 0.3, usesShader: true)
-                    .transaction(value: hoveredFolder == nil) { transaction in
-                        if !hero.presented.isEmpty { transaction.animation = nil }
-                    }
                     .offset(freeTextOffset(for: freeText))
-                    .zIndex(hoveredFolder == nil ? 100 : 0)
+                    // Com uma pasta em foco, o véu (logo acima) esmaece os textos livres junto com os cartões.
+                    .zIndex(BoardFocus.freeTextLayer)
                     .highPriorityGesture(freeTextMoveGesture(for: freeText))
                 }
+                // Uma camada só esmaece o mural com uma pasta em foco; a pasta, o destino e o arrastado sobem acima dela
+                // (`BoardFocus.layer`).
+                FolderFocusVeil(isVeiled: currentFocus.hasVeil, isCovered: !hero.presented.isEmpty, paperLight: paperLight)
+                    .zIndex(BoardFocus.veilLayer)
             }
             // Com uma ferramenta de desenho ativa, nenhum cartão recebe clique, arrasto ou ponteiro: tudo é da camada de desenho.
             .allowsHitTesting(inkMode == nil)
@@ -401,7 +401,6 @@ struct BoardCanvasView: View {
         .onChange(of: drag?.tracker?.target) { _, new in
             if new != nil { HapticFeedback.play() }
         }
-        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: hoveredFolder)
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: filter)
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: colorFilter)
     }
@@ -441,23 +440,28 @@ struct BoardCanvasView: View {
                 // A prévia fica por cima, fora do quadro da pasta: a pasta não se mexe quando ela aparece. O deslocamento vem
                 // depois da transição, para a âncora dela continuar sendo a borda da prévia que fica de frente para a pasta.
                 .overlay(alignment: .topLeading) {
-                    // `peek` só existe fora da pasta aberta: os dois desenhariam os mesmos cartões com o mesmo id de
-                    // transição, e o SwiftUI não saberia qual é a origem.
-                    if let peek, peek.folderID == item.id {
-                        FolderPeek(
-                            content: peek, model: model, hero: hero,
-                            onOpenChild: { child in
-                                // Subpasta abre como outro nível de pasta; o resto, como página de item.
-                                let isFolder = model.item(id: child)?.kind == .folder
-                                open([.collection(item.id), isFolder ? .collection(child) : .item(child)])
-                            },
-                            onHover: { inside in pointerMoved(over: item.id, inside: inside) }
-                        )
-                        // A prévia sai de dentro da pasta: cresce a partir da borda dela enquanto uma borda suave (Metal)
-                        // revela os cartões no sentido em que ela se afasta da pasta.
-                        .transition(peekTransition(for: peek.placement.side))
-                        .offset(x: peek.placement.frame.x, y: peek.placement.frame.y)
+                    let isPeeking = peek?.folderID == item.id
+                    // O contêiner é um `ZStack` (e não um `Group`): a animação da entrada e da saída fica só nele, e não no mural.
+                    ZStack(alignment: .topLeading) {
+                        // `peek` só existe fora da pasta aberta: os dois desenhariam os mesmos cartões com o mesmo id de
+                        // transição, e o SwiftUI não saberia qual é a origem.
+                        if let peek, isPeeking {
+                            FolderPeek(
+                                content: peek, model: model, hero: hero,
+                                onOpenChild: { child in
+                                    // Subpasta abre como outro nível de pasta; o resto, como página de item.
+                                    let isFolder = model.item(id: child)?.kind == .folder
+                                    open([.collection(item.id), isFolder ? .collection(child) : .item(child)])
+                                },
+                                onHover: { inside in pointerMoved(over: item.id, inside: inside) }
+                            )
+                            // A prévia sai de dentro da pasta: cresce a partir da borda dela enquanto uma borda suave (Metal)
+                            // revela os cartões no sentido em que ela se afasta da pasta.
+                            .transition(peekTransition(for: peek.placement.side))
+                            .offset(x: peek.placement.frame.x, y: peek.placement.frame.y)
+                        }
                     }
+                    .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: isPeeking)
                 }
         } else if BoardLayout.isResizable(item) {
             cardButton(item, open: [.item(item.id)], size: size, rendersContent: rendersContent)
@@ -659,8 +663,8 @@ struct BoardCanvasView: View {
     }
 
     /// Abre um nível e desliga o destaque de pasta: a prévia sai na mesma animação em que
-    /// a pasta entra, e os cartões dela viajam da prévia para a grade. Os outros cartões deixam de esmaecer sem animação (os
-    /// `transaction(value:)` do corpo): o canvas já está coberto pela página que abre.
+    /// a pasta entra, e os cartões dela viajam da prévia para a grade. O véu sai sem animação (`FolderFocusVeil.isCovered`): o
+    /// canvas já está coberto pela página que abre.
     private func open(_ destinations: [Destination]) {
         peekExitTask?.cancel()
         hoveredFolder = nil
