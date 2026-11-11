@@ -56,14 +56,19 @@ final class CustomThemeLiveUITests: XCTestCase {
         XCTAssertTrue(wheel.isHittable, "a roda está à vista no popover")
         let before = sample.label
 
-        // Do centro até perto da borda: o matiz e a saturação mudam durante o arrasto.
-        let start = wheel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let end = wheel.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
-        start.click(forDuration: 0.1, thenDragTo: end, withVelocity: 150, thenHoldForDuration: 0.5)
+        // Do centro até perto da borda: o matiz e a saturação mudam durante o arrasto. Se a receita encontrada já for a do
+        // primeiro destino (sobra de uma rodada anterior), o segundo, em outro ângulo, garante a mudança.
         let changed = NSPredicate { _, _ in sample.label != before }
-        XCTAssertEqual(
-            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: changed, object: nil)], timeout: 10), .completed,
-            "arrastar a roda muda a amostra (era \(before))")
+        var didChange = false
+        for end in [CGVector(dx: 0.85, dy: 0.5), CGVector(dx: 0.5, dy: 0.15)] where !didChange {
+            let start = wheel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.click(
+                forDuration: 0.1, thenDragTo: wheel.coordinate(withNormalizedOffset: end), withVelocity: 150,
+                thenHoldForDuration: 0.5)
+            didChange =
+                XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: changed, object: nil)], timeout: 5) == .completed
+        }
+        XCTAssertTrue(didChange, "arrastar a roda muda a amostra (era \(before))")
         let afterDrag = sample.label
         let attachment = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         attachment.name = "editor-do-tema-proprio"
