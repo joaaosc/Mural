@@ -5,6 +5,9 @@ import Testing
 
 @testable import Mural
 
+// As contagens de avaliação e `BoardModel.preview()` só existem em DEBUG: sem isto o alvo de testes não compila em Release.
+#if DEBUG
+
 /// A pasta em foco mora fora do corpo do mural: o ponteiro entrar e sair de uma pasta reavalia o véu, a prévia e a camada das
 /// pastas, e não o mural com todos os cartões.
 @Suite("Pasta em foco fora do corpo do mural", .serialized)
@@ -322,3 +325,4 @@ private struct CanvasHost: View {
         .environment(focus)
     }
 }
+#endif
