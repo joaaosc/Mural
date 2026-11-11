@@ -66,6 +66,10 @@ struct BoardFocus: Equatable {
 final class FolderFocus {
     /// A pasta em foco: a prévia dela está aberta e o véu esmaece o resto do mural.
     private(set) var folder: UUID?
+    /// A pasta que acabou de sair de foco, enquanto o véu ainda some na tela (a saída anima): ela, a pasta de destino e o cartão
+    /// arrastado continuam acima dele até o fim, senão apareceriam esmaecidos por baixo do véu meio opaco. O véu a solta quando
+    /// termina de sumir (`veilDidLeave`); outra pasta entrando em foco a solta na hora.
+    private(set) var leaving: UUID?
     /// A mesma pasta, lida sem observação: o recorte do mural a mantém montada quando a rolagem ou o zoom refazem o corpo dele
     /// (sem ela na árvore, a saída do ponteiro nunca chegaria e o foco ficaria preso), sem o corpo passar a depender do foco.
     /// Enquanto o corpo não é refeito, a pasta em foco está sob o ponteiro, então já está montada.
@@ -74,13 +78,24 @@ final class FolderFocus {
     @ObservationIgnored var pointerFolder: UUID?
     /// Saída adiada do foco: o ponteiro atravessa o vão entre a pasta e a prévia sem ela piscar. Voltar cancela.
     @ObservationIgnored var exitTask: Task<Void, Never>?
+    /// Quantas saídas do foco já houve: o fim de uma saída antiga (o ponteiro voltou e saiu de novo antes de o véu sumir) não
+    /// solta a pasta no meio da saída nova.
+    @ObservationIgnored private(set) var exits = 0
 
     /// Põe a pasta em foco (`nil` tira o foco). Gravar o mesmo valor não avisa ninguém: o ponteiro indo da pasta para a prévia dela
     /// pede o mesmo foco de novo.
     func show(_ folderID: UUID?) {
         folderIgnoringObservation = folderID
         guard folder != folderID else { return }
+        if folderID == nil { exits += 1 }
+        leaving = folderID == nil ? folder : nil
         folder = folderID
+    }
+
+    /// O véu terminou de sumir na saída número `exit`: quem estava acima dele volta à camada de repouso.
+    func veilDidLeave(after exit: Int) {
+        guard exit == exits, leaving != nil else { return }
+        leaving = nil
     }
 }
 

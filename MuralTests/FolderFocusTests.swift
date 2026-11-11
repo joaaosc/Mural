@@ -28,24 +28,28 @@ struct FolderFocusTests {
         #expect(focus.folderIgnoringObservation == nil)
     }
 
+    /// Se o cartão fica acima do véu: vermelho é o cartão, com o modificador de camada; azul, uma camada na altura do véu, por cima
+    /// dele no código (sem camada, ganharia o último).
+    private func isAboveTheVeil(
+        _ item: BoardItem, _ focus: FolderFocus, resting: BoardFocus = BoardFocus(), isGroupDragged: Bool = false
+    ) throws -> Bool {
+        let pixel = try RenderedPixel.read(
+            ZStack {
+                Self.red.modifier(
+                    FolderFocusLayer(focus: focus, item: item, resting: resting, emphasis: 1, isGroupDragged: isGroupDragged))
+                Self.blue.zIndex(BoardFocus.veilLayer)
+            }, size: CGSize(width: 10, height: 10), at: CGPoint(x: 5, y: 5))
+        try #require((pixel.red > 0.9) != (pixel.blue > 0.9), "um dos dois deveria estar por cima: \(pixel)")
+        return pixel.red > 0.9
+    }
+
     @Test("A camada que o modificador dá à pasta vale no ZStack: em foco ela fica acima do véu; sem foco, abaixo")
     func layerModifierRaisesTheFocusedFolderAboveTheVeil() throws {
         let folder = BoardItem(kind: .folder, title: "Pasta")
         let focus = FolderFocus()
-        // Vermelho é a pasta; azul, uma camada na altura do véu, por cima dela no código (sem camada, ganharia o último).
-        func topColor() throws -> RenderedPixel {
-            try RenderedPixel.read(
-                ZStack {
-                    Self.red.modifier(
-                        FolderFocusLayer(focus: focus, item: folder, resting: BoardFocus(), emphasis: 1, isGroupDragged: false))
-                    Self.blue.zIndex(BoardFocus.veilLayer)
-                }, size: CGSize(width: 10, height: 10), at: CGPoint(x: 5, y: 5))
-        }
-        let resting = try topColor()
-        #expect(resting.blue > 0.9 && resting.red < 0.1, "sem foco, a pasta fica abaixo do véu: \(resting)")
+        #expect(try !isAboveTheVeil(folder, focus), "sem foco, a pasta fica abaixo do véu")
         focus.show(folder.id)
-        let focused = try topColor()
-        #expect(focused.red > 0.9 && focused.blue < 0.1, "em foco, a pasta fica acima do véu: \(focused)")
+        #expect(try isAboveTheVeil(folder, focus), "em foco, a pasta fica acima do véu")
     }
 
     @Test("Um cartão que não é pasta nem o arrastado não sobe com o foco")
@@ -53,13 +57,124 @@ struct FolderFocusTests {
         let note = BoardItem(kind: .text, title: "Nota")
         let focus = FolderFocus()
         focus.show(note.id)
-        let pixel = try RenderedPixel.read(
-            ZStack {
-                Self.red.modifier(
-                    FolderFocusLayer(focus: focus, item: note, resting: BoardFocus(), emphasis: 1, isGroupDragged: false))
-                Self.blue.zIndex(BoardFocus.veilLayer)
-            }, size: CGSize(width: 10, height: 10), at: CGPoint(x: 5, y: 5))
-        #expect(pixel.blue > 0.9, "\(pixel)")
+        #expect(try !isAboveTheVeil(note, focus))
+    }
+
+    // MARK: Saída do foco: o véu ainda some na tela
+
+    @Test("Saindo do foco, a pasta continua acima do véu enquanto ele some; outra pasta em foco a solta na hora")
+    func leavingFolderStaysAboveTheVeilWhileItFades() throws {
+        let folder = BoardItem(kind: .folder, title: "Pasta")
+        let other = BoardItem(kind: .folder, title: "Outra")
+        let focus = FolderFocus()
+        focus.show(folder.id)
+        focus.show(nil)
+        #expect(try isAboveTheVeil(folder, focus), "a pasta caiu para baixo do véu, que ainda estava na tela")
+        #expect(try !isAboveTheVeil(other, focus), "só a pasta que saiu fica acima do véu")
+        focus.show(other.id)
+        #expect(try !isAboveTheVeil(folder, focus), "com outra pasta em foco, a que saiu volta para baixo do véu")
+        #expect(try isAboveTheVeil(other, focus))
+    }
+
+    @Test(
+        "O arrasto que tira o foco deixa o cartão arrastado (sozinho ou em grupo) acima do véu enquanto ele some",
+        arguments: [false, true])
+    func draggedCardStaysAboveTheVeilWhileItFades(isGroupDragged: Bool) throws {
+        let folder = BoardItem(kind: .folder, title: "Pasta")
+        let sticky = BoardItem(kind: .sticky, title: "Post-it")
+        let focus = FolderFocus()
+        let resting = BoardFocus(dragged: sticky.id)
+        focus.show(folder.id)
+        #expect(try isAboveTheVeil(sticky, focus, resting: resting, isGroupDragged: isGroupDragged), "controle: com o véu montado")
+        // O arrasto começa: o foco é zerado na hora, e o véu ainda some na tela.
+        focus.show(nil)
+        #expect(
+            try isAboveTheVeil(sticky, focus, resting: resting, isGroupDragged: isGroupDragged),
+            "o cartão arrastado caiu para baixo do véu, que ainda estava na tela")
+    }
+
+    @Test("O véu só solta quem estava acima dele quando termina de sumir; coberto por uma página, solta logo", arguments: [false, true])
+    func veilReleasesTheLeavingFolderOnlyWhenItIsGone(isCovered: Bool) async throws {
+        let folder = BoardItem(kind: .folder, title: "Pasta")
+        let focus = FolderFocus()
+        let window = Self.window(
+            showing: FolderFocusVeil(focus: focus, isCovered: isCovered, paperLight: PaperLightActivity())
+                .frame(width: 100, height: 100))
+        defer { Self.close(window) }
+        focus.show(folder.id)
+        try await Self.pump(window, for: .milliseconds(600))
+
+        focus.show(nil)
+        let exit = ContinuousClock.now
+        if !isCovered {
+            #expect(try isAboveTheVeil(folder, focus), "a pasta caiu para baixo do véu logo na saída")
+        }
+        // A saída anima por 0,25 s: até 0,1 s a pasta continua acima dele, em qualquer carga da máquina (o relógio da animação
+        // é o de parede). Depois, o véu sai da árvore e a pasta volta à camada de repouso.
+        var released = false
+        while !released, ContinuousClock.now - exit < .seconds(3) {
+            try await Self.pump(window, for: .milliseconds(20))
+            released = try !isAboveTheVeil(folder, focus)
+            if !isCovered, ContinuousClock.now - exit < .milliseconds(100) {
+                #expect(!released, "a pasta voltou para baixo do véu antes de ele sumir")
+            }
+        }
+        #expect(released, "a pasta ficou presa acima do véu depois de ele sumir")
+    }
+
+    @Test("Voltar e sair de novo antes de o véu sumir: o fim da primeira saída não solta a pasta no meio da segunda")
+    func staleExitDoesNotReleaseTheFolder() async throws {
+        let folder = BoardItem(kind: .folder, title: "Pasta")
+        let focus = FolderFocus()
+        let window = Self.window(
+            showing: FolderFocusVeil(focus: focus, isCovered: false, paperLight: PaperLightActivity()).frame(width: 100, height: 100))
+        defer { Self.close(window) }
+        focus.show(folder.id)
+        try await Self.pump(window, for: .milliseconds(600))
+        focus.show(nil)
+        try await Self.pump(window, for: .milliseconds(150))
+        focus.show(folder.id)
+        try await Self.pump(window, for: .milliseconds(60))
+        focus.show(nil)
+        let secondExit = ContinuousClock.now
+        // A primeira saída terminaria (0,25 s depois dela) dentro destes 0,2 s da segunda.
+        while ContinuousClock.now - secondExit < .milliseconds(200) {
+            #expect(try isAboveTheVeil(folder, focus), "a pasta caiu para baixo do véu no meio da segunda saída")
+            try await Self.pump(window, for: .milliseconds(20))
+        }
+        var released = false
+        while !released, ContinuousClock.now - secondExit < .seconds(3) {
+            try await Self.pump(window, for: .milliseconds(20))
+            released = try !isAboveTheVeil(folder, focus)
+        }
+        #expect(released, "a pasta ficou presa acima do véu")
+    }
+
+    /// Uma janela sem borda atrás das outras: fora dela o SwiftUI não anima nem tira da árvore o que sai com transição.
+    private static func window(showing view: some View) -> NSWindow {
+        let host = NSHostingView(rootView: view)
+        host.sizingOptions = []
+        let window = NSWindow(
+            contentRect: CGRect(x: 0, y: 0, width: 100, height: 100), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderBack(nil)
+        return window
+    }
+
+    private static func close(_ window: NSWindow) {
+        window.orderOut(nil)
+        window.contentView = nil
+    }
+
+    /// Deixa a janela desenhar por um tempo, em passos curtos.
+    private static func pump(_ window: NSWindow, for duration: Duration) async throws {
+        let start = ContinuousClock.now
+        repeat {
+            window.contentView?.layoutSubtreeIfNeeded()
+            window.contentView?.displayIfNeeded()
+            try await Task.sleep(for: .milliseconds(10))
+        } while ContinuousClock.now - start < duration
     }
 
     @Test("Entrar e sair do foco de uma pasta reavalia o véu, e não o corpo do mural")

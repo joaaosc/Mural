@@ -47,21 +47,30 @@ struct FolderFocusVeil: View {
         .blendMode(.sourceAtop)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .animation(isCovered || reduceMotion ? nil : .smooth(duration: 0.25), value: isVeiled)
+        // A entrada e a saída animam, menos sob uma página aberta ou com Reduzir Movimento. Quem estava acima do véu fica acima
+        // até ele sumir de fato (`FolderFocus.leaving`): o fim da saída o solta; sem animação, o fim chega logo depois deste corpo.
+        .transaction(value: isVeiled) { transaction in
+            if !transaction.disablesAnimations {
+                transaction.animation = isCovered || reduceMotion ? nil : .smooth(duration: 0.25)
+            }
+            guard !isVeiled else { return }
+            let exit = focus.exits
+            transaction.addAnimationCompletion(criteria: .removed) { focus.veilDidLeave(after: exit) }
+        }
         .onChange(of: isVeiled, initial: true) { _, veiled in paperLight.isFocusingFolder = veiled }
     }
 }
 
-/// A camada de um cartão do mural (`BoardFocus.layer`): a de repouso, que o mural calcula, ou, com uma pasta em foco, acima do
-/// véu para a própria pasta, a pasta de destino e o cartão arrastado. Só esses podem subir, então só eles leem a pasta em foco: os
-/// outros cartões não são reavaliados quando ela muda.
+/// A camada de um cartão do mural (`BoardFocus.layer`): a de repouso, que o mural calcula, ou, com o véu na tela, acima dele para
+/// a pasta em foco, a pasta de destino e o cartão arrastado. Só esses podem subir, então só eles leem a pasta em foco: os outros
+/// cartões não são reavaliados quando ela muda.
 struct FolderFocusLayer: ViewModifier {
     let focus: FolderFocus
     let item: BoardItem
     /// O arrasto e os filtros de agora, sem a pasta em foco (o corpo do mural não a lê).
     let resting: BoardFocus
     let emphasis: Double
-    /// Parte de um grupo arrastado: fica por cima dos outros cartões, como o arrastado (sem pasta em foco durante o arrasto).
+    /// Parte de um grupo arrastado: fica por cima dos outros cartões, como o arrastado.
     let isGroupDragged: Bool
 
     func body(content: Content) -> some View {
@@ -69,12 +78,14 @@ struct FolderFocusLayer: ViewModifier {
     }
 
     private var layer: Double {
-        if isGroupDragged { return 4 }
-        guard item.kind == .folder || item.id == resting.dragged else {
+        guard isGroupDragged || item.kind == .folder || item.id == resting.dragged else {
             return resting.layer(for: item, emphasis: emphasis)
         }
         var current = resting
-        current.hoveredFolder = focus.folder
+        // O véu continua na tela enquanto some: a pasta que acabou de sair de foco segue acesa até ele sumir.
+        current.hoveredFolder = focus.folder ?? focus.leaving
+        // O arrasto de um grupo tira o foco ao começar: o grupo fica acima do véu enquanto ele some.
+        if isGroupDragged { return current.hasVeil ? BoardFocus.aboveVeilLayer + 2 : 4 }
         return current.layer(for: item, emphasis: emphasis)
     }
 }
