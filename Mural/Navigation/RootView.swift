@@ -1239,7 +1239,8 @@ private struct LoadedRootView: View {
 
     /// Organizar Mural: mosaico no formato da janela, com desfazer, e depois "Ajustar à janela".
     private func tileBoard() {
-        let viewport = session.zoom.viewport
+        // A área de agora, mesmo com `viewport` parado durante a animação da barra lateral.
+        let viewport = session.zoom.metrics.containerSize
         let aspect = viewport.height > 0 ? viewport.width / viewport.height : BoardTiling.defaultAspect
         let animation: Animation? = reduceMotion ? nil : .smooth(duration: 0.5)
         var arrangement: BoardArrangement?

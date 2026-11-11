@@ -904,7 +904,8 @@ struct BoardCanvasView: View {
             return BoardLayout.resizedFrame(
                 of: item, corner: corner, deltaWidth: translation.width, deltaHeight: translation.height,
                 keepingProportion: keepingProportion,
-                visibleSize: BoardSize(width: zoom.viewport.width / zoom.zoom, height: zoom.viewport.height / zoom.zoom),
+                visibleSize: BoardSize(
+                    width: zoom.metrics.containerSize.width / zoom.zoom, height: zoom.metrics.containerSize.height / zoom.zoom),
                 keepingCalendarSize: resizing?.target == target ? resizing?.calendarSize : nil)
         case .freeText(let id):
             guard let freeText = model.freeText(id: id) else { return nil }
