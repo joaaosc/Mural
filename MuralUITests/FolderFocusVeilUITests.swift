@@ -225,6 +225,33 @@ final class FolderFocusVeilUITests: XCTestCase {
         try assertNoVeilLeft(in: app, reference: reference, outsideFrame: outsideFrame, "depois de trocar de aba e voltar")
     }
 
+    /// Depois de ir a outra aba e voltar (o mural da aba é refeito), o ponteiro sobre a pasta abre a prévia de novo.
+    ///
+    /// Cuidado do próprio XCUITest: digitar num campo esconde o ponteiro até ele se mexer, e se o primeiro gesto de ponteiro
+    /// do teste depois de digitar o leva a OUTRO ponto, nenhum `onHover` do app volta a disparar (nem na barra da janela),
+    /// com ou sem troca de aba, também na `main`. Por isso o ponteiro fica embaixo durante a digitação e o primeiro gesto
+    /// depois dela é ali mesmo.
+    @MainActor
+    func testPeekOpensAgainAfterTabRoundTrip() throws {
+        let app = launch()
+        let folder = app.buttons[Self.folderName].firstMatch
+        let bottom = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97))
+        let peek = openPeek(in: app)
+        bottom.hover()
+        XCTAssertTrue(peek.waitForNonExistence(timeout: 3))
+        app.typeKey("n", modifierFlags: .command)
+        XCTAssertTrue(app.textFields["Nome do mural"].firstMatch.waitForExistence(timeout: 5))
+        app.typeText("Mural B\r")
+        let tabB = app.buttons.matching(identifier: "board-tab").matching(NSPredicate(format: "label == %@", "Mural B"))
+        XCTAssertTrue(tabB.firstMatch.waitForExistence(timeout: 10), "o mural B abre numa aba nova")
+        XCTAssertTrue(folder.waitForNonExistence(timeout: 5))
+        app.typeKey(.tab, modifierFlags: [.control, .shift])
+        XCTAssertTrue(folder.waitForExistence(timeout: 5), "⌃⇧Tab volta ao rascunho")
+        bottom.hover()
+        Thread.sleep(forTimeInterval: 0.5)
+        _ = openPeek(in: app)
+    }
+
     /// Shift + arrastar do vazio até a pasta, parando nela: o laço de seleção não deixa véu no mural.
     @MainActor
     func testMarqueeOverFolderLeavesNoVeil() throws {
