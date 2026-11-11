@@ -95,6 +95,157 @@ final class FolderFocusVeilUITests: XCTestCase {
         XCTAssertTrue(back.waitForExistence(timeout: 5), "o clique no cartão da prévia o abre")
     }
 
+    /// O miolo de um cartão em pixels da captura, com a média de cada canal.
+    @MainActor
+    private func patchAverage(_ frame: CGRect, in bitmap: Bitmap, window: CGRect) -> [Double] {
+        let scale = CGFloat(bitmap.width) / window.width
+        let patch = frame.insetBy(dx: 6, dy: 6)
+        return bitmap.average(
+            in: CGRect(
+                x: (patch.minX - window.minX) * scale, y: (patch.minY - window.minY) * scale, width: patch.width * scale,
+                height: patch.height * scale))
+    }
+
+    /// O ponteiro passa para a prévia (a saída adiada é cancelada e ela fica) e depois sai para o vazio: a prévia fecha e, em
+    /// nenhuma captura da saída (a espera de 0,15 s e o véu sumindo em 0,25 s), a pasta aparece esmaecida.
+    @MainActor
+    func testFolderNeverDimsWhileLeavingFocus() throws {
+        let app = launch()
+        let window = app.windows.firstMatch
+        let folder = app.buttons[Self.folderName].firstMatch
+        XCTAssertTrue(folder.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 0.5)
+        let windowFrame = window.frame
+        let folderFrame = folder.frame
+        let resting = try XCTUnwrap(Bitmap(window.screenshot().image))
+
+        let peek = openPeek(in: app)
+        let lit = try XCTUnwrap(Bitmap(window.screenshot().image))
+        // O ponteiro atravessa o vão até um cartão da prévia: a saída adiada da pasta é cancelada.
+        app.buttons[Self.peekChildName].firstMatch.hover()
+        Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertTrue(peek.exists, "a prévia fecha com o ponteiro indo para ela")
+
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).hover()
+        var shots: [XCUIScreenshot] = []
+        let start = Date()
+        while Date().timeIntervalSince(start) < 1.2 { shots.append(window.screenshot()) }
+        XCTAssertTrue(peek.waitForNonExistence(timeout: 3), "a prévia fecha com o ponteiro longe da pasta e dela")
+
+        // Cada captura da saída fica perto da pasta em repouso ou da pasta acesa; esmaecida, ela se afasta das duas.
+        let restingAverage = patchAverage(folderFrame, in: resting, window: windowFrame)
+        let litAverage = patchAverage(folderFrame, in: lit, window: windowFrame)
+        func distance(_ a: [Double], _ b: [Double]) -> Double { zip(a, b).map { abs($0 - $1) }.max() ?? 0 }
+        var worst = 0.0
+        var worstIndex = 0
+        for (index, shot) in shots.enumerated() {
+            let bitmap = try XCTUnwrap(Bitmap(shot.image))
+            let average = patchAverage(folderFrame, in: bitmap, window: windowFrame)
+            let change = min(distance(average, restingAverage), distance(average, litAverage))
+            if change > worst {
+                worst = change
+                worstIndex = index
+            }
+        }
+        if !shots.isEmpty { attach(shots[worstIndex], named: "Captura da saída mais distante (\(worstIndex + 1) de \(shots.count))") }
+        let report = """
+            pasta em repouso \(restingAverage.map { Int($0.rounded()) }), acesa \(litAverage.map { Int($0.rounded()) })
+            \(shots.count) capturas em 1,2 s; maior distância \(Int(worst.rounded())) na captura \(worstIndex + 1)
+            """
+        let text = XCTAttachment(string: report)
+        text.name = "Medidas da saída"
+        text.lifetime = .keepAlways
+        add(text)
+        XCTAssertGreaterThan(shots.count, 2, "poucas capturas para cobrir a saída: \(report)")
+        XCTAssertLessThan(worst, 6, "a pasta esmaeceu na saída do foco: \(report)")
+    }
+
+    /// Com o ponteiro no vazio e sem prévia, o cartão de fora tem a mesma cor de antes: nenhum véu ficou preso no mural.
+    @MainActor
+    private func assertNoVeilLeft(in app: XCUIApplication, reference: Bitmap, outsideFrame: CGRect, _ step: String) throws {
+        let window = app.windows.firstMatch
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).hover()
+        let peek = app.descendants(matching: .any).matching(identifier: "folder-peek").firstMatch
+        XCTAssertTrue(peek.waitForNonExistence(timeout: 3), "a prévia ficou aberta \(step)")
+        // O véu leva 0,25 s para sumir.
+        Thread.sleep(forTimeInterval: 0.8)
+        let shot = window.screenshot()
+        attach(shot, named: "Mural \(step)")
+        let now = try XCTUnwrap(Bitmap(shot.image))
+        let before = patchAverage(outsideFrame, in: reference, window: window.frame)
+        let after = patchAverage(outsideFrame, in: now, window: window.frame)
+        let change = zip(before, after).map { abs($0 - $1) }.max() ?? 0
+        XCTAssertLessThan(
+            change, 6,
+            "o cartão de fora ficou esmaecido \(step): antes \(before.map { Int($0) }), agora \(after.map { Int($0) })")
+    }
+
+    /// O cartão de fora em repouso, depois de o mural assentar: a referência para "nenhum véu".
+    @MainActor
+    private func restingReference(in app: XCUIApplication) throws -> (Bitmap, CGRect) {
+        let outside = app.buttons[Self.outsideName].firstMatch
+        XCTAssertTrue(outside.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 0.5)
+        return (try XCTUnwrap(Bitmap(app.windows.firstMatch.screenshot().image)), outside.frame)
+    }
+
+    /// Abrir a pasta com a prévia aberta: a página cobre o mural e, na volta, o véu não está preso nele.
+    @MainActor
+    func testOpeningFolderWithPeekOpenLeavesNoVeil() throws {
+        let app = launch()
+        let (reference, outsideFrame) = try restingReference(in: app)
+        _ = openPeek(in: app)
+        app.buttons[Self.folderName].firstMatch.click()
+        let back = app.buttons["Voltar"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "o clique na pasta a abre")
+        back.click()
+        XCTAssertTrue(app.buttons[Self.outsideName].firstMatch.waitForExistence(timeout: 5))
+        try assertNoVeilLeft(in: app, reference: reference, outsideFrame: outsideFrame, "depois de abrir a pasta e voltar")
+    }
+
+    /// A aba muda com a prévia aberta e o ponteiro sobre a pasta (⌘N cria um mural numa aba nova, tudo pelo teclado) e volta:
+    /// nada de véu preso no mural.
+    @MainActor
+    func testSwitchingTabsWithPeekOpenLeavesNoVeil() throws {
+        let app = launch()
+        let (reference, outsideFrame) = try restingReference(in: app)
+        let peek = openPeek(in: app)
+        app.typeKey("n", modifierFlags: .command)
+        XCTAssertTrue(app.textFields["Nome do mural"].firstMatch.waitForExistence(timeout: 5))
+        // Sem clicar no campo: o ponteiro continua sobre a pasta, e o véu, montado.
+        app.typeText("Mural B")
+        XCTAssertTrue(peek.exists, "a prévia deveria seguir aberta até a troca de aba")
+        app.typeText("\r")
+        let tabs = app.buttons.matching(identifier: "board-tab")
+        let tabB = tabs.matching(NSPredicate(format: "label == %@", "Mural B")).firstMatch
+        XCTAssertTrue(tabB.waitForExistence(timeout: 10), "o mural B abre numa aba nova")
+        XCTAssertTrue(app.buttons[Self.folderName].firstMatch.waitForNonExistence(timeout: 5), "a aba nova fica na frente")
+        app.typeKey(.tab, modifierFlags: [.control, .shift])
+        XCTAssertTrue(app.buttons[Self.folderName].firstMatch.waitForExistence(timeout: 5), "⌃⇧Tab volta ao rascunho")
+        try assertNoVeilLeft(in: app, reference: reference, outsideFrame: outsideFrame, "depois de trocar de aba e voltar")
+    }
+
+    /// Shift + arrastar do vazio até a pasta, parando nela: o laço de seleção não deixa véu no mural.
+    @MainActor
+    func testMarqueeOverFolderLeavesNoVeil() throws {
+        let app = launch()
+        let window = app.windows.firstMatch
+        let (reference, outsideFrame) = try restingReference(in: app)
+        let folder = app.buttons[Self.folderName].firstMatch
+        let folderFrame = folder.frame
+        func point(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+            window.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: x - window.frame.minX, dy: y - window.frame.minY))
+        }
+        // Do vazio logo abaixo da pasta até o meio dela, parando lá com o botão apertado.
+        let start = point(folderFrame.midX, folderFrame.maxY + 12)
+        let end = point(folderFrame.midX, folderFrame.midY)
+        XCUIElement.perform(withKeyModifiers: .shift) {
+            start.click(forDuration: 0.3, thenDragTo: end, withVelocity: .default, thenHoldForDuration: 0.6)
+        }
+        try assertNoVeilLeft(in: app, reference: reference, outsideFrame: outsideFrame, "depois do laço sobre a pasta")
+    }
+
     @MainActor
     func testVeilDimsCardsButNotTheBoardBackgroundLight() throws {
         try checkVeil(appearance: "light")
