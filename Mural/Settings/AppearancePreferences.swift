@@ -7,7 +7,7 @@ import SwiftUI
 enum AppearancePreferences {
     static let store: UserDefaults = {
         let isTesting =
-            LaunchConfiguration.isUITesting || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            LaunchConfiguration.usesIsolatedPreferences() || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         guard !isTesting else { return UserDefaults(suiteName: "com.joaocosta.Mural.uitests") ?? .standard }
         return AppAppearance.sharedPreferences()
     }()

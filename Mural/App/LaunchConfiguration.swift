@@ -8,6 +8,12 @@ enum LaunchConfiguration {
         return arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep")
     }
 
+    /// Preferências de teste: os testes de interface e a fixture de desempenho leem e gravam a suíte dos testes, nunca as
+    /// preferências reais da pessoa (o teste do tema grava a receita de cor).
+    static func usesIsolatedPreferences(arguments: [String] = ProcessInfo.processInfo.arguments) -> Bool {
+        arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep") || usesPerformanceFixture(arguments: arguments)
+    }
+
     /// `-uiTestingImportedBoard` (junto de `-uiTesting`): todo mural da janela vale como importado de arquivo, para conferir o que
     /// um mural que não é "próprio" não faz (rodar atalho).
     static var treatsBoardsAsImported: Bool {

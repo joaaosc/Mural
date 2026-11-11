@@ -86,6 +86,15 @@ struct LaunchConfigurationTests {
         #expect(performance.deletingLastPathComponent().path == manual.deletingLastPathComponent().path)
     }
 
+    @Test("A fixture de performance e os testes de interface isolam as preferências; o uso normal e o modo manual não")
+    func performanceFixtureIsolatesPreferences() {
+        #expect(LaunchConfiguration.usesIsolatedPreferences(arguments: ["-manualTesting", "-performanceFixture"]))
+        #expect(LaunchConfiguration.usesIsolatedPreferences(arguments: ["-uiTesting"]))
+        #expect(!LaunchConfiguration.usesIsolatedPreferences(arguments: ["-manualTesting"]))
+        #expect(!LaunchConfiguration.usesIsolatedPreferences(arguments: ["-performanceFixture"]))
+        #expect(!LaunchConfiguration.usesIsolatedPreferences(arguments: []))
+    }
+
     @Test("-performanceStrokes escolhe quantos traços a fixture de desempenho leva, de 0 até o teto do mural")
     func performanceStrokesFollowTheArgument() {
         #expect(LaunchConfiguration.performanceStrokes(arguments: []) == 0)
