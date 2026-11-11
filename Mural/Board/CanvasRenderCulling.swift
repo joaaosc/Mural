@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import MuralKit
+import OSLog
 
 /// Seleção geométrica dos elementos que precisam existir na árvore do canvas agora.
 /// O frame do `ScrollView` continua cobrindo o mural inteiro; só os elementos fora da
@@ -11,6 +12,9 @@ enum CanvasRenderCulling {
     static let defaultOverscan: CGFloat = 0.5
     /// Fração da largura (ou da altura) do recorte atual abaixo da qual a viewport conta como encolhida de verdade.
     static let shrinkThreshold: CGFloat = 0.75
+    /// Só para medir: mostra se o mural monta tudo no uso normal (`forceAll` liga com a acessibilidade ativa).
+    private static let logger = Logger(subsystem: "com.joaocosta.Mural", category: "Recorte")
+
     struct SizeOverride: Equatable {
         let id: UUID
         let size: BoardSize
@@ -87,6 +91,8 @@ enum CanvasRenderCulling {
                 visualItemIDs: Set(content.items.map(\.id)),
                 visualFreeTextIDs: Set(content.freeTexts.map(\.id)))
             snapshot = next
+            CanvasRenderCulling.logger.debug(
+                "montados \(next.items.count + next.freeTexts.count) de \(items.count + freeTexts.count), forceAll \(forceAll)")
             return next
         }
     }
