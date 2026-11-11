@@ -41,14 +41,18 @@ enum NudgeDirection: CaseIterable {
 
 extension View {
     /// As quatro ações de mover do VoiceOver; `nil` não oferece nenhuma.
+    ///
+    /// Ações com nome encadeadas, e não botões dentro de `accessibilityActions`: cada botão resolvia estilo e representação de
+    /// acessibilidade, e eram quatro por cartão refeitos a cada corpo do cartão, com ou sem alguém usando a ação. Encadeadas, as
+    /// quatro viram um modificador só, na mesma ordem e com os mesmos nomes.
     @ViewBuilder
     func nudgeActions(_ onNudge: ((CGSize) -> Void)?) -> some View {
         if let onNudge {
-            accessibilityActions {
-                ForEach(NudgeDirection.allCases, id: \.self) { direction in
-                    Button(direction.title) { onNudge(direction.offset(step: NudgeDirection.accessibilityStep)) }
-                }
-            }
+            let step = NudgeDirection.accessibilityStep
+            accessibilityAction(named: NudgeDirection.left.title) { onNudge(NudgeDirection.left.offset(step: step)) }
+                .accessibilityAction(named: NudgeDirection.right.title) { onNudge(NudgeDirection.right.offset(step: step)) }
+                .accessibilityAction(named: NudgeDirection.up.title) { onNudge(NudgeDirection.up.offset(step: step)) }
+                .accessibilityAction(named: NudgeDirection.down.title) { onNudge(NudgeDirection.down.offset(step: step)) }
         } else {
             self
         }
