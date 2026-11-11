@@ -5,14 +5,30 @@ nonisolated struct NowPlayingObstacleKey: PreferenceKey {
     static var defaultValue: [Anchor<CGRect>] { [] }
 
     static func reduce(value: inout [Anchor<CGRect>], nextValue: () -> [Anchor<CGRect>]) {
-        value.append(contentsOf: nextValue())
+        #if DEBUG
+        reduceCount += 1
+        #endif
+        // Quase sempre um dos lados vem vazio: devolver o outro evita copiar a lista (acrescentar a uma lista compartilhada copia).
+        let next = nextValue()
+        if value.isEmpty { value = next } else if !next.isEmpty { value.append(contentsOf: next) }
     }
+
+    #if DEBUG
+    /// Quantas vezes `reduce` rodou: os testes provam que a chave não é juntada view por view dentro do mural.
+    nonisolated(unsafe) static var reduceCount = 0
+    #endif
 }
 
 extension View {
     /// Marca esta view como um controle do rodapé, que o miniplayer não deve cobrir.
     func nowPlayingObstacle() -> some View {
         anchorPreference(key: NowPlayingObstacleKey.self, value: .bounds) { [$0] }
+    }
+
+    /// Para uma tela grande sem nenhum controle do rodapé (o mural, a pasta, a galeria): fixa a chave vazia. Sem isto a janela
+    /// junta a chave passando por cada view de dentro, de novo a cada recorte da rolagem, e guarda as listas intermediárias.
+    func withoutNowPlayingObstacles() -> some View {
+        preference(key: NowPlayingObstacleKey.self, value: [])
     }
 }
 

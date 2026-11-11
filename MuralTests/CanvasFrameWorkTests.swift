@@ -5,14 +5,28 @@ import Testing
 
 @testable import Mural
 
-// `BoardModel.preview()` só existe em DEBUG.
+// `BoardModel.preview()` e o contador da chave do miniplayer só existem em DEBUG.
 #if DEBUG
 
-/// Trabalho que o mural fazia a cada quadro sem nada mudar para quem vê: a área útil publicada a cada quadro da animação da
-/// barra lateral.
+/// Trabalho que o mural fazia sem nada mudar para quem vê: a chave do miniplayer juntada view por view e a área útil publicada a
+/// cada quadro da animação da barra lateral.
 @Suite("Trabalho do mural por quadro", .serialized)
 @MainActor
 struct CanvasFrameWorkTests {
+    @Test("A chave do miniplayer não é juntada pela árvore do mural")
+    func obstacleKeyIsNotReducedThroughCards() async throws {
+        let zoom = CanvasZoomController()
+        NowPlayingObstacleKey.reduceCount = 0
+        let (window, host) = Self.window(model: BoardModel.preview(), zoom: zoom)
+        defer { Self.close(window) }
+        try await Self.settle(host)
+        // A janela muda de tamanho: o recorte e as camadas dos cartões são refeitos.
+        window.setContentSize(CGSize(width: 700, height: 600))
+        try await Self.settle(host)
+        #expect(zoom.viewport.width > 0, "o mural deveria ter sido medido")
+        #expect(NowPlayingObstacleKey.reduceCount == 0, "a chave passou pelo mural \(NowPlayingObstacleKey.reduceCount) vezes")
+    }
+
     @Test("Durante a animação da barra lateral a área útil observada fica parada e assenta no fim")
     func viewportHoldsDuringSidebarTransition() async throws {
         let model = BoardModel.preview()
@@ -77,6 +91,13 @@ private struct Host: View {
         )
         .environment(focus)
         .environment(\.isSidebarTransitioning, isSidebarTransitioning)
+        // Lê a chave como a janela (`MuralWindowView.detail`). Só esta suíte a lê: o contador global não recebe chamadas de outras.
+        .overlayPreferenceValue(NowPlayingObstacleKey.self) { anchors in
+            GeometryReader { proxy in
+                let frames = anchors.map { proxy[$0] }
+                Color.clear.accessibilityHidden(frames.isEmpty)
+            }
+        }
     }
 }
 

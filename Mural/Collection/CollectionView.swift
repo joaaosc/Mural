@@ -270,6 +270,7 @@ struct CollectionView: View {
         }
         .readingRestoreTimeout(isRestoring: restoring) { endRestore() }
         .accessibilityHidden(restoring)
+        .withoutNowPlayingObstacles()
     }
 
     /// Rola até o cartão ficar no meio da área visível. O quadro vem do arranjo (existe mesmo com o cartão fora da árvore) e o

@@ -447,6 +447,8 @@ struct BoardCanvasView: View {
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: filter)
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: colorFilter)
+        // O minimapa e a barra de criar ficam fora do mural (`RootView`).
+        .withoutNowPlayingObstacles()
     }
 
     // MARK: Desenhar
