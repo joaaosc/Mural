@@ -384,6 +384,30 @@ final class MuralUITests: XCTestCase {
         app.typeKey("w", modifierFlags: .command)
     }
 
+    /// Mede o mural de 2.000 cartões aberto e parado: CPU, memória e relógio de 15 s sem tocar no app. A espera usa um
+    /// `XCTWaiter` com prazo (sem consultar a árvore de acessibilidade, que pesaria na medição).
+    @MainActor
+    func testIdleFixturePerformance() throws {
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["MURAL_PERF"] == "1",
+            "medição de desempenho: rode com TEST_RUNNER_MURAL_PERF=1"
+        )
+        let app = launchPerformanceFixture()
+        XCTAssertTrue(app.buttons["Fixture Folder 1"].firstMatch.waitForExistence(timeout: 20), "o mural da fixture deveria estar aberto")
+        let options = XCTMeasureOptions()
+        options.iterationCount = 5
+        measure(
+            metrics: [
+                XCTClockMetric(),
+                XCTCPUMetric(application: app),
+                XCTMemoryMetric(application: app),
+            ],
+            options: options
+        ) {
+            _ = XCTWaiter.wait(for: [XCTestExpectation(description: "repouso")], timeout: 15)
+        }
+    }
+
     /// Abre e fecha a barra lateral (⌃⌘S) 10 vezes com o mural de 2.000 cartões na frente: o atraso relatado ao mostrar e
     /// esconder a barra. A espera fixa cobre a animação (0,25 s) sem consultar a árvore de acessibilidade dos cartões, que
     /// pesaria na medição; o relógio inclui as esperas, e o que compara versões é a CPU, os engasgos e o marco
