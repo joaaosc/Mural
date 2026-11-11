@@ -28,11 +28,11 @@ struct BoardItemKindJSONTests {
 
     /// Os bytes abaixo foram gravados pelo código de ANTES de os seis campos irem para a caixa `kindData`: o teste passa igual nos dois.
     private static let fullJSON = #"""
-{"appLink":{"app":"shortcuts","title":"Atalho","url":"https://www.icloud.com/shortcuts/abc"},"contact":{"emails":[{"value":"a@b.c"}],"familyName":"Silva","givenName":"Ana","phones":[{"label":"casa","value":"123"}]},"createdAt":700000000,"fileReference":{"byteCount":42,"displayName":"doc.pdf","typeIdentifier":"com.adobe.pdf"},"id":"11111111-1111-4111-8111-111111111111","kind":"link","link":{"pageTitle":"Página","preview":{"pending":{}},"siteName":"Site","url":"https://example.com/a"},"music":{"catalogID":"123","kind":"song","subtitle":"Artista","title":"Faixa","trackCount":3},"position":{"x":0,"y":0},"reminder":{"dueHasTime":true,"identifier":"REM-1","isCompleted":false,"isMissing":false,"listTitle":"Casa","priority":1,"title":"Comprar"},"title":"Tudo"}
-"""#
+        {"appLink":{"app":"shortcuts","title":"Atalho","url":"https://www.icloud.com/shortcuts/abc"},"contact":{"emails":[{"value":"a@b.c"}],"familyName":"Silva","givenName":"Ana","phones":[{"label":"casa","value":"123"}]},"createdAt":700000000,"fileReference":{"byteCount":42,"displayName":"doc.pdf","typeIdentifier":"com.adobe.pdf"},"id":"11111111-1111-4111-8111-111111111111","kind":"link","link":{"pageTitle":"Página","preview":{"pending":{}},"siteName":"Site","url":"https://example.com/a"},"music":{"catalogID":"123","kind":"song","subtitle":"Artista","title":"Faixa","trackCount":3},"position":{"x":0,"y":0},"reminder":{"dueHasTime":true,"identifier":"REM-1","isCompleted":false,"isMissing":false,"listTitle":"Casa","priority":1,"title":"Comprar"},"title":"Tudo"}
+        """#
     private static let plainJSON = #"""
-{"createdAt":700000001,"id":"22222222-2222-4222-8222-222222222222","kind":"text","position":{"x":0,"y":0},"title":"Nota"}
-"""#
+        {"createdAt":700000001,"id":"22222222-2222-4222-8222-222222222222","kind":"text","position":{"x":0,"y":0},"title":"Nota"}
+        """#
 
     private static func encoder() -> JSONEncoder {
         let encoder = JSONEncoder()
