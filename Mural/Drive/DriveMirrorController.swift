@@ -73,6 +73,7 @@ final class DriveMirrorController {
     @ObservationIgnored private var passAgain = false
     @ObservationIgnored private var accountObserver: Task<Void, Never>?
     @ObservationIgnored private var activationObserver: Task<Void, Never>?
+    @ObservationIgnored private var lastActivationPass: ContinuousClock.Instant?
 
     /// - Parameters:
     ///   - awaitingFirstFetch: os murais adotados do iCloud que ainda esperam o conteúdo (pacote provisório): sem cópia.
@@ -169,10 +170,20 @@ final class DriveMirrorController {
             let activations = NotificationCenter.default.notifications(named: NSApplication.didBecomeActiveNotification)
             for await _ in activations {
                 guard let self else { return }
-                self.schedule(after: .seconds(2))
+                self.activationDidOccur()
             }
         }
         schedule(after: launchDelay)
+    }
+
+    /// Voltou ao app: agenda uma passada, mas no máximo uma a cada `minimumInterval` (a primeira vale na hora). A troca de foco é
+    /// frequente e cada passada lista a biblioteca e varre a pasta do iCloud Drive; o renomear no Finder só atrasa até 30 s.
+    func activationDidOccur(
+        minimumInterval: Duration = .seconds(30), wait: Duration = .seconds(2), now: ContinuousClock.Instant = .now
+    ) {
+        if let last = lastActivationPass, now - last < minimumInterval { return }
+        lastActivationPass = now
+        schedule(after: wait)
     }
 
     /// Outra conta do iCloud Drive: o que este Mac anotou era da conta anterior. Recomeça do zero (a pasta nova recebe todas as cópias).

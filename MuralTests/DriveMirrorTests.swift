@@ -325,6 +325,24 @@ struct DriveMirrorTests {
         #expect(env.passes == 2)
     }
 
+    @Test("Voltar ao app várias vezes seguidas agenda uma passada só por 30 s")
+    func activationsAreThrottled() async throws {
+        let env = try DriveMirrorEnvironment()
+        defer { env.removeFiles() }
+        try await env.seed("Um")
+        let controller = env.makeController()
+        let start = ContinuousClock.now
+
+        for step in 0..<3 { controller.activationDidOccur(wait: .milliseconds(20), now: start + .seconds(step * 5)) }
+        await waitUntil("a primeira passada") { env.passes == 1 }
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(env.passes == 1)
+
+        controller.activationDidOccur(wait: .milliseconds(20), now: start + .seconds(31))
+        await waitUntil("a segunda passada") { env.passes == 2 }
+        #expect(env.passes == 2)
+    }
+
     @Test("start() agenda a primeira passada para depois do lançamento, uma vez só")
     func startSchedulesTheFirstPass() async throws {
         let env = try DriveMirrorEnvironment()
