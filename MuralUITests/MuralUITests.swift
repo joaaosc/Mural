@@ -66,6 +66,8 @@ final class MuralUITests: XCTestCase {
                 "-ApplePersistenceIgnoreState", "YES",
                 "-manualTesting", "-performanceFixture", "-disableOnDeviceModel",
             ] + (strokes > 0 ? ["-performanceStrokes", "\(strokes)"] : [])
+            // Teste A/B de medição: argumentos extras de lançamento (TEST_RUNNER_MURAL_PERF_ARGS="-chave valor ...").
+            + (ProcessInfo.processInfo.environment["MURAL_PERF_ARGS"]?.split(separator: " ").map(String.init) ?? [])
         app.launch()
         app.activate()
         let folder = app.buttons["Fixture Folder 1"].firstMatch
