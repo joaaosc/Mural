@@ -13,6 +13,10 @@ nonisolated enum PaperLight {
     static let maximumStrength: Float = 0.03
     /// Quanto o mural fica calmo (sem rolagem, zoom ou arrasto) antes de a luz voltar: rolar e parar em seguida não liga e desliga.
     static let resumeDelay: Duration = .milliseconds(900)
+    /// Quanto a luz anda depois de começar (mural aberto, janela principal, rolagem ou arrasto terminados) antes de descansar: parada
+    /// no último quadro, sem relógio. Com o mural parado, o relógio dela puxava ~87 atualizações dos controles de vidro da janela por
+    /// quadro (13 % de um núcleo em repouso); 8 s bastam para a luz se firmar sem ficar custando para sempre.
+    static let restDelay: Duration = .seconds(8)
     /// Entrar devagar, sair rápido: sair rápido é o que tira o filtro do caminho de quem começou a rolar.
     static let fadeInDuration = 1.6
     static let fadeOutDuration = 0.3
@@ -40,6 +44,42 @@ nonisolated enum PaperLight {
         var allowsRunning: Bool {
             !isSuppressed && !isCovered && !isBusy && isWindowActive
                 && level.allowsAmbient(reduceMotion: reduceMotion, lowPower: lowPower)
+        }
+    }
+
+    /// Em que ponto do ciclo a luz está, `quietFor` depois de as condições passarem a permitir andar.
+    enum Stage: Equatable {
+        /// Fora da árvore: não permitida, ou ainda esperando o mural ficar calmo.
+        case hidden
+        /// Visível, com o relógio rodando.
+        case animating
+        /// Visível e parada no último quadro, sem relógio.
+        case resting
+    }
+
+    /// A decisão do ciclo, pura: a atividade (`allowed` cai) recomeça a contagem, e o repouso só vem depois de `restAfter` andando.
+    static func stage(allowed: Bool, quietFor: Duration, restAfter: Duration = restDelay) -> Stage {
+        guard allowed, quietFor >= resumeDelay else { return .hidden }
+        return quietFor >= resumeDelay + restAfter ? .resting : .animating
+    }
+
+    /// O tempo do shader, contínuo entre andar e descansar: soma só os trechos em que a luz andou, então parar e voltar não dá salto.
+    struct Phase: Equatable {
+        private(set) var accumulated: TimeInterval = 0
+        private(set) var startedAt: Date?
+
+        mutating func resume(at now: Date) {
+            if startedAt == nil { startedAt = now }
+        }
+
+        mutating func pause(at now: Date) {
+            guard let startedAt else { return }
+            accumulated += max(0, now.timeIntervalSince(startedAt))
+            self.startedAt = nil
+        }
+
+        func seconds(at now: Date) -> TimeInterval {
+            accumulated + (startedAt.map { max(0, now.timeIntervalSince($0)) } ?? 0)
         }
     }
 
@@ -90,10 +130,11 @@ struct PaperLightLayer: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-    /// A luz está na árvore (entrando ou andando). Falso: nada montado.
-    @State private var isRunning = false
-    /// O instante em que a luz começou a andar desta vez; o tempo do shader conta daqui.
-    @State private var runStart = Date.now
+    /// A luz está na árvore (entrando, andando ou descansando parada).
+    @State private var isShown = false
+    /// O relógio está rodando; falso com a luz parada no último quadro.
+    @State private var isAnimating = false
+    @State private var phase = PaperLight.Phase()
 
     var body: some View {
         let conditions = PaperLight.Conditions(
@@ -104,33 +145,69 @@ struct PaperLightLayer: View {
         let appearance = PaletteAppearance(colorScheme: colorScheme, contrast: contrast)
         let tone = PaperLight.tone(in: ThemeStore.shared.palette.tones(appearance), isDark: appearance.isDark).color()
         ZStack {
-            if isRunning {
-                TimelineView(.animation(minimumInterval: 1 / PaperLight.framesPerSecond)) { timeline in
-                    Rectangle()
-                        .fill(.black)
-                        .colorEffect(
-                            ShaderLibrary.default.muralPaperLight(
-                                .float(Float(max(0, timeline.date.timeIntervalSince(runStart)))),
-                                .float(PaperLight.maximumStrength), .color(tone)))
-                }
-                .transition(.opacity)
+            if isShown {
+                PaperLightFrame(phase: phase, isAnimating: isAnimating, tone: tone)
+                    .transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .task(id: allowed) {
-            guard allowed else {
-                withAnimation(.easeOut(duration: PaperLight.fadeOutDuration)) { isRunning = false }
-                return
-            }
+            // `allowed` mudou: a contagem recomeça. Pausa, calma e repouso saem de `PaperLight.stage`.
+            apply(PaperLight.stage(allowed: allowed, quietFor: .zero))
+            guard allowed else { return }
             try? await Task.sleep(for: PaperLight.resumeDelay)
             guard !Task.isCancelled else { return }
-            runStart = .now
-            withAnimation(.easeInOut(duration: PaperLight.fadeInDuration)) { isRunning = true }
+            apply(PaperLight.stage(allowed: true, quietFor: PaperLight.resumeDelay))
+            try? await Task.sleep(for: PaperLight.restDelay)
+            guard !Task.isCancelled else { return }
+            apply(PaperLight.stage(allowed: true, quietFor: PaperLight.resumeDelay + PaperLight.restDelay))
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
+    }
+
+    private func apply(_ stage: PaperLight.Stage) {
+        switch stage {
+        case .hidden:
+            phase.pause(at: .now)
+            isAnimating = false
+            withAnimation(.easeOut(duration: PaperLight.fadeOutDuration)) { isShown = false }
+        case .animating:
+            phase.resume(at: .now)
+            isAnimating = true
+            withAnimation(.easeInOut(duration: PaperLight.fadeInDuration)) { isShown = true }
+        case .resting:
+            // Congela no instante atual: o quadro parado é o mesmo que o último do relógio.
+            phase.pause(at: .now)
+            isAnimating = false
+        }
+    }
+}
+
+/// O quadro da luz. Andando, um relógio entrega o tempo; descansando, o mesmo filtro desenha o tempo congelado, sem relógio.
+private struct PaperLightFrame: View {
+    let phase: PaperLight.Phase
+    let isAnimating: Bool
+    let tone: Color
+
+    var body: some View {
+        if isAnimating {
+            TimelineView(.animation(minimumInterval: 1 / PaperLight.framesPerSecond)) { timeline in
+                light(seconds: phase.seconds(at: timeline.date))
+            }
+        } else {
+            light(seconds: phase.accumulated)
+        }
+    }
+
+    private func light(seconds: TimeInterval) -> some View {
+        Rectangle()
+            .fill(.black)
+            .colorEffect(
+                ShaderLibrary.default.muralPaperLight(
+                    .float(Float(max(0, seconds))), .float(PaperLight.maximumStrength), .color(tone)))
     }
 }

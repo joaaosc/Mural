@@ -68,4 +68,35 @@ struct PaperLightTests {
         #expect(PaperLight.maximumStrength <= 0.03)
         #expect(PaperLight.framesPerSecond <= 4)
     }
+
+    @Test("A luz espera ficar calma, anda pelo prazo e descansa; qualquer atividade (allowed falso) a tira")
+    func lightRestsAfterTheDelay() {
+        let calm = PaperLight.resumeDelay
+        let rest = PaperLight.restDelay
+        #expect(PaperLight.stage(allowed: true, quietFor: .zero) == .hidden)
+        #expect(PaperLight.stage(allowed: true, quietFor: calm) == .animating)
+        #expect(PaperLight.stage(allowed: true, quietFor: calm + rest - .milliseconds(1)) == .animating)
+        #expect(PaperLight.stage(allowed: true, quietFor: calm + rest) == .resting)
+        #expect(PaperLight.stage(allowed: true, quietFor: calm + rest + .seconds(3600)) == .resting)
+        // Atividade: `allowed` cai e a contagem recomeça, em qualquer ponto do ciclo.
+        #expect(PaperLight.stage(allowed: false, quietFor: calm + rest) == .hidden)
+        #expect(PaperLight.stage(allowed: false, quietFor: calm) == .hidden)
+        // Prazo injetável.
+        #expect(PaperLight.stage(allowed: true, quietFor: calm + .seconds(2), restAfter: .seconds(2)) == .resting)
+    }
+
+    @Test("O tempo do shader soma só os trechos em que a luz andou: parar e voltar não dá salto")
+    func phaseIsContinuousAcrossRest() {
+        let t0 = Date(timeIntervalSinceReferenceDate: 1000)
+        var phase = PaperLight.Phase()
+        phase.resume(at: t0)
+        #expect(phase.seconds(at: t0.addingTimeInterval(5)) == 5)
+        phase.pause(at: t0.addingTimeInterval(8))
+        #expect(phase.seconds(at: t0.addingTimeInterval(500)) == 8)
+        phase.resume(at: t0.addingTimeInterval(600))
+        #expect(phase.seconds(at: t0.addingTimeInterval(602)) == 10)
+        // Retomar de novo não reinicia o trecho em andamento.
+        phase.resume(at: t0.addingTimeInterval(601))
+        #expect(phase.seconds(at: t0.addingTimeInterval(602)) == 10)
+    }
 }
