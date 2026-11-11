@@ -75,17 +75,18 @@ struct CollectionView: View {
     /// - Sem acessibilidade: o que está fora da faixa nem entra na árvore (a altura vem do arranjo, a barra de rolagem não muda).
     /// O post-it em arrasto fica sempre montado, mesmo que o ponteiro o leve para fora da faixa.
     private func pageSlots(geometry: FolderPageGeometry, columnItems: [BoardItem], placedStickies: [BoardItem]) -> PageSlots {
-        let mountsAll = voiceOverEnabled || switchControlEnabled
+        let mode = CanvasAccessibilityMode(
+            accessibilityEnabled: accessibilityEnabled, voiceOver: voiceOverEnabled, switchControl: switchControlEnabled)
         let range = band.mountedRange
         let dragged = stickyDrag?.id
         func slots(items: [BoardItem], visible: [Int]) -> [Slot] {
             var mounted = Set(visible)
-            if mountsAll {
+            if mode == .everything {
                 mounted = Set(items.indices)
             } else if let dragged, let index = items.firstIndex(where: { $0.id == dragged }) {
                 mounted.insert(index)
             }
-            if accessibilityEnabled || mountsAll {
+            if mode.keepsEveryItem {
                 return items.indices.map { Slot(index: $0, item: items[$0], isMounted: mounted.contains($0)) }
             }
             return mounted.sorted().map { Slot(index: $0, item: items[$0], isMounted: true) }
