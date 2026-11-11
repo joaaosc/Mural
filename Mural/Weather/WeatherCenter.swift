@@ -25,8 +25,13 @@ final class WeatherCenter {
 
     static let failureBackoff: TimeInterval = 10
 
-    /// Sobe a cada previsão nova ou falha: quem leu `cached` ou `failed` é reavaliado.
-    private(set) var revision = 0
+    /// Contador de UM lugar: sobe a cada previsão nova ou falha desse lugar, e só quem leu `cached` ou `failed` dele é
+    /// reavaliado (um contador global refazia todos os cartões do Tempo a cada previsão, de qualquer lugar).
+    @Observable
+    final class PlaceRevision {
+        fileprivate(set) var value = 0
+    }
+
     /// Sobe quando a pessoa pede "Atualizar": os cartões do Tempo refazem a busca sem esperar o sono.
     private(set) var refreshRevision = 0
     /// A atribuição da última previsão (a Apple exige a marca e o link das fontes junto dela); a página e o menu a usam.
@@ -37,6 +42,10 @@ final class WeatherCenter {
     @ObservationIgnored private var entries: [Key: WeatherCardData] = [:]
     @ObservationIgnored private var failures: [Key: Date] = [:]
     @ObservationIgnored private var inFlight: [Key: Task<WeatherCardData?, Never>] = [:]
+    @ObservationIgnored private var revisions: [Key: PlaceRevision] = [:]
+    /// Quantos cartões na tela querem a previsão de cada lugar; a renovação do lugar só existe enquanto houver algum.
+    @ObservationIgnored private var watchers: [Key: Int] = [:]
+    @ObservationIgnored private var renewals: [Key: Task<Void, Never>] = [:]
     @ObservationIgnored private var images: [URL: NSImage] = [:]
     @ObservationIgnored private var imageTasks: [URL: Task<NSImage?, Never>] = [:]
     @ObservationIgnored private var imageFailures: [URL: Date] = [:]
@@ -50,17 +59,26 @@ final class WeatherCenter {
         self.loadImage = loadImage
     }
 
+    private func revision(for key: Key) -> PlaceRevision {
+        if let revision = revisions[key] { return revision }
+        let revision = PlaceRevision()
+        revisions[key] = revision
+        return revision
+    }
+
     /// A previsão guardada e ainda válida, sem rede.
     func cached(for place: PlaceInfo) -> WeatherCardData? {
-        _ = revision
-        guard let data = entries[Key(place)], data.expires > now() else { return nil }
+        let key = Key(place)
+        _ = revision(for: key).value
+        guard let data = entries[key], data.expires > now() else { return nil }
         return data
     }
 
     /// A última busca deste lugar falhou e ainda não houve sucesso depois.
     func failed(for place: PlaceInfo) -> Bool {
-        _ = revision
-        return failures[Key(place)] != nil
+        let key = Key(place)
+        _ = revision(for: key).value
+        return failures[key] != nil
     }
 
     /// Esquece a falha e a previsão do lugar e avisa os cartões para buscar de novo (menu "Atualizar").
@@ -69,8 +87,10 @@ final class WeatherCenter {
             let key = Key(place)
             failures[key] = nil
             entries[key] = nil
+            revision(for: key).value += 1
+        } else {
+            for revision in revisions.values { revision.value += 1 }
         }
-        revision += 1
         refreshRevision += 1
     }
 
@@ -95,9 +115,41 @@ final class WeatherCenter {
         } else {
             failures[key] = now()
         }
-        revision += 1
+        revision(for: key).value += 1
         return data
     }
+
+    /// Um cartão do lugar entrou na tela: liga a renovação do lugar (uma só, não importa quantos cartões). Cada `watch` tem o seu
+    /// `unwatch`.
+    func watch(_ place: PlaceInfo) {
+        guard place.hasValidCoordinates else { return }
+        let key = Key(place)
+        watchers[key, default: 0] += 1
+        guard renewals[key] == nil else { return }
+        renewals[key] = Task { [weak self] in
+            // Até a previsão vencer (no mínimo 1 min, para não girar em falso); sem sucesso, tenta de novo em 60 s.
+            while !Task.isCancelled, let self {
+                let data = await self.forecast(for: place)
+                let wait = data.map { max(60, $0.expires.timeIntervalSinceNow) } ?? 60
+                try? await Task.sleep(for: .seconds(wait))
+            }
+        }
+    }
+
+    /// O cartão saiu da tela; quando o último do lugar sai, a renovação para.
+    func unwatch(_ place: PlaceInfo) {
+        let key = Key(place)
+        guard let count = watchers[key] else { return }
+        if count > 1 {
+            watchers[key] = count - 1
+        } else {
+            watchers[key] = nil
+            renewals.removeValue(forKey: key)?.cancel()
+        }
+    }
+
+    /// Quantos lugares têm renovação ligada agora.
+    var activeRenewalCount: Int { renewals.count }
 
     /// A marca da Apple, baixada uma vez por endereço: pedidos simultâneos dividem a mesma busca e uma falha é lembrada por 60 s.
     func mark(at url: URL) async -> NSImage? {

@@ -55,6 +55,11 @@ struct WeatherCard: View {
         .task(id: PlaceKey(place: snapshot.place, allowed: remoteContentAllowed, refresh: center.refreshRevision)) {
             await keepForecastFresh()
         }
+        // A marca segue a previsão do lugar (observada em `center.cached`), sem laço próprio do cartão.
+        .task(id: data?.attribution.markDarkURL) {
+            guard let url = data?.attribution.markDarkURL else { return }
+            mark = await center.mark(at: url)
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(data.map { WeatherFormat.spoken($0, city: city) } ?? WeatherFormat.spoken(status, city: city))
     }
@@ -115,17 +120,15 @@ struct WeatherCard: View {
         var retry: Int
     }
 
-    /// Busca a previsão e a renova. Sem sucesso, dorme 60 s e tenta de novo (a tarefa é cancelada quando o cartão sai da tela).
+    /// Pede a previsão e liga a renovação do lugar no `WeatherCenter` (uma por lugar, enquanto algum cartão dele estiver na tela).
+    /// A tarefa fica viva até o cartão sair da tela ou a chave mudar, e então devolve o pedido.
     private func keepForecastFresh() async {
         guard remoteContentAllowed, let place = snapshot.place, place.hasValidCoordinates else { return }
+        center.watch(place)
+        defer { center.unwatch(place) }
+        _ = await center.forecast(for: place)
         while !Task.isCancelled {
-            var wait: TimeInterval = 60
-            if let data = await center.forecast(for: place) {
-                mark = await center.mark(at: data.attribution.markDarkURL)
-                // Até a previsão vencer (no mínimo 1 min, para não girar em falso).
-                wait = max(60, data.expires.timeIntervalSinceNow)
-            }
-            try? await Task.sleep(for: .seconds(wait))
+            try? await Task.sleep(for: .seconds(86_400))
         }
     }
 

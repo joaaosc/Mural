@@ -1,6 +1,7 @@
 import CoreLocation
 import Foundation
 import MuralKit
+import Observation
 import Testing
 
 @testable import Mural
@@ -74,6 +75,40 @@ struct WeatherCenterTests {
         await fake.setFails(false)
         #expect(await center.forecast(for: saoPaulo) != nil)
         #expect(center.attribution?.serviceName == "Apple Weather")
+    }
+
+    @Test("Previsão de outro lugar não reavalia quem leu o cache deste")
+    func otherPlaceDoesNotInvalidate() async {
+        let (center, _, _) = make()
+        let rio = PlaceInfo(latitude: -22.9, longitude: -43.2)
+        final class Flag: @unchecked Sendable { var fired = false }
+        let flag = Flag()
+        withObservationTracking {
+            _ = center.cached(for: saoPaulo)
+            _ = center.failed(for: saoPaulo)
+        } onChange: {
+            flag.fired = true
+        }
+        _ = await center.forecast(for: rio)
+        #expect(!flag.fired)
+        _ = await center.forecast(for: saoPaulo)
+        #expect(flag.fired)
+    }
+
+    @Test("Uma renovação por lugar, que para quando o último cartão do lugar sai")
+    func renewalIsPerPlace() async {
+        let (center, fake, _) = make()
+        let rio = PlaceInfo(latitude: -22.9, longitude: -43.2)
+        center.watch(saoPaulo)
+        center.watch(saoPaulo)
+        center.watch(rio)
+        #expect(center.activeRenewalCount == 2)
+        center.unwatch(saoPaulo)
+        #expect(center.activeRenewalCount == 2)
+        center.unwatch(saoPaulo)
+        #expect(center.activeRenewalCount == 1)
+        center.unwatch(rio)
+        #expect(center.activeRenewalCount == 0)
     }
 
     @Test("Marca: uma busca por endereço, falha lembrada por 60 s e imagem inválida não é guardada")
