@@ -150,6 +150,86 @@ struct FolderFocusTests {
         #expect(released, "a pasta ficou presa acima do véu")
     }
 
+    // MARK: Saída adiada pelo ponteiro
+
+    @Test("Sair da pasta espera a folga; voltar antes dela, à pasta ou à prévia (a mesma pasta), cancela a saída")
+    func returningBeforeTheGraceKeepsTheFocus() async throws {
+        let folder = UUID()
+        let focus = FolderFocus()
+        focus.pointerMoved(over: folder, inside: true, isIdle: true, isDragging: { false })
+        #expect(focus.folder == folder, "entrar vira o foco na hora")
+        focus.pointerMoved(over: folder, inside: false, isIdle: true, isDragging: { false })
+        #expect(focus.folder == folder, "sair não tira o foco na hora")
+        focus.pointerMoved(over: folder, inside: true, isIdle: true, isDragging: { false })
+        // O dobro da folga: a saída cancelada não volta a valer, com qualquer carga na máquina.
+        try await Task.sleep(for: FolderFocus.exitGrace * 2)
+        #expect(focus.folder == folder, "a saída cancelada tirou o foco")
+        #expect(focus.exitTask == nil)
+    }
+
+    @Test("Sem voltar, o foco sai depois da folga e o véu passa a sumir")
+    func leavingForGoodDropsTheFocusAfterTheGrace() async throws {
+        let folder = UUID()
+        let focus = FolderFocus()
+        focus.pointerMoved(over: folder, inside: true, isIdle: true, isDragging: { false })
+        focus.pointerMoved(over: folder, inside: false, isIdle: true, isDragging: { false })
+        #expect(try await Self.waitFor { focus.folder == nil }, "o foco não saiu depois da folga")
+        #expect(focus.leaving == folder, "a pasta fica acima do véu enquanto ele some")
+        #expect(focus.pointerFolder == nil)
+    }
+
+    @Test("Um arrasto começado durante a espera tira o foco no fim dela, mesmo com o ponteiro de volta na pasta")
+    func dragStartedDuringTheGraceDropsTheFocus() async throws {
+        let folder = UUID()
+        let focus = FolderFocus()
+        focus.pointerMoved(over: folder, inside: true, isIdle: true, isDragging: { false })
+        focus.pointerMoved(over: folder, inside: false, isIdle: true, isDragging: { true })
+        // Com o arrasto em curso, o ponteiro só anota a pasta: não cancela a saída nem põe foco.
+        focus.pointerMoved(over: folder, inside: true, isIdle: false, isDragging: { true })
+        #expect(focus.pointerFolder == folder)
+        #expect(try await Self.waitFor { focus.folder == nil }, "o arrasto segurou a prévia")
+        #expect(focus.pointerFolder == folder, "a pasta sob o ponteiro segue anotada para o fim do arrasto")
+    }
+
+    @Test("Ligar uma ferramenta de desenho tira o foco, esquece a pasta sob o ponteiro, e o véu solta a pasta ao sumir")
+    func drawingToolClearsTheFocus() async throws {
+        let model = BoardModel.preview()
+        let folder = try #require(model.rootItems.first { $0.kind == .folder })
+        let name = "MuralFolderFocusTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let tools = InkToolbox(defaults: defaults)
+        let focus = FolderFocus()
+        let host = NSHostingView(rootView: CanvasHost(model: model, focus: focus, inkTools: tools))
+        host.sizingOptions = []
+        let window = NSWindow(
+            contentRect: CGRect(x: 0, y: 0, width: 1_000, height: 700), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderBack(nil)
+        defer { Self.close(window) }
+        _ = try await settled(host, focus)
+
+        focus.pointerMoved(over: folder.id, inside: true, isIdle: true, isDragging: { false })
+        _ = try await settled(host, focus)
+        #expect(focus.folder == folder.id)
+        tools.select(.highlighter)
+        _ = try await settled(host, focus)
+        #expect(focus.folder == nil, "a ferramenta de desenho deveria fechar a prévia")
+        #expect(focus.pointerFolder == nil, "a pasta sob o ponteiro reabriria a prévia ao soltar")
+        #expect(try await Self.waitFor(window) { focus.leaving == nil }, "o véu sumiu e deveria ter soltado a pasta")
+    }
+
+    /// Espera a condição, com prazo folgado para a máquina ocupada, deixando a janela (se houver) desenhar enquanto isso.
+    private static func waitFor(_ window: NSWindow? = nil, _ condition: () -> Bool) async throws -> Bool {
+        let start = ContinuousClock.now
+        while !condition() {
+            guard ContinuousClock.now - start < .seconds(3) else { return false }
+            if let window { try await pump(window, for: .milliseconds(10)) } else { try await Task.sleep(for: .milliseconds(10)) }
+        }
+        return true
+    }
+
     /// Uma janela sem borda atrás das outras: fora dela o SwiftUI não anima nem tira da árvore o que sai com transição.
     private static func window(showing view: some View) -> NSWindow {
         let host = NSHostingView(rootView: view)
@@ -229,6 +309,7 @@ struct FolderFocusTests {
 private struct CanvasHost: View {
     let model: BoardModel
     let focus: FolderFocus
+    var inkTools: InkToolbox? = nil
     @Namespace private var namespace
     @State private var zoom = CanvasZoomController()
     private let boardID = BoardID()
@@ -236,7 +317,7 @@ private struct CanvasHost: View {
     var body: some View {
         BoardCanvasView(
             model: model, hero: HeroContext(namespace: namespace, isEnabled: false, presented: []), filter: nil, zoom: zoom,
-            onOpen: { _ in }, boardID: boardID, generation: 0
+            onOpen: { _ in }, boardID: boardID, generation: 0, inkTools: inkTools
         )
         .environment(focus)
     }

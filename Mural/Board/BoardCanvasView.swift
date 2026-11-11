@@ -111,8 +111,6 @@ struct BoardCanvasView: View {
     private static let margin: CGFloat = 240
     /// Nome do espaço de coordenadas em que os arrastos são medidos.
     private static let space = "mural"
-    /// Quanto a prévia de pasta espera depois de o ponteiro sair da pasta e dela.
-    private static let peekExitGrace: Duration = .milliseconds(150)
     /// Bordas da área útil, em pontos de tela, que a prévia de pasta evita: embaixo ficam a barra de criar cartões e o zoom. A barra
     /// da janela e a lista de murais, por baixo das quais o mural passa, já ficam fora da área útil.
     private static let peekScreenInsets = EdgeInsets(top: 12, leading: 12, bottom: 72, trailing: 12)
@@ -1011,25 +1009,11 @@ struct BoardCanvasView: View {
         BoardLayout.folderID(at: BoardPoint(x: point.x, y: point.y), among: candidates, excluding: id)
     }
 
-    /// Atualiza a pasta sob o ponteiro, pelo cartão dela ou pela prévia. Fora de um arrasto, entrar vira o foco na hora; sair
-    /// espera `peekExitGrace`, para o ponteiro atravessar o vão até a prévia sem ela piscar. Voltar antes disso cancela a saída.
+    /// Atualiza a pasta sob o ponteiro, pelo cartão dela ou pela prévia (`FolderFocus.pointerMoved`, com a saída adiada).
     private func pointerMoved(over folderID: UUID, inside: Bool) {
-        let focus = folderFocus
-        focus.pointerFolder = inside ? folderID : (focus.pointerFolder == folderID ? nil : focus.pointerFolder)
-        guard drag == nil && !isDragging && !isMarqueeActive else { return }
-        focus.exitTask?.cancel()
-        focus.exitTask = nil
-        if let pointerFolder = focus.pointerFolder {
-            focus.show(pointerFolder)
-            return
-        }
-        guard focus.folder != nil else { return }
-        focus.exitTask = Task {
-            try? await Task.sleep(for: Self.peekExitGrace)
-            guard !Task.isCancelled else { return }
-            // Um arrasto começado durante a espera não segura a prévia: a saída já tinha acontecido antes dele.
-            if focus.pointerFolder == nil || drag != nil || isDragging { focus.show(nil) }
-        }
+        folderFocus.pointerMoved(
+            over: folderID, inside: inside, isIdle: drag == nil && !isDragging && !isMarqueeActive,
+            isDragging: { drag != nil || isDragging })
     }
 
     /// A prévia da pasta sob o ponteiro: os filhos mais novos, o lado e a forma. O motor roda uma vez por pasta e só de novo

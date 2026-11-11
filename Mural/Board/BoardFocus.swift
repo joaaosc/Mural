@@ -64,6 +64,9 @@ struct BoardFocus: Equatable {
 @MainActor
 @Observable
 final class FolderFocus {
+    /// Quanto o foco espera depois de o ponteiro sair da pasta e da prévia dela.
+    static let exitGrace: Duration = .milliseconds(150)
+
     /// A pasta em foco: a prévia dela está aberta e o véu esmaece o resto do mural.
     private(set) var folder: UUID?
     /// A pasta que acabou de sair de foco, enquanto o véu ainda some na tela (a saída anima): ela, a pasta de destino e o cartão
@@ -96,6 +99,27 @@ final class FolderFocus {
     func veilDidLeave(after exit: Int) {
         guard exit == exits, leaving != nil else { return }
         leaving = nil
+    }
+
+    /// O ponteiro entrou ou saiu de uma pasta (o cartão dela ou a prévia). Com o mural livre (`isIdle`: sem arrasto nem laço de
+    /// seleção), entrar vira o foco na hora; sair espera `exitGrace`, para o ponteiro atravessar o vão até a prévia sem ela piscar,
+    /// e voltar antes disso cancela a saída. Um arrasto começado durante a espera (`isDragging`, lido no fim dela) não segura a
+    /// prévia: a saída já tinha acontecido antes dele.
+    func pointerMoved(over folderID: UUID, inside: Bool, isIdle: Bool, isDragging: @escaping () -> Bool) {
+        pointerFolder = inside ? folderID : (pointerFolder == folderID ? nil : pointerFolder)
+        guard isIdle else { return }
+        exitTask?.cancel()
+        exitTask = nil
+        if let pointerFolder {
+            show(pointerFolder)
+            return
+        }
+        guard folder != nil else { return }
+        exitTask = Task {
+            try? await Task.sleep(for: Self.exitGrace)
+            guard !Task.isCancelled else { return }
+            if pointerFolder == nil || isDragging() { show(nil) }
+        }
     }
 }
 
