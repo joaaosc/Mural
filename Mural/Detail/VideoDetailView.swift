@@ -2,7 +2,8 @@ import AVKit
 import Combine
 import SwiftUI
 
-/// Vídeo com os controles padrão do sistema. Pausa ao sair da tela.
+/// Vídeo com os controles padrão do sistema. Ao sair da tela o player é liberado (o decodificador e os quadros em memória vão
+/// junto); a volta à página monta outro, porque a `.task` recomeça ao reaparecer.
 struct VideoDetailView: View {
     let url: URL?
     let title: String
@@ -41,6 +42,10 @@ struct VideoDetailView: View {
                 break
             }
         }
-        .onDisappear { player?.pause() }
+        .onDisappear {
+            player?.pause()
+            player?.replaceCurrentItem(with: nil)
+            player = nil
+        }
     }
 }
