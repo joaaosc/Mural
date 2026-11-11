@@ -803,8 +803,13 @@ final class BoardWindowSession {
             guard let self, !Task.isCancelled, !self.isClosed, let keySentences = self.keySentences, let model = self.model else {
                 return
             }
+            // Só notas e listas dobram; o texto bruto igual ao da varredura anterior não custa mais que uma comparação.
             for item in model.board.items {
-                keySentences.enqueueIfChanged(item.id)
+                switch item.kind {
+                case .text: keySentences.enqueueIfChanged(item.id, raw: item.text)
+                case .checklist: keySentences.enqueueIfChanged(item.id, raw: item.checklist?.intro)
+                default: break
+                }
             }
         }
     }

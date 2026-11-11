@@ -29,6 +29,9 @@ public final class KeySentenceCoordinator {
     /// O último texto que `enqueueIfChanged` conferiu de cada cartão. Guarda o próprio texto (e não o hash) para que a volta
     /// do mesmo texto custe só uma comparação. Vive até a janela fechar: um por cartão, sempre o mais recente.
     @ObservationIgnored private var checkedTexts: [UUID: String] = [:]
+    /// O último texto BRUTO do cartão visto por `enqueueIfChanged(_:raw:)`. Strings iguais dividem o armazenamento, então a
+    /// comparação de um texto que não mudou é só de ponteiro: nem consulta `source` (busca no modelo e aparagem do texto).
+    @ObservationIgnored private var rawChecked: [UUID: String] = [:]
     @ObservationIgnored private var worker: Task<Void, Never>?
     @ObservationIgnored private var workerGeneration: UInt64 = 0
 
@@ -75,9 +78,18 @@ public final class KeySentenceCoordinator {
         enqueue(itemID)
     }
 
+    /// Para quem varre todos os cartões: o texto bruto igual ao da última varredura volta na hora, sem consultar `source`.
+    /// Só o texto que mudou segue para `enqueueIfChanged(_:)`.
+    public func enqueueIfChanged(_ itemID: UUID, raw: String?) {
+        guard rawChecked[itemID] != raw else { return }
+        rawChecked[itemID] = raw
+        enqueueIfChanged(itemID)
+    }
+
     /// Para tudo: a escolha em andamento é cancelada e nada dela é gravado.
     public func cancelAll() {
         checkedTexts.removeAll()
+        rawChecked.removeAll()
         queue.removeAll()
         worker?.cancel()
         worker = nil
@@ -128,6 +140,7 @@ public final class KeySentenceCoordinator {
             // Interrompida (janela fechou, cartão apagado): pode ser tentada de novo depois, e conferida de novo também.
             attempted[itemID] = nil
             checkedTexts[itemID] = nil
+            rawChecked[itemID] = nil
         } catch {
             // O seletor devolveu escolhas que não montam o texto: fica a primeira frase.
         }

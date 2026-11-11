@@ -62,11 +62,16 @@ struct KeySentenceCoordinatorTests {
         /// Quantas vezes o coordenador perguntou se o cartão precisa de frases: no app é onde estão o hash e a segmentação.
         var checks = 0
         var needsChoices = true
+        /// Quantas vezes o coordenador leu o texto do cartão (no app: busca no modelo e aparagem).
+        var sourceCalls = 0
 
         func coordinator(_ picker: any KeySentencePicker) -> KeySentenceCoordinator {
             KeySentenceCoordinator(
                 picker: picker, locale: { _ in Locale(identifier: "pt-BR") },
-                source: { [unowned self] in self.texts[$0] },
+                source: { [unowned self] in
+                    self.sourceCalls += 1
+                    return self.texts[$0]
+                },
                 needsChoices: { [unowned self] _ in
                     self.checks += 1
                     return self.needsChoices
@@ -208,6 +213,27 @@ struct KeySentenceCoordinatorTests {
         await coordinator.waitUntilIdle()
         #expect(harness.checks == 2)
         #expect(await picker.calls == 2)
+        #expect(harness.applied.count == 2)
+    }
+
+    @Test("Varredura com o texto bruto igual não lê o cartão; texto bruto novo, sim, com o mesmo resultado")
+    func unchangedRawTextSkipsSourceLookup() async {
+        let harness = Harness()
+        let id = UUID()
+        harness.texts[id] = Self.text
+        let coordinator = harness.coordinator(FakePicker())
+
+        for _ in 0..<5 { coordinator.enqueueIfChanged(id, raw: Self.text) }
+        await coordinator.waitUntilIdle()
+        #expect(harness.sourceCalls == 3)  // varredura, enfileirar e processar: uma de cada, e não uma por varredura
+        #expect(harness.checks == 1)
+        #expect(harness.applied.count == 1)
+
+        let edited = Self.text + " Levar as amostras."
+        harness.texts[id] = edited
+        coordinator.enqueueIfChanged(id, raw: edited)
+        await coordinator.waitUntilIdle()
+        #expect(harness.checks == 2)
         #expect(harness.applied.count == 2)
     }
 
