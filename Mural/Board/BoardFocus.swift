@@ -85,6 +85,11 @@ final class FolderFocus {
     /// solta a pasta no meio da saída nova.
     @ObservationIgnored private(set) var exits = 0
 
+    #if DEBUG
+    /// Quantas vezes o corpo do mural e o véu foram avaliados com este foco (só nos testes).
+    @ObservationIgnored private(set) var evaluations = Evaluations()
+    #endif
+
     /// Põe a pasta em foco (`nil` tira o foco). Gravar o mesmo valor não avisa ninguém: o ponteiro indo da pasta para a prévia dela
     /// pede o mesmo foco de novo.
     func show(_ folderID: UUID?) {
@@ -124,20 +129,15 @@ final class FolderFocus {
 }
 
 #if DEBUG
-/// Quantas vezes o corpo do mural e o véu foram avaliados com cada foco: os testes provam com isto que o ponteiro entrar e sair de
-/// uma pasta reavalia o véu, e não o mural.
+/// Os testes provam com estas contagens que o ponteiro entrar e sair de uma pasta reavalia o véu, e não o mural.
 extension FolderFocus {
     struct Evaluations: Equatable {
         var canvas = 0
         var veil = 0
     }
 
-    private static var log: [ObjectIdentifier: Evaluations] = [:]
-
-    var evaluations: Evaluations { Self.log[ObjectIdentifier(self)] ?? Evaluations() }
-
     func noteEvaluation(_ counter: WritableKeyPath<Evaluations, Int>) {
-        Self.log[ObjectIdentifier(self), default: Evaluations()][keyPath: counter] += 1
+        evaluations[keyPath: counter] += 1
     }
 }
 #endif
