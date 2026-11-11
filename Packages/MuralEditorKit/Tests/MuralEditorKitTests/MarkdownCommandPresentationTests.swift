@@ -5,6 +5,14 @@ import Testing
 @MainActor
 @Suite("Atalhos e nomes das formatações")
 struct MarkdownCommandPresentationTests {
+    @Test("Sem um editor em foco o menu Formatar não reserva tecla nenhuma: o ⌘K fica com o Abrir Rápido do mural")
+    func shortcutsOnlyWithAnEditor() {
+        #expect(MarkdownFormatMenuContent.shortcut(for: MarkdownCommand.linkItem, hasEditor: false) == nil)
+        #expect(MarkdownFormatMenuContent.shortcut(for: .inline(.bold), hasEditor: false) == nil)
+        #expect(MarkdownFormatMenuContent.shortcut(for: MarkdownCommand.linkItem, hasEditor: true) != nil)
+        #expect(MarkdownFormatMenuContent.shortcut(for: .inline(.bold), hasEditor: true) != nil)
+    }
+
     @Test("Os atalhos do menu Formatar são os de sistema onde há, escritos como no menu, e nunca se repetem")
     func shortcuts() {
         #expect(MarkdownCommand.inline(.bold).shortcutLabel == "⌘B")

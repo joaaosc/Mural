@@ -153,7 +153,7 @@ public struct MarkdownFormatMenuContent: View {
         .disabled(formatting == nil)
         Section {
             Button(MarkdownCommand.linkItem.title, systemImage: MarkdownCommand.linkItem.symbolName) { formatting?.requestLink() }
-                .keyboardShortcut(MarkdownCommand.linkItem.keyboardShortcut)
+                .keyboardShortcut(activeShortcut(for: MarkdownCommand.linkItem))
             item(.table)
             item(.divider)
         }
@@ -173,7 +173,17 @@ public struct MarkdownFormatMenuContent: View {
 
     private func item(_ command: MarkdownCommand) -> some View {
         Button(command.title, systemImage: command.symbolName) { formatting?.perform(command) }
-            .keyboardShortcut(command.keyboardShortcut)
+            .keyboardShortcut(activeShortcut(for: command))
+    }
+
+    /// O atalho só vale com um editor em foco. Um item desligado que ainda declara o atalho engole a tecla de outro menu que
+    /// venha depois dele (o ⌘K do Link tirava o ⌘K do Abrir Rápido no mural).
+    private func activeShortcut(for command: MarkdownCommand) -> KeyboardShortcut? {
+        Self.shortcut(for: command, hasEditor: formatting != nil)
+    }
+
+    static func shortcut(for command: MarkdownCommand, hasEditor: Bool) -> KeyboardShortcut? {
+        hasEditor ? command.keyboardShortcut : nil
     }
 }
 
