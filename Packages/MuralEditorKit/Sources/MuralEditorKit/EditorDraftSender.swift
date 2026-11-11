@@ -121,6 +121,11 @@ public final class EditorDraftSender {
         elapsed < .seconds(60) ? base : base * 5
     }
 
+    /// A espera até a próxima conferência, sem passar do que falta para o prazo: a última espera não estende o prazo total.
+    nonisolated static func waitDelay(base: Duration, elapsed: Duration, remaining: Duration) -> Duration {
+        min(pollDelay(base: base, elapsed: elapsed), max(.zero, remaining))
+    }
+
     private func waitForOutcome(_ id: UUID, in outbox: EditorOutbox) async {
         let clock = ContinuousClock()
         let start = clock.now
@@ -138,7 +143,8 @@ public final class EditorDraftSender {
                 if !Task.isCancelled, status == .cancelled { status = .idle }
                 return
             case nil:
-                try? await Task.sleep(for: Self.pollDelay(base: pollInterval, elapsed: clock.now - start))
+                let delay = Self.waitDelay(base: pollInterval, elapsed: clock.now - start, remaining: deadline - clock.now)
+                try? await Task.sleep(for: delay)
             }
         }
         if !Task.isCancelled, status == .waiting { status = .idle }

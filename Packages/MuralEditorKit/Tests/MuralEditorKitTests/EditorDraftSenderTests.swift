@@ -142,4 +142,32 @@ struct EditorDraftSenderPollDelayTests {
         #expect(EditorDraftSender.pollDelay(base: .seconds(1), elapsed: .seconds(10)) == .seconds(1))
         #expect(EditorDraftSender.pollDelay(base: .seconds(1), elapsed: .seconds(61)) == .seconds(5))
     }
+
+    @Test("a última espera é cortada no que falta para o prazo, nunca o passa")
+    func lastWaitStopsAtTheDeadline() {
+        #expect(EditorDraftSender.waitDelay(base: .seconds(1), elapsed: .seconds(10), remaining: .seconds(5)) == .seconds(1))
+        #expect(EditorDraftSender.waitDelay(base: .seconds(1), elapsed: .seconds(10), remaining: .milliseconds(300)) == .milliseconds(300))
+        #expect(EditorDraftSender.waitDelay(base: .seconds(1), elapsed: .seconds(61), remaining: .seconds(2)) == .seconds(2))
+        #expect(EditorDraftSender.waitDelay(base: .seconds(1), elapsed: .seconds(10), remaining: .seconds(-1)) == .zero)
+    }
+}
+
+@MainActor
+@Suite("Prazo do envio")
+struct EditorDraftSenderDeadlineTests {
+    @Test("com intervalo bem maior que o prazo, a espera acaba no prazo e não no intervalo")
+    func deadlineWinsOverInterval() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "Prazo-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let sender = EditorDraftSender(outbox: EditorOutbox(root: root), pollInterval: .seconds(30), watchLimit: .milliseconds(100)) { _ in
+        }
+        let document = TextEditorDocument()
+        document.text = "Oi"
+        sender.send(document)
+        let started = ContinuousClock.now
+        await sender.waitUntilSettled()
+        #expect(ContinuousClock.now - started < .seconds(5), "sem o corte, esperaria o intervalo inteiro de 30 s")
+        #expect(sender.status == .idle)
+    }
 }
