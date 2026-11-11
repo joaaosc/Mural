@@ -92,10 +92,15 @@ final class CanvasZoomController {
     /// parar. É o único estado de rolagem guardado; fica fora da observação para rolar não redesenhar o canvas.
     @ObservationIgnored private(set) var metrics = CanvasScrollMetrics(contentOffset: .zero, containerSize: .zero, contentSize: .zero) {
         didSet {
-            if viewport != metrics.containerSize { viewport = metrics.containerSize }
+            syncViewport()
             // Todo caminho que muda a área visível (a rolagem, o zoom, o ajustar à janela, o arrasto) passa por aqui.
             publishMinimapViewport()
         }
+    }
+    /// Verdadeiro enquanto a barra lateral anima (`SidebarViewportHold`): a área útil muda a cada quadro, e `viewport` fica
+    /// parado até o fim, quando assenta uma vez. As contas internas usam `metrics`, que continua em dia.
+    @ObservationIgnored var holdsViewport = false {
+        didSet { syncViewport() }
     }
     /// A área inteira, com a faixa sob a barra da janela e a lista de murais: o recorte dos cartões usa esta, porque o que passa
     /// sob o vidro aparece refratado nele.
@@ -239,7 +244,9 @@ final class CanvasZoomController {
 
     /// Mostra todos os cartões, a partir do canto superior esquerdo.
     func fitToWindow() {
-        let target = contentGeometry?.fitting(in: viewport) ?? CanvasZoom.fitting(extent: contentExtent, in: viewport)
+        // A área de agora, mesmo com `viewport` parado durante a animação da barra lateral.
+        let area = metrics.containerSize
+        let target = contentGeometry?.fitting(in: area) ?? CanvasZoom.fitting(extent: contentExtent, in: area)
         let center = contentGeometry?.center ?? CGPoint(x: contentExtent.width / 2, y: contentExtent.height / 2)
         // No alcance do zoom novo: o fim da animação é o lugar onde o `ScrollView` vai parar.
         let fitted = metrics.zoomed(by: target / zoom)
@@ -371,7 +378,7 @@ final class CanvasZoomController {
     /// geometria do `ScrollView` voltar, que depois só confirma. Um pedido a menos de meio ponto do anterior (o ponteiro parado, o
     /// arrasto minúsculo) não repete a rolagem. É também o caminho do revelar da busca.
     func scroll(toCenter center: CGPoint) {
-        guard viewport.width > 0, viewport.height > 0 else { return }
+        guard metrics.containerSize.width > 0, metrics.containerSize.height > 0 else { return }
         if pendingTargetZoom != nil { _ = prepareToLeave() }
         let offset = CanvasWorkspaceMath.targetOffset(centering: center, zoom: zoom, origin: canvasOrigin, in: metrics)
         guard abs(offset.x - scrollOffset.x) > 0.5 || abs(offset.y - scrollOffset.y) > 0.5 else { return }
@@ -401,5 +408,25 @@ final class CanvasZoomController {
         settleGeneration &+= 1
         pendingTargetZoom = nil
         pendingTargetOffset = nil
+    }
+
+    /// Só atribui quando muda de fato, e nunca durante a animação da barra lateral.
+    private func syncViewport() {
+        guard !holdsViewport, viewport != metrics.containerSize else { return }
+        viewport = metrics.containerSize
+    }
+}
+
+/// Segura a área útil observada do mural (`CanvasZoomController.viewport`) enquanto a barra lateral anima e a assenta no fim.
+///
+/// A barra muda a largura útil a cada quadro; cada `viewport` novo refazia quem o observa (o menu de zoom da barra da janela,
+/// que remonta o menu inteiro, e o minimapa). Fica num modificador próprio para só ele ler o ambiente: o corpo do mural não é
+/// reavaliado quando a animação começa e termina. O recorte dos cartões e o retângulo do minimapa não dependem disto.
+struct SidebarViewportHold: ViewModifier {
+    let zoom: CanvasZoomController
+    @Environment(\.isSidebarTransitioning) private var isSidebarTransitioning
+
+    func body(content: Content) -> some View {
+        content.onChange(of: isSidebarTransitioning, initial: true) { _, transitioning in zoom.holdsViewport = transitioning }
     }
 }

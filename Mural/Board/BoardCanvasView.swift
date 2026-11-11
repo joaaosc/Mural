@@ -373,6 +373,7 @@ struct BoardCanvasView: View {
             if isEmpty { inkCache.removeAll() }
         }
         .onChange(of: reduceMotion, initial: true) { zoom.reduceMotion = $1 }
+        .modifier(SidebarViewportHold(zoom: zoom))
         .onChange(of: zoom.scrollRequest, initial: true) { _, request in
             guard let request else { return }
             var transaction = Transaction()
