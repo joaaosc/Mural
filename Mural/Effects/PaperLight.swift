@@ -187,19 +187,17 @@ struct PaperLightLayer: View {
     }
 }
 
-/// O quadro da luz. Andando, um relógio entrega o tempo; descansando, o mesmo filtro desenha o tempo congelado, sem relógio.
+/// O quadro da luz. Andando, o relógio entrega o tempo; descansando, o mesmo relógio fica pausado e o filtro desenha o tempo congelado.
 private struct PaperLightFrame: View {
     let phase: PaperLight.Phase
     let isAnimating: Bool
     let tone: Color
 
     var body: some View {
-        if isAnimating {
-            TimelineView(.animation(minimumInterval: 1 / PaperLight.framesPerSecond)) { timeline in
-                light(seconds: phase.seconds(at: timeline.date))
-            }
-        } else {
-            light(seconds: phase.accumulated)
+        // Um ramo só: trocar de ramo ao descansar recriaria o retângulo com o filtro (e podia piscar). Pausada, a linha do tempo
+        // não agenda quadros, e `phase.seconds` ignora a data e devolve o acumulado.
+        TimelineView(.animation(minimumInterval: 1 / PaperLight.framesPerSecond, paused: !isAnimating)) { timeline in
+            light(seconds: phase.seconds(at: timeline.date))
         }
     }
 
