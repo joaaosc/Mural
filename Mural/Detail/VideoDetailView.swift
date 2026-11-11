@@ -21,7 +21,9 @@ struct VideoDetailView: View {
                     "Não foi possível abrir o vídeo", systemImage: "exclamationmark.triangle",
                     description: Text("O arquivo pode estar danificado ou estar num formato que o Mac não reproduz."))
             } else if let player {
-                VideoPlayer(player: player)
+                PlayerView(player: player)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Vídeo \(title)")
             } else {
                 ProgressView()
             }

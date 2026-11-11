@@ -1,0 +1,24 @@
+import AVKit
+import SwiftUI
+
+/// O `AVPlayerView` do AppKit com os controles em linha do sistema. Substitui o `VideoPlayer` do SwiftUI, cuja montagem
+/// derrubava o app (falha dentro do módulo `_AVKit_SwiftUI`, sem nenhum quadro do Mural).
+struct PlayerView: NSViewRepresentable {
+    let player: AVPlayer
+
+    func makeNSView(context: Context) -> AVPlayerView {
+        let view = AVPlayerView()
+        view.controlsStyle = .inline
+        view.player = player
+        return view
+    }
+
+    func updateNSView(_ view: AVPlayerView, context: Context) {
+        if view.player !== player { view.player = player }
+    }
+
+    /// Solta o player da vista ao desmontar, para o decodificador não ficar preso a ela.
+    static func dismantleNSView(_ view: AVPlayerView, coordinator: ()) {
+        view.player = nil
+    }
+}
