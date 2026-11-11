@@ -40,7 +40,7 @@ struct ConnectorGlintTests {
         let glint = ConnectorGlint()
         glint.start(UUID())
         #expect(glint.current != nil)
-        let deadline = ContinuousClock.now + .seconds(2)
+        let deadline = ContinuousClock.now + .seconds(10)
         while glint.current != nil, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(50))
         }

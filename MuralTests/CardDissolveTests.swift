@@ -134,7 +134,11 @@ struct CardDissolveTests {
         let card = item(.text)
         moments.dissolve([departure(card)])
         #expect(moments.isDeparting(card.id))
-        try await Task.sleep(for: .seconds(CardMoments.dissolveDuration + 0.4))
+        // Espera pela condição, com folga: com a suíte inteira (ou um build) disputando a máquina, um prazo justo falhava por carga.
+        let deadline = ContinuousClock.now + .seconds(10)
+        while moments.isDeparting(card.id), ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
         #expect(!moments.isDeparting(card.id))
     }
 }

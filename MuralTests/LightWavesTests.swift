@@ -43,7 +43,7 @@ struct LightWavesTests {
         let waves = LightWaves()
         waves.start(.landing, at: .zero)
         #expect(waves.current != nil)
-        let deadline = ContinuousClock.now + .seconds(2)
+        let deadline = ContinuousClock.now + .seconds(10)
         while waves.current != nil, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(50))
         }
