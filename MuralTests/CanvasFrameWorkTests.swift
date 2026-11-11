@@ -49,6 +49,23 @@ struct CanvasFrameWorkTests {
         #expect(zoom.viewport.width < start.width, "a área útil deveria assentar no fim da animação")
     }
 
+    @Test("Se o mural sai da árvore no meio da animação da barra lateral, a trava da área útil é solta")
+    func viewportHoldReleasesWhenTheBoardDisappears() async throws {
+        let model = BoardModel.preview()
+        let zoom = CanvasZoomController()
+        let (window, host) = Self.window(model: model, zoom: zoom)
+        defer { Self.close(window) }
+        try await Self.settle(host)
+
+        host.rootView = Host(model: model, zoom: zoom, isSidebarTransitioning: true)
+        try await Self.settle(host)
+        #expect(zoom.holdsViewport, "a trava deveria estar ligada durante a animação")
+
+        window.contentView = nil
+        try await Self.settle(host)
+        #expect(!zoom.holdsViewport, "a trava ficou presa com o mural fora da árvore")
+    }
+
     private static func window(model: BoardModel, zoom: CanvasZoomController) -> (NSWindow, NSHostingView<Host>) {
         let host = NSHostingView(rootView: Host(model: model, zoom: zoom, isSidebarTransitioning: false))
         host.sizingOptions = []

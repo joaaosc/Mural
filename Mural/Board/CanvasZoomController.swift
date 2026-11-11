@@ -427,6 +427,9 @@ struct SidebarViewportHold: ViewModifier {
     @Environment(\.isSidebarTransitioning) private var isSidebarTransitioning
 
     func body(content: Content) -> some View {
-        content.onChange(of: isSidebarTransitioning, initial: true) { _, transitioning in zoom.holdsViewport = transitioning }
+        content
+            .onChange(of: isSidebarTransitioning, initial: true) { _, transitioning in zoom.holdsViewport = transitioning }
+            // O mural sai da árvore no meio da animação (troca de aba): sem isto a trava ficaria presa até ele voltar.
+            .onDisappear { zoom.holdsViewport = false }
     }
 }
