@@ -27,18 +27,36 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
     /// Frases curtas escolhidas para o texto dobrável (corpo da nota ou abertura da lista).
     public var keySentences: KeySentenceRecord?
     /// Endereço e prévia da página, quando `kind == .link`.
-    public var link: LinkInfo?
+    public var link: LinkInfo? {
+        get { kindData?.values.link }
+        set { kindValues.link = newValue }
+    }
     /// Último estado conhecido do lembrete, quando `kind == .reminder`. Murais antigos não têm o campo.
-    public var reminder: ReminderSnapshot?
+    public var reminder: ReminderSnapshot? {
+        get { kindData?.values.reminder }
+        set { kindValues.reminder = newValue }
+    }
     /// Último estado conhecido do item do Apple Music, quando `kind == .music`. Murais antigos não têm o campo.
-    public var music: MusicSnapshot?
+    public var music: MusicSnapshot? {
+        get { kindData?.values.music }
+        set { kindValues.music = newValue }
+    }
     /// Último estado conhecido da pessoa ou empresa, quando `kind == .contact`. Murais anteriores à versão 14 não têm o campo.
-    public var contact: ContactSnapshot?
+    public var contact: ContactSnapshot? {
+        get { kindData?.values.contact }
+        set { kindValues.contact = newValue }
+    }
     /// O arquivo ou a pasta do Mac que o cartão aponta, quando `kind == .fileReference`; murais anteriores à versão 18 não têm o campo.
-    public var fileReference: FileReferenceInfo?
+    public var fileReference: FileReferenceInfo? {
+        get { kindData?.values.fileReference }
+        set { kindValues.fileReference = newValue }
+    }
     /// O link e o último estado conhecido do item do app da Apple, quando `kind == .appLink`; murais anteriores à versão 18 não têm o
     /// campo.
-    public var appLink: AppLinkSnapshot?
+    public var appLink: AppLinkSnapshot? {
+        get { kindData?.values.appLink }
+        set { kindValues.appLink = newValue }
+    }
     /// Cor escolhida pela pessoa no menu do cartão, como as tags do Finder.
     public var colorTag: TagColor?
     /// Etiquetas com nome, como as tags do Finder: várias por cartão ou pasta, na forma de `TagName.normalize`. A cor de cada nome
@@ -57,6 +75,16 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
     /// Por ora só post-its mudam de tamanho (`BoardLayout.isResizable`). Dentro de uma pasta o campo é ignorado, porque a pasta
     /// usa o próprio layout, mas continua guardado para quando o post-it voltar ao mural. Murais antigos não têm o campo.
     public var size: BoardSize?
+    /// Os dados que só um tipo de cartão usa (link, lembrete, música, contato, arquivo, app), fora da linha do cartão. Guardados
+    /// direto no valor, somavam ~1 KB em TODO cartão (1 384 bytes por cartão, contra ~370 assim), e a lista do mural, o cache da
+    /// raiz e cada cópia feita ao editar pagavam isso por cartão. A caixa é imutável: mudar um campo troca a caixa, então as cópias
+    /// do cartão continuam valores independentes. `nil` quando os seis campos estão vazios.
+    private var kindData: KindData?
+
+    private var kindValues: KindValues {
+        get { kindData?.values ?? KindValues() }
+        set { kindData = KindData(newValue) }
+    }
 
     public init(
         id: UUID = UUID(),
@@ -100,18 +128,42 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
         self.imageMetadata = imageMetadata
         self.tag = tag
         self.keySentences = keySentences
-        self.link = link
-        self.reminder = reminder
-        self.music = music
-        self.contact = contact
-        self.fileReference = fileReference
-        self.appLink = appLink
+        self.kindData = KindData(
+            KindValues(
+                link: link, reminder: reminder, music: music, contact: contact, fileReference: fileReference, appLink: appLink))
         self.colorTag = colorTag
         self.tags = tags
         self.highlights = highlights
         self.attachments = attachments
         self.folderPosition = folderPosition
         self.size = size
+    }
+}
+
+extension BoardItem {
+    /// Os campos de `KindData`, como valor.
+    struct KindValues: Hashable, Sendable {
+        var link: LinkInfo?
+        var reminder: ReminderSnapshot?
+        var music: MusicSnapshot?
+        var contact: ContactSnapshot?
+        var fileReference: FileReferenceInfo?
+        var appLink: AppLinkSnapshot?
+    }
+
+    /// Caixa imutável de `KindValues`; compara e espalha pelo conteúdo, para o cartão ser igual com caixas diferentes.
+    final class KindData: Hashable, Sendable {
+        let values: KindValues
+
+        /// `nil` para os seis campos vazios: os cartões comuns não alocam caixa nenhuma.
+        init?(_ values: KindValues) {
+            guard values != KindValues() else { return nil }
+            self.values = values
+        }
+
+        static func == (lhs: KindData, rhs: KindData) -> Bool { lhs === rhs || lhs.values == rhs.values }
+
+        func hash(into hasher: inout Hasher) { hasher.combine(values) }
     }
 }
 

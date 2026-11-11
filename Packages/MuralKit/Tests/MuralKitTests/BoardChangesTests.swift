@@ -87,7 +87,10 @@ struct BoardItemFieldTests {
 
     @Test("Os nomes das propriedades guardadas também são o id e os campos, mesmo que o cartão do teste não as preencha")
     func fieldsMatchTheStoredProperties() {
+        // Os campos de um tipo só moram numa caixa (`kindData`): contam pelos nomes dos campos dela.
+        let boxed = Set(Mirror(reflecting: BoardItem.KindValues()).children.compactMap(\.label))
         let stored = Set(Mirror(reflecting: BoardItem(kind: .text, title: "")).children.compactMap(\.label))
+            .subtracting(["kindData"]).union(boxed)
         let expected = Set(BoardItem.Field.allCases.map(\.rawValue)).union(["id"])
         let difference = stored.symmetricDifference(expected)
         #expect(difference.isEmpty, "propriedade de BoardItem sem BoardItem.Field (ou o contrário): \(difference.sorted())")
