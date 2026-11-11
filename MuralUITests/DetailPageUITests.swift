@@ -925,10 +925,8 @@ final class DetailPageUITests: XCTestCase {
     @MainActor
     func testPDFPillShowsPageProgressWithoutComfortMenu() throws {
         let app = launch()
+        // `openReadingPDF` já cola o PDF e abre a página dele.
         try openReadingPDF(in: app)
-        let card = app.buttons["leitura-pdf"]
-        XCTAssertTrue(card.waitForExistence(timeout: 5), "⌘V com arquivo PDF deveria criar um cartão")
-        card.click()
         let progress = app.descendants(matching: .any)["detail-reading-progress"].firstMatch
         let first = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Página 1 de 3"), object: progress)
         XCTAssertEqual(XCTWaiter.wait(for: [first], timeout: 10), .completed, "abre na primeira página: \(progress.label)")
