@@ -60,6 +60,46 @@ struct FolderPeek: View {
     }
 }
 
+/// A prévia de uma pasta por cima do cartão dela, enquanto ela está em foco (`FolderFocus`). É quem lê a pasta em foco no lugar do
+/// mural: o ponteiro entrar e sair da pasta reavalia isto, e não o mural com todos os cartões. A prévia fica fora do quadro da
+/// pasta: a pasta não se mexe quando ela aparece. O deslocamento vem depois da transição, para a âncora dela continuar sendo a
+/// borda da prévia que fica de frente para a pasta.
+struct FolderPeekHost: ViewModifier {
+    let focus: FolderFocus
+    let folderID: UUID
+    let reduceMotion: Bool
+    /// A prévia de agora (calculada com cache pelo mural), ou `nil` quando a pasta não a mostra (aberta, por exemplo).
+    let makeContent: () -> FolderPeekContent?
+    let makePeek: (FolderPeekContent) -> FolderPeek
+
+    func body(content: Content) -> some View {
+        let isPeeking = focus.folder == folderID
+        content.overlay(alignment: .topLeading) {
+            // O contêiner é um `ZStack` (e não um `Group`): a animação da entrada e da saída fica só nele, e não no mural.
+            ZStack(alignment: .topLeading) {
+                if isPeeking, let peek = makeContent() {
+                    makePeek(peek)
+                        // A prévia sai de dentro da pasta: cresce a partir da borda dela enquanto uma borda suave (Metal)
+                        // revela os cartões no sentido em que ela se afasta da pasta.
+                        .transition(transition(for: peek.placement.side))
+                        .offset(x: peek.placement.frame.x, y: peek.placement.frame.y)
+                }
+            }
+            .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: isPeeking)
+        }
+    }
+
+    /// Entrada da prévia a partir da borda da pasta; com Reduzir Movimento, só aparece.
+    private func transition(for side: FolderPeekPlacement.Side) -> AnyTransition {
+        reduceMotion
+            ? .opacity
+            : .asymmetric(
+                insertion: AnyTransition(PeekReveal(side: side)).combined(with: .scale(scale: 0.85, anchor: PeekReveal.anchor(for: side))),
+                removal: .opacity
+            )
+    }
+}
+
 /// O que a prévia de uma pasta mostra: os filhos (os mais novos primeiro) e onde cada um fica.
 struct FolderPeekContent: Equatable {
     struct Entry: Identifiable, Equatable {

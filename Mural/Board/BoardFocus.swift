@@ -1,5 +1,6 @@
 import Foundation
 import MuralKit
+import Observation
 
 /// O que está em destaque no mural agora: a pasta em foco (sob o ponteiro), o cartão
 /// sendo arrastado, a pasta que o receberia se fosse solto e os filtros da barra (tipo e cor).
@@ -55,3 +56,49 @@ struct BoardFocus: Equatable {
         return nil
     }
 }
+
+/// A pasta em foco no mural (a do ponteiro), guardada fora do estado do mural: o ponteiro entra e sai das pastas o tempo todo, e o
+/// corpo do mural, que monta todos os cartões, não depende disto. Leem `folder` só o véu (`FolderFocusVeil`), a prévia na pasta
+/// (`FolderPeekHost`) e a camada das pastas e do cartão arrastado (`FolderFocusLayer`); quem grava são os manipuladores do
+/// ponteiro e dos arrastos.
+@MainActor
+@Observable
+final class FolderFocus {
+    /// A pasta em foco: a prévia dela está aberta e o véu esmaece o resto do mural.
+    private(set) var folder: UUID?
+    /// A mesma pasta, lida sem observação: o recorte do mural a mantém montada quando a rolagem ou o zoom refazem o corpo dele
+    /// (sem ela na árvore, a saída do ponteiro nunca chegaria e o foco ficaria preso), sem o corpo passar a depender do foco.
+    /// Enquanto o corpo não é refeito, a pasta em foco está sob o ponteiro, então já está montada.
+    @ObservationIgnored private(set) var folderIgnoringObservation: UUID?
+    /// Pasta sob o ponteiro agora (o cartão dela ou a prévia), atualizada mesmo durante um arrasto; vira o foco ao soltar.
+    @ObservationIgnored var pointerFolder: UUID?
+    /// Saída adiada do foco: o ponteiro atravessa o vão entre a pasta e a prévia sem ela piscar. Voltar cancela.
+    @ObservationIgnored var exitTask: Task<Void, Never>?
+
+    /// Põe a pasta em foco (`nil` tira o foco). Gravar o mesmo valor não avisa ninguém: o ponteiro indo da pasta para a prévia dela
+    /// pede o mesmo foco de novo.
+    func show(_ folderID: UUID?) {
+        folderIgnoringObservation = folderID
+        guard folder != folderID else { return }
+        folder = folderID
+    }
+}
+
+#if DEBUG
+/// Quantas vezes o corpo do mural e o véu foram avaliados com cada foco: os testes provam com isto que o ponteiro entrar e sair de
+/// uma pasta reavalia o véu, e não o mural.
+extension FolderFocus {
+    struct Evaluations: Equatable {
+        var canvas = 0
+        var veil = 0
+    }
+
+    private static var log: [ObjectIdentifier: Evaluations] = [:]
+
+    var evaluations: Evaluations { Self.log[ObjectIdentifier(self)] ?? Evaluations() }
+
+    func noteEvaluation(_ counter: WritableKeyPath<Evaluations, Int>) {
+        Self.log[ObjectIdentifier(self), default: Evaluations()][keyPath: counter] += 1
+    }
+}
+#endif

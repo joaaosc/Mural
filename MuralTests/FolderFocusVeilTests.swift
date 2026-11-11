@@ -10,10 +10,17 @@ struct FolderFocusVeilTests {
     private static let size = CGSize(width: 40, height: 40)
     private static let center = CGPoint(x: 20, y: 20)
 
+    /// Um foco com uma pasta qualquer: o véu só olha se há pasta em foco.
+    private func focus(veiled: Bool) -> FolderFocus {
+        let focus = FolderFocus()
+        focus.show(veiled ? UUID() : nil)
+        return focus
+    }
+
     private func veiled(_ content: some View) -> some View {
         ZStack {
             content
-            FolderFocusVeil(isVeiled: true, isCovered: false, paperLight: PaperLightActivity())
+            FolderFocusVeil(focus: focus(veiled: true), isCovered: false, paperLight: PaperLightActivity())
         }
     }
 
@@ -52,7 +59,7 @@ struct FolderFocusVeilTests {
         let pixel = try RenderedPixel.read(
             ZStack {
                 color
-                FolderFocusVeil(isVeiled: false, isCovered: false, paperLight: PaperLightActivity())
+                FolderFocusVeil(focus: focus(veiled: false), isCovered: false, paperLight: PaperLightActivity())
             }, size: Self.size, at: Self.center)
         #expect(abs(pixel.red - 0.2) < 0.02 && abs(pixel.green - 0.4) < 0.02 && abs(pixel.blue - 0.6) < 0.02, "\(pixel)")
     }

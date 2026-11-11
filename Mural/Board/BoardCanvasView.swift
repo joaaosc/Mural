@@ -59,11 +59,11 @@ struct BoardCanvasView: View {
     /// Clique, menu e ferramenta das ligações entre cartões; `nil` deixa as ligações só desenhadas (prévias, nível coberto).
     var connectors: ConnectorActions? = nil
 
-    @State private var hoveredFolder: UUID?
-    /// Pasta sob o ponteiro agora (o cartão dela ou a prévia), atualizada mesmo durante um arrasto; vira o foco ao soltar.
-    @State private var pointerFolder: UUID?
-    /// Saída adiada da prévia de pasta: o ponteiro atravessa o vão entre a pasta e a prévia sem ela piscar. Voltar cancela.
-    @State private var peekExitTask: Task<Void, Never>?
+    /// A pasta em foco, a pasta sob o ponteiro e a saída adiada da prévia. Fica fora do estado do mural: o corpo dele não lê a
+    /// pasta em foco, então o ponteiro entrar e sair de uma pasta não refaz o mural inteiro.
+    @State private var ownFolderFocus = FolderFocus()
+    /// Os testes entregam o próprio foco pelo ambiente, para mudá-lo e contar as avaliações; fora deles vale o do mural.
+    @Environment(FolderFocus.self) private var providedFolderFocus: FolderFocus?
     /// Última prévia de pasta calculada; só é refeita quando a pasta, os filhos, o zoom ou a região visível mudam.
     @State private var peekCache = FolderPeekCache()
     /// Cartão arrastado e quanto andou, em pontos do mural (sem zoom).
@@ -115,14 +115,20 @@ struct BoardCanvasView: View {
     /// da janela e a lista de murais, por baixo das quais o mural passa, já ficam fora da área útil.
     private static let peekScreenInsets = EdgeInsets(top: 12, leading: 12, bottom: 72, trailing: 12)
 
-    /// O que está em destaque agora: pasta em foco, cartão arrastado, pasta de destino e filtro.
+    /// O que está em destaque agora: cartão arrastado, pasta de destino e filtro. A pasta em foco fica de fora: quem precisa dela
+    /// a lê de `folderFocus` (o véu, a prévia e a camada das pastas).
     private var focus: BoardFocus {
         BoardFocus(
-            hoveredFolder: hoveredFolder, dragged: drag?.id, dropTarget: drag?.tracker?.candidate,
-            dropArmed: drag?.tracker?.isArmed ?? false, filter: filter, colorFilter: colorFilter)
+            dragged: drag?.id, dropTarget: drag?.tracker?.candidate, dropArmed: drag?.tracker?.isArmed ?? false, filter: filter,
+            colorFilter: colorFilter)
     }
 
+    private var folderFocus: FolderFocus { providedFolderFocus ?? ownFolderFocus }
+
     var body: some View {
+        #if DEBUG
+        let _ = folderFocus.noteEvaluation(\.canvas)
+        #endif
         let items = model.rootItems
         let freeTexts = model.freeTexts
         // O culling, o desenho e a extensão usam os mesmos snapshots de tamanho quando a viewport
@@ -134,8 +140,14 @@ struct BoardCanvasView: View {
         let extent = model.rootExtent
         let area = CanvasZoom.Area(extent: CGSize(width: extent.width, height: extent.height), margin: Self.margin, zoom: zoom.zoom)
         let currentFocus = focus
+        let folderFocus = folderFocus
+        // A pasta em foco e a pasta sob o ponteiro ficam sempre montadas (a saída do ponteiro precisa chegar a elas), lidas sem
+        // observação: o corpo do mural não passa a depender do foco.
         let alwaysRendered = Set(
-            [drag?.id, storing, hoveredFolder, pointerFolder, drag?.tracker?.candidate, resizing?.target.itemID].compactMap { $0 }
+            [
+                drag?.id, storing, folderFocus.folderIgnoringObservation, folderFocus.pointerFolder, drag?.tracker?.candidate,
+                resizing?.target.itemID,
+            ].compactMap { $0 }
         )
         .union(drag?.origins.keys.map { $0 } ?? [])
         let alwaysRenderedFreeTexts = Set(
@@ -177,7 +189,8 @@ struct BoardCanvasView: View {
         let renderedItems = moments?.drawing(rendered.items, in: model) ?? rendered.items
         let renderedFreeTexts = rendered.freeTexts
         let inkMode = inkTools?.mode
-        let peek = hoveredFolder.flatMap { folderID in
+        // A prévia de uma pasta só é calculada quando a pasta entra em foco, por quem a mostra (`FolderPeekHost`).
+        let peek = { (folderID: UUID) in
             folderPeek(
                 for: folderID, among: renderedItems, visualIDs: rendered.visualItemIDs, sizes: itemSizes, override: itemSizeOverride,
                 freeTexts: renderedFreeTexts, freeTextSizes: freeTextSizes, freeTextOverride: freeTextSizeOverride)
@@ -223,7 +236,12 @@ struct BoardCanvasView: View {
                     .scaleEffect(storing == item.id ? 0.1 : 1, anchor: storeAnchor(for: item, size: itemSize))
                     .opacity(storing == item.id ? 0 : 1)
                     .offset(offset(for: item))
-                    .zIndex(drag?.origins[item.id] != nil ? 4 : currentFocus.layer(for: item, emphasis: itemEmphasis))
+                    // A camada, com a subida acima do véu da pasta em foco, do arrastado e do destino, mora num modificador: só ele
+                    // (e só nas pastas e no arrastado) lê a pasta em foco.
+                    .modifier(
+                        FolderFocusLayer(
+                            focus: folderFocus, item: item, resting: currentFocus, emphasis: itemEmphasis,
+                            isGroupDragged: drag?.origins[item.id] != nil))
                 }
                 ForEach(renderedFreeTexts) { freeText in
                     let freeTextSize = displayedSize(for: freeText, cachedSizes: freeTextSizes, override: freeTextSizeOverride)
@@ -249,7 +267,7 @@ struct BoardCanvasView: View {
                 }
                 // Uma camada só esmaece o mural com uma pasta em foco; a pasta, o destino e o arrastado sobem acima dela
                 // (`BoardFocus.layer`).
-                FolderFocusVeil(isVeiled: currentFocus.hasVeil, isCovered: !hero.presented.isEmpty, paperLight: paperLight)
+                FolderFocusVeil(focus: folderFocus, isCovered: !hero.presented.isEmpty, paperLight: paperLight)
                     .zIndex(BoardFocus.veilLayer)
             }
             // Com uma ferramenta de desenho ativa, nenhum cartão recebe clique, arrasto ou ponteiro: tudo é da camada de desenho.
@@ -363,7 +381,7 @@ struct BoardCanvasView: View {
             // Um cartão sendo guardado ainda precisa do arrasto até o fim da animação.
             guard drag != nil, storing == nil else { return }
             drag = nil
-            hoveredFolder = pointerFolder
+            folderFocus.show(folderFocus.pointerFolder)
         }
         .gesture(
             MagnifyGesture()
@@ -385,15 +403,15 @@ struct BoardCanvasView: View {
         .onChange(of: isDragging) { _, dragging in paperLight.isDragging = dragging }
         .onChange(of: isMarqueeActive) { _, active in
             guard active else { return }
-            peekExitTask?.cancel()
-            hoveredFolder = nil
+            folderFocus.exitTask?.cancel()
+            folderFocus.show(nil)
         }
         // A ferramenta de desenho fecha a prévia de pasta e a alça de redimensionar que o ponteiro tinha aberto.
         .onChange(of: inkMode != nil) { _, drawing in
             guard drawing else { return }
-            peekExitTask?.cancel()
-            hoveredFolder = nil
-            pointerFolder = nil
+            folderFocus.exitTask?.cancel()
+            folderFocus.show(nil)
+            folderFocus.pointerFolder = nil
             hoveredResizable = nil
         }
         // Libera a pasta depois de `armingDelay` com o ponteiro em cima dela; o toque marca o momento.
@@ -427,7 +445,7 @@ struct BoardCanvasView: View {
     @ViewBuilder
     private func cardGroup(
         for item: BoardItem, size cachedSize: BoardSize? = nil, focus: BoardFocus, rendersContent: Bool = true,
-        peek: FolderPeekContent? = nil
+        peek: @escaping (UUID) -> FolderPeekContent? = { _ in nil }
     ) -> some View {
         let size = cachedSize ?? displayedSize(of: item)
         if item.kind == .folder {
@@ -437,17 +455,15 @@ struct BoardCanvasView: View {
                 .dropTargetHighlight(highlightState(of: item, focus: focus))
                 .highPriorityGesture(moveGesture(for: item))
                 .onHover { inside in pointerMoved(over: item.id, inside: inside) }
-                // A prévia fica por cima, fora do quadro da pasta: a pasta não se mexe quando ela aparece. O deslocamento vem
-                // depois da transição, para a âncora dela continuar sendo a borda da prévia que fica de frente para a pasta.
-                .overlay(alignment: .topLeading) {
-                    let isPeeking = peek?.folderID == item.id
-                    // O contêiner é um `ZStack` (e não um `Group`): a animação da entrada e da saída fica só nele, e não no mural.
-                    ZStack(alignment: .topLeading) {
-                        // `peek` só existe fora da pasta aberta: os dois desenhariam os mesmos cartões com o mesmo id de
-                        // transição, e o SwiftUI não saberia qual é a origem.
-                        if let peek, isPeeking {
+                .modifier(
+                    FolderPeekHost(
+                        focus: folderFocus, folderID: item.id, reduceMotion: reduceMotion,
+                        // A prévia só existe fora da pasta aberta (`folderPeek`): as duas desenhariam os mesmos cartões com o mesmo
+                        // id de transição, e o SwiftUI não saberia qual é a origem.
+                        makeContent: { peek(item.id) },
+                        makePeek: { content in
                             FolderPeek(
-                                content: peek, model: model, hero: hero,
+                                content: content, model: model, hero: hero,
                                 onOpenChild: { child in
                                     // Subpasta abre como outro nível de pasta; o resto, como página de item.
                                     let isFolder = model.item(id: child)?.kind == .folder
@@ -455,14 +471,7 @@ struct BoardCanvasView: View {
                                 },
                                 onHover: { inside in pointerMoved(over: item.id, inside: inside) }
                             )
-                            // A prévia sai de dentro da pasta: cresce a partir da borda dela enquanto uma borda suave (Metal)
-                            // revela os cartões no sentido em que ela se afasta da pasta.
-                            .transition(peekTransition(for: peek.placement.side))
-                            .offset(x: peek.placement.frame.x, y: peek.placement.frame.y)
-                        }
-                    }
-                    .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: isPeeking)
-                }
+                        }))
         } else if BoardLayout.isResizable(item) {
             cardButton(item, open: [.item(item.id)], size: size, rendersContent: rendersContent)
                 .frame(width: size.width, height: size.height)
@@ -666,9 +675,9 @@ struct BoardCanvasView: View {
     /// a pasta entra, e os cartões dela viajam da prévia para a grade. O véu sai sem animação (`FolderFocusVeil.isCovered`): o
     /// canvas já está coberto pela página que abre.
     private func open(_ destinations: [Destination]) {
-        peekExitTask?.cancel()
-        hoveredFolder = nil
-        pointerFolder = nil
+        folderFocus.exitTask?.cancel()
+        folderFocus.show(nil)
+        folderFocus.pointerFolder = nil
         onOpen(destinations)
     }
 
@@ -726,7 +735,7 @@ struct BoardCanvasView: View {
                         at: value.location,
                         among: current.acceptedRootItems,
                         excluding: item.id))
-                if !current.origins.isEmpty { hoveredFolder = nil }
+                if !current.origins.isEmpty { folderFocus.show(nil) }
                 drag = current
             }
             .onEnded { value in
@@ -750,7 +759,7 @@ struct BoardCanvasView: View {
                         }
                         drag = nil
                         onCanvasChange(boardID, generation, zoom.confirmedWorkspace())
-                        hoveredFolder = pointerFolder
+                        folderFocus.show(folderFocus.pointerFolder)
                         return
                     }
                     let translation = final.groupTranslation(value.translation)
@@ -768,7 +777,7 @@ struct BoardCanvasView: View {
                         drag = nil
                     }
                     onCanvasChange(boardID, generation, zoom.confirmedWorkspace())
-                    hoveredFolder = pointerFolder
+                    folderFocus.show(folderFocus.pointerFolder)
                     return
                 }
                 // Decide pelo ponto em que o botão foi solto: num arrasto rápido ele pode não ter
@@ -796,7 +805,7 @@ struct BoardCanvasView: View {
                     drag = nil
                 }
                 onCanvasChange(boardID, generation, zoom.confirmedWorkspace())
-                hoveredFolder = pointerFolder
+                folderFocus.show(folderFocus.pointerFolder)
             }
     }
 
@@ -953,7 +962,7 @@ struct BoardCanvasView: View {
     /// pode atrasar a mudança de parentID nem a persistência da sessão.
     ///
     /// Não reabre a prévia da pasta aqui: o ponteiro continua em cima dela, e abri-la animada fora da transação, no mesmo quadro
-    /// em que o filho acabou de entrar, juntava a animação da prévia ao instante do soltar. `pointerFolder` segue anotado, então a
+    /// em que o filho acabou de entrar, juntava a animação da prévia ao instante do soltar. `FolderFocus.pointerFolder` segue anotado, então a
     /// prévia volta no próximo movimento do ponteiro sobre a pasta (`pointerMoved`).
     private func store(_ item: BoardItem, in folderID: UUID) {
         let signpost = MuralSignposts.interaction.beginInterval("Guardar na pasta")
@@ -978,20 +987,21 @@ struct BoardCanvasView: View {
     /// Atualiza a pasta sob o ponteiro, pelo cartão dela ou pela prévia. Fora de um arrasto, entrar vira o foco na hora; sair
     /// espera `peekExitGrace`, para o ponteiro atravessar o vão até a prévia sem ela piscar. Voltar antes disso cancela a saída.
     private func pointerMoved(over folderID: UUID, inside: Bool) {
-        pointerFolder = inside ? folderID : (pointerFolder == folderID ? nil : pointerFolder)
+        let focus = folderFocus
+        focus.pointerFolder = inside ? folderID : (focus.pointerFolder == folderID ? nil : focus.pointerFolder)
         guard drag == nil && !isDragging && !isMarqueeActive else { return }
-        peekExitTask?.cancel()
-        peekExitTask = nil
-        if let pointerFolder {
-            hoveredFolder = pointerFolder
+        focus.exitTask?.cancel()
+        focus.exitTask = nil
+        if let pointerFolder = focus.pointerFolder {
+            focus.show(pointerFolder)
             return
         }
-        guard hoveredFolder != nil else { return }
-        peekExitTask = Task {
+        guard focus.folder != nil else { return }
+        focus.exitTask = Task {
             try? await Task.sleep(for: Self.peekExitGrace)
             guard !Task.isCancelled else { return }
             // Um arrasto começado durante a espera não segura a prévia: a saída já tinha acontecido antes dele.
-            if pointerFolder == nil || drag != nil || isDragging { hoveredFolder = nil }
+            if focus.pointerFolder == nil || drag != nil || isDragging { focus.show(nil) }
         }
     }
 
@@ -1037,16 +1047,6 @@ struct BoardCanvasView: View {
             return FolderPeekContent.make(
                 folderID: folderID, folder: frame, children: children, visible: visible, obstacles: obstacles)
         }
-    }
-
-    /// Entrada da prévia a partir da borda da pasta; com Reduzir Movimento, só aparece.
-    private func peekTransition(for side: FolderPeekPlacement.Side) -> AnyTransition {
-        reduceMotion
-            ? .opacity
-            : .asymmetric(
-                insertion: AnyTransition(PeekReveal(side: side)).combined(with: .scale(scale: 0.85, anchor: PeekReveal.anchor(for: side))),
-                removal: .opacity
-            )
     }
 
     /// As linhas das ligações com os quadros de agora: a posição com o arrasto em andamento ou o redimensionamento por um canto
