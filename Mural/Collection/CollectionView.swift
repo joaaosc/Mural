@@ -24,7 +24,8 @@ struct CollectionView: View {
     @Environment(MuralTabs.self) private var tabs: MuralTabs?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scrollPosition = ScrollPosition(idType: UUID.self)
-    @State private var itemFrames: [UUID: CGRect] = [:]
+    /// Arranjo da página calculado dos dados (sem views), refeito só quando a pasta, o mural ou a largura mudam.
+    @State private var geometryCache = FolderPageGeometryCache()
     @State private var scrollMetrics = CanvasScrollMetrics(contentOffset: .zero, containerSize: .zero, contentSize: .zero)
     @State private var pendingRestore: ReadingPosition?
     @State private var restoring = false
@@ -41,6 +42,30 @@ struct CollectionView: View {
     /// Nome do espaço de coordenadas em que os quadros e os arrastos são medidos. `nonisolated`: as medições
     /// (`onGeometryChange`) leem o nome fora do MainActor.
     private nonisolated static let space = "collection-content"
+    /// Recuo de baixo da página (o de cima e o da esquerda moram em `FolderPageGeometry.contentOrigin`).
+    private static let bottomPadding: CGFloat = 90
+
+    /// Quadro de cada cartão no espaço do conteúdo, tirado do arranjo (existe para todos, montados ou não).
+    private var itemFrames: [UUID: CGRect] { geometryCache.latest?.contentFrameByID ?? [:] }
+
+    /// Os testes (de interface e manuais) leem quantos cartões completos a página montou; fora deles o elemento nem existe.
+    private static let exposesDiagnostics =
+        LaunchConfiguration.isUITesting || ProcessInfo.processInfo.arguments.contains("-manualTesting")
+
+    /// Elemento de 1 pt, sem clique, só para os testes: `mounted` são os cartões completos na árvore, `total` os da pasta, `last`
+    /// o título do último cartão das colunas (`lastMounted`: se ele está montado) e `mid` o do cartão no meio da faixa montada.
+    /// O estado vai no RÓTULO (o valor não chega ao XCUITest).
+    private func diagnostics(columnItems: [BoardItem], mounted: Int, lastMounted: Bool, mid: String) -> some View {
+        Color.clear
+            .frame(width: 1, height: 1)
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(
+                "mounted=\(mounted)|total=\(model.children(of: folder.id).count)|last=\(columnItems.last?.title ?? "")"
+                    + "|lastMounted=\(lastMounted ? 1 : 0)|mid=\(mid)"
+            )
+            .accessibilityIdentifier("folder-page-diagnostics")
+    }
 
     /// Seletor de ⌘ só quando esta pasta é o nível de cima (sem um item aberto por cima dela).
     private var selection: CardSelection? {
@@ -59,6 +84,22 @@ struct CollectionView: View {
         let childIDs = split.childIDs
         let isDraggingFromColumns = stickyDrag?.isFromColumns == true
         let currentSelection = selection
+        let geometry = geometryCache.geometry(
+            folderID: folder.id, revision: model.boardRevision, width: placementArea.width
+        ) {
+            (
+                columnItems.map { item in
+                    FolderPageColumnItem(
+                        id: item.id, lane: item.kind.storesFile || item.kind == .link ? .media : .notes,
+                        aspectRatio: BoardLayout.aspectRatio(for: item))
+                },
+                placedStickies.map { item in
+                    FolderPageSticky(id: item.id, position: CGPoint(x: item.folderPosition?.x ?? 0, y: item.folderPosition?.y ?? 0))
+                }
+            )
+        }
+        // Sem a largura medida ainda não há arranjo: a primeira medição da área traz a largura e refaz o corpo.
+        let hasWidth = placementArea.width > 0
 
         ScrollView {
             Group {
@@ -66,21 +107,30 @@ struct CollectionView: View {
                     emptyState
                 } else {
                     ZStack(alignment: .topLeading) {
-                        GalleryLayout {
-                            ForEach(columnItems) { item in
-                                measuredCard(for: item, columnItems: columnItems, selection: currentSelection)
-                                    .galleryLane(item.kind.storesFile || item.kind == .link ? .media : .notes)
-                                    .zIndex(stickyDrag?.id == item.id ? 1 : 0)
+                        PlacedFramesLayout(height: hasWidth ? geometry.columnsHeight : 0) {
+                            if hasWidth {
+                                ForEach(Array(columnItems.enumerated()), id: \.element.id) { index, item in
+                                    card(for: item, columnItems: columnItems, selection: currentSelection)
+                                        .placedFrame(geometry.columnFrames[index])
+                                        .zIndex(stickyDrag?.id == item.id ? 1 : 0)
+                                }
                             }
                         }
                         .zIndex(isDraggingFromColumns ? 1 : 0)
-                        StickyPlacementLayout {
-                            ForEach(placedStickies) { item in
-                                let place = item.folderPosition ?? .zero
-                                measuredCard(for: item, columnItems: columnItems, selection: currentSelection)
-                                    .stickyPlacement(CGPoint(x: place.x, y: place.y))
-                                    .zIndex(stickyDrag?.id == item.id ? 1 : 0)
+                        PlacedFramesLayout(height: hasWidth ? geometry.stickiesHeight : 0) {
+                            if hasWidth {
+                                ForEach(Array(placedStickies.enumerated()), id: \.element.id) { index, item in
+                                    card(for: item, columnItems: columnItems, selection: currentSelection)
+                                        .placedFrame(geometry.stickyFrames[index])
+                                        .zIndex(stickyDrag?.id == item.id ? 1 : 0)
+                                }
                             }
+                        }
+                    }
+                    .overlay(alignment: .topLeading) {
+                        if Self.exposesDiagnostics {
+                            diagnostics(
+                                columnItems: columnItems, mounted: columnItems.count + placedStickies.count, lastMounted: true, mid: "")
                         }
                     }
                     .onGeometryChange(for: CGRect.self) { proxy in
@@ -90,15 +140,14 @@ struct CollectionView: View {
                     }
                 }
             }
-            .padding(.leading, 104)
+            .padding(.leading, FolderPageGeometry.contentOrigin.x)
             .padding(.trailing, 64)
-            .padding(.top, 70)
-            .padding(.bottom, 90)
+            .padding(.top, FolderPageGeometry.contentOrigin.y)
+            .padding(.bottom, Self.bottomPadding)
             // Shift + arrastar no vazio marca os cartões cruzados, medidos no mesmo espaço do conteúdo.
             .marqueeSelecting(in: Self.space, selection: currentSelection) { itemFrames }
             // O espaço de coordenadas pertence ao conteúdo, não ao viewport.
             .coordinateSpace(name: Self.space)
-            .scrollTargetLayout()
         }
         .scrollPosition($scrollPosition)
         .discreetScrollIndicators()
@@ -111,22 +160,21 @@ struct CollectionView: View {
             confirmRestoreIfPossible()
         }
         // A área pode ser medida depois da primeira leitura da rolagem, e sem rolar não haveria outra.
-        .onChange(of: placementArea) { recordNewStickyPlace(scrollMetrics) }
+        .onChange(of: placementArea) {
+            recordNewStickyPlace(scrollMetrics)
+            confirmRestoreIfPossible()
+        }
         .onScrollPhaseChange { _, phase in
             guard phase == .idle else { return }
             captureReadingPosition()
         }
         .task(id: folder.id) { beginRestore() }
-        .onChange(of: childIDs, initial: true) { _, ids in
-            let liveIDs = Set(ids)
-            itemFrames = itemFrames.filter { liveIDs.contains($0.key) }
-            confirmRestoreIfPossible()
-        }
+        .onChange(of: childIDs, initial: true) { confirmRestoreIfPossible() }
         // A busca pede um cartão desta pasta. `initial: true` porque a pasta pode abrir depois do pedido; a chave só aparece depois
         // de restaurada a posição de leitura salva, que senão rolaria de volta por cima do cartão.
         .onChange(of: (presentationToken == nil || restoring) ? nil : tabs?.search?.pendingReveal, initial: true) { _, reveal in
             guard let reveal, reveal.boardID == session?.boardID, model.item(id: reveal.itemID)?.parentID == folder.id else { return }
-            scrollPosition.scrollTo(id: reveal.itemID, anchor: .center)
+            scrollToCenter(reveal.itemID)
             tabs?.search?.consumeReveal(reveal.id)
             lightUp(reveal.itemID)
         }
@@ -153,6 +201,16 @@ struct CollectionView: View {
         }
         .readingRestoreTimeout(isRestoring: restoring) { endRestore() }
         .accessibilityHidden(restoring)
+    }
+
+    /// Rola até o cartão ficar no meio da área visível. O quadro vem do arranjo (existe mesmo com o cartão fora da árvore) e o
+    /// resultado é limitado como na restauração: do recuo de cima ao fim do conteúdo.
+    private func scrollToCenter(_ id: UUID) {
+        guard let frame = itemFrames[id] else { return }
+        let metrics = scrollMetrics
+        let minimum = -metrics.contentInsets.top
+        let maximum = max(minimum, metrics.contentSize.height - metrics.containerSize.height + metrics.contentInsets.bottom)
+        scrollPosition.scrollTo(y: min(max(minimum, frame.midY - metrics.visibleRect.height / 2), maximum))
     }
 
     /// O foco de luz no cartão que a busca trouxe. O `scrollTo(id:)` só vale no próximo layout, então espera a rolagem chegar antes
@@ -217,25 +275,6 @@ struct CollectionView: View {
         .dropTargetHighlight(stickyDrag?.tracker.target == item.id ? .armed : .none)
         .highPriorityGesture(stickyMoveGesture(for: item, columnItems: columnItems), isEnabled: item.kind == .sticky)
         .offset(stickyOffset(for: item))
-    }
-
-    /// O cartão com o id de rolagem e a medição do quadro dele no espaço do conteúdo. O arrasto (`.offset`) vem antes
-    /// da medição, então `itemFrames` guarda o quadro sem ele.
-    private func measuredCard(
-        for item: BoardItem, columnItems: [BoardItem], selection: CardSelection?
-    ) -> some View {
-        card(for: item, columnItems: columnItems, selection: selection)
-            .id(item.id)
-            .onGeometryChange(for: CGRect.self) { proxy in
-                proxy.frame(in: .named(Self.space))
-            } action: { _, frame in
-                if frame.width > 0, frame.height > 0, frame.origin.x.isFinite, frame.origin.y.isFinite {
-                    itemFrames[item.id] = frame
-                } else {
-                    itemFrames.removeValue(forKey: item.id)
-                }
-                confirmRestoreIfPossible()
-            }
     }
 
     /// Quanto o post-it arrastado já andou; os outros cartões ficam parados.
@@ -356,11 +395,8 @@ struct CollectionView: View {
             return
         }
         restoring = true
-        if let firstID {
-            scrollPosition.scrollTo(id: firstID, anchor: .top)
-        } else {
-            scrollPosition.scrollTo(y: fallbackY)
-        }
+        // Com o cartão conhecido, `confirmRestoreIfPossible` rola até o quadro dele (vem do arranjo, não de medir views).
+        if firstID == nil { scrollPosition.scrollTo(y: fallbackY) }
         confirmRestoreIfPossible()
     }
 
@@ -378,6 +414,10 @@ struct CollectionView: View {
             case .collection = pendingRestore
         else { return }
         guard scrollMetrics.containerSize != .zero, scrollMetrics.contentSize != .zero else { return }
+        // Só vale com o conteúdo já na altura do arranjo: antes disso o fim da rolagem é outro e a posição seria cortada.
+        guard let geometry = geometryCache.latest, geometry.width > 0,
+            scrollMetrics.contentSize.height + 1 >= FolderPageGeometry.contentOrigin.y + geometry.size.height + Self.bottomPadding
+        else { return }
         guard
             let targetY = pendingRestore.flatMap({
                 ReadingPosition.collectionTargetY(
