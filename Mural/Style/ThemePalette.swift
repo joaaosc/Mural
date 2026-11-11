@@ -109,24 +109,28 @@ enum ThemePalette: String, CaseIterable, Identifiable, Sendable {
         let paperBack: Color
     }
 
-    var colors: Colors { self == .custom ? ThemeStore.shared.customColors : Self.colorsByPalette[self]! }
+    var colors: Colors { self == .custom ? ThemeStore.shared.customColors : Self.colorsByPalette[self] ?? Self.colors(from: fixedToneSet) }
 
     /// Os tons da paleta numa aparência, em sRGB: a mesma conta que as cores dinâmicas fazem, sem passar pelo AppKit.
     func tones(_ appearance: PaletteAppearance) -> PaletteTones {
-        (self == .custom ? ThemeStore.shared.customToneSet : Self.toneSets[self]!).tones(appearance)
+        (self == .custom ? ThemeStore.shared.customToneSet : Self.toneSets[self] ?? fixedToneSet).tones(appearance)
     }
 
     /// As paletas de receita fixa: todas menos o tema próprio, que muda em uso e por isso não entra nas tabelas abaixo
     /// (o `ThemeStore` refaz os tons e as cores dele a cada receita).
     private static let fixedPalettes = allCases.filter { $0 != .custom }
 
+    /// Os tons de uma paleta de receita fixa ou desenhada à mão; as tabelas abaixo guardam o resultado, e a consulta cai
+    /// aqui (mesma conta) se a paleta não estiver nelas, em vez de falhar.
+    private var fixedToneSet: PaletteToneSet { fixedRecipe?.toneSet ?? handmadeToneSet }
+
     /// Os tons são calculados uma vez por paleta (a receita faz uma busca por tom), e as cores dinâmicas, montadas a
     /// partir deles: `NSColor` dinâmico resolve claro, escuro e alto contraste na hora de desenhar.
     private static let toneSets: [ThemePalette: PaletteToneSet] = Dictionary(
-        uniqueKeysWithValues: fixedPalettes.map { ($0, $0.fixedRecipe?.toneSet ?? $0.handmadeToneSet) })
+        uniqueKeysWithValues: fixedPalettes.map { ($0, $0.fixedToneSet) })
 
     private static let colorsByPalette: [ThemePalette: Colors] = Dictionary(
-        uniqueKeysWithValues: fixedPalettes.map { ($0, Self.colors(from: toneSets[$0]!)) })
+        uniqueKeysWithValues: fixedPalettes.map { ($0, Self.colors(from: toneSets[$0] ?? $0.fixedToneSet)) })
 
     /// As cores dinâmicas de um conjunto de tons.
     static func colors(from set: PaletteToneSet) -> Colors {
@@ -259,9 +263,10 @@ final class ThemeStore {
     /// A chave das preferências da receita do tema próprio: três números, `[matiz, saturação, profundidade]`.
     static let customRecipeKey = "themeCustomRecipe"
 
-    /// A receita do tema próprio, a que as cores dele seguem agora. Enquanto a pessoa arrasta na roda de cor, ela anda a
-    /// intervalos curtos (`previewCustomRecipe`) para o app mudar ao vivo, sem gravar; o que vale é a receita gravada
-    /// (`commitCustomRecipe`), e é a marca dessa que vai no nome da capa.
+    /// A receita do tema próprio, a que as cores dele seguem agora. Enquanto a pessoa arrasta na roda de cor, o editor
+    /// mantém o rascunho dele e o app só a recebe quando o ajuste para (`scheduleCustomRecipe`, sem gravar enquanto o
+    /// ponteiro arrasta); soltar grava na hora (`finishCustomRecipe`). A marca da receita gravada (`customCoverMark`) é a
+    /// que vai no nome da capa.
     private(set) var customRecipe: PaletteRecipe
 
     /// A marca, só de letras, da receita já gravada (`PaletteRecipe.coverMark`). Muda só ao gravar, e não a cada passo da
