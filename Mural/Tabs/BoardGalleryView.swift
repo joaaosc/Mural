@@ -260,13 +260,9 @@ struct BoardGalleryView: View {
     /// na memória) capas que ninguém está vendo.
     private func requestCovers() {
         guard let covers = tabs.covers else { return }
-        let shown = latestShown.entries
-        if shown.count <= Self.eagerCoverLimit {
-            covers.request(shown, from: .gallery)
-        } else {
-            let visible = cells.visible
-            covers.request(shown.filter { visible.contains($0.manifest.id) }, from: .gallery)
-        }
+        covers.request(
+            CoverRequestPlan.entries(shown: latestShown.entries, visible: cells.visible, eagerLimit: Self.eagerCoverLimit),
+            from: .gallery)
     }
 
     /// A data, o iCloud e, se for o caso, "Favorito": o coração é só um símbolo.

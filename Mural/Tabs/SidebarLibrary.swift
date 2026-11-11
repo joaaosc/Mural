@@ -19,6 +19,15 @@ final class SidebarLibrary {
     /// vez que a barra aparecer tentar de novo.
     @ObservationIgnored private(set) var readRevision: Int?
 
+    /// As linhas da barra com a célula na tela. Fora da observação: ver `GalleryVisibleCells`. Mora aqui, e não na view, porque a
+    /// barra é destruída ao ser escondida.
+    @ObservationIgnored let cells = GalleryVisibleCells()
+
+    /// Pede ao serviço as capas das linhas visíveis (ou de todas, se a biblioteca é pequena).
+    func requestCovers(tabs: MuralTabs) {
+        tabs.covers?.request(CoverRequestPlan.entries(shown: entries, visible: cells.visible), from: .sidebar)
+    }
+
     /// Relê só se a biblioteca mudou desde a última leitura. Devolve se leu.
     @discardableResult
     func refreshIfNeeded(revision: Int, tabs: MuralTabs) async -> Bool {
@@ -37,8 +46,8 @@ final class SidebarLibrary {
             error = nil
             isLoaded = true
             readRevision = revision
-            // As capas em miniatura, na ordem da lista.
-            tabs.covers?.request(report.entries, from: .sidebar)
+            // As capas em miniatura, na ordem da lista: só as das linhas na tela quando são muitas.
+            requestCovers(tabs: tabs)
             // Só poda com a listagem completa: um pacote ilegível some da lista sem ter sido apagado, e seus favoritos
             // e pasta têm de sobreviver até ele voltar a abrir.
             if report.unreadable.isEmpty {

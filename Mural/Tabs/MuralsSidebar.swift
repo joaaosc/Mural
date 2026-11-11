@@ -159,7 +159,17 @@ struct MuralsSidebar: View {
                             onDelete: { Task { await tabs.requestDelete(entry.route, name: entry.manifest.name) } },
                             onRemoveFromICloud: {
                                 Task { await tabs.requestRemoveFromICloud(entry.route, name: entry.manifest.name) }
-                            })
+                            }
+                        )
+                        // Só as capas das linhas na tela ficam pedidas ao serviço (ver `CoverRequestPlan`).
+                        .onAppear {
+                            library.cells.appeared(entry.manifest.id)
+                            library.cells.schedule { library.requestCovers(tabs: tabs) }
+                        }
+                        .onDisappear {
+                            library.cells.disappeared(entry.manifest.id)
+                            library.cells.schedule { library.requestCovers(tabs: tabs) }
+                        }
                     }
                 }
                 if !unreadable.isEmpty {
