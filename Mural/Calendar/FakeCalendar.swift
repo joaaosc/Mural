@@ -15,6 +15,7 @@ final class FakeCalendar: CalendarProviding {
     /// Quando `true`, `access` passa a `granted` ao pedir.
     var grantsOnRequest = true
     private(set) var requestAccessCalls = 0
+    private(set) var lookupCalls = 0
     private(set) var events: [CalendarEvent]
     private var missing: Set<String> = []
 
@@ -88,6 +89,7 @@ final class FakeCalendar: CalendarProviding {
     }
 
     func lookup(_ info: EventInfo) -> EventLookup {
+        lookupCalls += 1
         guard access == .granted else { return .unavailable }
         if missing.contains(info.identifier) { return .missing }
         // Como o real: pelo identificador local e, se ele se perdeu, pelo externo; repetido: a ocorrência mais perto do guardado.

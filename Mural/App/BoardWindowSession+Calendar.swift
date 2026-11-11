@@ -17,9 +17,18 @@ extension BoardWindowSession {
         model?.board.items.contains { $0.appLink?.event.map { !$0.identifier.isEmpty } ?? false } ?? false
     }
 
+    /// Volta ao app: o EventKit já avisa cada mudança (`changeCount`), então só relê se a última conferência é velha.
+    func refreshCalendarEventsAfterActivation(
+        minimumInterval: Duration = .seconds(60), now: ContinuousClock.Instant = .now
+    ) async {
+        if let last = lastCalendarRefresh, now - last < minimumInterval { return }
+        await refreshCalendarEvents(now: now)
+    }
+
     /// Confere cada cartão de evento com o Calendário e atualiza o que mudou ou sumiu.
-    func refreshCalendarEvents() async {
+    func refreshCalendarEvents(now: ContinuousClock.Instant = .now) async {
         guard let model, !isClosed else { return }
+        lastCalendarRefresh = now
         let epoch = presentationEpoch
         var results: [(UUID, EventLookup)] = []
         for item in model.board.items {

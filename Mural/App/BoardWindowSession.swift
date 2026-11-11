@@ -1249,6 +1249,8 @@ final class BoardWindowSession {
     @ObservationIgnored var reminders: any RemindersProviding = RemindersCenter.shared
     /// Instante da última conferência dos lembretes com o app Lembretes.
     @ObservationIgnored private var lastReminderRefresh: ContinuousClock.Instant?
+    /// Instante da última conferência dos eventos com o Calendário (guardado aqui porque extensão não tem propriedade própria).
+    @ObservationIgnored var lastCalendarRefresh: ContinuousClock.Instant?
 
     /// Cria um cartão para cada lembrete, na pasta aberta ou no mural.
     @discardableResult

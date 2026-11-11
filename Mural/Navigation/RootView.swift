@@ -827,7 +827,7 @@ private struct LoadedRootView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 guard session.restorationPhase == .ready, session.hasCalendarEventCards else { return }
-                Task { await session.refreshCalendarEvents() }
+                Task { await session.refreshCalendarEventsAfterActivation() }
             }
     }
 
