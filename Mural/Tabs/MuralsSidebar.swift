@@ -145,21 +145,22 @@ struct MuralsSidebar: View {
                     ForEach(section.isCollapsed ? [] : section.entries.map { SidebarRow(section: section.id, entry: $0) }) { row in
                         let entry = row.entry
                         let isExpanded = tabs.isSidebarRowExpanded(entry.manifest.id, section: row.section)
-                        SidebarMuralRow(
-                            entry: entry, isSelected: tabs.selected?.route == entry.route,
-                            role: tabs.role(for: entry.manifest.cloud),
-                            cover: tabs.covers?.images[entry.manifest.id],
-                            organization: organization,
-                            isExpanded: isExpanded,
-                            liveSummary: isExpanded ? liveSummary(of: entry) : nil,
-                            loadSummary: { await tabs.summaries.summary(for: entry, tabs: tabs) },
-                            onToggleExpanded: { tabs.toggleSidebarRow(entry.manifest.id, section: row.section) },
-                            action: { open(entry) },
-                            onRename: tabs.canRename(entry) ? { tabs.requestRename(entry) } : nil,
-                            onDelete: { Task { await tabs.requestDelete(entry.route, name: entry.manifest.name) } },
-                            onRemoveFromICloud: {
-                                Task { await tabs.requestRemoveFromICloud(entry.route, name: entry.manifest.name) }
-                            }
+                        SidebarRowWithCover(
+                            covers: tabs.covers, id: entry.manifest.id,
+                            row: SidebarMuralRow(
+                                entry: entry, isSelected: tabs.selected?.route == entry.route,
+                                role: tabs.role(for: entry.manifest.cloud),
+                                organization: organization,
+                                isExpanded: isExpanded,
+                                liveSummary: isExpanded ? liveSummary(of: entry) : nil,
+                                loadSummary: { await tabs.summaries.summary(for: entry, tabs: tabs) },
+                                onToggleExpanded: { tabs.toggleSidebarRow(entry.manifest.id, section: row.section) },
+                                action: { open(entry) },
+                                onRename: tabs.canRename(entry) ? { tabs.requestRename(entry) } : nil,
+                                onDelete: { Task { await tabs.requestDelete(entry.route, name: entry.manifest.name) } },
+                                onRemoveFromICloud: {
+                                    Task { await tabs.requestRemoveFromICloud(entry.route, name: entry.manifest.name) }
+                                })
                         )
                         // Só as capas das linhas na tela ficam pedidas ao serviço (ver `CoverRequestPlan`).
                         .onAppear {
@@ -357,5 +358,19 @@ private struct SidebarNowPlaying: View {
                 returnToMiniPlayer: { store.isInSidebar = false })
             Divider()
         }
+    }
+}
+
+/// A linha da barra com a capa lida aqui, no corpo desta view: uma capa nova refaz só esta linha, não a lista inteira (o
+/// corpo da lista não lê `BoardCoverService.images`).
+private struct SidebarRowWithCover: View {
+    let covers: BoardCoverService?
+    let id: BoardID
+    let row: SidebarMuralRow
+
+    var body: some View {
+        var row = row
+        row.cover = covers?.images[id]
+        return row
     }
 }

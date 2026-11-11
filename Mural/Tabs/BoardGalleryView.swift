@@ -25,6 +25,8 @@ struct BoardGalleryView: View {
     @State private var cells = GalleryVisibleCells()
     /// Os murais mostrados agora, na ordem da galeria; os pedidos de capa com atraso leem daqui, não de uma cópia velha.
     @State private var latestShown = ShownBoards()
+    /// A última lista filtrada e ordenada: o corpo não a refaz se nada do que ela depende mudou.
+    @State private var shownCache = GalleryShownCache()
     @State private var gridWidth: CGFloat = 0
     /// O mural cuja folha "Nova Pasta…" (menu "Mover para") está aberta.
     @State private var folderSheetBoard: BoardID?
@@ -40,7 +42,6 @@ struct BoardGalleryView: View {
 
     /// A busca da barra lateral (texto ou fichas) deixa na galeria só os murais com algum resultado, pelo nome ou pelo conteúdo;
     /// `nil` sem busca.
-    private var matchingIDs: Set<BoardID>? { tabs.search?.matchingBoardIDs(in: entries) }
     private var searchText: String { tabs.search?.query.trimmingCharacters(in: .whitespacesAndNewlines) ?? "" }
 
     /// "3 murais com “cadeira”": diz que a galeria está filtrada e por quê. Só fichas: "3 murais com os filtros".
@@ -52,16 +53,20 @@ struct BoardGalleryView: View {
     var body: some View {
         let organization = tabs.organization?.organization ?? .empty
         let filter = tabs.galleryFilter
-        let matching = matchingIDs
-        let shown = filter.entries(
-            from: entries, openRoutes: tabs.tabs.map(\.route), query: "", organization: organization
-        ).filter { matching?.contains($0.manifest.id) ?? true }
+        let matching = tabs.search?.matchingBoardIDs(in: entries)
+        let isSearching = matching != nil
+        let shown = shownCache.shown(
+            for: GalleryShownInputs(
+                entries: entries, filter: filter, openRoutes: tabs.tabs.map(\.route), organization: organization,
+                matching: matching))
         ScrollViewReader { proxy in
             // As células são identificadas pelo `BoardID` (o `id` do `ForEach`): é por ele que `scrollTo` as acha, mesmo as que o
             // contêiner preguiçoso ainda não criou.
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    header(title: matching == nil ? filter.title(in: organization) : filteredTitle(count: shown.count), count: shown.count)
+                    header(
+                        title: isSearching ? filteredTitle(count: shown.count) : filter.title(in: organization), count: shown.count,
+                        isSearching: isSearching)
                     switch layout {
                     case .grid: grid(shown)
                     case .list: list(shown)
@@ -76,7 +81,7 @@ struct BoardGalleryView: View {
                 proxy.scrollTo(id)
             }
         }
-        .overlay { emptyState(shown: shown) }
+        .overlay { emptyState(shown: shown, isSearching: isSearching) }
         .background(Theme.canvas.ignoresSafeArea())
         .focusable()
         .focused($isFocused)
@@ -104,7 +109,7 @@ struct BoardGalleryView: View {
 
     // MARK: Partes
 
-    private func header(title: String, count: Int) -> some View {
+    private func header(title: String, count: Int, isSearching: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(title)
                 .font(.title2.weight(.semibold))
@@ -116,7 +121,7 @@ struct BoardGalleryView: View {
                 .accessibilityIdentifier("gallery-count")
             Spacer()
             // Sem o campo à vista (modo Desenhar, lista escondida) a galeria filtrada precisaria de outro jeito de voltar.
-            if matchingIDs != nil {
+            if isSearching {
                 Button("Limpar Busca") { tabs.search?.clear() }
                     .accessibilityIdentifier("gallery-clear-search")
             }
@@ -129,7 +134,7 @@ struct BoardGalleryView: View {
             alignment: .leading, spacing: Self.spacing
         ) {
             ForEach(shown, id: \.manifest.id) { entry in
-                cell(entry) { GalleryGridCell(entry: entry, cover: cover(of: entry), isFavorite: isFavorite(entry)) }
+                cell(entry) { GalleryGridCell(entry: entry, covers: tabs.covers, isFavorite: isFavorite(entry)) }
             }
         }
         .onGeometryChange(for: CGFloat.self) {
@@ -144,7 +149,7 @@ struct BoardGalleryView: View {
             ForEach(shown, id: \.manifest.id) { entry in
                 cell(entry) {
                     GalleryListRow(
-                        entry: entry, cover: cover(of: entry), isFavorite: isFavorite(entry),
+                        entry: entry, covers: tabs.covers, isFavorite: isFavorite(entry),
                         role: tabs.role(for: entry.manifest.cloud))
                 }
             }
@@ -196,7 +201,7 @@ struct BoardGalleryView: View {
     }
 
     @ViewBuilder
-    private func emptyState(shown: [BoardLibraryEntry]) -> some View {
+    private func emptyState(shown: [BoardLibraryEntry], isSearching: Bool) -> some View {
         if let error {
             ContentUnavailableView {
                 Label("Não foi possível ler os murais", systemImage: "exclamationmark.triangle")
@@ -215,7 +220,7 @@ struct BoardGalleryView: View {
                     .accessibilityIdentifier("gallery-new-board")
             }
         } else if isLoaded, shown.isEmpty {
-            if matchingIDs == nil {
+            if !isSearching {
                 ContentUnavailableView {
                     Label("Nenhum mural aqui", systemImage: "rectangle.on.rectangle")
                 } description: {
@@ -271,8 +276,6 @@ struct BoardGalleryView: View {
         return isFavorite(entry) ? "\(value), Favorito" : value
     }
 
-    private func cover(of entry: BoardLibraryEntry) -> CGImage? { tabs.covers?.images[entry.manifest.id] }
-
     private func isFavorite(_ entry: BoardLibraryEntry) -> Bool {
         tabs.organization?.isFavorite(entry.manifest.id) ?? false
     }
@@ -313,14 +316,16 @@ struct BoardCoverThumbnail: View {
 /// Uma célula da grade: capa 8:5, nome, data relativa e o coração dos favoritos.
 private struct GalleryGridCell: View {
     let entry: BoardLibraryEntry
-    let cover: CGImage?
+    /// O serviço, e não a imagem: a capa é lida aqui, no corpo da célula, para uma capa nova refazer só esta célula e não a
+    /// galeria inteira.
+    let covers: BoardCoverService?
     let isFavorite: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Color.clear
                 .aspectRatio(BoardCoverView.size.width / BoardCoverView.size.height, contentMode: .fit)
-                .overlay { BoardCoverThumbnail(entry: entry, cover: cover, cornerRadius: 10) }
+                .overlay { BoardCoverThumbnail(entry: entry, cover: covers?.images[entry.manifest.id], cornerRadius: 10) }
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(entry.manifest.name)
@@ -341,13 +346,14 @@ private struct GalleryGridCell: View {
 /// Uma linha da lista: capa pequena, nome, data, selo do iCloud e o coração.
 private struct GalleryListRow: View {
     let entry: BoardLibraryEntry
-    let cover: CGImage?
+    /// Ver `GalleryGridCell.covers`.
+    let covers: BoardCoverService?
     let isFavorite: Bool
     let role: BoardCloudInfo.Database?
 
     var body: some View {
         HStack(spacing: 10) {
-            BoardCoverThumbnail(entry: entry, cover: cover, cornerRadius: 5)
+            BoardCoverThumbnail(entry: entry, cover: covers?.images[entry.manifest.id], cornerRadius: 5)
                 .frame(width: BoardGalleryView.listCoverSize.width, height: BoardGalleryView.listCoverSize.height)
             Text(entry.manifest.name)
                 .lineLimit(1)
