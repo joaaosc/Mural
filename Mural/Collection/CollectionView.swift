@@ -23,11 +23,16 @@ struct CollectionView: View {
     /// Traz o pedido da busca para centralizar um cartão desta pasta; opcional porque as prévias não têm janela.
     @Environment(MuralTabs.self) private var tabs: MuralTabs?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
+    @Environment(\.accessibilityEnabled) private var accessibilityEnabled
     @State private var scrollPosition = ScrollPosition(idType: UUID.self)
     /// Arranjo da página calculado dos dados (sem views), refeito só quando a pasta, o mural ou a largura mudam.
     @State private var geometryCache = FolderPageGeometryCache()
     /// Fora da Observação: gravar a rolagem a cada quadro num `@State` refaria a página inteira a cada quadro.
     @State private var scrollState = FolderScrollState()
+    /// Faixa da página que fica montada; muda por degraus de meia tela (não por quadro de rolagem).
+    @State private var band = FolderVisibleBand.initial
     @State private var pendingRestore: ReadingPosition?
     @State private var restoring = false
     @State private var presentationToken: ReadingPresentationToken?
@@ -51,21 +56,80 @@ struct CollectionView: View {
     /// Quadro de cada cartão no espaço do conteúdo, tirado do arranjo (existe para todos, montados ou não).
     private var itemFrames: [UUID: CGRect] { geometryCache.latest?.contentFrameByID ?? [:] }
 
+    /// Uma célula da página: o cartão e o quadro dele no arranjo; `isMounted` diz se leva o cartão completo ou só o lugar.
+    private struct Slot: Identifiable {
+        let index: Int
+        let item: BoardItem
+        let isMounted: Bool
+        var id: UUID { item.id }
+    }
+
+    private struct PageSlots {
+        var columns: [Slot]
+        var stickies: [Slot]
+    }
+
+    /// As células de cada camada, em três modos de acessibilidade:
+    /// - VoiceOver ou Controle por Botão ligados: tudo montado, como antes (a navegação por elemento precisa de todos).
+    /// - Outro cliente de acessibilidade: o que está fora da faixa vira um lugar com o mesmo rótulo e o traço de botão.
+    /// - Sem acessibilidade: o que está fora da faixa nem entra na árvore (a altura vem do arranjo, a barra de rolagem não muda).
+    /// O post-it em arrasto fica sempre montado, mesmo que o ponteiro o leve para fora da faixa.
+    private func pageSlots(geometry: FolderPageGeometry, columnItems: [BoardItem], placedStickies: [BoardItem]) -> PageSlots {
+        let mountsAll = voiceOverEnabled || switchControlEnabled
+        let range = band.mountedRange
+        let dragged = stickyDrag?.id
+        func slots(items: [BoardItem], visible: [Int]) -> [Slot] {
+            var mounted = Set(visible)
+            if mountsAll {
+                mounted = Set(items.indices)
+            } else if let dragged, let index = items.firstIndex(where: { $0.id == dragged }) {
+                mounted.insert(index)
+            }
+            if accessibilityEnabled || mountsAll {
+                return items.indices.map { Slot(index: $0, item: items[$0], isMounted: mounted.contains($0)) }
+            }
+            return mounted.sorted().map { Slot(index: $0, item: items[$0], isMounted: true) }
+        }
+        return PageSlots(
+            columns: slots(items: columnItems, visible: geometry.columnIndices(in: range)),
+            stickies: slots(items: placedStickies, visible: geometry.stickyIndices(in: range)))
+    }
+
+    @ViewBuilder
+    private func slotView(_ slot: Slot, columnItems: [BoardItem], selection: CardSelection?) -> some View {
+        if slot.isMounted {
+            card(for: slot.item, columnItems: columnItems, selection: selection)
+        } else {
+            // Só o lugar: sem conteúdo nem gestos, mas com o rótulo e o traço de botão do cartão para a acessibilidade.
+            Color.clear
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(CardAccessibilityValue.label(for: slot.item))
+                .accessibilityAddTraits(.isButton)
+        }
+    }
+
     /// Os testes (de interface e manuais) leem quantos cartões completos a página montou; fora deles o elemento nem existe.
     private static let exposesDiagnostics =
         LaunchConfiguration.isUITesting || ProcessInfo.processInfo.arguments.contains("-manualTesting")
 
     /// Elemento de 1 pt, sem clique, só para os testes: `mounted` são os cartões completos na árvore, `total` os da pasta, `last`
-    /// o título do último cartão das colunas (`lastMounted`: se ele está montado) e `mid` o do cartão no meio da faixa montada.
+    /// o título do último cartão das colunas (`lastMounted`: se ele está montado), `mid` o do cartão no meio da faixa montada e `half` o
+    /// do cartão de texto do meio da pasta (o teste abre um texto, sem vídeo).
     /// O estado vai no RÓTULO (o valor não chega ao XCUITest).
-    private func diagnostics(columnItems: [BoardItem], mounted: Int, lastMounted: Bool, mid: String) -> some View {
-        Color.clear
+    private func diagnostics(columnItems: [BoardItem], geometry: FolderPageGeometry, slots: PageSlots?) -> some View {
+        let mounted = (slots?.columns ?? []).count(where: \.isMounted) + (slots?.stickies ?? []).count(where: \.isMounted)
+        let lastMounted = slots?.columns.last(where: \.isMounted)?.index == columnItems.count - 1
+        let middle = geometry.columnIndices(in: band.centerY...band.centerY).first
+        let mid = middle.map { columnItems[$0].title } ?? ""
+        let texts = columnItems.filter { $0.kind == .text }
+        let half = texts.isEmpty ? "" : texts[texts.count / 2].title
+        return Color.clear
             .frame(width: 1, height: 1)
             .allowsHitTesting(false)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(
                 "mounted=\(mounted)|total=\(model.children(of: folder.id).count)|last=\(columnItems.last?.title ?? "")"
-                    + "|lastMounted=\(lastMounted ? 1 : 0)|mid=\(mid)"
+                    + "|lastMounted=\(lastMounted ? 1 : 0)|mid=\(mid)|half=\(half)"
             )
             .accessibilityIdentifier("folder-page-diagnostics")
     }
@@ -103,6 +167,7 @@ struct CollectionView: View {
         }
         // Sem a largura medida ainda não há arranjo: a primeira medição da área traz a largura e refaz o corpo.
         let hasWidth = placementArea.width > 0
+        let slots = hasWidth ? pageSlots(geometry: geometry, columnItems: columnItems, placedStickies: placedStickies) : nil
 
         ScrollView {
             Group {
@@ -111,29 +176,24 @@ struct CollectionView: View {
                 } else {
                     ZStack(alignment: .topLeading) {
                         PlacedFramesLayout(height: hasWidth ? geometry.columnsHeight : 0) {
-                            if hasWidth {
-                                ForEach(Array(columnItems.enumerated()), id: \.element.id) { index, item in
-                                    card(for: item, columnItems: columnItems, selection: currentSelection)
-                                        .placedFrame(geometry.columnFrames[index])
-                                        .zIndex(stickyDrag?.id == item.id ? 1 : 0)
-                                }
+                            ForEach(slots?.columns ?? []) { slot in
+                                slotView(slot, columnItems: columnItems, selection: currentSelection)
+                                    .placedFrame(geometry.columnFrames[slot.index])
+                                    .zIndex(stickyDrag?.id == slot.item.id ? 1 : 0)
                             }
                         }
                         .zIndex(isDraggingFromColumns ? 1 : 0)
                         PlacedFramesLayout(height: hasWidth ? geometry.stickiesHeight : 0) {
-                            if hasWidth {
-                                ForEach(Array(placedStickies.enumerated()), id: \.element.id) { index, item in
-                                    card(for: item, columnItems: columnItems, selection: currentSelection)
-                                        .placedFrame(geometry.stickyFrames[index])
-                                        .zIndex(stickyDrag?.id == item.id ? 1 : 0)
-                                }
+                            ForEach(slots?.stickies ?? []) { slot in
+                                slotView(slot, columnItems: columnItems, selection: currentSelection)
+                                    .placedFrame(geometry.stickyFrames[slot.index])
+                                    .zIndex(stickyDrag?.id == slot.item.id ? 1 : 0)
                             }
                         }
                     }
                     .overlay(alignment: .topLeading) {
                         if Self.exposesDiagnostics {
-                            diagnostics(
-                                columnItems: columnItems, mounted: columnItems.count + placedStickies.count, lastMounted: true, mid: "")
+                            diagnostics(columnItems: columnItems, geometry: geometry, slots: slots)
                         }
                     }
                     .onGeometryChange(for: CGRect.self) { proxy in
@@ -161,6 +221,11 @@ struct CollectionView: View {
             scrollState.metrics = metrics
             recordNewStickyPlace(metrics)
             confirmRestoreIfPossible()
+        }
+        .onScrollGeometryChange(for: FolderVisibleBand.self) { geometry in
+            FolderVisibleBand(visibleRect: geometry.visibleRect, containerHeight: geometry.containerSize.height)
+        } action: { _, newBand in
+            band = newBand
         }
         // A área pode ser medida depois da primeira leitura da rolagem, e sem rolar não haveria outra.
         .onChange(of: placementArea) {
