@@ -70,8 +70,6 @@ private struct PaletteSwatchButton: View {
     let isSelected: Bool
     let action: () -> Void
 
-    private static let corner: CGFloat = 8
-
     var body: some View {
         Button(action: action) {
             VStack(spacing: 5) {
@@ -95,7 +93,19 @@ private struct PaletteSwatchButton: View {
     }
 
     private var thumbnail: some View {
-        let colors = palette.colors
+        PaletteThumbnail(colors: palette.colors, isSelected: isSelected)
+    }
+}
+
+/// O desenho da amostra (página, mural e papel), a partir das cores; o editor do tema próprio o usa para mostrar o
+/// rascunho ao vivo sem passar pelo `ThemeStore`.
+struct PaletteThumbnail: View {
+    let colors: ThemePalette.Colors
+    var isSelected = false
+
+    private static let corner: CGFloat = 8
+
+    var body: some View {
         let shape = RoundedRectangle(cornerRadius: Self.corner, style: .continuous)
         return HStack(spacing: 0) {
             colors.page.frame(width: 18)

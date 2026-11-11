@@ -4,10 +4,10 @@ import SwiftUI
 /// os dois primeiros equivalentes à roda para quem não usa o ponteiro. Aparece sob a grade de temas quando "Personalizado"
 /// está escolhido, nos Ajustes e no popover da barra; a receita é uma só para o app (`ThemeStore.customRecipe`).
 ///
-/// A prévia é o próprio app: enquanto a pessoa arrasta, a receita vai ao `ThemeStore` no máximo uma vez a cada
-/// `previewInterval` (para as telas inteiras não refazerem a cada quadro, sem esperar o ponteiro parar) e só é gravada
-/// ao soltar. Mudança sem ponteiro (setas na roda, VoiceOver, teclado nos controles) não tem "soltar": a gravação sai na
-/// mesma passada da prévia.
+/// Enquanto a pessoa arrasta, só o editor se refaz: a amostra (`PaletteThumbnail`) é calculada do rascunho a cada
+/// mudança. O app recebe a receita quando o ponteiro para (`ThemeStore.scheduleCustomRecipe`, espera reiniciada a cada
+/// mudança) e a receita é gravada ao soltar; as capas dos murais só são refeitas depois de uma pausa maior ou ao fechar o
+/// editor. Mudança sem ponteiro (setas na roda, VoiceOver, teclado nos controles) não tem "soltar": grava quando para.
 struct CustomThemeEditor: View {
     let store: ThemeStore
     let identifierPrefix: String
@@ -16,10 +16,6 @@ struct CustomThemeEditor: View {
     @State private var draft: PaletteRecipe
     /// Verdadeiro enquanto um ponteiro está arrastando (a roda ou um controle deslizante).
     @State private var isAdjusting = false
-    /// A passada da prévia que está esperando a vez; mudanças que chegam enquanto ela espera entram nela.
-    @State private var pendingPreview: Task<Void, Never>?
-
-    private static let previewInterval: Duration = .milliseconds(80)
 
     init(store: ThemeStore, identifierPrefix: String) {
         self.store = store
@@ -29,6 +25,7 @@ struct CustomThemeEditor: View {
 
     var body: some View {
         VStack(spacing: 10) {
+            sample
             ThemeWheelView(
                 hue: $draft.hue, saturation: $draft.saturation, identifier: "\(identifierPrefix)-custom-wheel",
                 onEditingChanged: { adjusting($0) }
@@ -48,12 +45,23 @@ struct CustomThemeEditor: View {
                 shownValue: percent(draft.depth), spokenValue: "\(Int((draft.depth * 100).rounded())) por cento",
                 identifier: "\(identifierPrefix)-custom-depth", onEditingChanged: { adjusting($0) })
         }
-        .onChange(of: draft) { schedulePreview() }
+        .onChange(of: draft) { store.scheduleCustomRecipe(draft, isAdjusting: isAdjusting) }
         .onDisappear {
-            pendingPreview?.cancel()
-            pendingPreview = nil
-            finish()
+            store.finishCustomRecipe(draft)
+            store.flushCustomCoverMark()
         }
+    }
+
+    /// A amostra do rascunho, calculada aqui (10 tons) para a pessoa ver a cor sem o app inteiro refazer. Não fica
+    /// escondida do VoiceOver: o rótulo leva os números do rascunho, que é como a mudança é percebida sem ver a cor.
+    private var sample: some View {
+        PaletteThumbnail(colors: ThemePalette.colors(from: draft.normalizedForCustomTheme.toneSet))
+            .frame(width: 96)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(
+                "Amostra do tema: matiz \(Int(draft.hue.rounded())) graus, saturação \(percent(draft.saturation)), profundidade \(percent(draft.depth))"
+            )
+            .accessibilityIdentifier("\(identifierPrefix)-custom-sample")
     }
 
     private func percent(_ value: Double) -> String {
@@ -63,33 +71,7 @@ struct CustomThemeEditor: View {
     /// O ponteiro começou ou terminou um ajuste; ao terminar, a receita é gravada na hora.
     private func adjusting(_ isEditing: Bool) {
         isAdjusting = isEditing
-        if !isEditing { finish() }
-    }
-
-    /// Marca uma passada da prévia para daqui a `previewInterval`, se não houver uma esperando. Ela lê a receita só no fim
-    /// da espera, então a última mudança sempre chega ao app.
-    private func schedulePreview() {
-        guard pendingPreview == nil else { return }
-        pendingPreview = Task {
-            try? await Task.sleep(for: Self.previewInterval)
-            guard !Task.isCancelled else { return }
-            pendingPreview = nil
-            store.previewCustomRecipe(draft)
-            if !isAdjusting { commitIfChanged() }
-        }
-    }
-
-    /// Mostra e grava o que os controles têm agora (ao soltar, ou ao fechar o editor no meio de um ajuste).
-    private func finish() {
-        store.previewCustomRecipe(draft)
-        commitIfChanged()
-    }
-
-    /// Grava só se a receita difere da gravada: abrir o editor sem mexer não escreve nas preferências. A marca da capa
-    /// identifica a receita ajustada (uma receita, uma marca), então comparar as marcas compara as receitas.
-    private func commitIfChanged() {
-        let recipe = draft.normalizedForCustomTheme
-        if recipe.coverMark != store.customCoverMark { store.commitCustomRecipe(recipe) }
+        if !isEditing { store.finishCustomRecipe(draft) }
     }
 }
 
