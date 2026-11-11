@@ -100,4 +100,79 @@ struct ThemeLiveAdjustTests {
         #expect(defaults.object(forKey: ThemeStore.customRecipeKey) == nil)
         #expect(store.customCoverMark == PaletteRecipe.customDefault.coverMark)
     }
+
+    @Test("Soltar cancela a espera de um ajuste em curso, e a receita final é a do soltar")
+    func releaseCancelsPendingAdjustment() async {
+        let (store, defaults) = makeStore()
+        store.scheduleCustomRecipe(recipe(50), isAdjusting: true)
+        store.finishCustomRecipe(recipe(60))
+        #expect(store.customRecipe == recipe(60))
+        // Dá tempo de sobra para a espera cancelada (40 ms) disparar, se não tivesse sido cancelada.
+        try? await Task.sleep(for: .milliseconds(300))
+        #expect(store.customRecipe == recipe(60), "a prévia antiga não volta por cima do soltar")
+        #expect(defaults.array(forKey: ThemeStore.customRecipeKey) as? [Double] == [60, 0.4, 0.2])
+    }
+
+    @Test("Trocar de paleta com uma aplicação pendente não perde a receita nem muda a paleta")
+    func paletteChangeKeepsPendingApplication() async {
+        let (store, defaults) = makeStore()
+        store.scheduleCustomRecipe(recipe(30), isAdjusting: false)
+        store.defaultPalette = .rose
+        #expect(await wait { defaults.array(forKey: ThemeStore.customRecipeKey) as? [Double] == [30, 0.4, 0.2] })
+        #expect(store.customRecipe == recipe(30))
+        #expect(store.palette == .rose)
+        #expect(defaults.string(forKey: ThemeStore.key) == ThemePalette.rose.rawValue)
+    }
+
+    @Test("commitCustomRecipe grava e atualiza a marca da capa na hora")
+    func commitUpdatesTheMarkImmediately() {
+        let (store, defaults) = makeStore(coverDelay: .seconds(60))
+        store.commitCustomRecipe(recipe(120))
+        #expect(store.customCoverMark == recipe(120).coverMark)
+        #expect(defaults.array(forKey: ThemeStore.customRecipeKey) as? [Double] == [120, 0.4, 0.2])
+    }
+
+    // MARK: Dois editores abertos
+
+    @Test("Editor que ninguém mexeu não grava ao fechar, e o que mexeu ou está arrastando, sim")
+    func closingOnlyCommitsWhenTouched() {
+        var idle = CustomThemeDraftTracker()
+        #expect(!idle.shouldCommitOnClose(isAdjusting: false))
+        #expect(idle.shouldCommitOnClose(isAdjusting: true))
+        let scheduled = idle.draftChanged(recipe(10))
+        #expect(scheduled)
+        #expect(idle.shouldCommitOnClose(isAdjusting: false))
+    }
+
+    @Test("Editor parado acompanha a receita nova do app, sem agendá-la de volta")
+    func idleEditorFollowsTheStore() {
+        var tracker = CustomThemeDraftTracker()
+        let adopted = tracker.storeChanged(to: recipe(200), draft: recipe(10))
+        #expect(adopted == recipe(200))
+        let scheduled = tracker.draftChanged(recipe(200))
+        #expect(!scheduled, "a mudança vinda do app não volta para o app")
+        #expect(!tracker.shouldCommitOnClose(isAdjusting: false))
+        let again = tracker.storeChanged(to: recipe(200), draft: recipe(200))
+        #expect(again == nil)
+    }
+
+    @Test("Editor que a pessoa mexeu não troca o rascunho pela receita de fora")
+    func editedEditorKeepsItsDraft() {
+        var tracker = CustomThemeDraftTracker()
+        let scheduled = tracker.draftChanged(recipe(40))
+        #expect(scheduled)
+        let adopted = tracker.storeChanged(to: recipe(200), draft: recipe(40))
+        #expect(adopted == nil)
+    }
+
+    @Test("Fechar o editor parado depois de outro mudar a receita deixa a receita nova")
+    func staleEditorDoesNotOverwrite() {
+        let (store, defaults) = makeStore()
+        let stale = CustomThemeDraftTracker()
+        store.commitCustomRecipe(recipe(150))
+        if stale.shouldCommitOnClose(isAdjusting: false) { store.finishCustomRecipe(recipe(0)) }
+        store.flushCustomCoverMark()
+        #expect(store.customRecipe == recipe(150))
+        #expect(defaults.array(forKey: ThemeStore.customRecipeKey) as? [Double] == [150, 0.4, 0.2])
+    }
 }
