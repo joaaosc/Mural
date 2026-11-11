@@ -126,7 +126,19 @@ final class FolderFocusVeilUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.5)
         XCTAssertTrue(peek.exists, "a prévia fecha com o ponteiro indo para ela")
 
-        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).hover()
+        // Sai para o vazio à direita, embaixo da prévia. O caminho até a barra de baixo passa por "ACME Premises", que entra em
+        // foco de verdade e esmaece esta pasta: não seria a saída do foco que o teste mede.
+        let child = app.buttons[Self.peekChildName].firstMatch.frame
+        let exit = CGVector(dx: 0.93, dy: 0.72)
+        let target = CGPoint(x: windowFrame.minX + windowFrame.width * exit.dx, y: windowFrame.minY + windowFrame.height * exit.dy)
+        let others = app.buttons.allElementsBoundByIndex.filter { ($0.value as? String)?.hasSuffix("itens") == true }
+            .map(\.frame).filter { $0 != folderFrame }
+        for step in 0...40 {
+            let t = CGFloat(step) / 40
+            let point = CGPoint(x: child.midX + (target.x - child.midX) * t, y: child.midY + (target.y - child.midY) * t)
+            XCTAssertFalse(others.contains { $0.contains(point) }, "o caminho da saída passa por outra pasta em \(point)")
+        }
+        window.coordinate(withNormalizedOffset: exit).hover()
         var shots: [XCUIScreenshot] = []
         let start = Date()
         while Date().timeIntervalSince(start) < 1.2 { shots.append(window.screenshot()) }
