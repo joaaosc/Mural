@@ -102,10 +102,10 @@ enum BoardCoverRenderer {
             maximumItems: maximumItems)
 
         let warming = signposter.beginInterval("Aquecer miniaturas")
-        await warm(thumbnailRequests(for: layout, model: model, linkPreviewFiles: linkPreviewFiles))
+        let warmed = await warm(thumbnailRequests(for: layout, model: model, linkPreviewFiles: linkPreviewFiles))
         signposter.endInterval("Aquecer miniaturas", warming)
 
-        // Sem nada suspenso daqui até o `cgImage`: as miniaturas aquecidas ainda estão no cache.
+        // Sem nada suspenso daqui até o `cgImage`: as miniaturas aquecidas valem pelo `withPinned`, mesmo fora do teto do cache.
         let drawing = signposter.beginInterval("Desenhar capa")
         defer { signposter.endInterval("Desenhar capa", drawing) }
         let renderer = ImageRenderer(
@@ -114,24 +114,32 @@ enum BoardCoverRenderer {
         renderer.scale = scale
         renderer.isOpaque = true
         // Os cartões leem o papel de `Theme`; a paleta da capa vale só enquanto o `ImageRenderer` avalia as views.
-        return Theme.withCoverPalette(palette) { renderer.cgImage }
+        return ThumbnailCache.shared.withPinned(warmed) { Theme.withCoverPalette(palette) { renderer.cgImage } }
     }
 
-    /// Carrega as miniaturas no cache compartilhado, no máximo `maximumConcurrentThumbnails` por vez. Uma que não
-    /// carrega (arquivo ausente ou ilegível) é só ignorada: o cartão sai com o quadro cinza de carregamento.
-    static func warm(_ requests: [ThumbnailRequest]) async {
-        guard !requests.isEmpty else { return }
-        await withTaskGroup(of: Void.self) { group in
+    /// Quantas miniaturas aquecidas o desenho segura: o teto do cache compartilhado é menor que uma capa cheia de fotos, e
+    /// segurar todas de um mural enorme na exportação passaria de 1 GB. É o mesmo limite do aviso de `BoardImageExporter`.
+    static let maximumKeptThumbnails = BoardImageExporter.maximumThumbnails
+
+    /// Carrega as miniaturas no cache compartilhado, no máximo `maximumConcurrentThumbnails` por vez, e devolve as primeiras
+    /// `maximumKeptThumbnails` prontas para o desenho segurar (`ThumbnailCache.withPinned`). Uma que não carrega (arquivo
+    /// ausente ou ilegível) é só ignorada: o cartão sai com o quadro cinza de carregamento.
+    static func warm(_ requests: [ThumbnailRequest]) async -> [ThumbnailRequest: CGImage] {
+        guard !requests.isEmpty else { return [:] }
+        return await withTaskGroup(of: (ThumbnailRequest, CGImage?).self) { group in
             var remaining = requests.makeIterator()
+            var kept: [ThumbnailRequest: CGImage] = [:]
             for _ in 0..<maximumConcurrentThumbnails {
                 guard let request = remaining.next() else { break }
-                group.addTask { _ = await ThumbnailCache.shared.image(for: request) }
+                group.addTask { (request, await ThumbnailCache.shared.image(for: request)) }
             }
             // Cada miniatura pronta libera a vaga para a próxima.
-            while await group.next() != nil {
-                guard let request = remaining.next() else { continue }
-                group.addTask { _ = await ThumbnailCache.shared.image(for: request) }
+            while let (request, image) = await group.next() {
+                if let image, kept.count < maximumKeptThumbnails { kept[request] = image }
+                guard let next = remaining.next() else { continue }
+                group.addTask { (next, await ThumbnailCache.shared.image(for: next)) }
             }
+            return kept
         }
     }
 }

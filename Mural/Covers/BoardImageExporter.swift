@@ -98,12 +98,12 @@ struct BoardImageFile {
 
 /// Desenha o mural inteiro numa imagem PNG.
 ///
-/// Limite de mídia: o `ImageRenderer` desenha uma vez só, lendo as miniaturas do `ThumbnailCache` (teto de 256 MB, cerca de
+/// Limite de mídia: o `ImageRenderer` desenha uma vez só, lendo as miniaturas aquecidas (`BoardCoverRenderer.warm`, cerca de
 /// 1,6 MB por miniatura de 640 px). Com mais pedidos do que `maximumThumbnails`, o cache descarta as mais antigas antes do
 /// desenho e cartões saem com o quadro cinza. Aquecer e desenhar em lotes não resolve, porque o desenho é um só; por isso o
 /// mural grande é exportado mesmo assim e a pessoa é avisada.
 enum BoardImageExporter {
-    /// Quantas miniaturas cabem no cache com folga (256 MB divididos por cerca de 1,6 MB cada).
+    /// Quantas miniaturas o desenho segura (cerca de 240 MB, 1,6 MB cada).
     static let maximumThumbnails = 150
     /// Há miniaturas demais para o cache garantir todas.
     static func exceedsThumbnailBudget(requestCount: Int) -> Bool { requestCount > maximumThumbnails }
@@ -162,17 +162,16 @@ enum BoardImageExporter {
             for: board, coverWidth: 1, coverHeight: 1, maximumItems: Int.max)
         let (size, scale) = geometry(for: layout)
         let requests = BoardCoverRenderer.thumbnailRequests(for: layout, model: model, linkPreviewFiles: linkPreviewFiles)
-        await BoardCoverRenderer.warm(requests)
-        // Sem nada suspenso daqui até o `cgImage`: as miniaturas aquecidas ainda estão no cache. Quem sobrou no cache é
-        // conferido agora: o que faltar sairá cinza.
-        let missing = requests.contains { ThumbnailCache.shared.cachedImage(for: $0) == nil }
+        let warmed = await BoardCoverRenderer.warm(requests)
+        // Sem nada suspenso daqui até o `cgImage`: as miniaturas aquecidas valem pelo `withPinned`. O que faltar sairá cinza.
+        let missing = requests.contains { warmed[$0] == nil }
         let renderer = ImageRenderer(
             content: BoardExportView(layout: layout, model: model, size: size, margin: margin)
                 .environment(\.colorScheme, colorScheme)
                 .environment(\.linkPreviewFiles, linkPreviewFiles))
         renderer.scale = scale
         renderer.isOpaque = true
-        guard let image = renderer.cgImage else { return nil }
+        guard let image = ThumbnailCache.shared.withPinned(warmed, { renderer.cgImage }) else { return nil }
         return BoardImageRendering(
             image: image, isThumbnailsIncomplete: missing || exceedsThumbnailBudget(requestCount: requests.count))
     }
