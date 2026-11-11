@@ -1,17 +1,20 @@
 import XCTest
 
 /// O editor do tema próprio nos Ajustes: arrastar a roda muda a amostra do editor e, ao soltar, o tema do app guarda a
-/// receita (provado reabrindo os Ajustes: o editor nasce da receita que o `ThemeStore` tem).
+/// receita; a gravação é provada relançando o app com `-uiTestingKeep`, que reabre sem apagar e lê a receita das
+/// preferências de teste (`com.joaocosta.Mural.uitests`, nunca as reais).
 final class CustomThemeLiveUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
     }
 
     @MainActor
-    private func launch() -> XCUIApplication {
+    private func launch(keeping: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
-        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"]
+        // Argumentos literais: a biblioteca real nunca é aberta.
+        app.launchArguments =
+            keeping ? ["-ApplePersistenceIgnoreState", "YES", "-uiTestingKeep"] : ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"]
         app.launch()
         app.activate()
         // Sem abas, a janela abre com a barra lateral e o rascunho de exemplo: abre-o, para a barra ter o botão de tema.
@@ -36,16 +39,19 @@ final class CustomThemeLiveUITests: XCTestCase {
         openThemePopover(app)
         let custom = app.buttons["theme-custom"].firstMatch
         XCTAssertTrue(custom.waitForExistence(timeout: 5))
-        // O tema do mural volta a seguir o padrão do app em qualquer desfecho.
-        addTeardownBlock { @MainActor in
-            guard app.state != .notRunning else { return }
-            let reset = app.buttons["Usar o padrão do app"].firstMatch
-            if reset.exists, reset.isHittable { reset.click() }
-        }
         custom.click()
 
         let sample = app.descendants(matching: .any)["theme-custom-sample"].firstMatch
         XCTAssertTrue(sample.waitForExistence(timeout: 5), "o editor mostra a amostra do rascunho")
+        // A receita das preferências de teste sobrevive entre rodadas: devolve a encontrada e o tema do mural ao padrão.
+        let original = sample.label
+        addTeardownBlock { @MainActor [self] in
+            let app = XCUIApplication()
+            guard app.state != .notRunning else { return }
+            restoreRecipe(from: original, in: app)
+            let reset = app.buttons["Usar o padrão do app"].firstMatch
+            if reset.exists, reset.isHittable { reset.click() }
+        }
         let wheel = app.descendants(matching: .any)["theme-custom-wheel"].firstMatch
         XCTAssertTrue(wheel.isHittable, "a roda está à vista no popover")
         let before = sample.label
@@ -64,12 +70,35 @@ final class CustomThemeLiveUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
 
-        // Fecha e reabre o popover: o editor nasce da receita que o tema do app tem, a do fim do arrasto.
+        // Fecha o app e o reabre sem apagar nada: só uma receita realmente gravada volta no editor.
         app.typeKey(.escape, modifierFlags: [])
-        openThemePopover(app)
-        let reopened = app.descendants(matching: .any)["theme-custom-sample"].firstMatch
+        app.terminate()
+        let relaunched = launch(keeping: true)
+        openThemePopover(relaunched)
+        let reopened = relaunched.descendants(matching: .any)["theme-custom-sample"].firstMatch
+        if !reopened.waitForExistence(timeout: 3) { relaunched.buttons["theme-custom"].firstMatch.click() }
         XCTAssertTrue(reopened.waitForExistence(timeout: 10))
-        XCTAssertEqual(reopened.label, afterDrag, "ao soltar, o tema do app guarda a receita do arrasto")
-        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertEqual(reopened.label, afterDrag, "a receita do arrasto foi gravada e voltou depois de relançar o app")
+        relaunched.typeKey(.escape, modifierFlags: [])
+    }
+
+    /// Põe os três controles nos números do rótulo da amostra ("matiz 120 graus, saturação 30%, profundidade 30%").
+    @MainActor
+    private func restoreRecipe(from label: String, in app: XCUIApplication) {
+        let numbers = label.split(whereSeparator: { !$0.isNumber }).compactMap { Double($0) }
+        guard numbers.count == 3 else { return }
+        if !app.descendants(matching: .any)["theme-custom-hue"].firstMatch.exists {
+            let button = app.buttons["toolbar-theme"].firstMatch
+            guard button.exists else { return }
+            button.click()
+        }
+        let positions = [
+            ("theme-custom-hue", numbers[0] / 359), ("theme-custom-saturation", numbers[1] / 100 / 0.6),
+            ("theme-custom-depth", numbers[2] / 100),
+        ]
+        for (id, position) in positions {
+            let slider = app.sliders[id].firstMatch
+            if slider.exists { slider.adjust(toNormalizedSliderPosition: min(max(position, 0), 1)) }
+        }
     }
 }
