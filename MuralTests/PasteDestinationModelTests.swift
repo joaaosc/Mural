@@ -62,6 +62,12 @@ private final class DestinationWorkspace {
 @Suite("Galeria Colar no mural")
 @MainActor
 struct PasteDestinationModelTests {
+
+    /// O endereço do pedido do editor; falhar em montá-lo derruba o teste, não o app.
+    private static func pasteURL(for id: UUID) throws -> URL {
+        try #require(EditorOutbox.pasteURL(for: id))
+    }
+
     private func png() -> Data {
         let image = NSImage(size: NSSize(width: 16, height: 8), flipped: false) { rect in
             NSColor.blue.setFill()
@@ -475,7 +481,7 @@ struct PasteDestinationModelTests {
             return true
         }
 
-        #expect(inbox.receive(EditorOutbox.pasteURL(for: id)))
+        #expect(inbox.receive(try Self.pasteURL(for: id)))
         await inbox.waitUntilIdle()
         #expect(opened == 0, "sem a galeria ligada, o pedido espera")
         inbox.destination = model
@@ -511,7 +517,7 @@ struct PasteDestinationModelTests {
         inbox.destination = model
 
         #expect(!inbox.receive(try #require(URL(string: "mural://abrir?draft=\(UUID().uuidString)"))))
-        #expect(inbox.receive(EditorOutbox.pasteURL(for: UUID())), "o pedido é do editor, mas o rascunho não existe")
+        #expect(inbox.receive(try Self.pasteURL(for: UUID())), "o pedido é do editor, mas o rascunho não existe")
         await inbox.waitUntilIdle()
         #expect(opened == 0 && failures.messages.isEmpty, "sem alerta e sem galeria")
         await workspace.finish()
@@ -528,7 +534,7 @@ struct PasteDestinationModelTests {
             return true
         }
         inbox.destination = workspace.makeModel()
-        inbox.receive(EditorOutbox.pasteURL(for: id))
+        inbox.receive(try Self.pasteURL(for: id))
         await inbox.waitUntilIdle()
         #expect(opened == 0 && failures.messages == ["O texto do Editor do Mural não pôde ser lido."])
         #expect(box.outcome(for: id) == .cancelled)
@@ -543,7 +549,7 @@ struct PasteDestinationModelTests {
         let (box, id) = try await sentDraft("Comprar pão", in: workspace)
         let (inbox, _) = makeInbox(box, in: workspace)
         inbox.destination = model
-        inbox.receive(EditorOutbox.pasteURL(for: id))
+        inbox.receive(try Self.pasteURL(for: id))
         await inbox.waitUntilIdle()
         #expect(model.document.text == "Comprar pão")
 
@@ -566,7 +572,7 @@ struct PasteDestinationModelTests {
         inbox.galleryAttempts = 3
         inbox.galleryRetryDelay = .milliseconds(1)
         inbox.destination = model
-        inbox.receive(EditorOutbox.pasteURL(for: id))
+        inbox.receive(try Self.pasteURL(for: id))
         await inbox.waitUntilIdle()
         #expect(attempts == 4, "a primeira tentativa e mais três")
         #expect(model.document === workspace.document)
@@ -585,7 +591,7 @@ struct PasteDestinationModelTests {
         let (box, id) = try await sentDraft(sent, in: workspace)
         let (inbox, failures) = makeInbox(box, in: workspace)
         inbox.destination = model
-        inbox.receive(EditorOutbox.pasteURL(for: id))
+        inbox.receive(try Self.pasteURL(for: id))
         await inbox.waitUntilIdle()
         #expect(failures.messages.isEmpty)
         let copied = copies(of: id, in: workspace)

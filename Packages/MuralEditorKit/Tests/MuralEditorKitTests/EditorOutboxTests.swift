@@ -20,7 +20,7 @@ struct EditorOutboxTests {
     @Test("O endereço leva o id do rascunho e só um endereço do editor é aceito")
     func pasteURL() throws {
         let id = UUID()
-        let url = EditorOutbox.pasteURL(for: id)
+        let url = try #require(EditorOutbox.pasteURL(for: id))
         #expect(url.absoluteString == "mural://paste?draft=\(id.uuidString)")
         #expect(EditorOutbox.draftID(from: url) == id)
         #expect(EditorOutbox.draftID(from: try #require(URL(string: "MURAL://PASTE?draft=\(id.uuidString)"))) == id)

@@ -98,7 +98,7 @@ final class EditorDraftInbox: NSObject {
             contents = try await TextEditorDraft.load(from: outbox.folder(for: id), copyingImagesTo: copies)
         } catch TextEditorDraft.Failure.missing {
             // Já colado e apagado, ou um endereço velho: nada a avisar, e o app não vem para a frente por isso.
-            Self.logger.notice("Rascunho inexistente: \(EditorOutbox.pasteURL(for: id).absoluteString, privacy: .private)")
+            Self.logger.notice("Rascunho inexistente: \(id.uuidString, privacy: .private)")
             return
         } catch {
             Self.logger.error("Rascunho \(id.uuidString, privacy: .public) não lido: \(String(describing: error), privacy: .public)")

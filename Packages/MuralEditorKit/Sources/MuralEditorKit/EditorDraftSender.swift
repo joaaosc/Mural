@@ -81,8 +81,13 @@ public final class EditorDraftSender {
                 outbox.remove(id)
                 return
             }
+            guard let pasteURL = EditorOutbox.pasteURL(for: id) else {
+                outbox.remove(id)
+                self?.status = .failed("Não foi possível abrir o Mural.")
+                return
+            }
             do {
-                try await openURL(EditorOutbox.pasteURL(for: id))
+                try await openURL(pasteURL)
             } catch {
                 Self.logger.error("O Mural não abriu: \(error.localizedDescription, privacy: .public)")
                 outbox.remove(id)

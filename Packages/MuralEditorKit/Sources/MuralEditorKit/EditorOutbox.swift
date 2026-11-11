@@ -59,13 +59,13 @@ nonisolated public struct EditorOutbox: Sendable {
 
     // MARK: Endereço
 
-    /// `mural://paste?draft=<id>`.
-    public static func pasteURL(for id: UUID) -> URL {
+    /// `mural://paste?draft=<id>`; `nil` se o sistema não conseguir montar o endereço (quem chama trata como falha do envio).
+    public static func pasteURL(for id: UUID) -> URL? {
         var components = URLComponents()
         components.scheme = urlScheme
         components.host = "paste"
         components.queryItems = [URLQueryItem(name: "draft", value: id.uuidString)]
-        return components.url!
+        return components.url
     }
 
     /// O rascunho que o endereço pede; `nil` para qualquer outro endereço (outro esquema, outro pedido, sem `draft` ou com um
