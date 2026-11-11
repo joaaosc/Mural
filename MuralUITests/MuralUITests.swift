@@ -304,6 +304,86 @@ final class MuralUITests: XCTestCase {
         emptySpot.hover()
     }
 
+    /// Mede o arrastar da roda de cor e dos controles do tema próprio nos Ajustes, com o mural de 2.000 cartões aberto atrás:
+    /// cada quadro do arrasto refaz a paleta do app inteiro. Só mede (não corrige); o tema volta ao neutro ao fim.
+    @MainActor
+    func testCustomThemeDragPerformance() throws {
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["MURAL_PERF"] == "1",
+            "medição de desempenho: rode com TEST_RUNNER_MURAL_PERF=1"
+        )
+        let app = launchPerformanceFixture()
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
+        app.typeKey(",", modifierFlags: .command)
+        let general = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR title == %@", "Geral", "Geral"))
+            .matching(NSPredicate(format: "elementType != %d", XCUIElement.ElementType.staticText.rawValue)).firstMatch
+        XCTAssertTrue(general.waitForExistence(timeout: 10), "a aba Geral dos Ajustes deveria existir")
+        general.click()
+        let custom = app.buttons["settings-theme-custom"].firstMatch
+        XCTAssertTrue(custom.waitForExistence(timeout: 5), "a grade termina em Personalizado…")
+        func reveal(_ element: XCUIElement) {
+            let form = app.scrollViews.containing(.any, identifier: element.identifier).firstMatch
+            for _ in 0..<8 where !element.isHittable {
+                (form.exists ? form : app.windows.firstMatch).scroll(byDeltaX: 0, deltaY: -200)
+            }
+        }
+        // O tema é uma preferência (na suíte dos testes): o neutro volta em qualquer desfecho.
+        addTeardownBlock { @MainActor in
+            guard app.state != .notRunning else { return }
+            let neutral = app.buttons["settings-theme-neutral"].firstMatch
+            guard neutral.exists, !neutral.isSelected else { return }
+            reveal(neutral)
+            if neutral.isHittable {
+                neutral.click()
+            } else {
+                neutral.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+            }
+        }
+        reveal(custom)
+        if custom.isHittable {
+            custom.click()
+        } else {
+            custom.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        }
+        let wheel = app.descendants(matching: .any)["settings-theme-custom-wheel"].firstMatch
+        let hue = app.descendants(matching: .any)["settings-theme-custom-hue"].firstMatch
+        let depth = app.descendants(matching: .any)["settings-theme-custom-depth"].firstMatch
+        XCTAssertTrue(wheel.waitForExistence(timeout: 5), "a roda de cor aparece com o tema próprio")
+        XCTAssertTrue(hue.exists && depth.exists, "e os controles de matiz e de profundidade")
+        reveal(wheel)
+        // Pontos calculados uma vez (resolver o elemento a cada passo pediria a árvore de acessibilidade durante a medição).
+        func spot(_ element: XCUIElement, _ x: CGFloat, _ y: CGFloat = 0.5) -> XCUICoordinate {
+            element.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+        }
+        let wheelLeft = spot(wheel, 0.2)
+        let wheelRight = spot(wheel, 0.8)
+        let hueLeft = spot(hue, 0.1)
+        let hueRight = spot(hue, 0.9)
+        let depthLeft = spot(depth, 0.1)
+        let depthRight = spot(depth, 0.9)
+        let slowly = XCUIGestureVelocity(30)
+
+        let options = XCTMeasureOptions()
+        options.iterationCount = 5
+        measure(
+            metrics: [
+                XCTClockMetric(),
+                XCTCPUMetric(application: app),
+                XCTMemoryMetric(application: app),
+                XCTHitchMetric(application: app),
+            ],
+            options: options
+        ) {
+            wheelLeft.click(forDuration: 0.1, thenDragTo: wheelRight, withVelocity: slowly, thenHoldForDuration: 0.5)
+            wheelRight.click(forDuration: 0.1, thenDragTo: wheelLeft, withVelocity: slowly, thenHoldForDuration: 0.1)
+            hueLeft.click(forDuration: 0.1, thenDragTo: hueRight, withVelocity: slowly, thenHoldForDuration: 0.1)
+            hueRight.click(forDuration: 0.1, thenDragTo: hueLeft, withVelocity: slowly, thenHoldForDuration: 0.1)
+            depthLeft.click(forDuration: 0.1, thenDragTo: depthRight, withVelocity: slowly, thenHoldForDuration: 0.1)
+            depthRight.click(forDuration: 0.1, thenDragTo: depthLeft, withVelocity: slowly, thenHoldForDuration: 0.1)
+        }
+        app.typeKey("w", modifierFlags: .command)
+    }
+
     /// Abre e fecha a barra lateral (⌃⌘S) 10 vezes com o mural de 2.000 cartões na frente: o atraso relatado ao mostrar e
     /// esconder a barra. A espera fixa cobre a animação (0,25 s) sem consultar a árvore de acessibilidade dos cartões, que
     /// pesaria na medição; o relógio inclui as esperas, e o que compara versões é a CPU, os engasgos e o marco
