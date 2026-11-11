@@ -8,6 +8,36 @@ import SwiftUI
 /// mudança. O app recebe a receita quando o ponteiro para (`ThemeStore.scheduleCustomRecipe`, espera reiniciada a cada
 /// mudança) e a receita é gravada ao soltar; as capas dos murais só são refeitas depois de uma pausa maior ou ao fechar o
 /// editor. Mudança sem ponteiro (setas na roda, VoiceOver, teclado nos controles) não tem "soltar": grava quando para.
+/// A regra de sincronia entre o rascunho de um editor e o `ThemeStore`, que pode estar sendo mexido por outro editor
+/// (Ajustes e popover da barra abertos juntos). Fica fora da view para ser testada: só quem mexeu grava ao fechar, e um
+/// editor parado acompanha a receita nova do app sem que isso volte para o app.
+struct CustomThemeDraftTracker: Equatable {
+    /// Receita que o editor acabou de adotar do app; a mudança de rascunho que ela causa não é do usuário.
+    private var adopted: PaletteRecipe?
+    /// Verdadeiro depois da primeira mudança do rascunho vinda da pessoa.
+    private(set) var hasEdited = false
+
+    /// O rascunho mudou; devolve se a mudança é da pessoa e deve ser agendada no app.
+    mutating func draftChanged(_ draft: PaletteRecipe) -> Bool {
+        if draft == adopted {
+            adopted = nil
+            return false
+        }
+        hasEdited = true
+        return true
+    }
+
+    /// O app mudou a receita (outro editor); devolve o rascunho novo se este editor, parado, deve acompanhá-la.
+    mutating func storeChanged(to recipe: PaletteRecipe, draft: PaletteRecipe) -> PaletteRecipe? {
+        guard !hasEdited, recipe != draft.normalizedForCustomTheme else { return nil }
+        adopted = recipe
+        return recipe
+    }
+
+    /// Ao fechar: o editor que ninguém mexeu não regrava a receita velha dele por cima da nova.
+    func shouldCommitOnClose(isAdjusting: Bool) -> Bool { hasEdited || isAdjusting }
+}
+
 struct CustomThemeEditor: View {
     let store: ThemeStore
     let identifierPrefix: String
@@ -16,11 +46,15 @@ struct CustomThemeEditor: View {
     @State private var draft: PaletteRecipe
     /// Verdadeiro enquanto um ponteiro está arrastando (a roda ou um controle deslizante).
     @State private var isAdjusting = false
+    @State private var tracker = CustomThemeDraftTracker()
+    /// As cores da amostra, refeitas só quando a receita ajustada muda (10 tons e cores dinâmicas custam).
+    @State private var sampleColors: ThemePalette.Colors
 
     init(store: ThemeStore, identifierPrefix: String) {
         self.store = store
         self.identifierPrefix = identifierPrefix
         _draft = State(initialValue: store.customRecipe)
+        _sampleColors = State(initialValue: ThemePalette.colors(from: store.customRecipe.normalizedForCustomTheme.toneSet))
     }
 
     var body: some View {
@@ -45,17 +79,25 @@ struct CustomThemeEditor: View {
                 shownValue: percent(draft.depth), spokenValue: "\(Int((draft.depth * 100).rounded())) por cento",
                 identifier: "\(identifierPrefix)-custom-depth", onEditingChanged: { adjusting($0) })
         }
-        .onChange(of: draft) { store.scheduleCustomRecipe(draft, isAdjusting: isAdjusting) }
+        .onChange(of: draft) {
+            if tracker.draftChanged(draft) { store.scheduleCustomRecipe(draft, isAdjusting: isAdjusting) }
+        }
+        .onChange(of: draft.normalizedForCustomTheme) {
+            sampleColors = ThemePalette.colors(from: draft.normalizedForCustomTheme.toneSet)
+        }
+        .onChange(of: store.customRecipe) {
+            if let next = tracker.storeChanged(to: store.customRecipe, draft: draft) { draft = next }
+        }
         .onDisappear {
-            store.finishCustomRecipe(draft)
+            if tracker.shouldCommitOnClose(isAdjusting: isAdjusting) { store.finishCustomRecipe(draft) }
             store.flushCustomCoverMark()
         }
     }
 
-    /// A amostra do rascunho, calculada aqui (10 tons) para a pessoa ver a cor sem o app inteiro refazer. Não fica
+    /// A amostra do rascunho, com cores calculadas aqui (`sampleColors`) para a pessoa ver a cor sem o app inteiro refazer. Não fica
     /// escondida do VoiceOver: o rótulo leva os números do rascunho, que é como a mudança é percebida sem ver a cor.
     private var sample: some View {
-        PaletteThumbnail(colors: ThemePalette.colors(from: draft.normalizedForCustomTheme.toneSet))
+        PaletteThumbnail(colors: sampleColors)
             .frame(width: 96)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(
@@ -71,7 +113,7 @@ struct CustomThemeEditor: View {
     /// O ponteiro começou ou terminou um ajuste; ao terminar, a receita é gravada na hora.
     private func adjusting(_ isEditing: Bool) {
         isAdjusting = isEditing
-        if !isEditing { store.finishCustomRecipe(draft) }
+        if !isEditing, tracker.hasEdited { store.finishCustomRecipe(draft) }
     }
 }
 
