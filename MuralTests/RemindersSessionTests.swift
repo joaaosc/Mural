@@ -132,6 +132,22 @@ struct RemindersSessionTests {
         #expect(model.item(id: id)?.reminder?.isMissing == true)
     }
 
+    @Test("voltar ao app várias vezes seguidas relê os lembretes uma vez só")
+    func activationsAreThrottled() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, fake) = try await makeSession(directory: directory)
+        let snapshot = await firstSnapshot(fake)
+        _ = try #require(session.addReminders([snapshot]).first)
+        let start = ContinuousClock.now
+        for step in 0..<5 {
+            await session.refreshRemindersAfterActivation(now: start + .seconds(step))
+        }
+        #expect(fake.lookupCalls == 1)
+        await session.refreshRemindersAfterActivation(now: start + .seconds(61))
+        #expect(fake.lookupCalls == 2)
+    }
+
     @Test("refresh sem acesso não muda nada")
     func refreshWithoutAccess() async throws {
         let directory = try root()

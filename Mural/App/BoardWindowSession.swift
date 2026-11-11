@@ -1247,6 +1247,8 @@ final class BoardWindowSession {
 
     /// Ponte com o app Lembretes; os testes trocam por uma versão falsa.
     @ObservationIgnored var reminders: any RemindersProviding = RemindersCenter.shared
+    /// Instante da última conferência dos lembretes com o app Lembretes.
+    @ObservationIgnored private var lastReminderRefresh: ContinuousClock.Instant?
 
     /// Cria um cartão para cada lembrete, na pasta aberta ou no mural.
     @discardableResult
@@ -1266,9 +1268,19 @@ final class BoardWindowSession {
         return created.map(\.id)
     }
 
+    /// Volta ao app: o EventKit já avisa cada mudança (`changeCount`), então reler tudo a cada troca de foco é trabalho à toa.
+    /// Só relê se a última conferência é velha (rede de segurança para um aviso perdido).
+    func refreshRemindersAfterActivation(
+        minimumInterval: Duration = .seconds(60), now: ContinuousClock.Instant = .now
+    ) async {
+        if let last = lastReminderRefresh, now - last < minimumInterval { return }
+        await refreshReminders(now: now)
+    }
+
     /// Confere cada cartão de lembrete com o app Lembretes e atualiza o que mudou ou sumiu.
-    func refreshReminders() async {
+    func refreshReminders(now: ContinuousClock.Instant = .now) async {
         guard let model, !isClosed else { return }
+        lastReminderRefresh = now
         let epoch = presentationEpoch
         var results: [(UUID, ReminderLookup)] = []
         for item in model.reminderItems {

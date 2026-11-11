@@ -808,7 +808,7 @@ private struct LoadedRootView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 guard session.restorationPhase == .ready, !model.reminderItems.isEmpty else { return }
-                Task { await session.refreshReminders() }
+                Task { await session.refreshRemindersAfterActivation() }
             }
     }
 
