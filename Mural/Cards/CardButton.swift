@@ -46,7 +46,8 @@ struct CardButton: View {
     @State private var videoPreview = VideoPreviewPhase.idle
     @State private var isMediaMissing = false
     @State private var audioDuration: TimeInterval?
-    @Environment(\.linkPreviewCoordinator) private var linkPreviewCoordinator
+    /// Os fechos do menu de contexto, numa caixa que vive com o cartão (ver `CardMenuActions`).
+    @State private var menuActions = CardMenuActions()
     @Environment(\.isOwnBoard) private var isOwnBoard
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
 
@@ -69,6 +70,7 @@ struct CardButton: View {
         let selected = isSelected
         let selectionActive = selection?.isActive == true
         let detail = accessibilityDetail
+        let _ = refreshMenuActions()
         let card = Button(action: activate) {
             ZStack(alignment: .bottomLeading) {
                 if rendersContent {
@@ -133,33 +135,9 @@ struct CardButton: View {
         .overlay(alignment: .bottomLeading) { contactActions }
         .onHover { if item.kind == .music || item.isBookCard { isHovering = $0 } }
         .contextMenu {
-            DeferredMenu {
-                Button("Abrir", action: onOpen)
-                if let onRename {
-                    Button("Renomear…") { onRename(item.id) }
-                }
-                if let onEditCaption {
-                    Button(item.caption == nil ? "Adicionar legenda…" : "Editar legenda…") {
-                        onEditCaption(item.id)
-                    }
-                }
-                if let onEditTags {
-                    Button(item.tags.isEmpty ? "Adicionar etiquetas…" : "Editar etiquetas…") {
-                        onEditTags(item.id)
-                    }
-                }
-                linkMenu
-                fileReferenceMenu
-                appLinkMenu
-                musicMenu
-                notesMenu
-                moveMenu
-                sizeMenu
-                Divider()
-                colorMenu
-                Divider()
-                Button("Apagar…", role: .destructive) { isConfirmingDelete = true }
-            }
+            CardContextMenu(
+                item: item, model: model, actions: menuActions, offers: menuOffers, musicPhase: musicPhase,
+                isStandardSize: isStandardSize)
         }
 
         if isConfirmingDelete {
@@ -233,42 +211,34 @@ struct CardButton: View {
         }
     }
 
+    /// Põe na caixa do menu os fechos desta passada do mural. Roda no corpo de propósito: é o ponto que sempre vê os fechos novos
+    /// antes de qualquer clique, e a caixa não é observada, então escrever nela não refaz nada. O pedido de apagar guarda só a
+    /// ligação do estado, e não o cartão inteiro: a caixa vive no estado do cartão, e guardar o cartão dentro dela seria um ciclo.
+    private func refreshMenuActions() {
+        let confirmDelete = $isConfirmingDelete
+        menuActions.open = onOpen
+        menuActions.requestDelete = { confirmDelete.wrappedValue = true }
+        menuActions.moveToBoard = onMoveToBoard
+        menuActions.moveUp = onMoveUp
+        menuActions.moveIntoFolder = onMoveIntoFolder
+        menuActions.setColorTag = onSetColorTag
+        menuActions.rename = onRename
+        menuActions.editCaption = onEditCaption
+        menuActions.editTags = onEditTags
+        menuActions.resize = onResize
+        menuActions.toggleMusic = onToggleMusic
+    }
+
+    /// O que o menu oferece aqui: as ações opcionais que o mural passou.
+    private var menuOffers: CardMenuOffers {
+        CardMenuOffers(
+            rename: onRename != nil, editCaption: onEditCaption != nil, editTags: onEditTags != nil, resize: onResize != nil,
+            toggleMusic: onToggleMusic != nil)
+    }
+
     /// Avisa quando o sistema não abriu o link do cartão de app.
     private func reportAppLink(_ outcome: AppLinkOpener.Outcome) {
         if case .failed(let message) = outcome { model.lastError = message }
-    }
-
-    /// Só para cartão de app: abrir no app da Apple, copiar o link e, no Atalhos de um mural próprio, rodar.
-    @ViewBuilder
-    private var appLinkMenu: some View {
-        if item.kind == .appLink, let snapshot = item.appLink {
-            Button("Abrir no \(AppleAppCatalog.shared.displayName(for: AppleApp(snapshot.app)))") {
-                reportAppLink(AppLinkOpener.open(snapshot, ownBoard: isOwnBoard))
-            }
-            if AppLinkOpener.canRun(snapshot, ownBoard: isOwnBoard) {
-                Button("Rodar Atalho") { reportAppLink(AppLinkOpener.run(snapshot, ownBoard: isOwnBoard)) }
-            }
-            Button("Copiar Link") { PasteboardExporter.copy(item, from: model) }
-            if snapshot.app == .maps, snapshot.place == nil, !model.isReadOnly, remoteContentAllowed {
-                // Limpa o aviso gravado e a espera entre tentativas: o cartão localiza de novo. Sem entrada de desfazer de
-                // propósito: só apaga um aviso local, e o lugar achado depois não é uma ação da pessoa.
-                Button("Atualizar") {
-                    model.updateAppLinkPlace(itemID: item.id, place: nil, subtitle: nil)
-                    MapResolveRetry.shared.request(itemID: item.id)
-                }
-            }
-            if snapshot.app == .weather, remoteContentAllowed {
-                // Tira o aviso de lugar não achado (se houver) e força nova busca da previsão, sem esperar os 60 s da falha.
-                Button("Atualizar") {
-                    if snapshot.place == nil, !model.isReadOnly { model.updateAppLinkPlace(itemID: item.id, place: nil, subtitle: nil) }
-                    MapResolveRetry.shared.request(itemID: item.id)
-                    WeatherCenter.shared.refresh(snapshot.place)
-                }
-                if let legal = WeatherCenter.shared.attribution?.legalURL, legal.scheme?.lowercased() == "https" {
-                    Button("Fontes de dados do tempo…") { NSWorkspace.shared.open(legal) }
-                }
-            }
-        }
     }
 
     /// Legenda, detalhes do tipo (site, contagem, prazo, artista) e cor, separados por vírgula; vazio sem nenhum deles.
@@ -299,32 +269,6 @@ struct CardButton: View {
         }
     }
 
-    /// Só para link: abrir a página no navegador, copiar o endereço e buscar a prévia de novo.
-    @ViewBuilder
-    private var linkMenu: some View {
-        if let url = item.browserURL {
-            Button("Abrir no navegador") { NSWorkspace.shared.open(url) }
-            Button("Copiar link") { PasteboardExporter.copy(item, from: model) }
-            Button("Atualizar prévia") { linkPreviewCoordinator?.request([item.id], force: true) }
-                .disabled(linkPreviewCoordinator == nil)
-        }
-    }
-
-    /// Só para referência a arquivo: mostrar no Finder, abrir e copiar o caminho (cada um precisa do alvo ao alcance).
-    @ViewBuilder
-    private var fileReferenceMenu: some View {
-        if item.kind == .fileReference, let reference = item.fileReference {
-            let available = !reference.isMissing && reference.bookmark != nil
-            Button("Mostrar no Finder") { FileReferenceOpener.reveal(item) }
-                .disabled(!available)
-            Button("Abrir no app padrão") { FileReferenceOpener.open(item) }
-                .disabled(!available)
-            if reference.path != nil {
-                Button("Copiar caminho") { PasteboardExporter.copy(item, from: model) }
-            }
-        }
-    }
-
     /// Aviso da faixa quando o alvo do cartão sumiu; `nil` com o alvo ao alcance.
     private var missingMessage: String? {
         switch item.kind {
@@ -333,140 +277,6 @@ struct CardButton: View {
         case .appLink: item.appLink?.event?.isMissing == true ? "Apagado no Calendário" : nil
         case .image, .video, .audio, .pdf, .book: isMediaMissing ? "Arquivo não encontrado" : nil
         default: nil
-        }
-    }
-
-    /// Só para música: tocar ou pausar, abrir no Música e, com endereço, copiar o link do Apple Music.
-    @ViewBuilder
-    private var musicMenu: some View {
-        if item.kind == .music {
-            if let onToggleMusic {
-                Button(musicPhase == .playing ? "Pausar" : "Tocar") { onToggleMusic(item.id) }
-            }
-            Button("Abrir no Música") { if let music = item.music { MusicOpener.open(music) } }
-        }
-        if item.kind == .music, let url = item.music?.url, ExternalURLPolicy.isAppleMusicWebLink(url) {
-            Button("Copiar link") { PasteboardExporter.copy(item, from: model) }
-        }
-    }
-
-    /// Nota, post-it e lista: mandar o texto ao app Notas.
-    @ViewBuilder
-    private var notesMenu: some View {
-        if item.kind == .text || item.kind == .sticky || item.kind == .checklist {
-            Button("Salvar no Notas") { NotesSharing().share(item, model: model, from: nil) }
-        }
-    }
-
-    /// Alternativa ao arrasto: devolver ao mural (ou à pasta de cima) um cartão guardado e levar
-    /// qualquer cartão, pasta inclusive, a outra pasta, de qualquer nível.
-    @ViewBuilder
-    private var moveMenu: some View {
-        if let parentID = item.parentID {
-            Button("Mover para o mural") {
-                withAnimation(reduceMotion ? nil : .smooth) { onMoveToBoard?(item.id) ?? model.moveToBoard(item.id) }
-            }
-            if model.item(id: parentID)?.parentID != nil {
-                Button("Mover para a pasta de cima") {
-                    withAnimation(reduceMotion ? nil : .smooth) { onMoveUp?(item.id) ?? model.moveUp(item.id) }
-                }
-            }
-        }
-        let destinations = model.folderDestinations(for: item.id)
-        if !destinations.isEmpty {
-            Menu("Mover para a pasta") {
-                ForEach(destinations, id: \.id) { destination in
-                    Button(destination.title) {
-                        withAnimation(reduceMotion ? nil : .smooth) {
-                            onMoveIntoFolder?(item.id, destination.id)
-                                ?? model.moveIntoFolder(item.id, folderID: destination.id)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /// Só no cartão solto no mural: os tamanhos predefinidos e a volta ao padrão, a alternativa ao arrasto do canto do cartão.
-    @ViewBuilder
-    private var sizeMenu: some View {
-        if let onResize, item.kind == .sticky {
-            BoardSizeMenu(
-                sides: BoardLayout.stickyPresetSides,
-                isStandard: isStandardSize ?? (BoardLayout.size(of: item) == BoardLayout.cardSize(for: item))
-            ) { size in
-                withAnimation(reduceMotion ? nil : .smooth) { onResize(item.id, size) }
-            }
-        } else if let onResize, item.kind == .image {
-            // As mesmas proporções em que o arrasto do canto encaixa, mantendo o lado maior do tamanho atual. A marca fica na
-            // proporção em que a foto está; no tamanho padrão (150 × 190) nenhuma está marcada.
-            Menu("Tamanho") {
-                Picker("Proporção", selection: proportionBinding(onResize)) {
-                    ForEach(BoardLayout.imageProportions(for: item), id: \.self) { proportion in
-                        Text(proportion.menuTitle).tag(Optional(proportion))
-                    }
-                }
-                .pickerStyle(.inline)
-                Divider()
-                Button("Tamanho padrão") { onResize(item.id, nil) }
-                    .disabled(item.size == nil)
-            }
-        } else if let onResize, let current = BoardLayout.calendarCardSize(of: item) {
-            // Os mesmos tamanhos em que o arrasto do canto encaixa; o médio é o padrão.
-            Picker(
-                "Tamanho",
-                selection: Binding(
-                    get: { current },
-                    set: { size in withAnimation(reduceMotion ? nil : .smooth) { onResize(item.id, size.storedSize) } })
-            ) {
-                ForEach(CalendarCardSize.allCases, id: \.self) { size in
-                    Text(size.title).tag(size)
-                }
-            }
-        }
-    }
-
-    /// Fileira de bolinhas como as tags do Finder. Tocar na cor que o cartão já tem tira a cor.
-    @ViewBuilder
-    private var colorMenu: some View {
-        Picker("Cor", selection: colorTagBinding) {
-            ForEach(TagColor.allCases) { color in
-                Label(color.displayName, systemImage: "circle.fill")
-                    .tint(color.color)
-                    .tag(Optional(color))
-            }
-        }
-        .pickerStyle(.palette)
-        if item.colorTag != nil {
-            Button("Remover cor") { setColorTag(nil) }
-        }
-    }
-
-    /// A proporção da foto no menu "Tamanho": escolher outra aplica o tamanho dela.
-    private func proportionBinding(_ onResize: @escaping (UUID, BoardSize?) -> Void) -> Binding<ImageProportion?> {
-        Binding(
-            get: { BoardLayout.imageProportion(of: item) },
-            set: { newValue in
-                guard let newValue, let size = BoardLayout.imageSize(for: item, in: newValue) else { return }
-                withAnimation(reduceMotion ? nil : .smooth) { onResize(item.id, size) }
-            }
-        )
-    }
-
-    private var colorTagBinding: Binding<TagColor?> {
-        Binding(
-            get: { item.colorTag },
-            set: { newValue in setColorTag(newValue == item.colorTag ? nil : newValue) }
-        )
-    }
-
-    private func setColorTag(_ color: TagColor?) {
-        withAnimation(reduceMotion ? nil : .smooth) {
-            if let onSetColorTag {
-                onSetColorTag(item.id, color)
-            } else {
-                _ = model.setColorTag(color, for: item.id)
-            }
         }
     }
 }
@@ -597,10 +407,4 @@ private struct AudioToggleButton: View {
         .accessibilityIdentifier("audio-toggle")
         .help(title)
     }
-}
-
-/// Adia o conteúdo do menu de contexto para o `body` próprio: as leituras dele não entram na dependência do cartão.
-private struct DeferredMenu<Content: View>: View {
-    @ViewBuilder let content: () -> Content
-    var body: some View { content() }
 }
