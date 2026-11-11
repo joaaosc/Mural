@@ -46,4 +46,31 @@ final class GalleryScaleUITests: XCTestCase {
         XCTAssertTrue(
             app.buttons.matching(identifier: "board-tab").firstMatch.waitForExistence(timeout: 15), "clicar nele abre o mural numa aba")
     }
+
+    /// Anexa a janela da galeria (200 murais) para a conferência visual; `-appAppearance dark` liga a aparência escura.
+    @MainActor
+    private func attachGalleryWindow(named name: String, appearance: [String]) throws {
+        let app = XCUIApplication()
+        app.terminate()
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTestingBoards", "200"] + appearance + ["-uiTesting"]
+        app.launch()
+        app.activate()
+        app.assertDefaultWindowSize()
+        let count = app.descendants(matching: .any)["gallery-count"].firstMatch
+        XCTAssertTrue(wait(timeout: 20) { count.exists && ((count.value as? String)?.hasPrefix("20") ?? false) })
+        // As capas das células na tela chegam depois da galeria: espera a fila de desenho assentar.
+        _ = XCTWaiter().wait(for: [XCTestExpectation(description: "capas")], timeout: 8)
+        let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    @MainActor
+    func testAttachGalleryLight() throws { try attachGalleryWindow(named: "galeria-claro", appearance: []) }
+
+    @MainActor
+    func testAttachGalleryDark() throws {
+        try attachGalleryWindow(named: "galeria-escuro", appearance: ["-appAppearance", "dark"])
+    }
 }
