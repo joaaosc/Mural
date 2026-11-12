@@ -105,7 +105,6 @@ struct BoardGalleryView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Galeria de murais")
         .accessibilityIdentifier("board-gallery")
-        .withoutNowPlayingObstacles()
     }
 
     // MARK: Partes
