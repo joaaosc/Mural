@@ -148,6 +148,25 @@ struct RemindersSessionTests {
         #expect(fake.lookupCalls == 2)
     }
 
+    @Test("o mural reaparecer sem aviso do app Lembretes não relê; com aviso, relê na hora")
+    func reappearanceRereadsOnlyAfterAChange() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, fake) = try await makeSession(directory: directory)
+        let snapshot = await firstSnapshot(fake)
+        _ = try #require(session.addReminders([snapshot]).first)
+        let start = ContinuousClock.now
+        await session.refreshRemindersAfterActivation(now: start)
+        await session.refreshRemindersAfterActivation(now: start + .seconds(5))
+        #expect(fake.lookupCalls == 1, "troca de aba dentro do minuto, sem aviso: nenhuma consulta nova")
+        #expect(!session.hasUncheckedReminderChanges)
+        fake.simulateChange()
+        #expect(session.hasUncheckedReminderChanges)
+        await session.refreshRemindersAfterActivation(now: start + .seconds(6))
+        #expect(fake.lookupCalls == 2, "com aviso pendente, relê mesmo dentro do minuto")
+        #expect(!session.hasUncheckedReminderChanges)
+    }
+
     @Test("refresh sem acesso não muda nada")
     func refreshWithoutAccess() async throws {
         let directory = try root()

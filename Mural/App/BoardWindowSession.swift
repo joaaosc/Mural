@@ -1249,8 +1249,15 @@ final class BoardWindowSession {
     @ObservationIgnored var reminders: any RemindersProviding = RemindersCenter.shared
     /// Instante da última conferência dos lembretes com o app Lembretes.
     @ObservationIgnored private var lastReminderRefresh: ContinuousClock.Instant?
+    /// O contador de mudanças do app Lembretes na última conferência: sem aviso novo, o mural reaparecer não precisa reler.
+    @ObservationIgnored private var checkedReminderChanges: Int?
     /// Instante da última conferência dos eventos com o Calendário (guardado aqui porque extensão não tem propriedade própria).
     @ObservationIgnored var lastCalendarRefresh: ContinuousClock.Instant?
+    /// O contador de mudanças do Calendário na última conferência.
+    @ObservationIgnored var checkedCalendarChanges: Int?
+
+    /// O app Lembretes avisou alguma mudança depois da última conferência.
+    var hasUncheckedReminderChanges: Bool { checkedReminderChanges != reminders.changeCount }
 
     /// Cria um cartão para cada lembrete, na pasta aberta ou no mural.
     @discardableResult
@@ -1270,12 +1277,13 @@ final class BoardWindowSession {
         return created.map(\.id)
     }
 
-    /// Volta ao app: o EventKit já avisa cada mudança (`changeCount`), então reler tudo a cada troca de foco é trabalho à toa.
-    /// Só relê se a última conferência é velha (rede de segurança para um aviso perdido).
+    /// Volta ao app, ou o mural reaparece (troca de aba): o EventKit já avisa cada mudança (`changeCount`), e cada consulta é
+    /// um pedido síncrono ao sistema na linha principal, um por cartão. Reler a cada troca de foco ou de aba travava a volta do
+    /// mural. Só relê se há aviso ainda não conferido ou se a última conferência é velha (rede de segurança para aviso perdido).
     func refreshRemindersAfterActivation(
         minimumInterval: Duration = .seconds(60), now: ContinuousClock.Instant = .now
     ) async {
-        if let last = lastReminderRefresh, now - last < minimumInterval { return }
+        if !hasUncheckedReminderChanges, let last = lastReminderRefresh, now - last < minimumInterval { return }
         await refreshReminders(now: now)
     }
 
@@ -1283,6 +1291,7 @@ final class BoardWindowSession {
     func refreshReminders(now: ContinuousClock.Instant = .now) async {
         guard let model, !isClosed else { return }
         lastReminderRefresh = now
+        checkedReminderChanges = reminders.changeCount
         let epoch = presentationEpoch
         var results: [(UUID, ReminderLookup)] = []
         for item in model.reminderItems {

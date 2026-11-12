@@ -795,15 +795,17 @@ private struct LoadedRootView: View {
     /// Confere os cartões de lembrete com o app Lembretes ao ficar pronto, ao mudar e ao voltar ao app.
     private func withReminderSync(_ content: some View) -> some View {
         content
+            // O mural fica "pronto" a cada troca de aba, e estas tarefas recomeçam junto: sem aviso novo do app Lembretes, não
+            // relê (a consulta é síncrona na linha principal e travava a volta do mural).
             .task(id: session.restorationPhase == .ready) {
                 guard session.restorationPhase == .ready, !model.reminderItems.isEmpty else { return }
-                await session.refreshReminders()
+                await session.refreshRemindersAfterActivation()
             }
             // Mudanças no app Lembretes chegam em rajada: espera um instante e confere uma vez só.
             .task(id: session.reminders.changeCount) {
                 guard session.restorationPhase == .ready else { return }
                 try? await Task.sleep(for: .milliseconds(500))
-                guard !Task.isCancelled, !model.reminderItems.isEmpty else { return }
+                guard !Task.isCancelled, !model.reminderItems.isEmpty, session.hasUncheckedReminderChanges else { return }
                 await session.refreshReminders()
             }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -815,14 +817,15 @@ private struct LoadedRootView: View {
     /// Confere os cartões de evento com o Calendário ao ficar pronto, ao mudar e ao voltar ao app.
     private func withCalendarSync(_ content: some View) -> some View {
         content
+            // Mesma regra dos lembretes: reaparecer (troca de aba) sem aviso novo do Calendário não relê.
             .task(id: session.restorationPhase == .ready) {
                 guard session.restorationPhase == .ready, session.hasCalendarEventCards else { return }
-                await session.refreshCalendarEvents()
+                await session.refreshCalendarEventsAfterActivation()
             }
             .task(id: session.calendar.changeCount) {
                 guard session.restorationPhase == .ready else { return }
                 try? await Task.sleep(for: .milliseconds(500))
-                guard !Task.isCancelled, session.hasCalendarEventCards else { return }
+                guard !Task.isCancelled, session.hasCalendarEventCards, session.hasUncheckedCalendarChanges else { return }
                 await session.refreshCalendarEvents()
             }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
