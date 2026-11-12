@@ -1,6 +1,7 @@
 import AppKit
 import MuralKit
 import SwiftUI
+import Synchronization
 import Testing
 
 @testable import Mural
@@ -16,7 +17,7 @@ struct CanvasFrameWorkTests {
     @Test("A chave do miniplayer não é juntada pela árvore do mural")
     func obstacleKeyIsNotReducedThroughCards() async throws {
         let zoom = CanvasZoomController()
-        NowPlayingObstacleKey.reduceCount = 0
+        NowPlayingObstacleKey.reduceCount.store(0, ordering: .relaxed)
         let (window, host) = Self.window(model: BoardModel.preview(), zoom: zoom)
         defer { Self.close(window) }
         try await Self.settle(host)
@@ -24,7 +25,8 @@ struct CanvasFrameWorkTests {
         window.setContentSize(CGSize(width: 700, height: 600))
         try await Self.settle(host)
         #expect(zoom.viewport.width > 0, "o mural deveria ter sido medido")
-        #expect(NowPlayingObstacleKey.reduceCount == 0, "a chave passou pelo mural \(NowPlayingObstacleKey.reduceCount) vezes")
+        let reduced = NowPlayingObstacleKey.reduceCount.load(ordering: .relaxed)
+        #expect(reduced == 0, "a chave passou pelo mural \(reduced) vezes")
     }
 
     @Test("Durante a animação da barra lateral a área útil observada fica parada e assenta no fim")

@@ -1,4 +1,5 @@
 import SwiftUI
+import Synchronization
 
 /// Os controles do rodapé da janela se registram aqui, para o miniplayer desviar deles.
 nonisolated struct NowPlayingObstacleKey: PreferenceKey {
@@ -6,7 +7,7 @@ nonisolated struct NowPlayingObstacleKey: PreferenceKey {
 
     static func reduce(value: inout [Anchor<CGRect>], nextValue: () -> [Anchor<CGRect>]) {
         #if DEBUG
-        reduceCount += 1
+        reduceCount.add(1, ordering: .relaxed)
         #endif
         // Quase sempre um dos lados vem vazio: devolver o outro evita copiar a lista (acrescentar a uma lista compartilhada copia).
         let next = nextValue()
@@ -14,8 +15,9 @@ nonisolated struct NowPlayingObstacleKey: PreferenceKey {
     }
 
     #if DEBUG
-    /// Quantas vezes `reduce` rodou: os testes provam que a chave não é juntada view por view dentro do mural.
-    nonisolated(unsafe) static var reduceCount = 0
+    /// Quantas vezes `reduce` rodou: os testes provam que a chave não é juntada view por view dentro do mural. Contador atômico
+    /// porque `reduce` não pertence a nenhum ator.
+    static let reduceCount = Atomic<Int>(0)
     #endif
 }
 
@@ -25,7 +27,7 @@ extension View {
         anchorPreference(key: NowPlayingObstacleKey.self, value: .bounds) { [$0] }
     }
 
-    /// Para uma tela grande sem nenhum controle do rodapé (o mural, a pasta, a galeria): fixa a chave vazia. Sem isto a janela
+    /// Para uma tela grande sem nenhum controle do rodapé (o mural e a página da pasta): fixa a chave vazia. Sem isto a janela
     /// junta a chave passando por cada view de dentro, de novo a cada recorte da rolagem, e guarda as listas intermediárias.
     func withoutNowPlayingObstacles() -> some View {
         preference(key: NowPlayingObstacleKey.self, value: [])
