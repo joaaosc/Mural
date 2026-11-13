@@ -64,6 +64,9 @@ struct FolderPeek: View {
 /// mural: o ponteiro entrar e sair da pasta reavalia isto, e não o mural com todos os cartões. A prévia fica fora do quadro da
 /// pasta: a pasta não se mexe quando ela aparece. O deslocamento vem depois da transição, para a âncora dela continuar sendo a
 /// borda da prévia que fica de frente para a pasta.
+///
+/// Enquanto a pasta espera a intenção do ponteiro (`FolderFocus.arriving`), a prévia já fica montada, invisível, sem cliques e
+/// fora da acessibilidade: montar os cartões e carregar as miniaturas acontece antes da entrada, e não no meio dela.
 struct FolderPeekHost: ViewModifier {
     let focus: FolderFocus
     let folderID: UUID
@@ -74,29 +77,45 @@ struct FolderPeekHost: ViewModifier {
 
     func body(content: Content) -> some View {
         let isPeeking = focus.folder == folderID
+        let isArriving = focus.arriving == folderID
         content.overlay(alignment: .topLeading) {
             // O contêiner é um `ZStack` (e não um `Group`): a animação da entrada e da saída fica só nele, e não no mural.
             ZStack(alignment: .topLeading) {
-                if isPeeking, let peek = makeContent() {
+                if isPeeking || isArriving, let peek = makeContent() {
+                    let anchor = Self.anchor(for: peek.placement.side)
                     makePeek(peek)
-                        // A prévia sai de dentro da pasta: cresce a partir da borda dela enquanto uma borda suave (Metal)
-                        // revela os cartões no sentido em que ela se afasta da pasta.
-                        .transition(transition(for: peek.placement.side))
+                        // A mesma view da espera à entrada: só a escala e a opacidade mudam, sem filtro nenhum.
+                        .scaleEffect(isPeeking || reduceMotion ? 1 : Self.arrivingScale, anchor: anchor)
+                        .opacity(isPeeking ? 1 : 0)
+                        .allowsHitTesting(isPeeking)
+                        .accessibilityHidden(!isPeeking)
+                        // Sem a espera (trocando de uma pasta em foco para outra), a prévia entra do mesmo jeito; sai só esmaecendo.
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .asymmetric(
+                                    insertion: .opacity.combined(with: .scale(scale: Self.arrivingScale, anchor: anchor)),
+                                    removal: .opacity)
+                        )
                         .offset(x: peek.placement.frame.x, y: peek.placement.frame.y)
                 }
             }
-            .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: isPeeking)
+            // Com Reduzir Movimento a escala não muda: só a opacidade anima.
+            .animation(.smooth(duration: 0.2), value: isPeeking)
         }
     }
 
-    /// Entrada da prévia a partir da borda da pasta; com Reduzir Movimento, só aparece.
-    private func transition(for side: FolderPeekPlacement.Side) -> AnyTransition {
-        reduceMotion
-            ? .opacity
-            : .asymmetric(
-                insertion: AnyTransition(PeekReveal(side: side)).combined(with: .scale(scale: 0.85, anchor: PeekReveal.anchor(for: side))),
-                removal: .opacity
-            )
+    /// A escala de onde a prévia cresce até o tamanho cheio.
+    private static let arrivingScale: CGFloat = 0.96
+
+    /// O ponto da prévia que fica de frente para a pasta: é de onde a prévia cresce.
+    private static func anchor(for side: FolderPeekPlacement.Side) -> UnitPoint {
+        switch side {
+        case .trailing: .leading
+        case .leading: .trailing
+        case .below: .top
+        case .above: .bottom
+        }
     }
 }
 

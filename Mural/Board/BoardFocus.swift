@@ -59,14 +59,21 @@ struct BoardFocus: Equatable {
 /// corpo do mural, que monta todos os cartões, não depende disto. Leem `folder` só o véu (`FolderFocusVeil`), a prévia na pasta
 /// (`FolderPeekHost`) e a camada das pastas e do cartão arrastado (`FolderFocusLayer`); quem grava são os manipuladores do
 /// ponteiro e dos arrastos.
+///
+/// Com o mural parado, a pasta só entra em foco depois de o ponteiro ficar `entryDelay` sobre ela: passar o ponteiro de raspão
+/// por cima de várias pastas não abre e fecha uma prévia em cada uma.
 @MainActor
 @Observable
 final class FolderFocus {
     /// Quanto o foco espera depois de o ponteiro sair da pasta e da prévia dela.
     static let exitGrace: Duration = .milliseconds(150)
+    /// Quanto o ponteiro fica sobre uma pasta, com o mural parado, antes de ela entrar em foco.
+    static let entryDelay: Duration = .milliseconds(300)
 
     /// A pasta em foco: a prévia dela está aberta e o véu esmaece o resto do mural.
     private(set) var folder: UUID?
+    /// A pasta sob o ponteiro esperando `entryDelay` para entrar em foco: a prévia dela já é montada, invisível.
+    private(set) var arriving: UUID?
     /// A pasta que acabou de sair de foco, enquanto o véu ainda some na tela (a saída anima): ela, a pasta de destino e o cartão
     /// arrastado continuam acima dele até o fim, senão apareceriam esmaecidos por baixo do véu meio opaco. O véu a solta quando
     /// termina de sumir (`veilDidLeave`); outra pasta entrando em foco a solta na hora.
@@ -79,6 +86,8 @@ final class FolderFocus {
     @ObservationIgnored var pointerFolder: UUID?
     /// Saída adiada do foco: o ponteiro atravessa o vão entre a pasta e a prévia sem ela piscar. Voltar cancela.
     @ObservationIgnored var exitTask: Task<Void, Never>?
+    /// Entrada adiada do foco (`entryDelay`): sair da pasta antes disso cancela.
+    @ObservationIgnored private var entryTask: Task<Void, Never>?
     /// Quantas saídas do foco já houve: o fim de uma saída antiga (o ponteiro voltou e saiu de novo antes de o véu sumir) não
     /// solta a pasta no meio da saída nova.
     @ObservationIgnored private(set) var exits = 0
@@ -89,13 +98,32 @@ final class FolderFocus {
     #endif
 
     /// Põe a pasta em foco (`nil` tira o foco). Gravar o mesmo valor não avisa ninguém: o ponteiro indo da pasta para a prévia dela
-    /// pede o mesmo foco de novo.
+    /// pede o mesmo foco de novo. Desfaz a espera de uma entrada: quem chama decide agora.
     func show(_ folderID: UUID?) {
+        cancelArrival()
         folderIgnoringObservation = folderID
         guard folder != folderID else { return }
         if folderID == nil { exits += 1 }
         leaving = folderID == nil ? folder : nil
         folder = folderID
+    }
+
+    /// Começa a esperar a intenção do ponteiro sobre `folderID`; outra pasta recomeça a espera.
+    private func arrive(at folderID: UUID, isDragging: @escaping () -> Bool) {
+        entryTask?.cancel()
+        if arriving != folderID { arriving = folderID }
+        entryTask = Task {
+            try? await Task.sleep(for: Self.entryDelay)
+            guard !Task.isCancelled else { return }
+            entryTask = nil
+            if pointerFolder == folderID, !isDragging() { show(folderID) } else { cancelArrival() }
+        }
+    }
+
+    private func cancelArrival() {
+        entryTask?.cancel()
+        entryTask = nil
+        if arriving != nil { arriving = nil }
     }
 
     /// O véu terminou de sumir na saída número `exit`: quem estava acima dele volta à camada de repouso.
@@ -105,18 +133,24 @@ final class FolderFocus {
     }
 
     /// O ponteiro entrou ou saiu de uma pasta (o cartão dela ou a prévia). Com o mural livre (`isIdle`: sem arrasto nem laço de
-    /// seleção), entrar vira o foco na hora; sair espera `exitGrace`, para o ponteiro atravessar o vão até a prévia sem ela piscar,
-    /// e voltar antes disso cancela a saída. Um arrasto começado durante a espera (`isDragging`, lido no fim dela) não segura a
-    /// prévia: a saída já tinha acontecido antes dele.
+    /// seleção), entrar espera `entryDelay` e só então vira o foco, se o ponteiro continuar ali; com uma pasta já em foco ou o véu
+    /// ainda sumindo, trocar de pasta é na hora. Sair espera `exitGrace`, para o ponteiro atravessar o vão até a prévia sem ela
+    /// piscar, e voltar antes disso cancela a saída. Um arrasto começado durante uma das esperas (`isDragging`, lido no fim dela)
+    /// não segura nem abre a prévia.
     func pointerMoved(over folderID: UUID, inside: Bool, isIdle: Bool, isDragging: @escaping () -> Bool) {
         pointerFolder = inside ? folderID : (pointerFolder == folderID ? nil : pointerFolder)
         guard isIdle else { return }
         exitTask?.cancel()
         exitTask = nil
         if let pointerFolder {
-            show(pointerFolder)
+            if folder != nil || leaving != nil {
+                show(pointerFolder)
+            } else if inside {
+                arrive(at: pointerFolder, isDragging: isDragging)
+            }
             return
         }
+        cancelArrival()
         guard folder != nil else { return }
         exitTask = Task {
             try? await Task.sleep(for: Self.exitGrace)

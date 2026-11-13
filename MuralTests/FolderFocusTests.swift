@@ -160,7 +160,7 @@ struct FolderFocusTests {
         let folder = UUID()
         let focus = FolderFocus()
         focus.pointerMoved(over: folder, inside: true, isIdle: true, isDragging: { false })
-        #expect(focus.folder == folder, "entrar vira o foco na hora")
+        #expect(try await Self.waitFor { focus.folder == folder }, "a pasta deveria entrar em foco depois da espera")
         focus.pointerMoved(over: folder, inside: false, isIdle: true, isDragging: { false })
         #expect(focus.folder == folder, "sair não tira o foco na hora")
         focus.pointerMoved(over: folder, inside: true, isIdle: true, isDragging: { false })
@@ -175,6 +175,7 @@ struct FolderFocusTests {
         let folder = UUID()
         let focus = FolderFocus()
         focus.pointerMoved(over: folder, inside: true, isIdle: true, isDragging: { false })
+        #expect(try await Self.waitFor { focus.folder == folder })
         focus.pointerMoved(over: folder, inside: false, isIdle: true, isDragging: { false })
         #expect(try await Self.waitFor { focus.folder == nil }, "o foco não saiu depois da folga")
         #expect(focus.leaving == folder, "a pasta fica acima do véu enquanto ele some")
@@ -186,12 +187,78 @@ struct FolderFocusTests {
         let folder = UUID()
         let focus = FolderFocus()
         focus.pointerMoved(over: folder, inside: true, isIdle: true, isDragging: { false })
+        #expect(try await Self.waitFor { focus.folder == folder })
         focus.pointerMoved(over: folder, inside: false, isIdle: true, isDragging: { true })
         // Com o arrasto em curso, o ponteiro só anota a pasta: não cancela a saída nem põe foco.
         focus.pointerMoved(over: folder, inside: true, isIdle: false, isDragging: { true })
         #expect(focus.pointerFolder == folder)
         #expect(try await Self.waitFor { focus.folder == nil }, "o arrasto segurou a prévia")
         #expect(focus.pointerFolder == folder, "a pasta sob o ponteiro segue anotada para o fim do arrasto")
+    }
+
+    // MARK: Entrada adiada pelo ponteiro
+
+    @Test("Com o mural parado, a pasta só entra em foco depois de o ponteiro ficar um instante sobre ela")
+    func enteringWaitsForTheIntent() async throws {
+        let folder = UUID()
+        let focus = FolderFocus()
+        focus.pointerMoved(over: folder, inside: true, isIdle: true, isDragging: { false })
+        #expect(focus.folder == nil, "a prévia abriu na hora, sem esperar a intenção")
+        #expect(try await Self.waitFor { focus.folder == folder }, "a pasta não entrou em foco depois da espera")
+    }
+
+    @Test("Passar o ponteiro de raspão, saindo antes da espera, não abre a prévia nem deixa véu")
+    func leavingBeforeTheIntentShowsNothing() async throws {
+        let folder = UUID()
+        let focus = FolderFocus()
+        focus.pointerMoved(over: folder, inside: true, isIdle: true, isDragging: { false })
+        focus.pointerMoved(over: folder, inside: false, isIdle: true, isDragging: { false })
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(focus.folder == nil && focus.leaving == nil, "a passagem de raspão abriu a prévia")
+    }
+
+    @Test("Um arrasto começado durante a espera não abre a prévia")
+    func dragStartedDuringTheIntentShowsNothing() async throws {
+        let folder = UUID()
+        let focus = FolderFocus()
+        focus.pointerMoved(over: folder, inside: true, isIdle: true, isDragging: { true })
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(focus.folder == nil, "a prévia abriu no meio do arrasto")
+    }
+
+    @Test("Com uma pasta em foco, ou com o véu dela ainda sumindo, passar para outra pasta troca na hora", arguments: [false, true])
+    func switchingFoldersIsImmediate(afterLeaving: Bool) async throws {
+        let first = UUID()
+        let second = UUID()
+        let focus = FolderFocus()
+        focus.pointerMoved(over: first, inside: true, isIdle: true, isDragging: { false })
+        #expect(try await Self.waitFor { focus.folder == first })
+        if afterLeaving {
+            focus.pointerMoved(over: first, inside: false, isIdle: true, isDragging: { false })
+            #expect(try await Self.waitFor { focus.folder == nil })
+            #expect(focus.leaving == first, "o véu ainda some com a primeira pasta acima dele")
+        }
+        focus.pointerMoved(over: second, inside: true, isIdle: true, isDragging: { false })
+        focus.pointerMoved(over: first, inside: false, isIdle: true, isDragging: { false })
+        #expect(focus.folder == second, "a troca de pasta esperou de novo")
+    }
+
+    @Test("Durante a espera a prévia já é montada, invisível; a entrada em foco ou a saída a desfazem")
+    func arrivingMarksTheFolderUntilItEntersOrLeaves() async throws {
+        let folder = UUID()
+        let focus = FolderFocus()
+        focus.pointerMoved(over: folder, inside: true, isIdle: true, isDragging: { false })
+        #expect(focus.arriving == folder)
+        #expect(try await Self.waitFor { focus.folder == folder })
+        #expect(focus.arriving == nil)
+
+        let other = UUID()
+        focus.show(nil)
+        focus.veilDidLeave(after: focus.exits)
+        focus.pointerMoved(over: other, inside: true, isIdle: true, isDragging: { false })
+        #expect(focus.arriving == other)
+        focus.pointerMoved(over: other, inside: false, isIdle: true, isDragging: { false })
+        #expect(focus.arriving == nil && focus.folder == nil)
     }
 
     @Test("Ligar uma ferramenta de desenho tira o foco, esquece a pasta sob o ponteiro, e o véu solta a pasta ao sumir")
@@ -214,8 +281,7 @@ struct FolderFocusTests {
         _ = try await settled(host, focus)
 
         focus.pointerMoved(over: folder.id, inside: true, isIdle: true, isDragging: { false })
-        _ = try await settled(host, focus)
-        #expect(focus.folder == folder.id)
+        #expect(try await Self.waitFor(window) { focus.folder == folder.id })
         tools.select(.highlighter)
         _ = try await settled(host, focus)
         #expect(focus.folder == nil, "a ferramenta de desenho deveria fechar a prévia")
