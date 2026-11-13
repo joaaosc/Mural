@@ -234,7 +234,7 @@ struct BoardCanvasView: View {
                             rendersContent: rendered.visualItemIDs.contains(item.id) || moments?.isDeparting(item.id) == true,
                             peek: peek
                         )
-                        .cardEmphasis(itemEmphasis, usesShader: CardEmphasisEffect.usesShader(for: item.kind))
+                        .cardEmphasis(itemEmphasis, kind: item.kind)
                         // Com uma página aberta (`open`), o canvas fica coberto por ela: a mudança de destaque não anima por baixo.
                         .transaction(value: itemEmphasis) { transaction in
                             if !hero.presented.isEmpty { transaction.animation = nil }

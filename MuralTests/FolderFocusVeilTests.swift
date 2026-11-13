@@ -29,7 +29,7 @@ struct FolderFocusVeilTests {
         arguments: [Color(red: 0.2, green: 0.4, blue: 0.6), Color(red: 1, green: 0.93, blue: 0.62), .black])
     func veilMatchesTheFilterOnOpaqueCards(color: Color) throws {
         let filtered = try RenderedPixel.read(
-            color.cardEmphasis(FolderFocusVeil.emphasis, usesShader: true), size: Self.size, at: Self.center)
+            color.cardEmphasis(FolderFocusVeil.emphasis, kind: .image), size: Self.size, at: Self.center)
         let veiled = try RenderedPixel.read(veiled(color), size: Self.size, at: Self.center)
         #expect(abs(filtered.red - veiled.red) < 0.02, "filtro \(filtered), véu \(veiled)")
         #expect(abs(filtered.green - veiled.green) < 0.02, "filtro \(filtered), véu \(veiled)")

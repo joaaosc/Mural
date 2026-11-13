@@ -200,7 +200,7 @@ private struct AppLinkBadgesRow: View {
     private func card<Content: View>(width: CGFloat, height: CGFloat, @ViewBuilder content: () -> Content) -> some View {
         content()
             .frame(width: width, height: height)
-            .cardEmphasis(emphasis, usesShader: true)
+            .cardEmphasis(emphasis, kind: .appLink)
     }
 }
 

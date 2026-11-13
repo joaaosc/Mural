@@ -338,10 +338,7 @@ struct CollectionView: View {
             selection: selection
         )
         .aspectRatio(BoardLayout.aspectRatio(for: item), contentMode: .fit)
-        .cardEmphasis(
-            BoardFilter.emphasis(for: item, kind: filter, color: colorFilter),
-            usesShader: CardEmphasisEffect.usesShader(for: item.kind)
-        )
+        .cardEmphasis(BoardFilter.emphasis(for: item, kind: filter, color: colorFilter), kind: item.kind)
         .dropTargetHighlight(stickyDrag?.tracker.target == item.id ? .armed : .none)
         .highPriorityGesture(stickyMoveGesture(for: item, columnItems: columnItems), isEnabled: item.kind == .sticky)
         .offset(stickyOffset(for: item))

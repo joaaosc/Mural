@@ -15,22 +15,3 @@ struct LoadingIndicator: View {
             .accessibilityLabel("Carregando")
     }
 }
-
-#if DEBUG
-#Preview("Sob filtro desligado", traits: .fixedLayout(width: 260, height: 90)) {
-    HStack(spacing: 40) {
-        VStack {
-            ProgressView().controlSize(.small)
-                .colorEffect(ShaderLibrary.default.muralCardEmphasis(.color(Theme.canvas), .float(1)), isEnabled: false)
-            Text("ProgressView")
-        }
-        VStack {
-            LoadingIndicator()
-                .colorEffect(ShaderLibrary.default.muralCardEmphasis(.color(Theme.canvas), .float(1)), isEnabled: false)
-            Text("LoadingIndicator")
-        }
-    }
-    .font(.caption)
-    .padding(20)
-}
-#endif

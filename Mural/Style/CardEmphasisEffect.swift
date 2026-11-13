@@ -1,14 +1,13 @@
 import MuralKit
 import SwiftUI
 
-/// Mistura a cor de cada pixel, inclusive fora dos limites de layout, preservando seu alfa.
+/// Leva a cor do cartão à do mural por uma cobertura opaca da cor do mural sobre o quadro dele, sem filtro: um filtro Metal
+/// (mesmo desligado) faz o SwiftUI achatar o cartão numa imagem e tira dele as views do AppKit (a prévia de vídeo).
 @Animatable
 struct CardEmphasisEffect: ViewModifier {
     var emphasis: Double
-    @AnimatableIgnored var usesShader = true
-
-    /// Só o vídeo dispensa o shader; o tipo de um cartão não muda, então o ramo também não.
-    static func usesShader(for kind: ItemKind) -> Bool { kind != .video }
+    /// Dá à cobertura o canto do cartão; o tipo de um cartão não muda.
+    @AnimatableIgnored var kind: ItemKind = .video
 
     /// Esmaecido é qualquer destaque abaixo de 1. O ambiente leva só isto, e não o destaque: o destaque anima quadro a
     /// quadro, e cada leitor seria reavaliado em todos eles; o booleano muda só ao cruzar o 1.
@@ -18,32 +17,25 @@ struct CardEmphasisEffect: ViewModifier {
     @AnimatableIgnored @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
-        // A cor do mural chega ao shader já resolvida: com a cor dinâmica, o desenho a resolvia de novo em cada cartão a
-        // cada quadro (custo que aparecia na medição de passar o ponteiro pelas pastas). A paleta e a aparência, lidas aqui,
-        // trocam a cor quando mudam.
+        // A cor do mural chega já resolvida: com a cor dinâmica, o desenho a resolvia de novo em cada cartão a cada quadro
+        // (custo que aparecia na medição de passar o ponteiro pelas pastas). A paleta e a aparência, lidas aqui, trocam a cor
+        // quando mudam.
         let canvas = Theme.canvas(for: PaletteAppearance(colorScheme: colorScheme, contrast: contrast))
-        Group {
-            if usesShader {
-                content.colorEffect(
-                    ShaderLibrary.default.muralCardEmphasis(.color(canvas), .float(Float(emphasis))),
-                    isEnabled: Self.isDimmed(emphasis))
-            } else {
-                content.overlay {
-                    Theme.shape(for: .video)
-                        .fill(canvas)
-                        .opacity(1 - emphasis)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
+        content
+            .overlay {
+                Theme.shape(for: kind)
+                    .fill(canvas)
+                    .opacity(1 - emphasis)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
-        }
-        .environment(\.cardIsDimmed, Self.isDimmed(emphasis))
+            .environment(\.cardIsDimmed, Self.isDimmed(emphasis))
     }
 }
 
 #if DEBUG
-/// Material, botão redondo do cartão e miniatura com o filtro desligado (destaque 1) ao lado dos mesmos sem filtro nenhum: precisam sair iguais,
-/// já que o filtro fica sempre na árvore. Embaixo, os mesmos esmaecidos.
+/// Material, botão redondo do cartão e miniatura com destaque 1 ao lado dos mesmos sem efeito nenhum: precisam sair iguais.
+/// Embaixo, os mesmos esmaecidos.
 #Preview("Filtro desligado não muda o cartão", traits: .fixedLayout(width: 520, height: 470)) {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("MuralCardEmphasis-preview.png")
     let colors = [Color(red: 0.25, green: 0.55, blue: 0.85), Color(red: 0.85, green: 0.35, blue: 0.45)]
@@ -66,20 +58,16 @@ struct CardEmphasisEffect: ViewModifier {
     }
     return Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 18) {
         GridRow {
-            Text("Sem filtro")
+            Text("Sem efeito")
             sample(caption: "Legenda")
         }
         GridRow {
             Text("Destaque 1")
-            sample(caption: "Legenda").cardEmphasis(1, usesShader: true)
+            sample(caption: "Legenda").cardEmphasis(1, kind: .image)
         }
         GridRow {
             Text("Esmaecido")
-            sample(caption: "Legenda").cardEmphasis(0.3, usesShader: true)
-        }
-        GridRow {
-            Text("Cobertura, como no vídeo")
-            sample(caption: "Legenda").cardEmphasis(0.3, usesShader: false)
+            sample(caption: "Legenda").cardEmphasis(0.3, kind: .image)
         }
     }
     .padding(24)

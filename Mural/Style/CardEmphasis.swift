@@ -1,3 +1,4 @@
+import MuralKit
 import SwiftUI
 
 extension EnvironmentValues {
@@ -14,9 +15,8 @@ extension View {
     /// guardada atrás da folha da pasta) não aparece através. Com `emphasis` igual a 1, o
     /// cartão fica como está e nada é misturado.
     ///
-    /// `usesShader` precisa ser fixo para o mesmo cartão (venha do tipo, por `CardEmphasisEffect.usesShader(for:)`):
-    /// mudar o valor recria o cartão.
-    func cardEmphasis(_ emphasis: Double, usesShader: Bool) -> some View {
-        modifier(CardEmphasisEffect(emphasis: emphasis, usesShader: usesShader))
+    /// `kind` só dá o canto da cobertura e não muda para o mesmo cartão.
+    func cardEmphasis(_ emphasis: Double, kind: ItemKind) -> some View {
+        modifier(CardEmphasisEffect(emphasis: emphasis, kind: kind))
     }
 }
