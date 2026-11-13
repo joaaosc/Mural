@@ -56,6 +56,10 @@ extension BoardLayout {
     /// `normalizedSize(_:for:)` de um cartão. No evento do Calendário vale o tamanho pronto mais parecido, e `nil` no médio, o padrão:
     /// voltar a ele não deixa tamanho gravado.
     public static func normalizedSize(_ size: BoardSize?, for item: BoardItem) -> BoardSize? {
+        if supportsSizeSteps(item) {
+            guard let size, let step = CardSizeStep.allCases.first(where: { Self.size(of: $0, for: item) == size }) else { return nil }
+            return step == .normal ? nil : size
+        }
         guard isCalendarEventCard(item) else { return normalizedSize(size, for: item.kind) }
         guard let size else { return nil }
         let preset = CalendarCardSize.nearest(to: size)

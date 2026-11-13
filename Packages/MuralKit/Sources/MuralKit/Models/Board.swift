@@ -507,7 +507,9 @@ public struct Board: Codable, Equatable, Sendable {
     /// - Returns: `false`, sem alterar nada, se o cartão não existe, não muda de tamanho ou já tinha esse tamanho.
     @discardableResult
     public mutating func resize(id: UUID, to size: BoardSize?) -> Bool {
-        guard let index = items.firstIndex(where: { $0.id == id }), BoardLayout.isResizable(items[index]) else { return false }
+        guard let index = items.firstIndex(where: { $0.id == id }),
+            BoardLayout.isResizable(items[index]) || BoardLayout.supportsSizeSteps(items[index])
+        else { return false }
         let normalized = BoardLayout.normalizedSize(size, for: items[index])
         guard items[index].size != normalized else { return false }
         items[index].size = normalized

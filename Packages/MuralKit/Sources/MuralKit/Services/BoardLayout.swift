@@ -93,6 +93,10 @@ public enum BoardLayout {
     /// fora da caixa é encaixada, com a proporção mantida (1200 × 900 aparece 480 × 360); o post-it é limitado por lado.
     public static func size(of item: BoardItem) -> (width: Double, height: Double) {
         if let calendar = calendarCardSize(of: item) { return (width: calendar.size.width, height: calendar.size.height) }
+        if supportsSizeSteps(item) {
+            let shown = size(of: sizeStep(of: item), for: item)
+            return (width: shown.width, height: shown.height)
+        }
         guard let limits = limits(for: item.kind), let stored = item.size else { return cardSize(for: item) }
         let shown = bounded(stored, kind: item.kind, limits: limits)
         return (width: shown.width, height: shown.height)
