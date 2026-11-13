@@ -104,7 +104,7 @@ final class BoardWindowSession {
     let moments = CardMoments()
     /// O foco de luz de quando a busca leva a um cartão (`RevealSpotlight`), desenhado por uma camada só sobre o mural.
     let spotlight = RevealSpotlight()
-    /// As ondas de luz do mural (conteúdo que cai, pasta que abre e fecha), desenhadas por uma camada só sobre a janela.
+    /// As ondas de luz do mural (pasta que abre e fecha), desenhadas por uma camada só sobre a janela.
     let waves = LightWaves()
     /// O brilho que percorre a ligação recém-criada (`ConnectorGlint`), desenhado por uma camada só no mural.
     let connectorGlint = ConnectorGlint()
@@ -937,7 +937,7 @@ final class BoardWindowSession {
             return
         }
         let created = model.commit(prepared, into: destination.folderID, at: destination.anchor)
-        recordCreation("Importar Arquivos", items: Set(created.map(\.id)), landing: true)
+        recordCreation("Importar Arquivos", items: Set(created.map(\.id)))
         captureBoardIfNeeded()
     }
 
@@ -1074,7 +1074,7 @@ final class BoardWindowSession {
         let created = withAnimation(animation) {
             model.commit(prepared, into: destination.folderID, at: destination.anchor)
         }
-        recordCreation("Importar Fotos", items: Set(created.map(\.id)), landing: true)
+        recordCreation("Importar Fotos", items: Set(created.map(\.id)))
         let allFailures = failures + prepared.failures
         if !allFailures.isEmpty {
             // As falhas anteriores já trazem o motivo no próprio texto.
@@ -1115,13 +1115,13 @@ final class BoardWindowSession {
             if created.isEmpty {
                 model.lastError = "Nenhum dos endereços copiados pôde virar um cartão."
             }
-            recordCreation("Importar Links", items: Set(created.map(\.id)), landing: true)
+            recordCreation("Importar Links", items: Set(created.map(\.id)))
             captureBoardIfNeeded()
             return
         case .text(let text):
             let created = withAnimation(animation) { model.importText(text, into: folderID, at: anchor) }
             if let created {
-                recordCreation("Importar Texto", items: [created.id], landing: true)
+                recordCreation("Importar Texto", items: [created.id])
             } else {
                 model.lastError = "O texto copiado não tem conteúdo para virar um cartão."
             }
@@ -1141,7 +1141,7 @@ final class BoardWindowSession {
         let created = withAnimation(animation) {
             model.commit(prepared, into: folderID, at: anchor)
         }
-        recordCreation("Importar Arquivos", items: Set(created.map(\.id)), landing: true)
+        recordCreation("Importar Arquivos", items: Set(created.map(\.id)))
         captureBoardIfNeeded()
     }
 
@@ -1441,7 +1441,7 @@ final class BoardWindowSession {
     func importPastedText(_ paste: PendingPaste, as kind: ItemKind) {
         guard canEdit, let model else { return }
         if let item = model.importText(paste.text, as: kind, into: paste.folderID, at: paste.anchor) {
-            recordCreation("Colar no Mural", items: [item.id], landing: true)
+            recordCreation("Colar no Mural", items: [item.id])
         } else {
             model.lastError = "O texto colado não tem conteúdo para virar um cartão."
         }
@@ -2204,10 +2204,9 @@ final class BoardWindowSession {
     }
 
     /// Põe na pilha de desfazer a criação destes cartões, textos, traços ou ligações, que já estão no mural: desfazer os apaga,
-    /// refazer os devolve. `landing`: o conteúdo veio de fora (importar, colar, soltar); hoje não muda nada (a entrada do cartão é a mesma).
+    /// refazer os devolve.
     func recordCreation(
-        _ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = [], strokes: Set<UUID> = [], connectors: Set<UUID> = [],
-        landing: Bool = false
+        _ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = [], strokes: Set<UUID> = [], connectors: Set<UUID> = []
     ) {
         guard let model, undoManager != nil, !items.isEmpty || !freeTexts.isEmpty || !strokes.isEmpty || !connectors.isEmpty,
             let edit = model.edit(

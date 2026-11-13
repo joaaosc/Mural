@@ -1,7 +1,7 @@
 import AppKit
 import MuralKit
 
-/// Os efeitos visuais curtos que a sessão dispara no mural (desfazer em grão, ondas de luz, brilho de ligação). Eles só desenham:
+/// Os efeitos visuais curtos que a sessão dispara no mural (desfazer em grão, onda da pasta, brilho de ligação). Eles só desenham:
 /// o modelo e o desfazer mudam na hora, como sem o efeito.
 extension BoardWindowSession {
     /// Se os efeitos curtos valem agora: o nível de Ajustes › Aparência e Reduzir Movimento do sistema. O SwiftUI só entrega o
