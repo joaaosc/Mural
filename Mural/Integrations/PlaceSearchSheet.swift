@@ -57,7 +57,8 @@ private struct PlaceSearchContent: View {
             )
             Divider()
             HStack(spacing: 0) {
-                searchColumn.frame(width: 240)
+                // A coluna de busca acompanha a folha: parte de 240 pt e cresce até 360 pt; o resto vai para o mapa.
+                searchColumn.frame(minWidth: 240, idealWidth: 240, maxWidth: 360)
                 Divider()
                 preview.frame(maxWidth: .infinity, maxHeight: .infinity)
             }

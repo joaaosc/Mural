@@ -40,7 +40,8 @@ private struct BookSearchContent: View {
                 subtitle: "Busque um livro e veja a capa antes de adicionar.")
             Divider()
             HStack(spacing: 0) {
-                searchColumn.frame(width: 260)
+                // A coluna de busca acompanha a folha: parte de 260 pt e cresce até 380 pt; o resto vai para a capa.
+                searchColumn.frame(minWidth: 260, idealWidth: 260, maxWidth: 380)
                 Divider()
                 preview.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
