@@ -1097,6 +1097,26 @@ struct BoardWindowSessionTests {
         #expect(session.model?.item(id: first.id)?.text == "Editada.")
     }
 
+    @Test("Nota nova que nasceu longe da área visível: ao voltar ao mural ele rola até o cartão")
+    func newNoteRevealsAfterEditorCloses() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Revelar")
+        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
+        try await makeReady(session)
+
+        let note = try #require(session.createCard(.text))
+        session.setNoteDraft(NoteDraft(text: "Longe", color: .yellow), for: note)
+        session.move(note, to: BoardPoint(x: 9_000, y: 9_000))
+        let before = session.zoom.scrollRequest
+        session.setNavigation(path: [], filter: nil)
+
+        let request = try #require(session.zoom.scrollRequest)
+        #expect(request != before)
+        #expect(request.point.x > 5_000 && request.point.y > 5_000)
+    }
+
     @Test("Card novo abre editando; vazio ao concluir é descartado, com conteúdo fica")
     func createCardDiscardsBlank() async throws {
         let directory = try root()

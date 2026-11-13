@@ -186,6 +186,9 @@ final class BoardWindowSession {
     }
 
     var path: [Destination] = []
+    /// O cartão de nota ou post-it que acabou de ser criado pela página de edição: quando ela fecha e o mural volta à frente, o
+    /// mural vai até ele se nasceu fora da área visível.
+    @ObservationIgnored var pendingRevealItemID: UUID?
     var filter: BoardFilter?
     /// Destaque por cor; não é gravado e some ao trocar de nível, como cada nível começa sem filtro.
     var colorFilter: TagColor?
@@ -714,6 +717,10 @@ final class BoardWindowSession {
         self.path = Self.destinations(from: newPath, board: model.board)
         if self.path != previousPath {
             playFolderWave(from: previousPath, to: self.path)
+            if let id = pendingRevealItemID {
+                pendingRevealItemID = nil
+                revealNewCard(items: [id], freeTexts: [])
+            }
             isMarkingMode = false
             selectedItemIDs = []
             selectedConnectorID = nil
@@ -1368,6 +1375,8 @@ final class BoardWindowSession {
         let freeText = model.createFreeText(anchor: visibleBoardAnchor)
         newFreeTextIDs.insert(freeText.id)
         captureBoardIfNeeded()
+        // O texto nasce já com o quadro do tamanho padrão: o mural vai até ele agora, não só quando a pessoa digita a primeira letra.
+        revealNewCard(items: [], freeTexts: [freeText.id])
         return freeText.id
     }
 
@@ -1375,7 +1384,7 @@ final class BoardWindowSession {
     func updateFreeText(_ freeTextID: UUID, text: String) {
         guard !isClosed, model?.updateFreeText(freeTextID, text: text) == true else { return }
         if newFreeTextIDs.remove(freeTextID) != nil {
-            recordCreation("Novo Texto", freeTexts: [freeTextID])
+            recordCreation("Novo Texto", freeTexts: [freeTextID], reveals: false)
         }
         captureBoardIfNeeded()
     }
@@ -1512,6 +1521,8 @@ final class BoardWindowSession {
                 removeItem(itemID)
             } else {
                 recordCreation(item.kind == .sticky ? "Novo Sticker" : "Novo Card de Texto", items: [itemID])
+                // A página do cartão ainda está no caminho: o mural só aparece depois que ela fecha (`setNavigation`).
+                if !path.isEmpty { pendingRevealItemID = itemID }
             }
         }
         return true
@@ -2204,9 +2215,10 @@ final class BoardWindowSession {
     }
 
     /// Põe na pilha de desfazer a criação destes cartões, textos, traços ou ligações, que já estão no mural: desfazer os apaga,
-    /// refazer os devolve.
+    /// refazer os devolve. `reveals: false` quando quem chama já levou (ou vai levar) o mural até o cartão novo.
     func recordCreation(
-        _ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = [], strokes: Set<UUID> = [], connectors: Set<UUID> = []
+        _ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = [], strokes: Set<UUID> = [], connectors: Set<UUID> = [],
+        reveals: Bool = true
     ) {
         guard let model, undoManager != nil, !items.isEmpty || !freeTexts.isEmpty || !strokes.isEmpty || !connectors.isEmpty,
             let edit = model.edit(
@@ -2215,7 +2227,7 @@ final class BoardWindowSession {
         registerUndo(edit, named: name)
         // Só os soltos no mural têm onde tocar: o que nasceu dentro de uma pasta não aparece no canvas.
         moments.start(.arrival, for: items.filter { model.item(id: $0)?.parentID == nil })
-        revealNewCard(items: items, freeTexts: freeTexts)
+        if reveals { revealNewCard(items: items, freeTexts: freeTexts) }
     }
 
     /// Cartão ou texto novo, sozinho e solto na raiz com o mural na frente, que nasceu fora da área visível (a âncora não existia, ou
