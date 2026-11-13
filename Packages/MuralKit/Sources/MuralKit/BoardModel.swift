@@ -509,11 +509,13 @@ public final class BoardModel {
 
     /// Imagem ou outro conteúdo que chegou como dados (sem arquivo de origem).
     @discardableResult
-    public func importData(_ data: Data, fileExtension: String, kind: ItemKind, title: String, into parentID: UUID? = nil) -> BoardItem? {
+    public func importData(
+        _ data: Data, fileExtension: String, kind: ItemKind, title: String, into parentID: UUID? = nil, anchor: BoardPoint? = nil
+    ) -> BoardItem? {
         guard !isReadOnly else { return refuseEdit(nil) }
         do {
             let item = try importer.importData(data, fileExtension: fileExtension, kind: kind, title: title, parentID: parentID)
-            let placed = insert(item)
+            let placed = insert(item, anchor: anchor)
             persist()
             return placed
         } catch {
@@ -744,10 +746,10 @@ public final class BoardModel {
     /// Nota vazia, para ser escrita na página de leitura.
     /// Num mural só para ver (`isReadOnly`) devolve a nota sem pô-la no mural: as telas não chamam este método nesse caso.
     @discardableResult
-    public func createNote(into parentID: UUID? = nil) -> BoardItem {
+    public func createNote(into parentID: UUID? = nil, anchor: BoardPoint? = nil) -> BoardItem {
         let note = BoardItem(kind: .text, title: "", parentID: parentID)
         guard !isReadOnly else { return refuseEdit(note) }
-        let placed = insert(note)
+        let placed = insert(note, anchor: anchor)
         persist()
         return placed
     }
@@ -756,11 +758,11 @@ public final class BoardModel {
     /// Num mural só para ver (`isReadOnly`) devolve o post-it sem pô-lo no mural: as telas não chamam este método nesse caso.
     @discardableResult
     public func createSticky(
-        into parentID: UUID? = nil, color: StickyColor = .yellow, at position: BoardPoint? = nil
+        into parentID: UUID? = nil, color: StickyColor = .yellow, at position: BoardPoint? = nil, anchor: BoardPoint? = nil
     ) -> BoardItem {
         let sticky = BoardItem(kind: .sticky, title: "", parentID: parentID, stickyColor: color)
         guard !isReadOnly else { return refuseEdit(sticky) }
-        let placed = insert(sticky)
+        let placed = insert(sticky, anchor: anchor)
         if parentID != nil, let position {
             _ = board.placeInFolder(id: placed.id, at: position)
         }
@@ -781,7 +783,7 @@ public final class BoardModel {
 
     /// Cria um cartão para cada lembrete e grava uma vez ao final. O título do cartão é o do lembrete.
     @discardableResult
-    public func addReminders(_ snapshots: [ReminderSnapshot], into parentID: UUID? = nil) -> [BoardItem] {
+    public func addReminders(_ snapshots: [ReminderSnapshot], into parentID: UUID? = nil, anchor: BoardPoint? = nil) -> [BoardItem] {
         guard !isReadOnly else { return refuseEdit([]) }
         let now = Date.now
         var pending: [BoardItem] = []
@@ -794,7 +796,7 @@ public final class BoardModel {
                     parentID: parentID,
                     reminder: snapshot))
         }
-        let created = insertBatch(pending)
+        let created = insertBatch(pending, anchor: anchor)
         if !created.isEmpty { persist() }
         return created
     }
@@ -834,10 +836,10 @@ public final class BoardModel {
     /// Pasta vazia, solta no mural numa posição livre. Sem nome, vira "Nova pasta".
     /// Num mural só para ver (`isReadOnly`) devolve a pasta sem pô-la no mural: as telas não chamam este método nesse caso.
     @discardableResult
-    public func createFolder(named name: String) -> BoardItem {
+    public func createFolder(named name: String, anchor: BoardPoint? = nil) -> BoardItem {
         let folder = BoardItem(kind: .folder, title: Self.folderTitle(from: name))
         guard !isReadOnly else { return refuseEdit(folder) }
-        let placed = insert(folder)
+        let placed = insert(folder, anchor: anchor)
         persist()
         return placed
     }
@@ -1021,9 +1023,14 @@ public final class BoardModel {
     /// Cria um texto livre diretamente no mural, em uma posição livre da grade.
     /// Num mural só para ver (`isReadOnly`) devolve o texto sem pô-lo no mural: as telas não chamam este método nesse caso.
     @discardableResult
-    public func createFreeText(_ text: String = "", at position: BoardPoint? = nil) -> BoardFreeText {
+    public func createFreeText(_ text: String = "", at position: BoardPoint? = nil, anchor: BoardPoint? = nil) -> BoardFreeText {
+        // Com âncora, o texto nasce centrado nela; se o lugar está ocupado, a grade segue dali (`freeTextPosition`).
+        let start = anchor.map {
+            BoardPoint(x: $0.x - BoardLayout.freeTextSide / 2, y: $0.y - BoardLayout.freeTextSide / 2)
+        }
+        let origin = start.map(BoardLayout.clamped) ?? BoardPoint(x: 80, y: 80)
         let position = BoardLayout.clamped(
-            position ?? BoardLayout.freeTextPosition(avoiding: board.rootItems, freeTexts: board.freeTexts)
+            position ?? BoardLayout.freeTextPosition(avoiding: board.rootItems, freeTexts: board.freeTexts, origin: origin)
         )
         let freeText = BoardFreeText(text: text, position: position)
         guard !isReadOnly else { return refuseEdit(freeText) }

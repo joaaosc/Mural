@@ -1271,7 +1271,7 @@ final class BoardWindowSession {
         guard acceptsNewContent, let model, !snapshots.isEmpty else { return [] }
         // A pasta guardada ao abrir a folha pode ter sido apagada (por outro Mac) enquanto ela estava aberta: vai para a raiz.
         let parentID = folderID.flatMap { id in model.item(id: id)?.kind == .folder ? id : nil }
-        let created = model.addReminders(snapshots, into: parentID)
+        let created = model.addReminders(snapshots, into: parentID, anchor: visibleBoardAnchor)
         recordCreation("Adicionar Lembretes", items: Set(created.map(\.id)))
         captureBoardIfNeeded()
         return created.map(\.id)
@@ -1348,8 +1348,8 @@ final class BoardWindowSession {
         let folderID = currentFolderID
         let item =
             kind == .text
-            ? model.createNote(into: folderID)
-            : model.createSticky(into: folderID, at: folderID.flatMap { folderVisibleCenters[$0] })
+            ? model.createNote(into: folderID, anchor: visibleBoardAnchor)
+            : model.createSticky(into: folderID, at: folderID.flatMap { folderVisibleCenters[$0] }, anchor: visibleBoardAnchor)
         newItemIDs.insert(item.id)
         captureBoardIfNeeded()
         let folders = path.filter {
@@ -1365,7 +1365,7 @@ final class BoardWindowSession {
     @discardableResult
     func createFreeText() -> UUID? {
         guard acceptsNewContent, path.isEmpty, let model else { return nil }
-        let freeText = model.createFreeText()
+        let freeText = model.createFreeText(anchor: visibleBoardAnchor)
         newFreeTextIDs.insert(freeText.id)
         captureBoardIfNeeded()
         return freeText.id
@@ -1429,7 +1429,7 @@ final class BoardWindowSession {
             guard let created = model.createFolder(named: name, into: parentID) else { return nil }
             folder = created
         } else {
-            folder = model.createFolder(named: name)
+            folder = model.createFolder(named: name, anchor: visibleBoardAnchor)
         }
         recordCreation("Nova Pasta", items: [folder.id])
         captureBoardIfNeeded()
