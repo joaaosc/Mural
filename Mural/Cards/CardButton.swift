@@ -51,6 +51,9 @@ struct CardButton: View {
     @Environment(\.isOwnBoard) private var isOwnBoard
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
 
+    /// Cartão solto nos tamanhos Grande ou Extra (dentro de pasta o tamanho é ignorado): só estes reagem ao ponteiro com a elevação (`CardPointerLift`).
+    private var isEnlarged: Bool { item.parentID == nil && item.size != nil && BoardLayout.sizeStep(of: item) != .normal }
+
     private var isSelected: Bool { selection?.selected.contains(item.id) ?? false }
 
     /// A prévia do vídeo ao passar o ponteiro só vale onde há seletor (mural e pasta aberta, não a prévia de pasta),
@@ -133,12 +136,13 @@ struct CardButton: View {
         .overlay(alignment: .trailing) { audioToggle }
         .overlay(alignment: .bottomTrailing) { shortcutRun }
         .overlay(alignment: .bottomLeading) { contactActions }
-        .onHover { if item.kind == .music || item.isBookCard { isHovering = $0 } }
+        .onHover { if item.kind == .music || item.isBookCard || isEnlarged { isHovering = $0 } }
         .contextMenu {
             CardContextMenu(
                 item: item, model: model, actions: menuActions, offers: menuOffers, musicPhase: musicPhase,
                 isStandardSize: isStandardSize)
         }
+        .modifier(CardPointerLift(isActive: isEnlarged, isHovering: isHovering))
 
         if isConfirmingDelete {
             card.confirmationDialog("Apagar “\(item.title)”?", isPresented: $isConfirmingDelete) {
