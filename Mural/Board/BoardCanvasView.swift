@@ -511,6 +511,13 @@ struct BoardCanvasView: View {
                 )
                 .onHover { inside in resizableHoverChanged(.item(item.id), inside: inside) }
                 .highPriorityGesture(moveGesture(for: item))
+        } else if item.kind == .video {
+            // Sem o filtro dos momentos, nem desligado: um `layerEffect` na árvore, mesmo com `isEnabled` falso, faz o SwiftUI
+            // achatar o cartão numa imagem, e a prévia ao passar o ponteiro (uma view do AppKit) vira o quadro amarelo de
+            // proibido. O vídeo não toca momento nenhum nem se desfaz em grão (`CardMoments.dissolves`).
+            cardButton(item, open: [.item(item.id)], size: size, rendersContent: rendersContent)
+                .frame(width: size.width, height: size.height)
+                .highPriorityGesture(moveGesture(for: item))
         } else {
             cardButton(item, open: [.item(item.id)], size: size, rendersContent: rendersContent)
                 .frame(width: size.width, height: size.height)

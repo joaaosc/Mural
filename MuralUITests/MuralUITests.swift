@@ -1927,10 +1927,42 @@ final class MuralUITests: XCTestCase {
         await fulfillment(of: [isLoading], timeout: 10)
         let isReady = expectation(for: NSPredicate(format: "value CONTAINS %@", "prévia pronta"), evaluatedWith: card)
         await fulfillment(of: [isReady], timeout: 15)
+        // O vídeo de teste é cinza: amarelo no cartão é o espaço reservado que o SwiftUI desenha no lugar da view do AppKit.
+        let playing = card.screenshot()
+        let shot = XCTAttachment(screenshot: playing)
+        shot.name = "Prévia de vídeo tocando no mural"
+        shot.lifetime = .keepAlways
+        add(shot)
+        let yellow = Self.placeholderYellowFraction(playing.image)
+        XCTAssertLessThan(yellow, 0.05, "o cartão mostra o quadro amarelo de proibido: \(Int(yellow * 100)) % de amarelo")
 
         app.buttons["Today"].firstMatch.hover()
         let stopped = expectation(for: NSPredicate(format: "NOT (value CONTAINS %@)", "prévia"), evaluatedWith: card)
         await fulfillment(of: [stopped], timeout: 5)
+    }
+
+    /// Fração dos pixels da imagem no amarelo vivo do espaço reservado do SwiftUI (vermelho e verde altos, azul baixo).
+    private static func placeholderYellowFraction(_ image: NSImage) -> Double {
+        guard let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+            let space = CGColorSpace(name: CGColorSpace.sRGB)
+        else { return 0 }
+        let width = cgImage.width
+        let height = cgImage.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer in
+            guard
+                let context = CGContext(
+                    data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                    space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn, width * height > 0 else { return 0 }
+        let yellow = stride(from: 0, to: bytes.count, by: 4).filter { i in
+            bytes[i] > 200 && bytes[i + 1] > 170 && bytes[i + 2] < 90
+        }.count
+        return Double(yellow) / Double(width * height)
     }
 
     /// O cartão de vídeo em repouso leva um selo de play permanente (o ícone central é branco e some sobre um quadro claro) e
