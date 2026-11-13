@@ -1,4 +1,5 @@
 import AppKit
+import MuralKit
 import SwiftUI
 import Testing
 
@@ -14,33 +15,29 @@ struct VideoCardAppKitTests {
     private static let side: CGFloat = 40
     private static let canvas: CGFloat = 80
 
-    @Test("O filtro dos momentos, mesmo desligado, tira a view do AppKit da janela: por isso o vídeo do mural fica sem ele")
-    func momentFilterEvenDisabledDropsTheAppKitView() async throws {
-        let moment = CardMomentEffect(moments: nil, id: UUID(), size: CGSize(width: Self.side, height: Self.side), isEnabled: false)
-        let probe = try await Self.probe { surface in surface.frame(width: Self.side, height: Self.side).modifier(moment) }
-        #expect(!probe.isInWindow, "o SwiftUI passou a pôr a view do AppKit sob o filtro: o vídeo poderia voltar a tê-lo")
-    }
-
-    @Test("O cartão de vídeo como o mural o monta mantém a view do AppKit na janela, com ou sem pasta em foco", arguments: [false, true])
-    func boardVideoCardKeepsTheAppKitView(veiled: Bool) async throws {
+    @Test(
+        "O cartão de vídeo com a cadeia real do mural (momentos e aparência) mantém a view do AppKit na janela, com ou sem pasta em foco e durante um momento",
+        arguments: [false, true], [false, true])
+    func boardVideoCardKeepsTheAppKitView(veiled: Bool, withMoment: Bool) async throws {
         let focus = FolderFocus()
         if veiled { focus.show(UUID()) }
+        let moments = CardMoments()
+        let id = UUID()
+        if withMoment { moments.start(.arrival, for: [id]) }
         let probe = try await Self.probe { surface in
             ScrollView([.horizontal, .vertical]) {
                 ZStack(alignment: .topLeading) {
-                    // A mesma sequência de `BoardCanvasView` para um vídeo: esmaecer por cobertura, encolher sem distorção,
-                    // escala, opacidade, posição e camada.
+                    // A mesma cadeia de `BoardCanvasView`: o momento do cartão logo depois do quadro e a aparência no mural.
                     surface
                         .frame(width: Self.side, height: Self.side)
-                        .cardEmphasis(1, usesShader: false)
+                        .modifier(CardMomentEffect(moments: moments, id: id, isEnabled: true))
                         .modifier(
-                            FolderHoverShrink(
-                                progress: 0, anchor: .zero, minScale: 0.5, size: CGSize(width: Self.side, height: Self.side),
-                                reduceMotion: false, allowsDistortion: false)
+                            CardBoardAppearance(
+                                kind: .video, emphasis: 1, animatesEmphasis: true, isShrunk: false, shrinkAnchor: .zero,
+                                shrinkMinScale: 0.5, size: CGSize(width: Self.side, height: Self.side), reduceMotion: false,
+                                isStoring: false, storeAnchor: .center,
+                                offset: CGSize(width: (Self.canvas - Self.side) / 2, height: (Self.canvas - Self.side) / 2))
                         )
-                        .scaleEffect(1)
-                        .opacity(1)
-                        .offset(CGSize(width: (Self.canvas - Self.side) / 2, height: (Self.canvas - Self.side) / 2))
                         .zIndex(1)
                     FolderFocusVeil(focus: focus, isCovered: true)
                         .zIndex(BoardFocus.veilLayer)
@@ -50,8 +47,8 @@ struct VideoCardAppKitTests {
             }
         }
         #expect(probe.isInWindow, "a view do AppKit saiu da janela: o SwiftUI pôs o quadro amarelo no lugar")
-        // Sem pasta em foco nada cobre o vídeo: o meio sai vermelho, sem o amarelo do espaço reservado.
-        if !veiled { #expect(probe.green < 0.1, "verde médio \(probe.green): o vídeo não saiu desenhado") }
+        // Sem pasta em foco nem chegada em curso nada cobre o vídeo: o meio sai vermelho, sem o amarelo do espaço reservado.
+        if !veiled && !withMoment { #expect(probe.green < 0.1, "verde médio \(probe.green): o vídeo não saiu desenhado") }
     }
 
     /// Monta `wrap(camada vermelha de 40 pt)` numa janela fora do caminho, deixa desenhar e devolve se a camada está na janela e o verde
