@@ -239,13 +239,11 @@ struct BoardCanvasView: View {
                         .transaction(value: itemEmphasis) { transaction in
                             if !hero.presented.isEmpty { transaction.animation = nil }
                         }
-                        // Sobre uma pasta: encolhe em direção ao ponteiro para a pasta continuar visível. O vídeo só encolhe, sem o
-                        // shader, para a prévia ao passar o ponteiro continuar funcionando.
+                        // Sobre uma pasta: encolhe em direção ao ponteiro para a pasta continuar visível.
                         .modifier(
                             FolderHoverShrink(
                                 progress: shrink.isShrunk ? 1 : 0, anchor: shrink.anchor, minScale: shrink.minScale,
-                                size: CGSize(width: itemSize.width, height: itemSize.height), reduceMotion: reduceMotion,
-                                allowsDistortion: item.kind != .video)
+                                size: CGSize(width: itemSize.width, height: itemSize.height))
                         )
                         .animation(reduceMotion ? .easeOut(duration: 0.12) : .smooth(duration: 0.35), value: shrink.isShrunk)
                         // Guardado numa pasta: encolhe em direção a ela e some antes de sair do mural.

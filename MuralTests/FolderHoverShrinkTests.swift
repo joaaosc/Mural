@@ -3,7 +3,7 @@ import Testing
 
 @testable import Mural
 
-/// Encolher o cartão sobre a pasta: renderiza o efeito de verdade, com o shader, e mede os pixels.
+/// Encolher o cartão sobre a pasta: renderiza o efeito de verdade e mede os pixels.
 @MainActor
 struct FolderHoverShrinkTests {
     private let cardSize = CGSize(width: 150, height: 190)
@@ -17,7 +17,7 @@ struct FolderHoverShrinkTests {
                     progress: progress,
                     anchor: CGPoint(x: cardSize.width / 2, y: cardSize.height / 2),
                     minScale: FolderHoverShrink.minScale(for: cardSize),
-                    size: cardSize, reduceMotion: false))
+                    size: cardSize))
         let renderer = ImageRenderer(content: view)
         renderer.scale = 1
         let image = try #require(renderer.cgImage)
