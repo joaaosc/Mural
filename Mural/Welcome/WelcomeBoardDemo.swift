@@ -5,7 +5,7 @@ import SwiftUI
 /// `ConnectorLayer`, `InkLayerView`) sobre um `BoardModel` que só existe na memória.
 ///
 /// Simplificado em relação ao mural: não há `BoardWindowSession` (o canvas inteiro depende dela para zoom, rolagem, seleção e
-/// desfazer), então o arrasto, a regra de guardar na pasta (`FolderDropTracker`, os mesmos 1,5 s) e a prévia da pasta são
+/// desfazer), então o arrasto, a regra de guardar na pasta (`FolderDropTracker`, a mesma do mural) e a prévia da pasta são
 /// versões enxutas, desta demonstração. Abrir um cartão não faz nada.
 struct WelcomeBoardDemo: View {
     let scenario: WelcomeDemoScenario
@@ -60,13 +60,6 @@ struct WelcomeBoardDemo: View {
                 try? await Task.sleep(for: .milliseconds(450))
                 guard !Task.isCancelled else { return }
                 withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.25)) { hasArrived = true }
-            }
-            // Libera a pasta depois de `armingDelay` com o cartão em cima dela, como o mural faz.
-            .task(id: drag?.tracker.candidate) {
-                guard drag?.tracker.candidate != nil else { return }
-                try? await Task.sleep(for: .seconds(FolderDropTracker.armingDelay))
-                guard !Task.isCancelled else { return }
-                drag?.tracker.arm()
             }
             // Um arrasto cancelado não chama `onEnded`: o cartão não pode ficar solto no ar.
             .task(id: isDragging) {
@@ -213,9 +206,6 @@ struct WelcomeBoardDemo: View {
         guard var final = drag, final.id == item.id else { return }
         if item.kind != .folder {
             final.tracker.update(folderUnderPointer: folderID(at: location, excluding: item.id))
-            // Decide pelo tempo decorrido sobre a pasta, e não pela tarefa que a libera: com o sistema ocupado, ela pode
-            // acordar só depois do soltar.
-            final.tracker.arm()
             if let destination = final.tracker.target {
                 withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .smooth(duration: 0.3)) {
                     content.model.moveIntoFolder(item.id, folderID: destination)
@@ -251,8 +241,7 @@ struct WelcomeBoardDemo: View {
     }
 
     private func highlight(for item: BoardItem) -> DropHighlightState {
-        guard item.kind == .folder, let tracker = drag?.tracker, tracker.candidate == item.id else { return .none }
-        return tracker.isArmed ? .armed : .pending
+        item.kind == .folder && drag?.tracker.target == item.id ? .armed : .none
     }
 
     // MARK: Ligação

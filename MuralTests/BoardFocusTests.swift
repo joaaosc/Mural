@@ -157,7 +157,7 @@ struct BoardFocusTests {
     func noFocusedFolderMeansNoVeil() {
         let dragged = card(.text)
         let target = card(.folder)
-        let focus = BoardFocus(dragged: dragged.id, dropTarget: target.id, dropArmed: true, filter: .notes, colorFilter: .red)
+        let focus = BoardFocus(dragged: dragged.id, dropTarget: target.id, filter: .notes, colorFilter: .red)
         #expect(!focus.hasVeil)
         #expect(!BoardFocus().hasVeil)
         #expect(focus.layer(for: dragged) == 4)

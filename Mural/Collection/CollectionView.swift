@@ -408,8 +408,6 @@ struct CollectionView: View {
         }
         current.translation = value.translation
         current.tracker.update(folderUnderPointer: subfolder(at: value.location, among: current.acceptedFolders))
-        // Na coleção a pasta aceita o post-it na hora; o atraso de 1 s vale só no mural.
-        current.tracker.armImmediately()
         return current
     }
 

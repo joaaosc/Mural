@@ -119,8 +119,7 @@ struct BoardCanvasView: View {
     /// a lê de `folderFocus` (o véu, a prévia e a camada das pastas).
     private var focus: BoardFocus {
         BoardFocus(
-            dragged: drag?.id, dropTarget: drag?.tracker?.candidate, dropArmed: drag?.tracker?.isArmed ?? false, filter: filter,
-            colorFilter: colorFilter)
+            dragged: drag?.id, dropTarget: drag?.tracker?.target, filter: filter, colorFilter: colorFilter)
     }
 
     private var folderFocus: FolderFocus { providedFolderFocus ?? ownFolderFocus }
@@ -145,7 +144,7 @@ struct BoardCanvasView: View {
         // observação: o corpo do mural não passa a depender do foco.
         let alwaysRendered = Set(
             [
-                drag?.id, storing, folderFocus.folderIgnoringObservation, folderFocus.pointerFolder, drag?.tracker?.candidate,
+                drag?.id, storing, folderFocus.folderIgnoringObservation, folderFocus.pointerFolder, drag?.tracker?.target,
                 resizing?.target.itemID,
             ].compactMap { $0 }
         )
@@ -440,11 +439,6 @@ struct BoardCanvasView: View {
             folderFocus.pointerFolder = nil
             hoveredResizable = nil
         }
-        // Libera a pasta depois de `armingDelay` com o ponteiro em cima dela; o toque marca o momento.
-        .task(id: drag?.tracker?.candidate) { await armCandidateFolder() }
-        .onChange(of: drag?.tracker?.target) { _, new in
-            if new != nil { HapticFeedback.play() }
-        }
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: filter)
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: colorFilter)
         // O minimapa e a barra de criar ficam fora do mural (`RootView`).
@@ -678,25 +672,15 @@ struct BoardCanvasView: View {
             anchor = CGPoint(x: pointer.x - origin.width, y: pointer.y - origin.height)
         }
         return (
-            isDragged && drag?.tracker?.candidate != nil,
+            isDragged && drag?.tracker?.target != nil,
             anchor,
             FolderHoverShrink.minScale(for: CGSize(width: size.width, height: size.height))
         )
     }
 
-    /// Destaque da pasta: leve enquanto espera o tempo de liberar, completo quando liberada.
+    /// Destaque da pasta: aceso enquanto ela receberia o cartão arrastado.
     private func highlightState(of item: BoardItem, focus: BoardFocus) -> DropHighlightState {
-        guard focus.dropTarget == item.id else { return .none }
-        return focus.dropArmed ? .armed : .pending
-    }
-
-    /// Espera `armingDelay` com a mesma pasta candidata sob o ponteiro e então a libera. Trocar de pasta
-    /// ou sair dela cancela a tarefa (o `id` muda) e a espera recomeça.
-    private func armCandidateFolder() async {
-        guard let candidate = drag?.tracker?.candidate else { return }
-        try? await Task.sleep(for: .seconds(FolderDropTracker.armingDelay))
-        guard !Task.isCancelled, drag?.tracker?.candidate == candidate else { return }
-        drag?.tracker?.arm()
+        focus.dropTarget == item.id ? .armed : .none
     }
 
     /// Abre um nível e desliga o destaque de pasta: a prévia sai na mesma animação em que
@@ -776,10 +760,8 @@ struct BoardCanvasView: View {
                     final.tracker?.update(
                         folderUnderPointer: folderID(
                             at: value.location, among: final.acceptedRootItems, excluding: item.id))
-                    // Decide pelo tempo decorrido sobre a pasta, e não pela tarefa que a libera: com o sistema ocupado, ela pode
-                    // acordar só depois do soltar, e o cartão ficaria de fora mesmo tendo esperado o suficiente.
-                    final.tracker?.arm()
                     if let destination = final.tracker?.target {
+                        HapticFeedback.play()
                         if let onMoveGroupIntoFolder {
                             onMoveGroupIntoFolder(final.origins, destination)
                         } else {
@@ -816,9 +798,8 @@ struct BoardCanvasView: View {
                         at: value.location,
                         among: final.acceptedRootItems,
                         excluding: item.id))
-                // Pelo tempo decorrido, como no grupo: a tarefa de liberar pode ainda não ter acordado.
-                final.tracker?.arm()
                 if let folderID = final.tracker?.target {
+                    HapticFeedback.play()
                     drag = final
                     store(item, in: folderID)
                     return

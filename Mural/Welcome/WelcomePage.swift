@@ -24,7 +24,7 @@ enum WelcomePage: Int, CaseIterable, Identifiable {
         switch self {
         case .gather: "Textos, links e post-its viram cartões. Arraste os cartões daqui para onde quiser."
         case .organize:
-            "Segure um cartão sobre a pasta por um instante e solte para guardá-lo. Passe o ponteiro na pasta para espiar o que há dentro."
+            "Arraste um cartão até a pasta e solte para guardá-lo. Passe o ponteiro na pasta para espiar o que há dentro."
         case .read: "As notas longas abrem numa página de leitura. Aumente o texto e a coluna acompanha."
         case .draw: "Ligue cartões com setas e escreva à mão livre direto no mural."
         case .privacy: "Tudo fica no seu Mac, e o resto só acontece com a sua permissão."

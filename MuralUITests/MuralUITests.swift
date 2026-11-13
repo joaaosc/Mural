@@ -8,8 +8,9 @@ final class MuralUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// Quanto segurar o ponteiro sobre uma pasta antes de soltar o cartão: um pouco mais que o 1,5 s de espera dela.
-    private static let folderHold: TimeInterval = 1.9
+    /// Quanto segurar o ponteiro sobre uma pasta antes de soltar o cartão: a pasta aceita na hora, então basta o arrasto
+    /// assentar, mais curto que os ~0,6 s de quem solta à mão.
+    private static let folderHold: TimeInterval = 0.3
 
     @MainActor
     private func launch(_ argument: String = "-uiTesting", preferences: [String] = []) -> XCUIApplication {
@@ -1427,7 +1428,7 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(folder.waitForExistence(timeout: 10))
 
         let start = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        // A pasta só aceita o cartão depois de 1 s com o ponteiro em cima: segura 1,3 s antes de soltar.
+        // A pasta aceita o cartão assim que o ponteiro chega nela.
         start.click(
             forDuration: 0.3, thenDragTo: folder.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
             withVelocity: .default, thenHoldForDuration: Self.folderHold)
