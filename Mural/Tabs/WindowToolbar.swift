@@ -237,11 +237,12 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             help: "Mostrar ou ocultar os murais (⌃⌘S)", action: #selector(toggleSidebar)
         ) { [weak self] button, _ in
             guard let tabs = self?.tabs else { return }
-            button.isEnabled = tabs.canToggleSidebar
-            button.toolTip =
-                !tabs.canToggleSidebar
-                ? "A janela está estreita demais para mostrar os murais ao lado do mural"
-                : tabs.isSidebarVisible ? "Ocultar os murais (⌃⌘S)" : "Mostrar todos os murais (⌃⌘S)"
+            update(button, \.isEnabled, to: tabs.canToggleSidebar)
+            update(
+                button, \.toolTip,
+                to: !tabs.canToggleSidebar
+                    ? "A janela está estreita demais para mostrar os murais ao lado do mural"
+                    : tabs.isSidebarVisible ? "Ocultar os murais (⌃⌘S)" : "Mostrar todos os murais (⌃⌘S)")
         }
         // A paleta de "Personalizar Barra…" também pede itens, sem pô-los na barra: só a cópia da barra vira a referência que
         // o espaçador mede (a da paleta some ao fechá-la, e a barra deixaria de acompanhar a lista).
@@ -327,9 +328,9 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             guard let self else { return }
             // Com a galeria na frente o mural da aba está escondido: o histórico não age nele.
             let can = redo ? undoState.canRedo : undoState.canUndo
-            button.isEnabled = can && !tabs.showsGallery
+            update(button, \.isEnabled, to: can && !tabs.showsGallery)
             let name = redo ? undoState.redoActionName : undoState.undoActionName
-            button.toolTip = name.isEmpty ? verb : "\(verb) \(name)"
+            update(button, \.toolTip, to: name.isEmpty ? verb : "\(verb) \(name)")
         }
     }
 
@@ -339,10 +340,10 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             action: #selector(showTheme)
         ) { [weak self] button, _ in
             guard let tabs = self?.tabs else { return }
-            button.isEnabled = tabs.canShowTheme
+            update(button, \.isEnabled, to: tabs.canShowTheme)
             let theme = Self.themeDescription(tabs)
-            button.toolTip = "Tema do mural: \(theme)"
-            button.setAccessibilityValue(theme)
+            update(button, \.toolTip, to: "Tema do mural: \(theme)")
+            if button.accessibilityValue() as? String != theme { button.setAccessibilityValue(theme) }
         }
     }
 
@@ -353,11 +354,14 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         ) { [weak self] button, _ in
             guard let self else { return }
             let state = tabs.favoriteState
-            button.isEnabled = state.canToggle
+            update(button, \.isEnabled, to: state.canToggle)
+            // O rótulo não muda com o estado: o VoiceOver diz "Favorito, Sim" ou "Favorito, Não". O valor muda junto com o
+            // coração e a dica: igual, nada a trocar (uma imagem nova refaria o layout da barra a cada evento).
+            let value = state.isFavorite ? "Sim" : "Não"
+            guard button.accessibilityValue() as? String != value else { return }
             button.image = Self.symbol(state.isFavorite ? "heart.fill" : "heart", title: "Favorito")
             button.toolTip = state.isFavorite ? "Tirar dos favoritos" : "Adicionar aos favoritos"
-            // O rótulo não muda com o estado: o VoiceOver diz "Favorito, Sim" ou "Favorito, Não".
-            button.setAccessibilityValue(state.isFavorite ? "Sim" : "Não")
+            button.setAccessibilityValue(value)
         }
     }
 
@@ -367,7 +371,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             help: "Informações do mural", action: #selector(showInfo)
         ) { [weak self] button, _ in
             guard let tabs = self?.tabs else { return }
-            button.isEnabled = tabs.canShowInfo
+            update(button, \.isEnabled, to: tabs.canShowInfo)
         }
     }
 
@@ -377,7 +381,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             help: "Como usar o Mural", action: #selector(showTutorial)
         ) { _, item in
             // Quem desligou o botão nos Ajustes não o vê na barra; o item continua no conjunto, para a ordem não se perder.
-            item.isHidden = !TutorialPreference.showsButton()
+            update(item, \.isHidden, to: !TutorialPreference.showsButton())
         }
         item.visibilityPriority = .low
         return item
@@ -390,7 +394,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             .iCloudShare, title: "Compartilhar", content: ICloudShareToolbarContent(tabs: tabs))
         item.visibilityPriority = .high
         if let validated = item as? ValidatedToolbarItem {
-            validated.onValidate = { [weak self] item in item.isHidden = self?.tabs.shareTarget == nil }
+            validated.onValidate = { [weak self] item in update(item, \.isHidden, to: self?.tabs.shareTarget == nil) }
         }
         return item
     }
@@ -419,7 +423,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             guard let self else { return }
             // Com um mural na frente a casa toma o lugar de grade e lista.
             if item.isHidden != tabs.hasVisibleBoard { item.isHidden = tabs.hasVisibleBoard }
-            button.state = tabs.isGalleryShown(as: layout, stored: MuralTabs.storedGalleryLayout) ? .on : .off
+            update(button, \.state, to: tabs.isGalleryShown(as: layout, stored: MuralTabs.storedGalleryLayout) ? .on : .off)
         }
         (item.view as? NSButton)?.setButtonType(.pushOnPushOff)
         item.visibilityPriority = .low
@@ -431,7 +435,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             .newBoardFolder, title: "Nova Pasta de Murais", symbol: "folder.badge.plus", accessibilityID: "sidebar-new-folder",
             help: "Nova pasta de murais na barra lateral", action: #selector(newBoardFolder)
         ) { [weak self] button, _ in
-            button.isEnabled = self?.tabs.organization.map { $0.isLoaded && !$0.isReadOnly } ?? false
+            update(button, \.isEnabled, to: self?.tabs.organization.map { $0.isLoaded && !$0.isReadOnly } ?? false)
         }
         item.visibilityPriority = .low
         return item
@@ -459,10 +463,10 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             help: "Mostrar o mural inteiro na janela", action: #selector(fitToWindow)
         ) { [weak self] button, _ in
             guard let session = self?.tabs.selected?.session, self?.tabs.hasVisibleBoard == true else {
-                button.isEnabled = false
+                update(button, \.isEnabled, to: false)
                 return
             }
-            button.isEnabled = session.restorationPhase == .ready && session.zoom.isInteractive
+            update(button, \.isEnabled, to: session.restorationPhase == .ready && session.zoom.isInteractive)
         }
     }
 
@@ -472,8 +476,8 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             .minimap, title: "Minimapa", symbol: "map", accessibilityID: "toolbar-minimap",
             help: "Mostrar ou ocultar o minimapa do mural", action: #selector(toggleMinimap)
         ) { [weak self] button, _ in
-            button.state = Self.showsMinimap ? .on : .off
-            button.isEnabled = self?.tabs.hasVisibleBoard == true
+            update(button, \.state, to: Self.showsMinimap ? .on : .off)
+            update(button, \.isEnabled, to: self?.tabs.hasVisibleBoard == true)
         }
         (item.view as? NSButton)?.setButtonType(.pushOnPushOff)
         item.visibilityPriority = .low
@@ -493,7 +497,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             action: note ? #selector(newNote) : #selector(newSticky)
         ) { [weak self] button, _ in
             guard let tabs = self?.tabs else { return }
-            button.isEnabled = tabs.hasVisibleBoard && (tabs.selected?.session.actions.canCreateContent ?? false)
+            update(button, \.isEnabled, to: tabs.hasVisibleBoard && (tabs.selected?.session.actions.canCreateContent ?? false))
         }
     }
 
@@ -656,6 +660,14 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
 
 /// Um item da barra que se revalida sozinho. Para itens com view própria o sistema não liga nem desliga nada: ele chama
 /// `validate()` de tempos em tempos, e o item pergunta ao modelo.
+/// Grava só o que mudou. A barra valida os itens a cada evento do mouse, e uma gravação, mesmo de um valor igual (uma imagem
+/// nova, a dica, a visibilidade), refaz o layout da barra inteira, com as views SwiftUI hospedadas nela.
+private func update<Object: AnyObject, Value: Equatable>(
+    _ object: Object, _ keyPath: ReferenceWritableKeyPath<Object, Value>, to value: Value
+) {
+    if object[keyPath: keyPath] != value { object[keyPath: keyPath] = value }
+}
+
 final class ValidatedToolbarItem: NSToolbarItem {
     var onValidate: ((ValidatedToolbarItem) -> Void)?
 
