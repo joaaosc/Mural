@@ -261,6 +261,57 @@ struct FolderFocusTests {
         #expect(focus.arriving == nil && focus.folder == nil)
     }
 
+    @Test("Trocar de pasta durante a espera recomeça a espera na nova, e só ela entra em foco")
+    func switchingFoldersDuringTheIntentRestartsIt() async throws {
+        let first = UUID()
+        let second = UUID()
+        let focus = FolderFocus()
+        focus.pointerMoved(over: first, inside: true, isIdle: true, isDragging: { false })
+        try await Task.sleep(for: .milliseconds(150))
+        focus.pointerMoved(over: second, inside: true, isIdle: true, isDragging: { false })
+        focus.pointerMoved(over: first, inside: false, isIdle: true, isDragging: { false })
+        #expect(focus.folder == nil, "a troca de pasta não deveria pular a espera")
+        #expect(focus.arriving != first, "a prévia da primeira pasta continuou montada")
+        #expect(try await Self.waitFor { focus.folder == second })
+        #expect(focus.leaving == nil, "a primeira pasta nunca entrou em foco")
+    }
+
+    @Test("Um arrasto que começa no meio da espera (o mural deixa de estar livre) não deixa a pasta entrar em foco")
+    func becomingBusyDuringTheIntentShowsNothing() async throws {
+        final class Flag { var isOn = false }
+        let folder = UUID()
+        let focus = FolderFocus()
+        let dragging = Flag()
+        focus.pointerMoved(over: folder, inside: true, isIdle: true, isDragging: { dragging.isOn })
+        dragging.isOn = true
+        focus.pointerMoved(over: folder, inside: true, isIdle: false, isDragging: { dragging.isOn })
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(focus.folder == nil, "a prévia abriu no meio do arrasto")
+        #expect(focus.pointerFolder == folder, "a pasta sob o ponteiro segue anotada para o fim do arrasto")
+    }
+
+    @Test("A pasta apagada durante a espera não entra em foco: nada de véu ligado sem prévia")
+    func folderDeletedDuringTheIntentShowsNothing() async throws {
+        let model = BoardModel.preview()
+        let folder = try #require(model.rootItems.first { $0.kind == .folder })
+        let focus = FolderFocus()
+        let host = NSHostingView(rootView: CanvasHost(model: model, focus: focus))
+        host.sizingOptions = []
+        let window = NSWindow(
+            contentRect: CGRect(x: 0, y: 0, width: 1_000, height: 700), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderBack(nil)
+        defer { Self.close(window) }
+        _ = try await settled(host, focus)
+
+        focus.pointerMoved(over: folder.id, inside: true, isIdle: true, isDragging: { false })
+        model.delete(folder.id)
+        try await Self.pump(window, for: .milliseconds(600))
+        #expect(focus.folder == nil, "a pasta apagada entrou em foco e ligou o véu")
+        #expect(focus.pointerFolder == nil)
+    }
+
     @Test("Ligar uma ferramenta de desenho tira o foco, esquece a pasta sob o ponteiro, e o véu solta a pasta ao sumir")
     func drawingToolClearsTheFocus() async throws {
         let model = BoardModel.preview()

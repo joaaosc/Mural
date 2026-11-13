@@ -371,6 +371,7 @@ struct BoardCanvasView: View {
         .onChange(of: CGSize(width: extent.width, height: extent.height), initial: true) { zoom.contentExtent = $1 }
         .onChange(of: model.boardRevision, initial: true) {
             zoom.contentGeometry = CanvasZoom.geometry(of: model)
+            dropFocusOfMissingFolder()
         }
         // Sem tinta (o último traço apagado, "Limpar Desenhos…"), a camada de tinta some e não pede mais nada ao cache: os
         // caminhos guardados saem da memória aqui.
@@ -1009,6 +1010,17 @@ struct BoardCanvasView: View {
     }
 
     /// Atualiza a pasta sob o ponteiro, pelo cartão dela ou pela prévia (`FolderFocus.pointerMoved`, com a saída adiada).
+    /// A pasta sob o ponteiro, esperando a intenção ou já em foco, saiu do mural (apagada, desfeita, guardada em outra): o cartão
+    /// dela some sem avisar a saída do ponteiro, e sem isto o véu ligaria (ou ficaria ligado) sem prévia até o ponteiro mexer.
+    private func dropFocusOfMissingFolder() {
+        guard let id = folderFocus.pointerFolder ?? folderFocus.folderIgnoringObservation,
+            model.item(id: id).map({ $0.parentID != nil }) ?? true
+        else { return }
+        folderFocus.pointerFolder = nil
+        folderFocus.exitTask?.cancel()
+        folderFocus.show(nil)
+    }
+
     private func pointerMoved(over folderID: UUID, inside: Bool) {
         folderFocus.pointerMoved(
             over: folderID, inside: inside, isIdle: drag == nil && !isDragging && !isMarqueeActive,
