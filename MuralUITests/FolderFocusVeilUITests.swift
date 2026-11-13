@@ -2,7 +2,7 @@ import AppKit
 import XCTest
 
 /// O esmaecimento do mural com a prévia de uma pasta aberta: os cartões de fora continuam clicáveis (para o XCUITest e para o
-/// Controle por Voz) e esmaecem, os da prévia também respondem ao clique, e o fundo do mural fica como estava.
+/// Controle por Voz) e esmaecem junto com o fundo do mural, por igual, e os da prévia também respondem ao clique.
 final class FolderFocusVeilUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -286,18 +286,17 @@ final class FolderFocusVeilUITests: XCTestCase {
     }
 
     @MainActor
-    func testVeilDimsCardsButNotTheBoardBackgroundLight() throws {
+    func testVeilDimsCardsAndBackgroundEvenlyLight() throws {
         try checkVeil(appearance: "light")
     }
 
     @MainActor
-    func testVeilDimsCardsButNotTheBoardBackgroundDark() throws {
+    func testVeilDimsCardsAndBackgroundEvenlyDark() throws {
         try checkVeil(appearance: "dark")
     }
 
     /// Compara a janela antes e com a prévia aberta: o cartão de fora esmaece e o fundo do mural (longe de todo cartão, da
-    /// prévia e das barras) fica igual. Uma camada da cor do mural por cima de tudo mudaria o fundo, que deixa passar o material
-    /// da janela.
+    /// prévia e das barras) muda por igual em toda a janela, sem a borda de um véu que não chegasse até o fim do fundo.
     @MainActor
     private func checkVeil(appearance: String) throws {
         let app = launch(["-appAppearance", appearance])
@@ -323,7 +322,7 @@ final class FolderFocusVeilUITests: XCTestCase {
 
         // O fundo: uma grade de pontos na área do mural (sem a barra da janela em cima e a barra de criar cartões embaixo).
         var samples = 0
-        var changed = 0
+        var changes: [Double] = []
         var y = windowFrame.minY + 80
         while y < windowFrame.maxY - 110 {
             var x = windowFrame.minX + 16
@@ -332,7 +331,7 @@ final class FolderFocusVeilUITests: XCTestCase {
                 if !peekFrame.contains(point), !cards.contains(where: { $0.contains(point) }) {
                     let pixel = CGPoint(x: (x - windowFrame.minX) * scale, y: (y - windowFrame.minY) * scale)
                     samples += 1
-                    if before.distance(to: during, at: pixel) > 4 { changed += 1 }
+                    changes.append(before.distance(to: during, at: pixel))
                 }
                 x += 12
             }
@@ -348,9 +347,10 @@ final class FolderFocusVeilUITests: XCTestCase {
         let cardDuring = during.average(in: patchInPixels)
         let cardChange = zip(cardBefore, cardDuring).map { abs($0 - $1) }.max() ?? 0
 
+        let spread = (changes.min() ?? 0)...(changes.max() ?? 0)
         let report = """
             aparência: \(appearance)
-            fundo: \(changed) de \(samples) pontos mudaram mais de 4/255
+            fundo: \(samples) pontos, mudança de \(Int(spread.lowerBound)) a \(Int(spread.upperBound)) (0–255)
             cartão "\(Self.outsideName)" (média RGB 0–255): antes \(cardBefore.map { Int($0.rounded()) }), \
             com a prévia \(cardDuring.map { Int($0.rounded()) }), maior mudança \(Int(cardChange.rounded()))
             """
@@ -360,7 +360,8 @@ final class FolderFocusVeilUITests: XCTestCase {
         add(text)
 
         XCTAssertGreaterThan(samples, 500, "a grade deveria achar fundo livre: \(report)")
-        XCTAssertLessThan(Double(changed) / Double(samples), 0.02, "o fundo do mural não deveria mudar: \(report)")
+        // Por igual: a menor e a maior mudança do fundo ficam perto uma da outra (o fundo é um degradê leve).
+        XCTAssertLessThan(spread.upperBound - spread.lowerBound, 8, "o fundo deveria esmaecer por igual: \(report)")
         XCTAssertGreaterThan(cardChange, 6, "o cartão de fora deveria esmaecer: \(report)")
     }
 }

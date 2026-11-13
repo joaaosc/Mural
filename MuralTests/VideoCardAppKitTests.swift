@@ -42,7 +42,7 @@ struct VideoCardAppKitTests {
                         .opacity(1)
                         .offset(CGSize(width: (Self.canvas - Self.side) / 2, height: (Self.canvas - Self.side) / 2))
                         .zIndex(1)
-                    FolderFocusVeil(focus: focus, isCovered: true, paperLight: PaperLightActivity())
+                    FolderFocusVeil(focus: focus, isCovered: true)
                         .zIndex(BoardFocus.veilLayer)
                 }
                 .frame(width: Self.canvas, height: Self.canvas, alignment: .topLeading)

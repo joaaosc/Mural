@@ -101,7 +101,7 @@ struct FolderFocusTests {
         let folder = BoardItem(kind: .folder, title: "Pasta")
         let focus = FolderFocus()
         let window = Self.window(
-            showing: FolderFocusVeil(focus: focus, isCovered: isCovered, paperLight: PaperLightActivity())
+            showing: FolderFocusVeil(focus: focus, isCovered: isCovered)
                 .frame(width: 100, height: 100))
         defer { Self.close(window) }
         focus.show(folder.id)
@@ -130,7 +130,7 @@ struct FolderFocusTests {
         let folder = BoardItem(kind: .folder, title: "Pasta")
         let focus = FolderFocus()
         let window = Self.window(
-            showing: FolderFocusVeil(focus: focus, isCovered: false, paperLight: PaperLightActivity()).frame(width: 100, height: 100))
+            showing: FolderFocusVeil(focus: focus, isCovered: false).frame(width: 100, height: 100))
         defer { Self.close(window) }
         focus.show(folder.id)
         try await Self.pump(window, for: .milliseconds(600))

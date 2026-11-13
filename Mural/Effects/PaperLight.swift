@@ -102,7 +102,7 @@ nonisolated enum PaperLight {
     }
 }
 
-/// O que o canvas sabe e a camada de luz precisa: rolagem, arrasto, pinça e pasta em foco de agora e se há página por cima. Fica fora do canvas
+/// O que o canvas sabe e a camada de luz precisa: rolagem, arrasto e pinça de agora e se há página por cima. Fica fora do canvas
 /// para o canvas não ser reavaliado a cada mudança (só a camada de luz lê estes valores); cada campo muda só na transição
 /// (começou, parou), nunca a cada quadro.
 @MainActor
@@ -112,10 +112,8 @@ final class PaperLightActivity {
     var isDragging = false
     var isPinching = false
     var isCovered = false
-    /// Uma pasta em foco: o véu (`FolderFocusVeil`) esmaece o mural, e a luz por baixo não precisa andar.
-    var isFocusingFolder = false
 
-    var isBusy: Bool { isScrolling || isDragging || isPinching || isFocusingFolder }
+    var isBusy: Bool { isScrolling || isDragging || isPinching }
 }
 
 /// A camada de luz: UMA, no fundo do mural (por cima do degradê, por baixo dos cartões). O retângulo, o relógio e o filtro Metal só

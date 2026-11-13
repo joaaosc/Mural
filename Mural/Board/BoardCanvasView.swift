@@ -290,8 +290,10 @@ struct BoardCanvasView: View {
                     }
                 }
                 // Uma camada só esmaece o mural com uma pasta em foco; a pasta, o destino e o arrastado sobem acima dela
-                // (`BoardFocus.layer`).
-                FolderFocusVeil(focus: folderFocus, isCovered: !hero.presented.isEmpty, paperLight: paperLight)
+                // (`BoardFocus.layer`). Ela passa da área dos cartões uma janela inteira para cada lado: cobre por igual o fundo
+                // à vista também num mural pequeno e na folga do fim da rolagem, sem uma borda de véu no meio da janela.
+                FolderFocusVeil(focus: folderFocus, isCovered: !hero.presented.isEmpty)
+                    .padding(-max(renderViewport.width, renderViewport.height))
                     .zIndex(BoardFocus.veilLayer)
             }
             // Com uma ferramenta de desenho ativa, nenhum cartão recebe clique, arrasto ou ponteiro: tudo é da camada de desenho.
