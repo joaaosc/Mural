@@ -69,10 +69,12 @@ final class FolderFocus {
     static let exitGrace: Duration = .milliseconds(150)
     /// Quanto o ponteiro fica sobre uma pasta, com o mural parado, antes de ela entrar em foco.
     static let entryDelay: Duration = .milliseconds(300)
+    /// Quanto o ponteiro fica sobre a pasta antes de a prévia ser montada, invisível: passar de raspão não monta nada.
+    static let mountDelay: Duration = .milliseconds(100)
 
     /// A pasta em foco: a prévia dela está aberta e o véu esmaece o resto do mural.
     private(set) var folder: UUID?
-    /// A pasta sob o ponteiro esperando `entryDelay` para entrar em foco: a prévia dela já é montada, invisível.
+    /// A pasta sob o ponteiro há `mountDelay`, esperando `entryDelay` para entrar em foco: a prévia dela já é montada, invisível.
     private(set) var arriving: UUID?
     /// A pasta que acabou de sair de foco, enquanto o véu ainda some na tela (a saída anima): ela, a pasta de destino e o cartão
     /// arrastado continuam acima dele até o fim, senão apareceriam esmaecidos por baixo do véu meio opaco. O véu a solta quando
@@ -108,12 +110,16 @@ final class FolderFocus {
         folder = folderID
     }
 
-    /// Começa a esperar a intenção do ponteiro sobre `folderID`; outra pasta recomeça a espera.
+    /// Começa a esperar a intenção do ponteiro sobre `folderID`; outra pasta recomeça a espera. A prévia é montada no meio da
+    /// espera, para o custo de montá-la cair antes da entrada sem pesar em cada pasta que o ponteiro só atravessa.
     private func arrive(at folderID: UUID, isDragging: @escaping () -> Bool) {
         entryTask?.cancel()
-        if arriving != folderID { arriving = folderID }
+        if arriving != nil { arriving = nil }
         entryTask = Task {
-            try? await Task.sleep(for: Self.entryDelay)
+            try? await Task.sleep(for: Self.mountDelay)
+            guard !Task.isCancelled else { return }
+            arriving = folderID
+            try? await Task.sleep(for: Self.entryDelay - Self.mountDelay)
             guard !Task.isCancelled else { return }
             entryTask = nil
             if pointerFolder == folderID, !isDragging() { show(folderID) } else { cancelArrival() }

@@ -243,12 +243,13 @@ struct FolderFocusTests {
         #expect(focus.folder == second, "a troca de pasta esperou de novo")
     }
 
-    @Test("Durante a espera a prévia já é montada, invisível; a entrada em foco ou a saída a desfazem")
+    @Test("A prévia só é montada depois de o ponteiro ficar um pouco na pasta; entrar em foco ou sair a desfaz")
     func arrivingMarksTheFolderUntilItEntersOrLeaves() async throws {
         let folder = UUID()
         let focus = FolderFocus()
         focus.pointerMoved(over: folder, inside: true, isIdle: true, isDragging: { false })
-        #expect(focus.arriving == folder)
+        #expect(focus.arriving == nil, "a prévia foi montada sem o ponteiro parar na pasta")
+        #expect(try await Self.waitFor { focus.arriving == folder })
         #expect(try await Self.waitFor { focus.folder == folder })
         #expect(focus.arriving == nil)
 
@@ -256,9 +257,24 @@ struct FolderFocusTests {
         focus.show(nil)
         focus.veilDidLeave(after: focus.exits)
         focus.pointerMoved(over: other, inside: true, isIdle: true, isDragging: { false })
-        #expect(focus.arriving == other)
+        #expect(try await Self.waitFor { focus.arriving == other })
         focus.pointerMoved(over: other, inside: false, isIdle: true, isDragging: { false })
         #expect(focus.arriving == nil && focus.folder == nil)
+    }
+
+    @Test("Passar o ponteiro de raspão por várias pastas não monta a prévia de nenhuma")
+    func sweepingOverFoldersMountsNothing() async throws {
+        let folders = [UUID(), UUID(), UUID()]
+        let focus = FolderFocus()
+        var mounted = false
+        for folder in folders {
+            focus.pointerMoved(over: folder, inside: true, isIdle: true, isDragging: { false })
+            try await Task.sleep(for: .milliseconds(30))
+            mounted = mounted || focus.arriving != nil
+            focus.pointerMoved(over: folder, inside: false, isIdle: true, isDragging: { false })
+        }
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(!mounted && focus.arriving == nil && focus.folder == nil, "a passagem de raspão montou uma prévia")
     }
 
     @Test("Trocar de pasta durante a espera recomeça a espera na nova, e só ela entra em foco")
