@@ -143,6 +143,10 @@ struct CardButton: View {
                 isStandardSize: isStandardSize)
         }
         .modifier(CardPointerLift(isActive: isEnlarged, isHovering: isHovering))
+        // Voltar a Normal esconde a elevação; sem zerar, ao voltar a Grande com o ponteiro já em outro lugar o cartão nasceria elevado.
+        .onChange(of: isEnlarged) { _, enlarged in
+            if !enlarged, item.kind != .music, !item.isBookCard { isHovering = false }
+        }
 
         if isConfirmingDelete {
             card.confirmationDialog("Apagar “\(item.title)”?", isPresented: $isConfirmingDelete) {
