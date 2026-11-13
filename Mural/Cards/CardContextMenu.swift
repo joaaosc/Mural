@@ -211,6 +211,21 @@ struct CardContextMenu: View {
                 Button("Tamanho padrão") { actions.resize?(item.id, nil) }
                     .disabled(item.size == nil)
             }
+        } else if offers.resize, BoardLayout.supportsSizeSteps(item) {
+            // Sem alças: o tamanho vem só daqui. Normal é o padrão e não deixa tamanho gravado.
+            Picker(
+                "Tamanho",
+                selection: Binding(
+                    get: { BoardLayout.sizeStep(of: item) },
+                    set: { step in
+                        let size = step == .normal ? nil : BoardLayout.size(of: step, for: item)
+                        withAnimation(reduceMotion ? nil : .smooth) { actions.resize?(item.id, size) }
+                    })
+            ) {
+                ForEach(CardSizeStep.allCases, id: \.self) { step in
+                    Text(step.title).tag(step)
+                }
+            }
         } else if offers.resize, let current = BoardLayout.calendarCardSize(of: item) {
             // Os mesmos tamanhos em que o arrasto do canto encaixa; o médio é o padrão.
             Picker(
@@ -267,6 +282,17 @@ struct CardContextMenu: View {
             } else {
                 _ = model.setColorTag(color, for: item.id)
             }
+        }
+    }
+}
+
+extension CardSizeStep {
+    /// O nome do passo no menu "Tamanho".
+    var title: LocalizedStringKey {
+        switch self {
+        case .normal: "Normal"
+        case .large: "Grande"
+        case .extraLarge: "Extra"
         }
     }
 }
