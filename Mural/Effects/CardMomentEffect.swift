@@ -2,7 +2,7 @@ import MuralKit
 import SwiftUI
 
 /// Os momentos curtos dos cartões de um mural: chegar (criado, colado, solto ou devolvido pelo desfazer), receber um cartão (pasta),
-/// encaixar num tamanho e se desfazer em grão ao ser apagado. Cada cartão guarda só o último; um novo substitui o anterior e toca de novo.
+/// encaixar num tamanho e se desfazer (sumir encolhendo um pouco) ao ser apagado. Cada cartão guarda só o último; um novo substitui o anterior e toca de novo.
 @MainActor
 @Observable
 final class CardMoments {
@@ -23,19 +23,6 @@ final class CardMoments {
             case .receive: 0.3
             case .snap: 0.25
             case .dissolve: CardMoments.dissolveDuration
-            }
-        }
-
-        /// Se o momento passa pelo shader. A chegada é só escala e opacidade (`CardMoments.arrivalLook`), sem filtro.
-        var usesShader: Bool { kind != .arrival }
-
-        /// O modo do shader `muralCardMoment` (a chegada não usa o shader: o 0 não tem desenho).
-        var mode: Float {
-            switch kind {
-            case .arrival: 0
-            case .receive: 1
-            case .snap: 2
-            case .dissolve: 3
             }
         }
 
@@ -71,11 +58,26 @@ final class CardMoments {
         return (0.96 + 0.04 * eased, eased)
     }
 
-    /// Quanto o cartão apagado leva para se desfazer em grão, em segundos.
+    /// Escala e opacidade do cartão num momento, com `progress` de 0 a 1 (sem momento, o cartão como está). Só escala e
+    /// opacidade, nada de filtro: receber é um pulso de 3 %, encaixar um de 1,5 %, e o apagado some encolhendo até 96 %
+    /// (e fica em opacidade 0 no fim, até o canvas tirá-lo).
+    nonisolated static func look(of kind: Moment.Kind?, progress: Double) -> (scale: Double, opacity: Double) {
+        let t = min(max(progress, 0), 1)
+        let pulse = sin(Double.pi * t)
+        switch kind {
+        case nil: return (1, 1)
+        case .arrival: return arrivalLook(progress: t)
+        case .receive: return (1 + 0.03 * pulse, 1)
+        case .snap: return (1 + 0.015 * pulse, 1)
+        case .dissolve: return (1 - 0.04 * t, 1 - t)
+        }
+    }
+
+    /// Quanto o cartão apagado leva para se desfazer, em segundos.
     nonisolated static let dissolveDuration: Double = 0.32
 
-    /// Até quantos cartões ganham o momento de uma vez. Passou disso (colar 50 fotos), NENHUM toca: uma chuva de ondulações em
-    /// posições soltas deixa de ser um detalhe discreto, e cada uma seria um filtro ligado ao mesmo tempo.
+    /// Até quantos cartões ganham o momento de uma vez. Passou disso (colar 50 fotos), NENHUM toca: uma chuva de pulsos em
+    /// posições soltas deixa de ser um detalhe discreto.
     static let maximumAtOnce = 8
 
     /// Um cartão apagado que ainda se desfaz na tela: o cartão como era e onde ele ficava na pilha do mural.
@@ -90,7 +92,7 @@ final class CardMoments {
     }
 
     /// Os cartões apagados que ainda se desfazem na tela. O modelo já os tirou (apagar vale na hora, com desfazer), mas a view de
-    /// cada um continua montada, com a mesma identidade, até o grão acabar: o canvas os acrescenta à lista que desenha
+    /// cada um continua montada, com a mesma identidade, até o fim do momento: o canvas os acrescenta à lista que desenha
     /// (`drawing(_:in:)`). Só os cartões da ação, no máximo `maximumAtOnce`.
     private(set) var departing: [UUID: Departure] = [:]
 
@@ -121,13 +123,12 @@ final class CardMoments {
         }
     }
 
-    /// Quais tipos se desfazem em grão. O vídeo é do AppKit, que não desenha sob um filtro; a pasta mostra o que tem dentro, e isso
-    /// já saiu do modelo quando o grão começa.
+    /// Quais tipos se desfazem. A pasta mostra o que tem dentro, e isso já saiu do modelo quando o momento começa.
     nonisolated static func dissolves(_ kind: ItemKind) -> Bool {
-        kind != .video && kind != .folder
+        kind != .folder
     }
 
-    /// Faz os cartões apagados (`departures`, tirados do modelo ANTES de apagar) se desfazerem em grão. Passou do teto de uma vez
+    /// Faz os cartões apagados (`departures`, tirados do modelo ANTES de apagar) se desfazerem. Passou do teto de uma vez
     /// (apagar 30 cartões), nenhum se desfaz: somem secos, como sem o efeito. Chamar DEPOIS de apagar: `forget` zera a caixa do cartão.
     func dissolve(_ departures: [Departure], now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         guard departures.count <= Self.maximumAtOnce else { return }
@@ -139,14 +140,14 @@ final class CardMoments {
             slot(for: departure.item.id).moment = Moment(kind: .dissolve, serial: serial, startedAt: now)
         }
         let ids = targets.map(\.item.id)
-        // Um pouco depois do fim do grão o cartão, já transparente, sai da árvore.
+        // Um pouco depois do fim do momento o cartão, já transparente, sai da árvore.
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(Self.dissolveDuration + 0.1))
             self?.finishDeparture(of: ids)
         }
     }
 
-    /// O grão acabou: os cartões saem da lista e a caixa deles é esquecida (menos a de quem voltou com outro momento).
+    /// O momento acabou: os cartões saem da lista e a caixa deles é esquecida (menos a de quem voltou com outro momento).
     func finishDeparture(of ids: [UUID]) {
         for id in ids where departing.removeValue(forKey: id) != nil {
             if slots[id]?.moment?.kind == .dissolve { slots[id] = nil }
@@ -183,48 +184,41 @@ final class CardMoments {
     }
 }
 
-/// O momento de um cartão num filtro só (`layerEffect`), ligado apenas enquanto ele toca: em repouso não há filtro nenhum, e o
-/// cartão fica sempre no mesmo ramo (o filtro liga e desliga por `isEnabled`, como o de esmaecer). A chegada não usa o filtro: é
-/// escala e opacidade, nos mesmos modificadores de sempre (identidade fora da chegada), para o cartão não trocar de ramo.
+/// O momento de um cartão como escala e opacidade comuns (`CardMoments.look`), sem filtro: um filtro Metal, mesmo desligado, faz o
+/// SwiftUI achatar o cartão numa imagem e tirar dele as views do AppKit (a prévia de vídeo). O cartão fica sempre no mesmo ramo, e
+/// fora de um momento os dois modificadores são a identidade.
 ///
 /// O animador só toca quando o gatilho muda, e termina parado no valor final. Por isso o gatilho é uma contagem desta view, que sobe
 /// a cada momento novo e também quando o cartão nasce junto com o momento (`onChange(initial:)`), e cada toque recomeça do zero.
 struct CardMomentEffect: ViewModifier {
     let moments: CardMoments?
     let id: UUID
-    let size: CGSize
-    /// Falso com Reduzir Movimento e no vídeo (o player do AppKit não desenha dentro de um filtro).
+    /// Falso com Reduzir Movimento: sem animação (o cartão apagado some direto).
     let isEnabled: Bool
     /// O cartão já saiu do modelo e só termina de se desfazer. Vem do canvas, e não de uma leitura daqui, para só o cartão que
     /// se desfaz ser reavaliado (a caixa dele foi zerada ao apagar, e a view precisa ler a nova).
     var isDeparting = false
 
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.visualEffectsLevel) private var level
     @State private var plays = 0
     @State private var playing: CardMoments.Moment?
 
     func body(content: Content) -> some View {
-        let moment = isEnabled && level != .off ? moments?.slot(for: id).moment : nil
-        // O brilho mistura para uma cor: branco no escuro e a de destaque no claro, onde clarear um papel branco não se vê.
-        let highlight = colorScheme == .dark ? Color.white : Color.accentColor
-        let mode = playing?.mode ?? 0
+        let animates = isEnabled && level != .off
+        let moment = animates ? moments?.slot(for: id).moment : nil
+        // O primeiro `body` do cartão que nasce roda antes do `onChange` marcar `playing`: o momento atual já vale aqui, para a
+        // chegada começar em opacidade 0 em vez de piscar o cartão inteiro por um quadro.
+        let pending = moment.flatMap { $0.shouldPlay(afterSerial: nil, at: ProcessInfo.processInfo.systemUptime) ? $0 : nil }
+        let kind = (playing ?? pending)?.kind
         let duration = playing?.duration ?? 0.3
-        let isPlaying = playing != nil
-        let usesShader = playing?.usesShader ?? false
-        let isArrival = playing?.kind == .arrival
+        // Sem animação, o cartão que se desfaz some na hora: ele só espera o canvas tirá-lo.
+        let vanished = isDeparting && !animates
         content
-            .keyframeAnimator(initialValue: 0.0, trigger: plays) { [size] content, progress in
-                content.layerEffect(
-                    ShaderLibrary.default.muralCardMoment(
-                        .float2(size), .float(mode), .float(Float(progress)), .float(Float(duration)), .color(highlight)),
-                    maxSampleOffset: CGSize(width: 8, height: 8),
-                    // O cartão que se desfaz fica filtrado até o fim (o último valor, 1, é ele todo transparente); os demais
-                    // momentos voltam ao cartão inteiro.
-                    isEnabled: isPlaying && usesShader && progress > 0 && (progress < 1 || mode > 2.5)
-                )
-                .scaleEffect(isArrival ? CardMoments.arrivalLook(progress: progress).scale : 1)
-                .opacity(isArrival ? CardMoments.arrivalLook(progress: progress).opacity : 1)
+            .keyframeAnimator(initialValue: 0.0, trigger: plays) { content, progress in
+                let look = CardMoments.look(of: kind, progress: progress)
+                content
+                    .scaleEffect(look.scale)
+                    .opacity(vanished ? 0 : look.opacity)
             } keyframes: { _ in
                 KeyframeTrack {
                     MoveKeyframe(0.0)
@@ -243,30 +237,26 @@ struct CardMomentEffect: ViewModifier {
 }
 
 #if DEBUG
-/// Cada momento parado num instante, ao lado do cartão sem filtro: a prévia não anima, então mostra o pico de cada um.
+/// Cada momento parado no pico, ao lado do cartão sem efeito: a prévia não anima.
 private struct CardMomentsPreview: View {
-    @Environment(\.colorScheme) private var colorScheme
-    private let size = CGSize(width: 160, height: 110)
-    private let samples: [(String, Float, Double, Double)] = [
-        ("Sem filtro", -1, 0, 0), ("Pasta recebe", 1, 0.5, 0.3), ("Encaixe", 2, 0.45, 0.25),
+    private let samples: [(String, CardMoments.Moment.Kind?, Double)] = [
+        ("Sem efeito", nil, 0), ("Pasta recebe", .receive, 0.5), ("Encaixe", .snap, 0.5), ("Apagando", .dissolve, 0.5),
     ]
 
     var body: some View {
         HStack(spacing: 20) {
-            ForEach(samples, id: \.0) { title, mode, progress, duration in
+            ForEach(samples, id: \.0) { title, kind, progress in
+                let look = CardMoments.look(of: kind, progress: progress)
                 VStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Reunião de planejamento").font(.headline)
                         Text("20:00 – 21:00").font(.caption).foregroundStyle(.secondary)
                     }
                     .padding(10)
-                    .frame(width: size.width, height: size.height, alignment: .topLeading)
+                    .frame(width: 160, height: 110, alignment: .topLeading)
                     .background(Theme.paper, in: .rect(cornerRadius: Theme.cardCorner))
-                    .layerEffect(
-                        ShaderLibrary.default.muralCardMoment(
-                            .float2(size), .float(mode), .float(Float(progress)), .float(Float(duration)),
-                            .color(colorScheme == .dark ? .white : .accentColor)),
-                        maxSampleOffset: CGSize(width: 8, height: 8), isEnabled: mode >= 0)
+                    .scaleEffect(look.scale)
+                    .opacity(look.opacity)
                     Text(title).font(.caption)
                 }
             }
@@ -276,7 +266,7 @@ private struct CardMomentsPreview: View {
     }
 }
 
-#Preview("Momentos dos cartões", traits: .fixedLayout(width: 760, height: 200)) {
+#Preview("Momentos dos cartões", traits: .fixedLayout(width: 860, height: 200)) {
     CardMomentsPreview()
 }
 #endif

@@ -190,7 +190,7 @@ struct BoardCanvasView: View {
             freeTextSizes: freeTextSizes,
             itemSizeOverride: itemSizeOverride,
             freeTextSizeOverride: freeTextSizeOverride)
-        // Os cartões apagados que ainda se desfazem em grão (já fora do modelo) seguem na lista até o fim do efeito.
+        // Os cartões apagados que ainda se desfazem (já fora do modelo) seguem na lista até o fim do efeito.
         let renderedItems = moments?.drawing(rendered.items, in: model) ?? rendered.items
         let renderedFreeTexts = rendered.freeTexts
         let inkMode = inkTools?.mode
@@ -234,22 +234,14 @@ struct BoardCanvasView: View {
                             rendersContent: rendered.visualItemIDs.contains(item.id) || moments?.isDeparting(item.id) == true,
                             peek: peek
                         )
-                        .cardEmphasis(itemEmphasis, kind: item.kind)
-                        // Com uma página aberta (`open`), o canvas fica coberto por ela: a mudança de destaque não anima por baixo.
-                        .transaction(value: itemEmphasis) { transaction in
-                            if !hero.presented.isEmpty { transaction.animation = nil }
-                        }
-                        // Sobre uma pasta: encolhe em direção ao ponteiro para a pasta continuar visível.
                         .modifier(
-                            FolderHoverShrink(
-                                progress: shrink.isShrunk ? 1 : 0, anchor: shrink.anchor, minScale: shrink.minScale,
-                                size: CGSize(width: itemSize.width, height: itemSize.height))
+                            CardBoardAppearance(
+                                kind: item.kind, emphasis: itemEmphasis, animatesEmphasis: hero.presented.isEmpty,
+                                isShrunk: shrink.isShrunk, shrinkAnchor: shrink.anchor, shrinkMinScale: shrink.minScale,
+                                size: CGSize(width: itemSize.width, height: itemSize.height), reduceMotion: reduceMotion,
+                                isStoring: storing == item.id, storeAnchor: storeAnchor(for: item, size: itemSize),
+                                offset: offset(for: item))
                         )
-                        .animation(reduceMotion ? .easeOut(duration: 0.12) : .smooth(duration: 0.35), value: shrink.isShrunk)
-                        // Guardado numa pasta: encolhe em direção a ela e some antes de sair do mural.
-                        .scaleEffect(storing == item.id ? 0.1 : 1, anchor: storeAnchor(for: item, size: itemSize))
-                        .opacity(storing == item.id ? 0 : 1)
-                        .offset(offset(for: item))
                         // A camada, com a subida acima do véu da pasta em foco, do arrastado e do destino, mora num modificador: só
                         // ele (e só nas pastas e no arrastado) lê a pasta em foco.
                         .modifier(
@@ -478,7 +470,7 @@ struct BoardCanvasView: View {
         if item.kind == .folder {
             cardButton(item, open: [.collection(item.id)], size: size, rendersContent: rendersContent)
                 .frame(width: size.width, height: size.height)
-                .modifier(cardMoment(for: item, size: size))
+                .modifier(cardMoment(for: item))
                 .dropTargetHighlight(highlightState(of: item, focus: focus))
                 .highPriorityGesture(moveGesture(for: item))
                 .onHover { inside in pointerMoved(over: item.id, inside: inside) }
@@ -502,7 +494,7 @@ struct BoardCanvasView: View {
         } else if BoardLayout.isResizable(item) {
             cardButton(item, open: [.item(item.id)], size: size, rendersContent: rendersContent)
                 .frame(width: size.width, height: size.height)
-                .modifier(cardMoment(for: item, size: size))
+                .modifier(cardMoment(for: item))
                 // A letra e a margem do post-it acompanham o tamanho mostrado, inclusive durante o arrasto do canto.
                 .contentScaled(for: item, width: size.width, height: size.height)
                 // A alça vem antes do gesto: o arrasto que começa nela chega ao gesto do cartão, que decide pelo canto.
@@ -516,27 +508,19 @@ struct BoardCanvasView: View {
                 )
                 .onHover { inside in resizableHoverChanged(.item(item.id), inside: inside) }
                 .highPriorityGesture(moveGesture(for: item))
-        } else if item.kind == .video {
-            // Sem o filtro dos momentos, nem desligado: um `layerEffect` na árvore, mesmo com `isEnabled` falso, faz o SwiftUI
-            // achatar o cartão numa imagem, e a prévia ao passar o ponteiro (uma view do AppKit) vira o quadro amarelo de
-            // proibido. O vídeo não toca momento nenhum nem se desfaz em grão (`CardMoments.dissolves`).
-            cardButton(item, open: [.item(item.id)], size: size, rendersContent: rendersContent)
-                .frame(width: size.width, height: size.height)
-                .highPriorityGesture(moveGesture(for: item))
         } else {
             cardButton(item, open: [.item(item.id)], size: size, rendersContent: rendersContent)
                 .frame(width: size.width, height: size.height)
-                .modifier(cardMoment(for: item, size: size))
+                .modifier(cardMoment(for: item))
                 .highPriorityGesture(moveGesture(for: item))
         }
     }
 
-    /// O momento curto do cartão (chegar, receber, encaixar) só na face dele, logo depois do quadro: a prévia da pasta, a alça e a
-    /// etiqueta de redimensionar ficam fora do quadro e não passam pelo filtro.
-    private func cardMoment(for item: BoardItem, size: BoardSize) -> CardMomentEffect {
+    /// O momento curto do cartão (chegar, receber, encaixar, se desfazer) só na face dele, logo depois do quadro: a prévia da pasta,
+    /// a alça e a etiqueta de redimensionar ficam fora do quadro e não passam pelo efeito.
+    private func cardMoment(for item: BoardItem) -> CardMomentEffect {
         CardMomentEffect(
-            moments: moments, id: item.id, size: CGSize(width: size.width, height: size.height),
-            isEnabled: !reduceMotion && CardEmphasisEffect.usesShader(for: item.kind),
+            moments: moments, id: item.id, isEnabled: !reduceMotion,
             isDeparting: moments?.isDeparting(item.id) ?? false)
     }
 

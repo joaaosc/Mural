@@ -75,22 +75,43 @@ struct CardMomentsTests {
         #expect(moments.moment(for: one) == nil)
     }
 
-    @Test("Cada momento tem a sua duração e o seu modo no shader")
-    func durationsAndModes() {
-        let kinds: [CardMoments.Moment.Kind] = [.arrival, .receive, .snap]
+    @Test("Cada momento tem a sua duração")
+    func durations() {
+        let kinds: [CardMoments.Moment.Kind] = [.arrival, .receive, .snap, .dissolve]
         let moments = kinds.enumerated().map { CardMoments.Moment(kind: $1, serial: $0, startedAt: 0) }
-        #expect(moments.map(\.duration) == [0.25, 0.3, 0.25])
-        #expect(moments.map(\.mode) == [0, 1, 2])
+        #expect(moments.map(\.duration) == [0.25, 0.3, 0.25, 0.32])
     }
 
-    @Test("A chegada é entrada simples, sem shader: cresce de 96 % a 100 % e ganha opacidade, sem passar de 1")
-    func arrivalIsASimpleEntrance() {
-        let kinds: [CardMoments.Moment.Kind] = [.arrival, .receive, .snap, .dissolve]
-        let usesShader = kinds.map { CardMoments.Moment(kind: $0, serial: 0, startedAt: 0).usesShader }
-        #expect(usesShader == [false, true, true, true])
+    @Test("Receber e encaixar são pulsos de escala (3 % e 1,5 %) que voltam a 1; sem momento, o cartão fica como está")
+    func pulses() {
+        for (kind, peak) in [(CardMoments.Moment.Kind.receive, 1.03), (.snap, 1.015)] {
+            #expect(CardMoments.look(of: kind, progress: 0) == (1, 1))
+            #expect(abs(CardMoments.look(of: kind, progress: 0.5).scale - peak) < 1e-9)
+            #expect(CardMoments.look(of: kind, progress: 0.5).opacity == 1)
+            let end = CardMoments.look(of: kind, progress: 1)
+            #expect(abs(end.scale - 1) < 1e-9 && end.opacity == 1)
+        }
+        #expect(CardMoments.look(of: nil, progress: 0.5) == (1, 1))
+    }
 
+    @Test("Apagar: opacidade 1 → 0 e escala 1 → 0,96, e o cartão termina invisível")
+    func dissolveLook() {
+        #expect(CardMoments.look(of: .dissolve, progress: 0) == (1, 1))
+        let end = CardMoments.look(of: .dissolve, progress: 1)
+        #expect(abs(end.scale - 0.96) < 1e-9 && end.opacity == 0)
+        var previous = 1.0
+        for step in 1...10 {
+            let opacity = CardMoments.look(of: .dissolve, progress: Double(step) / 10).opacity
+            #expect(opacity <= previous)
+            previous = opacity
+        }
+    }
+
+    @Test("A chegada é entrada simples: cresce de 96 % a 100 % e ganha opacidade, sem passar de 1")
+    func arrivalIsASimpleEntrance() {
         let start = CardMoments.arrivalLook(progress: 0)
         #expect(start.scale == 0.96 && start.opacity == 0)
+        #expect(CardMoments.look(of: .arrival, progress: 0) == (0.96, 0))
         let end = CardMoments.arrivalLook(progress: 1)
         #expect(end.scale == 1 && end.opacity == 1)
         var previous = start

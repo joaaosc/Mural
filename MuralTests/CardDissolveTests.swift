@@ -4,7 +4,7 @@ import Testing
 
 @testable import Mural
 
-@Suite("Cartão apagado se desfaz em grão")
+@Suite("Cartão apagado se desfaz")
 @MainActor
 struct CardDissolveTests {
     private func item(_ kind: ItemKind = .sticky) -> BoardItem {
@@ -20,18 +20,18 @@ struct CardDissolveTests {
         return BoardModel(board: Board(items: items), store: BoardStore(directory: directory), persistence: .deferred)
     }
 
-    @Test("Apagar guarda o cartão e começa o momento de desfazer na caixa dele, com a duração e o modo do shader")
+    @Test("Apagar guarda o cartão e começa o momento de desfazer na caixa dele, com a duração")
     func dissolveStartsTheMoment() throws {
         let moments = CardMoments()
         let card = item(.text)
         moments.dissolve([departure(card)], now: 10)
         #expect(moments.isDeparting(card.id))
         let moment = try #require(moments.moment(for: card.id))
-        #expect(moment.kind == .dissolve && moment.mode == 3 && moment.startedAt == 10)
+        #expect(moment.kind == .dissolve && moment.startedAt == 10)
         #expect(moment.duration == CardMoments.dissolveDuration && moment.duration <= 0.35)
     }
 
-    @Test("Até 8 cartões se desfazem; apagar mais que isso some seco, e vídeo e pasta nunca se desfazem")
+    @Test("Até 8 cartões se desfazem; apagar mais que isso some seco, e a pasta nunca se desfaz")
     func capAndKinds() {
         let moments = CardMoments()
         let few = (0..<CardMoments.maximumAtOnce).map { _ in item() }
@@ -42,12 +42,12 @@ struct CardDissolveTests {
         moments.dissolve(over.map { departure($0) }, now: 2)
         #expect(over.allSatisfy { !moments.isDeparting($0.id) && moments.moment(for: $0.id) == nil })
 
-        // O vídeo é do AppKit (não desenha sob filtro) e a pasta mostra o que já saiu do modelo.
+        // A pasta mostra o que já saiu do modelo; o vídeo se desfaz como os outros.
         let video = item(.video)
         let folder = item(.folder)
         let note = item(.text)
         moments.dissolve([video, folder, note].map { departure($0) }, now: 3)
-        #expect(!moments.isDeparting(video.id) && !moments.isDeparting(folder.id) && moments.isDeparting(note.id))
+        #expect(moments.isDeparting(video.id) && !moments.isDeparting(folder.id) && moments.isDeparting(note.id))
     }
 
     @Test("O canvas desenha o cartão que se desfaz enquanto o modelo não o tem; se ele voltou, não aparece em dobro")
@@ -116,7 +116,7 @@ struct CardDissolveTests {
         #expect(!moments.isDeparting(other.id))
     }
 
-    @Test("Terminado o grão, o cartão sai da lista e a caixa é esquecida, mas a de quem voltou com outro momento fica")
+    @Test("Terminado o momento, o cartão sai da lista e a caixa é esquecida, mas a de quem voltou com outro momento fica")
     func finishForgetsTheSlot() {
         let moments = CardMoments()
         let done = item(.text)
@@ -128,7 +128,7 @@ struct CardDissolveTests {
         #expect(moments.moment(for: back.id)?.kind == .arrival)
     }
 
-    @Test("O grão termina sozinho, um pouco depois do fim da animação")
+    @Test("O momento termina sozinho, um pouco depois do fim da animação")
     func endsByItself() async throws {
         let moments = CardMoments()
         let card = item(.text)
