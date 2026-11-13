@@ -211,8 +211,7 @@ private struct LoadedRootView: View {
                     .ignoresSafeArea(edges: .vertical)
             }
 
-            // Uma camada só por cima do mural e das páginas (que têm `zIndex` próprio): as ondas de luz (conteúdo que cai, pasta que
-            // abre e fecha).
+            // Uma camada só por cima do mural e das páginas (que têm `zIndex` próprio): a onda de luz da pasta que abre e fecha.
             LightWaveOverlay(waves: session.waves)
                 .zIndex(1_000)
         }

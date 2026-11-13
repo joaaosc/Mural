@@ -1,7 +1,7 @@
 import AppKit
 import MuralKit
 
-/// Os efeitos visuais curtos que a sessão dispara no mural (desfazer em grão, onda da pasta, brilho de ligação). Eles só desenham:
+/// Os efeitos visuais curtos que a sessão dispara no mural (cartão que se desfaz, onda da pasta, brilho de ligação). Eles só desenham:
 /// o modelo e o desfazer mudam na hora, como sem o efeito.
 extension BoardWindowSession {
     /// Se os efeitos curtos valem agora: o nível de Ajustes › Aparência e Reduzir Movimento do sistema. O SwiftUI só entrega o
@@ -12,7 +12,7 @@ extension BoardWindowSession {
 
     // MARK: Apagar
 
-    /// Os cartões soltos que vão se desfazer em grão, tirados do modelo ANTES de apagar (depois, não há mais o que desenhar), cada
+    /// Os cartões soltos que vão se desfazer, tirados do modelo ANTES de apagar (depois, não há mais o que desenhar), cada
     /// um com o lugar dele na pilha do mural. Vazio onde não há mural à vista (uma pasta aberta cobre o canvas) ou com os efeitos
     /// desligados.
     func departureSnapshots(
@@ -28,7 +28,7 @@ extension BoardWindowSession {
         }
     }
 
-    /// Começa o grão dos que realmente saíram do modelo (`snapshots` vem de `departureSnapshots`). Se apagar foi recusado, o cartão
+    /// Começa o desfazer dos que realmente saíram do modelo (`snapshots` vem de `departureSnapshots`). Se apagar foi recusado, o cartão
     /// continua no mural e não se desfaz.
     func playDeparture(of snapshots: [CardMoments.Departure]) {
         guard let model, !snapshots.isEmpty else { return }

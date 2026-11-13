@@ -7,7 +7,7 @@ import SwiftUI
 /// saída do ponteiro numa pasta.
 ///
 /// A mistura é a comum, sem `blendMode`: um retângulo pintado a `1 − emphasis`. Sobre um cartão opaco dá o mesmo pixel do filtro
-/// de esmaecer de cada cartão (`muralCardEmphasis`: a cor vai à do mural na proporção `1 − destaque`), e o fundo esmaece junto.
+/// esmaecer de cada cartão (`CardEmphasisEffect`: a cor vai à do mural na proporção `1 − destaque`), e o fundo esmaece junto.
 ///
 /// O retângulo só existe na árvore enquanto há pasta em foco; não recebe cliques e não existe para a acessibilidade.
 struct FolderFocusVeil: View {
