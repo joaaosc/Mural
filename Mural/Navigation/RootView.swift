@@ -1187,11 +1187,6 @@ private struct LoadedRootView: View {
                 if item.kind == .pdf || item.kind == .book || item.kind == .text {
                     // O PDF, o livro e a nota ganham o painel de leitura à direita; a página recua na largura dele.
                     ReadingPanelHost(tools: readingTools, topInset: toolbarInset) { page }
-                        // A frente de luz na borda do painel, espelhada da lista de murais (antes da animação, para acompanhá-la).
-                        .modifier(
-                            EdgeLightFront(
-                                isShown: readingTools.isPanelOpen, extent: ReadingPanel.width, side: .trailing, topInset: toolbarInset)
-                        )
                         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: readingTools.isPanelOpen)
                 } else {
                     page

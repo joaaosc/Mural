@@ -41,7 +41,6 @@ struct CreationBar: View {
         .buttonStyle(CreationBarButtonStyle())
         .padding(4)
         .glassEffect(.regular, in: .capsule)
-        .controlRipple(in: .capsule)
         .onChange(of: isAppsPresented) { _, presented in
             guard !presented, let app = pendingApp else { return }
             pendingApp = nil

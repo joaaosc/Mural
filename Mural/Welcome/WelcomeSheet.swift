@@ -8,8 +8,6 @@ struct WelcomeSheet: View {
     @State private var model: WelcomeModel
     /// O foco do teclado nasce em "Continuar", como no tutorial: o sistema o poria no primeiro controle da página.
     @FocusState private var isContinueFocused: Bool
-    /// Sobe quando a folha assenta e dispara a passada de luz pelo título, uma vez por abertura.
-    @State private var sheen = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(defaults: UserDefaults = .standard, startingAt page: WelcomePage = .gather, onClose: @escaping () -> Void) {
@@ -25,14 +23,12 @@ struct WelcomeSheet: View {
         .padding(.horizontal, 32)
         .padding(.vertical, 24)
         .frame(width: 760, height: 540)
-        .screenSheen()
         .defaultFocus($isContinueFocused, true)
         // Com a folha ainda entrando, o foco padrão não pega e cai no primeiro controle: pede de novo depois que ela assenta.
         .task {
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
             isContinueFocused = true
-            sheen += 1
         }
         .onKeyPress(.leftArrow) { go { model.goToPreviousPage() } }
         .onKeyPress(.rightArrow) { go { model.goToNextPage() } }
@@ -51,7 +47,6 @@ struct WelcomeSheet: View {
             VStack(spacing: 8) {
                 Text(model.page.title)
                     .font(.title.weight(.semibold))
-                    .modifier(TitleSheen(trigger: sheen, isEnabled: !reduceMotion))
                     .accessibilityAddTraits(.isHeader)
                 Text(model.page.summary)
                     .font(.body)

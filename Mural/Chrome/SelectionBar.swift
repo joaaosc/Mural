@@ -42,7 +42,6 @@ struct SelectionBar: View {
         // O mesmo recuo da barra de criar: trocar de uma para a outra não faz a barra pular.
         .padding(4)
         .glassEffect(.regular, in: .capsule)
-        .controlRipple(in: .capsule)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("selection-bar")
     }

@@ -23,22 +23,12 @@ extension View {
     }
 }
 
-/// A pergunta que todo efeito transitório novo faz antes de tocar: o nível escolhido nos Ajustes e "Reduzir movimento" do sistema.
-/// Serve às camadas que existem em poucas cópias (a janela, uma barra, uma folha), por isso lê a preferência direto, sem depender de
-/// a raiz da janela ter posto o nível no ambiente (o popover do tema e as folhas têm árvore própria).
-struct TransientEffects: DynamicProperty {
-    @AppStorage(VisualEffectsLevel.storageKey) private var level = VisualEffectsLevel.default
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var isAllowed: Bool { level.allowsTransient(reduceMotion: reduceMotion) }
-}
-
 extension VisualEffectsLevel {
     /// A frase de apoio do seletor nos Ajustes: o que o nível escolhido faz.
     nonisolated var explanation: String {
         switch self {
-        case .full: "Luz e movimento ao mostrar a lista lateral, clicar nos controles, abrir telas e trocar o tema, e fundos animados."
-        case .subtle: "Só as respostas curtas a uma ação (lista lateral, cliques, telas, tema); nada fica em movimento depois."
+        case .full: "Respostas de luz e movimento nos cartões, nas pastas e nas ligações, e fundos animados."
+        case .subtle: "Só as respostas curtas a uma ação (cartões, pastas, ligações); nada fica em movimento depois."
         case .off: "Sem efeitos de luz: tudo muda de estado direto, sem animação extra."
         }
     }

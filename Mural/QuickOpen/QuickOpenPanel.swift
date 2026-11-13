@@ -48,7 +48,6 @@ struct QuickOpenPanel: View {
         .background { Color.clear.glassEffect(reduceTransparency ? .identity : .regular, in: shape) }
         .background(reduceTransparency ? AnyShapeStyle(.background) : AnyShapeStyle(.clear), in: shape)
         .overlay { shape.strokeBorder(.separator, lineWidth: reduceTransparency ? 1 : 0) }
-        .screenSheen(in: shape)
         .clipShape(shape)
         .shadow(color: .black.opacity(reduceTransparency ? 0.2 : 0), radius: 16, y: 8)
         .accessibilityElement(children: .contain)

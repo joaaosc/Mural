@@ -6,7 +6,6 @@ extension View {
     /// larga.
     func integrationSheetSize(minWidth: CGFloat = 440, idealWidth: CGFloat = 560) -> some View {
         frame(minWidth: minWidth, idealWidth: idealWidth, minHeight: 320, idealHeight: 440)
-            .screenSheen()
             .presentationSizing(.form)
     }
 }

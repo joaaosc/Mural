@@ -97,8 +97,6 @@ struct MuralWindowView: View {
         .background(Theme.canvas.ignoresSafeArea())
         // Antes da animação, para ela interpolar o `progress` do marco (ver `SidebarTransition`).
         .modifier(SidebarTransition(isShown: showsSidebar, edge: sidebarEdge))
-        // A frente de luz na borda da lista: também antes da animação, para acompanhar a borda quadro a quadro.
-        .modifier(EdgeLightFront(isShown: showsSidebar, extent: SidebarEdgeMetrics.sidebarExtent))
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: showsSidebar)
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width
@@ -115,8 +113,6 @@ struct MuralWindowView: View {
         .environment(tabs)
         // O nível de efeitos dos Ajustes, lido uma vez aqui e repassado a tudo o que está na janela (cartões, camadas).
         .visualEffectsLevelFromPreferences()
-        // O véu da troca de tema, acima do mural e da lista e abaixo do Abrir Rápido (só existe enquanto a onda toca).
-        .themeSpread(tabs: tabs)
         .overlay { QuickOpenPanel(model: tabs.quickOpen) }
         .sheet(isPresented: $isNewBoardPresented) {
             NameSheet(

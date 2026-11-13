@@ -1,9 +1,7 @@
 import XCTest
 
-/// Os efeitos de luz da janela e dos controles (a frente de luz da lista lateral, a onda de luz dos cliques nas barras, a passada de
-/// luz das telas e a onda da troca de tema). Um teste de interface não vê um efeito de 0,5 s em movimento; o que ele garante é que as
-/// camadas de luz, postas por cima da lista e das barras, NÃO atrapalham: a lista some e volta, o clique chega ao botão da barra, a
-/// folha abre e fecha, e o seletor dos Ajustes muda o nível e a frase de explicação.
+/// A janela e os controles ficam só com o vidro do sistema (sem faixas de luz nem ondas). O que este teste garante: a lista some e
+/// volta, o clique chega ao botão da barra, a folha abre e fecha, e o seletor dos Ajustes mostra o nível e a frase de explicação.
 final class WindowEffectsUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -34,9 +32,8 @@ final class WindowEffectsUITests: XCTestCase {
         add(attachment)
     }
 
-    /// ⌃⌘S esconde e mostra a lista (a frente de luz acompanha a borda por cima dela); o clique em "Apps…" na barra de criar chega ao
-    /// botão e abre o popover (a onda de luz da barra não toma o clique); a folha de um app abre e Esc a fecha (a passada de luz fica
-    /// por cima dela sem tomar o teclado). Nos dois modos de aparência, com a janela anexada.
+    /// ⌃⌘S esconde e mostra a lista; o clique em "Apps…" na barra de criar chega ao botão e abre o popover; a folha de um app abre e
+    /// Esc a fecha. Nos dois modos de aparência, com a janela anexada.
     @MainActor
     func testLightLayersDoNotGetInTheWay() throws {
         for (name, appearance) in [("claro", "light"), ("escuro", "dark")] {
@@ -57,8 +54,6 @@ final class WindowEffectsUITests: XCTestCase {
             row.click()
             let field = app.textFields["place-search-field"]
             XCTAssertTrue(field.waitForExistence(timeout: 5), "a folha do app abre")
-            // A passada de luz da folha espera ~0,35 s e dura 0,5 s: a captura pega a folha já com a luz passando.
-            Thread.sleep(forTimeInterval: 0.6)
             attachWindow(of: app, named: "folha-\(name)")
             app.typeKey(.escape, modifierFlags: [])
             XCTAssertTrue(field.waitForNonExistence(timeout: 5), "Esc fecha a folha")
@@ -93,7 +88,7 @@ final class WindowEffectsUITests: XCTestCase {
         // seletor fica fora da tela, então o teste confere a existência e a frase (lida sem clique). A troca de nível em si é uma
         // preferência (`@AppStorage`) e as frases de cada nível têm teste de unidade.
         XCTAssertTrue(
-            explanation.waitForExistence(timeout: 5) && explanation.label.contains("Luz e movimento"),
+            explanation.waitForExistence(timeout: 5) && explanation.label.contains("Respostas de luz e movimento"),
             "o nível padrão é Completos, com a frase dele: \(explanation.label)")
         app.typeKey("w", modifierFlags: .command)
     }
