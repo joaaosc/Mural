@@ -358,6 +358,30 @@ struct FolderFocusTests {
         #expect(hidden.canvas == start.canvas, "a pasta sair de foco reavaliou o mural")
     }
 
+    @Test("O ponteiro entrar e sair de um post-it mostra e esconde a alça sem reavaliar o corpo do mural")
+    func resizableHoverDoesNotReevaluateTheCanvas() async throws {
+        let model = BoardModel.preview()
+        let sticky = try #require(model.rootItems.first { BoardLayout.isResizable($0) })
+        let focus = FolderFocus()
+        let hover = ResizableHover()
+        let host = NSHostingView(rootView: CanvasHost(model: model, focus: focus, resizableHover: hover))
+        host.sizingOptions = []
+        let window = NSWindow(
+            contentRect: CGRect(x: 0, y: 0, width: 1_000, height: 700), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderBack(nil)
+        defer { Self.close(window) }
+
+        let start = try await settled(host, focus)
+        #expect(start.canvas > 0, "o mural deveria ter sido desenhado")
+        hover.set(.item(sticky.id))
+        let shown = try await settled(host, focus)
+        hover.set(nil)
+        let hidden = try await settled(host, focus)
+        #expect(shown.canvas == start.canvas && hidden.canvas == start.canvas, "o ponteiro sobre o post-it reavaliou o mural")
+    }
+
     /// Desenha até as contagens pararem de mudar (a entrada e a saída da prévia animam por 0,25 s).
     private func settled(_ host: NSView, _ focus: FolderFocus) async throws -> FolderFocus.Evaluations {
         var last = focus.evaluations
@@ -379,6 +403,7 @@ private struct CanvasHost: View {
     let model: BoardModel
     let focus: FolderFocus
     var inkTools: InkToolbox? = nil
+    var resizableHover: ResizableHover? = nil
     @Namespace private var namespace
     @State private var zoom = CanvasZoomController()
     private let boardID = BoardID()
@@ -389,6 +414,7 @@ private struct CanvasHost: View {
             onOpen: { _ in }, boardID: boardID, generation: 0, inkTools: inkTools
         )
         .environment(focus)
+        .environment(resizableHover)
     }
 }
 #endif

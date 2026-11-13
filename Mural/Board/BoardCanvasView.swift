@@ -70,8 +70,11 @@ struct BoardCanvasView: View {
     @State private var drag: CardDrag?
     /// Texto livre arrastado e quanto andou, em pontos do mural (sem zoom).
     @State private var freeTextDrag: FreeTextDrag?
-    /// Post-it, foto ou texto livre com o ponteiro em cima: é quando a alça de redimensionar aparece.
-    @State private var hoveredResizable: ResizeDrag.Target?
+    /// Post-it, foto ou texto livre com o ponteiro em cima: é quando a alça de redimensionar aparece. Fica fora do estado do mural,
+    /// como a pasta em foco: só a alça lê o alvo, e o ponteiro passando pelos cartões não refaz o corpo do mural.
+    @State private var ownResizableHover = ResizableHover()
+    /// Os testes entregam o próprio alvo pelo ambiente, para mudá-lo e contar as avaliações do mural.
+    @Environment(ResizableHover.self) private var providedResizableHover: ResizableHover?
     /// Redimensionamento em andamento e o tamanho que o arrasto do canto dá ao elemento agora, em pontos do mural.
     @State private var resizing: ResizeDrag?
     /// Cartão encolhendo em direção à pasta onde está sendo guardado; sai do mural no fim.
@@ -123,6 +126,7 @@ struct BoardCanvasView: View {
     }
 
     private var folderFocus: FolderFocus { providedFolderFocus ?? ownFolderFocus }
+    private var resizableHover: ResizableHover { providedResizableHover ?? ownResizableHover }
 
     var body: some View {
         #if DEBUG
@@ -152,7 +156,7 @@ struct BoardCanvasView: View {
         let alwaysRenderedFreeTexts = Set(
             [
                 freeTextDrag?.id,
-                hoveredResizable?.freeTextID,
+                resizableHover.targetIgnoringObservation?.freeTextID,
                 resizing?.target.freeTextID,
             ].compactMap { $0 })
         // A seleção por retângulo usa o mapa geométrico completo capturado no início
@@ -280,7 +284,7 @@ struct BoardCanvasView: View {
                             }
                         )
                         // A alça vem antes do gesto: o arrasto que começa nela chega ao gesto do texto, que decide pelo canto.
-                        .resizeHandle(isVisible: showsResizeHandle(for: .freeText(freeText.id)), zoom: zoom.zoom)
+                        .modifier(resizeHandle(for: .freeText(freeText.id)))
                         .resizeCornerPointer(size: freeTextSize, zoom: zoom.zoom, isEnabled: allowsResizeCornerPointer)
                         .onHover { inside in resizableHoverChanged(.freeText(freeText.id), inside: inside) }
                         .offset(freeTextOffset(for: freeText))
@@ -439,7 +443,7 @@ struct BoardCanvasView: View {
             folderFocus.exitTask?.cancel()
             folderFocus.show(nil)
             folderFocus.pointerFolder = nil
-            hoveredResizable = nil
+            resizableHover.set(nil)
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: filter)
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: colorFilter)
@@ -503,7 +507,7 @@ struct BoardCanvasView: View {
                 // A letra e a margem do post-it acompanham o tamanho mostrado, inclusive durante o arrasto do canto.
                 .contentScaled(for: item, width: size.width, height: size.height)
                 // A alça vem antes do gesto: o arrasto que começa nela chega ao gesto do cartão, que decide pelo canto.
-                .resizeHandle(isVisible: showsResizeHandle(for: .item(item.id)), zoom: zoom.zoom)
+                .modifier(resizeHandle(for: .item(item.id)))
                 .resizeCornerPointer(size: size, zoom: zoom.zoom, isEnabled: allowsResizeCornerPointer)
                 .resizeProportionFeedback(
                     resizing?.target == .item(item.id) ? resizing?.proportion : nil,
@@ -962,18 +966,19 @@ struct BoardCanvasView: View {
     }
 
     /// A alça aparece com o ponteiro sobre o elemento ou durante o arrasto do canto; some com o seletor de ⌘ aberto e enquanto
-    /// qualquer elemento está sendo movido ou o retângulo de Shift está aberto.
-    private func showsResizeHandle(for target: ResizeDrag.Target) -> Bool {
-        guard selection?.isActive != true else { return false }
-        if resizing?.target == target { return true }
-        return hoveredResizable == target && resizing == nil && drag == nil && freeTextDrag == nil && !isMarqueeActive
+    /// qualquer elemento está sendo movido ou o retângulo de Shift está aberto. O ponteiro, a alça lê sozinha.
+    private func resizeHandle(for target: ResizeDrag.Target) -> HoveredResizeHandle {
+        let isAllowed = selection?.isActive != true
+        return HoveredResizeHandle(
+            hover: resizableHover, target: target, showsAlways: isAllowed && resizing?.target == target,
+            showsOnHover: isAllowed && resizing == nil && drag == nil && freeTextDrag == nil && !isMarqueeActive, zoom: zoom.zoom)
     }
 
     private func resizableHoverChanged(_ target: ResizeDrag.Target, inside: Bool) {
         if inside {
-            hoveredResizable = target
-        } else if hoveredResizable == target {
-            hoveredResizable = nil
+            resizableHover.set(target)
+        } else if resizableHover.targetIgnoringObservation == target {
+            resizableHover.set(nil)
         }
     }
 
@@ -1111,6 +1116,36 @@ private struct LiveZoomEffect: ViewModifier {
     private func unitPoint(_ point: CGPoint, in size: CGSize) -> UnitPoint {
         guard size.width > 0, size.height > 0 else { return .topLeading }
         return UnitPoint(x: point.x / size.width, y: point.y / size.height)
+    }
+}
+
+/// O post-it, a foto ou o texto livre com o ponteiro em cima, fora do estado do mural: lido só pela alça (`HoveredResizeHandle`).
+@MainActor
+@Observable
+final class ResizableHover {
+    private(set) var target: ResizeDrag.Target?
+    /// O mesmo alvo, lido sem observação: o recorte do mural mantém montado o texto livre sob o ponteiro (a saída do ponteiro
+    /// precisa chegar a ele) sem o corpo do mural passar a depender do ponteiro.
+    @ObservationIgnored private(set) var targetIgnoringObservation: ResizeDrag.Target?
+
+    func set(_ next: ResizeDrag.Target?) {
+        targetIgnoringObservation = next
+        if target != next { target = next }
+    }
+}
+
+/// A alça de redimensionar de um elemento, a única leitora do ponteiro sobre os cartões (`ResizableHover`).
+private struct HoveredResizeHandle: ViewModifier {
+    let hover: ResizableHover
+    let target: ResizeDrag.Target
+    /// Durante o arrasto do canto deste elemento.
+    let showsAlways: Bool
+    /// Nada é movido nem marcado agora: o ponteiro em cima basta.
+    let showsOnHover: Bool
+    let zoom: CGFloat
+
+    func body(content: Content) -> some View {
+        content.resizeHandle(isVisible: showsAlways || (showsOnHover && hover.target == target), zoom: zoom)
     }
 }
 
