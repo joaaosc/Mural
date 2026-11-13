@@ -19,14 +19,17 @@ final class CardMoments {
 
         var duration: Double {
             switch kind {
-            case .arrival: 0.45
+            case .arrival: 0.25
             case .receive: 0.3
             case .snap: 0.25
             case .dissolve: CardMoments.dissolveDuration
             }
         }
 
-        /// O modo do shader `muralCardMoment`.
+        /// Se o momento passa pelo shader. A chegada é só escala e opacidade (`CardMoments.arrivalLook`), sem filtro.
+        var usesShader: Bool { kind != .arrival }
+
+        /// O modo do shader `muralCardMoment` (a chegada não usa o shader: o 0 não tem desenho).
         var mode: Float {
             switch kind {
             case .arrival: 0
@@ -58,6 +61,14 @@ final class CardMoments {
     @Observable
     final class Slot {
         fileprivate(set) var moment: Moment?
+    }
+
+    /// Como o cartão aparece na chegada, com `progress` de 0 a 1: cresce de 96 % a 100 % e ganha opacidade, com desaceleração no fim.
+    /// Sem filtro e sem luz: é uma entrada simples, no padrão do sistema.
+    nonisolated static func arrivalLook(progress: Double) -> (scale: Double, opacity: Double) {
+        let t = min(max(progress, 0), 1)
+        let eased = 1 - (1 - t) * (1 - t) * (1 - t)
+        return (0.96 + 0.04 * eased, eased)
     }
 
     /// Quanto o cartão apagado leva para se desfazer em grão, em segundos.
@@ -173,7 +184,8 @@ final class CardMoments {
 }
 
 /// O momento de um cartão num filtro só (`layerEffect`), ligado apenas enquanto ele toca: em repouso não há filtro nenhum, e o
-/// cartão fica sempre no mesmo ramo (o filtro liga e desliga por `isEnabled`, como o de esmaecer).
+/// cartão fica sempre no mesmo ramo (o filtro liga e desliga por `isEnabled`, como o de esmaecer). A chegada não usa o filtro: é
+/// escala e opacidade, nos mesmos modificadores de sempre (identidade fora da chegada), para o cartão não trocar de ramo.
 ///
 /// O animador só toca quando o gatilho muda, e termina parado no valor final. Por isso o gatilho é uma contagem desta view, que sobe
 /// a cada momento novo e também quando o cartão nasce junto com o momento (`onChange(initial:)`), e cada toque recomeça do zero.
@@ -199,6 +211,8 @@ struct CardMomentEffect: ViewModifier {
         let mode = playing?.mode ?? 0
         let duration = playing?.duration ?? 0.3
         let isPlaying = playing != nil
+        let usesShader = playing?.usesShader ?? false
+        let isArrival = playing?.kind == .arrival
         content
             .keyframeAnimator(initialValue: 0.0, trigger: plays) { [size] content, progress in
                 content.layerEffect(
@@ -207,7 +221,10 @@ struct CardMomentEffect: ViewModifier {
                     maxSampleOffset: CGSize(width: 8, height: 8),
                     // O cartão que se desfaz fica filtrado até o fim (o último valor, 1, é ele todo transparente); os demais
                     // momentos voltam ao cartão inteiro.
-                    isEnabled: isPlaying && progress > 0 && (progress < 1 || mode > 2.5))
+                    isEnabled: isPlaying && usesShader && progress > 0 && (progress < 1 || mode > 2.5)
+                )
+                .scaleEffect(isArrival ? CardMoments.arrivalLook(progress: progress).scale : 1)
+                .opacity(isArrival ? CardMoments.arrivalLook(progress: progress).opacity : 1)
             } keyframes: { _ in
                 KeyframeTrack {
                     MoveKeyframe(0.0)
@@ -231,7 +248,7 @@ private struct CardMomentsPreview: View {
     @Environment(\.colorScheme) private var colorScheme
     private let size = CGSize(width: 160, height: 110)
     private let samples: [(String, Float, Double, Double)] = [
-        ("Sem filtro", -1, 0, 0), ("Chegada", 0, 0.12, 0.45), ("Pasta recebe", 1, 0.5, 0.3), ("Encaixe", 2, 0.45, 0.25),
+        ("Sem filtro", -1, 0, 0), ("Pasta recebe", 1, 0.5, 0.3), ("Encaixe", 2, 0.45, 0.25),
     ]
 
     var body: some View {

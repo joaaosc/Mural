@@ -2204,7 +2204,7 @@ final class BoardWindowSession {
     }
 
     /// Põe na pilha de desfazer a criação destes cartões, textos, traços ou ligações, que já estão no mural: desfazer os apaga,
-    /// refazer os devolve. `landing`: o conteúdo veio de fora (importar, colar, soltar) e cai no mural com uma ondulação de luz.
+    /// refazer os devolve. `landing`: o conteúdo veio de fora (importar, colar, soltar); hoje não muda nada (a entrada do cartão é a mesma).
     func recordCreation(
         _ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = [], strokes: Set<UUID> = [], connectors: Set<UUID> = [],
         landing: Bool = false
@@ -2216,7 +2216,6 @@ final class BoardWindowSession {
         registerUndo(edit, named: name)
         // Só os soltos no mural têm onde tocar: o que nasceu dentro de uma pasta não aparece no canvas.
         moments.start(.arrival, for: items.filter { model.item(id: $0)?.parentID == nil })
-        if landing { playLanding(of: items) }
     }
 
     /// As entradas "Desenhar" das formas que foram para as alças, cada uma com um alvo próprio na pilha: apagar a forma (⌫)

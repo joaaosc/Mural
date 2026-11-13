@@ -30,13 +30,13 @@ struct CardMomentsTests {
 
     @Test("Só vale tocar enquanto o momento não acabou, com uma folga para o onChange atrasado: o cartão que volta depois não o repete")
     func freshness() {
-        // A chegada dura 0,45 s e a folga é de 0,3 s: fresca até 0,75 s depois do começo.
+        // A chegada dura 0,25 s e a folga é de 0,3 s: fresca até 0,55 s depois do começo.
         let arrival = CardMoments.Moment(kind: .arrival, serial: 1, startedAt: 10)
         #expect(arrival.isFresh(at: 10))
         #expect(arrival.isFresh(at: 10.4))
         #expect(arrival.isFresh(at: 10.5))
-        #expect(arrival.isFresh(at: 10.74))
-        #expect(!arrival.isFresh(at: 10.76))
+        #expect(arrival.isFresh(at: 10.54))
+        #expect(!arrival.isFresh(at: 10.56))
         #expect(!arrival.isFresh(at: 60))
         // O encaixe dura 0,25 s: fresco até 0,55 s.
         let snap = CardMoments.Moment(kind: .snap, serial: 2, startedAt: 10)
@@ -79,7 +79,26 @@ struct CardMomentsTests {
     func durationsAndModes() {
         let kinds: [CardMoments.Moment.Kind] = [.arrival, .receive, .snap]
         let moments = kinds.enumerated().map { CardMoments.Moment(kind: $1, serial: $0, startedAt: 0) }
-        #expect(moments.map(\.duration) == [0.45, 0.3, 0.25])
+        #expect(moments.map(\.duration) == [0.25, 0.3, 0.25])
         #expect(moments.map(\.mode) == [0, 1, 2])
+    }
+
+    @Test("A chegada é entrada simples, sem shader: cresce de 96 % a 100 % e ganha opacidade, sem passar de 1")
+    func arrivalIsASimpleEntrance() {
+        let kinds: [CardMoments.Moment.Kind] = [.arrival, .receive, .snap, .dissolve]
+        let usesShader = kinds.map { CardMoments.Moment(kind: $0, serial: 0, startedAt: 0).usesShader }
+        #expect(usesShader == [false, true, true, true])
+
+        let start = CardMoments.arrivalLook(progress: 0)
+        #expect(start.scale == 0.96 && start.opacity == 0)
+        let end = CardMoments.arrivalLook(progress: 1)
+        #expect(end.scale == 1 && end.opacity == 1)
+        var previous = start
+        for step in 1...10 {
+            let look = CardMoments.arrivalLook(progress: Double(step) / 10)
+            #expect(look.scale >= previous.scale && look.opacity >= previous.opacity && look.scale <= 1 && look.opacity <= 1)
+            previous = look
+        }
+        #expect(CardMoments.arrivalLook(progress: -1).opacity == 0 && CardMoments.arrivalLook(progress: 3).opacity == 1)
     }
 }

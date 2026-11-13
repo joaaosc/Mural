@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// As ondas de luz do mural: a ondulação onde o conteúdo novo caiu (colar, soltar, importar) e a onda da pasta que abre ou fecha.
+/// As ondas de luz do mural: a onda da pasta que abre ou fecha.
 /// É o estado das ondas (onde, quando começa e termina, qual substitui qual); a view (`LightWaveOverlay`) só o desenha. Uma onda
 /// nova substitui a anterior, e quem decide se vale tocar (nível dos efeitos, Reduzir Movimento) é quem chama.
 @MainActor
@@ -8,8 +8,6 @@ import SwiftUI
 final class LightWaves {
     nonisolated struct Wave: Equatable, Sendable {
         nonisolated enum Kind: Equatable, Sendable {
-            /// O conteúdo caiu no mural: o anel nasce nele e se espalha.
-            case landing
             /// A pasta abre: o anel nasce no cartão dela e se espalha, como a página.
             case folderOpen
             /// A pasta fecha: o anel volta para o cartão dela.
@@ -27,7 +25,7 @@ final class LightWaves {
         var isInward: Bool { kind == .folderClose }
 
         /// Até onde o anel chega, em pontos.
-        var radius: Double { kind == .landing ? 280 : 460 }
+        var radius: Double { 460 }
 
         /// Se ainda vale tocar agora. Uma onda que ninguém desenhou até o fim (aba em segundo plano, tela ocupada) não aparece tarde.
         func isActive(at now: TimeInterval) -> Bool {

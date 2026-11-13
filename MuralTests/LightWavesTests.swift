@@ -12,9 +12,9 @@ struct LightWavesTests {
     @Test("Uma onda vale por 0,5 s mais a folga e depois não toca mais; a de fechar anda para dentro")
     func startKeepsTheCenterAndTheWindow() throws {
         let waves = LightWaves()
-        waves.start(.landing, at: CGPoint(x: 300, y: 200), now: 10)
+        waves.start(.folderOpen, at: CGPoint(x: 300, y: 200), now: 10)
         let wave = try #require(waves.current)
-        #expect(wave.center == CGPoint(x: 300, y: 200) && wave.kind == .landing && !wave.isInward)
+        #expect(wave.center == CGPoint(x: 300, y: 200) && wave.kind == .folderOpen && !wave.isInward)
         #expect(wave.isActive(at: 10) && wave.isActive(at: 10.7))
         #expect(!wave.isActive(at: 10.85) && !wave.isActive(at: 60))
         #expect(LightWaves.duration <= 0.5)
@@ -26,7 +26,7 @@ struct LightWavesTests {
     @Test("Uma onda nova substitui a anterior, e encerrar a velha não apaga a nova")
     func newerWaveReplacesTheOlder() throws {
         let waves = LightWaves()
-        waves.start(.landing, at: .zero, now: 1)
+        waves.start(.folderClose, at: .zero, now: 1)
         let first = try #require(waves.current)
         waves.start(.folderOpen, at: CGPoint(x: 5, y: 5), now: 1.1)
         let second = try #require(waves.current)
@@ -41,7 +41,7 @@ struct LightWavesTests {
     @Test("A onda termina sozinha, um pouco depois do fim da animação")
     func endsByItself() async throws {
         let waves = LightWaves()
-        waves.start(.landing, at: .zero)
+        waves.start(.folderOpen, at: .zero)
         #expect(waves.current != nil)
         let deadline = ContinuousClock.now + .seconds(10)
         while waves.current != nil, ContinuousClock.now < deadline {
