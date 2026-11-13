@@ -4,13 +4,13 @@ import UniformTypeIdentifiers
 extension View {
     /// O tamanho comum das folhas de "adicionar por app": abre em 560 × 440 pt (a de Lugares e a de Livros, com a prévia ao lado, são
     /// mais largas), nunca menor que o mínimo e a pessoa arrasta a borda até 1 100 × 900 pt. No macOS a folha só é redimensionável
-    /// quando o conteúdo aceita uma faixa de tamanhos (mínimo, ideal e máximo), por isso os três.
+    /// quando o conteúdo aceita uma faixa de tamanhos (mínimo, ideal e máximo) E o dimensionamento é `.fitted`: medido no macOS 27.3, `.form` deixa a folha fixa mesmo com a faixa.
     func integrationSheetSize(minWidth: CGFloat = 440, idealWidth: CGFloat = 560) -> some View {
         frame(
             minWidth: minWidth, idealWidth: idealWidth, maxWidth: 1_100,
             minHeight: 320, idealHeight: 440, maxHeight: 900
         )
-        .presentationSizing(.form)
+        .presentationSizing(.fitted)
     }
 }
 
