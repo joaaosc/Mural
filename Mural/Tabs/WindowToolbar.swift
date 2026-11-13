@@ -658,8 +658,6 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     }
 }
 
-/// Um item da barra que se revalida sozinho. Para itens com view própria o sistema não liga nem desliga nada: ele chama
-/// `validate()` de tempos em tempos, e o item pergunta ao modelo.
 /// Grava só o que mudou. A barra valida os itens a cada evento do mouse, e uma gravação, mesmo de um valor igual (uma imagem
 /// nova, a dica, a visibilidade), refaz o layout da barra inteira, com as views SwiftUI hospedadas nela.
 private func update<Object: AnyObject, Value: Equatable>(
@@ -668,6 +666,8 @@ private func update<Object: AnyObject, Value: Equatable>(
     if object[keyPath: keyPath] != value { object[keyPath: keyPath] = value }
 }
 
+/// Um item da barra que se revalida sozinho. Para itens com view própria o sistema não liga nem desliga nada: ele chama
+/// `validate()` de tempos em tempos, e o item pergunta ao modelo.
 final class ValidatedToolbarItem: NSToolbarItem {
     var onValidate: ((ValidatedToolbarItem) -> Void)?
 
