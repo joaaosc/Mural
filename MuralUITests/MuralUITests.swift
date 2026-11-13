@@ -1455,9 +1455,9 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(reopened.buttons["Today"].waitForNonExistence(timeout: 3), "o cartão não volta ao mural")
     }
 
-    /// Passar por cima da pasta e soltar na hora só reposiciona: a pasta ainda não esperou o 1 s.
+    /// Soltar na hora, sem parar sobre a pasta, já guarda o cartão: a pasta não espera nada.
     @MainActor
-    func testQuickPassOverFolderDoesNotStoreCard() throws {
+    func testQuickDropOnFolderStoresCard() throws {
         let app = launch()
         let card = app.buttons["Today"].firstMatch
         let folder = app.buttons["44th Street"].firstMatch
@@ -1467,9 +1467,9 @@ final class MuralUITests: XCTestCase {
         card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .click(forDuration: 0.3, thenDragTo: folder.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
 
-        // Espera além do atraso: se a pasta aceitasse o cartão, ele já teria saído do mural.
-        Thread.sleep(forTimeInterval: 1.5)
-        XCTAssertTrue(app.buttons["Today"].exists, "soltar antes de 1 s sobre a pasta não guarda o cartão")
+        // Afasta o ponteiro das pastas, para nenhuma prévia mostrar o cartão guardado.
+        app.buttons["Alpha"].firstMatch.hover()
+        XCTAssertTrue(app.buttons["Today"].waitForNonExistence(timeout: 3), "soltar na hora sobre a pasta guarda o cartão")
         XCTAssertFalse(app.buttons["Voltar"].exists, "a pasta não abriu")
     }
 
