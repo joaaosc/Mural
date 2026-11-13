@@ -1,3 +1,4 @@
+import MuralKit
 import SwiftUI
 import Testing
 

@@ -9,6 +9,10 @@ struct CardEmphasisEffect: ViewModifier {
     /// Dá à cobertura o canto do cartão; o tipo de um cartão não muda.
     @AnimatableIgnored var kind: ItemKind = .video
 
+    /// Altura da faixa que cobre o leque da pasta: três miniaturas de 84 pt, a mais baixa 14 pt abaixo do meio e a mais alta 14 acima,
+    /// com a inclinação.
+    private static let fanBandHeight: CGFloat = 130
+
     /// Esmaecido é qualquer destaque abaixo de 1. O ambiente leva só isto, e não o destaque: o destaque anima quadro a
     /// quadro, e cada leitor seria reavaliado em todos eles; o booleano muda só ao cruzar o 1.
     static func isDimmed(_ emphasis: Double) -> Bool { emphasis < 1 }
@@ -28,6 +32,19 @@ struct CardEmphasisEffect: ViewModifier {
                     .opacity(1 - emphasis)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
+            }
+            // O leque da pasta passa da borda direita do quadro (o filtro antigo alcançava o que ultrapassava o quadro): uma
+            // faixa com a altura do leque leva as miniaturas à cor do mural junto com a folha.
+            .overlay(alignment: .trailing) {
+                if kind == .folder {
+                    Rectangle()
+                        .fill(canvas)
+                        .opacity(1 - emphasis)
+                        .frame(width: FolderCard.fanReach, height: Self.fanBandHeight)
+                        .offset(x: FolderCard.fanReach)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
             .environment(\.cardIsDimmed, Self.isDimmed(emphasis))
     }

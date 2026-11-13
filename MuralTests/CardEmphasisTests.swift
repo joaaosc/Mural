@@ -63,7 +63,7 @@ struct CardEmphasisTests {
         }
         let folder = FolderCard(folder: BoardItem(kind: .folder, title: "Pasta"), itemCount: 3, peeks: peeks)
             .frame(width: 150, height: 190)
-            .cardEmphasis(0, kind: .image)
+            .cardEmphasis(0, kind: .folder)
             .padding(80)
             .environment(\.colorScheme, scheme)
         let expected = try Self.centerPixel(Theme.canvas.environment(\.colorScheme, scheme))
