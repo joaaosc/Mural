@@ -93,3 +93,18 @@ struct CardSizeStepTests {
         #expect(try encoder.encode(board.items) == before, "o cartão volta aos mesmos bytes, sem a chave size")
     }
 }
+
+@Suite("Passo marcado no menu Tamanho")
+struct ExactSizeStepTests {
+    @Test("Tamanho guardado que não é um passo exato não marca nenhum, para Normal poder limpá-lo")
+    func inexactSizeMarksNothing() {
+        var note = BoardItem(kind: .text, title: "x")
+        #expect(BoardLayout.exactSizeStep(of: note) == .normal)
+        note.size = BoardLayout.size(of: .large, for: note)
+        #expect(BoardLayout.exactSizeStep(of: note) == .large)
+        note.size = BoardSize(width: 187, height: 241)
+        // O desenho mostra Normal (`sizeStep`), mas o menu não pode marcá-lo: o valor do Picker não mudaria ao escolhê-lo.
+        #expect(BoardLayout.sizeStep(of: note) == .normal)
+        #expect(BoardLayout.exactSizeStep(of: note) == nil)
+    }
+}

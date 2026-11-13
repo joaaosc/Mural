@@ -41,4 +41,12 @@ extension BoardLayout {
         guard let stored = item.size else { return .normal }
         return CardSizeStep.allCases.first { size(of: $0, for: item) == stored } ?? .normal
     }
+
+    /// O passo marcado no menu Tamanho: `nil` quando o tamanho guardado não é exatamente um dos passos. Assim nenhum item fica
+    /// marcado e escolher Normal conta como mudança (grava `size = nil`); com Normal marcado à força, o menu não avisaria nada e o
+    /// valor inexato ficaria no cartão, mantendo o mural no formato que o exige.
+    public static func exactSizeStep(of item: BoardItem) -> CardSizeStep? {
+        guard let stored = item.size else { return .normal }
+        return CardSizeStep.allCases.first { size(of: $0, for: item) == stored }
+    }
 }

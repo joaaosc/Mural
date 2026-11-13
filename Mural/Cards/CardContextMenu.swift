@@ -215,15 +215,16 @@ struct CardContextMenu: View {
             // Sem alças: o tamanho vem só daqui. Normal é o padrão e não deixa tamanho gravado.
             Picker(
                 "Tamanho",
-                selection: Binding(
-                    get: { BoardLayout.sizeStep(of: item) },
+                selection: Binding<CardSizeStep?>(
+                    get: { BoardLayout.exactSizeStep(of: item) },
                     set: { step in
+                        guard let step else { return }
                         let size = step == .normal ? nil : BoardLayout.size(of: step, for: item)
                         withAnimation(reduceMotion ? nil : .smooth) { actions.resize?(item.id, size) }
                     })
             ) {
                 ForEach(CardSizeStep.allCases, id: \.self) { step in
-                    Text(step.title).tag(step)
+                    Text(step.title).tag(Optional(step))
                 }
             }
         } else if offers.resize, let current = BoardLayout.calendarCardSize(of: item) {
