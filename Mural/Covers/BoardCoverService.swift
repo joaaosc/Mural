@@ -245,8 +245,14 @@ final class BoardCoverService {
         guard !pending.isEmpty else { return }
         let entry = pending.removeFirst()
         await process(entry)
+        guard !pending.isEmpty else { return }
+        // Cada capa é desenhada de uma vez na linha principal. Com outras na fila (trocar o tema padrão refaz todas as pedidas),
+        // um quadro de folga entre uma e outra deixa a janela desenhar e atender a pessoa, em vez de travar até a última.
+        try? await Task.sleep(for: Self.breathBetweenCovers)
         if !pending.isEmpty { scheduleDrain() }
     }
+
+    private static let breathBetweenCovers: Duration = .milliseconds(16)
 
     // MARK: Tema
 
