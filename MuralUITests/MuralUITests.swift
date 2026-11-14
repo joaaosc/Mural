@@ -307,8 +307,9 @@ final class MuralUITests: XCTestCase {
         emptySpot.hover()
     }
 
-    /// Mede o arrastar da roda de cor e dos controles do tema próprio nos Ajustes, com o mural de 2.000 cartões aberto atrás:
-    /// cada quadro do arrasto refaz a paleta do app inteiro. Só mede (não corrige); o tema volta ao neutro ao fim.
+    /// Mede o arrastar da roda de cor e dos controles do tema próprio, com o mural de 2.000 cartões aberto atrás: o app
+    /// acompanha o arrasto, e cada passo refaz as cores da janela inteira. Usa o popover de tema da barra: nos Ajustes o editor
+    /// fica abaixo da dobra do formulário, e o arrasto caía fora da janela. Só mede; o mural volta ao tema padrão ao fim.
     @MainActor
     func testCustomThemeDragPerformance() throws {
         try XCTSkipUnless(
@@ -317,43 +318,26 @@ final class MuralUITests: XCTestCase {
         )
         let app = launchPerformanceFixture()
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
-        app.typeKey(",", modifierFlags: .command)
-        let general = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR title == %@", "Geral", "Geral"))
-            .matching(NSPredicate(format: "elementType != %d", XCUIElement.ElementType.staticText.rawValue)).firstMatch
-        XCTAssertTrue(general.waitForExistence(timeout: 10), "a aba Geral dos Ajustes deveria existir")
-        general.click()
-        let custom = app.buttons["settings-theme-custom"].firstMatch
-        XCTAssertTrue(custom.waitForExistence(timeout: 5), "a grade termina em Personalizado…")
-        func reveal(_ element: XCUIElement) {
-            let form = app.scrollViews.containing(.any, identifier: element.identifier).firstMatch
-            for _ in 0..<8 where !element.isHittable {
-                (form.exists ? form : app.windows.firstMatch).scroll(byDeltaX: 0, deltaY: -200)
-            }
-        }
-        // O tema é uma preferência (na suíte dos testes): o neutro volta em qualquer desfecho.
-        addTeardownBlock { @MainActor in
+        let themeButton = app.buttons["toolbar-theme"].firstMatch
+        XCTAssertTrue(themeButton.waitForExistence(timeout: 10), "a barra tem o botão de tema")
+        themeButton.click()
+        let custom = app.buttons["theme-custom"].firstMatch
+        XCTAssertTrue(custom.waitForExistence(timeout: 5), "o popover termina em Personalizado…")
+        // O tema próprio fica no mural da fixture: o padrão volta ao fim da medição e, se ela falhar no meio, pelo desmonte.
+        @MainActor func restoreDefaultTheme() {
             guard app.state != .notRunning else { return }
-            let neutral = app.buttons["settings-theme-neutral"].firstMatch
-            guard neutral.exists, !neutral.isSelected else { return }
-            reveal(neutral)
-            if neutral.isHittable {
-                neutral.click()
-            } else {
-                neutral.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
-            }
+            let reset = app.buttons["Usar o padrão do app"].firstMatch
+            if reset.exists, reset.isHittable { reset.click() }
         }
-        reveal(custom)
-        if custom.isHittable {
-            custom.click()
-        } else {
-            custom.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
-        }
-        let wheel = app.descendants(matching: .any)["settings-theme-custom-wheel"].firstMatch
-        let hue = app.descendants(matching: .any)["settings-theme-custom-hue"].firstMatch
-        let depth = app.descendants(matching: .any)["settings-theme-custom-depth"].firstMatch
+        addTeardownBlock { @MainActor in restoreDefaultTheme() }
+        custom.click()
+        let wheel = app.descendants(matching: .any)["theme-custom-wheel"].firstMatch
+        let hue = app.descendants(matching: .any)["theme-custom-hue"].firstMatch
+        let depth = app.descendants(matching: .any)["theme-custom-depth"].firstMatch
         XCTAssertTrue(wheel.waitForExistence(timeout: 5), "a roda de cor aparece com o tema próprio")
         XCTAssertTrue(hue.exists && depth.exists, "e os controles de matiz e de profundidade")
-        reveal(wheel)
+        // Só arrasta com os três à vista: um ponto fora do popover cairia em outra janela, até de outro app.
+        XCTAssertTrue(wheel.isHittable && hue.isHittable && depth.isHittable, "os controles do tema próprio estão à vista no popover")
         // Pontos calculados uma vez (resolver o elemento a cada passo pediria a árvore de acessibilidade durante a medição).
         func spot(_ element: XCUIElement, _ x: CGFloat, _ y: CGFloat = 0.5) -> XCUICoordinate {
             element.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
@@ -384,7 +368,8 @@ final class MuralUITests: XCTestCase {
             depthLeft.click(forDuration: 0.1, thenDragTo: depthRight, withVelocity: slowly, thenHoldForDuration: 0.1)
             depthRight.click(forDuration: 0.1, thenDragTo: depthLeft, withVelocity: slowly, thenHoldForDuration: 0.1)
         }
-        app.typeKey("w", modifierFlags: .command)
+        restoreDefaultTheme()
+        app.typeKey(.escape, modifierFlags: [])
     }
 
     /// Mede o mural de 2.000 cartões aberto e parado: CPU, memória e relógio de 15 s sem tocar no app. A espera usa um
