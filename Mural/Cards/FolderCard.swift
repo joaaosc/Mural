@@ -45,8 +45,7 @@ struct FolderCard: View {
     var body: some View {
         ZStack {
             fan
-            Theme.cardShape
-                .fill(Theme.paperBack)
+            ThemeFill(\.paperBack, in: Theme.cardShape)
                 .overlay {
                     if let tag = folder.colorTag {
                         Theme.cardShape

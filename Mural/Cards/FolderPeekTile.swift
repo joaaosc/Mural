@@ -61,7 +61,7 @@ struct FolderPeekTile: View {
             // O tamanho vale antes do recorte: a foto preenche a miniatura e o que passa dela é cortado.
             .frame(width: size.width, height: size.height)
             // Papel por baixo de tudo: a miniatura é sólida mesmo enquanto a imagem carrega.
-            .background(Theme.paper)
+            .background { ThemeFill(\.paper, in: Rectangle()) }
             .clipShape(Theme.cardShape)
             .cardShadow()
     }

@@ -29,7 +29,6 @@ struct MusicCardContent: View {
 
     private var primary: Color { music.primaryTextColor }
     private var secondary: Color { music.secondaryTextColor }
-    private var paper: Color { music.paperColor ?? Theme.paper }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -56,9 +55,10 @@ struct MusicCardContent: View {
         .clipShape(Theme.cardShape)
         // A sombra é só do papel, como no cartão de link.
         .background {
-            Theme.cardShape
-                .fill(paper)
-                .cardShadow()
+            Group {
+                if let paper = music.paperColor { Theme.cardShape.fill(paper) } else { ThemeFill(\.paper, in: Theme.cardShape) }
+            }
+            .cardShadow()
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)

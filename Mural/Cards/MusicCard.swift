@@ -20,17 +20,25 @@ struct MusicArtwork: View {
         if let name = music.artworkFile, let url = files?.existingURL(for: name) {
             ThumbnailView(url: url, kind: .image, maxPixelSize: maxPixelSize)
         } else {
-            (Color(muralHex: music.backgroundHex) ?? Theme.paper.mix(with: .black, by: 0.08))
-                .overlay {
-                    Image(systemName: music.kind.symbol)
-                        .font(.system(size: 30, weight: .regular))
-                        .foregroundStyle(
-                            Color(muralHex: music.primaryTextHex) ?? Color.readable(onHex: music.backgroundHex) ?? .secondary
-                        )
-                        .accessibilityHidden(true)
-                }
+            Group {
+                if let background = Color(muralHex: music.backgroundHex) { background } else { MusicFallbackPaper() }
+            }
+            .overlay {
+                Image(systemName: music.kind.symbol)
+                    .font(.system(size: 30, weight: .regular))
+                    .foregroundStyle(
+                        Color(muralHex: music.primaryTextHex) ?? Color.readable(onHex: music.backgroundHex) ?? .secondary
+                    )
+                    .accessibilityHidden(true)
+            }
         }
     }
+}
+
+/// O papel um pouco mais escuro de quando a música não traz cor. É uma folha para a mudança de tema refazer só ela, e não a
+/// capa (ver `ThemeFill`).
+private struct MusicFallbackPaper: View {
+    var body: some View { Theme.paper.mix(with: .black, by: 0.08) }
 }
 
 /// Cartão de música em miniatura: a capa quadrada no topo e, abaixo, o tipo, o título e o artista.

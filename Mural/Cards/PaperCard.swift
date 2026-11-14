@@ -94,8 +94,7 @@ private struct NoteMoreLinesSeal: View {
             .padding(.horizontal, 4)
             .padding(.vertical, 1.5)
             .background {
-                Capsule()
-                    .fill(Theme.paper)
+                ThemeFill(\.paper, in: Capsule())
                     .overlay {
                         if let tint {
                             Capsule().fill(tint.color.opacity(Theme.tagWash))

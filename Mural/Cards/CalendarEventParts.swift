@@ -89,7 +89,7 @@ struct CalendarEventBlock: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(accent.opacity(0.2), in: shape)
         // O papel por baixo do tom: as linhas de hora passam por trás do bloco, não por dentro dele.
-        .background(Theme.paper, in: shape)
+        .background { ThemeFill(\.paper, in: shape) }
         .overlay(alignment: .leading) { Rectangle().fill(accent).frame(width: 3) }
         .clipShape(shape)
     }

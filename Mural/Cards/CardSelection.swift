@@ -37,7 +37,7 @@ struct SelectionBadge: View {
             .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary), AnyShapeStyle(.tint))
             .contentTransition(.symbolEffect(.replace))
             .frame(width: Self.size, height: Self.size)
-            .background(Theme.paper, in: .circle)
+            .background { ThemeFill(\.paper, in: Circle()) }
             .shadow(color: .black.opacity(0.2), radius: 2, y: 1)
             .accessibilityHidden(true)
     }

@@ -40,8 +40,7 @@ struct LinkCardContent: View {
         // A sombra é só do papel: aplicada ao cartão inteiro, a imagem e cada texto ganhariam a sua,
         // e a da imagem cairia sobre o papel logo abaixo dela.
         .background {
-            Theme.cardShape
-                .fill(Theme.paper)
+            ThemeFill(\.paper, in: Theme.cardShape)
                 .cardShadow()
         }
     }

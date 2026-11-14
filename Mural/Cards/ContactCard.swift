@@ -52,8 +52,7 @@ struct ContactCard: View {
     /// O papel com um véu da cor do nome que nasce no canto de cima e some antes do meio: o cartão fica pessoal sem perder o papel.
     private var paper: some View {
         let tint = Color(ContactTint(name: contact.displayName).monogram(dark: colorScheme == .dark).top)
-        return Theme.cardShape
-            .fill(Theme.paper)
+        return ThemeFill(\.paper, in: Theme.cardShape)
             .overlay {
                 Theme.cardShape.fill(
                     LinearGradient(

@@ -5,7 +5,8 @@ import SwiftUI
 /// Cores e medidas do mural, com variante clara e escura.
 ///
 /// Os fundos e o papel vêm da paleta escolhida nos Ajustes (`ThemeStore`); como são lidos no `body` das views, a
-/// Observação redesenha tudo quando a paleta muda. Post-its e medidas não variam com a paleta.
+/// Observação redesenha quem os leu quando a paleta muda. Por isso cartões, janela e galeria não leem a cor no próprio corpo:
+/// quem a desenha é uma folha (`ThemeFill`). Post-its e medidas não variam com a paleta.
 enum Theme {
     /// Paleta que vale só durante o desenho de uma capa (ver `withCoverPalette`); fora disso é `nil` e as cores seguem a
     /// paleta ativa do app. Uma capa mostra o mural no tema dele, que pode não ser o da janela da frente.
@@ -13,7 +14,7 @@ enum Theme {
 
     /// As cores em uso: as da capa em desenho ou, fora dela, as da paleta ativa (lidas do `ThemeStore`, que a
     /// Observação acompanha).
-    @MainActor private static var colors: ThemePalette.Colors { coverPalette?.colors ?? ThemeStore.shared.colors }
+    @MainActor fileprivate static var colors: ThemePalette.Colors { coverPalette?.colors ?? ThemeStore.shared.colors }
 
     /// Executa `draw` com os cartões lendo `palette` em vez da paleta ativa. É síncrono de propósito: nenhuma outra view
     /// é avaliada enquanto a troca vale, então a janela do app não vê a paleta da capa.
@@ -173,6 +174,26 @@ struct SurfaceFill: View {
     }
 }
 
+/// Uma cor do tema desenhada por uma view-folha. Quem a usa (um cartão, a raiz da janela, a galeria) não lê a cor no próprio
+/// corpo: quando o tema muda, a Observação refaz só esta folha. Lida no corpo do cartão, a cor refazia o cartão inteiro a cada
+/// passo da roda de cor do tema próprio (a nota mede o texto de novo); lida na raiz da janela, a janela inteira.
+struct ThemeFill<S: Shape>: View {
+    private let tone: KeyPath<ThemePalette.Colors, Color>
+    private let shape: S
+
+    init(_ tone: KeyPath<ThemePalette.Colors, Color>, in shape: S) {
+        self.tone = tone
+        self.shape = shape
+    }
+
+    var body: some View {
+        #if DEBUG
+        let _ = Theme.noteEvaluation(\.fills)
+        #endif
+        shape.fill(Theme.colors[keyPath: tone])
+    }
+}
+
 extension View {
     /// Sombra suave dos cartões sobre o mural, no matiz da paleta.
     func cardShadow() -> some View {
@@ -188,8 +209,7 @@ extension View {
         return padding(10)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background {
-                Theme.cardShape
-                    .fill(Theme.paper)
+                ThemeFill(\.paper, in: Theme.cardShape)
                     .overlay {
                         if let tint {
                             Theme.cardShape.fill(tint.opacity(Theme.tagWash))
@@ -202,7 +222,7 @@ extension View {
 
 /// A sombra dos cartões. Lê a aparência do ambiente e usa a cor já resolvida: há uma sombra por cartão, e uma cor
 /// dinâmica seria resolvida de novo em cada uma a cada quadro de animação (o preto fixo de antes não tinha esse custo).
-/// Ler a paleta no `body` faz a sombra mudar junto com o tema.
+/// Ler a paleta no `body` faz a sombra mudar junto com o tema; o corpo é o do modificador, não o do cartão, que não é refeito.
 private struct CardShadow: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
