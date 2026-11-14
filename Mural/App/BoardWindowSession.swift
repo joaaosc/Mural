@@ -104,8 +104,6 @@ final class BoardWindowSession {
     let moments = CardMoments()
     /// O foco de luz de quando a busca leva a um cartão (`RevealSpotlight`), desenhado por uma camada só sobre o mural.
     let spotlight = RevealSpotlight()
-    /// As ondas de luz do mural (pasta que abre e fecha), desenhadas por uma camada só sobre a janela.
-    let waves = LightWaves()
     /// O brilho que percorre a ligação recém-criada (`ConnectorGlint`), desenhado por uma camada só no mural.
     let connectorGlint = ConnectorGlint()
     /// Changes only when this presentation is explicitly invalidated.  It is
@@ -716,7 +714,6 @@ final class BoardWindowSession {
         let previousPath = self.path
         self.path = Self.destinations(from: newPath, board: model.board)
         if self.path != previousPath {
-            playFolderWave(from: previousPath, to: self.path)
             if let id = pendingRevealItemID {
                 pendingRevealItemID = nil
                 revealNewCard(items: [id], freeTexts: [])

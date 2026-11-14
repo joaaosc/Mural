@@ -1,7 +1,7 @@
 import AppKit
 import MuralKit
 
-/// Os efeitos visuais curtos que a sessão dispara no mural (cartão que se desfaz, onda da pasta, brilho de ligação). Eles só desenham:
+/// Os efeitos visuais curtos que a sessão dispara no mural (cartão que se desfaz, brilho de ligação). Eles só desenham:
 /// o modelo e o desfazer mudam na hora, como sem o efeito.
 extension BoardWindowSession {
     /// Se os efeitos curtos valem agora: o nível de Ajustes › Aparência e Reduzir Movimento do sistema. O SwiftUI só entrega o
@@ -41,20 +41,5 @@ extension BoardWindowSession {
     func playGlint(of connectorID: UUID, allowed: Bool = BoardWindowSession.transientEffectsAllowed) {
         guard allowed, path.isEmpty else { return }
         connectorGlint.start(connectorID)
-    }
-
-    // MARK: Ondas de luz
-
-    /// A onda da pasta que abre ou fecha, a partir do cartão dela no mural livre.
-    func playFolderWave(
-        from previous: [Destination], to current: [Destination], allowed: Bool = BoardWindowSession.transientEffectsAllowed
-    ) {
-        guard allowed, let transition = LightWaves.folderTransition(from: previous, to: current), let model,
-            let folder = model.item(id: transition.folderID), folder.parentID == nil
-        else { return }
-        let size = BoardLayout.size(of: folder)
-        let frame = CGRect(x: folder.position.x, y: folder.position.y, width: size.width, height: size.height)
-        guard let center = LightWaves.center(of: frame, in: zoom.metrics, zoom: zoom.zoom, origin: zoom.canvasOrigin) else { return }
-        waves.start(transition.kind, at: center)
     }
 }
