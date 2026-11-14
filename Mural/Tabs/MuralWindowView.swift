@@ -93,8 +93,9 @@ struct MuralWindowView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .safeAreaPadding(.leading, showsSidebar ? SidebarEdgeMetrics.sidebarExtent : 0)
         }
-        // Embaixo da barra da janela (uma faixa só, por cima da lista de murais e do mural) fica a cor do mural inteira.
-        .background(Theme.canvas.ignoresSafeArea())
+        // Embaixo da barra da janela (uma faixa só, por cima da lista de murais e do mural) fica a cor do mural inteira. Quem lê a
+        // cor é a folha: lida aqui, cada passo do tema refazia a raiz da janela, com a lista de murais e o conteúdo.
+        .background { ThemeFill(\.canvas, in: Rectangle()).ignoresSafeArea() }
         // Antes da animação, para ela interpolar o `progress` do marco (ver `SidebarTransition`).
         .modifier(SidebarTransition(isShown: showsSidebar, edge: sidebarEdge))
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: showsSidebar)

@@ -82,7 +82,8 @@ struct BoardGalleryView: View {
             }
         }
         .overlay { emptyState(shown: shown, isSearching: isSearching) }
-        .background(Theme.canvas.ignoresSafeArea())
+        // Uma folha lê a cor: lida aqui, mudar o tema refazia a galeria inteira.
+        .background { ThemeFill(\.canvas, in: Rectangle()).ignoresSafeArea() }
         .focusable()
         .focused($isFocused)
         .focusEffectDisabled()
@@ -300,7 +301,7 @@ struct BoardCoverThumbnail: View {
                     .resizable()
                     .aspectRatio(contentMode: .fill)
             } else {
-                Theme.canvas
+                ThemeFill(\.canvas, in: Rectangle())
                     .overlay {
                         Image(systemName: entry.route.isDraft ? "doc.badge.clock" : "rectangle.on.rectangle")
                             .foregroundStyle(.tint)
