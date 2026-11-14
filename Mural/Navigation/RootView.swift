@@ -77,6 +77,7 @@ private struct LoadedRootView: View {
     @FocusState private var isCanvasFocused: Bool
     @Namespace private var heroNamespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.visualEffectsLevel) private var effectsLevel
     /// As abas da janela: novo mural, importação e rascunho promovido passam por elas.
     @Environment(MuralTabs.self) private var tabs: MuralTabs?
     /// Quais murais importados de arquivo ainda não podem buscar na internet; `nil` fora do app.
@@ -381,6 +382,15 @@ private struct LoadedRootView: View {
             }
             .allowsHitTesting(path.isEmpty && session.restorationPhase == .ready)
             .accessibilityHidden(!path.isEmpty || session.restorationPhase != .ready)
+            // Uma transformação só no contêiner do mural, com os valores trocados no mesmo ramo: por cartão custaria uma camada
+            // para cada um, e um `if` aqui recriaria o mural inteiro a cada pasta aberta.
+            .depthScale(isMuralReceded ? FolderDepth.recededScale : 1)
+            .opacity(isMuralReceded ? FolderDepth.recededOpacity : 1)
+    }
+
+    /// Atrás de uma pasta aberta o mural recua (`FolderDepth`): quem decide é o primeiro nível aberto, o que está logo à frente dele.
+    private var isMuralReceded: Bool {
+        FolderDepth.applies(to: path.first, level: effectsLevel, reduceMotion: reduceMotion)
     }
 
     /// Dica do mural sem nada. Só desenha: não intercepta colar, soltar, o menu do fundo nem o arrasto do mural.
@@ -714,10 +724,13 @@ private struct LoadedRootView: View {
             .ignoresSafeArea()
             .heroLink(destination.id, hero)
             .zIndex(Double(index * 2 + 1))
+        // O conteúdo de uma pasta chega um pouco menor e cresce até o lugar (`FolderDepth`); nos outros casos a escala é 1 e fica só
+        // a opacidade de sempre. Decidido pela própria página, e não pela pilha: ao voltar, ela sai do mesmo jeito que entrou.
+        let hasDepth = FolderDepth.applies(to: destination, level: effectsLevel, reduceMotion: reduceMotion)
         destinationContent(destination)
             .allowsHitTesting(isTop)
             .accessibilityHidden(!isTop)
-            .transition(.opacity)
+            .transition(.pageContent(scale: hasDepth ? FolderDepth.contentEntryScale : 1))
             .zIndex(Double(index * 2 + 2))
     }
 
