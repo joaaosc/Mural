@@ -24,6 +24,9 @@ struct CardEmphasisEffect: ViewModifier {
         // A cor do mural chega já resolvida: com a cor dinâmica, o desenho a resolvia de novo em cada cartão a cada quadro
         // (custo que aparecia na medição de passar o ponteiro pelas pastas). A paleta e a aparência, lidas aqui, trocam a cor
         // quando mudam.
+        #if DEBUG
+        let _ = Theme.noteEvaluation(\.emphasis)
+        #endif
         let canvas = Theme.canvas(for: PaletteAppearance(colorScheme: colorScheme, contrast: contrast))
         content
             .overlay {

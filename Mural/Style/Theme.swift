@@ -182,7 +182,10 @@ extension View {
     /// Folha de papel dos cartões de nota, lista e pasta. Com `tint`, a cor da tag cobre o papel
     /// em `Theme.tagWash`; o fundo continua opaco.
     func paperSheet(tint: Color? = nil) -> some View {
-        padding(10)
+        #if DEBUG
+        Theme.noteEvaluation(\.cards)
+        #endif
+        return padding(10)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background {
                 Theme.cardShape
@@ -213,6 +216,26 @@ private struct CardShadow: ViewModifier {
 extension PaletteColor {
     var color: Color { Color(red: red, green: green, blue: blue) }
 }
+
+#if DEBUG
+/// Os testes provam com estas contagens que mudar o tema reavalia as folhas de cor, e não os corpos dos cartões.
+extension Theme {
+    struct Evaluations: Equatable {
+        /// Corpos de cartão que pedem a folha de papel (`paperSheet` é chamado dentro do corpo do cartão).
+        var cards = 0
+        /// Folhas de cor.
+        var fills = 0
+        /// Leituras da cor do mural pelo esmaecer dos cartões.
+        var emphasis = 0
+    }
+
+    @MainActor private(set) static var evaluations = Evaluations()
+
+    @MainActor static func noteEvaluation(_ counter: WritableKeyPath<Evaluations, Int>) {
+        evaluations[keyPath: counter] += 1
+    }
+}
+#endif
 
 extension Font {
     /// Texto corrido das notas e legendas.
