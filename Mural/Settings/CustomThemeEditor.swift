@@ -84,9 +84,9 @@ struct CustomThemeEditor: View {
     }
 
     var body: some View {
-        // Um triângulo de revelar na borda de entrada, a linha e, aberto, o editor encostado nela. Não é o `DisclosureGroup`
-        // do sistema: dentro do rótulo dele o botão da linha não recebia o foco do teclado, e sem o ponteiro não havia como
-        // escolher o tema próprio.
+        // Um triângulo de revelar na borda de entrada, a linha e, aberto, o editor encostado nela. Montado à mão, e não com o
+        // `DisclosureGroup` do sistema, para o triângulo e a linha serem dois botões comuns, cada um uma parada do Tab: só com
+        // o teclado dá para abrir o editor e para escolher o tema próprio (há teste de interface disso).
         VStack(alignment: .leading) {
             HStack {
                 disclosure

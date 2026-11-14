@@ -65,12 +65,8 @@ struct ThemePalettePicker: View {
         }
         // Sem tema próprio (o mural segue o padrão), o foco vai para a paleta padrão, que é a que está valendo.
         .defaultFocus(focus, selection ?? ThemeStore.shared.defaultPalette)
-        // Escolher outro tema fecha o editor do próprio; escolher o próprio (por qualquer caminho) o abre. O foco do teclado
-        // acompanha a escolha feita com o ponteiro: parado na amostra anterior, o anel dele parecia uma segunda seleção.
-        .onChange(of: selection) {
-            isCustomExpanded = selection == .custom
-            if let selection { focus.wrappedValue = selection }
-        }
+        // Escolher outro tema fecha o editor do próprio; escolher o próprio (por qualquer caminho) o abre.
+        .onChange(of: selection) { isCustomExpanded = selection == .custom }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Tema")
         .accessibilityIdentifier(identifierPrefix)
