@@ -30,7 +30,7 @@ struct FolderPeek: View {
                 ZStack(alignment: .topLeading) {
                     ForEach(content.entries) { entry in
                         let tile = entry.tile
-                        CardButton(item: entry.item, model: model, hero: hero.card(entry.item.id)) { onOpenChild(entry.item.id) }
+                        CardButton(item: entry.item, model: model, hero: hero.peekCard(entry.item.id)) { onOpenChild(entry.item.id) }
                             .frame(width: tile.frame.width, height: tile.frame.height)
                             // No leque os cartões se sobrepõem: a sombra separa um do outro. O vídeo fica sem ela, como no mural.
                             // Ela mora numa forma por trás do cartão, nunca no cartão: o cartão mantém a mesma árvore em

@@ -16,6 +16,13 @@ struct HeroContext {
     func card(_ id: UUID) -> CardHero {
         CardHero(namespace: namespace, isEnabled: isEnabled, isPresented: presented.contains(id))
     }
+
+    /// O cartão `id` na prévia de uma pasta: fora da transição. Ele repete um cartão da página da pasta, e com o mesmo id os dois
+    /// viravam um par quando a pasta abria: os da prévia, de saída, saltavam para o lugar dos da página já no primeiro quadro,
+    /// opacos e em tamanho cheio, antes de a página crescer. Continua dando lugar ao vazio quando está aberto.
+    func peekCard(_ id: UUID) -> CardHero {
+        CardHero(namespace: namespace, isEnabled: false, isPresented: presented.contains(id))
+    }
 }
 
 /// A transição vista de um cartão: o espaço de nomes, se ela está ligada e se é este cartão que está aberto.
