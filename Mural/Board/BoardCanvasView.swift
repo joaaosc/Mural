@@ -477,8 +477,8 @@ struct BoardCanvasView: View {
                 .modifier(
                     FolderPeekHost(
                         focus: folderFocus, folderID: item.id, reduceMotion: reduceMotion,
-                        // A prévia só existe fora da pasta aberta (`folderPeek`): as duas desenhariam os mesmos cartões com o mesmo
-                        // id de transição, e o SwiftUI não saberia qual é a origem.
+                        // A prévia só existe fora da pasta aberta (`folderPeek`): com a pasta aberta ela repetiria os cartões que a
+                        // página já mostra. Os cartões da prévia ficam fora da transição da página (`HeroContext.peekCard`).
                         makeContent: { peek(item.id) },
                         makePeek: { content in
                             FolderPeek(
