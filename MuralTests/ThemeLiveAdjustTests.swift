@@ -3,8 +3,9 @@ import Testing
 
 @testable import Mural
 
-/// O ajuste ao vivo do tema próprio: o app só recebe a receita quando o ponteiro para, a gravação sai ao soltar e as
-/// capas (a marca) só mudam depois de uma pausa maior. Os prazos são curtos aqui; os testes esperam pela CONDIÇÃO.
+/// O ajuste ao vivo do tema próprio: o app recebe a receita enquanto o ponteiro arrasta, num ritmo limitado, a gravação sai
+/// ao soltar e as capas (a marca) só mudam depois de uma pausa maior. Os prazos são curtos aqui; os testes esperam pela
+/// CONDIÇÃO.
 @Suite("Ajuste ao vivo do tema próprio")
 @MainActor
 struct ThemeLiveAdjustTests {
@@ -47,14 +48,33 @@ struct ThemeLiveAdjustTests {
 
     private func recipe(_ hue: Double) -> PaletteRecipe { PaletteRecipe(hue: hue, saturation: 0.4, depth: 0.2) }
 
-    @Test("Uma rajada de mudanças chega ao app uma vez só, depois da pausa, e só a última vale")
-    func burstAppliesOnce() async {
-        let (store, _) = makeStore()
+    @Test("Numa rajada de mudanças a primeira chega ao app na hora e, das outras, só a última, ao fim do intervalo")
+    func burstAppliesTheFirstNowAndTheLastAfterTheInterval() async {
+        let (store, defaults) = makeStore()
         let applications = count { store.customRecipe }
         for hue in stride(from: 10.0, through: 100, by: 10) { store.scheduleCustomRecipe(recipe(hue), isAdjusting: true) }
-        #expect(store.customRecipe == .customDefault, "nada chega ao app enquanto as mudanças não param")
+        #expect(store.customRecipe == recipe(10), "a primeira mudança do arrasto chega ao app na hora")
+        #expect(applications.value == 1, "as que chegam dentro do intervalo esperam")
         #expect(await wait { store.customRecipe == recipe(100) })
-        #expect(applications.value == 1)
+        #expect(applications.value == 2, "das que esperavam, só a última foi aplicada")
+        #expect(defaults.object(forKey: ThemeStore.customRecipeKey) == nil, "arrastando não grava")
+    }
+
+    @Test("Um arrasto contínuo chega ao app no máximo uma vez por intervalo")
+    func continuousDragIsRateLimited() async {
+        let (store, _) = makeStore()
+        let applications = count { store.customRecipe }
+        let clock = ContinuousClock()
+        let start = clock.now
+        // Uma mudança a cada 2 ms por uns 240 ms: sem limite seriam mais de cem aplicações.
+        for step in 1...120 {
+            store.scheduleCustomRecipe(recipe(Double(step)), isAdjusting: true)
+            try? await Task.sleep(for: .milliseconds(2))
+        }
+        let intervals = Int((clock.now - start) / .milliseconds(40))
+        #expect(applications.value >= 2, "o app acompanha o arrasto, e não só o fim dele")
+        #expect(applications.value <= intervals + 1, "\(applications.value) aplicações em \(intervals) intervalos")
+        #expect(await wait { store.customRecipe == recipe(120) }, "a última mudança sempre chega")
     }
 
     @Test("Mudança sem ponteiro grava quando para; com o ponteiro arrastando, só mostra")
@@ -122,6 +142,42 @@ struct ThemeLiveAdjustTests {
         #expect(store.customRecipe == recipe(30))
         #expect(store.palette == .rose)
         #expect(defaults.string(forKey: ThemeStore.key) == ThemePalette.rose.rawValue)
+    }
+
+    @Test("commitCustomRecipe cancela o ajuste que ainda esperava: a receita dele não volta por cima")
+    func commitCancelsThePendingAdjustment() async {
+        let (store, defaults) = makeStore()
+        store.scheduleCustomRecipe(recipe(50), isAdjusting: true)
+        store.scheduleCustomRecipe(recipe(55), isAdjusting: false)
+        store.commitCustomRecipe(recipe(120))
+        // Tempo de sobra para o intervalo (40 ms) e a pausa da gravação sem ponteiro (120 ms) dispararem, se não cancelados.
+        try? await Task.sleep(for: .milliseconds(400))
+        #expect(store.customRecipe == recipe(120))
+        #expect(defaults.array(forKey: ThemeStore.customRecipeKey) as? [Double] == [120, 0.4, 0.2])
+    }
+
+    @Test("Ao encerrar, a receita que esperava o intervalo é aplicada e gravada")
+    func terminationPersistsTheWaitingRecipe() {
+        let (store, defaults) = makeStore()
+        store.scheduleCustomRecipe(recipe(50), isAdjusting: true)
+        store.scheduleCustomRecipe(recipe(70), isAdjusting: true)
+        store.persistPendingAdjustment()
+        #expect(store.customRecipe == recipe(70))
+        #expect(defaults.array(forKey: ThemeStore.customRecipeKey) as? [Double] == [70, 0.4, 0.2])
+    }
+
+    @Test("Ao encerrar, o arrasto em curso e o ajuste sem ponteiro ainda não gravado são gravados")
+    func terminationPersistsWhatWasOnlyShown() {
+        let (dragging, draggingDefaults) = makeStore()
+        dragging.scheduleCustomRecipe(recipe(50), isAdjusting: true)
+        dragging.persistPendingAdjustment()
+        #expect(draggingDefaults.array(forKey: ThemeStore.customRecipeKey) as? [Double] == [50, 0.4, 0.2])
+
+        let (keyboard, keyboardDefaults) = makeStore()
+        keyboard.scheduleCustomRecipe(recipe(60), isAdjusting: false)
+        #expect(keyboardDefaults.object(forKey: ThemeStore.customRecipeKey) == nil, "sem ponteiro, grava só depois da pausa")
+        keyboard.persistPendingAdjustment()
+        #expect(keyboardDefaults.array(forKey: ThemeStore.customRecipeKey) as? [Double] == [60, 0.4, 0.2])
     }
 
     @Test("commitCustomRecipe grava e atualiza a marca da capa na hora")

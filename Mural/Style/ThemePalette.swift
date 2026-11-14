@@ -223,7 +223,17 @@ enum ThemePalette: String, CaseIterable, Identifiable, Sendable {
 @MainActor
 @Observable
 final class ThemeStore {
-    static let shared = ThemeStore()
+    static let shared: ThemeStore = {
+        let store = ThemeStore()
+        // Sair do app no meio de um ajuste do tema próprio não o perde. O aviso chega na linha principal, antes de o app
+        // encerrar; a loja do app vive enquanto ele, então o observador nunca é removido.
+        _ = NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: nil
+        ) { _ in
+            MainActor.assumeIsolated { store.persistPendingAdjustment() }
+        }
+        return store
+    }()
 
     /// A chave das preferências.
     static let key = "themePalette"
@@ -263,10 +273,9 @@ final class ThemeStore {
     /// A chave das preferências da receita do tema próprio: três números, `[matiz, saturação, profundidade]`.
     static let customRecipeKey = "themeCustomRecipe"
 
-    /// A receita do tema próprio, a que as cores dele seguem agora. Enquanto a pessoa arrasta na roda de cor, o editor
-    /// mantém o rascunho dele e o app só a recebe quando o ajuste para (`scheduleCustomRecipe`, sem gravar enquanto o
-    /// ponteiro arrasta); soltar grava na hora (`finishCustomRecipe`). A marca da receita gravada (`customCoverMark`) é a
-    /// que vai no nome da capa.
+    /// A receita do tema próprio, a que as cores dele seguem agora. Enquanto a pessoa arrasta na roda de cor, o app a
+    /// recebe ao vivo, num ritmo limitado (`scheduleCustomRecipe`, sem gravar enquanto o ponteiro arrasta); soltar grava na
+    /// hora (`finishCustomRecipe`). A marca da receita gravada (`customCoverMark`) é a que vai no nome da capa.
     private(set) var customRecipe: PaletteRecipe
 
     /// A marca, só de letras, da receita já gravada (`PaletteRecipe.coverMark`). Muda só ao gravar, e não a cada passo da
@@ -302,6 +311,8 @@ final class ThemeStore {
     /// Mostra e grava a receita nas preferências, e já atualiza a marca da capa (refaz as capas dos murais que usam o
     /// tema próprio). Para quem não tem o que esperar; o editor usa `finishCustomRecipe`, que adia a marca.
     func commitCustomRecipe(_ recipe: PaletteRecipe) {
+        // Um ajuste do editor ainda à espera chegaria depois e passaria por cima desta receita.
+        cancelPendingAdjustment()
         previewCustomRecipe(recipe)
         preferences.set(customRecipe.storedValues, forKey: Self.customRecipeKey)
         persistedRecipe = customRecipe
@@ -313,33 +324,73 @@ final class ThemeStore {
     /// A receita que está nas preferências (ou a de partida, se nada foi gravado). Serve para não regravar o que não mudou.
     @ObservationIgnored private var persistedRecipe: PaletteRecipe
 
-    /// Quanto sem mudança até o app receber a receita do editor, e quanto sem ajuste até as capas serem refeitas. São
-    /// parâmetros para o teste não esperar segundos de relógio.
+    /// O intervalo mínimo entre duas aplicações da receita do editor (o ritmo do ajuste ao vivo), quanto sem mudança até um
+    /// ajuste sem ponteiro ser gravado e quanto sem ajuste até as capas serem refeitas. São parâmetros para o teste não
+    /// esperar segundos de relógio.
     @ObservationIgnored private let applyDelay: Duration
+    @ObservationIgnored private let settleDelay: Duration
     @ObservationIgnored private let coverDelay: Duration
 
+    /// O intervalo em curso desde a última aplicação; enquanto existe, a receita nova espera em `waitingAdjustment`.
     @ObservationIgnored private var pendingApply: Task<Void, Never>?
+    /// A receita mais nova que chegou durante o intervalo, e se o ponteiro ainda arrastava.
+    @ObservationIgnored private var waitingAdjustment: (recipe: PaletteRecipe, isAdjusting: Bool)?
+    /// A gravação de um ajuste sem ponteiro, à espera da pausa.
+    @ObservationIgnored private var pendingPersist: Task<Void, Never>?
     @ObservationIgnored private var pendingCoverMark: Task<Void, Never>?
 
-    /// O editor mudou o rascunho: o app só recebe a receita quando ele fica `applyDelay` sem mudar (a espera recomeça a cada
-    /// chamada). Com o ponteiro ainda arrastando (`isAdjusting`) só mostra; sem ponteiro (setas, teclado, VoiceOver) não
-    /// há "soltar" e a receita também é gravada.
+    /// O editor mudou o rascunho: o app recebe a receita ao vivo, no máximo uma vez a cada `applyDelay` (a primeira na hora;
+    /// das que chegam durante o intervalo, só a mais nova, ao fim dele). Aplicar refaz as cores da janela inteira, e sem o
+    /// limite um arrasto pediria isso a cada evento do ponteiro. Com o ponteiro ainda arrastando (`isAdjusting`) só mostra;
+    /// sem ponteiro (setas, teclado, VoiceOver) não há "soltar", e a receita é gravada quando fica `settleDelay` sem mudar.
     func scheduleCustomRecipe(_ recipe: PaletteRecipe, isAdjusting: Bool) {
-        pendingApply?.cancel()
+        guard pendingApply == nil else {
+            waitingAdjustment = (recipe, isAdjusting)
+            return
+        }
+        previewCustomRecipe(recipe)
+        pendingPersist?.cancel()
+        pendingPersist =
+            isAdjusting
+            ? nil
+            : Task { [settleDelay] in
+                try? await Task.sleep(for: settleDelay)
+                guard !Task.isCancelled else { return }
+                pendingPersist = nil
+                persistCustomRecipe(recipe)
+            }
         pendingApply = Task { [applyDelay] in
             try? await Task.sleep(for: applyDelay)
             guard !Task.isCancelled else { return }
             pendingApply = nil
-            if isAdjusting { previewCustomRecipe(recipe) } else { persistCustomRecipe(recipe) }
+            guard let waiting = waitingAdjustment else { return }
+            waitingAdjustment = nil
+            scheduleCustomRecipe(waiting.recipe, isAdjusting: waiting.isAdjusting)
         }
     }
 
     /// O ponteiro soltou (ou o editor fechou): mostra e grava na hora o que sobrou do arrasto. A marca da capa só muda
     /// depois de `coverDelay` sem novo ajuste, para uma rajada de ajustes refazer as capas uma vez.
     func finishCustomRecipe(_ recipe: PaletteRecipe) {
+        cancelPendingAdjustment()
+        persistCustomRecipe(recipe)
+    }
+
+    /// O app vai encerrar: o que o editor ainda não entregou ou não gravou (a receita à espera do intervalo, o ajuste sem
+    /// ponteiro à espera da pausa, um arrasto em curso) é aplicado e gravado agora, senão se perderia.
+    func persistPendingAdjustment() {
+        let recipe = waitingAdjustment?.recipe ?? customRecipe
+        cancelPendingAdjustment()
+        persistCustomRecipe(recipe)
+    }
+
+    /// Esquece o que o editor ainda tinha a entregar: quem chama aplica a receita que vale.
+    private func cancelPendingAdjustment() {
         pendingApply?.cancel()
         pendingApply = nil
-        persistCustomRecipe(recipe)
+        waitingAdjustment = nil
+        pendingPersist?.cancel()
+        pendingPersist = nil
     }
 
     /// Atualiza já a marca da capa, se uma troca ainda está esperando (ao fechar o editor).
@@ -367,11 +418,12 @@ final class ThemeStore {
     private let preferences: UserDefaults
 
     init(
-        preferences: UserDefaults = ThemeStore.defaultPreferences(), applyDelay: Duration = .milliseconds(120),
-        coverDelay: Duration = .milliseconds(1500)
+        preferences: UserDefaults = ThemeStore.defaultPreferences(), applyDelay: Duration = .milliseconds(33),
+        settleDelay: Duration = .milliseconds(120), coverDelay: Duration = .milliseconds(1500)
     ) {
         self.preferences = preferences
         self.applyDelay = applyDelay
+        self.settleDelay = settleDelay
         self.coverDelay = coverDelay
         let stored = preferences.string(forKey: Self.key).flatMap(ThemePalette.init(rawValue:)) ?? .neutral
         defaultPalette = stored
