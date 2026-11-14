@@ -66,6 +66,18 @@ public struct Diagram: Codable, Equatable, Sendable {
         self.nodes = nodes
         self.edges = edges
     }
+    public var isValid: Bool {
+        guard nodes.count <= 1_000, edges.count <= 3_000 else { return false }
+        var ids = Set<String>()
+        for node in nodes {
+            guard !node.id.isEmpty, node.id.utf8.count <= 256, ids.insert(node.id).inserted,
+                node.label.utf8.count <= 4_096, node.x.isFinite, node.y.isFinite,
+                node.width.isFinite, node.width > 0, node.height.isFinite, node.height > 0,
+                node.fontSize.isFinite, node.fontSize > 0 else { return false }
+        }
+        return edges.allSatisfy { ids.contains($0.source) && ids.contains($0.target) && ($0.label?.utf8.count ?? 0) <= 4_096 }
+    }
+
 }
 
 public struct MermaidError: Error, Equatable, Sendable {

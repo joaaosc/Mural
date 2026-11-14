@@ -20,6 +20,32 @@ import Testing
         #expect(try Mermaid.parse(Mermaid.export(parsed)) == parsed)
     }
 
+    @Test func parsesInlineNodes() throws {
+        let diagram = try Mermaid.parse("flowchart LR\nA[Início] --> B{Decisão}\nB --- C((Fim))")
+        #expect(diagram.nodes.map(\.label) == ["Início", "Decisão", "Fim"])
+        #expect(diagram.nodes.map(\.shape) == [.rectangle, .diamond, .circle])
+        #expect(diagram.edges.count == 2)
+        #expect(try Mermaid.parse(Mermaid.export(diagram)) == diagram)
+    }
+
+    @Test func invalidDraftDoesNotChangeDiagram() throws {
+        let original = Diagram(nodes: [.init(id: "A", label: "A", x: 32)])
+        var draft = try DiagramDraft(diagram: original)
+        let initialApplied = draft.apply()
+        #expect(initialApplied)
+        #expect(draft.diagram == original)
+        draft.source = "flowchart TB\nsubgraph inválido"
+        let invalidApplied = draft.apply()
+        #expect(!invalidApplied)
+        #expect(draft.diagram == original)
+        #expect(draft.error?.line == 2)
+        draft.source = "flowchart LR\nA[Alterado] --> B{Fim}"
+        let validApplied = draft.apply()
+        #expect(validApplied)
+        #expect(draft.error == nil)
+        #expect(draft.diagram.nodes.map(\.label) == ["Alterado", "Fim"])
+    }
+
     @Test func rejectsUnsupportedSyntaxWithLocation() {
         do {
             _ = try Mermaid.parse("flowchart TB\n  subgraph coisa")

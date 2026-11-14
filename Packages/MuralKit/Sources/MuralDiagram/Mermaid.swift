@@ -60,12 +60,21 @@ public enum Mermaid {
                 }
                 styles.append((number, parts[1], style))
             } else if let parts = match(
-                #"([A-Za-z_][A-Za-z0-9_]*)\s*(-->|---)\s*(?:\|([^|\[\]{}()]+)\|\s*)?([A-Za-z_][A-Za-z0-9_]*)"#, line)
+                #"([A-Za-z_][A-Za-z0-9_]*)(?:\[([^\[\]{}()|]+)\]|\{([^\[\]{}()|]+)\}|\(\(([^\[\]{}()|]+)\)\))?\s*(-->|---)\s*(?:\|([^|\[\]{}()]+)\|\s*)?([A-Za-z_][A-Za-z0-9_]*)(?:\[([^\[\]{}()|]+)\]|\{([^\[\]{}()|]+)\}|\(\(([^\[\]{}()|]+)\)\))?"#, line)
             {
-                ensureNode(parts[1], &current)
-                ensureNode(parts[4], &current)
+                for start in [1, 7] {
+                    let id = parts[start]
+                    ensureNode(id, &current)
+                    let labels = Array(parts[(start + 1)...(start + 3)])
+                    if let shapeIndex = labels.firstIndex(where: { !$0.isEmpty }) {
+                        guard defined.insert(id).inserted else { throw fail("Nó declarado mais de uma vez") }
+                        let index = current.nodes.firstIndex { $0.id == id }!
+                        current.nodes[index].shape = [Diagram.Shape.rectangle, .diamond, .circle][shapeIndex]
+                        current.nodes[index].label = labels[shapeIndex]
+                    }
+                }
                 current.edges.append(
-                    .init(source: parts[1], target: parts[4], label: parts[3].isEmpty ? nil : parts[3], arrow: parts[2] == "-->"))
+                    .init(source: parts[1], target: parts[7], label: parts[6].isEmpty ? nil : parts[6], arrow: parts[5] == "-->"))
             } else if let parts = match(
                 #"([A-Za-z_][A-Za-z0-9_]*)(?:\[([^\[\]{}()|]+)\]|\{([^\[\]{}()|]+)\}|\(\(([^\[\]{}()|]+)\)\))"#, line)
             {
