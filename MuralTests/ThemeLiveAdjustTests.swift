@@ -165,6 +165,18 @@ struct ThemeLiveAdjustTests {
         #expect(adopted == nil)
     }
 
+    @Test("Editor que já entregou o rascunho volta a acompanhar o app e não regrava ao fechar")
+    func deliveredEditorFollowsAgain() {
+        var tracker = CustomThemeDraftTracker()
+        let scheduled = tracker.draftChanged(recipe(40))
+        #expect(scheduled)
+        let echo = tracker.storeChanged(to: recipe(40), draft: recipe(40))
+        #expect(echo == nil, "o app recebeu o rascunho deste editor: nada a adotar")
+        #expect(!tracker.shouldCommitOnClose(isAdjusting: false), "o rascunho já foi entregue")
+        let adopted = tracker.storeChanged(to: recipe(200), draft: recipe(40))
+        #expect(adopted == recipe(200), "outro editor mudou a receita depois: este acompanha")
+    }
+
     @Test("Fechar o editor parado depois de outro mudar a receita deixa a receita nova")
     func staleEditorDoesNotOverwrite() {
         let (store, defaults) = makeStore()

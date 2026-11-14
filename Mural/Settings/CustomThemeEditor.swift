@@ -14,7 +14,7 @@ import SwiftUI
 struct CustomThemeDraftTracker: Equatable {
     /// Receita que o editor acabou de adotar do app; a mudança de rascunho que ela causa não é do usuário.
     private var adopted: PaletteRecipe?
-    /// Verdadeiro depois da primeira mudança do rascunho vinda da pessoa.
+    /// Verdadeiro enquanto o rascunho tem uma mudança da pessoa que o app ainda não recebeu.
     private(set) var hasEdited = false
 
     /// O rascunho mudou; devolve se a mudança é da pessoa e deve ser agendada no app.
@@ -29,7 +29,13 @@ struct CustomThemeDraftTracker: Equatable {
 
     /// O app mudou a receita (outro editor); devolve o rascunho novo se este editor, parado, deve acompanhá-la.
     mutating func storeChanged(to recipe: PaletteRecipe, draft: PaletteRecipe) -> PaletteRecipe? {
-        guard !hasEdited, recipe != draft.normalizedForCustomTheme else { return nil }
+        // O app chegou ao rascunho deste editor: a entrega terminou e ele volta a ser um editor parado. Sem isso, quem mexeu
+        // uma vez nunca mais acompanhava o outro editor e, ao fechar, regravava o rascunho velho por cima da receita nova.
+        if recipe == draft.normalizedForCustomTheme {
+            hasEdited = false
+            return nil
+        }
+        guard !hasEdited else { return nil }
         adopted = recipe
         return recipe
     }
@@ -110,10 +116,12 @@ struct CustomThemeEditor: View {
         "\(Int((value * 100).rounded()))%"
     }
 
-    /// O ponteiro começou ou terminou um ajuste; ao terminar, a receita é gravada na hora.
+    /// O ponteiro começou ou terminou um ajuste; ao terminar, a receita é gravada na hora. Vale também quando o app já
+    /// mostrou o rascunho numa pausa do arrasto (mostrar não grava); num editor parado o rascunho é a receita do app, e
+    /// gravá-la de novo não muda nada.
     private func adjusting(_ isEditing: Bool) {
         isAdjusting = isEditing
-        if !isEditing, tracker.hasEdited { store.finishCustomRecipe(draft) }
+        if !isEditing { store.finishCustomRecipe(draft) }
     }
 }
 
