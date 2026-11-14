@@ -17,39 +17,49 @@ struct CardEmphasisEffect: ViewModifier {
     /// quadro, e cada leitor seria reavaliado em todos eles; o booleano muda só ao cruzar o 1.
     static func isDimmed(_ emphasis: Double) -> Bool { emphasis < 1 }
 
-    @AnimatableIgnored @Environment(\.colorScheme) private var colorScheme
-    @AnimatableIgnored @Environment(\.colorSchemeContrast) private var contrast
-
     func body(content: Content) -> some View {
-        // A cor do mural chega já resolvida: com a cor dinâmica, o desenho a resolvia de novo em cada cartão a cada quadro
-        // (custo que aparecia na medição de passar o ponteiro pelas pastas). A paleta e a aparência, lidas aqui, trocam a cor
-        // quando mudam.
-        #if DEBUG
-        let _ = Theme.noteEvaluation(\.emphasis)
-        #endif
-        let canvas = Theme.canvas(for: PaletteAppearance(colorScheme: colorScheme, contrast: contrast))
         content
             .overlay {
-                Theme.shape(for: kind)
-                    .fill(canvas)
-                    .opacity(1 - emphasis)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                EmphasisCover(shape: Theme.shape(for: kind), amount: 1 - emphasis)
             }
             // O leque da pasta passa da borda direita do quadro (o filtro antigo alcançava o que ultrapassava o quadro): uma
             // faixa com a altura do leque leva as miniaturas à cor do mural junto com a folha.
             .overlay(alignment: .trailing) {
                 if kind == .folder {
-                    Rectangle()
-                        .fill(canvas)
-                        .opacity(1 - emphasis)
+                    EmphasisCover(shape: Rectangle(), amount: 1 - emphasis)
                         .frame(width: FolderCard.fanReach, height: Self.fanBandHeight)
                         .offset(x: FolderCard.fanReach)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
                 }
             }
             .environment(\.cardIsDimmed, Self.isDimmed(emphasis))
+    }
+}
+
+/// A cobertura da cor do mural sobre o cartão esmaecido. É uma folha, e só ela lê a cor do mural, e só quando há o que cobrir:
+/// o cartão sem esmaecer não depende do tema, e mudar o tema (a cada passo da roda de cor do tema próprio) não o toca.
+private struct EmphasisCover<S: Shape>: View {
+    let shape: S
+    /// Quanto da cor do mural cobre o cartão: 0 o deixa como está.
+    let amount: Double
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        shape
+            .fill(amount > 0 ? canvas : .clear)
+            .opacity(amount)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    /// A cor do mural já resolvida: com a cor dinâmica, o desenho a resolvia de novo em cada cartão a cada quadro (custo que
+    /// aparecia na medição de passar o ponteiro pelas pastas). A paleta e a aparência, lidas aqui, trocam a cor quando mudam.
+    private var canvas: Color {
+        #if DEBUG
+        Theme.noteEvaluation(\.emphasis)
+        #endif
+        return Theme.canvas(for: PaletteAppearance(colorScheme: colorScheme, contrast: contrast))
     }
 }
 
