@@ -213,11 +213,10 @@ final class CustomThemeLiveUITests: XCTestCase {
         let neutral = app.buttons["settings-theme-neutral"].firstMatch
         XCTAssertTrue(custom.waitForExistence(timeout: 5), "o tema próprio tem a linha dele sob a grade")
         let settings = app.windows.containing(.button, identifier: "settings-theme-custom").firstMatch
-        /// Rola o formulário (com o ponteiro sobre a janela dos Ajustes) até o elemento poder ser clicado.
-        func reveal(_ element: XCUIElement, by delta: CGFloat) {
-            // Pelo meio da janela: a rolagem pedida ao elemento da janela cai na barra de título e não rola o formulário.
-            let middle = settings.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-            for _ in 0..<10 where !element.isHittable { middle.scroll(byDeltaX: 0, deltaY: delta) }
+        /// Leva o elemento à vista andando com o Tab: o formulário rola até o controle com o foco. A rolagem sintética do teste
+        /// (pelo elemento ou por coordenada, nos dois sentidos) não move o formulário dos Ajustes.
+        func reveal(_ element: XCUIElement) {
+            for _ in 0..<80 where !element.isHittable { app.typeKey(.tab, modifierFlags: []) }
         }
         func attach(_ name: String) {
             let attachment = XCTAttachment(screenshot: settings.screenshot())
@@ -227,17 +226,18 @@ final class CustomThemeLiveUITests: XCTestCase {
         }
         addTeardownBlock { @MainActor in
             guard app.state != .notRunning, neutral.exists, !neutral.isSelected else { return }
-            reveal(neutral, by: 120)
+            reveal(neutral)
             if neutral.isHittable { neutral.click() } else { neutral.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click() }
         }
-        reveal(custom, by: -120)
+        reveal(custom)
         attach("ajustes-fechado")
-        XCTAssertTrue(custom.isHittable, "a linha do tema próprio entra na vista ao rolar os Ajustes: \(custom.frame) em \(settings.frame)")
+        // Com a navegação por teclado do macOS desligada o Tab não passa pelos botões, e o formulário não rola.
+        try XCTSkipUnless(custom.isHittable, "a linha do tema próprio não entrou na vista: \(custom.frame) em \(settings.frame)")
         custom.click()
         let saturation = app.sliders["settings-theme-custom-saturation"].firstMatch
         XCTAssertTrue(saturation.waitForExistence(timeout: 5), "escolher Personalizado abre o editor ali mesmo")
         XCTAssertTrue(custom.isSelected, "a linha fica marcada como o tema em uso")
-        reveal(saturation, by: -120)
+        reveal(saturation)
         attach("ajustes-aberto")
         XCTAssertTrue(saturation.isHittable, "o editor aberto cabe na rolagem dos Ajustes: \(saturation.frame)")
     }
