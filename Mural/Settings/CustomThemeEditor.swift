@@ -1,13 +1,5 @@
 import SwiftUI
 
-/// O editor do tema próprio: a roda de matiz e saturação, e três controles deslizantes (matiz, saturação e profundidade),
-/// os dois primeiros equivalentes à roda para quem não usa o ponteiro. Aparece sob a grade de temas quando "Personalizado"
-/// está escolhido, nos Ajustes e no popover da barra; a receita é uma só para o app (`ThemeStore.customRecipe`).
-///
-/// Enquanto a pessoa arrasta, só o editor se refaz: a amostra (`PaletteThumbnail`) é calculada do rascunho a cada
-/// mudança. O app recebe a receita quando o ponteiro para (`ThemeStore.scheduleCustomRecipe`, espera reiniciada a cada
-/// mudança) e a receita é gravada ao soltar; as capas dos murais só são refeitas depois de uma pausa maior ou ao fechar o
-/// editor. Mudança sem ponteiro (setas na roda, VoiceOver, teclado nos controles) não tem "soltar": grava quando para.
 /// A regra de sincronia entre o rascunho de um editor e o `ThemeStore`, que pode estar sendo mexido por outro editor
 /// (Ajustes e popover da barra abertos juntos). Fica fora da view para ser testada: só quem mexeu grava ao fechar, e um
 /// editor parado acompanha a receita nova do app sem que isso volte para o app.
@@ -44,9 +36,28 @@ struct CustomThemeDraftTracker: Equatable {
     func shouldCommitOnClose(isAdjusting: Bool) -> Bool { hasEdited || isAdjusting }
 }
 
+/// O tema próprio no seletor de tema: uma linha ("Personalizado", com a amostra do rascunho) que escolhe o tema e abre
+/// ali mesmo o editor: a roda de matiz e saturação e três controles deslizantes (matiz, saturação e profundidade), cada um com
+/// o seu campo numérico; os dois primeiros equivalem à roda para quem não usa o ponteiro. Vale nos Ajustes e no popover da
+/// barra; a receita é uma só para o app (`ThemeStore.customRecipe`).
+///
+/// Enquanto a pessoa arrasta, só o editor se refaz: a amostra (`PaletteThumbnail`) é calculada do rascunho a cada
+/// mudança. O app recebe a receita quando o ponteiro para (`ThemeStore.scheduleCustomRecipe`, espera reiniciada a cada
+/// mudança) e a receita é gravada ao soltar; as capas dos murais só são refeitas depois de uma pausa maior ou ao fechar o
+/// editor. Mudança sem ponteiro (setas na roda, VoiceOver, teclado nos controles) não tem "soltar": grava quando para.
 struct CustomThemeEditor: View {
     let store: ThemeStore
     let identifierPrefix: String
+    /// O tema próprio é o que está em uso: a amostra da linha ganha a marca das amostras da grade.
+    let isSelected: Bool
+    /// A altura da amostra da linha, a mesma das amostras da grade.
+    let thumbnailHeight: CGFloat
+    /// O editor está à vista. Fechado, sobra só a linha: os controles só aparecem quando interessam.
+    @Binding var isExpanded: Bool
+    /// O foco do teclado das amostras do seletor, para a linha entrar na mesma ordem delas.
+    let focus: FocusState<ThemePalette?>.Binding
+    /// Escolhe o tema próprio.
+    let select: () -> Void
 
     /// O que os controles mostram agora; o `ThemeStore` recebe depois da espera.
     @State private var draft: PaletteRecipe
@@ -55,36 +66,39 @@ struct CustomThemeEditor: View {
     @State private var tracker = CustomThemeDraftTracker()
     /// As cores da amostra, refeitas só quando a receita ajustada muda (10 tons e cores dinâmicas custam).
     @State private var sampleColors: ThemePalette.Colors
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(store: ThemeStore, identifierPrefix: String) {
+    init(
+        store: ThemeStore, identifierPrefix: String, isSelected: Bool, thumbnailHeight: CGFloat, isExpanded: Binding<Bool>,
+        focus: FocusState<ThemePalette?>.Binding, select: @escaping () -> Void
+    ) {
         self.store = store
         self.identifierPrefix = identifierPrefix
+        self.isSelected = isSelected
+        self.thumbnailHeight = thumbnailHeight
+        _isExpanded = isExpanded
+        self.focus = focus
+        self.select = select
         _draft = State(initialValue: store.customRecipe)
         _sampleColors = State(initialValue: ThemePalette.colors(from: store.customRecipe.normalizedForCustomTheme.toneSet))
     }
 
     var body: some View {
-        VStack(spacing: 10) {
-            sample
-            ThemeWheelView(
-                hue: $draft.hue, saturation: $draft.saturation, identifier: "\(identifierPrefix)-custom-wheel",
-                onEditingChanged: { adjusting($0) }
-            )
-            .frame(maxWidth: .infinity)
-
-            CustomThemeSlider(
-                title: "Matiz", value: $draft.hue, range: 0...359, step: 1,
-                shownValue: "\(Int(draft.hue.rounded()))°", spokenValue: "\(Int(draft.hue.rounded())) graus",
-                identifier: "\(identifierPrefix)-custom-hue", onEditingChanged: { adjusting($0) })
-            CustomThemeSlider(
-                title: "Saturação", value: $draft.saturation, range: PaletteRecipe.customSaturationRange, step: 0.01,
-                shownValue: percent(draft.saturation), spokenValue: "\(Int((draft.saturation * 100).rounded())) por cento",
-                identifier: "\(identifierPrefix)-custom-saturation", onEditingChanged: { adjusting($0) })
-            CustomThemeSlider(
-                title: "Profundidade", value: $draft.depth, range: PaletteRecipe.customDepthRange, step: 0.01,
-                shownValue: percent(draft.depth), spokenValue: "\(Int((draft.depth * 100).rounded())) por cento",
-                identifier: "\(identifierPrefix)-custom-depth", onEditingChanged: { adjusting($0) })
+        // Um triângulo de revelar na borda de entrada, a linha e, aberto, o editor encostado nela. Não é o `DisclosureGroup`
+        // do sistema: dentro do rótulo dele o botão da linha não recebia o foco do teclado, e sem o ponteiro não havia como
+        // escolher o tema próprio.
+        VStack(alignment: .leading) {
+            HStack {
+                disclosure
+                row
+            }
+            if isExpanded {
+                controls
+                    .transition(.opacity)
+            }
         }
+        // Abrir e fechar mudam a altura do popover: a troca é animada, para não parecer outro popover no lugar.
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isExpanded)
         .onChange(of: draft) {
             if tracker.draftChanged(draft) { store.scheduleCustomRecipe(draft, isAdjusting: isAdjusting) }
         }
@@ -94,22 +108,133 @@ struct CustomThemeEditor: View {
         .onChange(of: store.customRecipe) {
             if let next = tracker.storeChanged(to: store.customRecipe, draft: draft) { draft = next }
         }
+    }
+
+    /// A linha do tema próprio: a amostra do rascunho e o nome, num botão só, que escolhe o tema e abre o editor. A amostra é
+    /// desenhada por cima, fora do botão (que só guarda o lugar dela), para seguir um elemento próprio do VoiceOver.
+    private var row: some View {
+        Button {
+            select()
+            isExpanded = true
+        } label: {
+            HStack {
+                Color.clear.frame(width: thumbnailWidth, height: thumbnailHeight)
+                Text("Personalizado")
+                Spacer(minLength: 0)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .focused(focus, equals: .custom)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Tema Personalizado")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier("\(identifierPrefix)-custom")
+        .overlay(alignment: .leading) { sample }
+    }
+
+    /// O triângulo de revelar: aponta para dentro com o editor fechado e para baixo com ele aberto, como os do sistema, e
+    /// abre ou fecha o editor sem mudar o tema em uso.
+    private var disclosure: some View {
+        Button {
+            isExpanded.toggle()
+        } label: {
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                // A área de clique no tamanho mínimo de um controle do macOS, e não só a do desenho.
+                .frame(width: 20, height: thumbnailHeight)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isExpanded ? "Fechar o editor do tema personalizado" : "Abrir o editor do tema personalizado")
+        .accessibilityIdentifier("\(identifierPrefix)-custom-disclosure")
+    }
+
+    /// A largura da amostra da linha, na proporção das amostras da grade.
+    private var thumbnailWidth: CGFloat { (thumbnailHeight * 1.4).rounded() }
+
+    /// A amostra do rascunho, com cores calculadas aqui (`sampleColors`) para a pessoa ver a cor sem o app inteiro refazer. Não fica
+    /// escondida do VoiceOver: o rótulo leva os números do rascunho, que é como a mudança é percebida sem ver a cor.
+    private var sample: some View {
+        PaletteThumbnail(colors: sampleColors, isSelected: isSelected, height: thumbnailHeight)
+            .frame(width: thumbnailWidth)
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(
+                "Amostra do tema: matiz \(Int(draft.hue.rounded())) graus, saturação \(percent(draft.saturation)), profundidade \(percent(draft.depth))"
+            )
+            .accessibilityIdentifier("\(identifierPrefix)-custom-sample")
+    }
+
+    /// A roda, os três controles com os seus campos e "Restaurar".
+    private var controls: some View {
+        VStack {
+            ThemeWheelView(
+                hue: $draft.hue, saturation: $draft.saturation, identifier: "\(identifierPrefix)-custom-wheel",
+                onEditingChanged: { adjusting($0) }
+            )
+            .frame(maxWidth: .infinity)
+
+            // Em grade, para os rótulos terminarem na mesma coluna e os controles e os campos começarem alinhados.
+            Grid(alignment: .leading) {
+                sliderRow(
+                    "Matiz", value: $draft.hue, range: 0...359, step: 1, scale: 1, unit: "°", fieldTitle: "Matiz em graus",
+                    spokenValue: "\(Int(draft.hue.rounded())) graus", identifier: "custom-hue")
+                sliderRow(
+                    "Saturação", value: $draft.saturation, range: PaletteRecipe.customSaturationRange, step: 0.01, scale: 100,
+                    unit: "%", fieldTitle: "Saturação em por cento",
+                    spokenValue: "\(Int((draft.saturation * 100).rounded())) por cento", identifier: "custom-saturation")
+                sliderRow(
+                    "Profundidade", value: $draft.depth, range: PaletteRecipe.customDepthRange, step: 0.01, scale: 100,
+                    unit: "%", fieldTitle: "Profundidade em por cento",
+                    spokenValue: "\(Int((draft.depth * 100).rounded())) por cento", identifier: "custom-depth")
+            }
+
+            Button("Restaurar") { draft = .customDefault }
+                .disabled(draft.normalizedForCustomTheme == .customDefault)
+                .help("Volta o tema personalizado à cor de partida")
+                .accessibilityHint("Volta o tema personalizado à cor de partida")
+                .accessibilityIdentifier("\(identifierPrefix)-custom-reset")
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .padding(.top, 4)
+        // Fechar o editor (ou o popover, ou os Ajustes) entrega o que ainda estava a caminho.
         .onDisappear {
             if tracker.shouldCommitOnClose(isAdjusting: isAdjusting) { store.finishCustomRecipe(draft) }
             store.flushCustomCoverMark()
         }
     }
 
-    /// A amostra do rascunho, com cores calculadas aqui (`sampleColors`) para a pessoa ver a cor sem o app inteiro refazer. Não fica
-    /// escondida do VoiceOver: o rótulo leva os números do rascunho, que é como a mudança é percebida sem ver a cor.
-    private var sample: some View {
-        PaletteThumbnail(colors: sampleColors)
-            .frame(width: 96)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(
-                "Amostra do tema: matiz \(Int(draft.hue.rounded())) graus, saturação \(percent(draft.saturation)), profundidade \(percent(draft.depth))"
-            )
-            .accessibilityIdentifier("\(identifierPrefix)-custom-sample")
+    /// Uma linha do editor: o nome, o controle deslizante e o campo com o valor exato.
+    private func sliderRow(
+        _ title: String, value: Binding<Double>, range: ClosedRange<Double>, step: Double, scale: Double, unit: String,
+        fieldTitle: String, spokenValue: String, identifier: String
+    ) -> some View {
+        GridRow {
+            // O rótulo que apresenta o controle termina em dois-pontos; para o VoiceOver o nome já está no controle.
+            Text("\(title):")
+                .gridColumnAlignment(.trailing)
+                .accessibilityHidden(true)
+            Slider(value: stepped(value, by: step), in: range, onEditingChanged: { adjusting($0) }) {
+                Text(title)
+            }
+            .labelsHidden()
+            // O padrão do controle seria falar a posição na faixa, e não o número ("35 por cento").
+            .accessibilityValue(spokenValue)
+            .accessibilityIdentifier("\(identifierPrefix)-\(identifier)")
+            CustomThemeValueField(
+                title: fieldTitle, value: value, range: range, scale: scale, unit: unit,
+                identifier: "\(identifierPrefix)-\(identifier)-field")
+        }
+    }
+
+    /// O valor do controle preso ao passo (graus ou centésimos inteiros). O controle não recebe o passo de propósito: com
+    /// ele o sistema desenha uma marca por passo, e 360 marcas viravam uma barra escura sob a trilha.
+    private func stepped(_ value: Binding<Double>, by step: Double) -> Binding<Double> {
+        Binding(get: { value.wrappedValue }, set: { value.wrappedValue = ($0 / step).rounded() * step })
     }
 
     private func percent(_ value: Double) -> String {
@@ -122,37 +247,5 @@ struct CustomThemeEditor: View {
     private func adjusting(_ isEditing: Bool) {
         isAdjusting = isEditing
         if !isEditing { store.finishCustomRecipe(draft) }
-    }
-}
-
-/// Uma linha do editor: o nome, o controle deslizante e o valor.
-private struct CustomThemeSlider: View {
-    let title: String
-    @Binding var value: Double
-    let range: ClosedRange<Double>
-    let step: Double
-    /// O valor como aparece ao lado do controle ("35%").
-    let shownValue: String
-    /// O valor como o VoiceOver fala ("35 por cento"): o padrão do controle seria a posição na faixa, e não o número.
-    let spokenValue: String
-    let identifier: String
-    let onEditingChanged: @MainActor (Bool) -> Void
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Text(title)
-                .frame(width: 92, alignment: .leading)
-            Slider(value: $value, in: range, step: step, onEditingChanged: { onEditingChanged($0) }) {
-                Text(title)
-            }
-            .labelsHidden()
-            .accessibilityValue(spokenValue)
-            .accessibilityIdentifier(identifier)
-            Text(shownValue)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .frame(width: 44, alignment: .trailing)
-                .accessibilityHidden(true)
-        }
     }
 }
