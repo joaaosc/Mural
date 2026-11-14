@@ -10,12 +10,15 @@ let package = Package(
         .library(name: "MuralSync", targets: ["MuralSync"]),
         .library(name: "MuralSearch", targets: ["MuralSearch"]),
         .library(name: "MuralBook", targets: ["MuralBook"]),
+        .library(name: "MuralDiagram", targets: ["MuralDiagram"]),
     ],
     dependencies: [
         // Dependência remota usada pelos recursos de seleção e geração de texto.
         .package(url: "https://github.com/joaaosc/StretchText.git", from: "1.1.0")
     ],
     targets: [
+        .target(name: "MuralDiagram"),
+        .testTarget(name: "MuralDiagramTests", dependencies: ["MuralDiagram"]),
         .target(
             name: "MuralKit",
             dependencies: [

@@ -1,0 +1,80 @@
+import Foundation
+
+public struct Diagram: Codable, Equatable, Sendable {
+    public enum Direction: String, Codable, Sendable {
+        case tb = "TB"
+        case bt = "BT"
+        case lr = "LR"
+        case rl = "RL"
+    }
+    public enum Shape: String, Codable, Sendable { case rectangle, diamond, circle }
+    public struct Style: Codable, Equatable, Sendable {
+        public var fill: String?
+        public var stroke: String?
+        public var color: String?
+        public init(fill: String? = nil, stroke: String? = nil, color: String? = nil) {
+            self.fill = fill
+            self.stroke = stroke
+            self.color = color
+        }
+    }
+    public struct Node: Codable, Equatable, Sendable, Identifiable {
+        public var id: String
+        public var label: String
+        public var shape: Shape
+        public var x: Double
+        public var y: Double
+        public var width: Double
+        public var height: Double
+        public var fontName: String?
+        public var fontSize: Double
+        public var style: Style
+        public init(
+            id: String, label: String, shape: Shape = .rectangle, x: Double = 0, y: Double = 0,
+            width: Double = 160, height: Double = 80, fontName: String? = nil,
+            fontSize: Double = 14, style: Style = .init()
+        ) {
+            self.id = id
+            self.label = label
+            self.shape = shape
+            self.x = x
+            self.y = y
+            self.width = width
+            self.height = height
+            self.fontName = fontName
+            self.fontSize = fontSize
+            self.style = style
+        }
+    }
+    public struct Edge: Codable, Equatable, Sendable {
+        public var source: String
+        public var target: String
+        public var label: String?
+        public var arrow: Bool
+        public init(source: String, target: String, label: String? = nil, arrow: Bool = true) {
+            self.source = source
+            self.target = target
+            self.label = label
+            self.arrow = arrow
+        }
+    }
+    public var direction: Direction
+    public var nodes: [Node]
+    public var edges: [Edge]
+    public init(direction: Direction = .tb, nodes: [Node] = [], edges: [Edge] = []) {
+        self.direction = direction
+        self.nodes = nodes
+        self.edges = edges
+    }
+}
+
+public struct MermaidError: Error, Equatable, Sendable {
+    public let line: Int
+    public let column: Int
+    public let message: String
+    public init(line: Int, column: Int, message: String) {
+        self.line = line
+        self.column = column
+        self.message = message
+    }
+}
