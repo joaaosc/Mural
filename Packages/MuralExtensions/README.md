@@ -24,4 +24,16 @@ func handleIncomingRequest(_ request: ExtensionRequest) -> (any Encodable)? {
 }
 ```
 
+## Exemplo
+
+`Examples/TextStats/` é um projeto Xcode separado (não faz parte do app Mural) com um app mínimo, "TextStats", e uma extensão de segurança reforçada, "Estatísticas do Texto". A extensão se liga ao ponto `MuralCommands`, oferece um comando (`textstats`, zona `menu`, capacidades `selection` e `board`) e devolve uma nota com o número de textos, palavras e caracteres. O código de `TextStatsExtension/TextStatsExtension.swift` é a referência para começar uma extensão.
+
+O projeto vem com assinatura local ("Sign to Run Locally", sem time). Para distribuir, troque pelo seu time e pelos seus identificadores.
+
+Para ativar:
+1. Compile o projeto (esquema `TextStats`) e abra o `TextStats.app` uma vez: é isso que registra a extensão no Mac. Quem distribui pela App Store faz o mesmo quando a pessoa instala o app.
+2. Abra o Mural › Extensões › Gerenciar Extensões….
+3. Em "Extensões instaladas", ative "Estatísticas do Texto". Até essa aprovação, o Mural só sabe que há uma extensão aguardando e não a mostra nos menus.
+4. Escolha a extensão em "Executar" e o comando "Estatísticas do Texto"; o Mural pede o consentimento antes de enviar o texto.
+
 O sistema exige aprovação para extensões externas. A instalação, ativação e comunicação de um provedor independente ainda precisam ser verificadas em uma instalação assinada; não há catálogo de parceiros nem instalação de código pelo Mural.
