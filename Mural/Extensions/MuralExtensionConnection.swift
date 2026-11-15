@@ -4,6 +4,13 @@ import MuralExtensions
 import XPC
 
 actor MuralExtensionConnection {
+    static let ownWordCloudBundleIdentifier = "com.joaocosta.Mural.WordCloudExtension"
+
+    /// A extensão embutida do Mural (a da compra). Único ponto de decisão do app sobre "é a nossa".
+    nonisolated static func isOwnWordCloud(_ identity: AppExtensionIdentity) -> Bool {
+        identity.bundleIdentifier == ownWordCloudBundleIdentifier
+    }
+
     private let process: AppExtensionProcess
     private let session: XPCSession
 

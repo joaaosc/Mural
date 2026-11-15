@@ -21,6 +21,7 @@ struct MuralExtensionsView: View {
     @State private var resultSession: BoardWindowSession?
     @State private var resultIsPaid = false
     @State private var purchase = WordCloudPurchase.shared
+    private let catalog = MuralExtensionCatalog.shared
 
     var body: some View {
         HSplitView {
@@ -34,7 +35,7 @@ struct MuralExtensionsView: View {
                     }
                 }
                 .disabled(running)
-                if selected?.bundleIdentifier == "com.joaocosta.Mural.WordCloudExtension" && !purchase.unlocked {
+                if selected.map(MuralExtensionConnection.isOwnWordCloud) == true && !purchase.unlocked {
                     if let product = purchase.product {
                         Button("Comprar por \(product.displayPrice)") { Task { await buy() } }
                     } else {
@@ -71,6 +72,7 @@ struct MuralExtensionsView: View {
                 if let note { ScrollView { Text(note).textSelection(.enabled) }.frame(maxHeight: 200) }
                 if !words.isEmpty || note != nil { Button("Guardar no mural") { Task { await save() } } }
                 if let error { Text(error).foregroundStyle(.red).textSelection(.enabled) }
+                if let catalogError = catalog.error { Text(catalogError).foregroundStyle(.secondary).textSelection(.enabled) }
                 Spacer()
             }
             .padding()
@@ -86,6 +88,8 @@ struct MuralExtensionsView: View {
             }
             await purchase.refresh()
             try? await purchase.loadProduct()
+            // Abrir a janela é o pedido explícito que atualiza os comandos guardados das extensões de terceiros.
+            await catalog.refreshAll()
         }
         .task(id: selected) { await loadCommands() }
         .onDisappear { runTask?.cancel() }
@@ -130,18 +134,12 @@ struct MuralExtensionsView: View {
         commands = []
         guard let selected else { return }
         do {
-            let connection = try await MuralExtensionConnection(identity: selected)
-            let response: ExtensionResponse
-            do { response = try await connection.send(ExtensionRequest(action: .commands, runID: UUID())) } catch {
-                await connection.close()
-                throw error
-            }
-            await connection.close()
+            let loaded = try await catalog.refresh(selected)
             guard self.selected == selected, !Task.isCancelled else { return }
-            commands = response.commands
+            commands = loaded
             if self.selected == initialIdentity, let initialCommand,
                 let current = commands.first(where: { $0 == initialCommand }), supports(current, scope: scope),
-                selected.bundleIdentifier != "com.joaocosta.Mural.WordCloudExtension" || purchase.unlocked
+                !MuralExtensionConnection.isOwnWordCloud(selected) || purchase.unlocked
             {
                 requestAuthorization(current)
             }
@@ -159,7 +157,7 @@ struct MuralExtensionsView: View {
             error = "A extensão não está mais disponível."
             return
         }
-        let paid = selected.bundleIdentifier == "com.joaocosta.Mural.WordCloudExtension"
+        let paid = MuralExtensionConnection.isOwnWordCloud(selected)
         if paid {
             await purchase.refresh()
             // A compra pode ter sido revogada entre a autorização e a execução: sem aviso, o botão pareceria não fazer nada.

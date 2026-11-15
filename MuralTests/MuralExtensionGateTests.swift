@@ -12,7 +12,7 @@ struct MuralExtensionGateTests {
     static let bundleIdentifier = "com.joaocosta.Mural.WordCloudExtension"
 
     /// O registro da extensão pelo sistema pode demorar logo depois do build: espera pela condição, não por um tempo fixo.
-    private func embeddedIdentity() async throws -> AppExtensionIdentity {
+    static func embeddedIdentity() async throws -> AppExtensionIdentity {
         let monitor = try await AppExtensionPoint.Monitor(appExtensionPoint: .muralCommands)
         await waitUntil("extensão embutida aparecer no monitor", timeout: .seconds(20)) {
             monitor.identities.contains { $0.bundleIdentifier == Self.bundleIdentifier }
@@ -28,7 +28,7 @@ struct MuralExtensionGateTests {
 
     /// Fecha a conexão também quando o corpo falha, para não deixar o processo da extensão aberto entre os testes.
     private func withConnection(_ body: (MuralExtensionConnection) async throws -> Void) async throws {
-        let connection = try await MuralExtensionConnection(identity: embeddedIdentity())
+        let connection = try await MuralExtensionConnection(identity: Self.embeddedIdentity())
         do {
             try await body(connection)
             await connection.close()
