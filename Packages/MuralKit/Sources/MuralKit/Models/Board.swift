@@ -92,6 +92,20 @@ public struct Board: Codable, Equatable, Sendable {
 
     public var diagrams: [BoardDiagram]
 
+    /// Quantos diagramas do arquivo não puderam ser lidos (fora dos tetos, forma desconhecida, campo faltando). Não é gravado nem
+    /// entra na igualdade: serve só para o `BoardModel` não regravar o arquivo, que perderia esses diagramas ("não consegui ler"
+    /// não é "não existe").
+    public internal(set) var unreadableDiagramCount: Int {
+        get { unreadableDiagrams.count }
+        set { unreadableDiagrams = IgnoredInEquality(count: newValue) }
+    }
+    private var unreadableDiagrams = IgnoredInEquality(count: 0)
+
+    private struct IgnoredInEquality: Equatable, Sendable {
+        var count: Int
+        static func == (lhs: Self, rhs: Self) -> Bool { true }
+    }
+
     private enum CodingKeys: String, CodingKey {
         case formatVersion, items, freeTexts, ink, connectors, diagrams
     }
@@ -125,7 +139,9 @@ public struct Board: Codable, Equatable, Sendable {
         self.ink = try container.decodeIfPresent([InkStroke].self, forKey: .ink) ?? []
         self.connectors = try container.decodeIfPresent([BoardConnector].self, forKey: .connectors) ?? []
         // Diagrama fora dos tetos é recusado sozinho: o resto do mural continua legível (e um mural sem ele grava os mesmos bytes).
-        self.diagrams = (try container.decodeIfPresent([FailableDiagram].self, forKey: .diagrams) ?? []).compactMap(\.value)
+        let readDiagrams = try container.decodeIfPresent([FailableDiagram].self, forKey: .diagrams) ?? []
+        self.diagrams = readDiagrams.compactMap(\.value)
+        self.unreadableDiagrams = IgnoredInEquality(count: readDiagrams.count - diagrams.count)
     }
 
     public func encode(to encoder: any Encoder) throws {

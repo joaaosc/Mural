@@ -118,6 +118,7 @@ public final class BoardModel {
         do {
             if let loaded = try store.load() {
                 board = loaded
+                suspendIfDiagramsWereUnreadable()
             } else {
                 board = empty
                 persist()
@@ -146,6 +147,17 @@ public final class BoardModel {
         self.importer = ItemImporter(itemsDirectory: store.itemsDirectory)
         self.persistence = persistence
         self.board = board
+        suspendIfDiagramsWereUnreadable()
+    }
+
+    /// Um diagrama que a leitura descartou sumiria do arquivo na primeira gravação: o mural abre e mostra o resto, mas nada é
+    /// gravado nem editado até o arquivo ser resolvido.
+    private func suspendIfDiagramsWereUnreadable() {
+        guard board.unreadableDiagramCount > 0 else { return }
+        isPersistenceSuspended = true
+        isReadOnly = true
+        lastError =
+            "\(board.unreadableDiagramCount) diagrama(s) do mural não puderam ser lidos. Nada será gravado para não sobrescrevê-los."
     }
 
     // MARK: Leitura

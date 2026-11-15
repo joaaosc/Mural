@@ -57,15 +57,42 @@ import Testing
         #expect(loaded.formatVersion == 20)
     }
 
-    @Test func readingDropsOnlyTheDiagramBeyondCeilings() throws {
+    @Test @MainActor func unreadableDiagramKeepsTheFileUntouched() throws {
         let good = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "ok")]))
         let bad = BoardDiagram(diagram: Diagram(nodes: [.init(id: "B", label: "longe")]))
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        var json = String(decoding: try encoder.encode(Board(diagrams: [bad, good])), as: UTF8.self)
+        // Uma forma desconhecida no primeiro diagrama, escrita direto no JSON (como faria uma versão futura).
+        json.replaceSubrange(try #require(json.range(of: "\"rectangle\"")), with: "\"hexagon\"")
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "MuralDiagram-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = BoardStore(directory: directory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data(json.utf8).write(to: store.fileURL)
+        let before = try Data(contentsOf: store.fileURL)
+
+        let model = BoardModel(store: store, seedIfEmpty: false)
+        #expect(model.board.diagrams.map(\.id) == [good.id], "o resto do mural continua à vista")
+        #expect(model.board.unreadableDiagramCount == 1)
+        #expect(model.isPersistenceSuspended)
+        #expect(model.lastError != nil)
+        // Tentativas de editar não gravam nada.
+        _ = model.addDiagram(BoardDiagram(diagram: Diagram(nodes: [.init(id: "C", label: "novo")])))
+        _ = model.deleteDiagram(id: good.id)
+        #expect(try Data(contentsOf: store.fileURL) == before)
+    }
+
+    @Test func readingCountsDiagramsItCouldNotRead() throws {
+        let good = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "ok")]))
+        let bad = BoardDiagram(diagram: Diagram(nodes: [.init(id: "B", label: "x")]))
         var json = String(decoding: try JSONEncoder().encode(Board(diagrams: [bad, good])), as: UTF8.self)
-        // Um "x" fora do teto no primeiro diagrama, escrito direto no JSON.
-        let broken = try #require(json.range(of: "\"x\":0"))
-        json.replaceSubrange(broken, with: "\"x\":9e9")
+        json.replaceSubrange(try #require(json.range(of: "\"rectangle\"")), with: "\"hexagon\"")
         let board = try JSONDecoder().decode(Board.self, from: Data(json.utf8))
         #expect(board.diagrams.map(\.id) == [good.id])
+        #expect(board.unreadableDiagramCount == 1)
+        #expect(Board(diagrams: [good]) == Board(diagrams: [good]))
     }
 
     @Test func diagramCeilingsAreEnforced() {
