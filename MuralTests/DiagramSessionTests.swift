@@ -1,0 +1,105 @@
+import CoreGraphics
+import Foundation
+import MuralDiagram
+import MuralKit
+import Testing
+
+@testable import Mural
+
+@Suite("Diagramas na sessão do mural: desfazer e refazer")
+@MainActor
+struct DiagramSessionTests {
+    private struct Fixture {
+        let directory: URL
+        let session: BoardWindowSession
+        let model: BoardModel
+        let undo: UndoManager
+    }
+
+    private static let inkSuite = "MuralDiagramSessionTests"
+
+    private func makeFixture() async throws -> Fixture {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MuralDiagrams-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Diagramas")
+        let inkDefaults = try #require(UserDefaults(suiteName: Self.inkSuite))
+        inkDefaults.removePersistentDomain(forName: Self.inkSuite)
+        let session = BoardWindowSession(
+            route: route, registry: BoardSessionRegistry(library: library), usesOnDeviceModel: false, inkDefaults: inkDefaults)
+        await session.load()
+        let metrics = CanvasScrollMetrics(
+            contentOffset: CanvasZoom.origin,
+            containerSize: CGSize(width: 900, height: 700),
+            contentSize: CGSize(width: 12_000, height: 12_000))
+        session.restoreCanvas(boardID: session.boardID, generation: session.presentationGeneration, metrics: metrics)
+        let target = session.restoreTarget ?? .zero
+        let reached = CanvasScrollMetrics(
+            contentOffset: target, containerSize: metrics.containerSize, contentSize: metrics.contentSize,
+            contentInsets: metrics.contentInsets)
+        for _ in 0..<3 where session.restorationPhase != .ready {
+            session.restoreCanvas(boardID: session.boardID, generation: session.presentationGeneration, metrics: reached)
+        }
+        #expect(session.restorationPhase == .ready)
+        let model = try #require(session.model)
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        session.undoManager = undo
+        return Fixture(directory: directory, session: session, model: model, undo: undo)
+    }
+
+    private func grouped<Result>(_ fixture: Fixture, _ action: () -> Result) -> Result {
+        fixture.undo.beginUndoGrouping()
+        let result = action()
+        fixture.undo.endUndoGrouping()
+        return result
+    }
+
+    @Test("Criar, mover, redimensionar, editar e apagar: uma entrada de desfazer por ação, com o nome certo")
+    func eachActionIsOneNamedUndoEntry() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        let source = Diagram(nodes: [.init(id: "A", label: "A"), .init(id: "B", label: "B", x: 200)])
+
+        // Criar.
+        let created = grouped(fixture) { session.addDiagram(source, at: BoardPoint(x: 100, y: 100)) }
+        #expect(created)
+        let diagram = try #require(fixture.model.board.diagrams.first)
+        #expect(fixture.undo.undoActionName == "Adicionar Diagrama")
+        fixture.undo.undo()
+        #expect(fixture.model.board.diagrams.isEmpty)
+        #expect(!fixture.undo.canUndo, "uma entrada só por ação")
+        fixture.undo.redo()
+        #expect(fixture.model.board.diagrams.map(\.id) == [diagram.id])
+
+        // Cada alteração: nome, uma entrada, e desfazer e refazer devolvem o estado.
+        func expectChange(_ change: DiagramChange, name: String, _ edit: (inout BoardDiagram) -> Void) throws {
+            let before = try #require(fixture.model.board.diagrams.first)
+            var changed = before
+            edit(&changed)
+            grouped(fixture) { session.updateDiagram(changed, change: change) }
+            #expect(fixture.model.board.diagrams.first == changed)
+            #expect(fixture.undo.undoActionName == name)
+            fixture.undo.undo()
+            #expect(fixture.model.board.diagrams.first == before, "desfazer devolve o estado de antes")
+            #expect(fixture.undo.redoActionName == name)
+            fixture.undo.redo()
+            #expect(fixture.model.board.diagrams.first == changed, "refazer devolve o de depois")
+        }
+        try expectChange(.move, name: "Mover Diagrama") { $0.position = BoardPoint(x: 300, y: 300) }
+        try expectChange(.resize, name: "Redimensionar Diagrama") { $0.diagram.nodes[1].x = 400 }
+        try expectChange(.edit, name: "Editar Diagrama") { $0.diagram.nodes[0].label = "Outro" }
+
+        // Apagar.
+        let beforeDelete = try #require(fixture.model.board.diagrams.first)
+        grouped(fixture) { session.deleteDiagram(beforeDelete.id) }
+        #expect(fixture.model.board.diagrams.isEmpty)
+        #expect(fixture.undo.undoActionName == "Apagar Diagrama")
+        fixture.undo.undo()
+        #expect(fixture.model.board.diagrams == [beforeDelete])
+        fixture.undo.redo()
+        #expect(fixture.model.board.diagrams.isEmpty)
+    }
+}
