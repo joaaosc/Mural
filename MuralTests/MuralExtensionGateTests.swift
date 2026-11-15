@@ -86,6 +86,17 @@ struct MuralExtensionGateTests {
         }
     }
 
+    @Test("Assinatura que não atende ao requisito derruba a conversa antes de qualquer resposta valer")
+    func rejectsUnmatchedSignature() async throws {
+        let connection = try await MuralExtensionConnection(
+            identity: Self.embeddedIdentity(),
+            requirement: .isFromSameTeam(andMatchesSigningIdentifier: "com.joaocosta.Mural.OutraExtensao"))
+        await #expect(throws: MuralExtensionConnection.Failure.unverifiedSignature) {
+            _ = try await connection.send(ExtensionRequest(action: .commands, runID: UUID()))
+        }
+        await connection.close()
+    }
+
     @Test("Depois de fechar, uma segunda conexão abre o processo de novo")
     func reopensAfterClose() async throws {
         for _ in 0..<2 {

@@ -11,16 +11,27 @@ actor MuralExtensionConnection {
         identity.bundleIdentifier == ownWordCloudBundleIdentifier
     }
 
+    /// O identificador de pacote é texto declarado pela própria extensão; a assinatura não. Para a extensão do Mural, o sistema
+    /// confere em cada resposta que ela vem do mesmo time e com o mesmo identificador de assinatura.
+    nonisolated static let ownRequirement = XPCPeerRequirement.isFromSameTeam(
+        andMatchesSigningIdentifier: ownWordCloudBundleIdentifier)
+
     private let process: AppExtensionProcess
     private let session: XPCSession
+    private let verifiesSignature: Bool
 
-    init(identity: AppExtensionIdentity) async throws {
+    init(identity: AppExtensionIdentity, requirement: XPCPeerRequirement? = nil) async throws {
+        let requirement = requirement ?? (Self.isOwnWordCloud(identity) ? Self.ownRequirement : nil)
         let process = try await AppExtensionProcess(configuration: .init(appExtensionIdentity: identity))
         do {
             let session = try process.makeXPCSession()
+            // A sessão só aceita o requisito antes de ativar; dali em diante o sistema confere cada mensagem recebida. Quem envia
+            // texto começa pelo `.begin`, então nada sai antes de a primeira resposta provar a assinatura.
+            if let requirement { session.setPeerRequirement(requirement) }
             try session.activate()
             self.process = process
             self.session = session
+            verifiesSignature = requirement != nil
         } catch {
             process.invalidate()
             throw error
@@ -28,8 +39,28 @@ actor MuralExtensionConnection {
     }
 
     func send(_ request: ExtensionRequest) async throws -> ExtensionResponse {
+        let response: ExtensionResponse
+        do {
+            response = try await reply(to: request)
+        } catch is XPCRichError where verifiesSignature {
+            // Com o requisito ligado, o sistema cancela a sessão quando a resposta não vem de quem diz ser.
+            throw Failure.unverifiedSignature
+        }
+        guard response.version == 1, response.runID == request.runID else { throw Failure.invalidResponse }
+        if let message = response.error {
+            guard message.utf8.count <= 1_024 else { throw Failure.invalidResponse }
+            throw Failure.remote(message)
+        }
+        guard ExtensionValidation.commands(response.commands), ExtensionValidation.words(response.words) else {
+            throw Failure.invalidResponse
+        }
+        if let note = response.note, note.isEmpty || note.utf8.count > 256 * 1_024 { throw Failure.invalidResponse }
+        return response
+    }
+
+    private func reply(to request: ExtensionRequest) async throws -> ExtensionResponse {
         let pending = PendingReply { [session] in session.cancel(reason: "Tempo de resposta esgotado ou operação cancelada") }
-        let response: ExtensionResponse = try await withTaskCancellationHandler {
+        return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 pending.install(continuation)
                 do {
@@ -44,16 +75,6 @@ actor MuralExtensionConnection {
         } onCancel: {
             pending.expire()
         }
-        guard response.version == 1, response.runID == request.runID else { throw Failure.invalidResponse }
-        if let message = response.error {
-            guard message.utf8.count <= 1_024 else { throw Failure.invalidResponse }
-            throw Failure.remote(message)
-        }
-        guard ExtensionValidation.commands(response.commands), ExtensionValidation.words(response.words) else {
-            throw Failure.invalidResponse
-        }
-        if let note = response.note, note.isEmpty || note.utf8.count > 256 * 1_024 { throw Failure.invalidResponse }
-        return response
     }
 
     func close() {
@@ -61,13 +82,16 @@ actor MuralExtensionConnection {
         process.invalidate()
     }
 
-    enum Failure: LocalizedError {
+    enum Failure: LocalizedError, Equatable {
         case remote(String)
         case invalidResponse
+        case unverifiedSignature
         var errorDescription: String? {
             switch self {
             case .remote(let message): message
             case .invalidResponse: "A extensão devolveu uma resposta inválida."
+            case .unverifiedSignature:
+                "Não foi possível confirmar que esta é a Nuvem de Palavras do Mural: a assinatura da extensão não confere."
             }
         }
     }
