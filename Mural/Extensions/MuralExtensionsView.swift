@@ -5,37 +5,23 @@ import StoreKit
 import SwiftUI
 
 struct MuralExtensionsView: View {
-    let tabs: MuralTabs
-    let initialIdentity: AppExtensionIdentity?
-    let initialCommand: ExtensionCommand?
-    @State private var monitor: AppExtensionPoint.Monitor?
-    @State private var selected: AppExtensionIdentity?
-    @State private var commands: [ExtensionCommand] = []
-    @State private var scope: MuralExtensionContext.Scope = .selection
-    @State private var authorization: Authorization?
-    @State private var words: [WeightedWord] = []
-    @State private var note: String?
-    @State private var error: String?
-    @State private var running = false
-    @State private var runTask: Task<Void, Never>?
-    @State private var resultSession: BoardWindowSession?
-    @State private var resultIsPaid = false
-    @State private var purchase = WordCloudPurchase.shared
+    @Bindable var model: MuralExtensionRunModel
     private let catalog = MuralExtensionCatalog.shared
+    private var purchase: WordCloudPurchase { model.purchase }
 
     var body: some View {
         HSplitView {
             ExtensionBrowser().frame(minWidth: 260)
             VStack(alignment: .leading, spacing: 12) {
                 Text("Executar extensão").font(.headline)
-                Picker("Extensão", selection: $selected) {
+                Picker("Extensão", selection: $model.selected) {
                     Text("Selecione").tag(nil as AppExtensionIdentity?)
-                    ForEach(monitor?.identities ?? []) { identity in
+                    ForEach(catalog.identities) { identity in
                         Text(identity.localizedName).tag(identity as AppExtensionIdentity?)
                     }
                 }
-                .disabled(running)
-                if selected.map(MuralExtensionConnection.isOwnWordCloud) == true && !purchase.unlocked {
+                .disabled(model.running)
+                if model.selected.map(MuralExtensionConnection.isOwnWordCloud) == true && !purchase.unlocked {
                     if let product = purchase.product {
                         Button("Comprar por \(product.displayPrice)") { Task { await buy() } }
                     } else {
@@ -43,25 +29,25 @@ struct MuralExtensionsView: View {
                     }
                     Button("Restaurar compras") { Task { await restore() } }
                 } else {
-                    Picker("Conteúdo", selection: $scope) {
+                    Picker("Conteúdo", selection: $model.scope) {
                         ForEach(MuralExtensionContext.Scope.allCases) { scope in
                             Text(scope.rawValue).tag(scope)
                         }
                     }
-                    .disabled(running)
-                    ForEach(commands, id: \.id) { item in
-                        Button(item.title, systemImage: item.displaySymbol) { requestAuthorization(item) }
-                            .disabled(running || !supports(item, scope: scope))
+                    .disabled(model.running)
+                    ForEach(model.commands, id: \.id) { item in
+                        Button(item.title, systemImage: item.displaySymbol) { model.requestAuthorization(item) }
+                            .disabled(model.running || !model.supports(item, scope: model.scope))
                     }
                 }
-                if running {
+                if model.running {
                     ProgressView("Processando…")
-                    Button("Cancelar") { runTask?.cancel() }
+                    Button("Cancelar") { model.cancel() }
                 }
-                if !words.isEmpty {
-                    ScrollView { WordCloudImage(words: words).accessibilityHidden(true) }
+                if !model.words.isEmpty {
+                    ScrollView { WordCloudImage(words: model.words).accessibilityHidden(true) }
                         .frame(maxHeight: 200)
-                    List(words, id: \.word) { word in
+                    List(model.words, id: \.word) { word in
                         HStack {
                             Text(word.word)
                             Spacer()
@@ -69,9 +55,9 @@ struct MuralExtensionsView: View {
                         }
                     }
                 }
-                if let note { ScrollView { Text(note).textSelection(.enabled) }.frame(maxHeight: 200) }
-                if !words.isEmpty || note != nil { Button("Guardar no mural") { Task { await save() } } }
-                if let error { Text(error).foregroundStyle(.red).textSelection(.enabled) }
+                if let note = model.note { ScrollView { Text(note).textSelection(.enabled) }.frame(maxHeight: 200) }
+                if model.hasUnsavedResult { Button("Guardar no mural") { Task { await save() } } }
+                if let error = model.error { Text(error).foregroundStyle(.red).textSelection(.enabled) }
                 if let catalogError = catalog.error { Text(catalogError).foregroundStyle(.secondary).textSelection(.enabled) }
                 Spacer()
             }
@@ -79,30 +65,21 @@ struct MuralExtensionsView: View {
             .frame(minWidth: 310)
         }
         .task {
-            do {
-                let monitor = try await AppExtensionPoint.Monitor(appExtensionPoint: .muralCommands)
-                self.monitor = monitor
-                if let initialIdentity, monitor.identities.contains(initialIdentity) { selected = initialIdentity }
-            } catch {
-                self.error = error.localizedDescription
-            }
+            catalog.start()
             await purchase.refresh()
             try? await purchase.loadProduct()
             // Abrir a janela é o pedido explícito que atualiza os comandos guardados das extensões de terceiros.
             await catalog.refreshAll()
         }
-        .task(id: selected) { await loadCommands() }
-        .onDisappear { runTask?.cancel() }
+        .task(id: model.selected) { await model.loadCommands() }
         .alert(
             "Compartilhar texto com a extensão?",
             isPresented: Binding(
-                get: { authorization != nil }, set: { if !$0 { authorization = nil } }
-            ), presenting: authorization
+                get: { model.authorization != nil }, set: { if !$0 { model.authorization = nil } }
+            ), presenting: model.authorization
         ) { authorization in
-            Button("Compartilhar e executar") {
-                runTask = Task { await run(authorization) }
-            }
-            Button("Cancelar", role: .cancel) { self.authorization = nil }
+            Button("Compartilhar e executar") { model.start(authorization) }
+            Button("Cancelar", role: .cancel) { model.authorization = nil }
         } message: { authorization in
             Text(
                 "O texto de \(authorization.scope.rawValue.lowercased()) será enviado a \(authorization.identity.localizedName) nesta execução."
@@ -110,132 +87,44 @@ struct MuralExtensionsView: View {
         }
     }
 
-    private struct Authorization {
-        let identity: AppExtensionIdentity
-        let command: ExtensionCommand
-        let scope: MuralExtensionContext.Scope
-        let session: BoardWindowSession?
-    }
-
-    private func requestAuthorization(_ command: ExtensionCommand) {
-        guard !running, let selected, supports(command, scope: scope) else { return }
-        authorization = Authorization(identity: selected, command: command, scope: scope, session: tabs.selected?.session)
-    }
-
-    private func supports(_ command: ExtensionCommand, scope: MuralExtensionContext.Scope) -> Bool {
-        switch scope {
-        case .selection: command.capabilities.contains(.selection)
-        case .board: command.capabilities.contains(.board)
-        case .library: command.capabilities.contains(.library)
-        }
-    }
-
-    private func loadCommands() async {
-        commands = []
-        guard let selected else { return }
-        do {
-            let loaded = try await catalog.refresh(selected)
-            guard self.selected == selected, !Task.isCancelled else { return }
-            commands = loaded
-            if self.selected == initialIdentity, let initialCommand,
-                let current = commands.first(where: { $0 == initialCommand }), supports(current, scope: scope),
-                !MuralExtensionConnection.isOwnWordCloud(selected) || purchase.unlocked
-            {
-                requestAuthorization(current)
-            }
-        } catch { self.error = error.localizedDescription }
-    }
-
-    private func run(_ authorization: Authorization) async {
-        guard !running, supports(authorization.command, scope: authorization.scope) else { return }
-        if authorization.scope != .library, tabs.selected?.session !== authorization.session {
-            error = "O mural mudou. Confirme novamente o conteúdo a compartilhar."
-            return
-        }
-        let selected = authorization.identity
-        guard monitor?.identities.contains(selected) == true else {
-            error = "A extensão não está mais disponível."
-            return
-        }
-        let paid = MuralExtensionConnection.isOwnWordCloud(selected)
-        if paid {
-            await purchase.refresh()
-            // A compra pode ter sido revogada entre a autorização e a execução: sem aviso, o botão pareceria não fazer nada.
-            guard purchase.unlocked else {
-                error = "A Nuvem de Palavras precisa ser comprada antes de executar."
-                return
-            }
-        }
-        running = true
-        defer { running = false }
-        words = []
-        note = nil
-        error = nil
-        let runID = UUID()
-        let availability = monitor
-        do {
-            let connection = try await MuralExtensionConnection(identity: selected)
-            do {
-                _ = try await connection.send(ExtensionRequest(action: .begin, runID: runID, commandID: authorization.command.id))
-                if authorization.scope != .library, tabs.selected?.session !== authorization.session {
-                    throw MuralExtensionContext.Failure.changed
-                }
-                let report = try await MuralExtensionContext(tabs: tabs).collect(scope: authorization.scope) { texts in
-                    guard availability?.identities.contains(selected) == true else {
-                        throw MuralExtensionConnection.Failure.invalidResponse
-                    }
-                    _ = try await connection.send(ExtensionRequest(action: .append, runID: runID, texts: texts))
-                } progress: { _, _ in
-                }
-                let result = try await connection.send(ExtensionRequest(action: .finish, runID: runID))
-                await connection.close()
-                words = WordCloudLayout.ordered(result.words)
-                note = result.note
-                resultSession = authorization.session
-                resultIsPaid = paid
-                if !report.exclusions.isEmpty { error = report.exclusions.joined(separator: "\n") }
-            } catch {
-                await connection.close()
-                throw error
-            }
-        } catch { self.error = error.localizedDescription }
-    }
-
     private func save() async {
-        guard let session = resultSession else {
-            error = "Abra um mural antes de executar."
+        guard let session = model.resultSession else {
+            model.error = "Abra um mural antes de executar."
             return
         }
-        if resultIsPaid {
+        if model.resultIsPaid {
             await purchase.refresh()
             guard purchase.unlocked else {
-                error = "A compra não está disponível."
+                model.error = "A compra não está disponível."
                 return
             }
         }
-        if words.isEmpty, let note {
-            do { try MuralExtensionContext(tabs: tabs).save(note: note, in: session) } catch { self.error = error.localizedDescription }
+        let words = model.words
+        if words.isEmpty, let note = model.note {
+            do { try MuralExtensionContext(tabs: model.tabs).save(note: note, in: session) } catch {
+                model.error = error.localizedDescription
+            }
             return
         }
-        let note = note ?? words.map { "\($0.word): \($0.weight)" }.joined(separator: "\n")
+        let note = model.note ?? words.map { "\($0.word): \($0.weight)" }.joined(separator: "\n")
         let renderer = ImageRenderer(content: WordCloudImage(words: words))
         guard let image = renderer.nsImage, let data = image.tiffRepresentation,
             let bitmap = NSBitmapImageRep(data: data), let png = bitmap.representation(using: .png, properties: [:])
         else {
-            error = "Não foi possível gerar a imagem."
+            model.error = "Não foi possível gerar a imagem."
             return
         }
-        do { try await MuralExtensionContext(tabs: tabs).save(png: png, note: note, in: session) } catch {
-            self.error = error.localizedDescription
+        do { try await MuralExtensionContext(tabs: model.tabs).save(png: png, note: note, in: session) } catch {
+            model.error = error.localizedDescription
         }
     }
 
     private func buy() async {
-        do { try await purchase.purchase() } catch { self.error = error.localizedDescription }
+        do { try await purchase.purchase() } catch { model.error = error.localizedDescription }
     }
 
     private func restore() async {
-        do { try await purchase.restore() } catch { self.error = error.localizedDescription }
+        do { try await purchase.restore() } catch { model.error = error.localizedDescription }
     }
 }
 

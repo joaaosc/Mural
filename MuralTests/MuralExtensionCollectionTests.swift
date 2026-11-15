@@ -15,7 +15,7 @@ struct MuralExtensionCollectionTests {
     }
 
     @MainActor
-    private struct Fixture {
+    struct Fixture {
         let directory: URL
         let defaultsName: String
         let tabs: MuralTabs
@@ -30,7 +30,7 @@ struct MuralExtensionCollectionTests {
         }
     }
 
-    private func makeFixture() async throws -> Fixture {
+    static func makeFixture() async throws -> Fixture {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("MuralExtensionCollection-\(UUID().uuidString)", isDirectory: true)
         let library = BoardLibrary(rootDirectory: directory)
@@ -49,7 +49,7 @@ struct MuralExtensionCollectionTests {
 
     @Test("Cancelar durante o último lote interrompe a coleta mesmo se o consumidor retornar normalmente", .timeLimit(.minutes(1)))
     func cancellationDuringLastBatch() async throws {
-        let fixture = try await makeFixture()
+        let fixture = try await Self.makeFixture()
         let (entered, entry) = AsyncStream<CheckedContinuation<Void, Never>>.makeStream()
         var progressCount = 0
         let task = Task {
@@ -74,7 +74,7 @@ struct MuralExtensionCollectionTests {
 
     @Test("Seleção vazia não entrega texto ao consumidor")
     func emptySelection() async throws {
-        let fixture = try await makeFixture()
+        let fixture = try await Self.makeFixture()
         await #expect {
             _ = try await fixture.context.collect(
                 scope: .selection, consume: { _ in Issue.record("Não deve compartilhar texto sem seleção") },
@@ -88,7 +88,7 @@ struct MuralExtensionCollectionTests {
 
     @Test("Texto acima do limite UTF-8 do lote é recusado antes de compartilhar")
     func oversizedText() async throws {
-        let fixture = try await makeFixture()
+        let fixture = try await Self.makeFixture()
         let text = String(repeating: "é", count: MuralExtensionContext.maximumBatchBytes / 2 + 1)
         _ = try #require(fixture.model.importText(text, as: .text))
         await #expect {
@@ -104,8 +104,8 @@ struct MuralExtensionCollectionTests {
 
     @Test("Compartilhar uma biblioteca não inclui texto de outra biblioteca aberta")
     func libraryScopeExcludesOtherOpenLibraries() async throws {
-        let authorized = try await makeFixture()
-        let other = try await makeFixture()
+        let authorized = try await Self.makeFixture()
+        let other = try await Self.makeFixture()
         let authorizedText = "Texto autorizado \(UUID().uuidString)"
         let otherText = "Texto de outra biblioteca \(UUID().uuidString)"
         _ = try #require(authorized.model.importText(authorizedText, as: .text))
