@@ -19,10 +19,13 @@ actor MuralExtensionConnection {
     private let process: AppExtensionProcess
     private let session: XPCSession
     private let verifiesSignature: Bool
+    private let interruption: InterruptionWatch
 
     init(identity: AppExtensionIdentity, requirement: XPCPeerRequirement? = nil) async throws {
         let requirement = requirement ?? (Self.isOwnWordCloud(identity) ? Self.ownRequirement : nil)
-        let process = try await AppExtensionProcess(configuration: .init(appExtensionIdentity: identity))
+        let interruption = InterruptionWatch()
+        let process = try await Self.openProcess(identity, interruption: interruption)
+        self.interruption = interruption
         do {
             let session = try process.makeXPCSession()
             // A sessão só aceita o requisito antes de ativar; dali em diante o sistema confere cada mensagem recebida. Quem envia
@@ -45,10 +48,13 @@ actor MuralExtensionConnection {
         } catch is XPCRichError where verifiesSignature {
             // Com o requisito ligado, o sistema cancela a sessão quando a resposta não vem de quem diz ser.
             throw Failure.unverifiedSignature
+        } catch is CancellationError {
+            // O prazo e o cancelamento resolvem a espera do mesmo jeito; quem pediu o cancelamento é a tarefa.
+            throw Task.isCancelled ? Failure.cancelled : Failure.timedOut
         }
         guard response.version == 1, response.runID == request.runID else { throw Failure.invalidResponse }
         if let message = response.error {
-            guard message.utf8.count <= 1_024 else { throw Failure.invalidResponse }
+            guard ExtensionValidation.message(message) else { throw Failure.invalidResponse }
             throw Failure.remote(message)
         }
         guard ExtensionValidation.commands(response.commands), ExtensionValidation.words(response.words) else {
@@ -60,6 +66,8 @@ actor MuralExtensionConnection {
 
     private func reply(to request: ExtensionRequest) async throws -> ExtensionResponse {
         let pending = PendingReply { [session] in session.cancel(reason: "Tempo de resposta esgotado ou operação cancelada") }
+        interruption.watch(pending)
+        defer { interruption.forget(pending) }
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 pending.install(continuation)
@@ -77,6 +85,30 @@ actor MuralExtensionConnection {
         }
     }
 
+    /// O sistema pode demorar a entregar o processo: a espera dura no máximo 15 s, e um processo que chegue depois é fechado.
+    private static func openProcess(
+        _ identity: AppExtensionIdentity, interruption: InterruptionWatch
+    ) async throws -> AppExtensionProcess {
+        let race = OpeningRace()
+        return try await withCheckedThrowingContinuation { continuation in
+            race.install(continuation)
+            let deadline = Task {
+                guard (try? await Task.sleep(for: .seconds(15))) != nil else { return }
+                race.finish(.failure(Failure.timedOut))
+            }
+            Task {
+                do {
+                    let process = try await AppExtensionProcess(
+                        configuration: .init(appExtensionIdentity: identity, onInterruption: { interruption.interrupt() }))
+                    if !race.finish(.success(OpeningRace.Box(process: process))) { process.invalidate() }
+                } catch {
+                    race.finish(.failure(error))
+                }
+                deadline.cancel()
+            }
+        }.process
+    }
+
     func close() {
         session.cancel(reason: "Execução encerrada")
         process.invalidate()
@@ -86,14 +118,74 @@ actor MuralExtensionConnection {
         case remote(String)
         case invalidResponse
         case unverifiedSignature
+        case interrupted
+        case timedOut
+        case cancelled
         var errorDescription: String? {
             switch self {
+            case .interrupted: "A extensão parou de funcionar no meio da execução."
+            case .timedOut: "A extensão não respondeu a tempo."
+            case .cancelled: "Execução cancelada."
             case .remote(let message): message
             case .invalidResponse: "A extensão devolveu uma resposta inválida."
             case .unverifiedSignature:
                 "Não foi possível confirmar que esta é a Nuvem de Palavras do Mural: a assinatura da extensão não confere."
             }
         }
+    }
+}
+
+/// Processo que morre no meio de um pedido: as respostas pendentes falham na hora, sem esperar o prazo de 30 s.
+nonisolated final class InterruptionWatch: @unchecked Sendable {
+    private let lock = NSLock()
+    private var interrupted = false
+    private var pending: [ObjectIdentifier: PendingReply] = [:]
+
+    func interrupt() {
+        let replies = lock.withLock {
+            interrupted = true
+            defer { pending = [:] }
+            return Array(pending.values)
+        }
+        for reply in replies { reply.resolve(.failure(MuralExtensionConnection.Failure.interrupted)) }
+    }
+
+    func watch(_ reply: PendingReply) {
+        let alreadyInterrupted = lock.withLock {
+            if !interrupted { pending[ObjectIdentifier(reply)] = reply }
+            return interrupted
+        }
+        if alreadyInterrupted { reply.resolve(.failure(MuralExtensionConnection.Failure.interrupted)) }
+    }
+
+    func forget(_ reply: PendingReply) {
+        _ = lock.withLock { pending.removeValue(forKey: ObjectIdentifier(reply)) }
+    }
+}
+
+/// Corrida entre a abertura do processo e o prazo: quem chega primeiro resolve a espera.
+nonisolated final class OpeningRace: @unchecked Sendable {
+    struct Box: @unchecked Sendable { let process: AppExtensionProcess }
+
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<Box, Error>?
+    private var finished = false
+
+    func install(_ continuation: CheckedContinuation<Box, Error>) {
+        lock.withLock { self.continuation = continuation }
+    }
+
+    /// Falso quando a corrida já tinha terminado: o processo que chegou tarde precisa ser fechado por quem chamou.
+    @discardableResult
+    func finish(_ result: Result<Box, Error>) -> Bool {
+        let continuation: CheckedContinuation<Box, Error>? = lock.withLock {
+            guard !finished else { return nil }
+            finished = true
+            defer { self.continuation = nil }
+            return self.continuation
+        }
+        continuation?.resume(with: result)
+        return continuation != nil
     }
 }
 

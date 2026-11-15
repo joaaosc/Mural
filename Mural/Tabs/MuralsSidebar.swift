@@ -265,7 +265,7 @@ struct MuralsSidebar: View {
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
                 .foregroundStyle(.secondary)
-                .help("Conhecer e gerenciar extensões do Mural")
+                .help("Gerenciar extensões do Mural")
                 .accessibilityIdentifier("sidebar-extensions")
                 Text(summary)
                     .font(.caption)

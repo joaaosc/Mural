@@ -52,7 +52,12 @@ struct MuralExtensionsView: View {
                     }
                 }
                 if let note = model.note { ScrollView { Text(note).textSelection(.enabled) }.frame(maxHeight: 200) }
-                if model.hasUnsavedResult { Button("Guardar no mural") { Task { await save() } } }
+                if let session = model.resultSession, !model.words.isEmpty || model.note != nil {
+                    Button("Guardar no mural “\(session.title)”") { Task { await save() } }
+                        .disabled(model.saving || model.savedMessage != nil)
+                }
+                if let saved = model.savedMessage { Text(saved).foregroundStyle(.secondary) }
+                if let notice = model.notice { Text(notice).foregroundStyle(.secondary).textSelection(.enabled) }
                 if let error = model.error { Text(error).foregroundStyle(.red).textSelection(.enabled) }
                 if let catalogError = catalog.error { Text(catalogError).foregroundStyle(.secondary).textSelection(.enabled) }
                 Spacer()
@@ -82,10 +87,13 @@ struct MuralExtensionsView: View {
     }
 
     private func save() async {
+        guard !model.saving, model.savedMessage == nil else { return }
         guard let session = model.resultSession else {
             model.error = "Abra um mural antes de executar."
             return
         }
+        model.saving = true
+        defer { model.saving = false }
         if model.resultIsPaid {
             await purchase.refresh()
             guard purchase.unlocked else {
@@ -95,7 +103,10 @@ struct MuralExtensionsView: View {
         }
         let words = model.words
         if words.isEmpty, let note = model.note {
-            do { try MuralExtensionContext(tabs: model.tabs).save(note: note, in: session) } catch {
+            do {
+                try MuralExtensionContext(tabs: model.tabs).save(note: note, in: session)
+                model.savedMessage = "Guardado no mural “\(session.title)”."
+            } catch {
                 model.error = error.localizedDescription
             }
             return
@@ -108,7 +119,10 @@ struct MuralExtensionsView: View {
             model.error = "Não foi possível gerar a imagem."
             return
         }
-        do { try await MuralExtensionContext(tabs: model.tabs).save(png: png, note: note, in: session) } catch {
+        do {
+            try await MuralExtensionContext(tabs: model.tabs).save(png: png, note: note, in: session)
+            model.savedMessage = "Guardado no mural “\(session.title)”."
+        } catch {
             model.error = error.localizedDescription
         }
     }

@@ -41,6 +41,11 @@ final class MuralExtensionRunModel {
     var scope: MuralExtensionContext.Scope = .selection
     var authorization: Authorization?
     var error: String?
+    /// Aviso que não impede o resultado (murais ilegíveis que ficaram de fora de "Todos os murais").
+    private(set) var notice: String?
+    /// Guardar no mural: trava contra clique duplo e diz onde o resultado foi guardado.
+    var saving = false
+    var savedMessage: String?
     private(set) var running = false
     private(set) var progress: Progress?
     private(set) var words: [WeightedWord] = []
@@ -70,7 +75,7 @@ final class MuralExtensionRunModel {
         self.connect = connect
     }
 
-    var hasUnsavedResult: Bool { !words.isEmpty || note != nil }
+    var hasUnsavedResult: Bool { (!words.isEmpty || note != nil) && savedMessage == nil }
 
     /// Pedido vindo de um menu: escolhe a extensão e, quando os comandos chegarem, pede a autorização do comando.
     func request(identity: AppExtensionIdentity?, command: ExtensionCommand?) {
@@ -83,6 +88,7 @@ final class MuralExtensionRunModel {
         words = []
         note = nil
         resultSession = nil
+        savedMessage = nil
     }
 
     func supports(_ command: ExtensionCommand, scope: MuralExtensionContext.Scope) -> Bool {
@@ -172,6 +178,8 @@ final class MuralExtensionRunModel {
         words = []
         note = nil
         error = nil
+        notice = nil
+        savedMessage = nil
         progress = nil
         runTask = Task {
             await run(authorization)
@@ -228,7 +236,9 @@ final class MuralExtensionRunModel {
             note = result.note
             resultSession = authorization.session
             resultIsPaid = paid
-            if !report.exclusions.isEmpty { error = report.exclusions.joined(separator: "\n") }
+            if !report.exclusions.isEmpty {
+                notice = "Ficaram de fora os murais que não puderam ser lidos:\n" + report.exclusions.joined(separator: "\n")
+            }
         } catch {
             if Task.isCancelled {
                 // A tarefa desta execução já está cancelada: o aviso à extensão vai numa tarefa nova, que não herda isso.
@@ -239,7 +249,7 @@ final class MuralExtensionRunModel {
             } else {
                 await channel.close()
             }
-            self.error = error.localizedDescription
+            self.error = Task.isCancelled ? MuralExtensionConnection.Failure.cancelled.localizedDescription : error.localizedDescription
         }
     }
 }

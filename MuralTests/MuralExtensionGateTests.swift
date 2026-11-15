@@ -45,6 +45,8 @@ struct MuralExtensionGateTests {
 
     @Test("A extensão lista o comando da Nuvem de Palavras com zonas e capacidades")
     func listsCommands() async throws {
+        // O nome que o monitor devolve vem do nome de exibição do alvo da extensão.
+        #expect(try await Self.embeddedIdentity().localizedName == "Nuvem de Palavras")
         try await withConnection { connection in
             let response = try await connection.send(ExtensionRequest(action: .commands, runID: UUID()))
             let command = try #require(response.commands.first { $0.id == "wordcloud" })

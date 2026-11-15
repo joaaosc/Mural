@@ -78,15 +78,24 @@ public enum ExtensionValidation {
         return commands.allSatisfy {
             !$0.id.isEmpty && $0.id.utf8.count <= 128 && ids.insert($0.id).inserted
                 && !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                && $0.title.utf8.count <= 256 && isSingleLine($0.title)
+                && $0.title.utf8.count <= 256 && isDisplayable($0.title)
                 && $0.symbol.wholeMatch(of: /[a-z0-9.]{1,64}/) != nil
-                && !$0.zones.isEmpty && !$0.capabilities.isEmpty
+                // Sem repetição, zonas e capacidades ficam limitadas aos casos que existem.
+                && !$0.zones.isEmpty && Set($0.zones).count == $0.zones.count
+                && !$0.capabilities.isEmpty && Set($0.capabilities).count == $0.capabilities.count
         }
     }
 
-    // O título vai para menus e botões do app: uma quebra ou um caractere de controle desmontaria a linha ou esconderia texto.
-    private static func isSingleLine(_ text: String) -> Bool {
-        !text.unicodeScalars.contains { $0.properties.generalCategory == .control || CharacterSet.newlines.contains($0) }
+    // Texto da extensão vai para menus, botões e avisos do app: quebra de linha ou caractere de controle desmontaria a linha, e
+    // um caractere de formato (U+202E, que inverte a direção) faria o texto parecer outro.
+    private static func isDisplayable(_ text: String) -> Bool {
+        !text.unicodeScalars.contains {
+            [.control, .format].contains($0.properties.generalCategory) || CharacterSet.newlines.contains($0)
+        }
+    }
+
+    public static func message(_ text: String) -> Bool {
+        !text.isEmpty && text.utf8.count <= 1_024 && isDisplayable(text)
     }
 
     public static func words(_ words: [WeightedWord]) -> Bool {
@@ -94,7 +103,7 @@ public enum ExtensionValidation {
         var seen = Set<String>()
         return words.allSatisfy {
             !$0.word.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                && $0.word.utf8.count <= 256 && (1...1_000_000).contains($0.weight)
+                && $0.word.utf8.count <= 256 && isDisplayable($0.word) && (1...1_000_000).contains($0.weight)
                 && seen.insert($0.word).inserted
         }
     }

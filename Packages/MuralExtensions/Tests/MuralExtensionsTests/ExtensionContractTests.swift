@@ -76,6 +76,36 @@ struct ExtensionValidationLimitTests {
     }
 }
 
+@Suite("Texto exibível vindo da extensão")
+struct ExtensionDisplayTextTests {
+    @Test("Caractere de formato ou bidirecional é recusado no título e na palavra")
+    func rejectsFormatCharacters() {
+        let reversed = "Nuvem\u{202E}sarvalap"
+        let command = ExtensionCommand(id: "a", title: reversed, symbol: "cloud", zones: [.menu], capabilities: [.board])
+        #expect(!ExtensionValidation.commands([command]))
+        #expect(!ExtensionValidation.words([WeightedWord(word: "pala\u{200B}vra", weight: 1)]))
+        #expect(ExtensionValidation.words([WeightedWord(word: "palavra", weight: 1)]))
+    }
+
+    @Test("Zonas e capacidades sem repetição e no máximo as que existem")
+    func capsZonesAndCapabilities() {
+        func command(zones: [ExtensionZone], capabilities: [ExtensionCapability]) -> [ExtensionCommand] {
+            [ExtensionCommand(id: "a", title: "A", symbol: "cloud", zones: zones, capabilities: capabilities)]
+        }
+        #expect(ExtensionValidation.commands(command(zones: ExtensionZone.allCases, capabilities: ExtensionCapability.allCases)))
+        #expect(!ExtensionValidation.commands(command(zones: [.menu, .menu], capabilities: [.board])))
+        #expect(!ExtensionValidation.commands(command(zones: [.menu], capabilities: [.board, .board])))
+    }
+
+    @Test("Mensagem de erro passa pelo mesmo filtro antes de aparecer")
+    func filtersErrorMessage() {
+        #expect(ExtensionValidation.message("Texto grande demais."))
+        #expect(!ExtensionValidation.message("Falhou\n\u{202E}"))
+        #expect(!ExtensionValidation.message(""))
+        #expect(!ExtensionValidation.message(String(repeating: "a", count: 1_025)))
+    }
+}
+
 @Suite("Ida e volta do pedido e da resposta")
 struct ExtensionCodingTests {
     @Test("Pedido codificado e decodificado mantém todos os campos")

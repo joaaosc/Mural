@@ -334,6 +334,7 @@
         "ENABLE_HARDENED_RUNTIME": "YES",
         "EX_ENABLE_EXTENSION_POINT_GENERATION": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Nuvem de Palavras",
         "LD_RUNPATH_SEARCH_PATHS": [
           "$(inherited)",
           "@executable_path/../Frameworks",
