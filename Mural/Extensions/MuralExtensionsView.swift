@@ -162,7 +162,11 @@ struct MuralExtensionsView: View {
         let paid = selected.bundleIdentifier == "com.joaocosta.Mural.WordCloudExtension"
         if paid {
             await purchase.refresh()
-            guard purchase.unlocked else { return }
+            // A compra pode ter sido revogada entre a autorização e a execução: sem aviso, o botão pareceria não fazer nada.
+            guard purchase.unlocked else {
+                error = "A Nuvem de Palavras precisa ser comprada antes de executar."
+                return
+            }
         }
         running = true
         defer { running = false }
