@@ -146,7 +146,10 @@ private struct LoadedRootView: View {
     }
 
     private var canvasView: some View {
-        BoardCanvasView(
+        // Fora da chamada: com os dois ternários dentro dela o compilador desistia de checar os tipos.
+        let updateDiagram: ((BoardDiagram) -> Void)? = session.canDraw ? { session.updateDiagram($0) } : nil
+        let deleteDiagram: ((UUID) -> Void)? = session.canDraw ? { session.deleteDiagram($0) } : nil
+        return BoardCanvasView(
             model: model,
             hero: hero,
             filter: filter,
@@ -190,8 +193,8 @@ private struct LoadedRootView: View {
             onAddStroke: session.addStroke,
             onRemoveStrokes: session.removeStrokes,
             connectors: path.isEmpty ? ConnectorActions(session: session) : nil,
-            onDiagramUpdate: session.canDraw ? session.updateDiagram : nil,
-            onDiagramDelete: session.canDraw ? session.deleteDiagram : nil
+            onDiagramUpdate: updateDiagram,
+            onDiagramDelete: deleteDiagram
         )
     }
 
@@ -311,10 +314,6 @@ private struct LoadedRootView: View {
         .sheet(item: $pendingPaste) { paste in
             PasteChoiceSheet(paste: paste, onChoose: { kind in importPaste(paste, as: kind) }, onCancel: cancelPaste)
         }
-        .dropDestination(for: DiagramTransfer.self) { diagrams, location in
-            guard let diagram = diagrams.first else { return false }
-            return session.addDiagram(diagram.diagram, at: session.dropAnchor(localPoint: location))
-        }
         .dropDestination(for: URL.self) { urls, location in
             handleDrop(urls: urls, location: location)
         }
@@ -400,8 +399,10 @@ private struct LoadedRootView: View {
     /// Dica do mural sem nada. Só desenha: não intercepta colar, soltar, o menu do fundo nem o arrasto do mural.
     @ViewBuilder
     private var emptyBoardHint: some View {
-        // Um mural só com tinta não é vazio: a dica cobriria o desenho.
-        if session.restorationPhase == .ready, model.board.items.isEmpty, model.freeTexts.isEmpty, model.board.ink.isEmpty {
+        // Um mural só com tinta ou só com diagrama não é vazio: a dica cobriria o desenho.
+        if session.restorationPhase == .ready, model.board.items.isEmpty, model.freeTexts.isEmpty, model.board.ink.isEmpty,
+            model.board.diagrams.isEmpty
+        {
             ContentUnavailableView {
                 Label("Mural vazio", systemImage: "photo.on.rectangle.angled")
             } description: {
@@ -575,6 +576,11 @@ private struct LoadedRootView: View {
 
     private func restoreCanvasFocus(afterEditing itemID: UUID?) {
         if itemID == nil { isCanvasFocused = true }
+    }
+
+    private func handleDiagramDrop(_ diagrams: [DiagramTransfer], location: CGPoint) -> Bool {
+        guard let diagram = diagrams.first else { return false }
+        return session.addDiagram(diagram.diagram, at: session.dropAnchor(localPoint: location))
     }
 
     private func handleDrop(urls: [URL], location: CGPoint) -> Bool {
@@ -1000,6 +1006,7 @@ private struct LoadedRootView: View {
     /// Folhas de nome (renomear o mural e nova pasta) e avisos da sessão.
     private func withDialogs(_ content: some View) -> some View {
         content
+            .dropDestination(for: DiagramTransfer.self) { handleDiagramDrop($0, location: $1) }
             .sheet(isPresented: $isRenamePresented) {
                 NameSheet(
                     title: "Renomear mural", text: $boardNameDraft, actionTitle: "Renomear", validate: BoardName.issue(in:),
