@@ -61,6 +61,24 @@ Apple app cards and file references:
   gone the card says so and offers a button to delete it.
 - Shared boards are view-only: invitations and public links never allow editing.
 
+Extensions (ExtensionKit, "Extensões" menu > "Gerenciar Extensões...", or the puzzle-piece button at the bottom of
+the sidebar):
+- Mural declares the extension point "MuralCommands" so that extensions can add text commands. The only extension in
+  the app bundle is Mural's own "Nuvem de Palavras" (word cloud), signed with our team, running with App Sandbox and
+  Enhanced Security. No third-party extension ships in the package, and Mural never downloads or installs code:
+  third-party extensions arrive inside their own apps from the App Store and stay off until the user turns them on in
+  the system list shown in the window. The window is a settings and help screen, not a catalog: it has no store,
+  search or links to other developers' extensions.
+- Before any text leaves Mural, an alert names the extension and its bundle identifier, says which kinds of text are
+  sent (board title, card titles and text, captions, lists, free text; never file or photo contents) and from where
+  (the selected N cards, the board "X", or all N boards), and, for third-party extensions, that Mural did not make
+  them. Consent is asked again for every run. Opening the app does not start any third-party extension process.
+- In-app purchase: "Nuvem de Palavras" is unlocked by the non-consumable com.joaocosta.Mural.wordcloud, bought in the
+  app and restorable with "Restaurar compras" (always visible in the "Nuvem de Palavras" section).
+- To test: open the window, buy or restore in "Nuvem de Palavras", then in "Executar" choose "Nuvem de Palavras",
+  pick "Mural atual" and click the command; confirm the alert ("Compartilhar e executar"). The word cloud and a word
+  list appear; "Guardar no mural" adds the image and a note to that board.
+
 No account, login or server of our own is used; all data stays in the user's iCloud.
 ```
 
