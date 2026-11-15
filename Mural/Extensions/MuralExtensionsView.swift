@@ -189,7 +189,7 @@ struct MuralExtensionsView: View {
                 }
                 let result = try await connection.send(ExtensionRequest(action: .finish, runID: runID))
                 await connection.close()
-                words = result.words
+                words = WordCloudLayout.ordered(result.words)
                 note = result.note
                 resultSession = authorization.session
                 resultIsPaid = paid
@@ -243,15 +243,39 @@ private struct WordCloudImage: View {
     let words: [WeightedWord]
     var body: some View {
         WordFlow(spacing: 10) {
-            ForEach(words.prefix(60), id: \.word) { word in
-                let maximum = max(1, words.first?.weight ?? 1)
-                Text(word.word).font(.system(size: 14 + 30 * CGFloat(word.weight) / CGFloat(maximum), weight: .medium))
+            ForEach(WordCloudLayout.sizes(words)) { item in
+                Text(item.word).font(.system(size: item.size, weight: .medium))
             }
         }
         .padding(24)
         .frame(width: 600)
         .background(.white)
         .foregroundStyle(.black)
+    }
+}
+
+/// Conta do desenho da nuvem, separada da view para poder ser testada.
+enum WordCloudLayout {
+    struct Sized: Identifiable, Equatable {
+        let word: String
+        let size: CGFloat
+        var id: String { word }
+    }
+
+    static let fontSizes: ClosedRange<CGFloat> = 12...44
+
+    /// O contrato aceita pesos de 1 a 1 000 000 em qualquer ordem: confiar no primeiro como máximo dava fontes de milhões de
+    /// pontos e congelava o app. O host ordena, acha o máximo real e prende o tamanho numa faixa fixa.
+    static func sizes(_ words: [WeightedWord]) -> [Sized] {
+        let maximum = CGFloat(max(1, words.map(\.weight).max() ?? 1))
+        return ordered(words).prefix(60).map { word in
+            let fraction = min(max(CGFloat(word.weight) / maximum, 0), 1)
+            return Sized(word: word.word, size: fontSizes.lowerBound + (fontSizes.upperBound - fontSizes.lowerBound) * fraction)
+        }
+    }
+
+    static func ordered(_ words: [WeightedWord]) -> [WeightedWord] {
+        words.sorted { $0.weight == $1.weight ? $0.word < $1.word : $0.weight > $1.weight }
     }
 }
 
