@@ -56,7 +56,7 @@ let package = Package(
         ),
         .testTarget(
             name: "MuralSearchTests",
-            dependencies: ["MuralSearch", "MuralKit", "MuralBook"],
+            dependencies: ["MuralSearch", "MuralKit", "MuralBook", "MuralDiagram"],
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
         ),
         .testTarget(

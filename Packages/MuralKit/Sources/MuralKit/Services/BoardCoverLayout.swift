@@ -12,8 +12,9 @@ public struct BoardCoverLayout: Equatable, Sendable {
     public let freeTexts: [BoardFreeText]
     /// Tamanho desenhado de cada texto livre, alinhado por índice com `freeTexts`.
     public let freeTextSizes: [BoardSize]
-    /// Os traços de tinta, na ordem do mural (o último fica por cima). A tinta não fica em pastas: entra inteira.
+    /// Os diagramas, na ordem do mural; só os que têm ao menos um nó (têm caixa).
     public let diagrams: [BoardDiagram]
+    /// Os traços de tinta, na ordem do mural (o último fica por cima). A tinta não fica em pastas: entra inteira.
     public let strokes: [InkStroke]
     /// A caixa da tinta, com a largura dos traços (`InkGeometry.boundingRect`), em pontos do mural; `nil` sem traços.
     public let inkBounds: BoardRect?

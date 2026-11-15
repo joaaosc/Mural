@@ -1,4 +1,5 @@
 import Foundation
+import MuralDiagram
 import MuralKit
 import Testing
 
@@ -155,5 +156,22 @@ struct SearchDocumentTests {
     @Test func campoVazioNaoEntra() throws {
         let doc = try document(titled: "Vazio", in: Board(items: [BoardItem(kind: .text, title: "Vazio", text: "  ", caption: "")]))
         #expect(doc.fields == [.title: "Vazio"])
+    }
+}
+
+@Suite struct DiagramSearchTests {
+    @Test func searchFindsNodeAndEdgeText() async {
+        let boardID = BoardID()
+        let group = BoardDiagram(
+            diagram: Diagram(
+                nodes: [.init(id: "A", label: "Alfândega"), .init(id: "B", label: "B")],
+                edges: [.init(source: "A", target: "B", label: "tramitação")]))
+        let documents = SearchDocument.documents(for: Board(diagrams: [group]), boardID: boardID, boardName: "M", updatedAt: Date())
+        let index = SearchIndex()
+        await index.replace(boardID: boardID, documents: documents)
+        for term in ["alfandega", "tramitacao"] {
+            let hits = await index.search(SearchQuery(parsing: term)).groups.flatMap(\.hits)
+            #expect(hits.contains { $0.document.id == .diagram(boardID, group.id) }, "\(term) não achou o diagrama")
+        }
     }
 }

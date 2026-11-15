@@ -108,7 +108,13 @@ public struct Board: Codable, Equatable, Sendable {
         self.ink = ink
         self.connectors = connectors
         self.diagrams = diagrams
-        self.formatVersion = Self.minimumFormatVersion(for: items, freeTexts: freeTexts, ink: ink, connectors: connectors, diagrams: diagrams)
+        self.formatVersion = Self.minimumFormatVersion(
+            for: items, freeTexts: freeTexts, ink: ink, connectors: connectors, diagrams: diagrams)
+    }
+
+    private struct FailableDiagram: Decodable {
+        let value: BoardDiagram?
+        init(from decoder: any Decoder) { value = try? BoardDiagram(from: decoder) }
     }
 
     public init(from decoder: any Decoder) throws {
@@ -118,7 +124,8 @@ public struct Board: Codable, Equatable, Sendable {
         self.freeTexts = try container.decodeIfPresent([BoardFreeText].self, forKey: .freeTexts) ?? []
         self.ink = try container.decodeIfPresent([InkStroke].self, forKey: .ink) ?? []
         self.connectors = try container.decodeIfPresent([BoardConnector].self, forKey: .connectors) ?? []
-        self.diagrams = try container.decodeIfPresent([BoardDiagram].self, forKey: .diagrams) ?? []
+        // Diagrama fora dos tetos é recusado sozinho: o resto do mural continua legível (e um mural sem ele grava os mesmos bytes).
+        self.diagrams = (try container.decodeIfPresent([FailableDiagram].self, forKey: .diagrams) ?? []).compactMap(\.value)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -151,7 +158,9 @@ public struct Board: Codable, Equatable, Sendable {
     /// o registro do mural declara; com a versão da tinta, um Mac com uma build anterior veria o mural como "de um app mais novo" e
     /// pararia de sincronizá-lo por causa de algo que nem chega até ele. As ligações contam, porque chegam: uma build anterior a
     /// elas as perderia ao regravar o mural, então o certo é ela deixá-lo como está.
-    public var syncFormatVersion: Int { Self.minimumFormatVersion(for: items, freeTexts: freeTexts, connectors: connectors, diagrams: diagrams) }
+    public var syncFormatVersion: Int {
+        Self.minimumFormatVersion(for: items, freeTexts: freeTexts, connectors: connectors, diagrams: diagrams)
+    }
 
     /// A versão do formato gravada num `board.json`, lida antes de decodificar o resto, quando é maior que a desta build.
     ///

@@ -9,8 +9,10 @@ public struct BoardDiagram: Codable, Equatable, Identifiable, Sendable {
 
     public var bounds: BoardRect? {
         guard let first = diagram.nodes.first else { return nil }
-        var minX = first.x, minY = first.y
-        var maxX = first.x + first.width, maxY = first.y + first.height
+        var minX = first.x
+        var minY = first.y
+        var maxX = first.x + first.width
+        var maxY = first.y + first.height
         for node in diagram.nodes.dropFirst() {
             minX = min(minX, node.x)
             minY = min(minY, node.y)
@@ -21,7 +23,8 @@ public struct BoardDiagram: Codable, Equatable, Identifiable, Sendable {
     }
 
     public var isValid: Bool {
-        position.x.isFinite && position.y.isFinite && createdAt.timeIntervalSinceReferenceDate.isFinite && diagram.isValid
+        abs(position.x) <= 10_000_000 && abs(position.y) <= 10_000_000 && createdAt.timeIntervalSinceReferenceDate.isFinite
+            && diagram.isValid
             && ((try? JSONEncoder().encode(diagram).count) ?? Int.max) <= 850_000
     }
 

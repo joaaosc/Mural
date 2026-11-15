@@ -8,7 +8,8 @@ extension BoardModel {
             !board.diagrams.contains(where: { $0.id == diagram.id }),
             !board.items.contains(where: { $0.id == diagram.id }),
             !board.freeTexts.contains(where: { $0.id == diagram.id }),
-            !board.connectors.contains(where: { $0.id == diagram.id }) else { return false }
+            !board.connectors.contains(where: { $0.id == diagram.id })
+        else { return false }
         var candidate = board
         candidate.diagrams.append(diagram)
         return saveDiagramCandidate(candidate)
@@ -18,7 +19,8 @@ extension BoardModel {
     public func updateDiagram(_ diagram: BoardDiagram) -> Bool {
         guard !isReadOnly, !isPersistenceSuspended, diagram.isValid,
             let index = board.diagrams.firstIndex(where: { $0.id == diagram.id }),
-            board.diagrams[index] != diagram else { return false }
+            board.diagrams[index] != diagram
+        else { return false }
         var candidate = board
         candidate.diagrams[index] = diagram
         return saveDiagramCandidate(candidate)
@@ -27,7 +29,8 @@ extension BoardModel {
     @discardableResult
     public func deleteDiagram(id: UUID) -> Bool {
         guard !isReadOnly, !isPersistenceSuspended,
-            let index = board.diagrams.firstIndex(where: { $0.id == id }) else { return false }
+            let index = board.diagrams.firstIndex(where: { $0.id == id })
+        else { return false }
         var candidate = board
         candidate.diagrams.remove(at: index)
         return saveDiagramCandidate(candidate)
