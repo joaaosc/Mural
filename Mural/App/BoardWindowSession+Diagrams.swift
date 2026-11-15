@@ -11,9 +11,9 @@ extension BoardWindowSession {
         return changed
     }
 
-    func updateDiagram(_ item: BoardDiagram) {
+    func updateDiagram(_ item: BoardDiagram, change: DiagramChange = .edit) {
         guard !isClosed, let model,
-            recordUndo("Editar Diagrama", diagrams: [item.id], { model.updateDiagram(item) })
+            recordUndo(change.undoName, diagrams: [item.id], { model.updateDiagram(item) })
         else { return }
         captureBoardIfNeeded()
     }

@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import MuralDiagram
 import MuralKit
 import Testing
 
@@ -370,5 +371,14 @@ struct CanvasRenderCullingTests {
             freeTextSizes: [:])
 
         #expect(refreshed.items == [replacement])
+    }
+
+    @Test("Só os diagramas que tocam a área desenhada são montados; sem área medida, nenhum")
+    func diagramsAreCulled() {
+        let near = BoardDiagram(position: BoardPoint(x: 10, y: 10), diagram: Diagram(nodes: [.init(id: "A", label: "A")]))
+        let far = BoardDiagram(position: BoardPoint(x: 50_000, y: 50_000), diagram: Diagram(nodes: [.init(id: "B", label: "B")]))
+        let viewport = CGRect(x: 0, y: 0, width: 800, height: 600)
+        #expect(CanvasRenderCulling.visibleDiagrams([near, far], in: viewport).map(\.id) == [near.id])
+        #expect(CanvasRenderCulling.visibleDiagrams([near, far], in: .zero).isEmpty)
     }
 }

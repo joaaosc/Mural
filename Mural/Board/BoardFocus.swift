@@ -14,6 +14,8 @@ struct BoardFocus: Equatable {
     var filter: BoardFilter?
     var colorFilter: TagColor?
 
+    /// Os diagramas ficam acima dos cartões e abaixo dos textos livres.
+    static let diagramLayer: Double = 50
     /// A camada dos textos livres: acima de qualquer cartão em repouso.
     static let freeTextLayer: Double = 100
     /// A camada do véu que esmaece o mural com uma pasta em foco (`FolderFocusVeil`): acima dos textos livres, que ele também cobre.

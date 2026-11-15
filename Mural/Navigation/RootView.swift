@@ -147,8 +147,8 @@ private struct LoadedRootView: View {
 
     private var canvasView: some View {
         // Fora da chamada: com os dois ternários dentro dela o compilador desistia de checar os tipos.
-        let updateDiagram: ((BoardDiagram) -> Void)? = session.canDraw ? { session.updateDiagram($0) } : nil
-        let deleteDiagram: ((UUID) -> Void)? = session.canDraw ? { session.deleteDiagram($0) } : nil
+        let updateDiagram: ((BoardDiagram, DiagramChange) -> Void)? = session.canDraw ? session.diagramUpdateAction : nil
+        let deleteDiagram: ((UUID) -> Void)? = session.canDraw ? session.diagramDeleteAction : nil
         return BoardCanvasView(
             model: model,
             hero: hero,

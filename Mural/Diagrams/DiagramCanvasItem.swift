@@ -13,7 +13,7 @@ extension BoardDiagram {
 
 struct DiagramCanvasItem: View {
     let item: BoardDiagram
-    let onUpdate: ((BoardDiagram) -> Void)?
+    let onUpdate: ((BoardDiagram, DiagramChange) -> Void)?
     let onDelete: ((UUID) -> Void)?
     @State private var editing = false
     @GestureState private var translation = CGSize.zero
@@ -38,7 +38,7 @@ struct DiagramCanvasItem: View {
             changed.diagram.nodes[index].height *= sy
         }
         guard changed.isValid else { return }
-        onUpdate(changed)
+        onUpdate(changed, .resize)
         if announces { AccessibilityNotification.Announcement("Diagrama redimensionado").post() }
     }
 
@@ -68,7 +68,7 @@ struct DiagramCanvasItem: View {
                         var changed = item
                         changed.position = BoardPoint(
                             x: item.position.x + value.translation.width, y: item.position.y + value.translation.height)
-                        onUpdate?(changed)
+                        onUpdate?(changed, .move)
                     }
             )
             .onTapGesture(count: 2) { if onUpdate != nil { editing = true } }
@@ -83,7 +83,7 @@ struct DiagramCanvasItem: View {
             .accessibilityAction(named: "Aumentar diagrama") { resize(scaleX: 1.25, scaleY: 1.25, announces: true) }
             .accessibilityAction(named: "Diminuir diagrama") { resize(scaleX: 0.8, scaleY: 0.8, announces: true) }
             .accessibilityAction(named: "Apagar diagrama") { onDelete?(item.id) }
-            .sheet(isPresented: $editing) { DiagramEditor(item: item) { onUpdate?($0) } }
+            .sheet(isPresented: $editing) { DiagramEditor(item: item) { onUpdate?($0, .edit) } }
     }
 }
 

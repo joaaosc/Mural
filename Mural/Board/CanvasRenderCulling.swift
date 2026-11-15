@@ -38,6 +38,7 @@ enum CanvasRenderCulling {
         let key: Key
         let items: [BoardItem]
         let freeTexts: [BoardFreeText]
+        let diagrams: [BoardDiagram]
         let visualItemIDs: Set<UUID>
         let visualFreeTextIDs: Set<UUID>
 
@@ -58,6 +59,7 @@ enum CanvasRenderCulling {
             for key: Key,
             items: [BoardItem],
             freeTexts: [BoardFreeText],
+            diagrams: [BoardDiagram] = [],
             viewport: CGRect,
             alwaysRendered: Set<UUID>,
             alwaysRenderedFreeTexts: Set<UUID>,
@@ -71,6 +73,7 @@ enum CanvasRenderCulling {
                 return snapshot
             }
             let content: (items: [BoardItem], freeTexts: [BoardFreeText])
+            let visibleDiagrams = forceAll ? diagrams : CanvasRenderCulling.visibleDiagrams(diagrams, in: viewport)
             if viewport.isEmpty {
                 // A extensão do ScrollView independe dos filhos. Aguarda a geometria sem
                 // materializar um mural inteiro no primeiro layout; preserva interações ativas.
@@ -98,6 +101,7 @@ enum CanvasRenderCulling {
                 key: key,
                 items: forceAll ? items : content.items,
                 freeTexts: forceAll ? freeTexts : content.freeTexts,
+                diagrams: visibleDiagrams,
                 visualItemIDs: Set(content.items.map(\.id)),
                 visualFreeTextIDs: Set(content.freeTexts.map(\.id)))
             snapshot = next
@@ -204,6 +208,19 @@ enum CanvasRenderCulling {
             }
         }
         return visible
+    }
+
+    /// Os diagramas que tocam a área desenhada (com a mesma folga dos cartões). Sem área medida ainda, nenhum: como nos cartões,
+    /// o primeiro layout não monta o mural inteiro.
+    static func visibleDiagrams(
+        _ diagrams: [BoardDiagram], in logicalViewport: CGRect, overscan: CGFloat = defaultOverscan
+    ) -> [BoardDiagram] {
+        guard !logicalViewport.isEmpty else { return [] }
+        let renderRect = logicalViewport.insetBy(
+            dx: -max(logicalViewport.width, 1) * overscan, dy: -max(logicalViewport.height, 1) * overscan)
+        return diagrams.filter {
+            CGRect(x: $0.position.x, y: $0.position.y, width: $0.drawnSize.width, height: $0.drawnSize.height).intersects(renderRect)
+        }
     }
 
     private static func frame(

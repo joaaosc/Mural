@@ -123,6 +123,11 @@ final class BoardWindowSession {
     /// Depois de fechada (janela fechada, rascunho promovido), a janela não grava mais.
     private(set) var isClosed = false
     /// O armazém das fotos dos contatos desta sessão; criado no primeiro contato (`contactThumbnailStore()`).
+    /// Os fechos entregues ao mural para alterar e apagar diagramas: criados uma vez, e não a cada corpo da tela.
+    @ObservationIgnored lazy var diagramUpdateAction: (BoardDiagram, DiagramChange) -> Void = { [weak self] item, change in
+        self?.updateDiagram(item, change: change)
+    }
+    @ObservationIgnored lazy var diagramDeleteAction: (UUID) -> Void = { [weak self] id in self?.deleteDiagram(id) }
     @ObservationIgnored var contactThumbnails: ContactThumbnailStore?
     private(set) var restorationPhase: CanvasRestorationPhase = .loading
     private(set) var error: String?

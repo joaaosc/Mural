@@ -132,14 +132,16 @@ struct DiagramPreview: View {
     var selected: String? = nil
     var onSelect: ((String) -> Void)? = nil
     var onMove: ((String, CGSize) -> Void)? = nil
+    /// A capa desenha só formas e linhas: texto pequeno demais para ler custa desenho sem informação.
+    var showsText = true
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             Canvas { context, _ in
+                // Um dicionário por desenho: procurar o nó de cada aresta na lista custaria nós × arestas.
+                let nodesByID = Dictionary(diagram.nodes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
                 for edge in diagram.edges {
-                    guard let a = diagram.nodes.first(where: { $0.id == edge.source }),
-                        let b = diagram.nodes.first(where: { $0.id == edge.target })
-                    else { continue }
+                    guard let a = nodesByID[edge.source], let b = nodesByID[edge.target] else { continue }
                     var line = Path()
                     line.move(to: CGPoint(x: a.x + a.width / 2, y: a.y + a.height / 2))
                     line.addLine(to: CGPoint(x: b.x + b.width / 2, y: b.y + b.height / 2))
@@ -155,27 +157,29 @@ struct DiagramPreview: View {
                         arrow.addLine(to: CGPoint(x: tip.x - 10 * cos(angle + 0.5), y: tip.y - 10 * sin(angle + 0.5)))
                         context.stroke(arrow, with: .foreground, lineWidth: 2)
                     }
-                    if let label = edge.label, !label.isEmpty {
+                    if showsText, let label = edge.label, !label.isEmpty {
                         context.draw(Text(label).font(.caption), at: CGPoint(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 - 12))
                     }
                 }
             }.allowsHitTesting(false)
             ForEach(diagram.nodes) { node in
-                Text(node.label).font(node.fontName.map { .custom($0, size: node.fontSize) } ?? .system(size: node.fontSize))
-                    .foregroundStyle(diagramColor(node.style.color) ?? .primary)
-                    .frame(width: node.width, height: node.height)
-                    .background {
-                        DiagramShape(shape: node.shape).fill(diagramColor(node.style.fill) ?? Color(nsColor: .windowBackgroundColor))
-                    }
-                    .overlay {
-                        DiagramShape(shape: node.shape).stroke(
-                            selected == node.id ? Color.accentColor : (diagramColor(node.style.stroke) ?? .primary))
-                    }
-                    .offset(x: node.x, y: node.y)
-                    // Sem `onMove` (o mural), o nó não captura o arrasto: arrastar por ele move o grupo.
-                    .gesture(TapGesture().onEnded { onSelect?(node.id) }, isEnabled: onSelect != nil)
-                    .gesture(DragGesture().onEnded { onMove?(node.id, $0.translation) }, isEnabled: onMove != nil)
-                    .accessibilityLabel(node.label)
+                Text(showsText ? node.label : "").font(
+                    node.fontName.map { .custom($0, size: node.fontSize) } ?? .system(size: node.fontSize)
+                )
+                .foregroundStyle(diagramColor(node.style.color) ?? .primary)
+                .frame(width: node.width, height: node.height)
+                .background {
+                    DiagramShape(shape: node.shape).fill(diagramColor(node.style.fill) ?? Color(nsColor: .windowBackgroundColor))
+                }
+                .overlay {
+                    DiagramShape(shape: node.shape).stroke(
+                        selected == node.id ? Color.accentColor : (diagramColor(node.style.stroke) ?? .primary))
+                }
+                .offset(x: node.x, y: node.y)
+                // Sem `onMove` (o mural), o nó não captura o arrasto: arrastar por ele move o grupo.
+                .gesture(TapGesture().onEnded { onSelect?(node.id) }, isEnabled: onSelect != nil)
+                .gesture(DragGesture().onEnded { onMove?(node.id, $0.translation) }, isEnabled: onMove != nil)
+                .accessibilityLabel(node.label)
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
