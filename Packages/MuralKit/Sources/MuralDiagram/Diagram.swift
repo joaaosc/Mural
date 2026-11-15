@@ -66,14 +66,22 @@ public struct Diagram: Codable, Equatable, Sendable {
         self.nodes = nodes
         self.edges = edges
     }
+    /// Tetos aplicados na criação, na leitura do arquivo e na chegada da sincronização (`isValid`). Comparações com NaN são
+    /// falsas, então os `<=` já recusam NaN e infinitos.
+    enum Limits {
+        static let coordinate = 1_000_000.0
+        static let dimension = 10_000.0
+        static let fontSize = 512.0
+    }
+
     public var isValid: Bool {
         guard nodes.count <= 1_000, edges.count <= 3_000 else { return false }
         var ids = Set<String>()
         for node in nodes {
             guard !node.id.isEmpty, node.id.utf8.count <= 256, ids.insert(node.id).inserted,
-                node.label.utf8.count <= 4_096, node.x.isFinite, node.y.isFinite,
-                node.width.isFinite, node.width > 0, node.height.isFinite, node.height > 0,
-                node.fontSize.isFinite, node.fontSize > 0, (node.fontName?.utf8.count ?? 0) <= 256,
+                node.label.utf8.count <= 4_096, abs(node.x) <= Limits.coordinate, abs(node.y) <= Limits.coordinate,
+                node.width > 0, node.width <= Limits.dimension, node.height > 0, node.height <= Limits.dimension,
+                node.fontSize > 0, node.fontSize <= Limits.fontSize, (node.fontName?.utf8.count ?? 0) <= 256,
                 [node.style.fill, node.style.stroke, node.style.color].allSatisfy({ ($0?.utf8.count ?? 0) <= 256 })
             else { return false }
         }
@@ -82,7 +90,7 @@ public struct Diagram: Codable, Equatable, Sendable {
 
 }
 
-public struct MermaidError: Error, Equatable, Sendable {
+public struct MermaidError: Error, Equatable, Sendable, LocalizedError {
     public let line: Int
     public let column: Int
     public let message: String
@@ -91,4 +99,5 @@ public struct MermaidError: Error, Equatable, Sendable {
         self.column = column
         self.message = message
     }
+    public var errorDescription: String? { "Linha \(line), coluna \(column): \(message)." }
 }

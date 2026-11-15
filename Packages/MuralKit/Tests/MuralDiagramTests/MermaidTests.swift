@@ -11,7 +11,7 @@ import Testing
             C((Fim))
             A -->|sim| B
             B --- C
-            style B fill:#abc,stroke:#112233,color:black
+            style B fill:#abc,stroke:#112233,color:#000
             """
         let parsed = try Mermaid.parse(source)
         #expect(parsed.nodes.map(\.shape) == [.rectangle, .diamond, .circle])
@@ -71,5 +71,113 @@ import Testing
     @Test func rejectsInvalidReferencesOnExport() {
         let diagram = Diagram(nodes: [.init(id: "A", label: "A")], edges: [.init(source: "A", target: "B")])
         #expect(throws: MermaidError.self) { try Mermaid.export(diagram) }
+    }
+
+    // MARK: Layout
+
+    private static func boxes(_ diagram: Diagram) -> [(x: Double, y: Double, w: Double, h: Double)] {
+        diagram.nodes.map { ($0.x, $0.y, $0.width, $0.height) }
+    }
+
+    private static func overlaps(_ diagram: Diagram) -> Bool {
+        let boxes = boxes(diagram)
+        for i in boxes.indices {
+            for j in boxes.indices where j > i {
+                let a = boxes[i]
+                let b = boxes[j]
+                if a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h { return true }
+            }
+        }
+        return false
+    }
+
+    @Test(arguments: ["TB", "TD", "BT", "LR", "RL"])
+    func layoutHasNoOverlapAndStartsAtOrigin(direction: String) throws {
+        let diagram = try Mermaid.parse("flowchart \(direction)\nA --> B\nA --> C\nA --> D\nB --> E\nC --> E")
+        #expect(!Self.overlaps(diagram), "nós do mesmo nível não podem se sobrepor em \(direction)")
+        #expect(diagram.nodes.map(\.x).min() == 0)
+        #expect(diagram.nodes.map(\.y).min() == 0)
+    }
+
+    @Test func layoutKeepsWideNodesApart() {
+        var diagram = Diagram(
+            nodes: ["A", "B", "C"].map { .init(id: $0, label: $0, width: 400) },
+            edges: [.init(source: "A", target: "B"), .init(source: "A", target: "C")])
+        Mermaid.layout(&diagram)
+        #expect(!Self.overlaps(diagram))
+    }
+
+    @Test func cyclesAreLaidOutWithoutLoopingForever() throws {
+        let diagram = try Mermaid.parse("flowchart TB\nA --> B\nB --> C\nC --> A")
+        #expect(diagram.nodes.count == 3)
+        #expect(!Self.overlaps(diagram))
+    }
+
+    // MARK: Estilos
+
+    @Test func shortHexColorsAreExpanded() throws {
+        let diagram = try Mermaid.parse("flowchart TB\nA[A]\nstyle A fill:#abc,stroke:#112233")
+        #expect(diagram.nodes[0].style.fill == "#aabbcc")
+        #expect(diagram.nodes[0].style.stroke == "#112233")
+    }
+
+    @Test func namedColorsAreRejectedWithLocation() {
+        do {
+            _ = try Mermaid.parse("flowchart TB\nA[A]\nstyle A fill:black")
+            Issue.record("cor por nome foi aceita")
+        } catch let error as MermaidError {
+            #expect(error.line == 3)
+            #expect(error.column == 14)
+        } catch {
+            Issue.record("erro inesperado: \(error)")
+        }
+    }
+
+    // MARK: Exportação
+
+    @Test(arguments: ["Fim (ok)", "a [b] {c} | d", "", "diz \"oi\"", "Ação — 日本語 😀"])
+    func exportKeepsAnyLabel(label: String) throws {
+        let diagram = Diagram(
+            nodes: [.init(id: "A", label: label), .init(id: "B", label: "B", shape: .diamond)],
+            edges: [.init(source: "A", target: "B", label: label)])
+        let parsed = try Mermaid.parse(Mermaid.export(diagram))
+        #expect(parsed.nodes[0].label == label)
+        #expect(parsed.edges[0].label == label)
+    }
+
+    @Test func errorsDescribeLineAndColumnInPortuguese() {
+        let error = MermaidError(line: 3, column: 7, message: "Cor inválida")
+        #expect(error.errorDescription == "Linha 3, coluna 7: Cor inválida.")
+    }
+
+    // MARK: Linhas
+
+    @Test func crlfDoesNotDoubleLineNumbers() {
+        do {
+            _ = try Mermaid.parse("flowchart TB\r\nA[A]\r\nsubgraph x")
+            Issue.record("sintaxe não suportada foi aceita")
+        } catch let error as MermaidError {
+            #expect(error.line == 3)
+        } catch {
+            Issue.record("erro inesperado: \(error)")
+        }
+    }
+
+    // MARK: Tetos
+
+    @Test func validationRejectsValuesBeyondCeilings() {
+        func diagram(_ change: (inout Diagram.Node) -> Void) -> Diagram {
+            var node = Diagram.Node(id: "A", label: "A")
+            change(&node)
+            return Diagram(nodes: [node])
+        }
+        #expect(diagram { _ in }.isValid)
+        #expect(!diagram { $0.x = 2_000_000 }.isValid)
+        #expect(!diagram { $0.y = -2_000_000 }.isValid)
+        #expect(!diagram { $0.width = 50_000 }.isValid)
+        #expect(!diagram { $0.height = 50_000 }.isValid)
+        #expect(!diagram { $0.fontSize = 10_000 }.isValid)
+        #expect(!diagram { $0.x = .nan }.isValid)
+        #expect(!diagram { $0.width = .infinity }.isValid)
     }
 }
