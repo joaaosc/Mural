@@ -21,13 +21,9 @@ struct MuralExtensionsView: View {
                     }
                 }
                 .disabled(model.running)
+                PurchaseSection(purchase: purchase, buy: { Task { await buy() } }, restore: { Task { await restore() } })
                 if model.selected.map(MuralExtensionConnection.isOwnWordCloud) == true && !purchase.unlocked {
-                    if let product = purchase.product {
-                        Button("Comprar por \(product.displayPrice)") { Task { await buy() } }
-                    } else {
-                        Text("Compra indisponível no momento.")
-                    }
-                    Button("Restaurar compras") { Task { await restore() } }
+                    EmptyView()
                 } else {
                     Picker("Conteúdo", selection: $model.scope) {
                         ForEach(MuralExtensionContext.Scope.allCases) { scope in
@@ -67,7 +63,7 @@ struct MuralExtensionsView: View {
         .task {
             catalog.start()
             await purchase.refresh()
-            try? await purchase.loadProduct()
+            await purchase.loadProduct()
             // Abrir a janela é o pedido explícito que atualiza os comandos guardados das extensões de terceiros.
             await catalog.refreshAll()
         }
@@ -123,6 +119,29 @@ struct MuralExtensionsView: View {
 
     private func restore() async {
         do { try await purchase.restore() } catch { model.error = error.localizedDescription }
+    }
+}
+
+/// Compra da Nuvem de Palavras: preço vindo da loja, nova tentativa quando o produto não carrega e "Restaurar compras" sempre
+/// à vista, mesmo antes de escolher a extensão.
+private struct PurchaseSection: View {
+    let purchase: WordCloudPurchase
+    let buy: () -> Void
+    let restore: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if purchase.unlocked {
+                Label("Nuvem de Palavras comprada", systemImage: "checkmark.seal")
+            } else if let product = purchase.product {
+                Button("Comprar a Nuvem de Palavras por \(product.displayPrice)", action: buy)
+            } else {
+                Text(purchase.productError ?? "Carregando o preço…").foregroundStyle(.secondary)
+                Button("Tentar de novo") { Task { await purchase.loadProduct() } }
+            }
+            Button("Restaurar compras", action: restore)
+            if let notice = purchase.notice { Text(notice).foregroundStyle(.secondary) }
+        }
     }
 }
 

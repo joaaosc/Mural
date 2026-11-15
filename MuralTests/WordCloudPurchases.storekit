@@ -1,0 +1,34 @@
+{
+  "identifier" : "5C0F2A61",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "9.90",
+      "familyShareable" : false,
+      "internalID" : "6740000001",
+      "localizations" : [
+        {
+          "description" : "Gera a nuvem de palavras dos seus murais.",
+          "displayName" : "Nuvem de Palavras",
+          "locale" : "pt_BR"
+        }
+      ],
+      "productID" : "com.joaocosta.Mural.wordcloud",
+      "referenceName" : "Nuvem de Palavras",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_locale" : "pt_BR",
+    "_storefront" : "BRA"
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

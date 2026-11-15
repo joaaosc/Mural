@@ -8,6 +8,8 @@ final class WordCloudPurchase {
     static let productID = "com.joaocosta.Mural.wordcloud"
     private(set) var unlocked = false
     private(set) var product: Product?
+    private(set) var productError: String?
+    private(set) var notice: String?
     private var generation = 0
     private var updates: Task<Void, Never>?
 
@@ -41,19 +43,29 @@ final class WordCloudPurchase {
         unlocked = entitled
     }
 
-    func loadProduct() async throws {
-        product = try await Product.products(for: [Self.productID]).first
+    /// Falha de rede ou da loja não é definitiva: a seção da compra tenta de novo ao abrir e tem um botão para isso.
+    func loadProduct() async {
+        do {
+            product = try await Product.products(for: [Self.productID]).first
+            productError = product == nil ? "A Nuvem de Palavras não está disponível na loja agora." : nil
+        } catch {
+            productError = error.localizedDescription
+        }
     }
 
     func purchase() async throws {
         guard let product else { return }
+        notice = nil
         switch try await product.purchase() {
         case .success(.verified(let transaction)):
             await transaction.finish()
             await refresh()
         case .success(.unverified):
             throw Failure.unverified
-        case .pending, .userCancelled:
+        case .pending:
+            // Pedido de aprovação a um responsável (Compartilhamento Familiar): libera sozinho quando aprovado, pelas atualizações.
+            notice = "A compra aguarda a aprovação de um responsável. A Nuvem de Palavras é liberada assim que ela for aprovada."
+        case .userCancelled:
             break
         @unknown default:
             break
