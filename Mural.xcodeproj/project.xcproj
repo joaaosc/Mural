@@ -23,6 +23,9 @@
       "version": {
         "up-to-next-major-version": "1.1.0",
       },
+    }, {
+      "kind": "local",
+      "path": "Packages/MuralExtensions",
     },
   ],
   "files": [
@@ -37,6 +40,7 @@
         { "path": "<PRODUCTS>/MuralTests.xctest", "id": "EFEBA4983086F23E0099FD8B", "type": "wrapper.cfbundle", "index": false },
         { "path": "<PRODUCTS>/MuralUITests.xctest", "id": "EFEBA4A23086F23E0099FD8B", "type": "wrapper.cfbundle", "index": false },
         { "path": "<PRODUCTS>/Editor do Mural.app", "id": "EF4C8C0B3098F337006755CB", "type": "wrapper.application", "index": false, "target-membership": [ { "build-phase": "Mural/copy/Embed Helper Apps", "header-preservation": "remove-on-copy" } ] },
+        { "path": "<PRODUCTS>/MuralWordCloudExtension.appex", "id": "EF0417DC30A92455001369BF", "type": "wrapper.extensionkit-extension", "index": false, "target-membership": [ { "build-phase": "Mural/copy/Embed App Extensions", "header-preservation": "remove-on-copy" } ] },
       ],
     }, {
       "kind": "group",
@@ -47,6 +51,7 @@
     },
     { "kind": "group", "name": "Frameworks" },
     { "kind": "folder", "path": "Editor", "target-membership": [ "MuralEditor" ] },
+    { "kind": "folder", "path": "MuralWordCloudExtension", "target-membership": [ "MuralWordCloudExtension" ] },
   ],
   "targets": [
     {
@@ -56,6 +61,7 @@
       "product-type": "application",
       "dependencies": [
         "MuralEditor",
+        "MuralWordCloudExtension",
       ],
       "build-phases": [
         "compile-sources",
@@ -66,12 +72,21 @@
           "name": "Embed Helper Apps",
           "bundle-base-path": "root",
           "relative-path": "Contents/Helpers",
+        }, {
+          "kind": "copy",
+          "name": "Embed App Extensions",
+          "bundle-base-path": "build-products-directory",
+          "relative-path": "$(EXTENSIONS_FOLDER_PATH)",
         },
       ],
       "package-product-members": [
         {
           "package": "MuralEditorKit",
           "product-name": "MuralEditorKit",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "MuralExtensions",
+          "product-name": "MuralExtensions",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "MuralKit",
@@ -124,6 +139,7 @@
         "ENABLE_RESOURCE_ACCESS_LOCATION": "NO",
         "ENABLE_RESOURCE_ACCESS_PHOTO_LIBRARY": "NO",
         "ENABLE_USER_SELECTED_FILES": "readwrite",
+        "EX_ENABLE_EXTENSION_POINT_GENERATION": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "Config/Mural-Info.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "Mural",
@@ -289,6 +305,43 @@
         "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
         "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
         "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
+      },
+    }, {
+      "name": "MuralWordCloudExtension",
+      "id": "EF0417DB30A92455001369BF",
+      "product": "Products/MuralWordCloudExtension.appex",
+      "product-type": "extensionkit-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "package-product-members": [
+        {
+          "package": "MuralExtensions",
+          "product-name": "MuralExtensions",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
+        "CODE_SIGN_ENTITLEMENTS": "Config/MuralWordCloudExtension.entitlements",
+        "CODE_SIGN_STYLE": "Automatic",
+        "DEVELOPMENT_TEAM": "33FPG9442W",
+        "ENABLE_APP_SANDBOX": "YES",
+        "ENABLE_ENHANCED_SECURITY": "YES",
+        "ENABLE_HARDENED_RUNTIME": "YES",
+        "EX_ENABLE_EXTENSION_POINT_GENERATION": "YES",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/../Frameworks",
+          "@executable_path/../../../../Frameworks",
+        ],
+        "MACOSX_DEPLOYMENT_TARGET": "27.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "com.joaocosta.Mural.WordCloudExtension",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SWIFT_VERSION": "6.0",
       },
     },
   ],

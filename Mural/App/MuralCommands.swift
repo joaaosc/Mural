@@ -1,5 +1,6 @@
 import AppKit
 import MuralEditorKit
+import MuralExtensions
 import MuralKit
 import SwiftUI
 
@@ -330,6 +331,11 @@ struct MuralCommands: Commands {
             // Sem atalho: as combinações livres com L não dizem "ligar" a ninguém, e o menu basta para uma ação de dois cartões.
             Button("Ligar Marcados") { actions?.connectMarked() }
                 .disabled(!(actions?.canConnectMarked ?? false))
+        }
+        CommandMenu("Extensões") {
+            MuralExtensionCommands(tabs: tabs, zone: .menu)
+            Divider()
+            Button("Gerenciar Extensões…") { MuralExtensionsWindow.open(tabs: tabs) }
         }
         CommandMenu("Desenhar") {
             DrawMenuContent(actions: actions)

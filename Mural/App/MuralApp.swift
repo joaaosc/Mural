@@ -89,6 +89,10 @@ struct MuralApp: App {
                 delivery.adoptDetachedSession(for: route) ?? BoardWindowSession(route: route, registry: registry)
             })
         delivery.tabs = tabs
+        if !LaunchConfiguration.usesIsolatedPreferences() {
+            _ = WordCloudPurchase.shared
+            MuralExtensionCatalog.shared.start()
+        }
         // "Renomear…" dos menus: o mesmo caminho do nome que chega do iCloud, que serve ao mural aberto e ao fechado.
         tabs.renameBoard = { [delivery] id, name in await delivery.rename(id, to: name) }
         // As miniaturas da barra lateral vêm do mesmo serviço de capas do painel.

@@ -1,5 +1,6 @@
 import AppKit
 import MuralEditorKit
+import MuralExtensions
 import MuralKit
 import SwiftUI
 
@@ -234,6 +235,18 @@ struct MenuBarPanelView: View {
             .accessibilityIdentifier("menu-bar-show-all")
 
             Spacer()
+
+            Menu("Extensões", systemImage: "puzzlepiece.extension") {
+                MuralExtensionCommands(tabs: tabs, zone: .menubar)
+                Divider()
+                Button("Gerenciar Extensões…") {
+                    close()
+                    MuralExtensionsWindow.open(tabs: tabs)
+                }
+            }
+            .labelStyle(.iconOnly)
+            .help("Abrir as extensões do Mural")
+            .accessibilityIdentifier("menu-bar-extensions")
 
             // O que é raro (abrir ao iniciar a sessão, o atalho, o lugar do painel, sair) fica nos Ajustes.
             Button("Ajustes…", systemImage: "gearshape", action: openSettings)

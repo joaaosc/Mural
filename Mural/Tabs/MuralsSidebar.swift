@@ -1,4 +1,5 @@
 import AppKit
+import MuralExtensions
 import MuralKit
 import SwiftUI
 
@@ -253,8 +254,19 @@ struct MuralsSidebar: View {
     /// barra de menus é o único outro caminho.
     private var footer: some View {
         VStack(spacing: 0) {
+            MuralExtensionCommands(tabs: tabs, zone: .sidebar)
+                .buttonStyle(.borderless)
+                .padding(.horizontal, 10)
             SidebarNowPlaying(tabs: tabs, playback: playback, store: sidebarStore)
             HStack(spacing: 14) {
+                Button("Extensões", systemImage: "puzzlepiece.extension") {
+                    MuralExtensionsWindow.open(tabs: tabs)
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
+                .help("Conhecer e gerenciar extensões do Mural")
+                .accessibilityIdentifier("sidebar-extensions")
                 Text(summary)
                     .font(.caption)
                     .foregroundStyle(.secondary)
