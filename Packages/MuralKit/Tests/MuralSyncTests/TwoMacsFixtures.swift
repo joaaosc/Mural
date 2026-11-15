@@ -264,6 +264,7 @@ struct TwoMacs {
         var cards: [(item: BoardItem, layer: Double)] = []
         var freeTexts: [BoardFreeText] = []
         var connectors: [BoardConnector] = []
+        var diagrams: [BoardDiagram] = []
         for record in await cloudRecords() {
             switch CloudSchema.RecordType(rawValue: record.type) {
             case .card?:
@@ -272,6 +273,8 @@ struct TwoMacs {
                 if case .freeText(let freeText)? = try? CardRecordMapping.freeText(from: record) { freeTexts.append(freeText) }
             case .connector?:
                 if case .connector(let connector)? = try? CardRecordMapping.connector(from: record) { connectors.append(connector) }
+            case .diagram?:
+                if let diagram = try? CardRecordMapping.diagram(from: record) { diagrams.append(diagram) }
             case .mural?, .mediaFile?, nil:
                 break
             }
@@ -288,6 +291,9 @@ struct TwoMacs {
         #expect(
             Set(connectors) == Set(board.connectors) && connectors.count == board.connectors.count,
             "as ligações do iCloud diferem das do mural", sourceLocation: sourceLocation)
+        #expect(
+            diagrams.sorted { $0.id.uuidString < $1.id.uuidString } == board.diagrams.sorted { $0.id.uuidString < $1.id.uuidString },
+            "os diagramas do iCloud diferem dos do mural", sourceLocation: sourceLocation)
     }
 
     /// Ids únicos e cadeia de pastas válida em cada cartão.
