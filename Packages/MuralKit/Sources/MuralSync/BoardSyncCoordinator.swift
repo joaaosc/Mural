@@ -553,6 +553,7 @@ public actor BoardSyncCoordinator {
         names.formUnion(state.base.items.map(\.id.uuidString))
         names.formUnion(state.base.freeTexts.map(\.id.uuidString))
         names.formUnion(state.base.connectors.map(\.id.uuidString))
+        names.formUnion(state.base.diagrams.map(\.id.uuidString))
         names.formUnion(state.waitingConnectors.map(\.connector.id.uuidString))
         names.formUnion(state.uploadedFiles)
         names.formUnion(state.unsupportedRecordNames)

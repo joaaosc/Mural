@@ -79,6 +79,10 @@
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "MuralKit",
+          "product-name": "MuralDiagram",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "MuralKit",
           "product-name": "MuralKit",
           "build-phase": { "build-phase": "frameworks" },
         }, {

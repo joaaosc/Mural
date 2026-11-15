@@ -259,6 +259,14 @@ struct MinimapContentTests {
         #expect(content == MinimapContent(revision: 7, items: items, freeTexts: [text], ink: [ink]))
     }
 
+    @Test("O minimapa inclui os limites dos nós de diagramas")
+    func diagramFramesContributeToBounds() throws {
+        let frame = CGRect(x: 400, y: 250, width: 120, height: 80)
+        let content = MinimapContent(items: [], diagramFrames: [frame])
+        #expect(content.bounds == frame)
+        #expect(content.groups.first?.frames == [frame])
+    }
+
     @Test("Os traços se agrupam por cor e ferramenta, com o marca-texto por baixo, e a linha é simplificada")
     func inkGroupsByColorAndSimplifies() throws {
         let black = InkColor(red: 0, green: 0, blue: 0)

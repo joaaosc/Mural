@@ -4,6 +4,7 @@ import Foundation
 enum SidebarMode: String, CaseIterable, Identifiable {
     case murals
     case draw
+    case diagrams
 
     var id: String { rawValue }
 
@@ -11,6 +12,7 @@ enum SidebarMode: String, CaseIterable, Identifiable {
         switch self {
         case .murals: "Murais"
         case .draw: "Desenhar"
+        case .diagrams: "Diagramas"
         }
     }
 
@@ -18,6 +20,7 @@ enum SidebarMode: String, CaseIterable, Identifiable {
         switch self {
         case .murals: "rectangle.on.rectangle"
         case .draw: "pencil.tip"
+        case .diagrams: "flowchart"
         }
     }
 
@@ -25,6 +28,7 @@ enum SidebarMode: String, CaseIterable, Identifiable {
         switch self {
         case .murals: "Lista de murais"
         case .draw: "Ferramentas de desenho"
+        case .diagrams: "Ferramentas de diagramas"
         }
     }
 
@@ -32,7 +36,7 @@ enum SidebarMode: String, CaseIterable, Identifiable {
     var searchPrompt: String {
         switch self {
         case .murals: "Buscar nos murais"
-        case .draw: ""
+        case .draw, .diagrams: ""
         }
     }
 

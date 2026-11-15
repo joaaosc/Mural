@@ -257,7 +257,10 @@ final class MinimapArtworkCache {
             revision: revision,
             items: model.rootItems, itemSizes: model.rootItemSizes,
             freeTexts: model.freeTexts, freeTextSizes: model.freeTextSizes,
-            ink: ordered)
+            ink: ordered,
+            diagramFrames: model.board.diagrams.flatMap { diagram in
+                diagram.diagram.nodes.map { CGRect(x: diagram.position.x + $0.x, y: diagram.position.y + $0.y, width: $0.width, height: $0.height) }
+            })
         let built = MinimapArtwork(
             revision: revision, bounds: content.bounds,
             layers: content.groups.map { MinimapLayer(style: $0.style, path: Self.path(of: $0.frames)) },

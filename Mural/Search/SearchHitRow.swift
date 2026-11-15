@@ -82,6 +82,7 @@ struct SearchHitRow: View {
         switch document.kind {
         case .board: "rectangle.on.rectangle"
         case .freeText: "text.alignleft"
+        case .diagram: "flowchart"
         case .card(let kind): kind.creationSymbol
         }
     }
@@ -89,7 +90,7 @@ struct SearchHitRow: View {
     private var identifier: String {
         switch document.id {
         case .board(let id): id.rawValue.uuidString
-        case .item(_, let id), .freeText(_, let id): id.uuidString
+        case .item(_, let id), .freeText(_, let id), .diagram(_, let id): id.uuidString
         }
     }
 

@@ -73,7 +73,9 @@ public struct Diagram: Codable, Equatable, Sendable {
             guard !node.id.isEmpty, node.id.utf8.count <= 256, ids.insert(node.id).inserted,
                 node.label.utf8.count <= 4_096, node.x.isFinite, node.y.isFinite,
                 node.width.isFinite, node.width > 0, node.height.isFinite, node.height > 0,
-                node.fontSize.isFinite, node.fontSize > 0 else { return false }
+                node.fontSize.isFinite, node.fontSize > 0, (node.fontName?.utf8.count ?? 0) <= 256,
+                [node.style.fill, node.style.stroke, node.style.color].allSatisfy({ ($0?.utf8.count ?? 0) <= 256 })
+            else { return false }
         }
         return edges.allSatisfy { ids.contains($0.source) && ids.contains($0.target) && ($0.label?.utf8.count ?? 0) <= 4_096 }
     }

@@ -105,7 +105,7 @@ extension CloudSchema.Key {
         case .createdAt, .x, .y, .layer, .folderX, .folderY, .width, .height: .floatingPoint
         case .kind, .title, .parentID, .fileName, .text, .caption, .stickyColor, .colorTag, .tag, .checklist, .imageMetadata, .link,
             .reminder, .music, .contact, .attachments, .name, .file, .cardID, .tags, .fromID, .toID, .head, .color, .fileReference,
-            .appLink, .highlights:
+            .appLink, .highlights, .diagram:
             nil
         }
     }
@@ -129,6 +129,8 @@ extension CloudSchema.RecordType {
             [.file, .cardID]
         case .connector:
             [.fromID, .toID, .head, .color, .createdAt, .formatVersion]
+        case .diagram:
+            [.diagram, .formatVersion]
         }
     }
 }

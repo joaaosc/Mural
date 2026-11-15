@@ -90,6 +90,12 @@ extension BoardWindowSession {
                 lightUp(itemID, at: SearchReveal.logicalFrame(of: item))
             }
             return !target.isEmpty
+        case .diagram(_, let diagramID):
+            guard let diagram = model.board.diagrams.first(where: { $0.id == diagramID }) else { return false }
+            openRevealLevel([])
+            let bounds = diagram.bounds
+            centerCanvas(on: CGPoint(x: bounds.map { $0.x + $0.width / 2 } ?? diagram.position.x, y: bounds.map { $0.y + $0.height / 2 } ?? diagram.position.y))
+            return false
         case .freeText(_, let textID):
             // Texto livre só existe no mural solto e não tem marcação: basta voltar a ele e centralizar.
             guard let freeText = model.freeText(id: textID) else { return false }

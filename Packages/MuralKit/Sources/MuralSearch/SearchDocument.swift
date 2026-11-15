@@ -23,10 +23,11 @@ public struct SearchDocument: Identifiable, Sendable, Equatable {
         case board(BoardID)
         case item(BoardID, UUID)
         case freeText(BoardID, UUID)
+        case diagram(BoardID, UUID)
 
         public var boardID: BoardID {
             switch self {
-            case .board(let id), .item(let id, _), .freeText(let id, _): id
+            case .board(let id), .item(let id, _), .freeText(let id, _), .diagram(let id, _): id
             }
         }
     }
@@ -35,6 +36,7 @@ public struct SearchDocument: Identifiable, Sendable, Equatable {
         case board
         case card(ItemKind)
         case freeText
+        case diagram
     }
 
     public var id: ID
@@ -119,6 +121,13 @@ public struct SearchDocument: Identifiable, Sendable, Equatable {
                     id: .freeText(boardID, freeText.id), boardID: boardID, boardName: boardName, kind: .freeText,
                     title: String(firstLine.trimmingCharacters(in: .whitespaces).prefix(freeTextTitleLength)), path: [],
                     parentID: nil, colorTag: nil, tags: [], fields: compact([.text: freeText.text]), updatedAt: updatedAt))
+        }
+        for diagram in board.diagrams {
+            let text = (diagram.diagram.nodes.map(\.label) + diagram.diagram.edges.compactMap(\.label)).joined(separator: "\n")
+            result.append(SearchDocument(
+                id: .diagram(boardID, diagram.id), boardID: boardID, boardName: boardName, kind: .diagram,
+                title: String(text.prefix(freeTextTitleLength)), path: [], parentID: nil, colorTag: nil, tags: [],
+                fields: compact([.text: text]), updatedAt: updatedAt))
         }
         return result
     }

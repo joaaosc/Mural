@@ -228,6 +228,22 @@ public enum CardRecordMapping {
         }
     }
 
+    public static func fields(for diagram: BoardDiagram) throws -> [String: CloudValue] {
+        guard diagram.isValid else { throw CardRecordMappingError.invalidRecord("diagrama inválido") }
+        let data = try SyncJSON.encode(diagram)
+        guard data.count <= maximumFieldBytes else { throw CardRecordMappingError.recordTooLarge(diagram.id) }
+        return rawFields([.diagram: .data(data), .formatVersion: .int(20)])
+    }
+
+    public static func diagram(from record: CloudRecord) throws -> BoardDiagram? {
+        let id = try entityID(of: record, type: .diagram)
+        let reader = FieldReader(record: record)
+        if let version = try reader.int(.formatVersion), version > Int64(Board.currentFormatVersion) { return nil }
+        let value = try reader.require(reader.json(BoardDiagram.self, .diagram), .diagram)
+        guard value.id == id, value.isValid else { throw CardRecordMappingError.invalidRecord("id do diagrama divergente") }
+        return value
+    }
+
     // MARK: Ligação
 
     /// Os campos do registro de uma ligação entre cartões: os ids dos dois cartões, a ponta da seta, a cor (só quando não é a padrão),

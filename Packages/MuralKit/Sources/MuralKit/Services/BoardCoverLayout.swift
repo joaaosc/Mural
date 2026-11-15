@@ -13,6 +13,7 @@ public struct BoardCoverLayout: Equatable, Sendable {
     /// Tamanho desenhado de cada texto livre, alinhado por índice com `freeTexts`.
     public let freeTextSizes: [BoardSize]
     /// Os traços de tinta, na ordem do mural (o último fica por cima). A tinta não fica em pastas: entra inteira.
+    public let diagrams: [BoardDiagram]
     public let strokes: [InkStroke]
     /// A caixa da tinta, com a largura dos traços (`InkGeometry.boundingRect`), em pontos do mural; `nil` sem traços.
     public let inkBounds: BoardRect?
@@ -23,7 +24,7 @@ public struct BoardCoverLayout: Equatable, Sendable {
     /// Onde `contentOrigin` cai na capa; é o que deixa o conteúdo centralizado.
     public let coverOrigin: BoardPoint
 
-    public var isEmpty: Bool { items.isEmpty && freeTexts.isEmpty && strokes.isEmpty }
+    public var isEmpty: Bool { items.isEmpty && freeTexts.isEmpty && strokes.isEmpty && diagrams.isEmpty }
 
     /// Calcula o enquadramento de `board` numa capa de `coverWidth` × `coverHeight` pontos.
     ///
@@ -42,9 +43,10 @@ public struct BoardCoverLayout: Equatable, Sendable {
         let freeTexts = board.freeTexts
         let inkBounds = InkGeometry.boundingRect(of: board.ink)
         let strokes = inkBounds == nil ? [] : board.ink
-        guard !items.isEmpty || !freeTexts.isEmpty || !strokes.isEmpty else {
+        let diagrams = board.diagrams.filter { $0.bounds != nil }
+        guard !items.isEmpty || !freeTexts.isEmpty || !strokes.isEmpty || !diagrams.isEmpty else {
             return BoardCoverLayout(
-                items: [], itemSizes: [], freeTexts: [], freeTextSizes: [], strokes: [], inkBounds: nil, scale: maximumScale,
+                items: [], itemSizes: [], freeTexts: [], freeTextSizes: [], diagrams: [], strokes: [], inkBounds: nil, scale: maximumScale,
                 contentOrigin: .zero, coverOrigin: .zero)
         }
 
@@ -74,6 +76,13 @@ public struct BoardCoverLayout: Equatable, Sendable {
             maxX = max(maxX, text.position.x + size.width)
             maxY = max(maxY, text.position.y + size.height)
         }
+        for diagram in diagrams {
+            guard let bounds = diagram.bounds else { continue }
+            minX = min(minX, bounds.minX)
+            minY = min(minY, bounds.minY)
+            maxX = max(maxX, bounds.maxX)
+            maxY = max(maxY, bounds.maxY)
+        }
         if let inkBounds {
             minX = min(minX, inkBounds.minX)
             minY = min(minY, inkBounds.minY)
@@ -91,6 +100,7 @@ public struct BoardCoverLayout: Equatable, Sendable {
             itemSizes: itemSizes,
             freeTexts: freeTexts,
             freeTextSizes: freeTextSizes,
+            diagrams: diagrams,
             strokes: strokes,
             inkBounds: inkBounds,
             scale: scale,

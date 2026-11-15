@@ -1,5 +1,6 @@
 import Foundation
 import MuralKit
+import MuralDiagram
 
 /// Um mural de exemplo com todos os tipos de registro e todas as chaves do esquema do iCloud, para gravar uma vez no ambiente de
 /// desenvolvimento antes de publicar o esquema em produção. Não é um mural de verdade: a zona é apagada logo depois.
@@ -23,7 +24,8 @@ public enum CloudSchemaSample {
         let connector = BoardConnector(
             from: cards[2].id, to: cards[4].id, head: .both, color: InkColor(red: 200, green: 30, blue: 30),
             createdAt: baseDate.addingTimeInterval(11))
-        let board = Board(items: cards, freeTexts: [freeText], connectors: [connector])
+        let diagram = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "Exemplo")]))
+        let board = Board(items: cards, freeTexts: [freeText], connectors: [connector], diagrams: [diagram])
 
         var records = [
             record(.mural, CloudSchema.muralRecordName, in: zone, CardRecordMapping.boardFields(name: "Exemplo do esquema", board: board))
@@ -35,6 +37,7 @@ public enum CloudSchemaSample {
         }
         records.append(record(.freeText, freeText.id.uuidString, in: zone, CardRecordMapping.fields(for: freeText)))
         records.append(record(.connector, connector.id.uuidString, in: zone, CardRecordMapping.fields(for: connector)))
+        records.append(record(.diagram, diagram.id.uuidString, in: zone, try CardRecordMapping.fields(for: diagram)))
         records.append(record(.mediaFile, fileName, in: zone, CardRecordMapping.mediaFields(fileURL: mediaFile, cardID: imageID)))
         return records
     }

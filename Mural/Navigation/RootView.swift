@@ -189,7 +189,9 @@ private struct LoadedRootView: View {
             inkTools: session.canDraw ? session.ink : nil,
             onAddStroke: session.addStroke,
             onRemoveStrokes: session.removeStrokes,
-            connectors: path.isEmpty ? ConnectorActions(session: session) : nil
+            connectors: path.isEmpty ? ConnectorActions(session: session) : nil,
+            onDiagramUpdate: session.canDraw ? session.updateDiagram : nil,
+            onDiagramDelete: session.canDraw ? session.deleteDiagram : nil
         )
     }
 
@@ -308,6 +310,10 @@ private struct LoadedRootView: View {
         }
         .sheet(item: $pendingPaste) { paste in
             PasteChoiceSheet(paste: paste, onChoose: { kind in importPaste(paste, as: kind) }, onCancel: cancelPaste)
+        }
+        .dropDestination(for: DiagramTransfer.self) { diagrams, location in
+            guard let diagram = diagrams.first else { return false }
+            return session.addDiagram(diagram.diagram, at: session.dropAnchor(localPoint: location))
         }
         .dropDestination(for: URL.self) { urls, location in
             handleDrop(urls: urls, location: location)

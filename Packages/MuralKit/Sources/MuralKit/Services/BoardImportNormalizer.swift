@@ -16,6 +16,9 @@ enum BoardImportNormalizer {
         guard board.freeTexts.count <= maximumFreeTexts else {
             throw BoardPortablePackageError.tooManyFreeTexts(limit: maximumFreeTexts)
         }
+        guard board.diagrams.count <= 1_000 else {
+            throw BoardPortablePackageError.invalidBoard("Quantidade de diagramas excede o limite")
+        }
         var board = board
         for index in board.items.indices {
             try normalize(&board.items[index], itemsURL: itemsURL)
@@ -45,6 +48,15 @@ enum BoardImportNormalizer {
                 board.freeTexts[index].id = fresh
             }
             board.freeTexts[index].position = clamped(board.freeTexts[index].position)
+        }
+        var diagramIDs = Set(board.items.map(\.id) + board.freeTexts.map(\.id) + board.connectors.map(\.id))
+        for index in board.diagrams.indices {
+            if !diagramIDs.insert(board.diagrams[index].id).inserted {
+                var fresh = UUID()
+                while !diagramIDs.insert(fresh).inserted { fresh = UUID() }
+                board.diagrams[index].id = fresh
+            }
+            board.diagrams[index].position = clamped(board.diagrams[index].position)
         }
         return board
     }

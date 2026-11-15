@@ -58,6 +58,8 @@ struct BoardCanvasView: View {
     var onRemoveStrokes: ((Set<UUID>) -> Void)? = nil
     /// Clique, menu e ferramenta das ligações entre cartões; `nil` deixa as ligações só desenhadas (prévias, nível coberto).
     var connectors: ConnectorActions? = nil
+    var onDiagramUpdate: ((BoardDiagram) -> Void)? = nil
+    var onDiagramDelete: ((UUID) -> Void)? = nil
 
     /// A pasta em foco, a pasta sob o ponteiro e a saída adiada da prévia. Fica fora do estado do mural: o corpo dele não lê a
     /// pasta em foco, então o ponteiro entrar e sair de uma pasta não refaz o mural inteiro.
@@ -249,6 +251,10 @@ struct BoardCanvasView: View {
                                 focus: folderFocus, item: item, resting: currentFocus, emphasis: itemEmphasis,
                                 isGroupDragged: drag?.origins[item.id] != nil))
                     }
+                }
+                ForEach(model.board.diagrams) { diagram in
+                    DiagramCanvasItem(item: diagram, onUpdate: onDiagramUpdate, onDelete: onDiagramDelete)
+                        .offset(x: diagram.position.x, y: diagram.position.y)
                 }
                 ForEach(renderedFreeTexts) { freeText in
                     let freeTextSize = displayedSize(for: freeText, cachedSizes: freeTextSizes, override: freeTextSizeOverride)

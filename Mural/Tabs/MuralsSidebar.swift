@@ -60,6 +60,8 @@ struct MuralsSidebar: View {
             case .draw:
                 // O painel começa no topo, logo abaixo do seletor de modo, e rola quando a janela é baixa.
                 InkToolsPanel(tabs: tabs)
+            case .diagrams:
+                DiagramPanel(tabs: tabs)
             }
         }
         // Os dois blocos fixos ficam direto sobre o vidro da lista, que é um só de cima a baixo e refrata o mural também ali. As
@@ -68,13 +70,13 @@ struct MuralsSidebar: View {
         .safeAreaBar(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
                 SidebarModePicker(tabs: tabs)
-                if tabs.sidebarMode != .draw, let search = tabs.search {
+                if tabs.sidebarMode == .murals, let search = tabs.search {
                     SearchFieldView(search: search, isFocused: $isSearchFocused)
                 }
             }
             // No modo Desenhar o bloco é só o seletor, sem a folga de baixo que o campo de busca já traz: a mesma folga mantém o
             // fim do esmaecimento das linhas no mesmo lugar nos dois modos.
-            .padding(.bottom, tabs.sidebarMode == .draw ? 8 : 0)
+            .padding(.bottom, tabs.sidebarMode != .murals ? 8 : 0)
         }
         // Uma barra, e não um recuo: com muitos murais a lista passa por baixo, e a seção de música precisa continuar legível.
         .safeAreaBar(edge: .bottom, spacing: 0) {

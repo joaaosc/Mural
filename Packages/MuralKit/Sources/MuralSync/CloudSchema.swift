@@ -19,6 +19,7 @@ public enum CloudSchema {
         /// Uma por ligação entre dois cartões (desde o formato 17), com o nome igual ao `id` dela. Como o texto livre, é gravada e
         /// apagada inteira.
         case connector = "Connector"
+        case diagram = "Diagram"
     }
 
     /// O nome do registro do mural: há um só por zona.
@@ -64,6 +65,7 @@ public enum CloudSchema {
         // Cartão, desde o formato 18: o cartão de app, em JSON de `AppLinkSnapshot` já sem o "não encontrado" do evento.
         case appLink
         // Cartão de PDF, desde o formato 19: os destaques de texto, em JSON de `[PDFHighlight]`. Fica de fora quando não há nenhum.
+        case diagram
         case highlights
     }
 }

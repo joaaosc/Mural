@@ -2264,11 +2264,11 @@ final class BoardWindowSession {
     @discardableResult
     func recordUndo<Result>(
         _ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = [], strokes: Set<UUID> = [],
-        connectors: Set<UUID> = [], includingContents: Bool = false, _ change: () -> Result
+        connectors: Set<UUID> = [], diagrams: Set<UUID> = [], includingContents: Bool = false, _ change: () -> Result
     ) -> Result {
         guard let model, undoManager != nil else { return change() }
         let before = model.snapshot(
-            itemIDs: items, freeTextIDs: freeTexts, strokeIDs: strokes, connectorIDs: connectors,
+            itemIDs: items, freeTextIDs: freeTexts, strokeIDs: strokes, connectorIDs: connectors, diagramIDs: diagrams,
             includingContents: includingContents)
         let result = change()
         if let edit = model.edit(since: before) { registerUndo(edit, named: name) }

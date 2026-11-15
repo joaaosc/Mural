@@ -34,6 +34,14 @@ struct BoardCoverView: View {
                     .scaleEffect(layout.scale, anchor: .topLeading)
                     .offset(x: origin.x, y: origin.y)
             }
+            ForEach(layout.diagrams) { diagram in
+                let origin = layout.coverPoint(for: diagram.position)
+                DiagramPreview(diagram: diagram.diagram)
+                    .frame(width: max(160, diagram.diagram.nodes.map { $0.x + $0.width }.max() ?? 160),
+                           height: max(80, diagram.diagram.nodes.map { $0.y + $0.height }.max() ?? 80))
+                    .scaleEffect(layout.scale, anchor: .topLeading)
+                    .offset(x: origin.x, y: origin.y)
+            }
             // Como no mural, os textos livres ficam por cima dos cartões.
             ForEach(layout.freeTexts.indices, id: \.self) { index in
                 let freeText = layout.freeTexts[index]

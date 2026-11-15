@@ -29,7 +29,7 @@ public struct Board: Codable, Equatable, Sendable {
     ///   antes de conferir a versão.
     /// - 19: destaques de texto nos cartões de PDF (`BoardItem.highlights`), cartão de livro (`ItemKind.book`) e cartão de app do
     ///   Livros (`AppLinkApp.books`); builds antigas recusam o mural com livro como ilegível, como na 14.
-    public static let currentFormatVersion = 19
+    public static let currentFormatVersion = 20
 
     /// A versão que as etiquetas com nome exigem. Fica num literal só, usado pela regra e pelos testes, porque outro trabalho em
     /// paralelo também sobe o formato: se ele entrar antes, este número vira 17 num lugar só.
@@ -90,21 +90,25 @@ public struct Board: Codable, Equatable, Sendable {
     /// por isso; `repairStructure()` poda o que sobrar quebrado.
     public var connectors: [BoardConnector]
 
+    public var diagrams: [BoardDiagram]
+
     private enum CodingKeys: String, CodingKey {
-        case formatVersion, items, freeTexts, ink, connectors
+        case formatVersion, items, freeTexts, ink, connectors, diagrams
     }
 
     /// - Parameters:
     ///   - ink: só traços normalizados (`InkStroke.normalized()`), como em `ink`.
     ///   - connectors: só ligações dentro das regras, como em `connectors`.
     public init(
-        items: [BoardItem] = [], freeTexts: [BoardFreeText] = [], ink: [InkStroke] = [], connectors: [BoardConnector] = []
+        items: [BoardItem] = [], freeTexts: [BoardFreeText] = [], ink: [InkStroke] = [], connectors: [BoardConnector] = [],
+        diagrams: [BoardDiagram] = []
     ) {
         self.items = items
         self.freeTexts = freeTexts
         self.ink = ink
         self.connectors = connectors
-        self.formatVersion = Self.minimumFormatVersion(for: items, freeTexts: freeTexts, ink: ink, connectors: connectors)
+        self.diagrams = diagrams
+        self.formatVersion = Self.minimumFormatVersion(for: items, freeTexts: freeTexts, ink: ink, connectors: connectors, diagrams: diagrams)
     }
 
     public init(from decoder: any Decoder) throws {
@@ -114,6 +118,7 @@ public struct Board: Codable, Equatable, Sendable {
         self.freeTexts = try container.decodeIfPresent([BoardFreeText].self, forKey: .freeTexts) ?? []
         self.ink = try container.decodeIfPresent([InkStroke].self, forKey: .ink) ?? []
         self.connectors = try container.decodeIfPresent([BoardConnector].self, forKey: .connectors) ?? []
+        self.diagrams = try container.decodeIfPresent([BoardDiagram].self, forKey: .diagrams) ?? []
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -131,19 +136,22 @@ public struct Board: Codable, Equatable, Sendable {
         if !connectors.isEmpty {
             try container.encode(connectors, forKey: .connectors)
         }
+        if !diagrams.isEmpty {
+            try container.encode(diagrams, forKey: .diagrams)
+        }
     }
 
     /// A menor versão do formato que guarda este conteúdo sem perder nada: numa build anterior a ela, o mural
     /// não abriria ou perderia ao gravar o que ela não conhece. Cada versão nova do formato precisa de uma regra aqui.
     public var requiredFormatVersion: Int {
-        Self.minimumFormatVersion(for: items, freeTexts: freeTexts, ink: ink, connectors: connectors)
+        Self.minimumFormatVersion(for: items, freeTexts: freeTexts, ink: ink, connectors: connectors, diagrams: diagrams)
     }
 
     /// A versão que o conteúdo que vai ao iCloud exige: a de `requiredFormatVersion` sem contar a tinta, que não sincroniza. É o que
     /// o registro do mural declara; com a versão da tinta, um Mac com uma build anterior veria o mural como "de um app mais novo" e
     /// pararia de sincronizá-lo por causa de algo que nem chega até ele. As ligações contam, porque chegam: uma build anterior a
     /// elas as perderia ao regravar o mural, então o certo é ela deixá-lo como está.
-    public var syncFormatVersion: Int { Self.minimumFormatVersion(for: items, freeTexts: freeTexts, connectors: connectors) }
+    public var syncFormatVersion: Int { Self.minimumFormatVersion(for: items, freeTexts: freeTexts, connectors: connectors, diagrams: diagrams) }
 
     /// A versão do formato gravada num `board.json`, lida antes de decodificar o resto, quando é maior que a desta build.
     ///
@@ -192,13 +200,15 @@ public struct Board: Codable, Equatable, Sendable {
     }
 
     static func minimumFormatVersion(
-        for items: [BoardItem], freeTexts: [BoardFreeText], ink: [InkStroke] = [], connectors: [BoardConnector] = []
+        for items: [BoardItem], freeTexts: [BoardFreeText], ink: [InkStroke] = [], connectors: [BoardConnector] = [],
+        diagrams: [BoardDiagram] = []
     ) -> Int {
         var version = minimumFormatVersion(for: items)
         if !freeTexts.isEmpty { version = max(version, 7) }
         if freeTexts.contains(where: { $0.size != nil }) { version = max(version, 11) }
         if !ink.isEmpty { version = max(version, 15) }
         if !connectors.isEmpty { version = max(version, connectorsFormatVersion) }
+        if !diagrams.isEmpty { version = max(version, 20) }
         return version
     }
 

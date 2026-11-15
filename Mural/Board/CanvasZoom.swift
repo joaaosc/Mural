@@ -84,12 +84,13 @@ nonisolated enum CanvasZoom {
     /// O mural solto inteiro: os cartões, os textos livres e a tinta (a caixa de todos os traços conta como um elemento).
     @MainActor
     static func geometry(of model: BoardModel) -> ContentGeometry? {
-        geometry(items: model.rootItems, freeTexts: model.freeTexts, inkBounds: model.inkBounds)
+        let frames = model.board.diagrams.compactMap { $0.bounds }.map { CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height) }
+        return geometry(items: model.rootItems, freeTexts: model.freeTexts, inkBounds: model.inkBounds, diagramFrames: frames)
     }
 
     /// - Parameter inkBounds: a caixa da tinta (`InkGeometry.boundingRect(of:)`); sem ela, “Ajustar à Janela” e a abertura do
     ///   mural deixariam de fora um desenho longe dos cartões.
-    static func geometry(items: [BoardItem], freeTexts: [BoardFreeText], inkBounds: BoardRect? = nil) -> ContentGeometry? {
+    static func geometry(items: [BoardItem], freeTexts: [BoardFreeText], inkBounds: BoardRect? = nil, diagramFrames: [CGRect] = []) -> ContentGeometry? {
         let ink = inkBounds.map { [CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height)] } ?? []
         let frames =
             items.map { item in
@@ -100,7 +101,7 @@ nonisolated enum CanvasZoom {
                 let size = BoardLayout.size(of: text)
                 return CGRect(x: text.position.x, y: text.position.y, width: size.width, height: size.height)
             }
-            + ink
+            + ink + diagramFrames
         return ContentGeometry(frames: frames)
     }
 

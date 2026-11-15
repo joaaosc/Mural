@@ -233,6 +233,11 @@ public final class BoardModel {
             result.width = max(result.width, inkRect.maxX)
             result.height = max(result.height, inkRect.maxY)
         }
+        for diagram in board.diagrams {
+            guard let bounds = diagram.bounds else { continue }
+            result.width = max(result.width, bounds.maxX)
+            result.height = max(result.height, bounds.maxY)
+        }
         rootExtentCache = result
         return result
     }

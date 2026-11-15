@@ -48,14 +48,14 @@ struct CloudSchemaTests {
 
     @Test("Os nomes de tipos, do registro do mural e das chaves não mudam: renomear quebraria os murais já sincronizados")
     func storedNamesAreStable() {
-        #expect(CloudSchema.RecordType.allCases.map(\.rawValue) == ["Mural", "Card", "FreeText", "MediaFile", "Connector"])
+        #expect(CloudSchema.RecordType.allCases.map(\.rawValue) == ["Mural", "Card", "FreeText", "MediaFile", "Connector", "Diagram"])
         #expect(CloudSchema.muralRecordName == "mural")
         #expect(
             Set(CloudSchema.Key.allCases.map(\.rawValue)) == [
                 "kind", "title", "createdAt", "parentID", "x", "y", "layer", "folderX", "folderY", "fileName", "text", "caption",
                 "stickyColor", "colorTag", "tag", "checklist", "imageMetadata", "link", "reminder", "music", "contact", "attachments",
                 "width", "height", "formatVersion", "name", "file", "cardID", "tags", "fromID", "toID", "head", "color",
-                "fileReference", "appLink", "highlights",
+                "fileReference", "appLink", "highlights", "diagram",
             ])
     }
 

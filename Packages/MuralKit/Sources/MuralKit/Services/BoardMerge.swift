@@ -13,6 +13,8 @@ public struct RemoteBoardChanges: Equatable, Sendable {
     public var savedConnectors: [BoardConnector]
     /// Ligações apagadas em outro Mac. Quem apaga um cartão apaga também as ligações dele, e cada uma vem listada aqui.
     public var deletedConnectorIDs: Set<UUID>
+    public var savedDiagrams: [BoardDiagram]
+    public var deletedDiagramIDs: Set<UUID>
     /// O número de empilhamento de cada cartão (`StackingOrder`). Quem não tem número fica no fim da lista.
     public var layers: [UUID: Double]
 
@@ -23,6 +25,8 @@ public struct RemoteBoardChanges: Equatable, Sendable {
         deletedFreeTextIDs: Set<UUID> = [],
         savedConnectors: [BoardConnector] = [],
         deletedConnectorIDs: Set<UUID> = [],
+        savedDiagrams: [BoardDiagram] = [],
+        deletedDiagramIDs: Set<UUID> = [],
         layers: [UUID: Double] = [:]
     ) {
         self.savedItems = savedItems
@@ -31,6 +35,8 @@ public struct RemoteBoardChanges: Equatable, Sendable {
         self.deletedFreeTextIDs = deletedFreeTextIDs
         self.savedConnectors = savedConnectors
         self.deletedConnectorIDs = deletedConnectorIDs
+        self.savedDiagrams = savedDiagrams
+        self.deletedDiagramIDs = deletedDiagramIDs
         self.layers = layers
     }
 }
@@ -206,9 +212,46 @@ public enum BoardMerge {
         board.items = stacked(items, layers: remote.layers)
         board.freeTexts = mergedFreeTexts(remote, local: local, base: base)
         board.connectors = mergedConnectors(remote, local: local, base: base)
+        let oldDiagrams = firstByID(base.diagrams)
+        for saved in latestByID(remote.savedDiagrams) where !remote.deletedDiagramIDs.contains(saved.id) {
+            if let index = board.diagrams.firstIndex(where: { $0.id == saved.id }) {
+                let mine = board.diagrams[index]
+                if let original = oldDiagrams[saved.id], mine != original, saved != original, mine != saved {
+                    var copy = mine
+                    copy.id = UUID()
+                    copy.position.x += copyOffset
+                    copy.position.y += copyOffset
+                    board.diagrams.append(copy)
+                    conflictCopies[copy.id] = saved.id
+                } else if let original = oldDiagrams[saved.id], mine != original {
+                    continue
+                }
+                board.diagrams[index] = saved
+            } else if let original = oldDiagrams[saved.id] {
+                if saved != original {
+                    var copy = saved
+                    copy.id = UUID()
+                    board.diagrams.append(copy)
+                    conflictCopies[copy.id] = saved.id
+                }
+            } else {
+                board.diagrams.append(saved)
+            }
+        }
+        for id in remote.deletedDiagramIDs {
+            if let index = board.diagrams.firstIndex(where: { $0.id == id }) {
+                let mine = board.diagrams.remove(at: index)
+                if let original = oldDiagrams[id], mine != original {
+                    var copy = mine
+                    copy.id = UUID()
+                    board.diagrams.append(copy)
+                    conflictCopies[copy.id] = id
+                }
+            }
+        }
         let repaired = board.repairStructure()
         // Um mural antigo só muda de versão junto com uma mudança de fato (cartão, texto livre, ligação, cópia, conserto ou ordem).
-        if board.items != local.items || board.freeTexts != local.freeTexts || board.connectors != local.connectors {
+        if board.items != local.items || board.freeTexts != local.freeTexts || board.connectors != local.connectors || board.diagrams != local.diagrams {
             board.formatVersion = board.requiredFormatVersion
         }
         return BoardMergeResult(board: board, conflictCopies: conflictCopies, repairedItemIDs: repaired)

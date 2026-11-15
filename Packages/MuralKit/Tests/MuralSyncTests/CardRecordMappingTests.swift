@@ -54,7 +54,7 @@ struct CardRecordMappingTests {
 
         // Fora do cartão ficam as chaves só do mural (`name`), do arquivo de mídia (`file`, `cardID`) e da ligação.
         let cardKeys = Set(CloudSchema.Key.allCases.map(\.rawValue))
-            .subtracting(["name", "file", "cardID", "fromID", "toID", "head", "color"])
+            .subtracting(["name", "file", "cardID", "fromID", "toID", "head", "color", "diagram"])
         #expect(Set(fields.keys) == cardKeys)
         #expect(fields["parentID"] == .string("11111111-2222-3333-4444-555555555555"))
         #expect(fields["folderX"] == .double(-12) && fields["folderY"] == .double(48.5))

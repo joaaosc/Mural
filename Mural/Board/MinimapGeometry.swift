@@ -103,7 +103,8 @@ nonisolated struct MinimapContent: Equatable, Sendable {
         itemSizes: [UUID: BoardSize] = [:],
         freeTexts: [BoardFreeText] = [],
         freeTextSizes: [UUID: BoardSize] = [:],
-        ink: [MinimapInkLine] = []
+        ink: [MinimapInkLine] = [],
+        diagramFrames: [CGRect] = []
     ) {
         var framesByStyle: [MinimapCardStyle: [CGRect]] = [:]
         var bounds = CGRect.null
@@ -126,6 +127,7 @@ nonisolated struct MinimapContent: Equatable, Sendable {
             let size = freeTextSizes[text.id].map { ($0.width, $0.height) } ?? BoardLayout.size(of: text)
             add(CGRect(x: text.position.x, y: text.position.y, width: size.0, height: size.1), as: .neutral)
         }
+        for frame in diagramFrames { add(frame, as: .neutral) }
         struct InkKey: Hashable {
             let color: InkColor
             let isHighlighter: Bool

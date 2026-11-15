@@ -30,6 +30,7 @@ public struct ReceivedChanges: Equatable, Sendable {
     public var isEmpty: Bool {
         changes.savedItems.isEmpty && changes.deletedItemIDs.isEmpty && changes.savedFreeTexts.isEmpty
             && changes.deletedFreeTextIDs.isEmpty && changes.savedConnectors.isEmpty && changes.deletedConnectorIDs.isEmpty
+            && changes.savedDiagrams.isEmpty && changes.deletedDiagramIDs.isEmpty
             && name == nil && files.isEmpty
     }
 
@@ -116,6 +117,8 @@ public enum SyncCore {
         for id in changes.deletedFreeTextIDs { delete(id.uuidString) }
         for id in changes.savedConnectorIDs { save(id.uuidString) }
         for id in changes.deletedConnectorIDs { delete(id.uuidString) }
+        for id in changes.savedDiagramIDs { save(id.uuidString) }
+        for id in changes.deletedDiagramIDs { delete(id.uuidString) }
 
         // A versão comparada é a sem tinta (`syncFormatVersion`), a mesma que o registro grava: desenhar não regrava o mural.
         if canWriteBoardRecord(state), state.baseName != name || state.baseBoardFormatVersion != local.syncFormatVersion {
@@ -169,6 +172,7 @@ public enum SyncCore {
             }
             if let freeText = local.freeText(id: uuid) { return build(.freeText, CardRecordMapping.fields(for: freeText)) }
             if let connector = local.connector(id: uuid) { return build(.connector, CardRecordMapping.fields(for: connector)) }
+            if let diagram = local.diagrams.first(where: { $0.id == uuid }) { return build(.diagram, try CardRecordMapping.fields(for: diagram)) }
         }
 
         guard BoardRepository.isSafeAssetName(id.name), let owner = local.items.first(where: { $0.assetFileNames.contains(id.name) })
@@ -233,6 +237,8 @@ public enum SyncCore {
                 upsert(freeText, into: &received.changes.savedFreeTexts)
             case .connector(let connector):
                 upsert(connector, into: &received.changes.savedConnectors)
+            case .diagram(let diagram):
+                upsert(diagram, into: &received.changes.savedDiagrams)
             case .board(let name):
                 received.name = name
             case .mediaFile(let fileName, let url):
@@ -253,6 +259,10 @@ public enum SyncCore {
             if let connectorID = forgotten.connectorID {
                 received.changes.deletedConnectorIDs.insert(connectorID)
                 received.changes.savedConnectors.removeAll { $0.id == connectorID }
+            }
+            if let diagramID = forgotten.diagramID {
+                received.changes.deletedDiagramIDs.insert(diagramID)
+                received.changes.savedDiagrams.removeAll { $0.id == diagramID }
             }
             received.files[id.name] = nil
             if id.name == CloudSchema.muralRecordName { received.name = nil }
@@ -282,6 +292,7 @@ public enum SyncCore {
         case unsupported
         case freeText(BoardFreeText)
         case connector(BoardConnector)
+        case diagram(BoardDiagram)
         case board(name: String)
         case mediaFile(fileName: String, url: URL)
     }
@@ -332,6 +343,15 @@ public enum SyncCore {
                 state.unsupportedRecordNames.insert(recordName)
                 absorbed = .unsupported
             }
+        case .diagram?:
+            if let diagram = try CardRecordMapping.diagram(from: record) {
+                upsert(diagram, into: &state.base.diagrams)
+                state.unsupportedRecordNames.remove(recordName)
+                absorbed = .diagram(diagram)
+            } else {
+                state.unsupportedRecordNames.insert(recordName)
+                absorbed = .unsupported
+            }
         case .mural?:
             guard recordName == CloudSchema.muralRecordName, let name = CardRecordMapping.boardName(from: record) else {
                 throw CardRecordMappingError.invalidRecord("o registro do mural precisa se chamar mural e ter nome: \(recordName)")
@@ -361,8 +381,8 @@ public enum SyncCore {
     @discardableResult
     private static func forget(
         _ recordName: String, from state: inout BoardSyncState
-    ) -> (itemID: UUID?, freeTextID: UUID?, connectorID: UUID?) {
-        var forgotten: (itemID: UUID?, freeTextID: UUID?, connectorID: UUID?) = (nil, nil, nil)
+    ) -> (itemID: UUID?, freeTextID: UUID?, connectorID: UUID?, diagramID: UUID?) {
+        var forgotten: (itemID: UUID?, freeTextID: UUID?, connectorID: UUID?, diagramID: UUID?) = (nil, nil, nil, nil)
         if let id = entityID(of: recordName) {
             if state.base.items.contains(where: { $0.id == id }) {
                 state.base.items.removeAll { $0.id == id }
@@ -375,6 +395,10 @@ public enum SyncCore {
             if state.base.connectors.contains(where: { $0.id == id }) {
                 state.base.connectors.removeAll { $0.id == id }
                 forgotten.connectorID = id
+            }
+            if state.base.diagrams.contains(where: { $0.id == id }) {
+                state.base.diagrams.removeAll { $0.id == id }
+                forgotten.diagramID = id
             }
             // A ligação apagada enquanto esperava os cartões não está no mural daqui: só sai da espera.
             state.waitingConnectors.removeAll { $0.connector.id == id }

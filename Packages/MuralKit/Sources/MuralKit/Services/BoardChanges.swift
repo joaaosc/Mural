@@ -19,6 +19,8 @@ public struct BoardChanges: Equatable, Sendable {
     public var savedConnectorIDs: Set<UUID>
     /// Ligações que deixaram de existir. Apagar um cartão lista também as ligações dele (`Board.remove(id:)` as leva junto).
     public var deletedConnectorIDs: Set<UUID>
+    public var savedDiagramIDs: Set<UUID>
+    public var deletedDiagramIDs: Set<UUID>
     /// Arquivos de `Items/` que algum cartão cita agora e nenhum citava antes.
     public var addedFileNames: Set<String>
     /// Arquivos de `Items/` que algum cartão citava antes e nenhum cita agora; um arquivo que outro cartão ainda cita não entra.
@@ -31,6 +33,8 @@ public struct BoardChanges: Equatable, Sendable {
         deletedFreeTextIDs: Set<UUID> = [],
         savedConnectorIDs: Set<UUID> = [],
         deletedConnectorIDs: Set<UUID> = [],
+        savedDiagramIDs: Set<UUID> = [],
+        deletedDiagramIDs: Set<UUID> = [],
         addedFileNames: Set<String> = [],
         releasedFileNames: Set<String> = []
     ) {
@@ -40,6 +44,8 @@ public struct BoardChanges: Equatable, Sendable {
         self.deletedFreeTextIDs = deletedFreeTextIDs
         self.savedConnectorIDs = savedConnectorIDs
         self.deletedConnectorIDs = deletedConnectorIDs
+        self.savedDiagramIDs = savedDiagramIDs
+        self.deletedDiagramIDs = deletedDiagramIDs
         self.addedFileNames = addedFileNames
         self.releasedFileNames = releasedFileNames
     }
@@ -47,7 +53,7 @@ public struct BoardChanges: Equatable, Sendable {
     /// Nada mudou.
     public var isEmpty: Bool {
         savedItems.isEmpty && deletedItemIDs.isEmpty && savedFreeTextIDs.isEmpty && deletedFreeTextIDs.isEmpty
-            && savedConnectorIDs.isEmpty && deletedConnectorIDs.isEmpty && addedFileNames.isEmpty && releasedFileNames.isEmpty
+            && savedConnectorIDs.isEmpty && deletedConnectorIDs.isEmpty && savedDiagramIDs.isEmpty && deletedDiagramIDs.isEmpty && addedFileNames.isEmpty && releasedFileNames.isEmpty
     }
 
     /// As mudanças que levam `old` a `new`.
@@ -75,6 +81,11 @@ public struct BoardChanges: Equatable, Sendable {
         let newConnectors = firstByID(new.connectors)
         changes.savedConnectorIDs = Set(newConnectors.filter { oldConnectors[$0.key] != $0.value }.keys)
         changes.deletedConnectorIDs = Set(oldConnectors.keys).subtracting(newConnectors.keys)
+
+        let oldDiagrams = firstByID(old.diagrams)
+        let newDiagrams = firstByID(new.diagrams)
+        changes.savedDiagramIDs = Set(newDiagrams.filter { oldDiagrams[$0.key] != $0.value }.keys)
+        changes.deletedDiagramIDs = Set(oldDiagrams.keys).subtracting(newDiagrams.keys)
 
         let oldNames = Set(old.items.flatMap(\.assetFileNames))
         let newNames = Set(new.items.flatMap(\.assetFileNames))
