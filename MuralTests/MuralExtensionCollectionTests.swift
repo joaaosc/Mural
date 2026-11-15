@@ -43,7 +43,7 @@ struct MuralExtensionCollectionTests {
         await session.load()
         let model = try #require(session.model)
         let tabs = MuralTabs(registry: registry, makeSession: { _ in session })
-        try #require(tabs.open(route))
+        _ = try #require(tabs.open(route))
         return Fixture(directory: directory, defaultsName: defaultsName, tabs: tabs, model: model)
     }
 
@@ -90,7 +90,7 @@ struct MuralExtensionCollectionTests {
     func oversizedText() async throws {
         let fixture = try await makeFixture()
         let text = String(repeating: "é", count: MuralExtensionContext.maximumBatchBytes / 2 + 1)
-        try #require(fixture.model.importText(text, as: .text))
+        _ = try #require(fixture.model.importText(text, as: .text))
         await #expect {
             _ = try await fixture.context.collect(
                 scope: .board, consume: { _ in Issue.record("Não deve compartilhar o lote acima do limite") },
@@ -108,8 +108,8 @@ struct MuralExtensionCollectionTests {
         let other = try await makeFixture()
         let authorizedText = "Texto autorizado \(UUID().uuidString)"
         let otherText = "Texto de outra biblioteca \(UUID().uuidString)"
-        try #require(authorized.model.importText(authorizedText, as: .text))
-        try #require(other.model.importText(otherText, as: .text))
+        _ = try #require(authorized.model.importText(authorizedText, as: .text))
+        _ = try #require(other.model.importText(otherText, as: .text))
         let otherSession = try #require(other.tabs.selected?.session)
         #expect(OpenBoardSessions.shared.live.contains { $0 === otherSession })
         let collected = CollectedTexts()
