@@ -2,6 +2,15 @@ import MuralDiagram
 import MuralKit
 import SwiftUI
 
+extension BoardDiagram {
+    /// A caixa que o diagrama ocupa no mural, em pontos: o canto dos nós mais distantes, com um mínimo.
+    var drawnSize: CGSize {
+        CGSize(
+            width: max(160, diagram.nodes.map { $0.x + $0.width }.max() ?? 160),
+            height: max(80, diagram.nodes.map { $0.y + $0.height }.max() ?? 80))
+    }
+}
+
 struct DiagramCanvasItem: View {
     let item: BoardDiagram
     let onUpdate: ((BoardDiagram) -> Void)?
@@ -9,11 +18,7 @@ struct DiagramCanvasItem: View {
     @State private var editing = false
     @GestureState private var translation = CGSize.zero
 
-    private var size: CGSize {
-        CGSize(
-            width: max(160, item.diagram.nodes.map { $0.x + $0.width }.max() ?? 160),
-            height: max(80, item.diagram.nodes.map { $0.y + $0.height }.max() ?? 80))
-    }
+    private var size: CGSize { item.drawnSize }
 
     private var accessibilityText: String {
         let labels = item.diagram.nodes.map(\.label).filter { !$0.isEmpty }

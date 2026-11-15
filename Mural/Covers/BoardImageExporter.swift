@@ -1,5 +1,6 @@
 import CoreGraphics
 import ImageIO
+import MuralDiagram
 import MuralKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -26,6 +27,13 @@ struct BoardExportView: View {
                 CardView(item: item, model: model)
                     .contentScaled(for: item, width: itemSize.width, height: itemSize.height)
                     .frame(width: itemSize.width, height: itemSize.height)
+                    .offset(x: origin.x, y: origin.y)
+            }
+            // Como no mural, os diagramas ficam entre os cartões e os textos livres (a mesma view de desenho, sem gestos).
+            ForEach(layout.diagrams) { diagram in
+                let origin = origin(of: diagram.position)
+                DiagramPreview(diagram: diagram.diagram)
+                    .frame(width: diagram.drawnSize.width, height: diagram.drawnSize.height, alignment: .topLeading)
                     .offset(x: origin.x, y: origin.y)
             }
             // Como no mural, os textos livres ficam por cima dos cartões.
@@ -131,6 +139,10 @@ enum BoardImageExporter {
         for (text, size) in zip(layout.freeTexts, layout.freeTextSizes) {
             maxX = max(maxX, text.position.x + size.width)
             maxY = max(maxY, text.position.y + size.height)
+        }
+        for diagram in layout.diagrams {
+            maxX = max(maxX, diagram.position.x + diagram.drawnSize.width)
+            maxY = max(maxY, diagram.position.y + diagram.drawnSize.height)
         }
         if let ink = layout.inkBounds {
             maxX = max(maxX, ink.maxX)

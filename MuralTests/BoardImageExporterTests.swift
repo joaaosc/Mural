@@ -1,5 +1,6 @@
 import CoreGraphics
 import ImageIO
+import MuralDiagram
 import MuralKit
 import SwiftUI
 import Testing
@@ -85,6 +86,23 @@ struct BoardImageExporterTests {
         #expect(geometry.size.width == 9_270)
         #expect(geometry.scale < 2)
         #expect(geometry.size.width * geometry.scale <= 8_192.001)
+    }
+
+    @Test("Mural só com diagrama tem tamanho finito e maior que zero; no misto o diagrama entra na medida")
+    func diagramsEnterTheGeometry() {
+        let diagram = BoardDiagram(
+            position: BoardPoint(x: 500, y: 0),
+            diagram: Diagram(nodes: [.init(id: "A", label: "A", width: 300, height: 100)]))
+        let only = BoardImageExporter.geometry(
+            for: BoardCoverLayout.make(for: Board(diagrams: [diagram]), coverWidth: 1, coverHeight: 1, maximumItems: Int.max))
+        #expect(only.size.width.isFinite && only.size.height.isFinite)
+        #expect(only.size.width == 300 + 160 && only.size.height == 100 + 160)
+
+        let mixed = BoardImageExporter.geometry(
+            for: BoardCoverLayout.make(
+                for: Board(items: [Self.sticky(at: 0, 0)], diagrams: [diagram]), coverWidth: 1, coverHeight: 1, maximumItems: Int.max))
+        // Do cartão em 0 ao fim do diagrama em 500 + 300, mais as margens.
+        #expect(mixed.size.width == 800 + 160)
     }
 
     @Test("O PNG gravado tem as dimensões da imagem e o nome pedido")
