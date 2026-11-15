@@ -36,7 +36,7 @@ struct MuralExtensionsView: View {
                     }
                     .disabled(model.running)
                     ForEach(model.commands, id: \.id) { item in
-                        Button(item.title, systemImage: item.displaySymbol) { model.requestAuthorization(item) }
+                        Button(item.title, systemImage: item.displaySymbol) { Task { await model.requestAuthorization(item) } }
                             .disabled(model.running || !model.supports(item, scope: model.scope))
                     }
                 }
@@ -81,9 +81,7 @@ struct MuralExtensionsView: View {
             Button("Compartilhar e executar") { model.start(authorization) }
             Button("Cancelar", role: .cancel) { model.authorization = nil }
         } message: { authorization in
-            Text(
-                "O texto de \(authorization.scope.rawValue.lowercased()) será enviado a \(authorization.identity.localizedName) nesta execução."
-            )
+            Text(authorization.message)
         }
     }
 

@@ -32,8 +32,10 @@ struct MuralExtensionContext {
     static let maximumTextBytes = 16 * 1_024 * 1_024
     static let maximumBatchBytes = 256 * 1_024
 
+    /// `selected` é a seleção do momento do consentimento: relê-la aqui mandaria cartões que a pessoa não autorizou.
     func collect(
         scope: Scope,
+        selected frozenSelection: Set<UUID>? = nil,
         consume: @escaping @Sendable ([String]) async throws -> Void,
         progress: @MainActor (Int, Int) -> Void
     ) async throws -> Report {
@@ -45,7 +47,7 @@ struct MuralExtensionContext {
             guard let session = tabs.selected?.session, let model = session.model,
                 !model.isPersistenceSuspended
             else { throw Failure.unavailable }
-            let selected = scope == .selection ? session.selectedItemIDs : nil
+            let selected = scope == .selection ? (frozenSelection ?? session.selectedItemIDs) : nil
             if let selected, selected.isEmpty { throw Failure.emptySelection }
             let snapshot = model.board
             let title = scope == .board ? session.title : nil
@@ -119,6 +121,14 @@ struct MuralExtensionContext {
         }
         if !batch.isEmpty { try await consume(batch) }
         try Task.checkCancellation()
+    }
+
+    /// Quantos murais "Todos os murais" vai ler, para o consentimento dizer o número.
+    func libraryBoardCount() async throws -> Int {
+        let listing = try await tabs.registry.library.listSavedReport()
+        let routes = Set(listing.entries.map(\.route))
+        let live = OpenBoardSessions.shared.live.filter { $0.registry.library === tabs.registry.library }
+        return routes.union(live.map(\.route)).count
     }
 
     nonisolated static func texts(in board: Board, title: String?, selected: Set<UUID>? = nil) -> [String] {

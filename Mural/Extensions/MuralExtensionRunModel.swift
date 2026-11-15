@@ -24,6 +24,8 @@ final class MuralExtensionRunModel {
         let command: ExtensionCommand
         let scope: MuralExtensionContext.Scope
         let session: BoardWindowSession?
+        var selectedIDs: Set<UUID>? = nil
+        var message = ""
     }
 
     struct Progress: Equatable {
@@ -91,9 +93,58 @@ final class MuralExtensionRunModel {
         }
     }
 
-    func requestAuthorization(_ command: ExtensionCommand) {
+    /// Monta o pedido de consentimento com o que vai sair, congelando a seleção do momento do clique.
+    func requestAuthorization(_ command: ExtensionCommand) async {
         guard !running, let selected, supports(command, scope: scope) else { return }
-        authorization = Authorization(identity: selected, command: command, scope: scope, session: tabs.selected?.session)
+        let scope = scope
+        let session = tabs.selected?.session
+        let selectedIDs = scope == .selection ? session?.selectedItemIDs : nil
+        if let selectedIDs, selectedIDs.isEmpty {
+            error = MuralExtensionContext.Failure.emptySelection.localizedDescription
+            return
+        }
+        var libraryCount = 0
+        if scope == .library {
+            do { libraryCount = try await MuralExtensionContext(tabs: tabs).libraryBoardCount() } catch {
+                self.error = error.localizedDescription
+                return
+            }
+        }
+        guard !running, self.selected == selected else { return }
+        let message = Self.consentMessage(
+            extensionName: selected.localizedName, bundleIdentifier: selected.bundleIdentifier,
+            isOwn: MuralExtensionConnection.isOwnWordCloud(selected), scope: scope,
+            selectionCount: selectedIDs?.count ?? 0, boardTitle: session?.title, libraryCount: libraryCount)
+        authorization = Authorization(
+            identity: selected, command: command, scope: scope, session: session, selectedIDs: selectedIDs, message: message)
+    }
+
+    /// Texto do consentimento (diretrizes 4.7.3 e 5.1.1): quem recebe, que tipo de texto sai e de onde.
+    static func consentMessage(
+        extensionName: String, bundleIdentifier: String, isOwn: Bool, scope: MuralExtensionContext.Scope,
+        selectionCount: Int, boardTitle: String?, libraryCount: Int
+    ) -> String {
+        let source: String
+        let kinds: String
+        switch scope {
+        case .selection:
+            source = selectionCount == 1 ? "a seleção de 1 cartão" : "a seleção de \(selectionCount) cartões"
+            kinds = "títulos e textos dos cartões, legendas e listas"
+        case .board:
+            source = "o mural “\(boardTitle ?? "sem título")”"
+            kinds = "título do mural, títulos e textos dos cartões, legendas, listas e textos livres"
+        case .library:
+            source = libraryCount == 1 ? "o único mural da biblioteca" : "todos os \(libraryCount) murais"
+            kinds = "títulos dos murais, títulos e textos dos cartões, legendas, listas e textos livres"
+        }
+        let origin =
+            isOwn
+            ? "É a extensão do próprio Mural."
+            : "Esta extensão não foi feita pelo Mural, e o Mural não controla o que ela faz com o texto."
+        return """
+            \(extensionName) (\(bundleIdentifier)) vai receber, só nesta execução, o texto de \(source): \(kinds). \
+            O conteúdo de arquivos e fotos não é enviado. \(origin)
+            """
     }
 
     /// Escolher a extensão na janela é pedido explícito: abre o processo dela e atualiza o cache dos menus.
@@ -108,7 +159,7 @@ final class MuralExtensionRunModel {
                 !MuralExtensionConnection.isOwnWordCloud(selected) || purchase.unlocked
             {
                 self.pendingCommand = nil
-                requestAuthorization(current)
+                await requestAuthorization(current)
             }
         } catch { self.error = error.localizedDescription }
     }
@@ -163,7 +214,9 @@ final class MuralExtensionRunModel {
                 throw MuralExtensionContext.Failure.changed
             }
             let isAvailable = isAvailable
-            let report = try await MuralExtensionContext(tabs: tabs).collect(scope: authorization.scope) { texts in
+            let report = try await MuralExtensionContext(tabs: tabs).collect(
+                scope: authorization.scope, selected: authorization.selectedIDs
+            ) { texts in
                 guard await isAvailable(identity) else { throw MuralExtensionConnection.Failure.invalidResponse }
                 _ = try await channel.send(ExtensionRequest(action: .append, runID: runID, texts: texts))
             } progress: { done, total in
