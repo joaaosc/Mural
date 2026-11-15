@@ -1,3 +1,4 @@
+import AppKit
 import ExtensionFoundation
 import Foundation
 import MuralExtensions
@@ -75,7 +76,16 @@ final class MuralExtensionRunModel {
         self.connect = connect
     }
 
-    var hasUnsavedResult: Bool { (!words.isEmpty || note != nil) && savedMessage == nil }
+    var hasResult: Bool { !words.isEmpty || note != nil }
+    var hasUnsavedResult: Bool { hasResult && savedMessage == nil }
+
+    /// A Nuvem de Palavras escolhida, ainda sem compra: os comandos aparecem, mas não executam.
+    var isLocked: Bool { selected.map(isPaid) == true && !purchase.unlocked }
+
+    var isAskingConsent: Bool {
+        get { authorization != nil }
+        set { if !newValue { authorization = nil } }
+    }
 
     /// Pedido vindo de um menu: escolhe a extensão e, quando os comandos chegarem, pede a autorização do comando.
     func request(identity: AppExtensionIdentity?, command: ExtensionCommand?) {
@@ -191,6 +201,45 @@ final class MuralExtensionRunModel {
 
     func cancel() { runTask?.cancel() }
 
+    /// Guarda o resultado no mural de onde o texto saiu. A trava liga antes de qualquer espera: dois cliques não guardam duas vezes.
+    func save() async {
+        guard !saving, savedMessage == nil else { return }
+        guard let session = resultSession else {
+            error = "Abra um mural antes de executar."
+            return
+        }
+        saving = true
+        defer { saving = false }
+        if resultIsPaid {
+            await purchase.refresh()
+            guard purchase.unlocked else {
+                error = "A compra não está disponível."
+                return
+            }
+        }
+        let context = MuralExtensionContext(tabs: tabs)
+        do {
+            if words.isEmpty, let note {
+                try context.save(note: note, in: session)
+            } else {
+                let renderer = ImageRenderer(content: WordCloudImage(words: words))
+                guard let image = renderer.nsImage, let data = image.tiffRepresentation,
+                    let bitmap = NSBitmapImageRep(data: data),
+                    let png = bitmap.representation(using: .png, properties: [:])
+                else {
+                    error = "Não foi possível gerar a imagem."
+                    return
+                }
+                let text = note ?? words.map { "\($0.word): \($0.weight)" }.joined(separator: "\n")
+                try await context.save(png: png, note: text, in: session)
+            }
+            savedMessage = "Guardado no mural “\(session.title)”."
+            AccessibilityNotification.Announcement(savedMessage ?? "").post()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
     private func run(_ authorization: Authorization) async {
         if authorization.scope != .library, tabs.selected?.session !== authorization.session {
             error = "O mural mudou. Confirme novamente o conteúdo a compartilhar."
@@ -236,6 +285,9 @@ final class MuralExtensionRunModel {
             note = result.note
             resultSession = authorization.session
             resultIsPaid = paid
+            AccessibilityNotification.Announcement(
+                words.isEmpty ? "Extensão concluída." : "Extensão concluída: \(words.count) palavras."
+            ).post()
             if !report.exclusions.isEmpty {
                 notice = "Ficaram de fora os murais que não puderam ser lidos:\n" + report.exclusions.joined(separator: "\n")
             }

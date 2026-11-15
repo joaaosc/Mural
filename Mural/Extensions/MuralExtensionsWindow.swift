@@ -33,7 +33,8 @@ enum MuralExtensionsWindow {
         }
         let window = NSWindow(contentViewController: NSViewController())
         window.title = "Extensões"
-        window.setContentSize(NSSize(width: 600, height: 480))
+        window.setContentSize(NSSize(width: 640, height: 720))
+        window.contentMinSize = NSSize(width: 520, height: 560)
         window.styleMask = [.titled, .closable, .resizable, .miniaturizable]
         window.isReleasedWhenClosed = false
         window.delegate = delegate
