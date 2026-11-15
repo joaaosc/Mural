@@ -27,6 +27,17 @@ import Testing
         #expect(result.conflictCopies.count == 1)
     }
 
+    @Test func withoutBaseADifferentRemoteDiagramMakesAConflictCopy() {
+        let original = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "Original")]))
+        var local = original
+        local.diagram.nodes[0].label = "Local"
+        var remote = original
+        remote.diagram.nodes[0].label = "Remoto"
+        let result = BoardMerge.apply(.init(savedDiagrams: [remote]), to: Board(diagrams: [local]), base: Board())
+        #expect(Set(result.board.diagrams.map { $0.diagram.nodes[0].label }) == ["Local", "Remoto"])
+        #expect(result.conflictCopies.count == 1)
+    }
+
     @Test func summaryCountsDiagrams() {
         let group = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "A")]))
         #expect(BoardSummary.make(from: Board(diagrams: [group])).diagramCount == 1)
