@@ -21,7 +21,7 @@ actor MuralExtensionConnection {
     }
 
     func send(_ request: ExtensionRequest) async throws -> ExtensionResponse {
-        let pending = PendingReply(session: session)
+        let pending = PendingReply { [session] in session.cancel(reason: "Tempo de resposta esgotado ou operação cancelada") }
         let response: ExtensionResponse = try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 pending.install(continuation)
@@ -32,10 +32,7 @@ actor MuralExtensionConnection {
                 } catch {
                     pending.resolve(.failure(error))
                 }
-                Task {
-                    try? await Task.sleep(for: .seconds(30))
-                    pending.expire()
-                }
+                pending.startDeadline(after: .seconds(30))
             }
         } onCancel: {
             pending.expire()
@@ -69,13 +66,31 @@ actor MuralExtensionConnection {
     }
 }
 
-private nonisolated final class PendingReply: @unchecked Sendable {
+nonisolated final class PendingReply: @unchecked Sendable {
     private let lock = NSLock()
-    private let session: XPCSession
+    private let onExpire: @Sendable () -> Void
     private var continuation: CheckedContinuation<ExtensionResponse, Error>?
     private var result: Result<ExtensionResponse, Error>?
+    private var deadline: Task<Void, Never>?
 
-    init(session: XPCSession) { self.session = session }
+    init(onExpire: @escaping @Sendable () -> Void) { self.onExpire = onExpire }
+
+    var isDeadlinePending: Bool { lock.withLock { deadline != nil } }
+
+    /// O prazo é cancelado assim que a resposta resolve: sem isso, cada pedido deixava uma tarefa dormindo 30 s, e uma biblioteca
+    /// grande, enviada em milhares de lotes, acumulava milhares delas.
+    func startDeadline(after duration: Duration) {
+        let task = Task { [weak self] in
+            guard (try? await Task.sleep(for: duration)) != nil else { return }
+            self?.expire()
+        }
+        let resolved = lock.withLock {
+            guard result == nil else { return true }
+            deadline = task
+            return false
+        }
+        if resolved { task.cancel() }
+    }
 
     func install(_ continuation: CheckedContinuation<ExtensionResponse, Error>) {
         let result: Result<ExtensionResponse, Error>? = lock.withLock {
@@ -88,20 +103,23 @@ private nonisolated final class PendingReply: @unchecked Sendable {
 
     @discardableResult
     func resolve(_ result: Result<ExtensionResponse, Error>) -> Bool {
-        let (accepted, continuation) = lock.withLock {
-            guard self.result == nil else { return (false, nil as CheckedContinuation<ExtensionResponse, Error>?) }
+        let (accepted, continuation, deadline) = lock.withLock {
+            guard self.result == nil else {
+                return (false, nil as CheckedContinuation<ExtensionResponse, Error>?, nil as Task<Void, Never>?)
+            }
             self.result = result
             let continuation = self.continuation
+            let deadline = self.deadline
             self.continuation = nil
-            return (true, continuation)
+            self.deadline = nil
+            return (true, continuation, deadline)
         }
+        deadline?.cancel()
         continuation?.resume(with: result)
         return accepted
     }
 
     func expire() {
-        if resolve(.failure(CancellationError())) {
-            session.cancel(reason: "Tempo de resposta esgotado ou operação cancelada")
-        }
+        if resolve(.failure(CancellationError())) { onExpire() }
     }
 }
