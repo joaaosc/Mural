@@ -31,4 +31,24 @@ extension BoardWindowSession {
         else { return }
         captureBoardIfNeeded()
     }
+
+    /// Marca um diagrama do mural solto (o clique nele) ou tira a marcação (`nil`).
+    func selectDiagram(_ id: UUID?) {
+        guard let id else {
+            if selectedDiagramID != nil { selectedDiagramID = nil }
+            return
+        }
+        guard !isClosed, path.isEmpty, model?.board.diagrams.contains(where: { $0.id == id }) == true, selectedDiagramID != id
+        else { return }
+        selectedDiagramID = id
+    }
+
+    /// Apaga o diagrama marcado (⌫). `false` quando não há um, e ⌫ segue para os cartões.
+    @discardableResult
+    func deleteSelectedDiagram() -> Bool {
+        guard let id = selectedDiagramID, model?.board.diagrams.contains(where: { $0.id == id }) == true else { return false }
+        deleteDiagram(id)
+        selectedDiagramID = nil
+        return true
+    }
 }

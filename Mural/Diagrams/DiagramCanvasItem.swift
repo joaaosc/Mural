@@ -16,8 +16,9 @@ struct DiagramCanvasItem: View {
     let onUpdate: ((BoardDiagram, DiagramChange) -> Void)?
     let onDelete: ((UUID) -> Void)?
     var onDuplicate: ((BoardDiagram) -> Void)? = nil
+    var isSelected = false
+    var onSelect: ((UUID) -> Void)? = nil
     @State private var editing = false
-    @FocusState private var isFocused: Bool
     @GestureState private var translation = CGSize.zero
     @GestureState private var resizing = CGSize.zero
 
@@ -67,12 +68,8 @@ struct DiagramCanvasItem: View {
                     }
             )
             .onTapGesture(count: 2) { if canEdit { editing = true } }
-            .onTapGesture { isFocused = true }
-            .focusable(canEdit)
-            .focused($isFocused)
-            .focusEffectDisabled()
-            .onKeyPress(.delete) { deleteFromKeyboard() }
-            .onKeyPress(.deleteForward) { deleteFromKeyboard() }
+            .onTapGesture { onSelect?(item.id) }
+            .overlay { if isSelected { Rectangle().stroke(Color.accentColor, lineWidth: 2).allowsHitTesting(false) } }
             .contextMenu {
                 if canEdit { Button("Editar Diagrama") { editing = true } }
                 if let onDuplicate { Button("Duplicar Diagrama") { onDuplicate(item) } }
@@ -103,11 +100,5 @@ struct DiagramCanvasItem: View {
                     }
             )
             .accessibilityLabel("Redimensionar diagrama")
-    }
-
-    private func deleteFromKeyboard() -> KeyPress.Result {
-        guard canEdit, let onDelete else { return .ignored }
-        onDelete(item.id)
-        return .handled
     }
 }

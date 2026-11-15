@@ -102,4 +102,27 @@ struct DiagramSessionTests {
         fixture.undo.redo()
         #expect(fixture.model.board.diagrams.isEmpty)
     }
+
+    @Test("Marcar o diagrama e apagar com ⌫ segue o padrão da ligação: sem foco próprio, com uma entrada de desfazer")
+    func selectionAndDelete() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        #expect(!session.deleteSelectedDiagram(), "sem marcação, ⌫ segue para os cartões")
+        grouped(fixture) { _ = session.addDiagram(Diagram(nodes: [.init(id: "A", label: "A")]), at: BoardPoint(x: 10, y: 10)) }
+        let diagram = try #require(fixture.model.board.diagrams.first)
+        session.selectDiagram(UUID())
+        #expect(session.selectedDiagramID == nil, "id que não está no mural não é marcado")
+        session.selectDiagram(diagram.id)
+        #expect(session.selectedDiagramID == diagram.id)
+        session.clearSelection()
+        #expect(session.selectedDiagramID == nil, "Esc tira a marcação")
+
+        session.selectDiagram(diagram.id)
+        let deleted = grouped(fixture) { session.deleteSelectedDiagram() }
+        #expect(deleted && fixture.model.board.diagrams.isEmpty && session.selectedDiagramID == nil)
+        #expect(fixture.undo.undoActionName == "Apagar Diagrama")
+        fixture.undo.undo()
+        #expect(fixture.model.board.diagrams.map(\.id) == [diagram.id])
+    }
 }

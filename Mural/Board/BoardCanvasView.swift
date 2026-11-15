@@ -61,6 +61,8 @@ struct BoardCanvasView: View {
     var onDiagramUpdate: ((BoardDiagram, DiagramChange) -> Void)? = nil
     var onDiagramDelete: ((UUID) -> Void)? = nil
     var onDiagramDuplicate: ((BoardDiagram) -> Void)? = nil
+    var selectedDiagramID: UUID? = nil
+    var onDiagramSelect: ((UUID) -> Void)? = nil
 
     /// A pasta em foco, a pasta sob o ponteiro e a saída adiada da prévia. Fica fora do estado do mural: o corpo dele não lê a
     /// pasta em foco, então o ponteiro entrar e sair de uma pasta não refaz o mural inteiro.

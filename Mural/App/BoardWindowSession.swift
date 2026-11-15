@@ -130,6 +130,7 @@ final class BoardWindowSession {
     @ObservationIgnored lazy var diagramDuplicateAction: (BoardDiagram) -> Void = { [weak self] item in
         self?.duplicateDiagram(item)
     }
+    @ObservationIgnored lazy var diagramSelectAction: (UUID) -> Void = { [weak self] id in self?.selectDiagram(id) }
     @ObservationIgnored lazy var diagramDeleteAction: (UUID) -> Void = { [weak self] id in self?.deleteDiagram(id) }
     @ObservationIgnored var contactThumbnails: ContactThumbnailStore?
     private(set) var restorationPhase: CanvasRestorationPhase = .loading
@@ -174,6 +175,8 @@ final class BoardWindowSession {
     /// e Esc tira a marcação. Trocar de nível a limpa, e a ligação que sai do mural (apagada, levada com o cartão, desfeita ou
     /// tirada pelo iCloud) deixa de valer na gravação seguinte (`captureBoardIfNeeded`).
     private(set) var selectedConnectorID: UUID?
+    /// O diagrama marcado (o clique nele): ⌫ o apaga e Esc tira a marcação, como na ligação. O diagrama não toma o foco do teclado.
+    var selectedDiagramID: UUID?
     /// Modo de marcar ligado pelo menu Cartão: o seletor fica aberto, e o clique marca, sem precisar segurar ⌘. Esc e Cancelar desligam.
     private(set) var isMarkingMode = false
     /// As ferramentas de desenho desta janela (menu Desenhar). Abrir uma pasta ou uma página desliga a ferramenta: só se desenha
@@ -601,6 +604,7 @@ final class BoardWindowSession {
         isMarkingMode = false
         selectedItemIDs = []
         selectedConnectorID = nil
+        selectedDiagramID = nil
         if restoration.acceptsPersistence {
             recordCanvas(zoom.prepareToLeave())
         }
@@ -752,6 +756,7 @@ final class BoardWindowSession {
             isMarkingMode = false
             selectedItemIDs = []
             selectedConnectorID = nil
+            selectedDiagramID = nil
             colorFilter = nil
             ink.deactivate()
         }
@@ -2534,6 +2539,7 @@ final class BoardWindowSession {
         selectedItemIDs = []
         markingOrder = []
         selectedConnectorID = nil
+        selectedDiagramID = nil
     }
 
     /// Marca uma ligação do mural (o clique nela) ou tira a marcação (`nil`, o clique no fundo). Só vale no mural solto, onde as

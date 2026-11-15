@@ -150,6 +150,7 @@ private struct LoadedRootView: View {
         let updateDiagram: ((BoardDiagram, DiagramChange) -> Void)? = session.canDraw ? session.diagramUpdateAction : nil
         let deleteDiagram: ((UUID) -> Void)? = session.canDraw ? session.diagramDeleteAction : nil
         let duplicateDiagram: ((BoardDiagram) -> Void)? = session.canDraw ? session.diagramDuplicateAction : nil
+        let selectDiagram: (UUID) -> Void = session.diagramSelectAction
         return BoardCanvasView(
             model: model,
             hero: hero,
@@ -196,7 +197,9 @@ private struct LoadedRootView: View {
             connectors: path.isEmpty ? ConnectorActions(session: session) : nil,
             onDiagramUpdate: updateDiagram,
             onDiagramDelete: deleteDiagram,
-            onDiagramDuplicate: duplicateDiagram
+            onDiagramDuplicate: duplicateDiagram,
+            selectedDiagramID: session.selectedDiagramID,
+            onDiagramSelect: selectDiagram
         )
     }
 
@@ -707,7 +710,9 @@ private struct LoadedRootView: View {
             session.ink.deactivate()
             return .handled
         }
-        if session.isMarkingMode || !session.currentSelection.isEmpty || session.selectedConnectorID != nil {
+        if session.isMarkingMode || !session.currentSelection.isEmpty || session.selectedConnectorID != nil
+            || session.selectedDiagramID != nil
+        {
             session.clearSelection()
             return .handled
         }
@@ -959,6 +964,9 @@ private struct LoadedRootView: View {
         }
         if path.isEmpty, session.canEdit, session.selectedConnectorID != nil {
             return { session.deleteSelectedConnector() }
+        }
+        if path.isEmpty, session.canEdit, session.selectedDiagramID != nil {
+            return { session.deleteSelectedDiagram() }
         }
         guard !session.currentSelection.isEmpty else { return nil }
         return { isConfirmingSelectionDelete = true }
