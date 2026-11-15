@@ -207,6 +207,8 @@ final class MuralTabs {
     private(set) var searchFocusRequest = 0
     /// Qual painel a barra lateral mostra; volta a Murais ao abrir o app.
     var sidebarMode: SidebarMode = .murals
+    /// O rascunho do painel de diagramas mora aqui, e não no `@State` do painel: trocar de modo da barra destrói a view.
+    var diagramDraft = DiagramPanelDraft()
     /// Murais com a linha expandida na barra lateral (o resumo por tipo) e a seção onde a pessoa a expandiu: o mesmo mural pode
     /// aparecer em várias seções (Abertos, uma pasta…), e o resumo vale para UMA linha só. Vale enquanto o app está aberto.
     private(set) var expandedSidebarRows: [BoardID: String] = [:]
