@@ -216,15 +216,21 @@ public enum BoardMerge {
         for saved in latestByID(remote.savedDiagrams) where !remote.deletedDiagramIDs.contains(saved.id) {
             if let index = board.diagrams.firstIndex(where: { $0.id == saved.id }) {
                 let mine = board.diagrams[index]
-                if let original = oldDiagrams[saved.id], mine != original, saved != original, mine != saved {
+                // Mudou aqui e lá (ou, sem base, os dois diferem): o daqui vira cópia de conflito, como nos cartões.
+                let bothChanged: Bool
+                if let original = oldDiagrams[saved.id] {
+                    bothChanged = mine != original && saved != original && mine != saved
+                    if mine != original && !bothChanged { continue }
+                } else {
+                    bothChanged = mine != saved
+                }
+                if bothChanged {
                     var copy = mine
                     copy.id = UUID()
                     copy.position.x += copyOffset
                     copy.position.y += copyOffset
                     board.diagrams.append(copy)
                     conflictCopies[copy.id] = saved.id
-                } else if let original = oldDiagrams[saved.id], mine != original {
-                    continue
                 }
                 board.diagrams[index] = saved
             } else if let original = oldDiagrams[saved.id] {
@@ -251,7 +257,9 @@ public enum BoardMerge {
         }
         let repaired = board.repairStructure()
         // Um mural antigo só muda de versão junto com uma mudança de fato (cartão, texto livre, ligação, cópia, conserto ou ordem).
-        if board.items != local.items || board.freeTexts != local.freeTexts || board.connectors != local.connectors || board.diagrams != local.diagrams {
+        if board.items != local.items || board.freeTexts != local.freeTexts || board.connectors != local.connectors
+            || board.diagrams != local.diagrams
+        {
             board.formatVersion = board.requiredFormatVersion
         }
         return BoardMergeResult(board: board, conflictCopies: conflictCopies, repairedItemIDs: repaired)

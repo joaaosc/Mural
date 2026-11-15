@@ -47,6 +47,8 @@ public struct Board: Codable, Equatable, Sendable {
     static let highlightsFormatVersion = 19
     /// A versão que o diagrama exige.
     public static let diagramsFormatVersion = 20
+    /// Quantos diagramas um mural aceita, ao criar e ao receber do iCloud.
+    public static let maximumDiagrams = 1_000
 
     /// A versão que o cartão de livro exige. Também no formato 19, mas com literal próprio: os dois recursos podem se separar.
     static let booksFormatVersion = 19

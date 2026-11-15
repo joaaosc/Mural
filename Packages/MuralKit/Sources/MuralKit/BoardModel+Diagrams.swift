@@ -4,7 +4,7 @@ import Foundation
 extension BoardModel {
     @discardableResult
     public func addDiagram(_ diagram: BoardDiagram) -> Bool {
-        guard !isReadOnly, !isPersistenceSuspended, diagram.isValid, board.diagrams.count < 1_000,
+        guard !isReadOnly, !isPersistenceSuspended, diagram.isValid, board.diagrams.count < Board.maximumDiagrams,
             !board.diagrams.contains(where: { $0.id == diagram.id }),
             !board.items.contains(where: { $0.id == diagram.id }),
             !board.freeTexts.contains(where: { $0.id == diagram.id }),

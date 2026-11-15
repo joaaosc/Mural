@@ -172,7 +172,9 @@ public enum SyncCore {
             }
             if let freeText = local.freeText(id: uuid) { return build(.freeText, CardRecordMapping.fields(for: freeText)) }
             if let connector = local.connector(id: uuid) { return build(.connector, CardRecordMapping.fields(for: connector)) }
-            if let diagram = local.diagrams.first(where: { $0.id == uuid }) { return build(.diagram, try CardRecordMapping.fields(for: diagram)) }
+            if let diagram = local.diagrams.first(where: { $0.id == uuid }) {
+                return build(.diagram, try CardRecordMapping.fields(for: diagram))
+            }
         }
 
         guard BoardRepository.isSafeAssetName(id.name), let owner = local.items.first(where: { $0.assetFileNames.contains(id.name) })
@@ -344,7 +346,10 @@ public enum SyncCore {
                 absorbed = .unsupported
             }
         case .diagram?:
-            if let diagram = try CardRecordMapping.diagram(from: record) {
+            // O teto de diagramas vale também para o que chega: um diagrama novo além dele fica como registro não suportado.
+            if let diagram = try CardRecordMapping.diagram(from: record),
+                state.base.diagrams.count < Board.maximumDiagrams || state.base.diagrams.contains(where: { $0.id == diagram.id })
+            {
                 upsert(diagram, into: &state.base.diagrams)
                 state.unsupportedRecordNames.remove(recordName)
                 absorbed = .diagram(diagram)
