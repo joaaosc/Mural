@@ -1,3 +1,4 @@
+import MuralDiagram
 import MuralKit
 import SwiftUI
 
@@ -259,7 +260,9 @@ final class MinimapArtworkCache {
             freeTexts: model.freeTexts, freeTextSizes: model.freeTextSizes,
             ink: ordered,
             diagramFrames: model.board.diagrams.flatMap { diagram in
-                diagram.diagram.nodes.map { CGRect(x: diagram.position.x + $0.x, y: diagram.position.y + $0.y, width: $0.width, height: $0.height) }
+                diagram.diagram.nodes.map {
+                    CGRect(x: diagram.position.x + $0.x, y: diagram.position.y + $0.y, width: $0.width, height: $0.height)
+                }
             })
         let built = MinimapArtwork(
             revision: revision, bounds: content.bounds,

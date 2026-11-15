@@ -15,6 +15,28 @@ struct DiagramCanvasItem: View {
             height: max(80, item.diagram.nodes.map { $0.y + $0.height }.max() ?? 80))
     }
 
+    private var accessibilityText: String {
+        let labels = item.diagram.nodes.map(\.label).filter { !$0.isEmpty }
+        return labels.isEmpty ? "Diagrama" : "Diagrama: " + labels.joined(separator: ", ")
+    }
+
+    /// Escala posições e tamanhos dos nós; usada pela alça e pelas ações de acessibilidade. Fatores abaixo de 0,2 são limitados.
+    private func resize(scaleX: Double, scaleY: Double, announces: Bool = false) {
+        guard let onUpdate else { return }
+        var changed = item
+        let sx = max(0.2, scaleX)
+        let sy = max(0.2, scaleY)
+        for index in changed.diagram.nodes.indices {
+            changed.diagram.nodes[index].x *= sx
+            changed.diagram.nodes[index].y *= sy
+            changed.diagram.nodes[index].width *= sx
+            changed.diagram.nodes[index].height *= sy
+        }
+        guard changed.isValid else { return }
+        onUpdate(changed)
+        if announces { AccessibilityNotification.Announcement("Diagrama redimensionado").post() }
+    }
+
     var body: some View {
         DiagramPreview(diagram: item.diagram)
             .frame(width: size.width, height: size.height)
@@ -25,16 +47,9 @@ struct DiagramCanvasItem: View {
                         .padding(6).background(.regularMaterial, in: Circle())
                         .gesture(
                             DragGesture().onEnded { value in
-                                var changed = item
-                                let sx = max(0.2, (size.width + value.translation.width) / size.width)
-                                let sy = max(0.2, (size.height + value.translation.height) / size.height)
-                                for index in changed.diagram.nodes.indices {
-                                    changed.diagram.nodes[index].x *= sx
-                                    changed.diagram.nodes[index].y *= sy
-                                    changed.diagram.nodes[index].width *= sx
-                                    changed.diagram.nodes[index].height *= sy
-                                }
-                                onUpdate?(changed)
+                                resize(
+                                    scaleX: (size.width + value.translation.width) / size.width,
+                                    scaleY: (size.height + value.translation.height) / size.height)
                             }
                         )
                         .accessibilityLabel("Redimensionar diagrama")
@@ -56,8 +71,13 @@ struct DiagramCanvasItem: View {
                 if onUpdate != nil { Button("Editar Diagrama") { editing = true } }
                 if let onDelete { Button("Apagar Diagrama", role: .destructive) { onDelete(item.id) } }
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("Diagrama")
+            // Um elemento só, com o texto dos nós no rótulo (o valor de elemento que não é controle não chega ao XCUITest).
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityText)
+            .accessibilityIdentifier("diagram-\(item.id.uuidString)")
+            .accessibilityAction(named: "Aumentar diagrama") { resize(scaleX: 1.25, scaleY: 1.25, announces: true) }
+            .accessibilityAction(named: "Diminuir diagrama") { resize(scaleX: 0.8, scaleY: 0.8, announces: true) }
+            .accessibilityAction(named: "Apagar diagrama") { onDelete?(item.id) }
             .sheet(isPresented: $editing) { DiagramEditor(item: item) { onUpdate?($0) } }
     }
 }
@@ -133,7 +153,7 @@ struct DiagramEditor: View {
                             item.diagram = draft.diagram
                             error = nil
                         } else {
-                            error = draft.error?.message
+                            error = draft.error?.errorDescription
                         }
                     } catch { self.error = error.localizedDescription }
                 }
