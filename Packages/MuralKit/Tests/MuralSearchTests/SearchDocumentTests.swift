@@ -167,6 +167,7 @@ struct SearchDocumentTests {
                 nodes: [.init(id: "A", label: "Alfândega"), .init(id: "B", label: "B")],
                 edges: [.init(source: "A", target: "B", label: "tramitação")]))
         let documents = SearchDocument.documents(for: Board(diagrams: [group]), boardID: boardID, boardName: "M", updatedAt: Date())
+        #expect(documents.first { $0.kind == .diagram }?.title == "Alfândega", "o título é uma linha só")
         let index = SearchIndex()
         await index.replace(boardID: boardID, documents: documents)
         for term in ["alfandega", "tramitacao"] {

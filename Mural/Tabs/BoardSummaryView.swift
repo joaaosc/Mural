@@ -12,9 +12,13 @@ struct BoardSummaryView: View {
             if kinds.isEmpty, summary.folders.isEmpty {
                 // Sem cartões, ainda pode haver textos livres soltos no mural.
                 let freeTexts = summary.freeTextCount
-                Text(freeTexts > 0 ? BoardInfoView.itemsLine(items: 0, folders: 0, freeTexts: freeTexts) : "Mural vazio")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(
+                    freeTexts > 0
+                        ? BoardInfoView.itemsLine(items: 0, folders: 0, freeTexts: freeTexts)
+                        : (summary.diagramCount > 0 ? BoardInfoView.diagramsLine(summary.diagramCount) : "Mural vazio")
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
             if !kinds.isEmpty {
                 LazyVGrid(

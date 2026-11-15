@@ -66,7 +66,10 @@ struct BoardInfoView: View {
             Text(Self.itemsLine(items: summary.contentCount, folders: summary.folderCount, freeTexts: summary.freeTextCount))
                 .font(.callout.weight(.semibold))
                 .accessibilityIdentifier("board-info-total")
-            if summary.total == 0, summary.freeTextCount == 0 {
+            if summary.diagramCount > 0 {
+                Text(Self.diagramsLine(summary.diagramCount)).font(.callout).foregroundStyle(.secondary)
+            }
+            if summary.total == 0, summary.freeTextCount == 0, summary.diagramCount == 0 {
                 Text("O mural está vazio.").font(.callout).foregroundStyle(.secondary)
             }
             ForEach(summary.presentKinds, id: \.self) { kind in
@@ -132,6 +135,8 @@ struct BoardInfoView: View {
 
     /// "7 itens em 2 pastas", "1 item", "2 itens", "3 textos livres", "2 itens e 1 texto livre".
     /// Um mural só com textos livres não tem "0 itens": a linha fala só dos textos.
+    static func diagramsLine(_ count: Int) -> String { count == 1 ? "1 diagrama" : "\(count) diagramas" }
+
     static func itemsLine(items: Int, folders: Int, freeTexts: Int = 0) -> String {
         let freeText = freeTexts == 1 ? "1 texto livre" : "\(freeTexts) textos livres"
         if items == 0, freeTexts > 0 { return freeText }

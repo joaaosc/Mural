@@ -93,8 +93,12 @@ extension BoardWindowSession {
         case .diagram(_, let diagramID):
             guard let diagram = model.board.diagrams.first(where: { $0.id == diagramID }) else { return false }
             openRevealLevel([])
-            let bounds = diagram.bounds
-            centerCanvas(on: CGPoint(x: bounds.map { $0.x + $0.width / 2 } ?? diagram.position.x, y: bounds.map { $0.y + $0.height / 2 } ?? diagram.position.y))
+            // Rola até o diagrama e o acende, como nos textos livres.
+            let frame =
+                diagram.bounds.map { CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height) }
+                ?? CGRect(x: diagram.position.x, y: diagram.position.y, width: 1, height: 1)
+            centerCanvas(on: CGPoint(x: frame.midX, y: frame.midY))
+            lightUp(diagramID, at: frame)
             return false
         case .freeText(_, let textID):
             // Texto livre só existe no mural solto e não tem marcação: basta voltar a ele e centralizar.

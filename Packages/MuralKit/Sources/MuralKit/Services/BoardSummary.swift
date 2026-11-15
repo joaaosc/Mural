@@ -20,6 +20,8 @@ public struct BoardSummary: Equatable, Sendable {
     public let folders: [Folder]
     /// Textos livres soltos no mural.
     public let freeTextCount: Int
+    /// Diagramas soltos no mural.
+    public var diagramCount = 0
 
     /// Os tipos presentes, na ordem em que a janela os lista.
     public var presentKinds: [ItemKind] { Self.displayOrder.filter { counts[$0, default: 0] > 0 } }
@@ -50,6 +52,6 @@ public struct BoardSummary: Equatable, Sendable {
         let folders = board.items.filter { $0.kind == .folder }.map {
             Folder(id: $0.id, name: $0.title, color: $0.colorTag, itemCount: children[$0.id, default: 0])
         }
-        return BoardSummary(counts: counts, folders: folders, freeTextCount: board.freeTexts.count)
+        return BoardSummary(counts: counts, folders: folders, freeTextCount: board.freeTexts.count, diagramCount: board.diagrams.count)
     }
 }

@@ -124,10 +124,14 @@ public struct SearchDocument: Identifiable, Sendable, Equatable {
         }
         for diagram in board.diagrams {
             let text = (diagram.diagram.nodes.map(\.label) + diagram.diagram.edges.compactMap(\.label)).joined(separator: "\n")
-            result.append(SearchDocument(
-                id: .diagram(boardID, diagram.id), boardID: boardID, boardName: boardName, kind: .diagram,
-                title: String(text.prefix(freeTextTitleLength)), path: [], parentID: nil, colorTag: nil, tags: [],
-                fields: compact([.text: text]), updatedAt: updatedAt))
+            // O título é uma linha só: o texto todo (um nó por linha) continua nos campos de busca.
+            let firstLine = text.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+            result.append(
+                SearchDocument(
+                    id: .diagram(boardID, diagram.id), boardID: boardID, boardName: boardName, kind: .diagram,
+                    title: String(firstLine.trimmingCharacters(in: .whitespaces).prefix(freeTextTitleLength)), path: [], parentID: nil,
+                    colorTag: nil, tags: [],
+                    fields: compact([.text: text]), updatedAt: updatedAt))
         }
         return result
     }

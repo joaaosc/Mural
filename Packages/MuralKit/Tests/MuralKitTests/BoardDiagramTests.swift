@@ -27,6 +27,12 @@ import Testing
         #expect(result.conflictCopies.count == 1)
     }
 
+    @Test func summaryCountsDiagrams() {
+        let group = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "A")]))
+        #expect(BoardSummary.make(from: Board(diagrams: [group])).diagramCount == 1)
+        #expect(BoardSummary.make(from: Board()).diagramCount == 0)
+    }
+
     @Test func boardWithoutDiagramsKeepsItsBytes() throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
