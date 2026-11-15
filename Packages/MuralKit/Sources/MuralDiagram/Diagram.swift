@@ -72,10 +72,12 @@ public struct Diagram: Codable, Equatable, Sendable {
         static let coordinate = 1_000_000.0
         static let dimension = 10_000.0
         static let fontSize = 512.0
+        static let maximumNodes = 1_000
+        static let maximumEdges = 3_000
     }
 
     public var isValid: Bool {
-        guard nodes.count <= 1_000, edges.count <= 3_000 else { return false }
+        guard nodes.count <= Limits.maximumNodes, edges.count <= Limits.maximumEdges else { return false }
         var ids = Set<String>()
         for node in nodes {
             guard !node.id.isEmpty, node.id.utf8.count <= 256, ids.insert(node.id).inserted,

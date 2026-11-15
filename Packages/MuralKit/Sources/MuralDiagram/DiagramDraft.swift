@@ -37,29 +37,16 @@ public struct DiagramDraft: Sendable {
         }
     }
 
-    /// Nó que não existia ganha o primeiro lugar livre de uma grade, em vez de cair em cima de um nó antigo. Sem nós antigos,
-    /// o layout do conversor já separa tudo.
+    /// Nó que não existia ganha o primeiro lugar livre, em vez de cair em cima de um nó antigo. Sem nós antigos, o layout do
+    /// conversor já separa tudo.
     private static func placeNewNodes(in diagram: inout Diagram, keeping old: Set<String>) {
         guard !old.isEmpty else { return }
-        var placed = diagram.nodes.filter { old.contains($0.id) }
+        var placed = Diagram(nodes: diagram.nodes.filter { old.contains($0.id) })
         for index in diagram.nodes.indices where !old.contains(diagram.nodes[index].id) {
-            let width = diagram.nodes[index].width
-            let height = diagram.nodes[index].height
-            search: for row in 0..<200 {
-                for column in 0..<20 {
-                    let x = Double(column) * (width + 40)
-                    let y = Double(row) * (height + 40)
-                    let free = !placed.contains {
-                        x < $0.x + $0.width && $0.x < x + width && y < $0.y + $0.height && $0.y < y + height
-                    }
-                    if free {
-                        diagram.nodes[index].x = x
-                        diagram.nodes[index].y = y
-                        break search
-                    }
-                }
-            }
-            placed.append(diagram.nodes[index])
+            let spot = placed.freeSpot(width: diagram.nodes[index].width, height: diagram.nodes[index].height)
+            diagram.nodes[index].x = spot.x
+            diagram.nodes[index].y = spot.y
+            placed.nodes.append(diagram.nodes[index])
         }
     }
 }
