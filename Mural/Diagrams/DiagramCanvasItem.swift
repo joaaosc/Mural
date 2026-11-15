@@ -5,171 +5,109 @@ import SwiftUI
 extension BoardDiagram {
     /// A caixa que o diagrama ocupa no mural, em pontos: o canto dos nós mais distantes, com um mínimo.
     var drawnSize: CGSize {
-        CGSize(
-            width: max(160, diagram.nodes.map { $0.x + $0.width }.max() ?? 160),
-            height: max(80, diagram.nodes.map { $0.y + $0.height }.max() ?? 80))
+        CGSize(width: max(160, diagram.extent.width), height: max(80, diagram.extent.height))
     }
 }
 
+/// O diagrama no mural. Arrastar por qualquer ponto (nós inclusos) move o grupo; a alça do canto o redimensiona, com a fonte
+/// acompanhando, e as duas coisas aparecem enquanto o gesto dura.
 struct DiagramCanvasItem: View {
     let item: BoardDiagram
     let onUpdate: ((BoardDiagram, DiagramChange) -> Void)?
     let onDelete: ((UUID) -> Void)?
+    var onDuplicate: ((BoardDiagram) -> Void)? = nil
     @State private var editing = false
+    @FocusState private var isFocused: Bool
     @GestureState private var translation = CGSize.zero
+    @GestureState private var resizing = CGSize.zero
 
-    private var size: CGSize { item.drawnSize }
+    private var canEdit: Bool { onUpdate != nil }
+
+    /// O diagrama como aparece agora: o do arquivo, ou o escalado pela alça durante o arrasto.
+    private var shown: Diagram {
+        guard resizing != .zero else { return item.diagram }
+        let size = item.drawnSize
+        return item.diagram.scaled(x: (size.width + resizing.width) / size.width, y: (size.height + resizing.height) / size.height)
+    }
 
     private var accessibilityText: String {
         let labels = item.diagram.nodes.map(\.label).filter { !$0.isEmpty }
         return labels.isEmpty ? "Diagrama" : "Diagrama: " + labels.joined(separator: ", ")
     }
 
-    /// Escala posições e tamanhos dos nós; usada pela alça e pelas ações de acessibilidade. Fatores abaixo de 0,2 são limitados.
+    /// Escala o diagrama (alça e ações de acessibilidade); a fonte acompanha. Sem efeito se passaria dos tetos.
     private func resize(scaleX: Double, scaleY: Double, announces: Bool = false) {
         guard let onUpdate else { return }
+        let scaled = item.diagram.scaled(x: scaleX, y: scaleY)
+        guard scaled != item.diagram else { return }
         var changed = item
-        let sx = max(0.2, scaleX)
-        let sy = max(0.2, scaleY)
-        for index in changed.diagram.nodes.indices {
-            changed.diagram.nodes[index].x *= sx
-            changed.diagram.nodes[index].y *= sy
-            changed.diagram.nodes[index].width *= sx
-            changed.diagram.nodes[index].height *= sy
-        }
-        guard changed.isValid else { return }
+        changed.diagram = scaled
         onUpdate(changed, .resize)
         if announces { AccessibilityNotification.Announcement("Diagrama redimensionado").post() }
     }
 
     var body: some View {
-        DiagramPreview(diagram: item.diagram)
-            .frame(width: size.width, height: size.height)
-            .offset(translation)
+        let live = shown
+        DiagramPreview(diagram: live)
+            .frame(width: max(160, live.extent.width), height: max(80, live.extent.height), alignment: .topLeading)
+            // A alça fica antes do deslocamento: ela anda junto com o diagrama enquanto ele é arrastado.
             .overlay(alignment: .bottomTrailing) {
-                if onUpdate != nil {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right")
-                        .padding(6).background(.regularMaterial, in: Circle())
-                        .gesture(
-                            DragGesture().onEnded { value in
-                                resize(
-                                    scaleX: (size.width + value.translation.width) / size.width,
-                                    scaleY: (size.height + value.translation.height) / size.height)
-                            }
-                        )
-                        .accessibilityLabel("Redimensionar diagrama")
-                }
+                if canEdit { resizeHandle }
             }
+            .offset(translation)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture().updating($translation) { value, state, _ in state = value.translation }
                     .onEnded { value in
-                        guard onUpdate != nil else { return }
+                        guard let onUpdate else { return }
                         var changed = item
                         changed.position = BoardPoint(
                             x: item.position.x + value.translation.width, y: item.position.y + value.translation.height)
-                        onUpdate?(changed, .move)
+                        onUpdate(changed, .move)
                     }
             )
-            .onTapGesture(count: 2) { if onUpdate != nil { editing = true } }
+            .onTapGesture(count: 2) { if canEdit { editing = true } }
+            .onTapGesture { isFocused = true }
+            .focusable(canEdit)
+            .focused($isFocused)
+            .focusEffectDisabled()
+            .onKeyPress(.delete) { deleteFromKeyboard() }
+            .onKeyPress(.deleteForward) { deleteFromKeyboard() }
             .contextMenu {
-                if onUpdate != nil { Button("Editar Diagrama") { editing = true } }
+                if canEdit { Button("Editar Diagrama") { editing = true } }
+                if let onDuplicate { Button("Duplicar Diagrama") { onDuplicate(item) } }
                 if let onDelete { Button("Apagar Diagrama", role: .destructive) { onDelete(item.id) } }
             }
             // Um elemento só, com o texto dos nós no rótulo (o valor de elemento que não é controle não chega ao XCUITest).
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityText)
             .accessibilityIdentifier("diagram-\(item.id.uuidString)")
+            .accessibilityAction(named: "Editar diagrama") { if canEdit { editing = true } }
             .accessibilityAction(named: "Aumentar diagrama") { resize(scaleX: 1.25, scaleY: 1.25, announces: true) }
             .accessibilityAction(named: "Diminuir diagrama") { resize(scaleX: 0.8, scaleY: 0.8, announces: true) }
             .accessibilityAction(named: "Apagar diagrama") { onDelete?(item.id) }
-            .sheet(isPresented: $editing) { DiagramEditor(item: item) { onUpdate?($0, .edit) } }
-    }
-}
-
-struct DiagramEditor: View {
-    @Environment(\.dismiss) private var dismiss
-    @State private var item: BoardDiagram
-    @State private var selected: String?
-    @State private var source = ""
-    @State private var error: String?
-    @State private var target = ""
-    let onSave: (BoardDiagram) -> Void
-
-    init(item: BoardDiagram, onSave: @escaping (BoardDiagram) -> Void) {
-        _item = State(initialValue: item)
-        self.onSave = onSave
+            .sheet(isPresented: $editing) { DiagramEditorSheet(item: item) { onUpdate?($0, .edit) } }
     }
 
-    var body: some View {
-        VStack(alignment: .leading) {
-            Text("Editar Diagrama").font(.headline)
-            HStack(alignment: .top) {
-                List(selection: $selected) {
-                    ForEach(item.diagram.nodes) { node in Text(node.label).tag(node.id) }
-                }.frame(width: 180)
-                if let index = item.diagram.nodes.firstIndex(where: { $0.id == selected }) {
-                    Form {
-                        TextField("Texto", text: $item.diagram.nodes[index].label)
-                        TextField(
-                            "Fonte",
-                            text: Binding(
-                                get: { item.diagram.nodes[index].fontName ?? "" },
-                                set: { item.diagram.nodes[index].fontName = $0.isEmpty ? nil : $0 }))
-                        TextField("X", value: $item.diagram.nodes[index].x, format: .number)
-                        TextField("Y", value: $item.diagram.nodes[index].y, format: .number)
-                        TextField("Largura", value: $item.diagram.nodes[index].width, format: .number)
-                        TextField("Altura", value: $item.diagram.nodes[index].height, format: .number)
-                        TextField("Tamanho da fonte", value: $item.diagram.nodes[index].fontSize, format: .number)
-                        Picker("Conectar a", selection: $target) {
-                            Text("Selecione").tag("")
-                            ForEach(item.diagram.nodes.filter { $0.id != selected }) { node in Text(node.label).tag(node.id) }
-                        }
-                        Button("Conectar") {
-                            if !target.isEmpty {
-                                item.diagram.edges.append(.init(source: item.diagram.nodes[index].id, target: target))
-                                target = ""
-                            }
-                        }.disabled(target.isEmpty)
+    private var resizeHandle: some View {
+        Image(systemName: "arrow.up.left.and.arrow.down.right")
+            .padding(6).background(.regularMaterial, in: Circle())
+            .gesture(
+                DragGesture()
+                    .updating($resizing) { value, state, _ in state = value.translation }
+                    .onEnded { value in
+                        let size = item.drawnSize
+                        resize(
+                            scaleX: (size.width + value.translation.width) / size.width,
+                            scaleY: (size.height + value.translation.height) / size.height)
                     }
-                }
-            }
-            DiagramPreview(
-                diagram: item.diagram, selected: selected, onSelect: { selected = $0 },
-                onMove: { id, delta in
-                    guard let index = item.diagram.nodes.firstIndex(where: { $0.id == id }) else { return }
-                    item.diagram.nodes[index].x += delta.width
-                    item.diagram.nodes[index].y += delta.height
-                }
-            ).frame(height: 160).clipped()
-            TextEditor(text: $source).font(.system(.body, design: .monospaced)).frame(height: 120)
-            HStack {
-                Button("Gerar Mermaid") {
-                    do {
-                        source = try Mermaid.export(item.diagram)
-                        error = nil
-                    } catch { self.error = error.localizedDescription }
-                }
-                Button("Aplicar Mermaid") {
-                    do {
-                        var draft = try DiagramDraft(diagram: item.diagram)
-                        draft.source = source
-                        if draft.apply() {
-                            item.diagram = draft.diagram
-                            error = nil
-                        } else {
-                            error = draft.error?.errorDescription
-                        }
-                    } catch { self.error = error.localizedDescription }
-                }
-                if let error { Text(error).foregroundStyle(.red) }
-                Spacer()
-                Button("Cancelar") { dismiss() }
-                Button("Salvar") {
-                    onSave(item)
-                    dismiss()
-                }.disabled(!item.isValid)
-            }
-        }.padding().frame(minWidth: 600, minHeight: 450)
+            )
+            .accessibilityLabel("Redimensionar diagrama")
+    }
+
+    private func deleteFromKeyboard() -> KeyPress.Result {
+        guard canEdit, let onDelete else { return .ignored }
+        onDelete(item.id)
+        return .handled
     }
 }

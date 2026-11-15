@@ -149,6 +149,7 @@ private struct LoadedRootView: View {
         // Fora da chamada: com os dois ternários dentro dela o compilador desistia de checar os tipos.
         let updateDiagram: ((BoardDiagram, DiagramChange) -> Void)? = session.canDraw ? session.diagramUpdateAction : nil
         let deleteDiagram: ((UUID) -> Void)? = session.canDraw ? session.diagramDeleteAction : nil
+        let duplicateDiagram: ((BoardDiagram) -> Void)? = session.canDraw ? session.diagramDuplicateAction : nil
         return BoardCanvasView(
             model: model,
             hero: hero,
@@ -194,7 +195,8 @@ private struct LoadedRootView: View {
             onRemoveStrokes: session.removeStrokes,
             connectors: path.isEmpty ? ConnectorActions(session: session) : nil,
             onDiagramUpdate: updateDiagram,
-            onDiagramDelete: deleteDiagram
+            onDiagramDelete: deleteDiagram,
+            onDiagramDuplicate: duplicateDiagram
         )
     }
 

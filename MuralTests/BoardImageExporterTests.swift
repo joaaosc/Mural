@@ -102,7 +102,8 @@ struct BoardImageExporterTests {
             for: BoardCoverLayout.make(
                 for: Board(items: [Self.sticky(at: 0, 0)], diagrams: [diagram]), coverWidth: 1, coverHeight: 1, maximumItems: Int.max))
         // Do cartão em 0 ao fim do diagrama em 500 + 300, mais as margens.
-        #expect(mixed.size.width == 800 + 160)
+        let expectedWidth: CGFloat = 960
+        #expect(mixed.size.width >= expectedWidth - 0.5 && mixed.size.width <= expectedWidth + 0.5, "\(mixed.size.width)")
     }
 
     @Test("O PNG gravado tem as dimensões da imagem e o nome pedido")

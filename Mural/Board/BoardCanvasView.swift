@@ -60,6 +60,7 @@ struct BoardCanvasView: View {
     var connectors: ConnectorActions? = nil
     var onDiagramUpdate: ((BoardDiagram, DiagramChange) -> Void)? = nil
     var onDiagramDelete: ((UUID) -> Void)? = nil
+    var onDiagramDuplicate: ((BoardDiagram) -> Void)? = nil
 
     /// A pasta em foco, a pasta sob o ponteiro e a saída adiada da prévia. Fica fora do estado do mural: o corpo dele não lê a
     /// pasta em foco, então o ponteiro entrar e sair de uma pasta não refaz o mural inteiro.
@@ -255,9 +256,11 @@ struct BoardCanvasView: View {
                 }
                 // Só os diagramas na área desenhada (o mesmo recorte dos cartões), numa camada estável entre cartões e textos.
                 ForEach(rendered.diagrams) { diagram in
-                    DiagramCanvasItem(item: diagram, onUpdate: onDiagramUpdate, onDelete: onDiagramDelete)
-                        .offset(x: diagram.position.x, y: diagram.position.y)
-                        .zIndex(BoardFocus.diagramLayer)
+                    DiagramCanvasItem(
+                        item: diagram, onUpdate: onDiagramUpdate, onDelete: onDiagramDelete, onDuplicate: onDiagramDuplicate
+                    )
+                    .offset(x: diagram.position.x, y: diagram.position.y)
+                    .zIndex(BoardFocus.diagramLayer)
                 }
                 ForEach(renderedFreeTexts) { freeText in
                     let freeTextSize = displayedSize(for: freeText, cachedSizes: freeTextSizes, override: freeTextSizeOverride)

@@ -127,6 +127,9 @@ final class BoardWindowSession {
     @ObservationIgnored lazy var diagramUpdateAction: (BoardDiagram, DiagramChange) -> Void = { [weak self] item, change in
         self?.updateDiagram(item, change: change)
     }
+    @ObservationIgnored lazy var diagramDuplicateAction: (BoardDiagram) -> Void = { [weak self] item in
+        self?.duplicateDiagram(item)
+    }
     @ObservationIgnored lazy var diagramDeleteAction: (UUID) -> Void = { [weak self] id in self?.deleteDiagram(id) }
     @ObservationIgnored var contactThumbnails: ContactThumbnailStore?
     private(set) var restorationPhase: CanvasRestorationPhase = .loading
