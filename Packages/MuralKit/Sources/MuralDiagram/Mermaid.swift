@@ -1,6 +1,7 @@
 import Foundation
 
 public enum Mermaid {
+    static let maximumLineBytes = 4_096
     private static let quoteRegex = try! NSRegularExpression(pattern: #""([^"]*)""#)
 
     private static func match(_ pattern: String, _ text: String) -> [String]? {
@@ -22,7 +23,7 @@ public enum Mermaid {
         let lines = text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: .newlines)
         var diagram: Diagram?
         var styles: [(Int, String, Diagram.Style)] = []
-        var defined = Set<String>()
+        var defined: [String: String] = [:]
         func ensureNode(_ id: String, _ diagram: inout Diagram) {
             if !diagram.nodes.contains(where: { $0.id == id }) {
                 diagram.nodes.append(.init(id: id, label: id))
@@ -32,6 +33,10 @@ public enum Mermaid {
             let line = raw.trimmingCharacters(in: .whitespaces)
             if line.isEmpty || line.hasPrefix("%%") { continue }
             let number = offset + 1
+            // Antes de qualquer expressão regular: uma linha enorme não pode custar tempo desproporcional.
+            guard raw.utf8.count <= maximumLineBytes else {
+                throw MermaidError(line: number, column: 1, message: "Linha longa demais (limite de \(maximumLineBytes) bytes)")
+            }
             func fail(_ message: String, near fragment: String? = nil) -> MermaidError {
                 var column = raw.prefix(while: { $0.isWhitespace }).count + 1
                 if let fragment, let range = raw.range(of: fragment) {
@@ -44,8 +49,14 @@ public enum Mermaid {
             var quoted: [String] = []
             let flat = quoteRegex.matches(in: line, range: NSRange(line.startIndex..., in: line)).reversed().reduce(line) { text, hit in
                 guard let whole = Range(hit.range, in: text), let inner = Range(hit.range(at: 1), in: text) else { return text }
-                quoted.append(String(text[inner]).replacingOccurrences(of: "#quot;", with: "\""))
+                quoted.append(unescape(String(text[inner])))
                 return text.replacingCharacters(in: whole, with: "\u{1}\(quoted.count - 1)\u{1}")
+            }
+            // Repetir a declaração com a mesma forma e o mesmo texto é aceito; com outro conteúdo, é conflito.
+            func declare(_ id: String, _ shape: Diagram.Shape, _ label: String) throws {
+                let signature = "\(shape.rawValue)\u{1}\(label)"
+                if let previous = defined[id], previous != signature { throw fail("Nó declarado mais de uma vez") }
+                defined[id] = signature
             }
             func restore(_ label: String) -> String {
                 var result = label
@@ -91,10 +102,12 @@ public enum Mermaid {
                     ensureNode(id, &current)
                     let labels = Array(parts[(start + 1)...(start + 3)])
                     if let shapeIndex = labels.firstIndex(where: { !$0.isEmpty }) {
-                        guard defined.insert(id).inserted else { throw fail("Nó declarado mais de uma vez") }
+                        let shape = [Diagram.Shape.rectangle, .diamond, .circle][shapeIndex]
+                        let label = restore(labels[shapeIndex])
+                        try declare(id, shape, label)
                         let index = current.nodes.firstIndex { $0.id == id }!
-                        current.nodes[index].shape = [Diagram.Shape.rectangle, .diamond, .circle][shapeIndex]
-                        current.nodes[index].label = restore(labels[shapeIndex])
+                        current.nodes[index].shape = shape
+                        current.nodes[index].label = label
                     }
                 }
                 current.edges.append(
@@ -102,11 +115,13 @@ public enum Mermaid {
             } else if let parts = match(
                 #"([A-Za-z_][A-Za-z0-9_]*)(?:\[([^\[\]{}()|]+)\]|\{([^\[\]{}()|]+)\}|\(\(([^\[\]{}()|]+)\)\))"#, flat)
             {
-                guard defined.insert(parts[1]).inserted else { throw fail("Nó declarado mais de uma vez") }
+                let shape: Diagram.Shape = !parts[2].isEmpty ? .rectangle : (!parts[3].isEmpty ? .diamond : .circle)
+                let label = restore([parts[2], parts[3], parts[4]].first(where: { !$0.isEmpty })!)
+                try declare(parts[1], shape, label)
                 ensureNode(parts[1], &current)
                 let index = current.nodes.firstIndex { $0.id == parts[1] }!
-                current.nodes[index].shape = !parts[2].isEmpty ? .rectangle : (!parts[3].isEmpty ? .diamond : .circle)
-                current.nodes[index].label = restore([parts[2], parts[3], parts[4]].first(where: { !$0.isEmpty })!)
+                current.nodes[index].shape = shape
+                current.nodes[index].label = label
             } else {
                 throw fail("Sintaxe não suportada")
             }
@@ -122,18 +137,45 @@ public enum Mermaid {
             guard let index = result.nodes.firstIndex(where: { $0.id == id }) else {
                 throw MermaidError(line: line, column: 1, message: "Estilo para nó inexistente")
             }
-            result.nodes[index].style = style
+            // Várias linhas `style` do mesmo nó se somam; a última vence só no que repete.
+            result.nodes[index].style.fill = style.fill ?? result.nodes[index].style.fill
+            result.nodes[index].style.stroke = style.stroke ?? result.nodes[index].style.stroke
+            result.nodes[index].style.color = style.color ?? result.nodes[index].style.color
         }
         layout(&result)
         return result
     }
 
-    /// Texto entre aspas: as aspas internas viram `#quot;` (a forma do Mermaid) e quebras de linha viram espaço, porque a
-    /// sintaxe aceita um nó por linha. Entre aspas, `() [] {} |` e o texto vazio são válidos.
+    /// Texto entre aspas. Escapes simétricos (entidades numéricas do Mermaid): `#` vira `#35;`, `"` vira `#quot;` e as quebras de
+    /// linha viram `#10;` e `#13;`, porque a sintaxe aceita um nó por linha. Entre aspas, `() [] {} |` e o texto vazio valem.
     private static func quote(_ text: String) -> String {
-        let flat = text.replacingOccurrences(of: "\r\n", with: " ").replacingOccurrences(of: "\n", with: " ").replacingOccurrences(
-            of: "\r", with: " ")
-        return "\"" + flat.replacingOccurrences(of: "\"", with: "#quot;") + "\""
+        let escaped =
+            text
+            .replacingOccurrences(of: "#", with: "#35;")
+            .replacingOccurrences(of: "\"", with: "#quot;")
+            .replacingOccurrences(of: "\n", with: "#10;")
+            .replacingOccurrences(of: "\r", with: "#13;")
+        return "\"" + escaped + "\""
+    }
+
+    /// O inverso de `quote`, numa passagem só (`#35;quot;` volta a `#quot;`, e não a `"`).
+    private static func unescape(_ text: String) -> String {
+        guard text.contains("#") else { return text }
+        let table = ["quot": "\"", "35": "#", "10": "\n", "13": "\r"]
+        var result = ""
+        var rest = Substring(text)
+        while let hash = rest.firstIndex(of: "#") {
+            result += rest[..<hash]
+            let tail = rest[rest.index(after: hash)...]
+            if let end = tail.firstIndex(of: ";"), let value = table[String(tail[..<end])] {
+                result += value
+                rest = tail[tail.index(after: end)...]
+            } else {
+                result += "#"
+                rest = tail
+            }
+        }
+        return result + rest
     }
 
     public static func export(_ diagram: Diagram) throws -> String {
@@ -169,14 +211,14 @@ public enum Mermaid {
         }
         let output = lines.joined(separator: "\n")
         let parsed = try parse(output)
-        guard Set(parsed.nodes.map(\.id)).count == diagram.nodes.count,
-            parsed.edges.count == diagram.edges.count,
-            Set(diagram.nodes.map(\.id)).count == diagram.nodes.count,
-            diagram.edges.allSatisfy({ edge in
-                diagram.nodes.contains { $0.id == edge.source } && diagram.nodes.contains { $0.id == edge.target }
+        // Ler de volta tem de dar o mesmo diagrama (estrutura, textos e estilos); posições o `layout` refaz.
+        guard parsed.direction == diagram.direction, parsed.edges == diagram.edges,
+            parsed.nodes.count == diagram.nodes.count,
+            zip(parsed.nodes, diagram.nodes).allSatisfy({
+                $0.id == $1.id && $0.label == $1.label && $0.shape == $1.shape && $0.style == $1.style
             })
         else {
-            throw MermaidError(line: 1, column: 1, message: "Estrutura de diagrama inválida")
+            throw MermaidError(line: 1, column: 1, message: "O diagrama não cabe na sintaxe Mermaid sem perder informação")
         }
         return output
     }

@@ -180,4 +180,65 @@ import Testing
         #expect(!diagram { $0.x = .nan }.isValid)
         #expect(!diagram { $0.width = .infinity }.isValid)
     }
+
+    // MARK: Ida e volta
+
+    @Test func veryLongLineIsRefusedWithDiagnostic() {
+        let text = "flowchart TB\nA[" + String(repeating: "x", count: 5_000) + "]"
+        do {
+            _ = try Mermaid.parse(text)
+            Issue.record("linha enorme foi aceita")
+        } catch let error as MermaidError {
+            #expect(error.line == 2)
+        } catch {
+            Issue.record("erro inesperado: \(error)")
+        }
+    }
+
+    @Test(arguments: ["linha 1\nlinha 2", "a\r\nb", "#quot;", "#35;", "# \"x\" #", "#10;"])
+    func exportThenParseIsExactForAwkwardLabels(label: String) throws {
+        let diagram = Diagram(
+            nodes: [
+                .init(id: "A", label: label, style: .init(fill: "#aabbcc", stroke: nil, color: "#000000")),
+                .init(id: "B", label: "B", shape: .circle),
+            ],
+            edges: [.init(source: "A", target: "B", label: label, arrow: false)])
+        let expected = try Mermaid.parse(Mermaid.export(diagram))
+        #expect(expected.nodes.map(\.label) == [label, "B"])
+        #expect(expected.edges == diagram.edges)
+        #expect(expected.nodes[0].style == diagram.nodes[0].style)
+    }
+
+    @Test func twoStyleLinesOfTheSameNodeAreMerged() throws {
+        let diagram = try Mermaid.parse("flowchart TB\nA[A]\nstyle A fill:#111111\nstyle A stroke:#222222")
+        #expect(diagram.nodes[0].style == .init(fill: "#111111", stroke: "#222222", color: nil))
+    }
+
+    @Test func repeatedDeclarationWithSameLabelIsAcceptedButConflictIsNot() throws {
+        let diagram = try Mermaid.parse("flowchart TB\nA[x]\nA[x] --> B[y]")
+        #expect(diagram.nodes.count == 2)
+        #expect(throws: MermaidError.self) { try Mermaid.parse("flowchart TB\nA[x]\nA[outro]") }
+    }
+
+    @Test func exportRefusesWhatCannotComeBackEqual() {
+        let diagram = Diagram(nodes: [.init(id: "A", label: "A", style: .init(fill: "#abc"))])
+        #expect(throws: MermaidError.self) { try Mermaid.export(diagram) }
+    }
+
+    @Test func newNodeAfterApplyDoesNotLandOnAnOldOne() throws {
+        let original = Diagram(nodes: [.init(id: "A", label: "A", x: 0, y: 0)])
+        var draft = try DiagramDraft(diagram: original)
+        draft.source = "flowchart TB\nA[A]\nB[B]\nC[C]"
+        let applied = draft.apply()
+        #expect(applied)
+        let boxes = draft.diagram.nodes
+        for i in boxes.indices {
+            for j in boxes.indices where j > i {
+                let overlap =
+                    boxes[i].x < boxes[j].x + boxes[j].width && boxes[j].x < boxes[i].x + boxes[i].width
+                    && boxes[i].y < boxes[j].y + boxes[j].height && boxes[j].y < boxes[i].y + boxes[i].height
+                #expect(!overlap)
+            }
+        }
+    }
 }

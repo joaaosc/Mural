@@ -29,7 +29,7 @@ public struct Board: Codable, Equatable, Sendable {
     ///   antes de conferir a versão.
     /// - 19: destaques de texto nos cartões de PDF (`BoardItem.highlights`), cartão de livro (`ItemKind.book`) e cartão de app do
     ///   Livros (`AppLinkApp.books`); builds antigas recusam o mural com livro como ilegível, como na 14.
-    public static let currentFormatVersion = 20
+    public static let currentFormatVersion = diagramsFormatVersion
 
     /// A versão que as etiquetas com nome exigem. Fica num literal só, usado pela regra e pelos testes, porque outro trabalho em
     /// paralelo também sobe o formato: se ele entrar antes, este número vira 17 num lugar só.
@@ -45,6 +45,8 @@ public struct Board: Codable, Equatable, Sendable {
 
     /// A versão que os destaques de PDF exigem. Num literal só, pelo mesmo motivo das etiquetas.
     static let highlightsFormatVersion = 19
+    /// A versão que o diagrama exige.
+    public static let diagramsFormatVersion = 20
 
     /// A versão que o cartão de livro exige. Também no formato 19, mas com literal próprio: os dois recursos podem se separar.
     static let booksFormatVersion = 19
@@ -233,7 +235,7 @@ public struct Board: Codable, Equatable, Sendable {
         if freeTexts.contains(where: { $0.size != nil }) { version = max(version, 11) }
         if !ink.isEmpty { version = max(version, 15) }
         if !connectors.isEmpty { version = max(version, connectorsFormatVersion) }
-        if !diagrams.isEmpty { version = max(version, 20) }
+        if !diagrams.isEmpty { version = max(version, diagramsFormatVersion) }
         return version
     }
 

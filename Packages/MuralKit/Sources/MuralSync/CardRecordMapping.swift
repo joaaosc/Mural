@@ -232,7 +232,7 @@ public enum CardRecordMapping {
         guard diagram.isValid else { throw CardRecordMappingError.invalidRecord("diagrama inválido") }
         let data = try SyncJSON.encode(diagram)
         guard data.count <= maximumFieldBytes else { throw CardRecordMappingError.recordTooLarge(diagram.id) }
-        return rawFields([.diagram: .data(data), .formatVersion: .int(20)])
+        return rawFields([.diagram: .data(data), .formatVersion: .int(Int64(Board.diagramsFormatVersion))])
     }
 
     public static func diagram(from record: CloudRecord) throws -> BoardDiagram? {
