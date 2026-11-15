@@ -78,9 +78,15 @@ public enum ExtensionValidation {
         return commands.allSatisfy {
             !$0.id.isEmpty && $0.id.utf8.count <= 128 && ids.insert($0.id).inserted
                 && !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                && $0.title.utf8.count <= 256 && !$0.symbol.isEmpty && $0.symbol.utf8.count <= 128
+                && $0.title.utf8.count <= 256 && isSingleLine($0.title)
+                && $0.symbol.wholeMatch(of: /[a-z0-9.]{1,64}/) != nil
                 && !$0.zones.isEmpty && !$0.capabilities.isEmpty
         }
+    }
+
+    // O título vai para menus e botões do app: uma quebra ou um caractere de controle desmontaria a linha ou esconderia texto.
+    private static func isSingleLine(_ text: String) -> Bool {
+        !text.unicodeScalars.contains { $0.properties.generalCategory == .control || CharacterSet.newlines.contains($0) }
     }
 
     public static func words(_ words: [WeightedWord]) -> Bool {

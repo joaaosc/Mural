@@ -1,3 +1,4 @@
+import AppKit
 import ExtensionFoundation
 import Foundation
 import MuralExtensions
@@ -65,6 +66,13 @@ final class MuralExtensionCatalog {
     }
 }
 
+extension ExtensionCommand {
+    /// Um nome bem formado (o contrato já recusa os outros) pode não existir neste macOS: sem a troca, o botão ficaria sem ícone.
+    var displaySymbol: String {
+        NSImage(systemSymbolName: symbol, accessibilityDescription: nil) == nil ? "puzzlepiece.extension" : symbol
+    }
+}
+
 struct MuralExtensionCommands: View {
     let tabs: MuralTabs
     let zone: ExtensionZone
@@ -75,7 +83,7 @@ struct MuralExtensionCommands: View {
             Button {
                 MuralExtensionsWindow.open(tabs: tabs, identity: entry.identity, command: entry.command)
             } label: {
-                Label(entry.command.title, systemImage: entry.command.symbol)
+                Label(entry.command.title, systemImage: entry.command.displaySymbol)
             }
             .help("\(entry.identity.localizedName) — requer autorização antes de receber texto")
             .accessibilityIdentifier("extension-command-\(entry.id)")

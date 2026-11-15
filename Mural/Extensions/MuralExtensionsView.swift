@@ -49,7 +49,7 @@ struct MuralExtensionsView: View {
                     }
                     .disabled(running)
                     ForEach(commands, id: \.id) { item in
-                        Button(item.title, systemImage: item.symbol) { requestAuthorization(item) }
+                        Button(item.title, systemImage: item.displaySymbol) { requestAuthorization(item) }
                             .disabled(running || !supports(item, scope: scope))
                     }
                 }
