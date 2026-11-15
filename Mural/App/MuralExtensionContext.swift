@@ -162,7 +162,7 @@ struct MuralExtensionContext {
         }
         let created = model.commit(prepared, accompanyingText: note)
         guard !created.isEmpty else { throw Failure.save }
-        session.recordCreation("Guardar Nuvem de Palavras", items: Set(created.map(\.id)), landing: true)
+        session.recordCreation("Guardar Nuvem de Palavras", items: Set(created.map(\.id)))
         session.captureBoardIfNeeded()
     }
 
@@ -173,7 +173,7 @@ struct MuralExtensionContext {
             note.utf8.count <= Self.maximumBatchBytes
         else { throw Failure.limit }
         guard let created = model.importText(note, as: .text) else { throw Failure.save }
-        session.recordCreation("Adicionar Resultado da Extensão", items: [created.id], landing: true)
+        session.recordCreation("Adicionar Resultado da Extensão", items: [created.id])
         session.captureBoardIfNeeded()
     }
 }

@@ -15,7 +15,7 @@ public struct WordCounter: Sendable {
                 guard word.count > 1, word.utf8.count <= 256 else { return }
                 if additions[word] == nil && additions.count >= 20_000 {
                     exceeded = true
-                    stop.pointee = true
+                    stop = true
                     return
                 }
                 additions[word, default: 0] += 1
