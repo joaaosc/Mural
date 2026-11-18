@@ -26,17 +26,21 @@ extension MusicItemKind {
 extension MusicSnapshot {
     /// Linha curta sob o título: "Álbum · 12 faixas", "Música · 3:33", "Playlist" ou "Estação".
     var detailLine: String {
-        let name = kind.displayName
+        detailValue.map { "\(kind.displayName) · \($0)" } ?? kind.displayName
+    }
+
+    /// A parte de valor de `detailLine`, sem o nome do tipo: "12 faixas" ou "3:33"; `nil` quando não há.
+    var detailValue: String? {
         switch kind {
         case .album:
-            guard let trackCount, trackCount >= 0 else { return name }
-            return "\(name) · \(trackCount) \(trackCount == 1 ? "faixa" : "faixas")"
+            guard let trackCount, trackCount >= 0 else { return nil }
+            return "\(trackCount) \(trackCount == 1 ? "faixa" : "faixas")"
         case .song:
             // Acima do teto a conversão para inteiro poderia travar; mostra só o nome, como para valor inválido.
-            guard let duration, duration >= 0, duration <= Self.maxDisplayedDuration else { return name }
-            return "\(name) · \(Self.clock(duration))"
+            guard let duration, duration >= 0, duration <= Self.maxDisplayedDuration else { return nil }
+            return Self.clock(duration)
         case .playlist, .station:
-            return name
+            return nil
         }
     }
 
