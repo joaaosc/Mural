@@ -226,4 +226,21 @@ final class CardContextMenuUITests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(panel.waitForNonExistence(timeout: 10), "Esc cancela o painel")
     }
+
+    /// O submenu Exportar tem "PDF…", e ele abre o painel de salvar com o nome da nota; Esc o cancela.
+    @MainActor
+    func testExportPDFOpensTheSavePanelWithTheNoteName() throws {
+        let app = launch()
+        let card = app.buttons["Design Philosophy"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        let item = try XCTUnwrap(exportItem("PDF…", in: app, on: card), "o submenu Exportar deveria ter PDF…")
+        item.click()
+        let panel = app.sheets.firstMatch
+        XCTAssertTrue(panel.waitForExistence(timeout: 30), "o painel de salvar o PDF deveria abrir")
+        let name = panel.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertTrue((name.value as? String ?? "").contains("Design Philosophy"), "nome sugerido: \(name.value ?? "")")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 10), "Esc cancela o painel")
+    }
 }
