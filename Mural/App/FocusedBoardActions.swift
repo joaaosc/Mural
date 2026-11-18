@@ -44,8 +44,8 @@ final class FocusedBoardActions {
     }
 
     /// Exporta a nota `itemID` como Markdown (painel de salvar). Chamado pelo menu de contexto do cartão.
-    func exportNote(_ itemID: UUID) {
-        session?.exportNote(itemID, format: .markdown)
+    func exportNote(_ itemID: UUID, format: NoteExportFormat = .markdown) {
+        session?.exportNote(itemID, format: format)
     }
 
     /// Copia a nota `itemID` como texto Markdown. Chamado pelo menu de contexto do cartão.

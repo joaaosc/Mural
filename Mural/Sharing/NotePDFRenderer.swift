@@ -30,7 +30,9 @@ enum NotePDFRenderer {
     static func write(
         _ item: BoardItem, imageURL: (String) -> URL?, completedMusic: [MusicSnapshot: MusicSnapshot], to url: URL
     ) throws {
-        let blocks = NoteExport.blocks(for: item)
+        var blocks = NoteExport.blocks(for: item)
+        // Título que o app tirou do texto já está na primeira linha da página: o bloco de título repetiria essa linha.
+        if NoteMarkdownExport.hasDerivedTitle(item), case .title? = blocks.first { blocks.removeFirst() }
         guard !blocks.isEmpty else { throw Failure.empty }
         let size = pageSize
         let content = CGSize(width: size.width - 2 * margin, height: size.height - 2 * margin)

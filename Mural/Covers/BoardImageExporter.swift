@@ -231,7 +231,7 @@ final class ExportFileDocument: WritableDocument {
         let url: URL
     }
 
-    static let writableContentTypes: [UTType] = [.png, .markdown, .folder]
+    static let writableContentTypes: [UTType] = [.png, .markdown, .folder, .pdf]
 
     private let url: URL
     /// O nome proposto pelo painel de salvar, sem a extensão.

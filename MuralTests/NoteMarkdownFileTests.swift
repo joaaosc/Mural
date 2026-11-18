@@ -1,6 +1,8 @@
 import Foundation
 import MuralKit
+import PDFKit
 import Testing
+import UniformTypeIdentifiers
 
 @testable import Mural
 
@@ -115,5 +117,46 @@ struct NoteMarkdownFileTests {
         #expect(BoardWindowSession.exportName(for: item) == "Título novo")
         #expect(BoardWindowSession.exportName(for: BoardItem(kind: .text, title: "  ", text: "x")) == "Nota")
         await session.handleWindowWillClose()
+    }
+
+    @Test("PDF da nota: arquivo gravado com páginas, e a nota em edição usa o rascunho")
+    func pdfBranchUsesDraft() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("PDF")
+        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
+        await session.load()
+        let model = try #require(session.model)
+        let note = try #require(model.importText("Texto original", as: .text))
+        session.setNoteDraft(NoteDraft(title: "Título novo", text: "Texto do rascunho"), for: note.id)
+        model.isReadOnly = true
+
+        let item = try #require(session.noteForExport(note.id))
+        let (url, type) = try await session.noteFile(
+            for: item, name: "Título novo", format: .pdf, model: model, music: FakeMusic(arguments: []))
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+
+        #expect(type == .pdf)
+        #expect(url.lastPathComponent == "Título novo.pdf")
+        let pdf = try #require(PDFDocument(url: url))
+        #expect(pdf.pageCount > 0)
+        let text = pdf.string ?? ""
+        #expect(text.contains("Texto do rascunho"))
+        #expect(!text.contains("Texto original"))
+        await session.handleWindowWillClose()
+    }
+
+    @Test("PDF de nota com título derivado do texto não repete a primeira linha")
+    func pdfDoesNotRepeatDerivedTitle() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (model, _) = try makeFixture(in: directory, withPhoto: false)
+        let body = "Primeira linha única\n\nSegundo parágrafo"
+        let item = BoardItem(kind: .text, title: ContentClassifier.title(forText: body), text: body)
+        let url = directory.appendingPathComponent("derivado.pdf")
+        try NotePDFRenderer.write(item, model: model, completedMusic: [:], to: url)
+        let text = try #require(PDFDocument(url: url)?.string)
+        #expect(text.components(separatedBy: "Primeira linha única").count == 2)
     }
 }

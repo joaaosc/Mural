@@ -108,7 +108,7 @@ extension BoardWindowSession {
         return id
     }
 
-    /// Exporta a nota para um arquivo: abre o painel de salvar com `Nome.md`, ou, se a nota tem imagens, com a pasta `Nome/`.
+    /// Exporta a nota para um arquivo e abre o painel de salvar: `Nome.md` (ou a pasta `Nome/`, se a nota tem imagens) ou `Nome.pdf`.
     func exportNote(_ itemID: UUID, format: NoteExportFormat = .markdown, music: any MusicProviding = MusicCenter.shared) {
         guard canExportNote(itemID), let model else { return }
         exportProgress = "Preparando Markdown…"
@@ -117,13 +117,9 @@ extension BoardWindowSession {
             defer { exportProgress = nil }
             guard let item = noteForExport(itemID) else { return }
             let name = Self.exportName(for: item)
-            let output = await NoteMarkdownFile.output(for: item, model: model, music: music, includingImages: true)
             do {
-                let url = try await Task.detached(priority: .userInitiated) {
-                    try NoteMarkdownFile.write(output, name: name)
-                }.value
+                let (url, type) = try await noteFile(for: item, name: name, format: format, model: model, music: music)
                 let failure = SessionNotice(title: "Nota não salva", message: "Não foi possível salvar a nota.")
-                let type: UTType = output.images.isEmpty ? .markdown : .folder
                 // A janela fechou durante o preparo, ou outro painel abriu: o arquivo pronto não tem para quem ser mostrado.
                 if isClosed || !fileExport.present(url, contentType: type, name: name, failure: failure) {
                     try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
@@ -131,6 +127,33 @@ extension BoardWindowSession {
             } catch {
                 model.lastError = "Não foi possível exportar a nota: \(error.localizedDescription)"
             }
+        }
+    }
+
+    /// Monta o arquivo (ou a pasta) da nota em `temp/MuralExport-<uuid>` e diz o tipo dele para o painel de salvar.
+    func noteFile(
+        for item: BoardItem, name: String, format: NoteExportFormat, model: BoardModel, music: any MusicProviding
+    ) async throws -> (URL, UTType) {
+        switch format {
+        case .markdown:
+            let output = await NoteMarkdownFile.output(for: item, model: model, music: music, includingImages: true)
+            let url = try await Task.detached(priority: .userInitiated) {
+                try NoteMarkdownFile.write(output, name: name)
+            }.value
+            return (url, output.images.isEmpty ? .markdown : .folder)
+        case .pdf:
+            let completed = await NoteMarkdownCards.completedMusic(in: item, using: music)
+            let container = FileManager.default.temporaryDirectory
+                .appendingPathComponent("MuralExport-\(UUID().uuidString)", isDirectory: true)
+            try FileManager.default.createDirectory(at: container, withIntermediateDirectories: true)
+            let url = container.appendingPathComponent("\(name).pdf", isDirectory: false)
+            do {
+                try NotePDFRenderer.write(item, model: model, completedMusic: completed, to: url)
+            } catch {
+                try? FileManager.default.removeItem(at: container)
+                throw error
+            }
+            return (url, .pdf)
         }
     }
 

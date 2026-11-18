@@ -134,6 +134,8 @@ struct MuralCommands: Commands {
                 .disabled(!(actions?.canExportImage ?? false))
             Menu("Exportar Nota") {
                 Button("Markdown…") { actions?.noteExportTargetID.map { actions?.exportNote($0) } }
+                Button("PDF…") { actions?.noteExportTargetID.map { actions?.exportNote($0, format: .pdf) } }
+                Divider()
                 Button("Copiar como Markdown") { actions?.noteExportTargetID.map { actions?.copyNoteAsMarkdown($0) } }
             }
             .disabled(actions?.noteExportTargetID == nil)

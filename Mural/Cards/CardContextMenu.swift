@@ -158,6 +158,8 @@ struct CardContextMenu: View {
             Button("Salvar no Notas") { NotesSharing().share(item, model: model, from: nil) }
             Menu("Exportar") {
                 Button("Markdown…") { boardActions?.exportNote(item.id) }
+                Button("PDF…") { boardActions?.exportNote(item.id, format: .pdf) }
+                Divider()
                 Button("Copiar como Markdown") { boardActions?.copyNoteAsMarkdown(item.id) }
             }
             .disabled(item.isBlank)

@@ -8,9 +8,10 @@ struct NoteMarkdownOutput: Sendable, Equatable {
     let images: [URL]
 }
 
-/// Os formatos de exportação de uma nota. O PDF entra aqui como mais um caso.
+/// Os formatos de exportação de uma nota em arquivo.
 enum NoteExportFormat: Sendable {
     case markdown
+    case pdf
 }
 
 enum NoteMarkdownFile {
