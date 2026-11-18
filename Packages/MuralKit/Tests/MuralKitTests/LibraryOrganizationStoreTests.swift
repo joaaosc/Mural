@@ -58,6 +58,25 @@ struct LibraryOrganizationStoreTests {
         #expect(await store.load() != .empty)
     }
 
+    @Test("Arquivo corrompido que não pode ser posto de lado: vazio e somente leitura, e save não troca o arquivo")
+    func corruptedThatCannotMoveStaysReadOnly() async throws {
+        let directory = try root()
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let url = directory.appendingPathComponent(LibraryOrganizationStore.fileName)
+        let broken = Data("isto não é json".utf8)
+        try broken.write(to: url)
+        // Pasta sem permissão de escrita: renomear o arquivo quebrado para o lado falha.
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directory.path)
+        let store = LibraryOrganizationStore(rootDirectory: directory)
+        #expect(await store.load() == .empty)
+        #expect(await store.isReadOnly)
+        try await store.save(sample())
+        #expect(try Data(contentsOf: url) == broken)
+    }
+
     @Test("Versão futura: vazio, somente leitura, e save não altera o arquivo")
     func futureVersion() async throws {
         let directory = try root()
