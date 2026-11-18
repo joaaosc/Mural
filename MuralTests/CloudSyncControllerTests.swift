@@ -1197,7 +1197,7 @@ struct CloudSyncControllerTests {
         _ = try await env.putInCloud(id)
         let package = try await env.packageURL(of: id)
         // Uma edição gravada e não enviada: o envio da nova execução vai à zona, que sem a recriação não existiria (`.zoneMissing`,
-        // que o coordenador trata como zona apagada e remove o pacote).
+        // que no banco privado tira o mural do iCloud: o `cloud` sairia do manifesto, com aviso).
         var edited = card
         edited.text = "gravado e não enviado"
         try await env.seedLibrary.repository(for: .saved(id)).save(try await env.editedSnapshot(id) { $0.board.update(edited) })

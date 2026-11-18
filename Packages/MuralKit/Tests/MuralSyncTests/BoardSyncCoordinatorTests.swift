@@ -338,16 +338,32 @@ struct BoardSyncCoordinatorTests {
         #expect(try await setup.store.state(for: setup.boardID) == nil)
     }
 
-    @Test("Zona inexistente numa gravação: o mural é removido, como numa zona apagada")
-    func missingZoneOnSaveRemovesTheBoard() async throws {
+    @Test("Zona inexistente numa gravação do banco privado (criação falhou, app caiu): o mural sai do iCloud e fica no Mac")
+    func missingZoneOnSaveKeepsThePrivateBoard() async throws {
         let setup = try await syncedSetup(board: Board(items: [makeNote()]))
         defer { cleanUp(setup) }
 
         let pending = try await setup.coordinator.handleSent(saved: [], deleted: [], failures: [.zoneMissing(setup.zone)])
 
         #expect(pending.isEmpty)
-        #expect(await setup.host.removals == [SyncTestHost.Removal(board: setup.boardID, reason: .zoneDeleted)])
+        #expect(await setup.host.removals == [SyncTestHost.Removal(board: setup.boardID, reason: .cloudDataErased)])
         #expect(try await setup.store.state(for: setup.boardID) == nil)
+        #expect(try await setup.coordinator.boardIDs().isEmpty)
+    }
+
+    @Test("Zona inexistente numa gravação do banco compartilhado: o dono apagou o mural, que sai como zona apagada")
+    func missingZoneOnSaveRemovesTheSharedBoard() async throws {
+        let setup = try await makeSetup(board: Board(items: [makeNote()]), scope: .shared)
+        defer { cleanUp(setup) }
+        let shared = BoardCloudInfo(
+            database: .shared, zoneName: setup.zone.name, zoneOwnerName: "_dono", ownerDisplayName: "Ana", permission: .readWrite)
+        _ = try await setup.coordinator.startTracking(setup.boardID, cloud: shared)
+        let zone = CloudZoneID(name: setup.zone.name, ownerName: "_dono")
+
+        let pending = try await setup.coordinator.handleSent(saved: [], deleted: [], failures: [.zoneMissing(zone)])
+
+        #expect(pending.isEmpty)
+        #expect(await setup.host.removals == [SyncTestHost.Removal(board: setup.boardID, reason: .zoneDeleted)])
         #expect(try await setup.coordinator.boardIDs().isEmpty)
     }
 

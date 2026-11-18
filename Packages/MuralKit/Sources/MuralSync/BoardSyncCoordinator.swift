@@ -80,9 +80,11 @@ public enum SyncSaveFailure: Equatable, Sendable {
     case conflict(serverRecord: CloudRecord)
     /// Apagado no iCloud enquanto este Mac o regravava. Vale só para gravação: apagar o que já não existe conta como apagado.
     case unknownItem(CloudRecordID)
+    /// A zona não existe (`zoneNotFound`). No banco privado o mural fica no Mac, só sem sincronização
+    /// (`BoardRemovalReason.cloudDataErased`); no compartilhado ele sai (`.zoneDeleted`).
     case zoneMissing(CloudZoneID)
-    /// A pessoa apagou os dados do app no iCloud (`userDeletedZone`): a zona sumiu como em `zoneMissing`, mas o mural é dela e fica
-    /// no Mac, só sem sincronização (`BoardRemovalReason.cloudDataErased`).
+    /// A pessoa apagou os dados do app no iCloud (`userDeletedZone`): a zona sumiu, mas o mural é dela e fica no Mac, só sem
+    /// sincronização (`BoardRemovalReason.cloudDataErased`).
     case zoneErasedByUser(CloudZoneID)
     /// Sem espaço no iCloud do dono do mural.
     case quotaExceeded(CloudRecordID)
@@ -332,9 +334,9 @@ public actor BoardSyncCoordinator {
     ///
     /// Os aceitos entram na base (`SyncCore.confirmSaved`/`confirmDeleted`) e o estado é gravado. Um conflito traz a versão do
     /// servidor e um `unknownItem` o registro apagado: os dois passam por `SyncCore.receive` e `host.applyRemote`, como o que chega
-    /// de uma busca. `zoneMissing` remove o mural como `handleZoneDeleted(_:reason:)` com `.zoneDeleted`, e `zoneErasedByUser` com
-    /// `.cloudDataErased` (o pacote fica no Mac). Cota e permissão viram
-    /// `issues()`.
+    /// de uma busca. `zoneErasedByUser` remove o mural com `.cloudDataErased` (o pacote fica no Mac), e `zoneMissing` também no
+    /// banco privado; no compartilhado, `zoneMissing` remove com `.zoneDeleted`, como `handleZoneDeleted(_:reason:)`. Cota e
+    /// permissão viram `issues()`.
     /// - Returns: o que continua pendente dos murais do lote, para o motor devolver ao `CKSyncEngine`.
     public func handleSent(
         saved: [CloudRecord], deleted: [CloudRecordID], failures: [SyncSaveFailure]
@@ -350,7 +352,10 @@ public actor BoardSyncCoordinator {
                 continue
             }
             if batch.failures.contains(where: { if case .zoneMissing = $0 { true } else { false } }) {
-                try await remove(id, reason: .zoneDeleted)
+                // No banco privado, a zona que falta num envio não prova que o mural foi apagado em outro Mac: a criação dela pode
+                // ter falhado (cota) ou o app ter caído antes. O mural sai do iCloud e fica no Mac; o apagamento de verdade chega
+                // pela busca (`handleZoneDeleted`). No compartilhado, a zona é do dono e sumiu para quem a recebeu.
+                try await remove(id, reason: scope == .private ? .cloudDataErased : .zoneDeleted)
                 continue
             }
 
