@@ -55,6 +55,21 @@ struct ItemImporterSweepTests {
         #expect(exists("Pasta", in: importer))
     }
 
+    @Test("A cópia provisória que sobrou de uma queda (.<UUID>.partial) sai quando passa da idade mínima; outros ocultos ficam")
+    func removesOldPartialCopies() throws {
+        let partial = ".\(UUID().uuidString).partial"
+        let importer = try makeItems([partial, ".oculto.partial", ".oculto"])
+        defer { try? FileManager.default.removeItem(at: importer.itemsDirectory.deletingLastPathComponent()) }
+
+        #expect(importer.sweep(keeping: []).isEmpty, "a cópia de agora pode estar sendo gravada")
+        #expect(exists(partial, in: importer))
+
+        #expect(importer.sweep(keeping: [], now: later) == [partial])
+        #expect(!exists(partial, in: importer))
+        #expect(exists(".oculto.partial", in: importer))
+        #expect(exists(".oculto", in: importer))
+    }
+
     @Test("Sem a pasta Items/, nada acontece")
     func missingDirectoryIsNotAnError() {
         let importer = ItemImporter(

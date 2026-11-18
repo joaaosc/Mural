@@ -119,6 +119,7 @@ final class CloudSyncBridge: BoardSyncHost {
                 guard BoardRepository.isSafeAssetName(name) else { continue }
                 let destination = items.appendingPathComponent(name, isDirectory: false)
                 guard !manager.fileExists(atPath: destination.path) else { continue }
+                // `.<UUID>.partial`: o nome que a varredura de `Items/` (`ItemImporter.sweep`) reconhece e apaga se sobrar.
                 let partial = items.appendingPathComponent(".\(UUID().uuidString).partial", isDirectory: false)
                 do {
                     try manager.copyItem(at: source, to: partial)

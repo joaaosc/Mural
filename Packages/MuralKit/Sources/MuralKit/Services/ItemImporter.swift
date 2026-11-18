@@ -292,23 +292,25 @@ public struct ItemImporter: Sendable {
     /// mantém a data do conteúdo do original, mas não a dos atributos.
     ///
     /// Só entram arquivos comuns, não ocultos e com nome simples (sem `/`, `\`, `..` e sem começar por `.`). Subpastas, atalhos
-    /// e uma pasta que não existe ficam como estão.
+    /// e uma pasta que não existe ficam como estão. A exceção é a cópia provisória de um arquivo vindo do iCloud
+    /// (`.<UUID>.partial`): oculta, ela sobra quando o app cai no meio da cópia e nenhum cartão a cita nunca.
     /// - Returns: os nomes apagados, em ordem alfabética.
     @discardableResult
     public func sweep(keeping cited: Set<String>, minimumAge: TimeInterval = orphanMinimumAge, now: Date = .now) -> [String] {
         let keys: Set<URLResourceKey> = [
-            .isRegularFileKey, .isSymbolicLinkKey, .contentModificationDateKey, .attributeModificationDateKey,
+            .isRegularFileKey, .isSymbolicLinkKey, .isHiddenKey, .contentModificationDateKey, .attributeModificationDateKey,
         ]
-        guard
-            let urls = try? fileManager.contentsOfDirectory(
-                at: itemsDirectory, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles])
-        else { return [] }
+        // Sem `.skipsHiddenFiles`, para ver as cópias provisórias; os outros ocultos saem pelo `isHidden` abaixo.
+        guard let urls = try? fileManager.contentsOfDirectory(at: itemsDirectory, includingPropertiesForKeys: Array(keys)) else {
+            return []
+        }
 
         var removed: [String] = []
         for url in urls {
             let name = url.lastPathComponent
-            guard !cited.contains(name), LinkPreviewFiles.isSafeFileName(name),
-                let values = try? url.resourceValues(forKeys: keys), values.isRegularFile == true, values.isSymbolicLink != true
+            guard !cited.contains(name), let values = try? url.resourceValues(forKeys: keys),
+                Self.isPartialCopy(name) || (LinkPreviewFiles.isSafeFileName(name) && values.isHidden != true),
+                values.isRegularFile == true, values.isSymbolicLink != true
             else { continue }
             let dates = [values.contentModificationDate, values.attributeModificationDate].compactMap { $0 }
             guard let changed = dates.max(), now.timeIntervalSince(changed) >= minimumAge,
@@ -317,6 +319,11 @@ public struct ItemImporter: Sendable {
             removed.append(name)
         }
         return removed.sorted()
+    }
+
+    /// O nome da cópia provisória que a sincronização grava antes de dar o nome final: `.<UUID>.partial`.
+    private static func isPartialCopy(_ name: String) -> Bool {
+        name.hasPrefix(".") && name.hasSuffix(".partial") && UUID(uuidString: String(name.dropFirst().dropLast(8))) != nil
     }
 
     /// Apaga um arquivo de `Items/` pelo nome. Só nomes simples: sem barra, `..` nem vazio.
