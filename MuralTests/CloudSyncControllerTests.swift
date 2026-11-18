@@ -1395,9 +1395,39 @@ struct CloudSyncControllerTests {
             BoardDeletionRequest(route: .saved(mine), name: "Meu", kind: .everywhere(participants: 0)))
         #expect(deleted.ids == [local, mine])
     }
+
+    @Test("Mural recebido por convite: onInvitedBoardAdopted o avisa depois de adotado e antes da aba, para ele nascer sem buscas")
+    func invitedBoardIsReportedBeforeItOpens() async throws {
+        let env = try SyncEnvironment()
+        defer { env.removeFiles() }
+        await env.controller.start()
+        let id = BoardID()
+        let zone = CloudZoneID(name: CloudSchema.zoneName(for: id), ownerName: "ana")
+        await env.cloud.createZone(zone.name, owner: "ana")
+        try await env.cloud.share(zone: zone.name, owner: "ana", with: CloudSyncController.testUser, permission: .readOnly)
+        let invited = InvitedBoardRecorder()
+        env.controller.onInvitedBoardAdopted = { [tabs = env.tabs] in
+            invited.ids.append($0)
+            invited.tabWasOpen.append(tabs.tab(for: $0) != nil)
+        }
+
+        try await env.controller.adoptInvitedBoard(id, zone: zone, ownerName: "Ana", title: "Casa")
+
+        #expect(invited.ids == [id])
+        #expect(invited.tabWasOpen == [false], "antes da aba, que já buscaria prévias")
+        #expect(env.tabs.tab(for: id) != nil, "a aba abriu depois")
+        await env.finish()
+    }
 }
 
 // MARK: Apoio
+
+/// Os murais que `onInvitedBoardAdopted` avisou, e se a aba de cada um já estava aberta no aviso.
+@MainActor
+private final class InvitedBoardRecorder {
+    var ids: [BoardID] = []
+    var tabWasOpen: [Bool] = []
+}
 
 /// Os murais que `onLocalSave` avisou.
 @MainActor
