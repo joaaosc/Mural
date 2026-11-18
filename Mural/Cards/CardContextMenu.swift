@@ -46,6 +46,7 @@ struct CardContextMenu: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.linkPreviewCoordinator) private var linkPreviewCoordinator
     @Environment(\.isOwnBoard) private var isOwnBoard
+    @Environment(\.boardActions) private var boardActions
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
 
     var body: some View {
@@ -155,6 +156,11 @@ struct CardContextMenu: View {
     private var notesMenu: some View {
         if item.kind == .text || item.kind == .sticky || item.kind == .checklist {
             Button("Salvar no Notas") { NotesSharing().share(item, model: model, from: nil) }
+            Menu("Exportar") {
+                Button("Markdown…") { boardActions?.exportNote(item.id) }
+                Button("Copiar como Markdown") { boardActions?.copyNoteAsMarkdown(item.id) }
+            }
+            .disabled(item.isBlank)
         }
     }
 

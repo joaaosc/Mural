@@ -127,6 +127,7 @@ private struct LoadedRootView: View {
 
     var body: some View {
         withSystemSync(withDialogs(withSelection(withDetailZoom(boardContent))))
+            .environment(\.boardActions, session.actions)
             .musicSubscriptionOffer(
                 isPresented: musicOfferBinding,
                 options: MusicSubscriptionOffer.Options(

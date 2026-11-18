@@ -124,7 +124,7 @@ struct CardButtonActionsTests {
 
     /// O menu de uma nota solta num mural com uma pasta, como era antes de o menu virar uma view própria ("—" é separador).
     private static let noteMenu = [
-        "Abrir", "Renomear…", "Adicionar legenda…", "Adicionar etiquetas…", "Salvar no Notas", "Mover para a pasta", "—", "Cor",
+        "Abrir", "Renomear…", "Adicionar legenda…", "Adicionar etiquetas…", "Salvar no Notas", "Exportar", "Mover para a pasta", "—", "Cor",
         "—", "Apagar…",
     ]
 
