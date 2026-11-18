@@ -250,7 +250,7 @@ struct MenuBarPanelView: View {
             .labelStyle(.iconOnly)
             .focusable(false)
             .help("Sair do Mural")
-            .accessibilityIdentifier("menubar-panel-quit")
+            .accessibilityIdentifier("menu-bar-quit")
         }
         .buttonStyle(.borderless)
         .padding(PanelMetrics.contentPadding)
