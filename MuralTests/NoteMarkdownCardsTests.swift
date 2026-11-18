@@ -120,4 +120,79 @@ struct NoteMarkdownCardsTests {
         #expect(MusicSnapshot(kind: .song, title: "A").detailLine == "Música")
         #expect(MusicSnapshot(kind: .station, title: "A").detailLine == "Estação")
     }
+
+    // MARK: Completar a música
+
+    private let cardID = UUID(uuidString: "5B0F4C2E-8C0B-4B1F-9D75-3E1A7F2A9C01")!
+
+    private func note(with music: MusicSnapshot, text: String? = nil) -> BoardItem {
+        BoardItem(
+            kind: .text, title: "", text: text ?? NoteImageMarkup.cardLine(id: cardID, title: music.title),
+            attachments: [
+                NoteAttachment(
+                    fileName: NoteImageMarkup.cardAttachmentName(for: cardID), pixelWidth: 0, pixelHeight: 0, card: .music(music))
+            ])
+    }
+
+    @Test("música pobre com id é completada pelo catálogo e mantém o endereço e a loja do cartão")
+    func completesPoorMusic() async {
+        let url = URL(string: "https://music.apple.com/br/song/2")
+        let poor = MusicSnapshot(kind: .song, catalogID: "2", storefront: "br", url: url, title: "Faixa Inventada")
+        let fake = FakeMusic(arguments: [])
+        let result = await NoteMarkdownCards.completedMusic(in: note(with: poor), using: fake)
+        #expect(fake.lookupCalls.count == 1)
+        #expect(result[poor]?.subtitle == "Artista")
+        #expect(result[poor]?.duration == 180)
+        #expect(result[poor]?.url == url)
+        #expect(result[poor]?.storefront == "br")
+    }
+
+    @Test("parágrafo que é só um endereço do Apple Music também é consultado")
+    func completesAddressParagraph() async throws {
+        let address = try #require(URL(string: "https://music.apple.com/br/song/faixa-inventada/2"))
+        let poor = try #require(AppleMusicLink.snapshot(from: address))
+        let item = BoardItem(kind: .text, title: "", text: "Ouça:\n\n\(address.absoluteString)\n")
+        let fake = FakeMusic(arguments: [])
+        let result = await NoteMarkdownCards.completedMusic(in: item, using: fake)
+        #expect(result[poor]?.subtitle == "Artista")
+        #expect(fake.lookupCalls.count == 1)
+    }
+
+    @Test("música que já tem artista não é consultada")
+    func completeMusicIsNotLookedUp() async {
+        let full = MusicSnapshot(kind: .song, catalogID: "2", title: "Faixa Inventada", subtitle: "Quem")
+        let fake = FakeMusic(arguments: [])
+        let result = await NoteMarkdownCards.completedMusic(in: note(with: full), using: fake)
+        #expect(result.isEmpty)
+        #expect(fake.lookupCalls.isEmpty)
+    }
+
+    @Test("estoura o prazo e cai para o que o cartão tinha")
+    func deadlineFallsBack() async {
+        let poor = MusicSnapshot(kind: .song, catalogID: "2", title: "Faixa Inventada")
+        let fake = FakeMusic(arguments: [])
+        fake.lookupDelay = .milliseconds(400)
+        let result = await NoteMarkdownCards.completedMusic(in: note(with: poor), using: fake, limit: .milliseconds(30))
+        #expect(result.isEmpty)
+        #expect(fake.lookupCalls.count == 1)
+    }
+
+    @Test("sem permissão concedida não consulta nem pede permissão")
+    func noPermissionNoLookup() async {
+        let poor = MusicSnapshot(kind: .song, catalogID: "2", title: "Faixa Inventada")
+        let fake = FakeMusic(arguments: ["-fakeMusicDenied"])
+        let result = await NoteMarkdownCards.completedMusic(in: note(with: poor), using: fake)
+        #expect(result.isEmpty)
+        #expect(fake.lookupCalls.isEmpty)
+        #expect(fake.requestAccessCount == 0)
+    }
+
+    @Test("estação não é consultada e id que o catálogo não tem deixa tudo como estava")
+    func stationAndUnknownID() async {
+        let station = MusicSnapshot(kind: .station, catalogID: "ra.1", title: "Rádio")
+        let unknown = MusicSnapshot(kind: .song, catalogID: "999", title: "Sumida")
+        let fake = FakeMusic(arguments: [])
+        #expect(await NoteMarkdownCards.completedMusic(in: note(with: station), using: fake).isEmpty)
+        #expect(await NoteMarkdownCards.completedMusic(in: note(with: unknown), using: fake).isEmpty)
+    }
 }

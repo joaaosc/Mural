@@ -98,3 +98,24 @@ enum NoteMarkdownCards {
         return parts.isEmpty ? "" : dash + parts.joined(separator: separator)
     }
 }
+
+// MARK: Completar a música
+
+extension NoteMarkdownCards {
+    /// Completa as músicas pobres da nota (sem artista, mas com id do catálogo, ou um endereço do Apple Music sozinho no parágrafo)
+    /// consultando o catálogo, com prazo por consulta. Devolve só o que chegou, por snapshot original. Nunca pede permissão e não
+    /// consulta sem ela; falha, prazo estourado ou item que não existe deixam a música como estava.
+    static func completedMusic(
+        in item: BoardItem, using music: any MusicProviding, limit: Duration = .seconds(3)
+    ) async -> [MusicSnapshot: MusicSnapshot] {
+        guard music.access == .granted else { return [:] }
+        var completed: [MusicSnapshot: MusicSnapshot] = [:]
+        for poor in NoteMarkdownExport.musicSnapshots(in: item)
+        where poor.catalogID != nil && (poor.subtitle ?? "").isEmpty {
+            if let found = await runWithDeadline(limit, { try? await music.lookup(poor) }), let found {
+                completed[poor] = found
+            }
+        }
+        return completed
+    }
+}

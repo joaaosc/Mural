@@ -17,6 +17,32 @@ public enum MusicCatalogSearch {
         return response.songs.map(snapshot(of:)) + response.albums.map(snapshot(of:)) + response.playlists.map(snapshot(of:))
     }
 
+    /// Consulta o catálogo pelo tipo e pelo id do cartão e devolve o que ele sabe (artista, álbum, duração, data), mantendo o
+    /// endereço e a loja do cartão. `nil` sem id ou para estação (não há conversor) e quando o catálogo não acha o item.
+    /// shortcut: a consulta usa a loja da conta da pessoa, não a `storefront` do cartão; trocar se um id existir só em outra loja.
+    public static func lookup(_ source: MusicSnapshot) async throws -> MusicSnapshot? {
+        guard let catalogID = source.catalogID else { return nil }
+        let id = MusicItemID(catalogID)
+        var found: MusicSnapshot?
+        switch source.kind {
+        case .song:
+            found = try await MusicCatalogResourceRequest<Song>(matching: \.id, equalTo: id).response().items.first
+                .map(snapshot(of:))
+        case .album:
+            found = try await MusicCatalogResourceRequest<Album>(matching: \.id, equalTo: id).response().items.first
+                .map(snapshot(of:))
+        case .playlist:
+            found = try await MusicCatalogResourceRequest<Playlist>(matching: \.id, equalTo: id).response().items.first
+                .map(snapshot(of:))
+        case .station:
+            return nil
+        }
+        guard var found else { return nil }
+        found.url = source.url ?? found.url
+        found.storefront = source.storefront
+        return found
+    }
+
     /// A permissão de agora, como a folha de busca a mostra.
     public static var access: EditorMusicAccess {
         EditorMusicAccess(MusicAuthorization.currentStatus)
@@ -40,19 +66,25 @@ public enum MusicCatalogSearch {
 
     // MARK: Interno
 
+    /// `AAAA-MM-DD` em UTC, o formato guardado no cartão.
+    private static func isoDay(_ date: Date) -> String {
+        date.formatted(.iso8601.year().month().day())
+    }
+
     private static func snapshot(of song: Song) -> MusicSnapshot {
         MusicSnapshot(
             kind: .song, catalogID: song.id.rawValue, url: song.url, title: song.title, subtitle: song.artistName,
             albumTitle: song.albumTitle, backgroundHex: hex(song.artwork?.backgroundColor),
             primaryTextHex: hex(song.artwork?.primaryTextColor), secondaryTextHex: hex(song.artwork?.secondaryTextColor),
-            duration: song.duration)
+            releaseDate: song.releaseDate.map(isoDay), duration: song.duration)
     }
 
     private static func snapshot(of album: Album) -> MusicSnapshot {
         MusicSnapshot(
             kind: .album, catalogID: album.id.rawValue, url: album.url, title: album.title, subtitle: album.artistName,
             backgroundHex: hex(album.artwork?.backgroundColor), primaryTextHex: hex(album.artwork?.primaryTextColor),
-            secondaryTextHex: hex(album.artwork?.secondaryTextColor), trackCount: album.trackCount)
+            secondaryTextHex: hex(album.artwork?.secondaryTextColor), trackCount: album.trackCount,
+            releaseDate: album.releaseDate.map(isoDay))
     }
 
     private static func snapshot(of playlist: Playlist) -> MusicSnapshot {

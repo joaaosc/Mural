@@ -394,6 +394,11 @@ final class MusicKitService: MusicProviding {
         }
     }
 
+    func lookup(_ snapshot: MusicSnapshot) async throws -> MusicSnapshot? {
+        guard access == .granted else { return nil }
+        return try await MusicCatalogSearch.lookup(snapshot)
+    }
+
     /// `#rrggbb` em sRGB; `nil` sem cor ou sem como converter.
     private static func hex(_ color: CGColor?) -> String? {
         MusicCatalogSearch.hex(color)

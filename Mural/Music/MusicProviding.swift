@@ -95,4 +95,7 @@ protocol MusicProviding: AnyObject {
     func catalogArtwork(for snapshot: MusicSnapshot) async -> MusicCatalogArtwork?
     /// Procura músicas, álbuns e playlists no catálogo do Apple Music.
     func search(term: String) async throws -> [MusicSnapshot]
+    /// Completa um cartão pobre (sem artista) consultando o catálogo por id; `nil` se não há id, se o item não existe ou se a
+    /// permissão ainda não foi concedida. Nunca pede permissão.
+    func lookup(_ snapshot: MusicSnapshot) async throws -> MusicSnapshot?
 }

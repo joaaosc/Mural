@@ -192,6 +192,18 @@ struct NoteMarkdownExportTests {
         #expect(export(note("", title: "")) == "")
     }
 
+    @Test("músicas da nota: as dos cartões e as dos parágrafos com só um endereço, sem repetição")
+    func musicSnapshots() {
+        let music = MusicSnapshot(kind: .song, catalogID: "1", title: "Faixa")
+        let address = "https://music.apple.com/br/album/a/1440650428"
+        let item = note("\(cardLine)\n\n\(address)\n\n\(address)\n\nOuça \(address) hoje\n", cards: [.music(music)])
+        let found = NoteMarkdownExport.musicSnapshots(in: item)
+        #expect(found.count == 2)
+        #expect(found.first == music)
+        #expect(found.last?.catalogID == "1440650428")
+        #expect(NoteMarkdownExport.musicSnapshots(in: BoardItem(kind: .folder, title: "P")).isEmpty)
+    }
+
     @Test("endereço de link escapa espaço, parênteses e sinais de menor e maior")
     func linkDestination() {
         let url = URL(string: "https://example.com/a%20b(c)")!

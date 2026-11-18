@@ -30,6 +30,25 @@ public enum NoteMarkdownExport {
         return last.isNewline ? result : result + "\n"
     }
 
+    /// As músicas que a exportação pode mostrar: as dos cartões embutidos e as dos parágrafos que são só um endereço do Apple Music,
+    /// na ordem do texto e sem repetição. O app completa as pobres (sem artista) antes de exportar.
+    public static func musicSnapshots(in item: BoardItem) -> [MusicSnapshot] {
+        guard item.kind == .text else { return [] }
+        var found: [MusicSnapshot] = []
+        for segment in TextSegmenter.segment(item.text ?? "").segments {
+            var candidate: MusicSnapshot?
+            if segment.kind == .image, let image = MarkdownImage.parse(segment.text),
+                let id = NoteImageMarkup.cardID(inSource: image.source), case .music(let music)? = item.embeddedCard(id: id)
+            {
+                candidate = music
+            } else if segment.kind == .paragraph {
+                candidate = musicLink(inParagraph: segment.text)
+            }
+            if let candidate, !found.contains(candidate) { found.append(candidate) }
+        }
+        return found
+    }
+
     /// Texto livre como texto simples de Markdown: espaços e quebras viram um espaço só e ganham `\` os sinais
     /// `` \ ` * _ [ ] < & ~ | ``, que virariam formatação, link ou tabela.
     public static func escaped(_ text: String) -> String {

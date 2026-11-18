@@ -194,9 +194,23 @@ final class FakeMusic: MusicProviding {
     ]
     /// Faz `search(term:)` falhar.
     var searchError: MusicPlaybackError?
+    /// Espera dentro de `lookup`, para simular a rede lenta.
+    var lookupDelay: Duration?
+    private(set) var lookupCalls: [MusicSnapshot] = []
 
     func search(term: String) async throws -> [MusicSnapshot] {
         if let searchError { throw searchError }
         return catalog.filter { $0.title.localizedStandardContains(term) }
+    }
+
+    func lookup(_ snapshot: MusicSnapshot) async throws -> MusicSnapshot? {
+        lookupCalls.append(snapshot)
+        if let lookupDelay { try? await Task.sleep(for: lookupDelay) }
+        guard access == .granted, snapshot.kind != .station, let id = snapshot.catalogID,
+            var found = catalog.first(where: { $0.catalogID == id && $0.kind == snapshot.kind })
+        else { return nil }
+        found.url = snapshot.url ?? found.url
+        found.storefront = snapshot.storefront
+        return found
     }
 }
