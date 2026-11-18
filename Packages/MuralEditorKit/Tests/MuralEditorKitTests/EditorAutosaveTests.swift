@@ -318,4 +318,52 @@ struct EditorAutosaveTests {
         await reopened.saveNow(TextEditorDocument())
         #expect(try entries(of: autosave.store.root).contains("Unreadable"), "o rascunho ilegível não é apagado")
     }
+
+    @Test("Imagem de arquivo que sumiu sem cópia anterior: a linha do marcador sai do texto gravado")
+    func vanishedFileWithoutCopyLeavesNoOrphanLine() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let original = place.appending(path: "foto.png")
+        try png().write(to: original)
+        let document = TextEditorDocument()
+        document.text = "Antes\n\n"
+        document.insertImages([.file(original)])
+        document.insertText("\n\nDepois")
+        try FileManager.default.removeItem(at: original)
+        await makeAutosave(in: place).saveNow(document)
+
+        let contents = try #require(await makeAutosave(in: place).restore())
+        #expect(!contents.text.contains("mural-colando:"), "\(contents.text)")
+        #expect(contents.text.contains("Antes") && contents.text.contains("Depois"))
+    }
+
+    @Test("Uma imagem ilegível não leva as outras: voltam as que se leem e a linha da ruim sai do texto")
+    func recoveryKeepsReadableImages() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let autosave = makeAutosave(in: place)
+        await autosave.saveNow(richDocument())
+        let names = try entries(of: autosave.store.draftFolder).filter { $0 != TextEditorDraft.fileName }
+        try FileManager.default.removeItem(at: autosave.store.draftFolder.appending(path: try #require(names.first)))
+
+        let contents = try #require(await makeAutosave(in: place).restore())
+        #expect(contents.images.count == 1, "a imagem boa volta")
+        #expect(contents.text.components(separatedBy: "mural-colando:").count - 1 == 1, "só a linha da imagem que voltou")
+    }
+
+    @Test("Duas falhas de leitura seguidas: a pasta de lado é trocada pela mais nova, sem sobras")
+    func secondFailureReplacesAsideFolder() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        for text in ["Primeiro", "Segundo"] {
+            let document = TextEditorDocument()
+            document.text = text
+            let autosave = makeAutosave(in: place)
+            await autosave.saveNow(document)
+            try Data("x".utf8).write(to: autosave.store.draftFolder.appending(path: TextEditorDraft.fileName))
+            _ = await makeAutosave(in: place).restore()
+        }
+        let root = makeAutosave(in: place).store.root
+        #expect(try entries(of: root) == ["Unreadable"])
+    }
 }

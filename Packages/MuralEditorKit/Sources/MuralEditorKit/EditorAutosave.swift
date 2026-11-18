@@ -45,6 +45,8 @@ public final class EditorAutosave {
     /// A última gravação pedida: a próxima só começa quando ela acaba.
     private var lastWrite: Task<Void, Never>?
     private var isRestoring = false
+    /// O `Draft` ilegível não saiu do lugar: um documento vazio não pode apagá-lo até uma gravação com texto o trocar.
+    private var protectsDraft = false
     /// Quantas gravações acabaram. Para os testes.
     private(set) var writeCount = 0
 
@@ -78,6 +80,8 @@ public final class EditorAutosave {
     }
 
     private func write(_ snapshot: Snapshot) async {
+        if case .empty = snapshot, protectsDraft { return }
+        if case .contents = snapshot { protectsDraft = false }
         let previous = lastWrite
         let store = store
         let task = Task {
@@ -102,7 +106,9 @@ public final class EditorAutosave {
         waiting?.cancel()
         waiting = nil
         await lastWrite?.value
-        let contents = await store.load()
+        let loaded = await store.load()
+        let contents = loaded.contents
+        protectsDraft = loaded.badDraftRemains
         Self.logger.notice("Rascunho lido na abertura: \(contents.map { "\($0.text.count) caracteres" } ?? "nenhum", privacy: .public)")
         if let contents, let document {
             if document.isEmpty {
@@ -171,21 +177,42 @@ public final class EditorAutosave {
             }
         }
 
+        /// O que a abertura achou: o conteúdo e se o `Draft` ilegível ficou no lugar (não foi possível pô-lo de lado).
+        struct Loaded: Sendable {
+            var contents: TextEditorDraft.Contents?
+            var badDraftRemains = false
+        }
+
         @concurrent
-        func load() async -> TextEditorDraft.Contents? {
+        func load() async -> Loaded {
             removeLeftovers()
-            guard FileManager.default.fileExists(atPath: draftFolder.path(percentEncoded: false)) else { return nil }
+            guard FileManager.default.fileExists(atPath: draftFolder.path(percentEncoded: false)) else { return Loaded() }
             do {
-                return try await TextEditorDraft.load(from: draftFolder, copyingImagesTo: restoredFolder)
+                return Loaded(contents: try await TextEditorDraft.load(from: draftFolder, copyingImagesTo: restoredFolder))
             } catch {
                 Self.logger.error("Rascunho guardado não pôde ser lido: \(String(describing: error), privacy: .public)")
-                // "Não consegui ler" não é "vazio": a pasta fica de lado (a limpeza e o documento vazio não a tocam) e o texto,
-                // se o draft.json se lê, volta mesmo sem as imagens.
-                let aside = root.appending(path: "Unreadable", directoryHint: .isDirectory)
-                try? FileManager.default.removeItem(at: aside)
-                let draft = try? TextEditorDraft.read(from: draftFolder)
-                try? FileManager.default.moveItem(at: draftFolder, to: aside)
-                return draft?.textOnlyContents()
+                // "Não consegui ler" não é "vazio": volta o que se lê (texto, cartões e cada imagem boa, copiadas antes de a pasta sair
+                // do lugar) e a pasta fica de lado, onde a limpeza e o documento vazio não chegam.
+                let recovered = try? TextEditorDraft.read(from: draftFolder)
+                    .contents(in: draftFolder, copyingImagesTo: restoredFolder, skippingUnreadableImages: true)
+                return Loaded(contents: recovered, badDraftRemains: !setAsideBadDraft())
+            }
+        }
+
+        /// Move `Draft` para `Unreadable`; a cópia anterior só é apagada depois de o mover dar certo.
+        private func setAsideBadDraft() -> Bool {
+            let manager = FileManager.default
+            let aside = root.appending(path: "Unreadable", directoryHint: .isDirectory)
+            let staging = root.appending(path: "Unreadable-novo", directoryHint: .isDirectory)
+            try? manager.removeItem(at: staging)
+            do {
+                try manager.moveItem(at: draftFolder, to: staging)
+                try? manager.removeItem(at: aside)
+                try manager.moveItem(at: staging, to: aside)
+                return true
+            } catch {
+                Self.logger.error("Rascunho ilegível não pôde ficar de lado: \(String(describing: error), privacy: .public)")
+                return !manager.fileExists(atPath: draftFolder.path(percentEncoded: false))
             }
         }
 

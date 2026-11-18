@@ -155,6 +155,9 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
             guard total <= maximumTotalImageBytes else { throw Failure.imagesTooLarge }
             draft.images[token.uuidString] = stored.image
         }
+        if skippingUnreadableImages {
+            draft.text = removingOrphanPendingLines(from: draft.text, keeping: Set(draft.images.keys.compactMap(UUID.init(uuidString:))))
+        }
         let data = try JSONEncoder().encode(draft)
         try data.write(to: folder.appending(path: fileName), options: .atomic)
         return draft
@@ -233,13 +236,16 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
         return draft
     }
 
-    /// Só o texto e os cartões, sem imagens: o que sobra quando um arquivo de imagem do rascunho não se lê.
-    func textOnlyContents() -> Contents {
-        var embeds: [UUID: EmbeddedCard] = [:]
-        for (key, card) in self.embeds {
-            if let id = UUID(uuidString: key) { embeds[id] = card }
+    /// Tira do texto as linhas `mural-colando:` cujo marcador não tem imagem: sem a imagem elas virariam texto cru no editor e um
+    /// girador eterno no cartão do Mural.
+    static func removingOrphanPendingLines(from text: String, keeping tokens: Set<UUID>) -> String {
+        var result = text
+        for line in text.split(separator: "\n") where NoteImageMarkup.isPendingLine(line) {
+            if let token = pendingToken(in: line), !tokens.contains(token) {
+                result = NoteImageMarkup.replacingPending(token, with: "", in: result) ?? result
+            }
         }
-        return Contents(text: text, embeds: embeds, images: [:])
+        return result
     }
 
     /// O documento do rascunho, com as imagens lidas da pasta, no ator principal. Para os testes; o Mural lê por
@@ -252,7 +258,8 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
     /// O conteúdo do rascunho, com as imagens da pasta: as que o anexo guarda ficam como arquivo (`.file`), as outras vão para a
     /// memória para a conversão. Uma imagem que falta, é link simbólico, passa do limite ou estoura o teto somada às outras faz a
     /// leitura falhar, em vez de colar o texto sem ela. Tudo é conferido antes de copiar qualquer arquivo para `destination`.
-    public func contents(in folder: URL, copyingImagesTo destination: URL? = nil) throws -> Contents {
+    public func contents(in folder: URL, copyingImagesTo destination: URL? = nil, skippingUnreadableImages: Bool = false) throws -> Contents
+    {
         var embeds: [UUID: EmbeddedCard] = [:]
         for (key, card) in self.embeds {
             if let id = UUID(uuidString: key) { embeds[id] = card }
@@ -262,9 +269,15 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
         for (key, image) in self.images {
             guard let token = UUID(uuidString: key), let file = Self.plainFile(named: image.fileName, in: folder),
                 file.size <= Self.maximumImageBytes
-            else { throw Failure.invalidAttachment(key) }
+            else {
+                if skippingUnreadableImages { continue }
+                throw Failure.invalidAttachment(key)
+            }
+            if total + file.size > Self.maximumTotalImageBytes {
+                if skippingUnreadableImages { continue }
+                throw Failure.imagesTooLarge
+            }
             total += file.size
-            guard total <= Self.maximumTotalImageBytes else { throw Failure.imagesTooLarge }
             found.append((token, image, file.url))
         }
         if let destination, found.contains(where: { !$0.image.needsPNGConversion }) {
@@ -273,14 +286,23 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
         var images: [UUID: NoteImagePaste.Source] = [:]
         for item in found {
             if item.image.needsPNGConversion {
-                guard let data = try? Data(contentsOf: item.url) else { throw Failure.invalidAttachment(item.token.uuidString) }
+                guard let data = try? Data(contentsOf: item.url) else {
+                    if skippingUnreadableImages { continue }
+                    throw Failure.invalidAttachment(item.token.uuidString)
+                }
                 images[item.token] = .needsPNGConversion(data)
             } else if let destination {
                 let copy = destination.appending(path: item.image.fileName)
                 try? FileManager.default.removeItem(at: copy)
-                try FileManager.default.copyItem(at: item.url, to: copy)
+                do {
+                    try FileManager.default.copyItem(at: item.url, to: copy)
+                } catch {
+                    if skippingUnreadableImages { continue }
+                    throw error
+                }
                 // Um arquivo trocado por um link entre a conferência e a cópia viraria um link na cópia: não passa.
                 guard Self.plainFile(named: item.image.fileName, in: destination) != nil else {
+                    if skippingUnreadableImages { continue }
                     throw Failure.invalidAttachment(item.token.uuidString)
                 }
                 images[item.token] = .file(copy)
@@ -288,7 +310,8 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
                 images[item.token] = .file(item.url)
             }
         }
-        return Contents(text: text, embeds: embeds, images: images)
+        let kept = skippingUnreadableImages ? Self.removingOrphanPendingLines(from: text, keeping: Set(images.keys)) : text
+        return Contents(text: kept, embeds: embeds, images: images)
     }
 
     // MARK: Interno
