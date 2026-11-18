@@ -242,6 +242,15 @@ struct MenuBarPanelView: View {
                 .focusable(false)
                 .help("Ajustes do Mural (⌘,)")
                 .accessibilityIdentifier("menu-bar-settings")
+
+            // Com o app só na barra de menus não há outra janela de onde sair; mesma ação da barra lateral e dos Ajustes.
+            Button("Sair do Mural", systemImage: "rectangle.portrait.and.arrow.right") {
+                NSApplication.shared.terminate(nil)
+            }
+            .labelStyle(.iconOnly)
+            .focusable(false)
+            .help("Sair do Mural")
+            .accessibilityIdentifier("menubar-panel-quit")
         }
         .buttonStyle(.borderless)
         .padding(PanelMetrics.contentPadding)
