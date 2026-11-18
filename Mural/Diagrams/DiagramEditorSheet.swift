@@ -3,13 +3,16 @@ import MuralKit
 import SwiftUI
 
 /// A folha que edita um diagrama que já está no mural: o mesmo editor do painel, com Esc para cancelar e Return (ou ⌘↩) para salvar.
+/// Ela só fecha quando o mural aceitou a edição; se não aceitou, fica aberta com o motivo, para a edição não sumir sem aviso.
 struct DiagramEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model: DiagramEditorModel
+    @State private var saveError: String?
     private let item: BoardDiagram
-    private let onSave: (BoardDiagram) -> Void
+    /// Grava a edição; `false` quando o mural não a aceitou.
+    private let onSave: (BoardDiagram) -> Bool
 
-    init(item: BoardDiagram, onSave: @escaping (BoardDiagram) -> Void) {
+    init(item: BoardDiagram, onSave: @escaping (BoardDiagram) -> Bool) {
         self.item = item
         self.onSave = onSave
         _model = State(initialValue: DiagramEditorModel(diagram: item.diagram))
@@ -22,6 +25,15 @@ struct DiagramEditorSheet: View {
                 DiagramEditorView(model: model, previewHeight: 320).padding([.horizontal, .bottom])
             }
             Divider()
+            if let saveError {
+                Label(saveError, systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding([.horizontal, .top])
+                    .accessibilityIdentifier("diagram-editor-save-error")
+            }
             HStack {
                 Button("Cancelar", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
@@ -47,8 +59,15 @@ struct DiagramEditorSheet: View {
         guard model.isValid else { return }
         var saved = item
         saved.diagram = model.finalDiagram
-        guard saved.isValid else { return }
-        onSave(saved)
+        guard saved.isValid else { return refuse("O diagrama passa dos limites do mural e não foi salvo.") }
+        guard onSave(saved) else {
+            return refuse("O diagrama não foi salvo: o mural ficou somente leitura. Use “Copiar Mermaid” para guardar a edição.")
+        }
         dismiss()
+    }
+
+    private func refuse(_ message: String) {
+        saveError = message
+        AccessibilityNotification.Announcement(message).post()
     }
 }

@@ -83,7 +83,16 @@ struct DiagramCanvasItem: View {
             .accessibilityAction(named: "Aumentar diagrama") { resize(scaleX: 1.25, scaleY: 1.25, announces: true) }
             .accessibilityAction(named: "Diminuir diagrama") { resize(scaleX: 0.8, scaleY: 0.8, announces: true) }
             .accessibilityAction(named: "Apagar diagrama") { onDelete?(item.id) }
-            .sheet(isPresented: $editing) { DiagramEditorSheet(item: item) { onUpdate?($0, .edit) } }
+            .sheet(isPresented: $editing) { DiagramEditorSheet(item: item, onSave: saveEdit) }
+    }
+
+    /// Sem `onUpdate` o mural deixou de aceitar edição com a folha aberta (ficou só leitura): a folha fica aberta e avisa.
+    // shortcut: `onUpdate` não devolve se o mural gravou; a recusa do modelo com ele presente (diagrama apagado em outro Mac)
+    // ainda fecha a folha. Trocar o tipo para devolver `Bool` quando `BoardCanvasView` e `RootView` puderem mudar.
+    private func saveEdit(_ saved: BoardDiagram) -> Bool {
+        guard let onUpdate else { return false }
+        onUpdate(saved, .edit)
+        return true
     }
 
     private var resizeHandle: some View {
