@@ -5,7 +5,7 @@ import SwiftUI
 extension BoardWindowSession {
     /// Dá para exportar ou compartilhar agora: o mural carregou e nenhuma exportação, envio ou cópia está em andamento.
     var canExportImage: Bool {
-        model != nil && !isClosed && !imageExport.isRendering && imageExport.document == nil
+        model != nil && !isClosed && !fileExport.isRendering && fileExport.document == nil
             && exportProgress == nil && !isPreparingExport && exportTransfer == nil && exportDocument == nil
             && !isExporterPresented && !isFinishingExport
     }
@@ -21,14 +21,14 @@ extension BoardWindowSession {
         exportProgress = "Preparando imagem…"
         Task { @MainActor [weak self] in
             guard let self else { return }
-            let failure = await imageExport.begin(
+            let failure = await fileExport.begin(
                 board: board, model: model, linkPreviewFiles: files, colorScheme: colorScheme, name: name)
             exportProgress = nil
             // A janela fechou durante o desenho: o PNG pronto não tem para quem ser mostrado.
-            if isClosed { imageExport.finish() }
+            if isClosed { fileExport.finish() }
             if let failure {
                 notice = SessionNotice(title: "Imagem não exportada", message: failure)
-            } else if imageExport.lastWasIncomplete {
+            } else if fileExport.lastWasIncomplete {
                 showExportWarning(BoardImageExporter.incompleteWarning)
             }
         }

@@ -224,20 +224,22 @@ enum BoardImageExportError: LocalizedError {
     }
 }
 
-/// O PNG já gravado na pasta temporária, entregue ao painel de salvar do `fileExporter`.
-final class PNGImageDocument: WritableDocument {
+/// O arquivo (ou a pasta) já gravado na pasta temporária, entregue ao painel de salvar do `fileExporter`: o PNG do mural, o
+/// Markdown de uma nota ou a pasta com o Markdown e as imagens dela.
+final class ExportFileDocument: WritableDocument {
     struct Snapshot: Sendable {
         let url: URL
     }
 
-    static let writableContentTypes: [UTType] = [.png]
+    static let writableContentTypes: [UTType] = [.png, .markdown, .folder]
 
     private let url: URL
-    /// O nome do arquivo gravado, sem a extensão: o que o painel de salvar propõe.
-    var suggestedName: String { url.deletingPathExtension().lastPathComponent }
+    /// O nome proposto pelo painel de salvar, sem a extensão.
+    let suggestedName: String
 
-    init(url: URL) {
+    init(url: URL, suggestedName: String) {
         self.url = url
+        self.suggestedName = suggestedName
     }
 
     @MainActor
@@ -252,11 +254,16 @@ final class PNGImageDocument: WritableDocument {
     }
 }
 
-/// Estado do "Exportar como Imagem…" de uma janela: desenha, mostra o painel de salvar e apaga o PNG temporário no fim.
+/// Estado do painel de salvar de uma exportação em arquivo de uma janela ("Exportar como Imagem…", "Exportar Nota"): mostra o painel
+/// para o arquivo pronto e apaga a pasta temporária dele no fim.
 @MainActor
 @Observable
-final class BoardImageExportController {
-    private(set) var document: PNGImageDocument?
+final class FileExportController {
+    private(set) var document: ExportFileDocument?
+    /// O tipo do arquivo mostrado no painel.
+    private(set) var contentType: UTType = .png
+    /// O aviso de falha do tipo de exportação em curso, mostrado se o painel terminar com erro.
+    private(set) var failureNotice = SessionNotice(title: "Arquivo não salvo", message: "Não foi possível salvar o arquivo.")
     var isExporterPresented = false
     private(set) var isRendering = false
     /// A última imagem pronta pode ter miniaturas em cinza (mural grande).
@@ -274,18 +281,30 @@ final class BoardImageExportController {
         do {
             let file = try await BoardImageExporter.writePNG(
                 board: board, model: model, linkPreviewFiles: linkPreviewFiles, colorScheme: colorScheme, name: name)
-            let url = file.url
             lastWasIncomplete = file.isThumbnailsIncomplete
-            temporaryDirectory = url.deletingLastPathComponent()
-            document = PNGImageDocument(url: url)
-            isExporterPresented = true
+            present(
+                file.url, contentType: .png, name: name,
+                failure: SessionNotice(title: "Imagem não salva", message: "Não foi possível salvar a imagem do mural."))
             return nil
         } catch {
             return error.localizedDescription
         }
     }
 
-    /// O painel de salvar fechou (salvou ou cancelou): o PNG temporário não serve mais.
+    /// Abre o painel de salvar para um arquivo ou pasta já montado em `MuralExport-<uuid>`. Um pedido durante outro é ignorado.
+    /// - Returns: `false` se havia outro painel em curso (a pasta temporária fica com quem chamou).
+    @discardableResult
+    func present(_ url: URL, contentType: UTType, name: String, failure: SessionNotice) -> Bool {
+        guard !isRendering, document == nil else { return false }
+        temporaryDirectory = url.deletingLastPathComponent()
+        self.contentType = contentType
+        failureNotice = failure
+        document = ExportFileDocument(url: url, suggestedName: name)
+        isExporterPresented = true
+        return true
+    }
+
+    /// O painel de salvar fechou (salvou ou cancelou): o arquivo temporário não serve mais.
     func finish() {
         isExporterPresented = false
         document = nil

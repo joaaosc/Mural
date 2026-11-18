@@ -135,10 +135,7 @@ private struct LoadedRootView: View {
             )
             .background { SaveCopyExporter(session: session) }
             .background {
-                ImageExporter(controller: session.imageExport) {
-                    session.notice = SessionNotice(
-                        title: "Imagem não salva", message: "Não foi possível salvar a imagem do mural.")
-                }
+                FileExporter(controller: session.fileExport) { session.notice = $0 }
             }
     }
 
@@ -1415,11 +1412,12 @@ private struct SaveCopyExporter: View {
     }
 }
 
-/// O painel de salvar do "Exportar como Imagem…". Isolado como `SaveCopyExporter`, para não pesar o type-checker da cadeia da janela.
-private struct ImageExporter: View {
-    @Bindable var controller: BoardImageExportController
-    /// Chamado quando o painel de salvar termina com erro (não quando a pessoa cancela).
-    let onFailure: () -> Void
+/// O painel de salvar do "Exportar como Imagem…" e do "Exportar Nota". Isolado como `SaveCopyExporter`, para não pesar o type-checker
+/// da cadeia da janela.
+private struct FileExporter: View {
+    @Bindable var controller: FileExportController
+    /// Chamado com o aviso do tipo de exportação quando o painel de salvar termina com erro (não quando a pessoa cancela).
+    let onFailure: (SessionNotice) -> Void
 
     var body: some View {
         Color.clear
@@ -1428,10 +1426,10 @@ private struct ImageExporter: View {
             .fileExporter(
                 isPresented: $controller.isExporterPresented,
                 document: controller.document,
-                contentType: .png,
+                contentType: controller.contentType,
                 defaultFilename: controller.document?.suggestedName
             ) { result in
-                if case .failure = result { onFailure() }
+                if case .failure = result { onFailure(controller.failureNotice) }
                 controller.finish()
             } onCancellation: {
                 controller.finish()

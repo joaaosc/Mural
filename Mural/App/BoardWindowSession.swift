@@ -154,8 +154,8 @@ final class BoardWindowSession {
     var isExporterPresented = false
     /// A folha que pergunta sobre a localização antes do painel de salvar a cópia.
     var isSaveCopyOptionsPresented = false
-    /// O "Exportar como Imagem…" desta janela.
-    let imageExport = BoardImageExportController()
+    /// O painel de salvar das exportações em arquivo desta janela (imagem do mural, nota).
+    let fileExport = FileExportController()
     var notice: SessionNotice?
     /// Escolha das frases curtas pelo modelo do aparelho; `nil` quando desligada.
     private(set) var keySentences: KeySentenceCoordinator?
@@ -1648,7 +1648,7 @@ final class BoardWindowSession {
     var canBeginSaveCopy: Bool {
         exportTask == nil && exportTransfer == nil && exportDocument == nil
             && !isExporterPresented && !isFinishingExport && model != nil && !isClosed
-            && exportProgress == nil && !imageExport.isRendering && imageExport.document == nil
+            && exportProgress == nil && !fileExport.isRendering && fileExport.document == nil
     }
 
     /// Abre a folha de opções da cópia; o painel de salvar só vem depois de "Continuar…".
@@ -2744,7 +2744,7 @@ final class BoardWindowSession {
         photoImportTask = nil
         photoImportOperationID = nil
         // Com o painel de salvar a imagem aberto, o PNG temporário não serve mais.
-        imageExport.finish()
+        fileExport.finish()
         openSessions.unregister(self)
         pendingAutosaveDebounce?.cancel()
         pendingAutosaveDebounce = nil
