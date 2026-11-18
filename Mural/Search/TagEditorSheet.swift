@@ -51,9 +51,13 @@ struct TagEditorSheet: View {
                 Button("Cancelar", role: .cancel, action: onCancel)
                     .keyboardShortcut(.cancelAction)
                 // Sem `.defaultAction`: o Return é do campo (acrescenta ou, vazio, salva); os dois juntos fariam duas coisas.
-                Button("Salvar", action: onSave)
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("tag-editor-save")
+                Button("Salvar") {
+                    // O que está no campo e não foi acrescentado (sem Return) entra antes de gravar, em vez de se perder.
+                    if normalizedDraft != nil { add() }
+                    onSave()
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("tag-editor-save")
             }
         }
         .padding(24)
