@@ -1909,6 +1909,8 @@ final class BoardWindowSession {
             noteDrafts = previousNotes
             captionDrafts = previousCaptions
             draftNeedingCopyItemIDs = previousCopyIDs
+            // Gravação suspensa (diagrama que não foi lido): a recusa não passa sozinha, e o coordenador não refaz a busca à toa.
+            if model.isPersistenceSuspended { throw BoardSyncHostError.persistenceSuspended }
             throw BoardSyncApplyError.saveFailed(model.lastError ?? "o mural não pôde ser trocado")
         }
 

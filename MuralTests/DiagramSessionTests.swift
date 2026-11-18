@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import MuralDiagram
 import MuralKit
+import MuralSync
 import Testing
 
 @testable import Mural
@@ -154,6 +155,21 @@ struct DiagramSessionTests {
         fixture.session.captureBoardIfNeeded()
         await fixture.session.flushAndPrepareToLeave()
         #expect(try Data(contentsOf: fixture.boardFile) == before, "o arquivo continua com o diagrama que não foi lido")
+    }
+
+    @Test("Diagrama ilegível: o que chega do iCloud é recusado como gravação suspensa, e o arquivo fica intacto")
+    func remoteChangesToABoardWithAnUnreadableDiagramAreRefusedAsSuspended() async throws {
+        let fixture = try await makeFixture(withUnreadableDiagram: true)
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let before = try Data(contentsOf: fixture.boardFile)
+        let arrival = BoardItem(kind: .text, title: "Chegou", position: BoardPoint(x: 100, y: 100), text: "de lá")
+        let received = ReceivedChanges(
+            changes: RemoteBoardChanges(savedItems: [arrival]), previousBase: fixture.model.board, name: nil, previousBaseName: nil)
+
+        // A recusa própria é o que faz o coordenador não buscar a zona inteira de novo a cada busca.
+        await #expect(throws: BoardSyncHostError.persistenceSuspended) { try await fixture.session.applyRemote(received) }
+        #expect(try Data(contentsOf: fixture.boardFile) == before)
+        #expect(fixture.model.board.items.isEmpty)
     }
 
     @Test("Remover os diagramas ilegíveis grava logo: reaberto do disco, o mural vem sem aviso e com os diagramas legíveis")

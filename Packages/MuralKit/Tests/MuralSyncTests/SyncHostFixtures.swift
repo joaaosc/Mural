@@ -65,6 +65,7 @@ actor SyncTestHost: BoardSyncHost {
     private var entries: [BoardID: Entry] = [:]
     private var gate: SyncTestGate?
     private var failuresLeft = 0
+    private var failure: any Error = CocoaError(.fileWriteOutOfSpace)
     /// Onde `adoptBoard` cria o `Items/` do mural adotado.
     private let adoptedItemsDirectory: URL
 
@@ -108,9 +109,11 @@ actor SyncTestHost: BoardSyncHost {
         entries[id]?.name = name
     }
 
-    /// As próximas `count` chamadas de `applyRemote` falham como uma gravação em disco que não deu certo: o mural fica como estava.
-    func failNextApply(_ count: Int = 1) {
+    /// As próximas `count` chamadas de `applyRemote` falham como uma gravação em disco que não deu certo (ou com `error`): o mural
+    /// fica como estava.
+    func failNextApply(_ count: Int = 1, with error: any Error = CocoaError(.fileWriteOutOfSpace)) {
         failuresLeft = count
+        failure = error
     }
 
     /// A próxima chamada de `applyRemote` espera o teste liberar `gate`, antes de mexer no mural.
@@ -131,7 +134,7 @@ actor SyncTestHost: BoardSyncHost {
         }
         if failuresLeft > 0 {
             failuresLeft -= 1
-            throw CocoaError(.fileWriteOutOfSpace)
+            throw failure
         }
         received.append(changes)
         guard var entry = entries[id] else { return }

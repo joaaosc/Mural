@@ -66,21 +66,23 @@ struct DiagramTwoMacsTests {
         #expect(ownerLabels.contains("Editado"), "a edição sobrevive à exclusão do outro lado: \(ownerLabels)")
     }
 
-    @Test("Mural que não grava (diagrama ilegível): a busca completa que falhou não se repete a cada busca na mesma sessão")
-    func failedFullFetchIsNotRepeatedInTheSameSession() async throws {
+    @Test("Mural com a gravação suspensa (diagrama ilegível): a busca completa não se repete a cada busca na mesma sessão")
+    func suspendedBoardIsNotFullFetchedAgainInTheSameSession() async throws {
         let macs = try await TwoMacs.make(board: Board(diagrams: [diagram("Base")]))
         defer { macs.cleanUp() }
         try await macs.settle()
         try await macs.owner.edit { $0.diagrams[0].diagram.nodes[0].label = "Do dono" }
         try await macs.owner.engine.sendChanges()
 
-        // No Mac da convidada o mural não grava: a leva comum falha e marca a busca completa, que também falha.
-        await macs.guest.host.failNextApply(2)
+        // No Mac da convidada o mural não grava até a pessoa decidir: o host recusa por suspensão, e a busca da zona inteira
+        // (que copiaria todos os arquivos) não acontece, nem nesta busca nem na seguinte.
+        await macs.guest.host.failNextApply(3, with: BoardSyncHostError.persistenceSuspended)
         try await macs.guest.engine.fetchChanges()
-        #expect(try await macs.guest.coordinator.zonesNeedingFullFetch() == [macs.guestZone])
+        #expect(try await macs.guest.coordinator.zonesNeedingFullFetch().isEmpty, "a mesma recusa não copia a zona inteira")
         try await macs.guest.engine.fetchChanges()
-        #expect(try await macs.guest.coordinator.zonesNeedingFullFetch().isEmpty, "a mesma falha não copia a zona inteira de novo")
+        #expect(try await macs.guest.coordinator.zonesNeedingFullFetch().isEmpty)
         #expect(await macs.guest.coordinator.issues()[macs.guest.boardID] == .localSaveFailed, "o aviso continua")
+        await macs.guest.host.failNextApply(0)
 
         // Reabrir o app tenta de novo.
         let restarted = BoardSyncCoordinator(scope: .shared, store: macs.guest.store, host: macs.guest.host)
@@ -92,6 +94,26 @@ struct DiagramTwoMacsTests {
         #expect(labels(await macs.guest.board) == labels(await macs.owner.board))
         #expect(labels(await macs.guest.board) == ["Do dono", "Outra"])
         #expect(try await macs.guest.coordinator.zonesNeedingFullFetch().isEmpty)
+        #expect(await macs.guest.coordinator.issues()[macs.guest.boardID] == nil)
+    }
+
+    @Test("Falha passageira do host (disco cheio, janela fechando): a busca completa é repetida na busca seguinte")
+    func transientHostFailureIsRetriedOnTheNextFetch() async throws {
+        let macs = try await TwoMacs.make(board: Board(diagrams: [diagram("Base")]))
+        defer { macs.cleanUp() }
+        try await macs.settle()
+        try await macs.owner.edit { $0.diagrams[0].diagram.nodes[0].label = "Do dono" }
+        try await macs.owner.engine.sendChanges()
+
+        // A leva comum e a primeira busca completa falham; a busca seguinte tenta a zona inteira de novo e põe tudo em dia.
+        await macs.guest.host.failNextApply(2)
+        try await macs.guest.engine.fetchChanges()
+        #expect(try await macs.guest.coordinator.zonesNeedingFullFetch() == [macs.guestZone])
+        try await macs.guest.engine.fetchChanges()
+        #expect(try await macs.guest.coordinator.zonesNeedingFullFetch() == [macs.guestZone], "a busca seguinte tenta de novo")
+        try await macs.guest.engine.fetchChanges()
+        #expect(try await macs.guest.coordinator.zonesNeedingFullFetch().isEmpty)
+        #expect(labels(await macs.guest.board) == ["B", "Do dono"])
         #expect(await macs.guest.coordinator.issues()[macs.guest.boardID] == nil)
     }
 

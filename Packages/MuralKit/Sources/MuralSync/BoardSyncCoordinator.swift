@@ -39,6 +39,14 @@ public enum BoardSyncAdoptionError: Error, Equatable, Sendable {
     case unsupported
 }
 
+/// Recusas de `BoardSyncHost.applyRemote` que não passam sozinhas.
+public enum BoardSyncHostError: Error, Equatable, Sendable {
+    /// A gravação do mural está suspensa até a pessoa decidir (um diagrama do arquivo não pôde ser lido). Repetir a junção daria
+    /// o mesmo resultado, então a busca completa dele não se repete nesta sessão; os outros erros (disco cheio, janela fechando)
+    /// são passageiros e a busca seguinte tenta de novo.
+    case persistenceSuspended
+}
+
 extension BoardSyncHost {
     /// Para quem ainda não adota zonas novas: a adoção falha com `BoardSyncAdoptionError.unsupported`, e a zona fica sem acompanhar.
     public func adoptBoard(_ id: BoardID, cloud: BoardCloudInfo, name: String?) async throws -> Bool {
@@ -174,10 +182,10 @@ public actor BoardSyncCoordinator {
     private var stateWrites: [BoardID: Int] = [:]
     /// Os murais que esperam a primeira busca (`BoardSyncState.isAwaitingFirstFetch`), para `issues()`.
     private var awaitingFirstFetchBoards = Set<BoardID>()
-    /// Os murais cuja busca completa não conseguiu gravar nesta sessão (ex.: diagrama ilegível deixa o mural sem gravar). Repetir
-    /// daria o mesmo resultado e copiaria a zona inteira a cada busca: ficam fora de `zonesNeedingFullFetch()` até uma junção deles
-    /// dar certo ou o app reabrir. A marca `needsFullFetch` e o aviso continuam.
-    private var failedFullFetchBoards = Set<BoardID>()
+    /// Os murais que o host recusou nesta sessão por gravação suspensa (`BoardSyncHostError.persistenceSuspended`). Buscar a zona
+    /// inteira daria o mesmo resultado e copiaria todos os arquivos a cada busca: ficam fora de `zonesNeedingFullFetch()` até uma
+    /// junção deles dar certo ou o app reabrir. A marca `needsFullFetch` e o aviso continuam.
+    private var suspendedBoards = Set<BoardID>()
     /// A recusa do iCloud na última tentativa de envio de cada mural; some quando um envio dele passa sem recusa.
     private var sendIssues: [BoardID: SyncIssue] = [:]
     /// Os cartões cujo registro estourou o limite, com o valor (forma compartilhada) que estourou.
@@ -414,7 +422,7 @@ public actor BoardSyncCoordinator {
     /// entrega a `handleFullFetch(_:records:)`.
     public func zonesNeedingFullFetch() async throws -> [CloudZoneID] {
         var zones: [CloudZoneID] = []
-        for id in try await store.boardIDs() where !failedFullFetchBoards.contains(id) {
+        for id in try await store.boardIDs() where !suspendedBoards.contains(id) {
             guard let state = try await loadState(for: id), state.needsFullFetch || state.isAwaitingFirstFetch else { continue }
             zones.append(CloudZoneID(name: state.cloud.zoneName, ownerName: state.cloud.zoneOwnerName))
         }
@@ -540,12 +548,12 @@ public actor BoardSyncCoordinator {
             do {
                 try await host.applyRemote(id, received: received)
             } catch {
-                if completesFullFetch { failedFullFetchBoards.insert(id) }
+                if error as? BoardSyncHostError == .persistenceSuspended { suspendedBoards.insert(id) }
                 state.needsFullFetch = true
                 try await commit(state, for: id)
                 return
             }
-            failedFullFetchBoards.remove(id)
+            suspendedBoards.remove(id)
         }
         if completesFullFetch {
             updated.needsFullFetch = false
@@ -677,7 +685,7 @@ public actor BoardSyncCoordinator {
         newerAppBoards.remove(id)
         fullFetchBoards.remove(id)
         awaitingFirstFetchBoards.remove(id)
-        failedFullFetchBoards.remove(id)
+        suspendedBoards.remove(id)
         sendIssues[id] = nil
         oversizedCards[id] = nil
         unreadableRecords[id] = nil
