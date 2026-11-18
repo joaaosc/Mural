@@ -90,7 +90,9 @@ nonisolated enum CanvasZoom {
 
     /// - Parameter inkBounds: a caixa da tinta (`InkGeometry.boundingRect(of:)`); sem ela, “Ajustar à Janela” e a abertura do
     ///   mural deixariam de fora um desenho longe dos cartões.
-    static func geometry(items: [BoardItem], freeTexts: [BoardFreeText], inkBounds: BoardRect? = nil, diagramFrames: [CGRect] = []) -> ContentGeometry? {
+    static func geometry(items: [BoardItem], freeTexts: [BoardFreeText], inkBounds: BoardRect? = nil, diagramFrames: [CGRect] = [])
+        -> ContentGeometry?
+    {
         let ink = inkBounds.map { [CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height)] } ?? []
         let frames =
             items.map { item in

@@ -53,7 +53,8 @@ public struct BoardChanges: Equatable, Sendable {
     /// Nada mudou.
     public var isEmpty: Bool {
         savedItems.isEmpty && deletedItemIDs.isEmpty && savedFreeTextIDs.isEmpty && deletedFreeTextIDs.isEmpty
-            && savedConnectorIDs.isEmpty && deletedConnectorIDs.isEmpty && savedDiagramIDs.isEmpty && deletedDiagramIDs.isEmpty && addedFileNames.isEmpty && releasedFileNames.isEmpty
+            && savedConnectorIDs.isEmpty && deletedConnectorIDs.isEmpty && savedDiagramIDs.isEmpty && deletedDiagramIDs.isEmpty
+            && addedFileNames.isEmpty && releasedFileNames.isEmpty
     }
 
     /// As mudanças que levam `old` a `new`.

@@ -1,6 +1,6 @@
 import Foundation
-import MuralKit
 import MuralDiagram
+import MuralKit
 
 /// Um mural de exemplo com todos os tipos de registro e todas as chaves do esquema do iCloud, para gravar uma vez no ambiente de
 /// desenvolvimento antes de publicar o esquema em produção. Não é um mural de verdade: a zona é apagada logo depois.

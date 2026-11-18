@@ -80,7 +80,9 @@ public struct BoardEdit: Equatable, Sendable {
             itemIDs: Set<UUID> = [], freeTextIDs: Set<UUID> = [], strokeIDs: Set<UUID> = [], connectorIDs: Set<UUID> = [],
             diagramIDs: Set<UUID> = []
         ) -> Snapshot {
-            Snapshot(board: Board(), itemIDs: itemIDs, freeTextIDs: freeTextIDs, strokeIDs: strokeIDs, connectorIDs: connectorIDs, diagramIDs: diagramIDs)
+            Snapshot(
+                board: Board(), itemIDs: itemIDs, freeTextIDs: freeTextIDs, strokeIDs: strokeIDs, connectorIDs: connectorIDs,
+                diagramIDs: diagramIDs)
         }
 
         /// O cartão como estava neste instante; `nil` se não existia.
@@ -199,9 +201,11 @@ extension BoardModel {
         let connectorIDs = edit.before.connectorIDs.union(original.connectorIDs(touching: itemIDs))
         let inverse = BoardEdit(
             before: BoardEdit.Snapshot(
-                board: original, itemIDs: itemIDs, freeTextIDs: freeTextIDs, strokeIDs: strokeIDs, connectorIDs: connectorIDs, diagramIDs: edit.before.diagramIDs),
+                board: original, itemIDs: itemIDs, freeTextIDs: freeTextIDs, strokeIDs: strokeIDs, connectorIDs: connectorIDs,
+                diagramIDs: edit.before.diagramIDs),
             after: BoardEdit.Snapshot(
-                board: candidate, itemIDs: itemIDs, freeTextIDs: freeTextIDs, strokeIDs: strokeIDs, connectorIDs: connectorIDs, diagramIDs: edit.before.diagramIDs))
+                board: candidate, itemIDs: itemIDs, freeTextIDs: freeTextIDs, strokeIDs: strokeIDs, connectorIDs: connectorIDs,
+                diagramIDs: edit.before.diagramIDs))
         board = candidate
         let saved = persist()
         var names = Set<String>()
