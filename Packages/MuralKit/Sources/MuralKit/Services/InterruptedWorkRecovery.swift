@@ -74,7 +74,8 @@ struct InterruptedWorkRecovery {
             .min { age(of: $0) < age(of: $1) }
     }
 
-    /// Mesma regra de `BoardLibrary.validateCompletePackage`.
+    /// Mais estrita que `BoardLibrary.validateCompletePackage`, de propósito: a pasta de passagem só substitui o backup se a
+    /// publicação chegou ao fim, e ela sempre grava o `view-state.json` (a biblioteca o dispensa só no mural já publicado).
     private func isCompletePackage(_ package: URL) -> Bool {
         var isDirectory: ObjCBool = false
         guard fileManager.fileExists(atPath: package.path, isDirectory: &isDirectory), isDirectory.boolValue else { return false }
