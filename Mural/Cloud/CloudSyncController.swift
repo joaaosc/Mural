@@ -472,7 +472,7 @@ final class CloudSyncController {
         guard !names.isEmpty else { return }
         let shown = names.prefix(Self.otherEnvironmentNameLimit).map { "‘\($0)’" }.joined(separator: ", ")
         let rest = names.count > Self.otherEnvironmentNameLimit ? " e mais \(names.count - Self.otherEnvironmentNameLimit)" : ""
-        let intro = "Estes murais estão no iCloud de outra cópia do app (desenvolvimento ou TestFlight) e não sincronizam nesta: "
+        let intro = "Estes murais estão no iCloud de outra instalação do app e não sincronizam nesta: "
         post(CloudSyncNotice(message: "\(intro)\(shown)\(rest).", title: "iCloud de outro ambiente"))
     }
 

@@ -1242,7 +1242,7 @@ struct CloudSyncControllerTests {
 
     private static let otherEnvironmentTitle = "iCloud de outro ambiente"
     private static let otherEnvironmentIntro =
-        "Estes murais estão no iCloud de outra cópia do app (desenvolvimento ou TestFlight) e não sincronizam nesta: "
+        "Estes murais estão no iCloud de outra instalação do app e não sincronizam nesta: "
 
     @Test("Murais com cloud que nenhum banco acompanha entram num aviso só, pelo nome; os acompanhados e os só deste Mac não")
     func reportsBoardsThatNoDatabaseTracks() async throws {
