@@ -2,7 +2,8 @@ import MuralKit
 import Observation
 import SwiftUI
 
-/// Quais murais importados de arquivo ainda não podem buscar prévias de link e capas de música na internet.
+/// Quais murais vindos de fora (importados de arquivo ou recebidos por convite do iCloud) ainda não podem buscar prévias de
+/// link e capas de música na internet.
 /// Envolve o `RemoteContentConsentStore` para que as telas reajam quando a pessoa permite.
 @MainActor
 @Observable
@@ -26,7 +27,7 @@ final class RemoteContentConsent {
         return store.isImported(id)
     }
 
-    /// Mural recém-importado de um arquivo: sem permissão até a pessoa dar.
+    /// Mural recém-importado de um arquivo ou recém-recebido por convite: sem permissão até a pessoa dar.
     func block(_ id: BoardID) {
         store.block(id)
         revision &+= 1
