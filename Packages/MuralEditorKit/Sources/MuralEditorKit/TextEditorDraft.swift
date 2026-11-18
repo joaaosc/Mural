@@ -233,6 +233,15 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
         return draft
     }
 
+    /// Só o texto e os cartões, sem imagens: o que sobra quando um arquivo de imagem do rascunho não se lê.
+    func textOnlyContents() -> Contents {
+        var embeds: [UUID: EmbeddedCard] = [:]
+        for (key, card) in self.embeds {
+            if let id = UUID(uuidString: key) { embeds[id] = card }
+        }
+        return Contents(text: text, embeds: embeds, images: [:])
+    }
+
     /// O documento do rascunho, com as imagens lidas da pasta, no ator principal. Para os testes; o Mural lê por
     /// `load(from:copyingImagesTo:)`.
     @MainActor

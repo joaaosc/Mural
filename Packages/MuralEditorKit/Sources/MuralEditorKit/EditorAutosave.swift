@@ -18,7 +18,7 @@ import OSLog
 ///   pela metade nem imagens que o texto já não cita. As gravações andam uma atrás da outra, para uma velha nunca chegar depois de
 ///   uma nova. Se a gravação falha (disco cheio, imagens além dos tetos de `TextEditorDraft`), o rascunho anterior fica como estava.
 /// - Documento vazio apaga o rascunho.
-/// - `restore(into:)` lê o rascunho (leitura estrita, com os tetos de `TextEditorDraft`; arquivo estragado vira "sem rascunho") e
+/// - `restore(into:)` lê o rascunho (leitura estrita, com os tetos de `TextEditorDraft`; arquivo estragado vira "sem rascunho", ou só o texto quando o draft.json se lê; a pasta ruim vai para `Unreadable/`) e
 ///   segura as gravações até acabar: um documento ainda vazio, antes de o texto voltar, apagaria o rascunho que ia voltar.
 ///   As imagens voltam copiadas para `Restored/`, porque a próxima gravação troca `Draft/` e levaria as originais embora.
 @MainActor
@@ -179,7 +179,13 @@ public final class EditorAutosave {
                 return try await TextEditorDraft.load(from: draftFolder, copyingImagesTo: restoredFolder)
             } catch {
                 Self.logger.error("Rascunho guardado não pôde ser lido: \(String(describing: error), privacy: .public)")
-                return nil
+                // "Não consegui ler" não é "vazio": a pasta fica de lado (a limpeza e o documento vazio não a tocam) e o texto,
+                // se o draft.json se lê, volta mesmo sem as imagens.
+                let aside = root.appending(path: "Unreadable", directoryHint: .isDirectory)
+                try? FileManager.default.removeItem(at: aside)
+                let draft = try? TextEditorDraft.read(from: draftFolder)
+                try? FileManager.default.moveItem(at: draftFolder, to: aside)
+                return draft?.textOnlyContents()
             }
         }
 

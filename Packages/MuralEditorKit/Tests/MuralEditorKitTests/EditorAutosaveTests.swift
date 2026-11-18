@@ -171,27 +171,28 @@ struct EditorAutosaveTests {
         #expect(!exists(autosave.store.draftFolder), "apagar o que já não existe não é erro")
     }
 
-    @Test("Um draft.json estragado devolve nil sem travar, e a gravação seguinte conserta")
+    @Test("Um draft.json estragado devolve nil sem travar, guarda a pasta ruim de lado e a gravação seguinte conserta")
     func corruptedDraftYieldsNil() async throws {
-        let place = try place()
-        defer { try? FileManager.default.removeItem(at: place) }
-        let document = TextEditorDocument()
-        document.text = "Texto bom"
-        await makeAutosave(in: place).saveNow(document)
-        let file = makeAutosave(in: place).store.draftFolder.appending(path: TextEditorDraft.fileName)
+        for corruption in ["isto não é JSON", "", "sem arquivo"] {
+            let place = try place()
+            defer { try? FileManager.default.removeItem(at: place) }
+            let document = TextEditorDocument()
+            document.text = "Texto bom"
+            await makeAutosave(in: place).saveNow(document)
+            let folder = makeAutosave(in: place).store.draftFolder
+            let file = folder.appending(path: TextEditorDraft.fileName)
+            if corruption == "sem arquivo" {
+                try FileManager.default.removeItem(at: file)
+            } else {
+                try Data(corruption.utf8).write(to: file)
+            }
 
-        try Data("isto não é JSON".utf8).write(to: file)
-        #expect(await makeAutosave(in: place).restore() == nil)
+            #expect(await makeAutosave(in: place).restore() == nil, "\(corruption)")
+            #expect(exists(folder.deletingLastPathComponent().appending(path: "Unreadable")), "a pasta ruim não é apagada")
 
-        try Data().write(to: file)
-        #expect(await makeAutosave(in: place).restore() == nil, "arquivo vazio")
-
-        try FileManager.default.removeItem(at: file)
-        #expect(await makeAutosave(in: place).restore() == nil, "pasta sem draft.json")
-
-        let repaired = makeAutosave(in: place)
-        await repaired.saveNow(document)
-        #expect(try #require(await makeAutosave(in: place).restore()).text == "Texto bom")
+            await makeAutosave(in: place).saveNow(document)
+            #expect(try #require(await makeAutosave(in: place).restore()).text == "Texto bom")
+        }
     }
 
     @Test("A gravação troca a pasta inteira: nem imagens velhas nem pastas de gravação ficam para trás")
@@ -297,5 +298,24 @@ struct EditorAutosaveTests {
         let contents = try #require(await makeAutosave(in: place).restore())
         #expect(contents.text.hasSuffix("Digitado depois"))
         #expect(contents.images.count == 1, "a cópia que o rascunho anterior já tinha foi reaproveitada")
+    }
+
+    @Test("Arquivo de imagem do rascunho ilegível: o texto volta e a pasta ruim fica de lado, mesmo com um documento vazio gravado")
+    func unreadableImageKeepsTextAndFolder() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let autosave = makeAutosave(in: place)
+        await autosave.saveNow(richDocument())
+        let images = try entries(of: autosave.store.draftFolder).filter { $0 != TextEditorDraft.fileName }
+        try FileManager.default.removeItem(at: autosave.store.draftFolder.appending(path: try #require(images.first)))
+
+        let reopened = makeAutosave(in: place)
+        let target = TextEditorDocument()
+        await reopened.restore(into: target)
+        #expect(target.text.contains("Visita à obra."), "o texto do rascunho não se perde")
+        #expect(!target.embeds.isEmpty)
+
+        await reopened.saveNow(TextEditorDocument())
+        #expect(try entries(of: autosave.store.root).contains("Unreadable"), "o rascunho ilegível não é apagado")
     }
 }
