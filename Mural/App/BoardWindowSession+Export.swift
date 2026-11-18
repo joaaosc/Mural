@@ -1,6 +1,8 @@
+import AppKit
 import Foundation
 import MuralKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 extension BoardWindowSession {
     /// Dá para exportar ou compartilhar agora: o mural carregou e nenhuma exportação, envio ou cópia está em andamento.
@@ -83,6 +85,84 @@ extension BoardWindowSession {
             try? await registry.library.cleanupTransfer(packageURL)
             throw error
         }
+    }
+
+    // MARK: Exportar nota
+
+    /// Cartão de texto, não vazio, que a exportação de nota aceita, sem outra exportação em curso.
+    func canExportNote(_ itemID: UUID) -> Bool {
+        guard canExportImage, let item = model?.item(id: itemID), !item.isBlank else { return false }
+        return item.kind == .text || item.kind == .sticky || item.kind == .checklist
+    }
+
+    /// A nota aberta na página ou, no mural, exatamente um cartão de texto marcado: o alvo do menu Arquivo.
+    var noteExportTargetID: UUID? {
+        let id: UUID?
+        if case .item(let openID)? = path.last {
+            id = openID
+        } else {
+            let marked = currentSelection
+            id = marked.count == 1 ? marked.first : nil
+        }
+        guard let id, canExportNote(id) else { return nil }
+        return id
+    }
+
+    /// Exporta a nota para um arquivo: abre o painel de salvar com `Nome.md`, ou, se a nota tem imagens, com a pasta `Nome/`.
+    func exportNote(_ itemID: UUID, format: NoteExportFormat = .markdown, music: any MusicProviding = MusicCenter.shared) {
+        guard canExportNote(itemID), let model else { return }
+        exportProgress = "Preparando Markdown…"
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { exportProgress = nil }
+            guard let item = noteForExport(itemID) else { return }
+            let name = Self.exportName(for: item)
+            let output = await NoteMarkdownFile.output(for: item, model: model, music: music, includingImages: true)
+            do {
+                let url = try await Task.detached(priority: .userInitiated) {
+                    try NoteMarkdownFile.write(output, name: name)
+                }.value
+                let failure = SessionNotice(title: "Nota não salva", message: "Não foi possível salvar a nota.")
+                let type: UTType = output.images.isEmpty ? .markdown : .folder
+                // A janela fechou durante o preparo, ou outro painel abriu: o arquivo pronto não tem para quem ser mostrado.
+                if isClosed || !fileExport.present(url, contentType: type, name: name, failure: failure) {
+                    try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+                }
+            } catch {
+                model.lastError = "Não foi possível exportar a nota: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    /// Copia a nota como texto Markdown (imagens só como texto alternativo).
+    func copyNoteAsMarkdown(_ itemID: UUID, music: any MusicProviding = MusicCenter.shared) {
+        guard canExportNote(itemID), let model else { return }
+        exportProgress = "Preparando Markdown…"
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { exportProgress = nil }
+            guard let item = noteForExport(itemID) else { return }
+            let output = await NoteMarkdownFile.output(for: item, model: model, music: music, includingImages: false)
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(output.text, forType: .string)
+        }
+    }
+
+    /// A nota como está agora: o rascunho em edição é publicado antes e, se o mural o recusou (somente leitura), vale por cima,
+    /// porque é o que a pessoa vê.
+    func noteForExport(_ itemID: UUID) -> BoardItem? {
+        commitNoteDrafts()
+        guard var item = model?.item(id: itemID) else { return nil }
+        if let draft = noteDrafts[itemID] {
+            item.title = draft.title
+            item.text = draft.text
+        }
+        return item
+    }
+
+    /// O nome do arquivo: o título da nota; sem título, "Nota".
+    static func exportName(for item: BoardItem) -> String {
+        item.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Nota" : BoardName.sanitized(item.title)
     }
 
     /// Mostra um aviso leve que some depois de alguns segundos.

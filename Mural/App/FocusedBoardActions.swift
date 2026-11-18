@@ -43,6 +43,21 @@ final class FocusedBoardActions {
         session?.canExportImage ?? false
     }
 
+    /// Exporta a nota `itemID` como Markdown (painel de salvar). Chamado pelo menu de contexto do cartão.
+    func exportNote(_ itemID: UUID) {
+        session?.exportNote(itemID, format: .markdown)
+    }
+
+    /// Copia a nota `itemID` como texto Markdown. Chamado pelo menu de contexto do cartão.
+    func copyNoteAsMarkdown(_ itemID: UUID) {
+        session?.copyNoteAsMarkdown(itemID)
+    }
+
+    /// A nota que o menu Arquivo exporta: a da página aberta ou o único cartão de texto marcado; `nil` desabilita o menu.
+    var noteExportTargetID: UUID? {
+        session?.noteExportTargetID
+    }
+
     func rename() {
         request = .rename
     }
