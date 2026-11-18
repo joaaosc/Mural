@@ -75,6 +75,24 @@ struct BoardImageExporterTests {
         #expect(image.width == 640 && image.height == 400, "\(image.width) × \(image.height)")
     }
 
+    @Test("Exportar como Imagem… desenha e abre o painel de salvar com o PNG pronto")
+    func beginPresentsTheSavePanel() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = makeModel(Board(items: [Self.sticky(at: 400, 300)]), in: directory)
+        let controller = FileExportController()
+
+        let failure = await controller.begin(
+            board: model.board, model: model, linkPreviewFiles: nil, colorScheme: .light, name: "Mural de teste")
+
+        #expect(failure == nil)
+        #expect(controller.isExporterPresented, "o painel de salvar tem de abrir depois do desenho")
+        #expect(controller.contentType == .png)
+        #expect(controller.document?.suggestedName == "Mural de teste")
+        controller.finish()
+        #expect(controller.document == nil && !controller.isExporterPresented)
+    }
+
     @Test("Mural muito largo reduz a escala para o maior lado não passar de 8192 pixels")
     func hugeBoardIsCapped() {
         let board = Board(items: [Self.sticky(at: 0, 0), Self.sticky(at: 9_000, 0)])

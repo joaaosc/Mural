@@ -294,6 +294,8 @@ final class FileExportController {
             let file = try await BoardImageExporter.writePNG(
                 board: board, model: model, linkPreviewFiles: linkPreviewFiles, colorScheme: colorScheme, name: name)
             lastWasIncomplete = file.isThumbnailsIncomplete
+            // O desenho acabou: sem baixar a marca aqui, o `present` (que recusa pedidos durante um desenho) recusaria este mesmo.
+            isRendering = false
             present(
                 file.url, contentType: .png, name: name,
                 failure: SessionNotice(title: "Imagem não salva", message: "Não foi possível salvar a imagem do mural."))
