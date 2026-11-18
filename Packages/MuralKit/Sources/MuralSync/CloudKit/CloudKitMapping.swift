@@ -187,7 +187,7 @@ enum CloudKitMapping {
             var refused = Set<CloudRecordID>()
             for failure in failures {
                 switch failure {
-                case .quotaExceeded(let id), .permission(let id), .other(let id, _): refused.insert(id)
+                case .quotaExceeded(let id), .permission(let id), .other(let id, _), .tooLarge(let id): refused.insert(id)
                 case .conflict, .unknownItem, .zoneMissing, .zoneErasedByUser: break
                 }
             }
@@ -199,7 +199,7 @@ enum CloudKitMapping {
     /// traz o conflito com a marca nova).
     ///
     /// A recusa por tamanho (`limitExceeded`) só é passageira num lote de mais de um registro, que volta em lotes menores. O registro
-    /// que já foi sozinho não cabe em lote nenhum: é recusa (`.other`), senão ele voltaria à frente da fila (a ordem é fixa) e
+    /// que já foi sozinho não cabe em lote nenhum: é recusa (`.tooLarge`), senão ele voltaria à frente da fila (a ordem é fixa) e
     /// travaria o envio de todos os murais do banco.
     static func sendOutcome(
         savedRecords: [CKRecord],
@@ -209,6 +209,10 @@ enum CloudKitMapping {
     ) -> SendOutcome {
         let isAlone = savedRecords.count + failedSaves.count + deletedRecordIDs.count + failedDeletes.count == 1
         func retries(_ error: CKError) -> Bool { isTransient(error) && !(isAlone && error.code == .limitExceeded) }
+        // O `limitExceeded` que chega aqui é o de um registro sozinho (o de um lote maior volta à fila).
+        func refusal(_ error: CKError, _ recordID: CKRecord.ID) -> SyncSaveFailure {
+            error.code == .limitExceeded ? .tooLarge(CloudRecordID(recordID)) : saveFailure(for: error, recordID: recordID)
+        }
         var outcome = SendOutcome()
         for record in savedRecords {
             do {
@@ -224,7 +228,7 @@ enum CloudKitMapping {
             if retries(failure.error) {
                 outcome.retriedByEngine.insert(.save(CloudRecordID(failure.record.recordID)))
             } else {
-                outcome.failures.append(saveFailure(for: failure.error, recordID: failure.record.recordID))
+                outcome.failures.append(refusal(failure.error, failure.record.recordID))
             }
         }
         for (recordID, error) in failedDeletes.sorted(by: { isOrdered($0.key, $1.key) }) {
@@ -233,7 +237,7 @@ enum CloudKitMapping {
             } else if retries(error) {
                 outcome.retriedByEngine.insert(.delete(CloudRecordID(recordID)))
             } else {
-                outcome.failures.append(saveFailure(for: error, recordID: recordID))
+                outcome.failures.append(refusal(error, recordID))
             }
         }
         outcome.exceededRequestLimit =

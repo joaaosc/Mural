@@ -664,6 +664,41 @@ struct BoardSyncCoordinatorTests {
         #expect(await setup.coordinator.issues().isEmpty)
     }
 
+    @Test("Cartão recusado por tamanho sozinho no lote sai das pendências até o conteúdo mudar, e o aviso fica depois de um envio aceito")
+    func tooLargeOnSaveHoldsTheCardBackUntilItChanges() async throws {
+        let card = makeNote("Grande")
+        let other = makeNote("Outro", x: 90)
+        let setup = try await syncedSetup(board: Board(items: [card, other]))
+        defer { cleanUp(setup) }
+        await edit(setup) { $0.items[0].text = "mudou" }
+
+        let afterRefusal = try await setup.coordinator.handleSent(saved: [], deleted: [], failures: [.tooLarge(setup.recordID(card))])
+        #expect(afterRefusal.isEmpty)
+        #expect(await setup.coordinator.issues()[setup.boardID] == .recordTooLarge(card.id))
+
+        // A gravação seguinte do mural (outro cartão) não traz o recusado de volta, e o envio aceito não apaga o aviso.
+        await edit(setup) { $0.items[1].text = "também mudou" }
+        let pending = try await setup.coordinator.pendingChanges(for: setup.boardID)
+        #expect(pending == setup.saves([other.id.uuidString]))
+        #expect(try await accept(pending, in: setup, tag: "v2").isEmpty)
+        #expect(await setup.coordinator.issues()[setup.boardID] == .recordTooLarge(card.id))
+
+        // O conteúdo muda: volta a ser tentado.
+        await edit(setup) { $0.items[0].text = "curto" }
+        #expect(try await setup.coordinator.pendingChanges(for: setup.boardID) == setup.saves([card.id.uuidString]))
+    }
+
+    @Test("Registro que não é cartão recusado por tamanho sozinho no lote vira recusa comum")
+    func tooLargeOnSaveOfANonCardIsARefusal() async throws {
+        let setup = try await syncedSetup(board: Board(items: [makeNote()]))
+        defer { cleanUp(setup) }
+        let freeText = setup.recordID(UUID().uuidString)
+
+        _ = try await setup.coordinator.handleSent(saved: [], deleted: [], failures: [.tooLarge(freeText)])
+
+        #expect(await setup.coordinator.issues()[setup.boardID] == .other("registro grande demais para o iCloud"))
+    }
+
     // MARK: Zona nova
 
     /// Um Mac sem o mural, cujo coordenador acabou de adotar a zona.

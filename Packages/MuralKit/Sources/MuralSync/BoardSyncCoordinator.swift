@@ -90,6 +90,9 @@ public enum SyncSaveFailure: Equatable, Sendable {
     case quotaExceeded(CloudRecordID)
     /// Quem só pode ver o mural tentou gravar.
     case permission(CloudRecordID)
+    /// O registro foi sozinho no lote e ainda passou do tamanho que o iCloud aceita num pedido (`limitExceeded`). O cartão fica de
+    /// fora das pendências até o conteúdo mudar (`SyncIssue.recordTooLarge`); outro registro vira recusa comum (`.other`).
+    case tooLarge(CloudRecordID)
     case other(CloudRecordID, String)
 }
 
@@ -349,7 +352,7 @@ public actor BoardSyncCoordinator {
         defer { releaseEventLock() }
 
         var pending = Set<PendingChange>()
-        for (id, batch) in Self.batches(saved: saved, deleted: deleted, failures: failures) {
+        for case (let id, var batch) in Self.batches(saved: saved, deleted: deleted, failures: failures) {
             guard var state = try await loadState(for: id) else { continue }
             if batch.failures.contains(where: { if case .zoneErasedByUser = $0 { true } else { false } }) {
                 try await remove(id, reason: .cloudDataErased)
@@ -376,13 +379,14 @@ public actor BoardSyncCoordinator {
                 switch failure {
                 case .conflict(let serverRecord): serverRecords.append(serverRecord)
                 case .unknownItem(let recordID): vanished.append(recordID)
-                case .quotaExceeded, .permission, .other, .zoneMissing, .zoneErasedByUser: break
+                case .quotaExceeded, .permission, .other, .tooLarge, .zoneMissing, .zoneErasedByUser: break
                 }
             }
             if !serverRecords.isEmpty || !vanished.isEmpty {
                 try await receive(serverRecords, deleted: vanished, into: &state, for: id)
             }
 
+            batch.failures = await holdBackTooLarge(batch.failures, for: id)
             noteSendOutcome(of: batch, for: id)
             pending.formUnion(await pendingChanges(for: id, state: state))
         }
@@ -624,6 +628,23 @@ public actor BoardSyncCoordinator {
         }
     }
 
+    /// O cartão que o iCloud recusou por tamanho sozinho no lote (`tooLarge`) fica de fora das pendências até o conteúdo mudar, com o
+    /// valor que tem agora, como o que estoura o limite ao montar (`record(for:)`): sem isso, cada gravação do mural o reenviaria,
+    /// com as recusas da descida do lote, e o aviso sumiria no envio aceito seguinte. Outro registro (texto livre, ligação, arquivo)
+    /// não tem esse controle e vira recusa comum.
+    private func holdBackTooLarge(_ failures: [SyncSaveFailure], for id: BoardID) async -> [SyncSaveFailure] {
+        guard failures.contains(where: { if case .tooLarge = $0 { true } else { false } }) else { return failures }
+        let board = await host.localBoard(id)?.board
+        return failures.map { failure in
+            guard case .tooLarge(let recordID) = failure else { return failure }
+            guard let itemID = UUID(uuidString: recordID.name), let item = board?.item(id: itemID) else {
+                return .other(recordID, "registro grande demais para o iCloud")
+            }
+            oversizedCards[id, default: [:]][itemID] = SharedFieldPolicy.shared(item)
+            return failure
+        }
+    }
+
     /// Anota o resultado de um envio: a recusa vira aviso, e um lote em que o iCloud aceitou algo sem recusar nada limpa o aviso.
     private func noteSendOutcome(of batch: Batch, for id: BoardID) {
         var refusals: [SyncIssue] = []
@@ -632,7 +653,8 @@ public actor BoardSyncCoordinator {
             case .permission: refusals.append(.readOnly)
             case .quotaExceeded: refusals.append(.quotaExceeded)
             case .other(_, let message): refusals.append(.other(message))
-            case .conflict, .unknownItem, .zoneMissing, .zoneErasedByUser: break
+            // O cartão grande demais já é aviso por `oversizedCards`, que fica até o conteúdo mudar.
+            case .conflict, .unknownItem, .tooLarge, .zoneMissing, .zoneErasedByUser: break
             }
         }
         if let issue = refusals.first(where: { $0 == .readOnly }) ?? refusals.first(where: { $0 == .quotaExceeded }) ?? refusals.first {
@@ -703,7 +725,7 @@ extension SyncSaveFailure {
     var zone: CloudZoneID {
         switch self {
         case .conflict(let serverRecord): serverRecord.id.zone
-        case .unknownItem(let id), .quotaExceeded(let id), .permission(let id), .other(let id, _): id.zone
+        case .unknownItem(let id), .quotaExceeded(let id), .permission(let id), .other(let id, _), .tooLarge(let id): id.zone
         case .zoneMissing(let zone), .zoneErasedByUser(let zone): zone
         }
     }

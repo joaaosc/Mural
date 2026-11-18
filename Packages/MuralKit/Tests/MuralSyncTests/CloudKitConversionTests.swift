@@ -477,16 +477,15 @@ struct CloudKitConversionTests {
     func loneOversizedRecordIsRefused() {
         let big = ckRecord(name: "11111111-2222-3333-4444-555555555555")
         let bigDelete = ckRecord(name: "22222222-2222-3333-4444-555555555555").recordID
-        let reason = "erro do iCloud (código \(CKError.Code.limitExceeded.rawValue))"
 
         let save = CloudKitMapping.sendOutcome(
             savedRecords: [], failedSaves: [(big, CKError(.limitExceeded))], deletedRecordIDs: [], failedDeletes: [:])
-        #expect(save.failures == [.other(CloudRecordID(big.recordID), reason)])
+        #expect(save.failures == [.tooLarge(CloudRecordID(big.recordID))])
         #expect(save.refused == [CloudRecordID(big.recordID)] && save.retriedByEngine.isEmpty && !save.exceededRequestLimit)
 
         let delete = CloudKitMapping.sendOutcome(
             savedRecords: [], failedSaves: [], deletedRecordIDs: [], failedDeletes: [bigDelete: CKError(.limitExceeded)])
-        #expect(delete.failures == [.other(CloudRecordID(bigDelete), reason)])
+        #expect(delete.failures == [.tooLarge(CloudRecordID(bigDelete))])
         #expect(delete.retriedByEngine.isEmpty && !delete.exceededRequestLimit)
     }
 
