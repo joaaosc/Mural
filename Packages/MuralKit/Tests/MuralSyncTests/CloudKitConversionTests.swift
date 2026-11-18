@@ -473,6 +473,38 @@ struct CloudKitConversionTests {
         #expect(!collateralOnly.exceededRequestLimit, "só a recusa por tamanho encolhe o lote")
     }
 
+    @Test("Envio: registro que já foi sozinho e passou do tamanho é recusa, sai da fila e não encolhe o lote, para não travar o banco")
+    func loneOversizedRecordIsRefused() {
+        let big = ckRecord(name: "11111111-2222-3333-4444-555555555555")
+        let bigDelete = ckRecord(name: "22222222-2222-3333-4444-555555555555").recordID
+        let reason = "erro do iCloud (código \(CKError.Code.limitExceeded.rawValue))"
+
+        let save = CloudKitMapping.sendOutcome(
+            savedRecords: [], failedSaves: [(big, CKError(.limitExceeded))], deletedRecordIDs: [], failedDeletes: [:])
+        #expect(save.failures == [.other(CloudRecordID(big.recordID), reason)])
+        #expect(save.refused == [CloudRecordID(big.recordID)] && save.retriedByEngine.isEmpty && !save.exceededRequestLimit)
+
+        let delete = CloudKitMapping.sendOutcome(
+            savedRecords: [], failedSaves: [], deletedRecordIDs: [], failedDeletes: [bigDelete: CKError(.limitExceeded)])
+        #expect(delete.failures == [.other(CloudRecordID(bigDelete), reason)])
+        #expect(delete.retriedByEngine.isEmpty && !delete.exceededRequestLimit)
+    }
+
+    @Test("Lote de envio: cai à metade a cada recusa por tamanho, até 1, e volta ao máximo depois de um envio aceito")
+    func batchLimitHalvesAndRecovers() {
+        var oversized = CloudKitMapping.SendOutcome()
+        oversized.exceededRequestLimit = true
+        var accepted = CloudKitMapping.SendOutcome()
+        accepted.saved = [CloudRecord(id: CloudRecordID(zone: CloudZoneID(name: Self.zoneName), name: "a"), type: "Card")]
+        var refusedOnly = CloudKitMapping.SendOutcome()
+        refusedOnly.failures = [.quotaExceeded(CloudRecordID(zone: CloudZoneID(name: Self.zoneName), name: "b"))]
+
+        #expect(CloudKitMapping.nextBatchLimit(after: oversized, current: 100, maximum: 100) == 50)
+        #expect(CloudKitMapping.nextBatchLimit(after: oversized, current: 1, maximum: 100) == 1)
+        #expect(CloudKitMapping.nextBatchLimit(after: accepted, current: 25, maximum: 100) == 100)
+        #expect(CloudKitMapping.nextBatchLimit(after: refusedOnly, current: 25, maximum: 100) == 25)
+    }
+
     @Test("Busca completa: cada arquivo só é copiado se ele e os já copiados cabem duas vezes, com um quinto do espaço livre de reserva")
     func fullFetchCopyNeedsRoomForTwoCopies() {
         // 1 000 livres: 800 usáveis.

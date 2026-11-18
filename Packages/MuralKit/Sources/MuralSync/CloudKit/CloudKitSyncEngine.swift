@@ -57,9 +57,8 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     /// Gravações cujo registro não foi montado neste envio por um erro que pode passar (`CloudKitMapping.dropsPendingSave`): ficam na
     /// fila do motor, mas fora dos lotes até o envio acabar (`didSendChanges`), senão o motor pediria o mesmo lote sem fim.
     private var deferredSaves: Set<CKRecord.ID> = []
-    /// O tamanho do lote agora: cai à metade a cada recusa por tamanho (`limitExceeded`), até 1, como o CloudKit pede (sem isso o
-    /// motor reenviaria o mesmo lote grande sem fim). Um cartão sozinho cabe no pedido (`CardRecordMapping.maximumFieldBytes`). Não
-    /// volta a subir nesta execução: lotes menores só custam mais pedidos.
+    /// O tamanho do lote agora (`CloudKitMapping.nextBatchLimit`): cai à metade a cada recusa por tamanho (`limitExceeded`), até 1,
+    /// como o CloudKit pede (sem isso o motor reenviaria o mesmo lote grande sem fim), e volta ao máximo depois de um envio aceito.
     private var batchLimit = CloudKitSyncEngine.maximumBatchSize
 
     /// - Parameters:
@@ -385,7 +384,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             failedSaves: sent.failedRecordSaves.map { ($0.record, $0.error) },
             deletedRecordIDs: sent.deletedRecordIDs,
             failedDeletes: sent.failedRecordDeletes)
-        if outcome.exceededRequestLimit { batchLimit = max(1, batchLimit / 2) }
+        batchLimit = CloudKitMapping.nextBatchLimit(after: outcome, current: batchLimit, maximum: Self.maximumBatchSize)
         do {
             let remaining = try await coordinator.handleSent(saved: outcome.saved, deleted: outcome.deleted, failures: outcome.failures)
             let refused = outcome.refused

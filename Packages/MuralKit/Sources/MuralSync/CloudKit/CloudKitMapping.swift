@@ -169,7 +169,8 @@ enum CloudKitMapping {
         /// O que falhou por um motivo passageiro (`CloudKitMapping.isTransient`): não vai ao coordenador como recusa e continua na fila
         /// do motor, que tenta de novo com a própria espera. Fica fora de `zones`, para a troca de pendências não o tirar da fila.
         var retriedByEngine: Set<PendingChange> = []
-        /// O iCloud recusou o pedido por tamanho (`limitExceeded`): o motor parte os próximos lotes ao meio, como o CloudKit pede.
+        /// O iCloud recusou por tamanho (`limitExceeded`) um lote de mais de um registro: o motor parte os próximos ao meio, como o
+        /// CloudKit pede (`nextBatchLimit`).
         var exceededRequestLimit = false
 
         /// As zonas do que o coordenador recebe do evento (aceitos, apagados e recusas).
@@ -196,12 +197,18 @@ enum CloudKitMapping {
 
     /// Converte o resultado de um envio. Um registro aceito que não converte fica de fora (a pendência dele continua, e o próximo envio
     /// traz o conflito com a marca nova).
+    ///
+    /// A recusa por tamanho (`limitExceeded`) só é passageira num lote de mais de um registro, que volta em lotes menores. O registro
+    /// que já foi sozinho não cabe em lote nenhum: é recusa (`.other`), senão ele voltaria à frente da fila (a ordem é fixa) e
+    /// travaria o envio de todos os murais do banco.
     static func sendOutcome(
         savedRecords: [CKRecord],
         failedSaves: [(record: CKRecord, error: CKError)],
         deletedRecordIDs: [CKRecord.ID],
         failedDeletes: [CKRecord.ID: CKError]
     ) -> SendOutcome {
+        let isAlone = savedRecords.count + failedSaves.count + deletedRecordIDs.count + failedDeletes.count == 1
+        func retries(_ error: CKError) -> Bool { isTransient(error) && !(isAlone && error.code == .limitExceeded) }
         var outcome = SendOutcome()
         for record in savedRecords {
             do {
@@ -214,7 +221,7 @@ enum CloudKitMapping {
         }
         outcome.deleted = deletedRecordIDs.map(CloudRecordID.init)
         for failure in failedSaves {
-            if isTransient(failure.error) {
+            if retries(failure.error) {
                 outcome.retriedByEngine.insert(.save(CloudRecordID(failure.record.recordID)))
             } else {
                 outcome.failures.append(saveFailure(for: failure.error, recordID: failure.record.recordID))
@@ -223,15 +230,23 @@ enum CloudKitMapping {
         for (recordID, error) in failedDeletes.sorted(by: { isOrdered($0.key, $1.key) }) {
             if error.code == .unknownItem {
                 outcome.deleted.append(CloudRecordID(recordID))
-            } else if isTransient(error) {
+            } else if retries(error) {
                 outcome.retriedByEngine.insert(.delete(CloudRecordID(recordID)))
             } else {
                 outcome.failures.append(saveFailure(for: error, recordID: recordID))
             }
         }
         outcome.exceededRequestLimit =
-            failedSaves.contains { $0.error.code == .limitExceeded } || failedDeletes.values.contains { $0.code == .limitExceeded }
+            !isAlone
+            && (failedSaves.contains { $0.error.code == .limitExceeded } || failedDeletes.values.contains { $0.code == .limitExceeded })
         return outcome
+    }
+
+    /// O tamanho do próximo lote de envio: metade depois de uma recusa por tamanho (até 1), e de novo `maximum` depois de um envio
+    /// que o iCloud aceitou sem ela, para um mural grande não seguir em milhares de pedidos pequenos.
+    static func nextBatchLimit(after outcome: SendOutcome, current: Int, maximum: Int) -> Int {
+        if outcome.exceededRequestLimit { return max(1, current / 2) }
+        return outcome.saved.isEmpty && outcome.deleted.isEmpty ? current : maximum
     }
 
     /// Erros que passam sozinhos (sem rede, servidor ocupado ou fora do ar, limite de pedidos, resposta perdida, conta indisponível
