@@ -67,11 +67,15 @@ final class CloudSyncBridge: BoardSyncHost {
     ///
     /// Com uma janela do mural aberta (aba ou avulsa) que já tem um mural gravado, vale o dela; senão, o do disco. Uma janela que
     /// abriu com mudanças ainda fora do disco (`lastPersistedBoard == nil`) também cai no disco.
+    ///
+    /// `nil` enquanto o arquivo tem diagrama que não pôde ser lido: comparado com a base, o mural sem ele mandaria apagá-lo do iCloud.
+    /// Volta a valer quando a pessoa remove esses diagramas e o mural é gravado.
     @MainActor
     func localBoard(_ id: BoardID) async -> LocalBoardSnapshot? {
         if let session = openSessions.live.first(where: { $0.boardID == id && !$0.isClosed && $0.lastPersistedBoard != nil }),
             let board = session.lastPersistedBoard, let domainSession = session.domainSession
         {
+            guard board.unreadableDiagramCount == 0 else { return nil }
             // O mural e o nome são lidos antes de qualquer espera: a sessão pode gravar de novo durante ela.
             let name = session.manifestName
             let package = await domainSession.repository.packageURL(for: id)
@@ -81,7 +85,7 @@ final class CloudSyncBridge: BoardSyncHost {
         let route = BoardRoute.saved(id)
         let library = registry.library
         do {
-            guard let snapshot = try await library.open(route) else { return nil }
+            guard let snapshot = try await library.open(route), snapshot.board.unreadableDiagramCount == 0 else { return nil }
             let package = try await library.repository(for: route).packageURL(for: id)
             return LocalBoardSnapshot(
                 name: snapshot.manifest.name, board: snapshot.board, itemsDirectory: BoardStore(directory: package).itemsDirectory)

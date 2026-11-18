@@ -1,4 +1,5 @@
 import Foundation
+import MuralDiagram
 import MuralKit
 import MuralSync
 import Observation
@@ -244,6 +245,36 @@ struct CloudSyncControllerTests {
         await tab.session.flushAndPrepareToLeave()
         let afterFlush = try #require(await bridge.localBoard(id))
         #expect(afterFlush.board.item(id: draft.id) != nil, "depois de gravada, sobe")
+        await env.finish()
+    }
+
+    @Test("localBoard: com diagrama ilegível no arquivo nada sobe (o iCloud o apagaria); depois de a pessoa removê-lo, sobe")
+    func localBoardIsWithheldWhileADiagramIsUnreadable() async throws {
+        let env = try SyncEnvironment()
+        defer { env.removeFiles() }
+        let id = try await env.seed(name: "Local", items: [Self.note("um")])
+        let diagram = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "sincronizado")]))
+        let snapshot = try await env.editedSnapshot(id) {
+            $0.board.diagrams.append(diagram)
+            $0.board.formatVersion = $0.board.requiredFormatVersion
+        }
+        let repository = try await env.seedLibrary.repository(for: .saved(id))
+        try await repository.save(snapshot)
+        // O arquivo editado à mão (ou gravado por uma versão futura): o diagrama deixa de ser lido.
+        let file = await repository.packageURL(for: id).appendingPathComponent("board.json")
+        let json = String(decoding: try Data(contentsOf: file), as: UTF8.self)
+        try Data(json.replacingOccurrences(of: "\"rectangle\"", with: "\"hexagon\"").utf8).write(to: file)
+        let bridge = env.bridge()
+        #expect(await bridge.localBoard(id) == nil, "sem janela: o mural do disco, sem o diagrama, não sobe")
+
+        let tab = try #require(env.tabs.open(.saved(id), title: "Local"))
+        await waitUntil("a aba carregar") { tab.session.model != nil }
+        #expect(await bridge.localBoard(id) == nil, "com a janela aberta, também não")
+
+        #expect(tab.session.discardUnreadableDiagrams())
+        await tab.session.flushAndPrepareToLeave()
+        let resumed = try #require(await bridge.localBoard(id), "removido com o consentimento da pessoa, volta a subir")
+        #expect(resumed.board.diagrams.isEmpty && resumed.board.items.count == 1)
         await env.finish()
     }
 
