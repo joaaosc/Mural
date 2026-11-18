@@ -97,6 +97,26 @@ struct DiagramTwoMacsTests {
         #expect(await macs.guest.coordinator.issues()[macs.guest.boardID] == nil)
     }
 
+    @Test("Depois de a gravação voltar (diagramas ilegíveis removidos), o coordenador esquece a recusa e a busca completa volta já")
+    func forgettingTheSuspensionBringsTheFullFetchBack() async throws {
+        let macs = try await TwoMacs.make(board: Board(diagrams: [diagram("Base")]))
+        defer { macs.cleanUp() }
+        try await macs.settle()
+        try await macs.owner.edit { $0.diagrams[0].diagram.nodes[0].label = "Do dono" }
+        try await macs.owner.engine.sendChanges()
+        await macs.guest.host.failNextApply(1, with: BoardSyncHostError.persistenceSuspended)
+        try await macs.guest.engine.fetchChanges()
+        #expect(try await macs.guest.coordinator.zonesNeedingFullFetch().isEmpty)
+
+        // O app avisa depois da gravação local; sem outro Mac editar, a busca seguinte já traz o que foi recusado.
+        #expect(await macs.guest.coordinator.forgetSuspension(of: macs.guest.boardID))
+        #expect(try await macs.guest.coordinator.zonesNeedingFullFetch() == [macs.guestZone])
+        #expect(!(await macs.guest.coordinator.forgetSuspension(of: macs.guest.boardID)), "não havia mais recusa")
+        try await macs.guest.engine.fetchChanges()
+        #expect(labels(await macs.guest.board) == ["B", "Do dono"])
+        #expect(await macs.guest.coordinator.issues()[macs.guest.boardID] == nil)
+    }
+
     @Test("Falha passageira do host (disco cheio, janela fechando): a busca completa é repetida na busca seguinte")
     func transientHostFailureIsRetriedOnTheNextFetch() async throws {
         let macs = try await TwoMacs.make(board: Board(diagrams: [diagram("Base")]))

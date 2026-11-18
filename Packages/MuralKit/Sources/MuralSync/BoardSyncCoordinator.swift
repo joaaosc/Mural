@@ -417,6 +417,14 @@ public actor BoardSyncCoordinator {
         return pending
     }
 
+    /// O host voltou a gravar o mural (gravou uma mudança deste Mac, como a remoção dos diagramas ilegíveis): a recusa por gravação
+    /// suspensa deixa de valer e a busca completa pendente volta a `zonesNeedingFullFetch()`.
+    /// - Returns: se havia a recusa; quem chama pode buscar de novo já.
+    @discardableResult
+    public func forgetSuspension(of id: BoardID) -> Bool {
+        suspendedBoards.remove(id) != nil
+    }
+
     /// As zonas dos murais que precisam de busca completa, como este Mac as vê: os marcados porque o host não conseguiu gravar o que
     /// chegou e os adotados que esperam a primeira busca (`BoardSyncState.isAwaitingFirstFetch`). O motor busca cada uma inteira e
     /// entrega a `handleFullFetch(_:records:)`.

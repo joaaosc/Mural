@@ -383,8 +383,11 @@ final class CloudSyncController {
         await startTask?.value
         beginSending(id)
         defer { endSending(id) }
+        var resumed = false
         for scope in Self.scopes {
             guard let channel = channels[scope] else { continue }
+            // Uma gravação local prova que o mural voltou a gravar (ex.: os diagramas ilegíveis foram removidos).
+            if await channel.coordinator.forgetSuspension(of: id) { resumed = true }
             do {
                 let changes = try await channel.coordinator.pendingChanges(for: id)
                 guard !changes.isEmpty else { continue }
@@ -396,6 +399,8 @@ final class CloudSyncController {
             }
         }
         await refreshIssues()
+        // O que foi recusado enquanto a gravação estava suspensa só volta pela busca da zona inteira.
+        if resumed { await performFetch() }
     }
 
     /// Só toca em `sendingBoards` quando o mural entra no primeiro envio em andamento, para a interface não ser avisada à toa.
