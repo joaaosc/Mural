@@ -449,6 +449,30 @@ struct CloudKitConversionTests {
         #expect(!CloudKitMapping.isTransient(CKError(.quotaExceeded)) && !CloudKitMapping.isTransient(CKError(.permissionFailure)))
     }
 
+    @Test("Envio: lote grande demais e registro que caiu junto com outro voltam à fila do motor, e o lote seguinte vem menor")
+    func oversizedAndCollateralFailuresStayWithTheEngine() {
+        let big = ckRecord(name: "11111111-2222-3333-4444-555555555555")
+        let collateral = ckRecord(name: "22222222-2222-3333-4444-555555555555")
+        let collateralDelete = ckRecord(name: "33333333-2222-3333-4444-555555555555").recordID
+
+        let outcome = CloudKitMapping.sendOutcome(
+            savedRecords: [],
+            failedSaves: [(big, CKError(.limitExceeded)), (collateral, CKError(.batchRequestFailed))],
+            deletedRecordIDs: [],
+            failedDeletes: [collateralDelete: CKError(.batchRequestFailed)])
+
+        #expect(outcome.failures.isEmpty && outcome.refused.isEmpty)
+        #expect(
+            outcome.retriedByEngine == [
+                .save(CloudRecordID(big.recordID)), .save(CloudRecordID(collateral.recordID)), .delete(CloudRecordID(collateralDelete)),
+            ])
+        #expect(outcome.exceededRequestLimit)
+
+        let collateralOnly = CloudKitMapping.sendOutcome(
+            savedRecords: [], failedSaves: [(collateral, CKError(.batchRequestFailed))], deletedRecordIDs: [], failedDeletes: [:])
+        #expect(!collateralOnly.exceededRequestLimit, "só a recusa por tamanho encolhe o lote")
+    }
+
     @Test("Montar o registro: só cartão grande demais ou registro inválido tiram a pendência; erro de leitura a mantém")
     func recordBuildingErrorsKeepPending() {
         #expect(CloudKitMapping.dropsPendingSave(after: CardRecordMappingError.recordTooLarge(UUID())))

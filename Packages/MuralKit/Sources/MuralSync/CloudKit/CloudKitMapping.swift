@@ -169,6 +169,8 @@ enum CloudKitMapping {
         /// O que falhou por um motivo passageiro (`CloudKitMapping.isTransient`): não vai ao coordenador como recusa e continua na fila
         /// do motor, que tenta de novo com a própria espera. Fica fora de `zones`, para a troca de pendências não o tirar da fila.
         var retriedByEngine: Set<PendingChange> = []
+        /// O iCloud recusou o pedido por tamanho (`limitExceeded`): o motor parte os próximos lotes ao meio, como o CloudKit pede.
+        var exceededRequestLimit = false
 
         /// As zonas do que o coordenador recebe do evento (aceitos, apagados e recusas).
         var zones: Set<CloudZoneID> {
@@ -227,15 +229,18 @@ enum CloudKitMapping {
                 outcome.failures.append(saveFailure(for: error, recordID: recordID))
             }
         }
+        outcome.exceededRequestLimit =
+            failedSaves.contains { $0.error.code == .limitExceeded } || failedDeletes.values.contains { $0.code == .limitExceeded }
         return outcome
     }
 
     /// Erros que passam sozinhos (sem rede, servidor ocupado ou fora do ar, limite de pedidos, resposta perdida, conta indisponível
     /// por um momento, operação cancelada): reenviar depois resolve, então a mudança não é recusa nem sai da fila. Tratá-los como
-    /// recusa deixaria a mudança parada até a próxima gravação do mural.
+    /// recusa deixaria a mudança parada até a próxima gravação do mural. Também o lote recusado por tamanho (`limitExceeded`, que
+    /// volta em lotes menores) e o registro que só caiu junto com outro do mesmo lote (`batchRequestFailed`).
     static let transientErrorCodes: Set<CKError.Code> = [
         .networkFailure, .networkUnavailable, .serviceUnavailable, .zoneBusy, .requestRateLimited, .serverResponseLost,
-        .notAuthenticated, .accountTemporarilyUnavailable, .operationCancelled,
+        .notAuthenticated, .accountTemporarilyUnavailable, .operationCancelled, .limitExceeded, .batchRequestFailed,
     ]
 
     static func isTransient(_ error: CKError) -> Bool {
