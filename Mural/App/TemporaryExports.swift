@@ -1,4 +1,5 @@
 import Foundation
+import MuralSync
 
 /// Limpeza das pastas temporárias de exportação que ficaram para trás.
 ///
@@ -6,10 +7,13 @@ import Foundation
 /// temporária do contêiner. Quem recebe o arquivo (o painel de salvar ou a folha de compartilhamento do sistema) não avisa
 /// quando termina de usá-lo, então o envio deixa a pasta lá; um travamento no meio da exportação também. No lançamento,
 /// as que passaram de uma hora são apagadas. As cópias das imagens de um texto do Editor do Mural (`MuralEditorDraft-…`, de
-/// `EditorDraftInbox`) que ficaram porque o app saiu com a galeria aberta saem do mesmo jeito.
+/// `EditorDraftInbox`) que ficaram porque o app saiu com a galeria aberta saem do mesmo jeito, e também a pasta de uma busca
+/// completa do iCloud (`MuralFullFetch-…`) que o app não chegou a apagar porque caiu no meio.
 nonisolated enum TemporaryExports {
     /// Prefixos das pastas que o app cria para exportar ou receber.
-    static let prefixes = ["MuralExport-", "MuralShare-", EditorDraftInbox.copyPrefix]
+    static let prefixes = [
+        "MuralExport-", "MuralShare-", EditorDraftInbox.copyPrefix, CloudKitSyncEngine.fullFetchScratchPrefix,
+    ]
     /// Idade mínima para apagar: uma exportação em andamento (ou uma folha de compartilhamento aberta) nunca tem tanto.
     static let minimumAge: TimeInterval = 60 * 60
 

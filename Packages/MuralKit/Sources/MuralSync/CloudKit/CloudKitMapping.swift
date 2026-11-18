@@ -321,6 +321,15 @@ enum CloudKitMapping {
 
     // MARK: Busca
 
+    /// Se cabe copiar mais um arquivo da busca completa: ele vai para a pasta provisória e depois, como os `alreadyCopied` bytes já
+    /// copiados, para `Items/` do mural (duas cópias), deixando um quinto do espaço livre de reserva, como a importação de Fotos.
+    /// Sem saber o espaço livre (`nil`), não impede: parar a sincronização por uma leitura que falhou seria pior.
+    static func fullFetchCopyFits(fileSize: UInt64, alreadyCopied: UInt64, availableCapacity: UInt64?) -> Bool {
+        guard let availableCapacity else { return true }
+        let usable = availableCapacity - availableCapacity / 5
+        return alreadyCopied <= usable && fileSize <= (usable - alreadyCopied) / 2
+    }
+
     /// O que uma busca trouxe, no vocabulário do coordenador.
     struct FetchOutcome: Equatable {
         var saved: [CloudRecord] = []

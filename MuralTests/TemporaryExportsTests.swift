@@ -45,4 +45,17 @@ struct TemporaryExportsTests {
         #expect(TemporaryExports.sweep(in: root) == 0)
         #expect(FileManager.default.fileExists(atPath: recent.path))
     }
+
+    @Test("A pasta de uma busca completa do iCloud que sobrou de uma queda (MuralFullFetch-) sai depois de uma hora")
+    func removesOldFullFetchFolders() throws {
+        let root = try makeRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let scratch = root.appendingPathComponent("MuralFullFetch-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        try Data([1, 2, 3]).write(to: scratch.appendingPathComponent("arquivo"))
+
+        #expect(TemporaryExports.sweep(in: root) == 0, "a busca de agora pode estar copiando")
+        #expect(TemporaryExports.sweep(in: root, now: Date.now.addingTimeInterval(90 * 60)) == 1)
+        #expect(!FileManager.default.fileExists(atPath: scratch.path))
+    }
 }
