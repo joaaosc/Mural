@@ -37,7 +37,7 @@ enum NotesRichText {
             return inline(text, italic: true, style: style)
         case .code(let text):
             return plain(text, font: .monospacedSystemFont(ofSize: baseSize, weight: .regular))
-        case .image(let fileName, let alt):
+        case .image(let fileName, let alt, _):
             if let url = imageURL(fileName), let image = NSImage(contentsOf: url) {
                 let attachment = NSTextAttachment()
                 attachment.image = image

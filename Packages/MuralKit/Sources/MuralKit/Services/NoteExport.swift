@@ -18,7 +18,8 @@ public enum NoteExport {
         case listItem(marker: Marker, depth: Int, text: String)
         case quote(String)
         case code(String)
-        case image(fileName: String, alt: String)
+        /// `fraction` é a largura relativa à coluna (0,2…1), do título `NN%` da imagem; 1 quando não há.
+        case image(fileName: String, alt: String, fraction: Double = 1)
         /// Cartão embutido na nota (música, lembrete ou link), com o título da linha de imagem.
         case card(EmbeddedCard, title: String)
         case rule
@@ -88,7 +89,7 @@ public enum NoteExport {
                     .paragraph(reading.text)
                 }
             } else {
-                .image(fileName: image.source, alt: reading.text)
+                .image(fileName: image.source, alt: reading.text, fraction: NoteImageMarkup.sizeFraction(of: image))
             }
         }
     }

@@ -43,6 +43,13 @@ struct NoteExportTests {
         #expect(blocks.last == .rule)
     }
 
+    @Test("a imagem leva a fração do título NN%, e 1 sem título")
+    func imageFraction() {
+        let blocks = NoteExport.blocks(for: note("![A](a.png \"50%\")\n\n![B](b.png)"))
+        #expect(blocks.contains(.image(fileName: "a.png", alt: "A", fraction: 0.5)))
+        #expect(blocks.contains(.image(fileName: "b.png", alt: "B", fraction: 1)))
+    }
+
     @Test("linha de cartão embutido vira bloco .card quando a nota o guarda, e parágrafo quando não")
     func embeddedCard() {
         let id = UUID()
