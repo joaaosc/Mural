@@ -29,6 +29,12 @@ if ! codesign --verify --deep --strict --all-architectures --verbose=4 "$app"; t
     exit 1
 fi
 codesign -d --entitlements - --xml "$app" > "$work/entitlements.plist"
+# Quarentena em qualquer arquivo do pacote indica cópia baixada/não exportada.
+if quarantined="$(xattr -r "$app" 2>/dev/null | grep 'com.apple.quarantine' || true)"; [[ -n "$quarantined" ]]; then
+    echo 'ERRO: arquivos com com.apple.quarantine no pacote:' >&2
+    echo "$quarantined" >&2
+    exit 1
+fi
 /usr/bin/python3 - "$app" "$work/entitlements.plist" "$work/signature.txt" <<'PY'
 import pathlib, plistlib, sys
 app = pathlib.Path(sys.argv[1])
@@ -37,14 +43,15 @@ signature = pathlib.Path(sys.argv[3]).read_text()
 errors = []
 for key in ('com.apple.security.app-sandbox', 'com.apple.security.network.client',
             'com.apple.security.files.user-selected.read-write',
-            'com.apple.security.personal-information.calendars'):
+            'com.apple.security.personal-information.calendars',
+            # Só para listar os atalhos do app Atalhos (NSAppleEventsUsageDescription): uso deliberado.
+            'com.apple.security.automation.apple-events'):
     if ent.get(key) is not True:
         errors.append(f'Permissão necessária ausente: {key}')
 for key, value in ent.items():
     if value and (key.startswith('com.apple.security.temporary-exception.') or
                   key.startswith('com.apple.security.cs.') or
                   key in ('com.apple.security.get-task-allow', 'get-task-allow',
-                          'com.apple.security.automation.apple-events',
                           'com.apple.security.network.server')):
         errors.append(f'Permissão inesperada em distribuição: {key}')
 # O arquivo de entitlements do projeto diz "development"; a exportação para a loja troca para "production".
@@ -67,7 +74,8 @@ if 'TeamIdentifier=33FPG9442W' not in signature:
 info = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
 if info.get('CFBundleIdentifier') != 'com.joaocosta.Mural':
     errors.append('Bundle ID diferente do projeto.')
-for key in ('NSRemindersFullAccessUsageDescription', 'NSAppleMusicUsageDescription'):
+for key in ('NSRemindersFullAccessUsageDescription', 'NSAppleMusicUsageDescription',
+            'NSAppleEventsUsageDescription', 'NSCalendarsFullAccessUsageDescription'):
     if not info.get(key):
         errors.append(f'Descrição de uso ausente: {key}')
 if info.get('CKSharingSupported') is not True:
@@ -85,6 +93,31 @@ else:
     for category, reason in [('UserDefaults', 'CA92.1'), ('FileTimestamp', 'C617.1'), ('DiskSpace', 'E174.1')]:
         if reason not in reasons.get('NSPrivacyAccessedAPICategory' + category, []):
             errors.append(f'Manifesto sem {category}: {reason}')
+# Auxiliar embutido (Editor do Mural): sandbox, mesmo App Group, manifesto e mesma versão do app.
+import subprocess
+helpers = sorted((app / 'Contents/Helpers').glob('*.app'))
+if not helpers:
+    errors.append('Nenhum auxiliar em Contents/Helpers.')
+for helper in helpers:
+    out = subprocess.run(['codesign', '-d', '--entitlements', '-', '--xml', str(helper)], capture_output=True)
+    try:
+        hent = plistlib.loads(out.stdout)
+    except Exception:
+        errors.append(f'{helper.name}: entitlements ilegíveis.')
+        hent = {}
+    if hent.get('com.apple.security.app-sandbox') is not True:
+        errors.append(f'{helper.name}: App Sandbox desligada.')
+    if '33FPG9442W.com.joaocosta.Mural' not in (hent.get('com.apple.security.application-groups') or []):
+        errors.append(f'{helper.name}: faltou o grupo 33FPG9442W.com.joaocosta.Mural.')
+    if not (helper / 'Contents/Resources/PrivacyInfo.xcprivacy').exists():
+        errors.append(f'{helper.name}: PrivacyInfo.xcprivacy ausente.')
+    hinfo = plistlib.loads((helper / 'Contents/Info.plist').read_bytes())
+    for key in ('CFBundleShortVersionString', 'CFBundleVersion'):
+        if hinfo.get(key) != info.get(key):
+            errors.append(f'{helper.name}: {key} {hinfo.get(key)} diferente do app ({info.get(key)}).')
+# WeatherKit exige o serviço no portal também; ausente só avisa (o cartão de clima fica sem dados).
+if not ent.get('com.apple.developer.weatherkit'):
+    print('AVISO: com.apple.developer.weatherkit ausente nos entitlements.', file=sys.stderr)
 for error in errors:
     print('ERRO:', error, file=sys.stderr)
 if errors:
