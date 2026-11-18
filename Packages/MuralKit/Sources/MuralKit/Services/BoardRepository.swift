@@ -160,8 +160,8 @@ public actor BoardRepository {
                 try FileManager.default.moveItem(at: viewStateURL, to: quarantineURL)
                 let validation = BoardWorkspaceState(contentRevision: manifest.contentRevision)
                     .canonicalized(for: board)
-                // Sem um view-state.json novo a biblioteca recusaria o pacote incompleto na abertura seguinte e na listagem.
-                // Se a gravação falhar, o retorno continua o mesmo e o próximo load trata o arquivo como ausente.
+                // O estado padrão vai ao disco para a quarentena não se repetir. Se a gravação falhar (disco cheio), o retorno
+                // continua o mesmo e o próximo load trata o arquivo como ausente: a biblioteca não exige o view-state.json.
                 try? encode(validation.state).write(to: viewStateURL, options: .atomic)
                 return BoardRepositoryLoadResult(
                     snapshot: BoardRepositorySnapshot(manifest: manifest, board: board, workspace: validation.state),

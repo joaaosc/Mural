@@ -677,12 +677,13 @@ public actor BoardLibrary {
         }
     }
 
+    /// O `view-state.json` não entra: a leitura trata a falta dele (estado padrão) e a gravação seguinte o recria. Exigi-lo
+    /// sumia com o mural da lista para sempre quando a regravação depois da quarentena falhava (disco cheio).
     private func validateCompletePackage(_ package: URL) throws {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: package.path, isDirectory: &isDirectory), isDirectory.boolValue,
             FileManager.default.fileExists(atPath: package.appendingPathComponent("manifest.json").path),
             FileManager.default.fileExists(atPath: package.appendingPathComponent("board.json").path),
-            FileManager.default.fileExists(atPath: package.appendingPathComponent("view-state.json").path),
             FileManager.default.fileExists(atPath: package.appendingPathComponent("Items", isDirectory: true).path)
         else { throw BoardLibraryError.invalidPackage(package) }
     }

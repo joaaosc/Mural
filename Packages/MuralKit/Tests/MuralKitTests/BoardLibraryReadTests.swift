@@ -215,6 +215,24 @@ struct BoardLibraryReadTests {
         #expect(try await library.listSavedReport().entries.map(\.route) == [created.route])
     }
 
+    @Test("Sem view-state.json (quarentena cuja regravação falhou) o mural continua na listagem, abre e volta a gravá-lo")
+    func missingViewStateKeepsBoardListedAndOpenable() async throws {
+        let directory = try makeRoot()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let created = try await createBoard("Sem estado", in: library)
+        try await save(Board(items: [sticky]), to: created.route, in: library)
+        let viewState = created.package.appendingPathComponent("view-state.json")
+        try FileManager.default.removeItem(at: viewState)
+
+        #expect(try await library.listSavedReport().entries.map(\.route) == [created.route])
+        let opened = try #require(await library.open(created.route))
+        #expect(opened.board == Board(items: [sticky]))
+
+        try await save(Board(), to: created.route, in: library)
+        #expect(FileManager.default.fileExists(atPath: viewState.path), "a gravação seguinte põe o estado de volta")
+    }
+
     @Test("Um manifest.json ilegível também não impede a leitura do board.json")
     func unreadableManifestIsNotRead() async throws {
         let directory = try makeRoot()
