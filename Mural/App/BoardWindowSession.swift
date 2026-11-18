@@ -206,6 +206,10 @@ final class BoardWindowSession {
     @ObservationIgnored private var leaveFlushTask: Task<Void, Never>?
     @ObservationIgnored private var windowCloseTask: Task<Void, Never>?
     @ObservationIgnored private var windowCloseHandled = false
+    /// O fechamento começou e ainda não terminou: a última edição pode não ter chegado à sessão de domínio.
+    var isClosing: Bool { windowCloseHandled && !isClosed }
+    /// Prazo para esperar o fechamento de outra janela do mesmo mural antes de carregar; passou dele, erro em vez do mural velho.
+    private static let closingWaitDeadline = Duration.seconds(15)
     @ObservationIgnored private var exportTask: Task<Void, Never>?
     @ObservationIgnored private var photoImportTask: Task<Void, Never>?
     @ObservationIgnored private var photoImportOperationID: UUID?
@@ -387,6 +391,18 @@ final class BoardWindowSession {
     private func loadOnce() async {
         guard model == nil, !isClosed, route != .library else { return }
         restorationPhase = .loading
+        // ⌘W e reabrir na hora: a janela que saiu ainda entrega a última edição ao domínio. Ler antes traria o mural de antes, e a
+        // próxima gravação daqui apagaria a edição sem conflito (a geração é relida antes de gravar).
+        for other in openSessions.live where other !== self && other.boardID == boardID && other.isClosing {
+            let closed = await runWithDeadline(Self.closingWaitDeadline) {
+                await other.handleWindowWillClose()
+                return true
+            }
+            guard closed != nil else {
+                error = "O mural ainda está sendo gravado pela aba que fechou. Tente de novo em instantes."
+                return
+            }
+        }
         do {
             let session = try await registry.acquire(route)
             ownsRegistryReference = true

@@ -355,7 +355,9 @@ final class MuralTabs {
         guard let closing = removeTab(id) else { return }
         // A expansão em "Abertos" some com a aba; a de uma pasta continua, porque a linha segue lá.
         if expandedSidebarRows[closing.boardID] == SidebarSections.openID { expandedSidebarRows[closing.boardID] = nil }
-        Task { await closing.session.handleWindowWillClose() }
+        // Imediata: a sessão fica marcada como "fechando" antes de este método voltar, e reabrir o mural em seguida espera a
+        // gravação dela em vez de ler o estado de antes (`BoardWindowSession.loadOnce`).
+        Task.immediate { @MainActor in await closing.session.handleWindowWillClose() }
         if tabs.isEmpty {
             closeWindow()
         }
@@ -399,7 +401,7 @@ final class MuralTabs {
             activate(tab)
         }
         libraryRevision &+= 1
-        Task { await old.session.handleWindowWillClose() }
+        Task.immediate { @MainActor in await old.session.handleWindowWillClose() }  // marcada como "fechando" já, como em `close`
     }
 
     /// A aba que tinha a sessão (o `RootView` conhece a sessão, não a aba).

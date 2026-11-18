@@ -158,6 +158,33 @@ struct MuralTabsTests {
         await reopened.handleWindowWillClose()
     }
 
+    @Test("Fechar a aba e reabrir o mesmo mural na hora traz a última edição, e a gravação seguinte não a apaga")
+    func reopeningRightAfterClosingKeepsTheLastEdit() async throws {
+        let (library, directory) = try makeLibrary()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (tabs, _) = makeTabs(library)
+        let route = try await library.createNamedBoard("Reabrir")
+        let tab = try #require(tabs.open(route))
+        await waitUntil("o mural carregar") { tab.session.model != nil }
+        let first = try #require(tab.session.model?.importText("antes de fechar"))
+        tab.session.captureBoardIfNeeded()
+
+        // ⌘W e reabrir sem esperar a gravação da aba que saiu.
+        tabs.close(tab.id)
+        let reopened = try #require(tabs.open(route))
+        await waitUntil("o mural reabrir") { reopened.session.model != nil || reopened.session.error != nil }
+        #expect(reopened.session.model?.item(id: first.id) != nil, "a aba nova vê a última edição da que fechou")
+
+        let second = try #require(reopened.session.model?.importText("depois de reabrir"))
+        reopened.session.captureBoardIfNeeded()
+        await tabs.closeAll()
+        let check = BoardWindowSession(route: route, registry: tabs.registry)
+        await check.load()
+        #expect(check.model?.item(id: first.id) != nil, "a gravação da aba nova não apagou a edição")
+        #expect(check.model?.item(id: second.id) != nil)
+        await check.handleWindowWillClose()
+    }
+
     @Test("Com uma folha aberta, a troca e o fechamento da aba ativa são recusados")
     func sheetBlocksSwitchingAndClosingSelected() async throws {
         let (library, directory) = try makeLibrary()
