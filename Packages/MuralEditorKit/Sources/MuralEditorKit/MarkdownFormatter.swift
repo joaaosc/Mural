@@ -435,7 +435,7 @@ public nonisolated enum MarkdownFormatter {
             label = source.string(segment)
         }
         let escaped = label.replacing("[", with: "\\[").replacing("]", with: "\\]")
-        let piece = MarkdownUnits.of("[\(escaped)](\(linkDestination(for: url)))")
+        let piece = MarkdownUnits.of("[\(escaped)](\(NoteMarkdownExport.linkDestination(for: url)))")
         var edits = MarkdownEdits()
         edits.replace(replaced, with: piece)
         let cursor = replaced.lowerBound + piece.count
@@ -459,22 +459,6 @@ public nonisolated enum MarkdownFormatter {
         if url.scheme?.lowercased() == "mailto" { return url.absoluteString.dropFirst("mailto:".count).description }
         guard let host = url.host(percentEncoded: false), !host.isEmpty else { return url.absoluteString }
         return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
-    }
-
-    /// O endereço como destino de link: espaços, parênteses e sinais de menor e maior escapados, que fechariam o link no meio.
-    private static func linkDestination(for url: URL) -> String {
-        var result = ""
-        for character in url.absoluteString {
-            switch character {
-            case " ": result += "%20"
-            case "(": result += "%28"
-            case ")": result += "%29"
-            case "<": result += "%3C"
-            case ">": result += "%3E"
-            default: result.append(character)
-            }
-        }
-        return result
     }
 
     // MARK: Resultado

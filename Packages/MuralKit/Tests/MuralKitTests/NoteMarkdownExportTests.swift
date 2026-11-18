@@ -1,0 +1,200 @@
+import Foundation
+import Testing
+
+@testable import MuralKit
+
+@Suite("NoteMarkdownExport")
+struct NoteMarkdownExportTests {
+    private let cardID = UUID(uuidString: "5B0F4C2E-8C0B-4B1F-9D75-3E1A7F2A9C01")!
+    private let photo = "7C1D5E3F-9D1C-4C2A-8E86-4F2B8A3BAD02.png"
+
+    private func card(_ title: String = "Faixa") -> EmbeddedCard {
+        .music(MusicSnapshot(kind: .song, catalogID: "1", title: title, subtitle: "Artista"))
+    }
+
+    private func note(_ text: String, title: String = "", cards: [EmbeddedCard] = []) -> BoardItem {
+        BoardItem(
+            kind: .text, title: title, text: text,
+            attachments: cards.map {
+                NoteAttachment(fileName: NoteImageMarkup.cardAttachmentName(for: cardID), pixelWidth: 0, pixelHeight: 0, card: $0)
+            })
+    }
+
+    private func export(
+        _ item: BoardItem, line: (EmbeddedCard, String) -> String? = { _, title in "> **Música** · \(title)" },
+        path: (String) -> String? = { "imagens/\($0)" }
+    ) -> String {
+        NoteMarkdownExport.markdown(for: item, cardLine: line, imagePath: path)
+    }
+
+    private var cardLine: String { NoteImageMarkup.cardLine(id: cardID, title: "Faixa") }
+
+    // MARK: Texto fora das linhas internas
+
+    @Test("texto sem linha interna sai byte a byte igual")
+    func plainTextIsIdentical() {
+        let text =
+            "# Título\n\nParágrafo com  dois espaços  \ne **negrito** `código`.\n\n- a\n  - b\n1. x\n\n> citação\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n---\n\n==marca== e <b>html</b> &amp;\n"
+        #expect(export(note(text)) == text)
+    }
+
+    @Test("texto sem quebra no fim ganha uma")
+    func endsWithNewline() {
+        #expect(export(note("Olá")) == "Olá\n")
+        #expect(export(note("Olá\n\n\n")) == "Olá\n\n\n")
+    }
+
+    @Test("CRLF fica como está e o bloco do cartão respeita a linha em branco")
+    func crlf() {
+        let text = "a\r\n\r\n\(cardLine)\r\n\r\nb\r\n"
+        #expect(export(note(text, cards: [card()])) == "a\r\n\r\n> **Música** · Faixa\r\n\r\nb\r\n")
+    }
+
+    @Test("bloco de código não muda, mesmo com linhas internas dentro")
+    func codeBlockIntact() {
+        let text = "```\n\(cardLine)\n![x](\(photo) \"50%\")\n\(NoteImageMarkup.pendingLine(token: cardID))\n```\n"
+        #expect(export(note(text, cards: [card()])) == text)
+        let indented = "    \(cardLine)\n"
+        #expect(export(note(indented, cards: [card()])) == indented)
+    }
+
+    // MARK: Cartões embutidos
+
+    @Test("cartão embutido vira uma linha, com linha em branco em volta")
+    func cardBecomesBlock() {
+        let item = note("antes\n\(cardLine)\ndepois", cards: [card()])
+        #expect(export(item) == "antes\n\n> **Música** · Faixa\n\ndepois\n")
+    }
+
+    @Test("a linha em branco depois do bloco de citação é garantida")
+    func blankLineAfterQuote() {
+        let item = note("\(cardLine)\ntexto", cards: [card()])
+        #expect(export(item) == "> **Música** · Faixa\n\ntexto\n")
+    }
+
+    @Test("cartão com a linha devolvendo nil sai como o título")
+    func cardLineNilFallsBackToTitle() {
+        let item = note("a\n\n\(cardLine)\n", cards: [card("Faixa *x*")])
+        #expect(export(item, line: { _, _ in nil }) == "a\n\nFaixa \\*x\\*\n")
+    }
+
+    @Test("o título é o do cartão, não o da linha que perdeu o colchete")
+    func titleComesFromCard() {
+        let item = note(NoteImageMarkup.cardLine(id: cardID, title: "A]B"), cards: [card("A]B")])
+        #expect(export(item, line: { _, title in title }) == "A]B\n")
+    }
+
+    @Test("cartão dentro de item de lista e de citação vira o título")
+    func cardInsideListAndQuote() {
+        let item = note("- \(cardLine)\n\n> veja \(cardLine) hoje\n", cards: [card("Faixa _1_")])
+        #expect(export(item) == "- Faixa \\_1\\_\n\n> veja Faixa \\_1\\_ hoje\n")
+    }
+
+    @Test("cartão dentro de tabela vira o título")
+    func cardInsideTable() {
+        let item = note("| a | b |\n|---|---|\n| \(cardLine) | 2 |\n", cards: [card("A|B")])
+        #expect(export(item) == "| a | b |\n|---|---|\n| A\\|B | 2 |\n")
+    }
+
+    @Test("cartão que não existe mais vira o título como parágrafo, com o marcador escapado")
+    func missingCard() {
+        let heading = NoteImageMarkup.cardLine(id: cardID, title: "# Plano")
+        #expect(export(note("a\n\n\(heading)\n\nb")) == "a\n\n\\# Plano\n\nb\n")
+        for (title, expected) in [("> x", "\\> x"), ("- x", "\\- x"), ("1. x", "1\\. x"), ("+ x", "\\+ x")] {
+            let line = NoteImageMarkup.cardLine(id: cardID, title: title)
+            #expect(export(note(line)) == expected + "\n")
+        }
+    }
+
+    @Test("campo livre: colchete, asterisco, sublinhado, quebra de linha, & e *NSYNC")
+    func freeFieldsAreEscaped() {
+        #expect(NoteMarkdownExport.escaped("A [b] *c* _d_\n e") == "A \\[b\\] \\*c\\* \\_d\\_ e")
+        #expect(NoteMarkdownExport.escaped("AT&T") == "AT\\&T")
+        #expect(NoteMarkdownExport.escaped("*NSYNC") == "\\*NSYNC")
+        #expect(NoteMarkdownExport.escaped("a`b\\c<d~e|f") == "a\\`b\\\\c\\<d\\~e\\|f")
+        #expect(NoteMarkdownExport.escaped("  muito   espaço \n") == "muito espaço")
+        let item = note(cardLine, cards: [card("*NSYNC & AT&T")])
+        #expect(export(item, line: { _, _ in nil }) == "\\*NSYNC \\& AT\\&T\n")
+    }
+
+    // MARK: Imagens
+
+    @Test("imagem da nota perde o NN% e aponta para imagens/")
+    func attachmentImage() {
+        let item = note("a\n\n![Foto](\(photo) \"50%\")\n\nb")
+        #expect(export(item) == "a\n\n![Foto](imagens/\(photo))\n\nb\n")
+    }
+
+    @Test("imagem sem arquivo fica só com o texto alternativo")
+    func attachmentImageWithoutFile() {
+        let item = note("a\n\n![Foto](\(photo))\n\nb")
+        #expect(export(item, path: { _ in nil }) == "a\n\nFoto\n\nb\n")
+    }
+
+    @Test("imagem de fora fica como está")
+    func externalImageIntact() {
+        let text = "![x](https://example.com/a.png \"50%\")\n\n![y](pasta/b.png)\n"
+        #expect(export(note(text)) == text)
+    }
+
+    @Test("a linha provisória mural-colando sai sem deixar linha em branco a mais")
+    func pendingLineRemoved() {
+        let pending = NoteImageMarkup.pendingLine(token: cardID)
+        #expect(export(note("a\n\n\(pending)\n\nb")) == "a\n\nb\n")
+    }
+
+    // MARK: Apple Music por endereço
+
+    @Test("parágrafo que é só um endereço do Apple Music: nil deixa como está, linha troca")
+    func appleMusicParagraph() {
+        let url = "https://music.apple.com/br/album/a-night-at-the-opera/1440650428"
+        let text = "Ouça:\n\n\(url)\n\nfim\n"
+        #expect(export(note(text), line: { _, _ in nil }) == text)
+        #expect(export(note(text), line: { _, _ in "> **Álbum**" }) == "Ouça:\n\n> **Álbum**\n\nfim\n")
+        let withText = "Ouça \(url) hoje\n"
+        #expect(export(note(withText), line: { _, _ in "> x" }) == withText)
+    }
+
+    // MARK: Título, lista e post-it
+
+    @Test("# título só entra quando o corpo ainda não começa com ele")
+    func titleHeading() {
+        #expect(export(note("texto", title: "Ideias")) == "# Ideias\n\ntexto\n")
+        #expect(export(note("# Ideias\n\ntexto", title: "Ideias")) == "# Ideias\n\ntexto\n")
+        #expect(export(note("Ideias do dia", title: "Ideias")) == "Ideias do dia\n")
+        #expect(export(note("# Outro\n\ntexto", title: "Ideias")) == "# Ideias\n\n# Outro\n\ntexto\n")
+        #expect(export(note("texto", title: "A [b] *c*")) == "# A \\[b\\] \\*c\\*\n\ntexto\n")
+        #expect(export(note("", title: "Só título")) == "# Só título\n")
+    }
+
+    @Test("lista com seção depois de tarefas")
+    func checklist() {
+        let document = ChecklistDocument(
+            title: "Mercado", intro: "Para *sábado*",
+            sections: [
+                ChecklistSection(title: "", entries: [ChecklistEntry(text: "Pão", isDone: true), ChecklistEntry(text: "Leite & ovos")]),
+                ChecklistSection(title: "Frutas", entries: [ChecklistEntry(text: "Uva")]),
+            ])
+        let item = BoardItem(kind: .checklist, title: "Mercado", checklist: document)
+        #expect(
+            export(item)
+                == "# Mercado\n\nPara *sábado*\n\n- [x] Pão\n- [ ] Leite \\& ovos\n\n## Frutas\n\n- [ ] Uva\n")
+    }
+
+    @Test("post-it sai com o texto como está")
+    func sticky() {
+        #expect(export(BoardItem(kind: .sticky, title: "T", text: "Comprar **pão**")) == "Comprar **pão**\n")
+    }
+
+    @Test("cartões que não são texto não geram nada")
+    func otherKinds() {
+        #expect(export(BoardItem(kind: .folder, title: "Pasta")) == "")
+        #expect(export(note("", title: "")) == "")
+    }
+
+    @Test("endereço de link escapa espaço, parênteses e sinais de menor e maior")
+    func linkDestination() {
+        let url = URL(string: "https://example.com/a%20b(c)")!
+        #expect(NoteMarkdownExport.linkDestination(for: url) == "https://example.com/a%20b%28c%29")
+    }
+}
