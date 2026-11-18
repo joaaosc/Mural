@@ -7,19 +7,34 @@ enum NotesRichText {
     private static let baseSize: CGFloat = 13
     private static let indentStep: CGFloat = 18
 
+    /// Tamanho da área útil de uma página, usado só pelo PDF para dar tamanho às imagens.
+    struct ImageArea {
+        let columnWidth: CGFloat
+        let maxHeight: CGFloat
+    }
+
+    /// `imageArea` e `cardText` são só do PDF: sem eles a saída é a que vai ao Notas. `cardText` devolve o Markdown em linha de
+    /// um cartão embutido (`nil` mantém a linha simples).
     static func attributedString(
         for blocks: [NoteExport.Block],
+        imageArea: ImageArea? = nil,
+        cardText: ((EmbeddedCard, String) -> String?)? = nil,
         imageURL: (String) -> URL?
     ) -> NSAttributedString {
         let result = NSMutableAttributedString()
         for block in blocks {
             if result.length > 0 { result.append(NSAttributedString(string: "\n")) }
-            result.append(piece(for: block, imageURL: imageURL))
+            result.append(piece(for: block, imageArea: imageArea, cardText: cardText, imageURL: imageURL))
         }
         return result
     }
 
-    private static func piece(for block: NoteExport.Block, imageURL: (String) -> URL?) -> NSAttributedString {
+    private static func piece(
+        for block: NoteExport.Block,
+        imageArea: ImageArea?,
+        cardText: ((EmbeddedCard, String) -> String?)?,
+        imageURL: (String) -> URL?
+    ) -> NSAttributedString {
         switch block {
         case .title(let text):
             return plain(text, font: .systemFont(ofSize: 22, weight: .bold))
@@ -37,18 +52,34 @@ enum NotesRichText {
             return inline(text, italic: true, style: style)
         case .code(let text):
             return plain(text, font: .monospacedSystemFont(ofSize: baseSize, weight: .regular))
-        case .image(let fileName, let alt, _):
+        case .image(let fileName, let alt, let fraction):
             if let url = imageURL(fileName), let image = NSImage(contentsOf: url) {
                 let attachment = NSTextAttachment()
                 attachment.image = image
+                if let imageArea { attachment.bounds = bounds(of: image, fraction: fraction, in: imageArea) }
                 return NSAttributedString(attachment: attachment)
             }
             return plain(alt, font: .systemFont(ofSize: baseSize))
         case .card(let card, let title):
+            if let text = cardText?(card, title) { return inline(text) }
             return plain(cardLine(card, title: title), font: .systemFont(ofSize: baseSize))
         case .rule:
             return plain(String(repeating: "—", count: 20), font: .systemFont(ofSize: baseSize))
         }
+    }
+
+    /// Largura = coluna × fração, sem ampliar além do tamanho real; a altura acompanha a proporção e, se passar da página,
+    /// os dois lados diminuem juntos (uma imagem mais alta que a página não pode travar a paginação).
+    private static func bounds(of image: NSImage, fraction: Double, in area: ImageArea) -> CGRect {
+        let size = image.size
+        guard size.width > 0, size.height > 0 else { return .zero }
+        var width = min(area.columnWidth * fraction, size.width)
+        var height = width * size.height / size.width
+        if height > area.maxHeight {
+            height = area.maxHeight
+            width = height * size.width / size.height
+        }
+        return CGRect(x: 0, y: 0, width: width, height: height)
     }
 
     /// Linha de texto simples de um cartão embutido: música "título — subtítulo", lembrete só o título, link "título (endereço)".
