@@ -167,4 +167,63 @@ final class CardContextMenuUITests: XCTestCase {
         card.rightClick()
         assertNoteMenu(in: app)
     }
+
+    // MARK: Exportar nota
+
+    /// Abre o menu da nota e o submenu "Exportar", e devolve o item pedido dele.
+    @MainActor
+    private func exportItem(_ title: String, in app: XCUIApplication, on card: XCUIElement) -> XCUIElement? {
+        card.hover()
+        card.rightClick()
+        guard let submenu = shownMenuItem("Exportar", in: app) else { return nil }
+        submenu.click()
+        return shownMenuItem(title, in: app)
+    }
+
+    /// O menu de uma nota tem "Exportar" com os dois itens.
+    @MainActor
+    func testNoteMenuHasExportSubmenu() throws {
+        let app = launch()
+        let card = app.buttons["Design Philosophy"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        XCTAssertNotNil(exportItem("Markdown…", in: app, on: card), "o submenu Exportar deveria ter Markdown…")
+        XCTAssertNotNil(shownMenuItem("Copiar como Markdown", in: app), "o submenu Exportar deveria ter Copiar como Markdown")
+        app.typeKey(.escape, modifierFlags: [])
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
+    /// "Copiar como Markdown" põe na área de transferência o texto da nota, com o título e sem a sintaxe interna do Mural.
+    @MainActor
+    func testCopyAsMarkdownPutsPlainTextOnThePasteboard() throws {
+        let app = launch()
+        let card = app.buttons["Design Philosophy"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        NSPasteboard.general.clearContents()
+        let item = try XCTUnwrap(exportItem("Copiar como Markdown", in: app, on: card))
+        item.click()
+        let copied = NSPredicate { _, _ in NSPasteboard.general.string(forType: .string) != nil }
+        wait(for: [XCTNSPredicateExpectation(predicate: copied, object: nil)], timeout: 10)
+        let text = try XCTUnwrap(NSPasteboard.general.string(forType: .string), "a área de transferência deveria ter texto")
+        XCTAssertTrue(text.contains("Design Philosophy"), "o texto deveria ter o título da nota")
+        XCTAssertFalse(text.contains("mural-card:"), "nada interno do Mural no texto")
+        XCTAssertTrue(text.hasSuffix("\n"), "o texto termina com quebra de linha")
+    }
+
+    /// "Markdown…" abre o painel de salvar com o nome da nota; Esc o cancela.
+    @MainActor
+    func testExportMarkdownOpensTheSavePanelWithTheNoteName() throws {
+        let app = launch()
+        let card = app.buttons["Design Philosophy"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        let item = try XCTUnwrap(exportItem("Markdown…", in: app, on: card))
+        item.click()
+        let panel = app.sheets.firstMatch
+        XCTAssertTrue(panel.waitForExistence(timeout: 30), "o painel de salvar a nota deveria abrir")
+        let name = panel.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            (name.value as? String ?? "").contains("Design Philosophy"), "o nome sugerido deveria ser o da nota: \(name.value ?? "")")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 10), "Esc cancela o painel")
+    }
 }
