@@ -53,8 +53,13 @@ struct TagEditorSheet: View {
                 // Sem `.defaultAction`: o Return é do campo (acrescenta ou, vazio, salva); os dois juntos fariam duas coisas.
                 Button("Salvar") {
                     // O que está no campo e não foi acrescentado (sem Return) entra antes de gravar, em vez de se perder.
-                    if normalizedDraft != nil { add() }
-                    onSave()
+                    // O `onSave` roda no turno seguinte: a lista nova já chegou ao dono do estado.
+                    if normalizedDraft != nil {
+                        add()
+                        Task { onSave() }
+                    } else {
+                        onSave()
+                    }
                 }
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("tag-editor-save")
