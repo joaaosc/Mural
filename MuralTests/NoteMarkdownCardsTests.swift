@@ -195,4 +195,24 @@ struct NoteMarkdownCardsTests {
         #expect(await NoteMarkdownCards.completedMusic(in: note(with: station), using: fake).isEmpty)
         #expect(await NoteMarkdownCards.completedMusic(in: note(with: unknown), using: fake).isEmpty)
     }
+
+    @Test("título de lembrete começando por # ou > não vira título nem citação")
+    func reminderTitleMarker() {
+        let heading = ReminderSnapshot(identifier: "1", title: "# Plano")
+        let quote = ReminderSnapshot(identifier: "1", title: "> nota")
+        #expect(parts(.reminder(heading)).text == "\\# Plano")
+        #expect(parts(.reminder(quote)).text == "\\> nota")
+    }
+
+    @Test("depois do teto total não começa consulta nova")
+    func totalLimitStopsNewLookups() async {
+        let text = (1...5).map { "https://music.apple.com/br/song/faixa/\($0)" }.joined(separator: "\n\n")
+        let item = BoardItem(kind: .text, title: "", text: text)
+        let fake = FakeMusic(arguments: [])
+        fake.lookupDelay = .milliseconds(120)
+        _ = await NoteMarkdownCards.completedMusic(
+            in: item, using: fake, limit: .seconds(2), totalLimit: .milliseconds(200))
+        #expect(fake.lookupCalls.count >= 1)
+        #expect(fake.lookupCalls.count < 5)
+    }
 }

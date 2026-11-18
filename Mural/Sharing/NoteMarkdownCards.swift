@@ -56,7 +56,8 @@ enum NoteMarkdownCards {
         }
         let list = NoteMarkdownExport.escaped(reminder.listTitle)
         if !list.isEmpty { details.append("lista \(list)") }
-        return NoteMarkdownExport.escaped(title) + (details.isEmpty ? "" : dash + details.joined(separator: ", "))
+        return NoteMarkdownExport.escapingLeadingMarker(of: NoteMarkdownExport.escaped(title))
+            + (details.isEmpty ? "" : dash + details.joined(separator: ", "))
     }
 
     private static func text(_ link: LinkInfo, title: String) -> String {
@@ -106,12 +107,15 @@ extension NoteMarkdownCards {
     /// consultando o catálogo, com prazo por consulta. Devolve só o que chegou, por snapshot original. Nunca pede permissão e não
     /// consulta sem ela; falha, prazo estourado ou item que não existe deixam a música como estava.
     static func completedMusic(
-        in item: BoardItem, using music: any MusicProviding, limit: Duration = .seconds(3)
+        in item: BoardItem, using music: any MusicProviding, limit: Duration = .seconds(3), totalLimit: Duration = .seconds(6)
     ) async -> [MusicSnapshot: MusicSnapshot] {
         guard music.access == .granted else { return [:] }
         var completed: [MusicSnapshot: MusicSnapshot] = [:]
+        let start = ContinuousClock.now
         for poor in NoteMarkdownExport.musicSnapshots(in: item)
         where poor.catalogID != nil && (poor.subtitle ?? "").isEmpty {
+            // Teto total: com muitas músicas lentas a pessoa não espera o painel por minutos; as que faltam ficam como estão.
+            if ContinuousClock.now - start >= totalLimit { break }
             if let found = await runWithDeadline(limit, { try? await music.lookup(poor) }), let found {
                 completed[poor] = found
             }
