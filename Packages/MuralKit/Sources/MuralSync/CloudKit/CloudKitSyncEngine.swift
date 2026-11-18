@@ -58,7 +58,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     /// fila do motor, mas fora dos lotes até o envio acabar (`didSendChanges`), senão o motor pediria o mesmo lote sem fim.
     private var deferredSaves: Set<CKRecord.ID> = []
     /// O tamanho do lote agora (`CloudKitMapping.nextBatchLimit`): cai à metade a cada recusa por tamanho (`limitExceeded`), até 1,
-    /// como o CloudKit pede (sem isso o motor reenviaria o mesmo lote grande sem fim), e volta ao máximo depois de um envio aceito.
+    /// como o CloudKit pede (sem isso o motor reenviaria o mesmo lote grande sem fim), e dobra, até o máximo, a cada envio aceito.
     private var batchLimit = CloudKitSyncEngine.maximumBatchSize
 
     /// - Parameters:

@@ -489,19 +489,28 @@ struct CloudKitConversionTests {
         #expect(delete.retriedByEngine.isEmpty && !delete.exceededRequestLimit)
     }
 
-    @Test("Lote de envio: cai à metade a cada recusa por tamanho, até 1, e volta ao máximo depois de um envio aceito")
-    func batchLimitHalvesAndRecovers() {
+    @Test("Lote de envio: cai à metade a cada recusa por tamanho, até 1, e dobra até o máximo a cada envio aceito")
+    func batchLimitHalvesAndDoubles() {
         var oversized = CloudKitMapping.SendOutcome()
         oversized.exceededRequestLimit = true
         var accepted = CloudKitMapping.SendOutcome()
         accepted.saved = [CloudRecord(id: CloudRecordID(zone: CloudZoneID(name: Self.zoneName), name: "a"), type: "Card")]
         var refusedOnly = CloudKitMapping.SendOutcome()
         refusedOnly.failures = [.quotaExceeded(CloudRecordID(zone: CloudZoneID(name: Self.zoneName), name: "b"))]
+        func next(_ outcome: CloudKitMapping.SendOutcome, _ current: Int) -> Int {
+            CloudKitMapping.nextBatchLimit(after: outcome, current: current, maximum: 100)
+        }
 
-        #expect(CloudKitMapping.nextBatchLimit(after: oversized, current: 100, maximum: 100) == 50)
-        #expect(CloudKitMapping.nextBatchLimit(after: oversized, current: 1, maximum: 100) == 1)
-        #expect(CloudKitMapping.nextBatchLimit(after: accepted, current: 25, maximum: 100) == 100)
-        #expect(CloudKitMapping.nextBatchLimit(after: refusedOnly, current: 25, maximum: 100) == 25)
+        // 100 juntos passam do pedido e 50 cabem: uma recusa por lote aceito, sem descer de novo até 1.
+        #expect(next(oversized, 100) == 50)
+        #expect(next(accepted, 50) == 100)
+        #expect(next(oversized, 100) == 50)
+        #expect(next(oversized, 1) == 1)
+        #expect(next(refusedOnly, 25) == 25)
+
+        var climb = [1]
+        while climb.count < 9 { climb.append(next(accepted, climb[climb.count - 1])) }
+        #expect(climb == [1, 2, 4, 8, 16, 32, 64, 100, 100])
     }
 
     @Test("Montar o registro: só cartão grande demais ou registro inválido tiram a pendência; erro de leitura a mantém")

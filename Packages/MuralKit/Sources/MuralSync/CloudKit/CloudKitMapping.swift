@@ -246,11 +246,12 @@ enum CloudKitMapping {
         return outcome
     }
 
-    /// O tamanho do próximo lote de envio: metade depois de uma recusa por tamanho (até 1), e de novo `maximum` depois de um envio
-    /// que o iCloud aceitou sem ela, para um mural grande não seguir em milhares de pedidos pequenos.
+    /// O tamanho do próximo lote de envio: metade depois de uma recusa por tamanho (até 1), e o dobro (até `maximum`) depois de um
+    /// envio que o iCloud aceitou sem ela. Dobrar, e não voltar direto ao máximo, custa no máximo uma recusa por lote aceito; ficar no
+    /// tamanho menor faria um mural grande seguir em milhares de pedidos pequenos.
     static func nextBatchLimit(after outcome: SendOutcome, current: Int, maximum: Int) -> Int {
         if outcome.exceededRequestLimit { return max(1, current / 2) }
-        return outcome.saved.isEmpty && outcome.deleted.isEmpty ? current : maximum
+        return outcome.saved.isEmpty && outcome.deleted.isEmpty ? current : min(maximum, current * 2)
     }
 
     /// Erros que passam sozinhos (sem rede, servidor ocupado ou fora do ar, limite de pedidos, resposta perdida, conta indisponível
