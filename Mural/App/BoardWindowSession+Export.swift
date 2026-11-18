@@ -91,7 +91,8 @@ extension BoardWindowSession {
 
     /// Cartão de texto, não vazio, que a exportação de nota aceita, sem outra exportação em curso.
     func canExportNote(_ itemID: UUID) -> Bool {
-        guard canExportImage, let item = model?.item(id: itemID), !item.isBlank else { return false }
+        // Nota nova em edição: vale o que está digitado no rascunho, não o item ainda vazio no mural.
+        guard canExportImage, let item = itemWithDraft(itemID), !item.isBlank else { return false }
         return item.kind == .text || item.kind == .sticky || item.kind == .checklist
     }
 
@@ -111,7 +112,7 @@ extension BoardWindowSession {
     /// Exporta a nota para um arquivo e abre o painel de salvar: `Nome.md` (ou a pasta `Nome/`, se a nota tem imagens) ou `Nome.pdf`.
     func exportNote(_ itemID: UUID, format: NoteExportFormat = .markdown, music: any MusicProviding = MusicCenter.shared) {
         guard canExportNote(itemID), let model else { return }
-        exportProgress = "Preparando Markdown…"
+        exportProgress = format == .pdf ? "Preparando PDF…" : "Preparando Markdown…"
         Task { @MainActor [weak self] in
             guard let self else { return }
             defer { exportProgress = nil }
@@ -175,6 +176,11 @@ extension BoardWindowSession {
     /// porque é o que a pessoa vê.
     func noteForExport(_ itemID: UUID) -> BoardItem? {
         commitNoteDrafts()
+        return itemWithDraft(itemID)
+    }
+
+    /// O cartão do mural com o rascunho em edição por cima, se houver.
+    private func itemWithDraft(_ itemID: UUID) -> BoardItem? {
         guard var item = model?.item(id: itemID) else { return nil }
         if let draft = noteDrafts[itemID] {
             item.title = draft.title

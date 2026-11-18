@@ -159,4 +159,20 @@ struct NoteMarkdownFileTests {
         let text = try #require(PDFDocument(url: url)?.string)
         #expect(text.components(separatedBy: "Primeira linha única").count == 2)
     }
+
+    @Test("nota nova em edição com texto digitado já pode ser exportada")
+    func exportEnabledByDraft() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Vazia")
+        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
+        await session.load()
+        let model = try #require(session.model)
+        let id = model.createNote().id
+        #expect(!session.canExportNote(id))
+        session.setNoteDraft(NoteDraft(title: "", text: "Digitado agora"), for: id)
+        #expect(session.canExportNote(id))
+        await session.handleWindowWillClose()
+    }
 }
