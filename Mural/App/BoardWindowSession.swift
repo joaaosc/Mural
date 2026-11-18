@@ -178,6 +178,9 @@ final class BoardWindowSession {
     private(set) var noteDrafts: [UUID: NoteDraft] = [:]
     /// A gravação do rascunho que espera a pausa na digitação (`setNoteDraft`).
     @ObservationIgnored private var noteDraftSave: Task<Void, Never>?
+    /// O cartão como estava quando o rascunho começou: a pausa na digitação já grava o rascunho no mural, então só ele diz se a
+    /// pessoa digitou algo nesta edição (`reconcileDrafts`, cartão apagado em outro Mac). Trocado a cada rascunho novo.
+    @ObservationIgnored private var noteDraftOrigins: [UUID: NoteDraft] = [:]
     /// Pausa na digitação depois da qual o rascunho vai ao mural, sem sair da edição.
     private static let noteDraftSavePause = Duration.milliseconds(2500)
     /// Rascunhos que não puderam ser gravados e continuam disponíveis para cópia.
@@ -1510,6 +1513,7 @@ final class BoardWindowSession {
     /// fica vazio. O rascunho continua sendo o texto sob o cursor (e a base da junção com o iCloud), e a gravação não deixa
     /// entrada de desfazer, como a conclusão: o ⌘Z segue desfazendo a edição inteira.
     func setNoteDraft(_ draft: NoteDraft, for itemID: UUID) {
+        if noteDrafts[itemID] == nil, let item = model?.item(id: itemID) { noteDraftOrigins[itemID] = NoteDraft(item: item) }
         noteDrafts[itemID] = draft
         noteDraftSave?.cancel()
         noteDraftSave = Task { [weak self] in
@@ -1607,7 +1611,10 @@ final class BoardWindowSession {
         case .sticky: model.updateSticky(itemID, text: draft.text, color: draft.color)
         default: return false
         }
-        if !keepingDraft { noteDrafts.removeValue(forKey: itemID) }
+        if !keepingDraft {
+            noteDrafts.removeValue(forKey: itemID)
+            noteDraftOrigins.removeValue(forKey: itemID)
+        }
         captureBoardIfNeeded()
         return true
     }
@@ -1921,7 +1928,8 @@ final class BoardWindowSession {
         for id in Set(noteDrafts.keys).union(captionDrafts.keys).sorted(by: { $0.uuidString < $1.uuidString }) {
             guard let original = before.item(id: id) else { continue }
             guard let joined = merged.item(id: id) else {
-                let typedNote = noteDrafts[id].map { $0 != NoteDraft(item: original) } ?? false
+                // Contra o início da edição, não o cartão de antes: a pausa na digitação pode já ter gravado (e enviado) o rascunho.
+                let typedNote = noteDrafts[id].map { $0 != (noteDraftOrigins[id] ?? NoteDraft(item: original)) } ?? false
                 let typedCaption =
                     captionDrafts[id].map {
                         $0.trimmingCharacters(in: .whitespacesAndNewlines) != (original.caption ?? "")
