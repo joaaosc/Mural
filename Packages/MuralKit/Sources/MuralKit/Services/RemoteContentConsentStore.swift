@@ -1,9 +1,12 @@
 import Foundation
 
-/// Murais importados de um arquivo `.mural` que ainda não têm permissão para buscar prévias de link e capas de
-/// música na internet. Fica num JSON local na raiz da biblioteca, fora dos pacotes: não vai na exportação nem no iCloud.
+/// Murais importados de um arquivo `.mural` ou recebidos por convite do iCloud que ainda não têm permissão para buscar prévias
+/// de link e capas de música na internet. Fica num JSON local na raiz da biblioteca, fora dos pacotes: não vai na exportação
+/// nem no iCloud.
 ///
-/// Só entra aqui o mural importado de um arquivo; o criado no app e o recebido por convite do iCloud nunca entram.
+/// Entram aqui o mural importado de um arquivo e o de outra pessoa (banco compartilhado), quando o pacote dele nasce neste Mac;
+/// o criado no app nunca entra. Os dois contam como "importados" (`isImported`), o que para um compartilhado não muda nada: ele
+/// já não é próprio.
 public struct RemoteContentConsentStore: Sendable {
     public static let fileName = "RemoteContent.json"
 

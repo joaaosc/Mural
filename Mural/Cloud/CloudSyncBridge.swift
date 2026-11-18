@@ -25,6 +25,7 @@ final class CloudSyncBridge: BoardSyncHost {
     private let openSessions: OpenBoardSessions
     private let notify: @MainActor (CloudSyncNotice) -> Void
     private let didApplyRemote: @MainActor () -> Void
+    private let didAdoptSharedBoard: @MainActor (BoardID) -> Void
 
     /// - Parameters:
     ///   - scope: o banco do coordenador que usa esta ponte; vale quando o manifesto do mural não diz o banco.
@@ -33,13 +34,16 @@ final class CloudSyncBridge: BoardSyncHost {
     ///   - didApplyRemote: avisa que uma junção do iCloud foi gravada, para o controlador reler o estado dos murais: a busca que o
     ///     motor do CloudKit faz sozinho depois de adotar uma zona não passa por ele. Roda durante um evento do coordenador, que espera
     ///     `applyRemote` voltar: só pode agendar trabalho, nunca esperar o coordenador (travaria os dois).
+    ///   - didAdoptSharedBoard: avisa que nasceu neste Mac o pacote de um mural de outra pessoa (banco compartilhado), antes de
+    ///     qualquer janela, para o app o pôr sem buscas na internet (`CloudSyncController.onInvitedBoardAdopted`).
     init(
         scope: CloudDatabaseScope,
         registry: BoardSessionRegistry,
         delivery: BoardDelivery,
         openSessions: OpenBoardSessions = .shared,
         notify: @escaping @MainActor (CloudSyncNotice) -> Void,
-        didApplyRemote: @escaping @MainActor () -> Void = {}
+        didApplyRemote: @escaping @MainActor () -> Void = {},
+        didAdoptSharedBoard: @escaping @MainActor (BoardID) -> Void = { _ in }
     ) {
         self.scope = scope
         self.registry = registry
@@ -47,6 +51,7 @@ final class CloudSyncBridge: BoardSyncHost {
         self.openSessions = openSessions
         self.notify = notify
         self.didApplyRemote = didApplyRemote
+        self.didAdoptSharedBoard = didAdoptSharedBoard
     }
 
     // MARK: Mural local
@@ -142,12 +147,16 @@ final class CloudSyncBridge: BoardSyncHost {
     /// Cria o pacote local do mural que já existe no iCloud e este Mac ainda não tem (convite aceito, ou mural do dono vindo de outro
     /// Mac dele): vazio, com o `id` da zona e o `cloud` no manifesto. Ainda não há sessão nem aba desse mural, então nada passa pela
     /// fila das entregas; a barra lateral é avisada para mostrá-lo.
+    ///
+    /// O mural de outra pessoa (banco compartilhado) é avisado a `didAdoptSharedBoard` aqui, onde o pacote nasce: vale para o convite
+    /// aceito neste Mac e para o aceito em outro Mac da pessoa, que o motor adota sozinho, e não se repete quando o mural já existe.
     /// - Returns: `false` se já existe pacote com esse `id`, sem tocar nele.
     @MainActor
     func adoptBoard(_ id: BoardID, cloud: BoardCloudInfo, name: String?) async throws -> Bool {
         guard try await registry.library.createBoard(id: id, name: name ?? Self.provisionalName, cloud: cloud) != nil else {
             return false
         }
+        if cloud.database == .shared { didAdoptSharedBoard(id) }
         delivery.tabs?.libraryDidChange()
         return true
     }

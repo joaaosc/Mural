@@ -1396,38 +1396,59 @@ struct CloudSyncControllerTests {
         #expect(deleted.ids == [local, mine])
     }
 
-    @Test("Mural recebido por convite: onInvitedBoardAdopted o avisa depois de adotado e antes da aba, para ele nascer sem buscas")
-    func invitedBoardIsReportedBeforeItOpens() async throws {
+    /// A permissão das buscas na internet ligada ao controlador como no `MuralApp`, numa pasta do teste.
+    private func consent(for env: SyncEnvironment) -> RemoteContentConsent {
+        let consent = RemoteContentConsent(directory: env.directory)
+        env.controller.onInvitedBoardAdopted = { consent.block($0) }
+        return consent
+    }
+
+    @Test("Convite aceito: o mural nasce sem buscas na internet, sem janela; reabrir o convite já aceito não bloqueia de novo")
+    func acceptedInvitationIsBornBlockedOnce() async throws {
         let env = try SyncEnvironment()
         defer { env.removeFiles() }
+        let consent = consent(for: env)
         await env.controller.start()
         let id = BoardID()
         let zone = CloudZoneID(name: CloudSchema.zoneName(for: id), ownerName: "ana")
         await env.cloud.createZone(zone.name, owner: "ana")
         try await env.cloud.share(zone: zone.name, owner: "ana", with: CloudSyncController.testUser, permission: .readOnly)
-        let invited = InvitedBoardRecorder()
-        env.controller.onInvitedBoardAdopted = { [tabs = env.tabs] in
-            invited.ids.append($0)
-            invited.tabWasOpen.append(tabs.tab(for: $0) != nil)
-        }
+        #expect(env.tabs.window == nil, "nenhuma janela no teste")
 
         try await env.controller.adoptInvitedBoard(id, zone: zone, ownerName: "Ana", title: "Casa")
+        #expect(consent.isBlocked(id))
+        #expect(env.tabs.tab(for: id) != nil, "a aba abriu")
 
-        #expect(invited.ids == [id])
-        #expect(invited.tabWasOpen == [false], "antes da aba, que já buscaria prévias")
-        #expect(env.tabs.tab(for: id) != nil, "a aba abriu depois")
+        consent.allow(id)
+        try await env.controller.adoptInvitedBoard(id, zone: zone, ownerName: "Ana", title: "Casa")
+        #expect(!consent.isBlocked(id), "a escolha da pessoa fica")
+        await env.finish()
+    }
+
+    @Test("Mural compartilhado que o motor adota sozinho (convite aceito em outro Mac) nasce bloqueado; o mural próprio, não")
+    func sharedBoardAdoptedByTheEngineIsBornBlocked() async throws {
+        let env = try SyncEnvironment()
+        defer { env.removeFiles() }
+        let consent = consent(for: env)
+        let shared = BoardID()
+        let own = BoardID()
+        await env.cloud.createZone(CloudSchema.zoneName(for: shared), owner: "ana")
+        try await env.cloud.share(
+            zone: CloudSchema.zoneName(for: shared), owner: "ana", with: CloudSyncController.testUser, permission: .readOnly)
+        await env.cloud.createZone(CloudSchema.zoneName(for: own), owner: CloudSyncController.testUser)
+
+        await env.controller.start()
+        await env.controller.fetch()
+
+        let saved = Set(try await env.library.listSaved().map(\.manifest.id))
+        #expect(saved.isSuperset(of: [shared, own]), "os dois foram adotados")
+        #expect(consent.isBlocked(shared))
+        #expect(!consent.isBlocked(own))
         await env.finish()
     }
 }
 
 // MARK: Apoio
-
-/// Os murais que `onInvitedBoardAdopted` avisou, e se a aba de cada um já estava aberta no aviso.
-@MainActor
-private final class InvitedBoardRecorder {
-    var ids: [BoardID] = []
-    var tabWasOpen: [Bool] = []
-}
 
 /// Os murais que `onLocalSave` avisou.
 @MainActor

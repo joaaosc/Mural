@@ -525,7 +525,8 @@ private struct LoadedRootView: View {
         }
     }
 
-    /// Faixa do mural importado de arquivo que tem cartões de link ou de música: as buscas na internet esperam a permissão.
+    /// Faixa do mural importado de arquivo ou recebido por convite que tem cartões de link ou de música: as buscas na internet esperam
+    /// a permissão.
     @ViewBuilder
     private var remoteContentBanner: some View {
         if isRemoteContentBlocked, model.board.items.contains(where: { $0.kind == .link || $0.kind == .music }) {
@@ -533,7 +534,7 @@ private struct LoadedRootView: View {
                 Image(systemName: "network.badge.shield.half.filled")
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
-                Text("Este mural veio de um arquivo. Carregar prévias e capas da internet?")
+                Text(remoteContentQuestion)
                     .font(.callout)
                 Button("Carregar") { consent?.allow(session.boardID) }
                     .buttonStyle(.borderedProminent)
@@ -543,11 +544,15 @@ private struct LoadedRootView: View {
             .padding(.vertical, 8)
             .glassEffect(.regular, in: .rect(cornerRadius: 20))
             .accessibilityElement(children: .contain)
-            .accessibilityLabel("Este mural veio de um arquivo. Carregar prévias e capas da internet?")
-            .onAppear {
-                AccessibilityNotification.Announcement("Este mural veio de um arquivo. Carregar prévias e capas da internet?").post()
-            }
+            .accessibilityLabel(remoteContentQuestion)
+            .onAppear { AccessibilityNotification.Announcement(remoteContentQuestion).post() }
         }
+    }
+
+    /// A pergunta da faixa: o mural de outra pessoa (convite do iCloud) não veio de um arquivo.
+    private var remoteContentQuestion: String {
+        (session.cloud?.database == .shared ? "Este mural foi compartilhado com você." : "Este mural veio de um arquivo.")
+            + " Carregar prévias e capas da internet?"
     }
 
     private func setupPreviewCoordinators() {

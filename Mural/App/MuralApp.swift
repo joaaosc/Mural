@@ -128,6 +128,8 @@ struct MuralApp: App {
                 sync = CloudSyncController(mode: cloudMode, registry: registry, delivery: delivery)
             }
             CloudSyncController.current = sync
+            // Antes de ligar: o mural de outra pessoa nasce sem buscas na internet, mesmo sem janela aberta.
+            sync.onInvitedBoardAdopted = { remoteContent.block($0) }
             let isOtherEnvironment = location?.isOtherEnvironment ?? false
             Task {
                 await sync.start()

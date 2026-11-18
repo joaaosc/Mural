@@ -112,9 +112,10 @@ final class CloudSyncController {
     /// Chamado com o mural a cada gravação local dele (nunca a junção do que veio do iCloud): as cópias do iCloud Drive regravam o
     /// mural. Um ouvinte só.
     @ObservationIgnored var onLocalSave: (@MainActor (BoardID) -> Void)?
-    /// Chamado com o mural recebido por convite assim que ele é adotado, antes da primeira busca e da aba: o app o põe sem buscas na
-    /// internet (prévias, capas, mapa, tempo) até a pessoa permitir, como o importado de arquivo; senão quem convidou veria o IP e a
-    /// hora de quem abriu. Um ouvinte só.
+    /// Chamado com o mural de outra pessoa (banco compartilhado) quando o pacote dele nasce neste Mac, antes da primeira busca e de
+    /// qualquer janela: convite aceito aqui ou em outro Mac da pessoa (o motor o adota sozinho). O app o põe sem buscas na internet
+    /// (prévias, capas, mapa, tempo) até a pessoa permitir, como o importado de arquivo; senão quem convidou veria o IP e a hora de
+    /// quem abriu. Reabrir o convite de um mural que já está aqui não chama de novo. Um ouvinte só, ligado antes de `start()`.
     @ObservationIgnored var onInvitedBoardAdopted: (@MainActor (BoardID) -> Void)?
 
     /// Há motores: a sincronização está ligada.
@@ -154,7 +155,8 @@ final class CloudSyncController {
             let bridge = CloudSyncBridge(
                 scope: scope, registry: registry, delivery: delivery, openSessions: openSessions,
                 notify: { [weak self] notice in self?.post(notice) },
-                didApplyRemote: { [weak self] in self?.scheduleRefresh() })
+                didApplyRemote: { [weak self] in self?.scheduleRefresh() },
+                didAdoptSharedBoard: { [weak self] id in self?.onInvitedBoardAdopted?(id) })
             let coordinator = BoardSyncCoordinator(scope: scope, store: store, host: bridge)
             let engine: any CloudSyncEngine
             if let container {
@@ -696,8 +698,8 @@ final class CloudSyncController {
     }
 
     /// Adota neste Mac o mural do convite aceito: a zona recusada antes (a pessoa tinha saído do mural) volta a valer; o pacote
-    /// provisório nasce com o título do convite e sempre só leitura (`ShareAcceptance.cloudInfo`); o mural fica sem buscas na
-    /// internet (`onInvitedBoardAdopted`); a busca traz o conteúdo; e o mural abre numa aba. Se o motor do banco compartilhado já
+    /// provisório nasce com o título do convite, sempre só leitura (`ShareAcceptance.cloudInfo`) e sem buscas na internet (a ponte
+    /// avisa `onInvitedBoardAdopted` ao criá-lo); a busca traz o conteúdo; e o mural abre numa aba. Se o motor do banco compartilhado já
     /// adotou a zona por conta própria, `adoptZone` a reconhece (`.alreadyTracked`) e o `.readOnly` é gravado com o convite buscado
     /// (`adoptGrantedAccess`). Separado do `CKShare.Metadata`, que não se monta fora do iCloud de verdade, para os testes.
     func adoptInvitedBoard(_ id: BoardID, zone: CloudZoneID, ownerName: String?, title: String?) async throws {
@@ -706,8 +708,7 @@ final class CloudSyncController {
         try await channel.coordinator.undeclineZone(zone)
         switch try await channel.coordinator.adoptZone(zone, cloud: cloud, name: title) {
         case .adopted, .alreadyTracked:
-            // Antes da busca e da aba, que já pediriam prévias e capas.
-            onInvitedBoardAdopted?(id)
+            break
         case .conflict:
             postInvitationNotice("Este Mac já tem um mural com o mesmo identificador, e ele não foi substituído pelo convite.")
             return

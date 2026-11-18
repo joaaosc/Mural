@@ -61,13 +61,6 @@ struct MuralWindowView: View {
             }
         }
         .frame(minWidth: Self.minimumBoardWidth, minHeight: 500)
-        // O mural recebido por convite nasce sem buscas na internet, como o importado de arquivo: quem convidou veria IP e hora.
-        // shortcut: ligado pela janela; com o app só na barra de menus, sem janela desde o lançamento, o convite aceito nasce
-        // liberado. Trocar pela ligação no `MuralApp.init`, junto de `onLocalSave`.
-        .task {
-            guard let remoteContent else { return }
-            tabs.cloudSync()?.onInvitedBoardAdopted = { remoteContent.block($0) }
-        }
         .background {
             WindowLifecycleObserver(onAttach: attach) {
                 guard role == .primary else { return }
