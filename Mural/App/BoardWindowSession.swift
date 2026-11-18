@@ -830,8 +830,10 @@ final class BoardWindowSession {
             guard let self, !Task.isCancelled, !self.isClosed, let keySentences = self.keySentences, let model = self.model else {
                 return
             }
-            // Só notas e listas dobram; o texto bruto igual ao da varredura anterior não custa mais que uma comparação.
-            for item in model.board.items {
+            // Só notas e listas dobram; o texto bruto igual ao da varredura anterior não custa mais que uma comparação. A nota em
+            // edição fica de fora: a pausa na digitação já a grava, e o modelo rodaria sobre o texto pela metade; concluída a
+            // edição, a captura seguinte a põe na fila.
+            for item in model.board.items where item.id != self.editingItemID {
                 switch item.kind {
                 case .text: keySentences.enqueueIfChanged(item.id, raw: item.text)
                 case .checklist: keySentences.enqueueIfChanged(item.id, raw: item.checklist?.intro)
