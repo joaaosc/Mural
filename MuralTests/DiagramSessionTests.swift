@@ -156,6 +156,23 @@ struct DiagramSessionTests {
         #expect(try Data(contentsOf: fixture.boardFile) == before, "o arquivo continua com o diagrama que não foi lido")
     }
 
+    @Test("Remover os diagramas ilegíveis grava logo: reaberto do disco, o mural vem sem aviso e com os diagramas legíveis")
+    func discardingUnreadableDiagramsIsWrittenEvenWithReadableOnesLeft() async throws {
+        let good = BoardDiagram(position: BoardPoint(x: 40, y: 40), diagram: Diagram(nodes: [.init(id: "G", label: "legível")]))
+        let fixture = try await makeFixture(withUnreadableDiagram: true, diagrams: [good])
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        #expect(fixture.model.board.diagrams.map(\.id) == [good.id] && fixture.model.unreadableDiagramCount == 1)
+
+        #expect(fixture.session.discardUnreadableDiagrams())
+        await fixture.session.flushAndPrepareToLeave()
+        // Reaberto do disco, como na próxima abertura do app.
+        let board = try #require(try await fixture.repository.load(fixture.session.boardID)?.snapshot.board)
+        let reopened = BoardModel(
+            board: board, store: BoardStore(directory: fixture.boardFile.deletingLastPathComponent()), persistence: .deferred)
+        #expect(reopened.unreadableDiagramCount == 0 && reopened.lastError == nil, "sem o aviso do diagrama ilegível")
+        #expect(board.diagrams.map(\.id) == [good.id], "os diagramas legíveis ficam")
+    }
+
     @Test("Marcar o diagrama e apagar com ⌫ segue o padrão da ligação: sem foco próprio, com uma entrada de desfazer")
     func selectionAndDelete() async throws {
         let fixture = try await makeFixture()

@@ -35,7 +35,10 @@ public actor BoardSession {
         if let expectedGeneration, expectedGeneration != generation {
             throw BoardSessionError.generationMismatch(expected: expectedGeneration, actual: generation)
         }
-        let contentChanged = board != nil && board != self.board
+        // O diagrama que não foi lido fica fora da igualdade do mural; tirá-lo (`BoardModel.discardUnreadableDiagrams()`) também
+        // é mudança a gravar, senão o arquivo o guardaria até a próxima edição e o aviso voltaria ao reabrir.
+        let contentChanged =
+            board.map { $0 != self.board || $0.unreadableDiagramCount != self.board.unreadableDiagramCount } ?? false
         let workspaceChanged = workspace != nil && workspace != self.workspace
         guard contentChanged || workspaceChanged else { return }
 

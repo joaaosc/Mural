@@ -152,6 +152,30 @@ import Testing
         #expect(try #require(try store.load()).diagrams.count == 2)
     }
 
+    @Test func sessionWritesTheBoardWhenOnlyTheUnreadableCountChanges() async throws {
+        let good = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "ok")]))
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let board = try decoder.decode(Board.self, from: try unreadableBoardJSON(good: good))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "MuralDiagram-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let repository = BoardRepository(rootDirectory: directory)
+        let id = BoardID()
+        let session = BoardSession(
+            snapshot: BoardRepositorySnapshot(manifest: BoardManifest(id: id), board: board), repository: repository)
+
+        // O que `BoardModel.discardUnreadableDiagrams()` entrega: o mesmo mural (igual pela igualdade), sem os ilegíveis.
+        var cleared = board
+        cleared.unreadableDiagramCount = 0
+        #expect(cleared == board)
+        try await session.update(board: cleared)
+        #expect(await session.isDirty, "tirar os ilegíveis é mudança a gravar")
+        try await session.flush()
+        let reread = try #require(try await repository.load(id)?.snapshot.board)
+        #expect(reread.unreadableDiagramCount == 0 && reread.diagrams.map(\.id) == [good.id])
+    }
+
     @Test func readingCountsDiagramsItCouldNotRead() throws {
         let good = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "ok")]))
         let bad = BoardDiagram(diagram: Diagram(nodes: [.init(id: "B", label: "x")]))
