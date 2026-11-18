@@ -204,6 +204,79 @@ struct NoteMarkdownExportTests {
         #expect(NoteMarkdownExport.musicSnapshots(in: BoardItem(kind: .folder, title: "P")).isEmpty)
     }
 
+    // MARK: Título derivado do texto
+
+    private func derived(_ body: String) -> BoardItem {
+        BoardItem(kind: .text, title: ContentClassifier.title(forText: body), text: body)
+    }
+
+    @Test("título derivado do texto não vira # na exportação")
+    func derivedTitleIsNotRepeated() {
+        let long = String(repeating: "palavra ", count: 10) + "fim"
+        let bodies = [
+            long,
+            "**Importante** reunião",
+            "- item um\n- item dois",
+            "\n\n  Depois da linha em branco",
+            "\(cardLine)\n\nTexto depois do cartão",
+            "![Foto](\(photo))\n\nTexto depois da imagem",
+            "![Foto](\(photo))",
+        ]
+        for body in bodies {
+            let item = derived(body)
+            #expect(NoteMarkdownExport.hasDerivedTitle(item), "\(body)")
+            #expect(!export(item).hasPrefix("# "), "\(body)")
+        }
+        #expect(!NoteMarkdownExport.hasDerivedTitle(note("texto", title: "Ideias")))
+    }
+
+    // MARK: Referências internas em lista e citação
+
+    @Test("anexo dentro de citação e de item de lista ganha o caminho de imagens/ e perde o NN%")
+    func attachmentInsideQuoteAndList() {
+        let line = "![Foto](\(photo) \"50%\")"
+        let item = note("> veja \(line)\n\n- \(line)\n")
+        #expect(export(item) == "> veja ![Foto](imagens/\(photo))\n\n- ![Foto](imagens/\(photo))\n")
+        #expect(export(item, path: { _ in nil }) == "> veja Foto\n\n- Foto\n")
+    }
+
+    @Test("marcador provisório dentro de citação e de item de lista sai")
+    func pendingInsideQuoteAndList() {
+        let pending = NoteImageMarkup.pendingLine(token: cardID)
+        let item = note("> a \(pending)\n\n- \(pending)\n")
+        let result = export(item)
+        #expect(!result.contains("mural-colando"))
+        #expect(result.hasPrefix("> a "))
+    }
+
+    @Test("imagem de fora dentro de citação fica como está")
+    func externalImageInsideQuote() {
+        let text = "> ![x](https://example.com/a.png \"50%\")\n"
+        #expect(export(note(text)) == text)
+    }
+
+    // MARK: Linha provisória e cartões vizinhos
+
+    @Test("linha provisória colada a um parágrafo não junta dois parágrafos")
+    func pendingGluedKeepsParagraphs() {
+        let pending = NoteImageMarkup.pendingLine(token: cardID)
+        #expect(export(note("a\n\(pending)\n\nb")) == "a\n\nb\n")
+        #expect(export(note("a\n\(pending)\nb")) == "a\nb\n")
+        #expect(export(note("a\n\n\(pending)\nb")) == "a\n\nb\n")
+    }
+
+    @Test("dois cartões seguidos e nota que começa com cartão")
+    func adjacentCards() {
+        let second = UUID(uuidString: "7C1D5E3F-9D1C-4C2A-8E86-4F2B8A3BAD02")!
+        let attachments = [
+            NoteAttachment(fileName: NoteImageMarkup.cardAttachmentName(for: cardID), pixelWidth: 0, pixelHeight: 0, card: card("Um")),
+            NoteAttachment(fileName: NoteImageMarkup.cardAttachmentName(for: second), pixelWidth: 0, pixelHeight: 0, card: card("Dois")),
+        ]
+        let text = "\(NoteImageMarkup.cardLine(id: cardID, title: "Um"))\n\(NoteImageMarkup.cardLine(id: second, title: "Dois"))\nfim"
+        let item = BoardItem(kind: .text, title: "", text: text, attachments: attachments)
+        #expect(export(item) == "> **Música** · Um\n\n> **Música** · Dois\n\nfim\n")
+    }
+
     @Test("endereço de link escapa espaço, parênteses e sinais de menor e maior")
     func linkDestination() {
         let url = URL(string: "https://example.com/a%20b(c)")!

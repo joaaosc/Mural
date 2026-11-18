@@ -81,10 +81,16 @@ public enum NoteMarkdownExport {
 
     // MARK: Título
 
-    /// `# título` e a linha em branco, ou nada: sem título, ou com o corpo já começando por esse mesmo título.
+    /// O título da nota é o que o app tirou do texto (`ContentClassifier.title(forText:)`) porque ninguém deu nome a ela: ele já está
+    /// no corpo, então a exportação não o repete.
+    public static func hasDerivedTitle(_ item: BoardItem) -> Bool {
+        item.kind == .text && item.title == ContentClassifier.title(forText: item.text ?? "")
+    }
+
+    /// `# título` e a linha em branco, ou nada: sem título, com título derivado do texto, ou com o corpo já começando por ele.
     private static func heading(for item: BoardItem, body: String) -> String {
         let title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { return "" }
+        guard !title.isEmpty, !hasDerivedTitle(item) else { return "" }
         if ItemImporter.leadingHeading(of: body)?.title == item.title || body.hasPrefix(item.title) { return "" }
         let line = "# \(escaped(title))\n"
         return body.allSatisfy(\.isWhitespace) ? line : line + "\n"
@@ -111,7 +117,7 @@ public enum NoteMarkdownExport {
     ) -> String {
         var result = ""
         // Depois de tirar uma linha, as quebras que a seguiam saem junto, para não sobrar linha em branco a mais.
-        var dropNextBlank = false
+        var dropBlank = DropBlank.none
         for segment in TextSegmenter.segment(text).segments {
             var piece = segment.text
             switch segment.kind {
@@ -122,7 +128,7 @@ public enum NoteMarkdownExport {
                     case .unchanged: break
                     case .removed:
                         piece = ""
-                        dropNextBlank = true
+                        dropBlank = hadBlankLineBefore(result) ? .whole : .oneBreak
                     case .inline(let replacement):
                         piece = surrounding(piece, with: replacement)
                     case .block(let replacement):
@@ -136,17 +142,31 @@ public enum NoteMarkdownExport {
                         of: [line], after: Substring(result), before: remainder(of: text, from: segment.utf8Range.upperBound))
                 }
             case .listItem, .blockQuote, .table:
-                piece = replacingCardReferences(in: piece, item: item)
+                piece = replacingInternalReferences(in: piece, item: item, imagePath: imagePath)
             case .blank:
-                if dropNextBlank { piece = "" }
-                dropNextBlank = false
+                switch dropBlank {
+                case .none: break
+                case .whole: piece = ""
+                // Linha tirada sem linha em branco antes: a que vem depois separa dois parágrafos e fica, menos a quebra da própria linha.
+                case .oneBreak: if let first = piece.first, first.isNewline { piece.removeFirst() }
+                }
+                dropBlank = .none
             case .heading, .codeBlock, .thematicBreak:
                 break
             }
-            if segment.kind != .image, segment.kind != .blank { dropNextBlank = false }
+            if segment.kind != .image, segment.kind != .blank { dropBlank = .none }
             result += piece
         }
         return result
+    }
+
+    private enum DropBlank {
+        case none, whole, oneBreak
+    }
+
+    /// O texto já montado termina em linha em branco (ou está vazio).
+    private static func hadBlankLineBefore(_ text: String) -> Bool {
+        text.isEmpty || text.reversed().prefix { $0.isNewline || $0 == " " || $0 == "\t" }.filter(\.isNewline).count >= 2
     }
 
     private enum ImageLine {
@@ -207,7 +227,7 @@ public enum NoteMarkdownExport {
     }
 
     /// Título de cartão que não existe mais, como parágrafo: o primeiro marcador (`#`, `>`, `-`, `+`, `1.`, `1)`) perde o efeito.
-    private static func escapingLeadingMarker(of text: String) -> String {
+    public static func escapingLeadingMarker(of text: String) -> String {
         guard let first = text.first else { return text }
         if "#>-+=".contains(first) { return "\\" + text }
         let digits = text.prefix { $0.isASCII && $0.isNumber }
@@ -217,14 +237,24 @@ public enum NoteMarkdownExport {
         return text
     }
 
-    // shortcut: referência interna dentro de lista, citação ou tabela vira só o título (a página de leitura também mostra só ele);
-    // imagem de anexo ali dentro fica como está. Trocar se um dia a lista passar a levar imagem.
-
-    private static func replacingCardReferences(in text: String, item: BoardItem) -> String {
-        guard text.contains(NoteImageMarkup.cardScheme) else { return text }
-        return text.replacing(/!\[([^\]\n]*)\]\(mural-card:([0-9A-Fa-f-]{36})\)/) { match in
-            let card = UUID(uuidString: String(match.output.2)).flatMap { item.embeddedCard(id: $0) }
-            return escaped(card?.title ?? String(match.output.1))
+    // shortcut: dentro de lista, citação ou tabela a referência de cartão vira só o título (a página de leitura também mostra só ele);
+    // o anexo ganha o caminho de `imagens/` e o marcador provisório sai. Imagem de fora fica como está.
+    private static func replacingInternalReferences(
+        in text: String, item: BoardItem, imagePath: (String) -> String?
+    ) -> String {
+        guard text.contains("![") else { return text }
+        return text.replacing(/!\[([^\]\n]*)\]\(([^)\s]*)(?: "[^"\n]*")?\)/) { match in
+            let alt = String(match.output.1)
+            let source = String(match.output.2)
+            if NoteImageMarkup.isPendingSource(source) { return "" }
+            if NoteImageMarkup.isCardSource(source) {
+                let card = NoteImageMarkup.cardID(inSource: source).flatMap { item.embeddedCard(id: $0) }
+                return escaped(card?.title ?? alt)
+            }
+            if NoteImageMarkup.isAttachmentName(source) {
+                return imagePath(source).map { "![\(alt)](\(destination($0)))" } ?? alt
+            }
+            return String(match.output.0)
         }
     }
 
