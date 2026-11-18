@@ -7,6 +7,9 @@ SWIFT_STRICT_CONCURRENCY = complete
 CLOUD_MARKETING_VERSION = 2.1.5
 CLOUD_BUILD_NUMBER = 30
 
+// A interface é toda em português: CFBundleDevelopmentRegion sai do Info.plist gerado dos dois alvos com este valor.
+DEVELOPMENT_LANGUAGE = pt-BR
+
 // Debug sem otimização: exigido pelo RenderPreview e pelos previews do Xcode.
 SWIFT_OPTIMIZATION_LEVEL[config=Debug] = -Onone
 SWIFT_ACTIVE_COMPILATION_CONDITIONS[config=Debug] = DEBUG $(inherited)
