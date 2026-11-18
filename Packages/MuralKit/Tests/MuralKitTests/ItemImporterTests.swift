@@ -176,6 +176,24 @@ struct ItemImporterTests {
         #expect(FileManager.default.fileExists(atPath: try #require(importer.fileURL(for: item)).path))
     }
 
+    @Test("Atalho (link simbólico) para uma imagem guarda em Items/ o arquivo apontado, não o atalho")
+    func symlinkToImageCopiesTarget() throws {
+        let importer = makeImporter()
+        let dir = importer.itemsDirectory.deletingLastPathComponent()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let target = try makeTestPNG(in: dir.appendingPathComponent("src"))
+        let link = dir.appendingPathComponent("atalho.png")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: target)
+
+        let item = try importer.importFile(at: link)
+        #expect(item.kind == .image && item.title == "atalho")
+        let stored = try #require(importer.fileURL(for: item))
+        // O pacote portátil recusa atalho dentro do mural: o que fica em Items/ é um arquivo comum.
+        let values = try stored.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
+        #expect(values.isSymbolicLink == false && values.isRegularFile == true)
+        #expect(try Data(contentsOf: stored) == Data(contentsOf: target))
+    }
+
     @Test("Dados em memória são gravados como arquivo")
     func importsData() throws {
         let importer = makeImporter()

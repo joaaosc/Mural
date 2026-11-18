@@ -104,6 +104,23 @@ struct BookCardTests {
         #expect(try Data(contentsOf: stored) == Data(contentsOf: zip))
     }
 
+    @Test("Atalho (link simbólico) para um .epub compactado guarda em Items o arquivo apontado, não o atalho")
+    func symlinkToZipCopiesTarget() throws {
+        let root = try scratch()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let importer = makeImporter(in: root)
+        let zip = root.appendingPathComponent("Compactado.epub")
+        try ZipArchive.writeStored(folder: try writeEpubFolder(named: "origem", in: root), to: zip)
+        let link = root.appendingPathComponent("Atalho.epub")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: zip)
+
+        let item = try importer.importBook(at: link)
+        let stored = importer.itemsDirectory.appendingPathComponent(try #require(item.fileName))
+        let values = try stored.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
+        #expect(values.isSymbolicLink == false && values.isRegularFile == true, "Items só aceita arquivo comum")
+        #expect(try Data(contentsOf: stored) == Data(contentsOf: zip))
+    }
+
     @Test("Livro sem título nos metadados usa o nome do arquivo; o título dado vale mais que o do livro")
     func titleFallbacks() throws {
         let root = try scratch()

@@ -44,7 +44,8 @@ public struct ItemImporter: Sendable {
         let id = UUID()
         let fileName = "\(id.uuidString).\(source.pathExtension.lowercased())"
         try fileManager.createDirectory(at: itemsDirectory, withIntermediateDirectories: true)
-        try fileManager.copyItem(at: source, to: itemsDirectory.appendingPathComponent(fileName))
+        // O resolvido: `copyItem` copia um atalho como atalho, e o pacote portátil recusa atalho dentro do mural.
+        try fileManager.copyItem(at: resolved, to: itemsDirectory.appendingPathComponent(fileName))
 
         var item = BoardItem(
             id: id,
@@ -78,7 +79,7 @@ public struct ItemImporter: Sendable {
             if isDirectory {
                 try ZipArchive.writeStored(folder: resolved, to: destination)
             } else {
-                try fileManager.copyItem(at: source, to: destination)
+                try fileManager.copyItem(at: resolved, to: destination)  // o arquivo apontado, não o atalho
             }
             let package: EpubPackage
             do {
