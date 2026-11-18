@@ -2,9 +2,12 @@ import Foundation
 
 @MainActor
 extension BoardModel {
+    /// Põe um diagrama novo no mural. Sem nós ele é recusado: seria um quadro invisível que ainda passa o mural para o formato dos
+    /// diagramas (e o tira das builds anteriores). A leitura continua aceitando o diagrama vazio já gravado (`BoardDiagram.isValid`).
     @discardableResult
     public func addDiagram(_ diagram: BoardDiagram) -> Bool {
-        guard !isReadOnly, !isPersistenceSuspended, diagram.isValid, board.diagrams.count < Board.maximumDiagrams,
+        guard !isReadOnly, !isPersistenceSuspended, !diagram.diagram.nodes.isEmpty, diagram.isValid,
+            board.diagrams.count < Board.maximumDiagrams,
             !board.diagrams.contains(where: { $0.id == diagram.id }),
             !board.items.contains(where: { $0.id == diagram.id }),
             !board.freeTexts.contains(where: { $0.id == diagram.id }),

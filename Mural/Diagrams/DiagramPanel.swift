@@ -32,12 +32,21 @@ struct DiagramPanel: View {
                 Button("Inserir no Mural", systemImage: "square.and.arrow.down") { insert() }
                     .disabled(!canInsert)
                     .accessibilityIdentifier("diagram-editor-insert")
-                Label("Arrastar para o mural", systemImage: "hand.draw")
-                    .padding(8).background(.regularMaterial, in: .rect(cornerRadius: 8))
-                    .draggable(DiagramTransfer(diagram: model.finalDiagram))
-                    .opacity(canInsert ? 1 : 0.4)
-                    .accessibilityIdentifier("diagram-editor-drag")
+                dragSource
             }.padding(18)
+        }
+    }
+
+    /// Só dá para arrastar o que daria para inserir: esmaecer sem tirar o arrasto deixava soltar um diagrama vazio no mural.
+    @ViewBuilder
+    private var dragSource: some View {
+        let label = Label("Arrastar para o mural", systemImage: "hand.draw")
+            .padding(8).background(.regularMaterial, in: .rect(cornerRadius: 8))
+            .accessibilityIdentifier("diagram-editor-drag")
+        if canInsert {
+            label.draggable(DiagramTransfer(diagram: model.finalDiagram))
+        } else {
+            label.opacity(0.4)
         }
     }
 

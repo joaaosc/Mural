@@ -112,6 +112,26 @@ import Testing
         #expect(Board(diagrams: [good]) == Board(diagrams: [good]))
     }
 
+    @Test @MainActor func emptyDiagramIsRefusedOnInsertButStillReads() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "MuralDiagram-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = BoardStore(directory: directory)
+        let model = BoardModel(store: store, seedIfEmpty: false)
+        let before = try Data(contentsOf: store.fileURL)
+
+        #expect(!model.addDiagram(BoardDiagram(diagram: Diagram())), "um diagrama sem nós não entra no mural")
+        #expect(model.board.diagrams.isEmpty)
+        #expect(model.board.formatVersion < Board.diagramsFormatVersion, "o mural não passa para o formato dos diagramas")
+        #expect(try Data(contentsOf: store.fileURL) == before, "nada é gravado")
+
+        // Um mural já gravado com um diagrama vazio continua abrindo, sem nada ilegível.
+        let empty = BoardDiagram(diagram: Diagram())
+        try store.save(Board(diagrams: [empty]))
+        let loaded = try #require(try store.load())
+        #expect(loaded.diagrams.map(\.id) == [empty.id] && loaded.unreadableDiagramCount == 0)
+    }
+
     @Test func diagramCeilingsAreEnforced() {
         var node = Diagram.Node(id: "A", label: "A")
         node.x = 5_000_000
