@@ -14,27 +14,41 @@ struct DiagramSessionTests {
         let session: BoardWindowSession
         let model: BoardModel
         let undo: UndoManager
+        /// O repositório do mural, para ler o `board.json` como a próxima abertura o leria.
+        let repository: BoardRepository
+        /// O `board.json` do mural no disco.
+        let boardFile: URL
     }
 
     private static let inkSuite = "MuralDiagramSessionTests"
 
-    /// - Parameter withUnreadableDiagram: grava antes no `board.json` um diagrama com forma desconhecida (como uma versão futura).
-    private func makeFixture(withUnreadableDiagram: Bool = false) async throws -> Fixture {
+    /// - Parameters:
+    ///   - withUnreadableDiagram: grava antes no `board.json` um diagrama com forma desconhecida (como uma versão futura), à frente
+    ///     de `items` e `diagrams`, que continuam legíveis.
+    private func makeFixture(
+        withUnreadableDiagram: Bool = false, items: [BoardItem] = [], diagrams: [BoardDiagram] = []
+    ) async throws -> Fixture {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("MuralDiagrams-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let library = BoardLibrary(rootDirectory: directory)
         let route = try await library.createNamedBoard("Diagramas")
-        if withUnreadableDiagram, case .saved(let id) = route {
-            let store = BoardStore(directory: try await library.repository(for: route).packageURL(for: id))
-            try store.save(Board(diagrams: [BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "futuro")]))]))
-            let json = String(decoding: try Data(contentsOf: store.fileURL), as: UTF8.self)
-            try Data(json.replacingOccurrences(of: "\"rectangle\"", with: "\"hexagon\"").utf8).write(to: store.fileURL)
-        }
         let inkDefaults = try #require(UserDefaults(suiteName: Self.inkSuite))
         inkDefaults.removePersistentDomain(forName: Self.inkSuite)
         let session = BoardWindowSession(
             route: route, registry: BoardSessionRegistry(library: library), usesOnDeviceModel: false, inkDefaults: inkDefaults)
+        let repository = try await library.repository(for: route)
+        let boardFile = await repository.packageURL(for: session.boardID).appendingPathComponent("board.json")
+        if withUnreadableDiagram {
+            // Gravado pelo próprio repositório (o formato das datas é o dele), com a forma trocada só no primeiro diagrama.
+            let unreadable = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "futuro")]))
+            try await repository.save(
+                id: session.boardID, board: Board(items: items, diagrams: [unreadable] + diagrams), workspace: .default,
+                manifest: BoardManifest(id: session.boardID, name: "Diagramas", contentRevision: 1))
+            var json = String(decoding: try Data(contentsOf: boardFile), as: UTF8.self)
+            json.replaceSubrange(try #require(json.range(of: "\"rectangle\"")), with: "\"hexagon\"")
+            try Data(json.utf8).write(to: boardFile)
+        }
         await session.load()
         let metrics = CanvasScrollMetrics(
             contentOffset: CanvasZoom.origin,
@@ -53,7 +67,8 @@ struct DiagramSessionTests {
         let undo = UndoManager()
         undo.groupsByEvent = false
         session.undoManager = undo
-        return Fixture(directory: directory, session: session, model: model, undo: undo)
+        return Fixture(
+            directory: directory, session: session, model: model, undo: undo, repository: repository, boardFile: boardFile)
     }
 
     private func grouped<Result>(_ fixture: Fixture, _ action: () -> Result) -> Result {
@@ -124,6 +139,21 @@ struct DiagramSessionTests {
         #expect(!fixture.model.isReadOnly && session.canEdit && session.canDraw)
         #expect(grouped(fixture) { session.addDiagram(source, at: BoardPoint(x: 10, y: 10)) })
         #expect(!session.discardUnreadableDiagrams(), "não há mais o que remover")
+    }
+
+    @Test("Diagrama ilegível: o que muda sozinho (frases curtas) não regrava o arquivo, que sairia sem o diagrama")
+    func automaticChangesDoNotRewriteABoardWithAnUnreadableDiagram() async throws {
+        let note = BoardItem(kind: .text, title: "Nota", text: "Primeira frase longa. Segunda frase longa.")
+        let fixture = try await makeFixture(withUnreadableDiagram: true, items: [note])
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let before = try Data(contentsOf: fixture.boardFile)
+
+        // O que o coordenador das frases curtas faz ao terminar (`makeKeySentenceCoordinator`): guarda a escolha e captura o mural.
+        let source = try #require(NoteFolding.source(of: note))
+        #expect(fixture.model.setKeySentences(KeySentenceRecord(source: source, choices: [:]), for: note.id))
+        fixture.session.captureBoardIfNeeded()
+        await fixture.session.flushAndPrepareToLeave()
+        #expect(try Data(contentsOf: fixture.boardFile) == before, "o arquivo continua com o diagrama que não foi lido")
     }
 
     @Test("Marcar o diagrama e apagar com ⌫ segue o padrão da ligação: sem foco próprio, com uma entrada de desfazer")

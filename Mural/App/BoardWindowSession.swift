@@ -806,6 +806,9 @@ final class BoardWindowSession {
         if let selectedConnectorID, model.board.connector(id: selectedConnectorID) == nil {
             self.selectedConnectorID = nil
         }
+        // É também o único caminho do conteúdo ao disco. Com a gravação suspensa (diagrama que não foi lido), nem o que muda
+        // sozinho, como as frases curtas, vai: o arquivo sairia sem o diagrama. Fica na memória até a pessoa decidir.
+        guard !model.isPersistenceSuspended else { return }
         mutationSequence &+= 1
         pendingBoard = model.board
         pendingBoardSequence = mutationSequence
