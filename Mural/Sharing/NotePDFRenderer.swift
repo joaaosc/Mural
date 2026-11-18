@@ -10,6 +10,8 @@ enum NotePDFRenderer {
         /// A nota não tem conteúdo exportável: nenhum arquivo é criado.
         case empty
         case cannotCreateFile
+        /// A paginação parou antes do fim do texto: o arquivo incompleto não é entregue.
+        case incomplete
     }
 
     private static let margin: CGFloat = 56.7  // ~2 cm
@@ -43,10 +45,33 @@ enum NotePDFRenderer {
             cardText: { card, title in
                 var card = card
                 if case .music(let music) = card, let done = completedMusic[music] { card = .music(done) }
-                return NoteMarkdownCards.parts(for: card, title: title).text
+                let parts = NoteMarkdownCards.parts(for: card, title: title)
+                // O lembrete leva a caixa de marcar na frente, como as tarefas; o resto não tem prefixo de caixa.
+                let box = parts.prefix == "- [x] " ? "☑ " : parts.prefix == "- [ ] " ? "☐ " : ""
+                return box + parts.text
             },
             imageURL: imageURL)
-        try render(prepared(text), pageSize: size, to: url)
+        try render(prepared(showingLinkAddresses(in: text)), pageSize: size, to: url)
+    }
+
+    /// No papel o link não se clica: depois de cada trecho com link cujo texto visível não é o próprio endereço, vem ` (endereço)`.
+    /// Vale para cartões e para `[texto](url)` escrito na nota. `mailto:` mostra só o e-mail.
+    static func showingLinkAddresses(in text: NSAttributedString) -> NSAttributedString {
+        let result = NSMutableAttributedString(attributedString: text)
+        var insertions: [(location: Int, text: String, attributes: [NSAttributedString.Key: Any])] = []
+        result.enumerateAttribute(.link, in: NSRange(location: 0, length: result.length)) { value, range, _ in
+            guard let url = (value as? URL) ?? (value as? String).flatMap({ URL(string: $0) }) else { return }
+            let address = url.scheme == "mailto" ? String(url.absoluteString.dropFirst("mailto:".count)) : url.absoluteString
+            let visible = result.attributedSubstring(from: range).string
+            guard visible != address else { return }
+            var attributes = result.attributes(at: range.location, effectiveRange: nil)
+            attributes[.link] = nil
+            insertions.append((NSMaxRange(range), " (\(address))", attributes))
+        }
+        for insertion in insertions.reversed() {
+            result.insert(NSAttributedString(string: insertion.text, attributes: insertion.attributes), at: insertion.location)
+        }
+        return result
     }
 
     /// Cor preta fixa (a de rótulo sairia branca em aparência escura) e respiro entre os blocos, só no PDF.
@@ -70,6 +95,8 @@ enum NotePDFRenderer {
         let layout = NSLayoutManager()
         storage.addLayoutManager(layout)
         let contentSize = CGSize(width: pageSize.width - 2 * margin, height: pageSize.height - 2 * margin)
+        var pages = 0
+        var drawnGlyphs = 0
         while true {
             let container = NSTextContainer(size: contentSize)
             container.lineFragmentPadding = 0
@@ -90,8 +117,15 @@ enum NotePDFRenderer {
             NSGraphicsContext.restoreGraphicsState()
             context.restoreGState()
             context.endPDFPage()
-            if NSMaxRange(range) >= layout.numberOfGlyphs { break }
+            pages += 1
+            drawnGlyphs = NSMaxRange(range)
+            if drawnGlyphs >= layout.numberOfGlyphs { break }
         }
         context.closePDF()
+        // Contêiner sem glifo com texto por vir (ou nenhuma página): o PDF sairia cortado, então não é entregue.
+        guard pages > 0, drawnGlyphs >= layout.numberOfGlyphs else {
+            try? FileManager.default.removeItem(at: url)
+            throw Failure.incomplete
+        }
     }
 }

@@ -109,4 +109,39 @@ struct NotePDFRendererTests {
         }
         #expect(!FileManager.default.fileExists(atPath: url.path))
     }
+
+    private func noteWithCard(_ card: EmbeddedCard, text: String = "") -> BoardItem {
+        let id = UUID()
+        return BoardItem(
+            kind: .text, title: "Cartões", text: text + NoteImageMarkup.cardLine(id: id, title: card.title),
+            attachments: [NoteAttachment(fileName: NoteImageMarkup.cardAttachmentName(for: id), pixelWidth: 0, pixelHeight: 0, card: card)])
+    }
+
+    @Test("o endereço dos links aparece no papel: o da música e o de um link escrito na nota")
+    func linkAddressesAreShown() throws {
+        let music = MusicSnapshot(
+            kind: .song, catalogID: "1", url: URL(string: "https://music.apple.com/br/song/1"), title: "Faixa", subtitle: "Artista")
+        let item = noteWithCard(.music(music), text: "Veja [o site](https://example.com/pagina) antes.\n\n")
+        let text = try document(item).string ?? ""
+        #expect(text.contains("https://music.apple.com/br/song/1"))
+        #expect(text.contains("o site (https://example.com/pagina)"))
+    }
+
+    @Test("link cujo texto já é o endereço não repete o endereço")
+    func addressNotRepeated() throws {
+        let item = BoardItem(kind: .text, title: "T", text: "<https://example.com/a>")
+        let text = try document(item).string ?? ""
+        #expect(text.components(separatedBy: "https://example.com/a").count == 2)
+    }
+
+    @Test("lembrete concluído e aberto saem diferentes")
+    func reminderCheckbox() throws {
+        let done = ReminderSnapshot(identifier: "1", title: "Pão", isCompleted: true)
+        let open = ReminderSnapshot(identifier: "1", title: "Pão")
+        let doneText = try document(noteWithCard(.reminder(done))).string ?? ""
+        let openText = try document(noteWithCard(.reminder(open))).string ?? ""
+        #expect(doneText.contains("☑"))
+        #expect(openText.contains("☐"))
+        #expect(doneText != openText)
+    }
 }
