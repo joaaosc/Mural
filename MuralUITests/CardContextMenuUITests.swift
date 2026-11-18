@@ -198,6 +198,12 @@ final class CardContextMenuUITests: XCTestCase {
         let app = launch()
         let card = app.buttons["Design Philosophy"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 10))
+        // O teste troca a área de transferência de quem o roda: o texto que estava lá volta no fim.
+        let previous = NSPasteboard.general.string(forType: .string)
+        addTeardownBlock {
+            NSPasteboard.general.clearContents()
+            if let previous { NSPasteboard.general.setString(previous, forType: .string) }
+        }
         NSPasteboard.general.clearContents()
         let item = try XCTUnwrap(exportItem("Copiar como Markdown", in: app, on: card))
         item.click()
