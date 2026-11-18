@@ -137,6 +137,43 @@ struct CloudSyncControllerTests {
         await env.finish()
     }
 
+    @Test("Sem espaço para o que vai ser copiado, nada vai a Items/ e o aviso diz espaço em disco uma vez; o que já está lá não conta")
+    func copyingNeedsRoomOnlyForNewFiles() async throws {
+        let env = try SyncEnvironment()
+        defer { env.removeFiles() }
+        let id = try await env.seed(items: [])
+        let items = try await env.itemsDirectory(of: id)
+        try FileManager.default.createDirectory(at: items, withIntermediateDirectories: true)
+        try Data(count: 5_000).write(to: items.appendingPathComponent("grande.jpg"))
+        let source = env.directory.appendingPathComponent("origem", isDirectory: true)
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        try Data(count: 5_000).write(to: source.appendingPathComponent("grande.jpg"))
+        try Data(count: 100).write(to: source.appendingPathComponent("novo.jpg"))
+        let received = ReceivedChanges(
+            files: ["grande.jpg": source.appendingPathComponent("grande.jpg"), "novo.jpg": source.appendingPathComponent("novo.jpg")])
+        let notices = NoticeRecorder()
+        func bridge(free: UInt64) -> CloudSyncBridge {
+            CloudSyncBridge(
+                scope: .private, registry: env.registry, delivery: env.delivery, openSessions: env.openSessions,
+                notify: { notices.messages.append($0.message) }, availableCapacity: { _ in free })
+        }
+        let novo = items.appendingPathComponent("novo.jpg")
+
+        // 120 livres: 96 usáveis, menos que os 100 do arquivo novo.
+        let tight = bridge(free: 120)
+        for _ in 0..<2 {
+            await #expect(throws: (any Error).self) { try await tight.applyRemote(id, received: received) }
+        }
+        #expect(!FileManager.default.fileExists(atPath: novo.path))
+        #expect(notices.messages.count == 1, "uma vez, não a cada busca")
+        #expect(notices.messages.first?.contains("espaço em disco") == true)
+
+        // 125 livres: 100 usáveis, cabe o novo; o grande já está em Items/ e não é copiado.
+        try await bridge(free: 125).applyRemote(id, received: received)
+        #expect(FileManager.default.fileExists(atPath: novo.path))
+        await env.finish()
+    }
+
     @Test("Mural que não abre: applyRemote lança e não deixa sessão para trás")
     func applyRemoteThrowsForMissingBoard() async throws {
         let env = try SyncEnvironment()
@@ -1449,6 +1486,12 @@ struct CloudSyncControllerTests {
 }
 
 // MARK: Apoio
+
+/// Os textos dos avisos que a ponte deu.
+@MainActor
+private final class NoticeRecorder {
+    var messages: [String] = []
+}
 
 /// Os murais que `onLocalSave` avisou.
 @MainActor

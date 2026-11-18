@@ -505,18 +505,6 @@ struct CloudKitConversionTests {
         #expect(CloudKitMapping.nextBatchLimit(after: refusedOnly, current: 25, maximum: 100) == 25)
     }
 
-    @Test("Busca completa: cada arquivo só é copiado se ele e os já copiados cabem duas vezes, com um quinto do espaço livre de reserva")
-    func fullFetchCopyNeedsRoomForTwoCopies() {
-        // 1 000 livres: 800 usáveis.
-        #expect(CloudKitMapping.fullFetchCopyFits(fileSize: 400, alreadyCopied: 0, availableCapacity: 1_000))
-        #expect(!CloudKitMapping.fullFetchCopyFits(fileSize: 401, alreadyCopied: 0, availableCapacity: 1_000))
-        #expect(CloudKitMapping.fullFetchCopyFits(fileSize: 300, alreadyCopied: 200, availableCapacity: 1_000))
-        #expect(!CloudKitMapping.fullFetchCopyFits(fileSize: 301, alreadyCopied: 200, availableCapacity: 1_000))
-        #expect(!CloudKitMapping.fullFetchCopyFits(fileSize: 0, alreadyCopied: 801, availableCapacity: 1_000))
-        #expect(!CloudKitMapping.fullFetchCopyFits(fileSize: 1, alreadyCopied: 0, availableCapacity: 0))
-        #expect(CloudKitMapping.fullFetchCopyFits(fileSize: .max, alreadyCopied: .max, availableCapacity: nil), "sem medida, não impede")
-    }
-
     @Test("Montar o registro: só cartão grande demais ou registro inválido tiram a pendência; erro de leitura a mantém")
     func recordBuildingErrorsKeepPending() {
         #expect(CloudKitMapping.dropsPendingSave(after: CardRecordMappingError.recordTooLarge(UUID())))

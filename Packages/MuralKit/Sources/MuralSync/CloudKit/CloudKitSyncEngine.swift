@@ -462,9 +462,6 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     ///
     /// O convite da zona vem junto dos registros e é separado antes de converter (`CloudKitMapping.separatingShares`): como registro
     /// do mural ele não converteria, e a busca completa nunca terminaria.
-    ///
-    /// Antes de cada cópia, confere o espaço livre (`CloudKitMapping.fullFetchCopyFits`): a busca completa duplica os arquivos do
-    /// mural, e sem espaço ela para (lança `CocoaError.fileWriteOutOfSpace`) em vez de encher o disco.
     private static func allRecords(
         in zoneID: CKRecordZone.ID, database: CKDatabase, copyingAssetsTo directory: URL
     ) async throws -> (records: [CloudRecord], shares: [ShareSummary]) {
@@ -473,7 +470,6 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
         var shares: [ShareSummary] = []
         var token: CKServerChangeToken?
         var moreComing = true
-        var copiedBytes: UInt64 = 0
         while moreComing {
             let page = try await database.recordZoneChanges(inZoneWith: zoneID, since: token)
             let (muralRecords, pageShares) = CloudKitMapping.separatingShares(
@@ -483,15 +479,8 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
                 var record = try CloudRecord(ckRecord)
                 for (key, value) in record.fields {
                     guard case .asset(let source) = value else { continue }
-                    let size = UInt64((try? source.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
-                    guard
-                        CloudKitMapping.fullFetchCopyFits(
-                            fileSize: size, alreadyCopied: copiedBytes,
-                            availableCapacity: BoardPortablePackageService.defaultAvailableCapacity(directory))
-                    else { throw CocoaError(.fileWriteOutOfSpace) }
                     let copy = directory.appendingPathComponent(UUID().uuidString, isDirectory: false)
                     try FileManager.default.copyItem(at: source, to: copy)
-                    copiedBytes += size
                     record.fields[key] = .asset(copy)
                 }
                 records.append(record)

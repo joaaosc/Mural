@@ -26,6 +26,9 @@ final class CloudSyncBridge: BoardSyncHost {
     private let notify: @MainActor (CloudSyncNotice) -> Void
     private let didApplyRemote: @MainActor () -> Void
     private let didAdoptSharedBoard: @MainActor (BoardID) -> Void
+    private let availableCapacity: @Sendable (URL) -> UInt64?
+    /// Os murais cujo aviso de falta de espaço já foi dado: a busca seguinte, a cada volta do app, não o repete até uma cópia passar.
+    private var diskFullBoards = Set<BoardID>()
 
     /// - Parameters:
     ///   - scope: o banco do coordenador que usa esta ponte; vale quando o manifesto do mural não diz o banco.
@@ -36,6 +39,7 @@ final class CloudSyncBridge: BoardSyncHost {
     ///     `applyRemote` voltar: só pode agendar trabalho, nunca esperar o coordenador (travaria os dois).
     ///   - didAdoptSharedBoard: avisa que nasceu neste Mac o pacote de um mural de outra pessoa (banco compartilhado), antes de
     ///     qualquer janela, para o app o pôr sem buscas na internet (`CloudSyncController.onInvitedBoardAdopted`).
+    ///   - availableCapacity: o espaço livre do disco de uma pasta; os testes o trocam.
     init(
         scope: CloudDatabaseScope,
         registry: BoardSessionRegistry,
@@ -43,7 +47,8 @@ final class CloudSyncBridge: BoardSyncHost {
         openSessions: OpenBoardSessions = .shared,
         notify: @escaping @MainActor (CloudSyncNotice) -> Void,
         didApplyRemote: @escaping @MainActor () -> Void = {},
-        didAdoptSharedBoard: @escaping @MainActor (BoardID) -> Void = { _ in }
+        didAdoptSharedBoard: @escaping @MainActor (BoardID) -> Void = { _ in },
+        availableCapacity: @escaping @Sendable (URL) -> UInt64? = CloudSyncBridge.freeCapacity
     ) {
         self.scope = scope
         self.registry = registry
@@ -52,6 +57,7 @@ final class CloudSyncBridge: BoardSyncHost {
         self.notify = notify
         self.didApplyRemote = didApplyRemote
         self.didAdoptSharedBoard = didAdoptSharedBoard
+        self.availableCapacity = availableCapacity
     }
 
     // MARK: Mural local
@@ -111,12 +117,33 @@ final class CloudSyncBridge: BoardSyncHost {
     /// Copia para `Items/` do mural cada arquivo que ainda não está lá. Um nome que já existe tem o mesmo conteúdo (o nome vem do
     /// conteúdo), então não é sobrescrito. A cópia vai para um nome provisório e depois é renomeada: uma queda no meio não deixa
     /// um arquivo pela metade com o nome final, que nunca seria refeito.
+    ///
+    /// Antes, confere o espaço livre para o que vai ser copiado de fato (os arquivos que ainda não estão em `Items/`), com um quinto
+    /// do espaço livre de reserva, como a importação de Fotos. Sem espaço, nada é copiado e a pessoa recebe um aviso que diz o
+    /// motivo (uma vez, até uma cópia passar); o mural fica com o aviso de gravação que falhou e é buscado de novo sozinho.
     private func copyFiles(_ files: [String: URL], into session: BoardWindowSession) async throws {
         guard !files.isEmpty else { return }
         guard let domainSession = session.domainSession else { throw BoardSyncApplyError.unavailable }
         let package = await domainSession.repository.packageURL(for: session.boardID)
         let items = BoardStore(directory: package).itemsDirectory
         let manager = FileManager.default
+        let needed = files.reduce(UInt64(0)) { total, file in
+            let destination = items.appendingPathComponent(file.key, isDirectory: false)
+            guard BoardRepository.isSafeAssetName(file.key), !manager.fileExists(atPath: destination.path) else { return total }
+            return total + UInt64((try? file.value.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+        }
+        // O pacote existe; `Items/` pode ainda não existir, e a leitura numa pasta que não existe não diria nada.
+        guard Self.hasRoom(forCopying: needed, availableCapacity: availableCapacity(package)) else {
+            if diskFullBoards.insert(session.boardID).inserted {
+                notify(
+                    CloudSyncNotice(
+                        message:
+                            "Falta espaço em disco neste Mac para receber os arquivos do mural “\(session.manifestName)” que chegaram do iCloud. Libere espaço: o mural é buscado de novo sozinho.",
+                        title: "Sem espaço em disco"))
+            }
+            throw BoardSyncApplyError.saveFailed("falta espaço em disco neste Mac")
+        }
+        diskFullBoards.remove(session.boardID)
         do {
             try manager.createDirectory(at: items, withIntermediateDirectories: true)
             for (name, source) in files.sorted(by: { $0.key < $1.key }) {
@@ -137,6 +164,20 @@ final class CloudSyncBridge: BoardSyncHost {
         } catch {
             throw BoardSyncApplyError.saveFailed(error.localizedDescription)
         }
+    }
+
+    /// Se cabem `bytes` no disco deixando um quinto do espaço livre de reserva. Sem saber o espaço livre (`nil`), não impede: parar
+    /// a sincronização por uma leitura que falhou seria pior.
+    nonisolated static func hasRoom(forCopying bytes: UInt64, availableCapacity: UInt64?) -> Bool {
+        guard let availableCapacity else { return true }
+        return bytes <= availableCapacity - availableCapacity / 5
+    }
+
+    /// O espaço livre do disco de `url`, lido na hora: numa cópia da URL sem os valores que ela guarda de uma leitura anterior.
+    nonisolated static func freeCapacity(at url: URL) -> UInt64? {
+        var fresh = url
+        fresh.removeAllCachedResourceValues()
+        return BoardPortablePackageService.defaultAvailableCapacity(fresh)
     }
 
     // MARK: Mural novo
