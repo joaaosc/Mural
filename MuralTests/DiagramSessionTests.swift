@@ -18,12 +18,19 @@ struct DiagramSessionTests {
 
     private static let inkSuite = "MuralDiagramSessionTests"
 
-    private func makeFixture() async throws -> Fixture {
+    /// - Parameter withUnreadableDiagram: grava antes no `board.json` um diagrama com forma desconhecida (como uma versão futura).
+    private func makeFixture(withUnreadableDiagram: Bool = false) async throws -> Fixture {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("MuralDiagrams-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let library = BoardLibrary(rootDirectory: directory)
         let route = try await library.createNamedBoard("Diagramas")
+        if withUnreadableDiagram, case .saved(let id) = route {
+            let store = BoardStore(directory: try await library.repository(for: route).packageURL(for: id))
+            try store.save(Board(diagrams: [BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "futuro")]))]))
+            let json = String(decoding: try Data(contentsOf: store.fileURL), as: UTF8.self)
+            try Data(json.replacingOccurrences(of: "\"rectangle\"", with: "\"hexagon\"").utf8).write(to: store.fileURL)
+        }
         let inkDefaults = try #require(UserDefaults(suiteName: Self.inkSuite))
         inkDefaults.removePersistentDomain(forName: Self.inkSuite)
         let session = BoardWindowSession(
@@ -101,6 +108,22 @@ struct DiagramSessionTests {
         #expect(fixture.model.board.diagrams == [beforeDelete])
         fixture.undo.redo()
         #expect(fixture.model.board.diagrams.isEmpty)
+    }
+
+    @Test("Diagrama ilegível: a janela não edita nem grava o mural até a pessoa remover o diagrama, e depois volta a editar")
+    func unreadableDiagramKeepsTheWindowReadOnlyUntilDiscarded() async throws {
+        let fixture = try await makeFixture(withUnreadableDiagram: true)
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        #expect(fixture.model.unreadableDiagramCount == 1)
+        #expect(fixture.model.isReadOnly && !session.canEdit && !session.canDraw, "a permissão do iCloud não tira a proteção")
+        let source = Diagram(nodes: [.init(id: "B", label: "B")])
+        #expect(!grouped(fixture) { session.addDiagram(source, at: BoardPoint(x: 10, y: 10)) })
+
+        #expect(session.discardUnreadableDiagrams())
+        #expect(!fixture.model.isReadOnly && session.canEdit && session.canDraw)
+        #expect(grouped(fixture) { session.addDiagram(source, at: BoardPoint(x: 10, y: 10)) })
+        #expect(!session.discardUnreadableDiagrams(), "não há mais o que remover")
     }
 
     @Test("Marcar o diagrama e apagar com ⌫ segue o padrão da ligação: sem foco próprio, com uma entrada de desfazer")

@@ -18,6 +18,17 @@ extension BoardWindowSession {
         captureBoardIfNeeded()
     }
 
+    /// Com o consentimento da pessoa, tira os diagramas que não puderam ser lidos e volta a gravar o mural. Não entra no desfazer:
+    /// o que não foi lido não tem como voltar.
+    // shortcut: se sobram diagramas legíveis, a igualdade do mural não vê a diferença e o arquivo só perde os ilegíveis na próxima
+    // mudança de conteúdo (reabrir antes disso mostra o aviso de novo); trocar quando `BoardSession.update` contar os ilegíveis.
+    @discardableResult
+    func discardUnreadableDiagrams() -> Bool {
+        guard !isClosed, let model, model.discardUnreadableDiagrams() else { return false }
+        captureBoardIfNeeded()
+        return true
+    }
+
     /// Uma cópia do diagrama, um pouco deslocada, como entrada única de desfazer.
     func duplicateDiagram(_ item: BoardDiagram) {
         let offset = 40.0

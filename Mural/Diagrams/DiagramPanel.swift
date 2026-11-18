@@ -27,6 +27,9 @@ struct DiagramPanel: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Diagramas").font(.headline)
+                if let count = session?.model?.unreadableDiagramCount, count > 0 {
+                    UnreadableDiagramsNotice(count: count, onDiscard: discardUnreadableDiagrams)
+                }
                 DiagramEditorView(model: model)
                 Divider()
                 Button("Inserir no Mural", systemImage: "square.and.arrow.down") { insert() }
@@ -48,6 +51,10 @@ struct DiagramPanel: View {
         } else {
             label.opacity(0.4)
         }
+    }
+
+    private func discardUnreadableDiagrams() -> Bool {
+        session?.discardUnreadableDiagrams() ?? false
     }
 
     /// Põe o diagrama no centro da área visível, como os cartões novos.

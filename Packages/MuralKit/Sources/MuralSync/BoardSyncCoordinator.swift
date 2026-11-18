@@ -171,6 +171,10 @@ public actor BoardSyncCoordinator {
     private var stateWrites: [BoardID: Int] = [:]
     /// Os murais que esperam a primeira busca (`BoardSyncState.isAwaitingFirstFetch`), para `issues()`.
     private var awaitingFirstFetchBoards = Set<BoardID>()
+    /// Os murais cuja busca completa não conseguiu gravar nesta sessão (ex.: diagrama ilegível deixa o mural sem gravar). Repetir
+    /// daria o mesmo resultado e copiaria a zona inteira a cada busca: ficam fora de `zonesNeedingFullFetch()` até uma junção deles
+    /// dar certo ou o app reabrir. A marca `needsFullFetch` e o aviso continuam.
+    private var failedFullFetchBoards = Set<BoardID>()
     /// A recusa do iCloud na última tentativa de envio de cada mural; some quando um envio dele passa sem recusa.
     private var sendIssues: [BoardID: SyncIssue] = [:]
     /// Os cartões cujo registro estourou o limite, com o valor (forma compartilhada) que estourou.
@@ -406,7 +410,7 @@ public actor BoardSyncCoordinator {
     /// entrega a `handleFullFetch(_:records:)`.
     public func zonesNeedingFullFetch() async throws -> [CloudZoneID] {
         var zones: [CloudZoneID] = []
-        for id in try await store.boardIDs() {
+        for id in try await store.boardIDs() where !failedFullFetchBoards.contains(id) {
             guard let state = try await loadState(for: id), state.needsFullFetch || state.isAwaitingFirstFetch else { continue }
             zones.append(CloudZoneID(name: state.cloud.zoneName, ownerName: state.cloud.zoneOwnerName))
         }
@@ -532,10 +536,12 @@ public actor BoardSyncCoordinator {
             do {
                 try await host.applyRemote(id, received: received)
             } catch {
+                if completesFullFetch { failedFullFetchBoards.insert(id) }
                 state.needsFullFetch = true
                 try await commit(state, for: id)
                 return
             }
+            failedFullFetchBoards.remove(id)
         }
         if completesFullFetch {
             updated.needsFullFetch = false
@@ -649,6 +655,7 @@ public actor BoardSyncCoordinator {
         newerAppBoards.remove(id)
         fullFetchBoards.remove(id)
         awaitingFirstFetchBoards.remove(id)
+        failedFullFetchBoards.remove(id)
         sendIssues[id] = nil
         oversizedCards[id] = nil
         unreadableRecords[id] = nil

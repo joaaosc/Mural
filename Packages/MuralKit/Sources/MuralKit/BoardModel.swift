@@ -60,7 +60,16 @@ public final class BoardModel {
     ///
     /// Os métodos que devolvem o cartão criado sem opcional (`createNote`, `createSticky`, `createFolder(named:)` e
     /// `createFreeText`) mantêm a assinatura: devolvem o valor sem pô-lo no mural, porque as telas não os chamam em só leitura.
-    public var isReadOnly = false
+    ///
+    /// O valor posto aqui é a permissão (a janela o põe conforme o iCloud). Com diagramas ilegíveis o mural fica só leitura qualquer
+    /// que seja ela: a janela regravaria o arquivo sem eles (`discardUnreadableDiagrams()` é a saída).
+    public var isReadOnly: Bool {
+        get { isReadOnlyByPermission || unreadableDiagramCount > 0 }
+        set { isReadOnlyByPermission = newValue }
+    }
+    private var isReadOnlyByPermission = false
+    /// Quantos diagramas do arquivo não puderam ser lidos (`Board.unreadableDiagramCount`), até a pessoa aceitar perdê-los.
+    public private(set) var unreadableDiagramCount = 0
 
     @ObservationIgnored let store: BoardStore
     @ObservationIgnored let importer: ItemImporter
@@ -151,13 +160,41 @@ public final class BoardModel {
     }
 
     /// Um diagrama que a leitura descartou sumiria do arquivo na primeira gravação: o mural abre e mostra o resto, mas nada é
-    /// gravado nem editado até o arquivo ser resolvido.
+    /// gravado nem editado até a pessoa decidir (`discardUnreadableDiagrams()`).
     private func suspendIfDiagramsWereUnreadable() {
         guard board.unreadableDiagramCount > 0 else { return }
         isPersistenceSuspended = true
-        isReadOnly = true
-        lastError =
-            "\(board.unreadableDiagramCount) diagrama(s) do mural não puderam ser lidos. Nada será gravado para não sobrescrevê-los."
+        unreadableDiagramCount = board.unreadableDiagramCount
+        lastError = Self.unreadableDiagramsMessage(count: unreadableDiagramCount)
+    }
+
+    static func unreadableDiagramsMessage(count: Int) -> String {
+        let what = count == 1 ? "1 diagrama deste mural não pôde ser lido" : "\(count) diagramas deste mural não puderam ser lidos"
+        return "\(what) (arquivo de uma versão mais nova ou alterado fora do Mural). Para não perdê-los, nada é gravado. "
+            + "Em Diagramas, na barra lateral, dá para removê-los e voltar a editar."
+    }
+
+    /// A saída que a pessoa escolhe: os diagramas que não puderam ser lidos ficam para trás e o mural volta a gravar, sem eles.
+    /// Só vale para a suspensão causada por eles; com gravação imediata, o arquivo é regravado na hora.
+    /// - Returns: `false` se não havia diagrama ilegível ou se a gravação falhou (o mural continua protegido; `lastError` explica).
+    @discardableResult
+    public func discardUnreadableDiagrams() -> Bool {
+        guard unreadableDiagramCount > 0 else { return false }
+        var updated = board
+        updated.unreadableDiagramCount = 0
+        // Sem os diagramas que não foram lidos, o mural pode voltar a uma versão que as builds anteriores abrem.
+        updated.formatVersion = updated.requiredFormatVersion
+        if persistence == .immediate {
+            do { try store.save(updated) } catch {
+                lastError = "Não foi possível gravar o mural sem os diagramas ilegíveis: \(error.localizedDescription)."
+                return false
+            }
+        }
+        if lastError == Self.unreadableDiagramsMessage(count: unreadableDiagramCount) { lastError = nil }
+        board = updated
+        unreadableDiagramCount = 0
+        isPersistenceSuspended = false
+        return true
     }
 
     // MARK: Leitura

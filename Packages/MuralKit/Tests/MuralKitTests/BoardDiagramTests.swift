@@ -101,6 +101,57 @@ import Testing
         #expect(try Data(contentsOf: store.fileURL) == before)
     }
 
+    /// O `board.json` de um mural com um diagrama bom e outro com forma desconhecida (como gravaria uma versão futura).
+    private func unreadableBoardJSON(good: BoardDiagram) throws -> Data {
+        let bad = BoardDiagram(diagram: Diagram(nodes: [.init(id: "B", label: "longe")]))
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        var json = String(decoding: try encoder.encode(Board(diagrams: [bad, good])), as: UTF8.self)
+        json.replaceSubrange(try #require(json.range(of: "\"rectangle\"")), with: "\"hexagon\"")
+        return Data(json.utf8)
+    }
+
+    @Test @MainActor func permissionFromTheWindowDoesNotLiftTheUnreadableProtection() throws {
+        let good = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "ok")]))
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let board = try decoder.decode(Board.self, from: try unreadableBoardJSON(good: good))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "MuralDiagram-\(UUID().uuidString)", isDirectory: true)
+        let model = BoardModel(board: board, store: BoardStore(directory: directory), persistence: .deferred)
+
+        // A janela põe a permissão do iCloud logo depois de criar o modelo; num mural próprio, ela é "pode editar".
+        model.isReadOnly = false
+        #expect(model.isReadOnly, "com um diagrama ilegível, o mural continua só leitura")
+        _ = model.createSticky()
+        #expect(model.board.items.isEmpty, "nada muda: a janela gravaria o mural sem o diagrama que não foi lido")
+        #expect(model.unreadableDiagramCount == 1)
+    }
+
+    @Test @MainActor func discardingUnreadableDiagramsIsTheWayOut() throws {
+        let good = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "ok")]))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "MuralDiagram-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = BoardStore(directory: directory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try unreadableBoardJSON(good: good).write(to: store.fileURL)
+        let model = BoardModel(store: store, seedIfEmpty: false)
+        let message = try #require(model.lastError)
+        #expect(message.contains("Diagramas"), "o aviso diz onde está a saída: \(message)")
+
+        #expect(model.discardUnreadableDiagrams(), "com o consentimento da pessoa")
+        #expect(!model.isReadOnly && !model.isPersistenceSuspended && model.unreadableDiagramCount == 0)
+        #expect(model.lastError == nil, "o aviso do diagrama ilegível sai")
+        let reread = try #require(try store.load())
+        #expect(reread.diagrams.map(\.id) == [good.id] && reread.unreadableDiagramCount == 0, "o arquivo é regravado sem ele")
+        #expect(!model.discardUnreadableDiagrams(), "não há mais o que tirar")
+
+        // E o mural volta a gravar o que a pessoa faz.
+        #expect(model.addDiagram(BoardDiagram(diagram: Diagram(nodes: [.init(id: "C", label: "novo")]))))
+        #expect(try #require(try store.load()).diagrams.count == 2)
+    }
+
     @Test func readingCountsDiagramsItCouldNotRead() throws {
         let good = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "ok")]))
         let bad = BoardDiagram(diagram: Diagram(nodes: [.init(id: "B", label: "x")]))
