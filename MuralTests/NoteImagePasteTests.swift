@@ -221,6 +221,27 @@ struct NoteImagePasteTests {
         #expect(fileExists(attachment.fileName, model: model))
     }
 
+    @Test("A pausa na digitação não grava a nota que deixou de citar a imagem: o arquivo fica para o desfazer do editor")
+    func typingPauseKeepsADroppedImage() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, id) = try await makeSession(directory: directory)
+        let model = try #require(session.model)
+        model.updateNote(id, title: "T", text: "Começo")
+        await session.appendImages([.image(.data(pngData(), fileExtension: "png"))], toNote: id)
+        let withImage = try #require(model.item(id: id))
+        let attachment = try #require(withImage.attachments?.first)
+        let other = model.createNote()
+
+        // Uma nota sem a linha da imagem e outra com texto novo: a mesma pausa grava só a segunda.
+        session.setNoteDraft(NoteDraft(title: "T", text: "Começo, sem a imagem"), for: id)
+        session.setNoteDraft(NoteDraft(title: "Outra", text: "Texto novo"), for: other.id)
+        await waitUntil("a outra nota ser gravada") { model.item(id: other.id)?.text == "Texto novo" }
+        #expect(model.item(id: id) == withImage, "a nota com a imagem tirada espera a conclusão")
+        #expect(fileExists(attachment.fileName, model: model))
+        await session.handleWindowWillClose()
+    }
+
     @Test("Só a nota aberta na leitura recebe as imagens do ⌘V")
     func noteAcceptingPastedImages() async throws {
         let directory = try root()

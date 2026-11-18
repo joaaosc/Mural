@@ -176,6 +176,10 @@ final class BoardWindowSession {
     /// Nota ou post-it aberto no modo de edição.
     private(set) var editingItemID: UUID?
     private(set) var noteDrafts: [UUID: NoteDraft] = [:]
+    /// A gravação do rascunho que espera a pausa na digitação (`setNoteDraft`).
+    @ObservationIgnored private var noteDraftSave: Task<Void, Never>?
+    /// Pausa na digitação depois da qual o rascunho vai ao mural, sem sair da edição.
+    private static let noteDraftSavePause = Duration.milliseconds(2500)
     /// Rascunhos que não puderam ser gravados e continuam disponíveis para cópia.
     private(set) var draftNeedingCopyItemIDs: Set<UUID> = []
 
@@ -1502,8 +1506,35 @@ final class BoardWindowSession {
         noteDrafts[itemID] ?? model?.item(id: itemID).map(NoteDraft.init(item:)) ?? NoteDraft()
     }
 
+    /// Guarda o rascunho e, depois de uma pausa na digitação, leva-o ao mural sem sair da edição: se o app cair, o cartão não
+    /// fica vazio. O rascunho continua sendo o texto sob o cursor (e a base da junção com o iCloud), e a gravação não deixa
+    /// entrada de desfazer, como a conclusão: o ⌘Z segue desfazendo a edição inteira.
     func setNoteDraft(_ draft: NoteDraft, for itemID: UUID) {
         noteDrafts[itemID] = draft
+        noteDraftSave?.cancel()
+        noteDraftSave = Task { [weak self] in
+            try? await Task.sleep(for: Self.noteDraftSavePause)
+            guard let self, !Task.isCancelled, !self.isClosed else { return }
+            self.noteDraftSave = nil
+            self.saveNoteDraftsKeepingEditing()
+        }
+    }
+
+    /// A gravação da pausa na digitação: cada rascunho vai ao mural e continua aberto.
+    private func saveNoteDraftsKeepingEditing() {
+        for (itemID, draft) in Array(noteDrafts) {
+            // Nota que deixou de citar uma imagem espera a conclusão, como antes: gravar agora soltaria o arquivo, e o desfazer do
+            // editor (que segue valendo durante a edição) devolveria a marcação sem a imagem.
+            if let attachments = model?.item(id: itemID)?.attachments, !attachments.isEmpty {
+                let cited = NoteImageMarkup.references(in: draft.text)
+                let dropsOne = attachments.contains { attachment in
+                    attachment.isCard
+                        ? !(attachment.cardID.map(cited.cardIDs.contains) ?? false) : !cited.fileNames.contains(attachment.fileName)
+                }
+                if dropsOne { continue }
+            }
+            commitNoteDraft(for: itemID, keepingDraft: true)
+        }
     }
 
     /// Grava o rascunho e sai da edição. Cartão criado pelo botão que ficou vazio é apagado.
@@ -1528,6 +1559,8 @@ final class BoardWindowSession {
         }
         editingItemID = nil
         draftNeedingCopyItemIDs.remove(itemID)
+        noteDraftSave?.cancel()
+        noteDraftSave = nil
         // A criação pelo botão entra no desfazer só agora, com o que foi escrito: o cartão que ficou vazio sai sem deixar entrada.
         if newItemIDs.remove(itemID) != nil, let item = model?.item(id: itemID) {
             if item.isBlank {
@@ -1563,8 +1596,9 @@ final class BoardWindowSession {
         }
     }
 
+    /// - Parameter keepingDraft: a gravação da pausa na digitação: o texto vai ao mural e a edição continua com o rascunho.
     @discardableResult
-    private func commitNoteDraft(for itemID: UUID) -> Bool {
+    private func commitNoteDraft(for itemID: UUID, keepingDraft: Bool = false) -> Bool {
         guard let draft = noteDrafts[itemID] else { return true }
         guard let model, let item = model.item(id: itemID) else { return false }
         guard !model.isReadOnly else { return false }
@@ -1573,7 +1607,7 @@ final class BoardWindowSession {
         case .sticky: model.updateSticky(itemID, text: draft.text, color: draft.color)
         default: return false
         }
-        noteDrafts.removeValue(forKey: itemID)
+        if !keepingDraft { noteDrafts.removeValue(forKey: itemID) }
         captureBoardIfNeeded()
         return true
     }
@@ -2136,7 +2170,11 @@ final class BoardWindowSession {
         draftNeedingCopyItemIDs.remove(itemID)
         newItemIDs.remove(itemID)
         selectedItemIDs.remove(itemID)
-        if editingItemID == itemID { editingItemID = nil }
+        if editingItemID == itemID {
+            editingItemID = nil
+            noteDraftSave?.cancel()
+            noteDraftSave = nil
+        }
         restoringReadingItems.removeValue(forKey: itemID)
         moments.forget(itemID)
     }
@@ -2700,6 +2738,8 @@ final class BoardWindowSession {
         openSessions.unregister(self)
         pendingAutosaveDebounce?.cancel()
         pendingAutosaveDebounce = nil
+        noteDraftSave?.cancel()
+        noteDraftSave = nil
         canvasCaptureDebounce?.cancel()
         canvasCaptureDebounce = nil
         keySentenceDebounce?.cancel()

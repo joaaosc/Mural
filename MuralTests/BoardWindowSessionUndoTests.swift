@@ -377,6 +377,33 @@ struct BoardWindowSessionUndoTests {
         }
     }
 
+    @Test("O rascunho da nota vai ao mural e ao disco depois de uma pausa na digitação, sem sair da edição nem entrar no desfazer")
+    func noteDraftIsSavedAfterATypingPause() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        let id = fixture.note.id
+        session.beginEditing(id)
+        var draft = NoteDraft(item: fixture.note)
+        draft.text = "Texto que não pode sumir se o app cair"
+        session.setNoteDraft(draft, for: id)
+        #expect(fixture.model.item(id: id)?.text != draft.text, "até a pausa, só no rascunho")
+
+        await waitUntil("o rascunho chegar ao mural") { fixture.model.item(id: id)?.text == draft.text }
+        #expect(session.editingItemID == id, "a edição continua aberta")
+        #expect(session.noteDrafts[id] == draft, "o rascunho continua sendo o texto sob o cursor")
+        #expect(!fixture.undo.canUndo, "a pausa não deixa entrada de desfazer")
+        // No disco sem concluir a edição: o que sobraria de um app que caiu.
+        let library = BoardLibrary(rootDirectory: fixture.directory)
+        await waitUntil("o texto chegar ao disco") {
+            (try? await library.readBoard(fixture.route))?.item(id: id)?.text == draft.text
+        }
+
+        session.finishEditing()
+        #expect(session.noteDrafts[id] == nil)
+        #expect(!fixture.undo.canUndo, "concluir uma nota existente continua sem entrada, como antes")
+    }
+
     @Test("Apagar a seleção e um texto livre devolve tudo de uma vez, com os mesmos ids e na mesma ordem")
     func deleteRoundTrip() async throws {
         let fixture = try await makeFixture()
