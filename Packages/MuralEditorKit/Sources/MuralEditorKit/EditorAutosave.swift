@@ -162,7 +162,7 @@ public final class EditorAutosave {
                 let writing = root.appending(path: "Writing-\(UUID().uuidString)", directoryHint: .isDirectory)
                 do {
                     try FileManager.default.createDirectory(at: writing, withIntermediateDirectories: true)
-                    try TextEditorDraft.write(contents, to: writing)
+                    try TextEditorDraft.write(contents, to: writing, skippingUnreadableImages: true, reusingFrom: draftFolder)
                     try install(writing)
                 } catch {
                     try? FileManager.default.removeItem(at: writing)

@@ -132,14 +132,25 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
     /// Grava o conteúdo na pasta (que precisa existir): cada imagem num arquivo `<marcador>.<extensão>`, e por último `draft.json`,
     /// para quem lê nunca achar o rascunho pela metade. Mais de `maximumImageCount` imagens, ou mais de `maximumTotalImageBytes`
     /// somadas, não vão.
+    ///
+    /// Com `skippingUnreadableImages` (o rascunho automático), uma imagem de arquivo que sumiu não derruba a gravação: reaproveita a
+    /// cópia que `previous` (o rascunho anterior) já tem dela ou, sem cópia, fica de fora. O envio ao Mural segue estrito.
     @discardableResult
-    public static func write(_ contents: Contents, to folder: URL) throws -> TextEditorDraft {
+    public static func write(
+        _ contents: Contents, to folder: URL, skippingUnreadableImages: Bool = false, reusingFrom previous: URL? = nil
+    ) throws -> TextEditorDraft {
         guard contents.images.count <= maximumImageCount else { throw Failure.tooManyImages(contents.images.count) }
         var draft = TextEditorDraft(text: contents.text)
         for (id, card) in contents.embeds { draft.embeds[id.uuidString] = card }
         var total = 0
         for (token, source) in contents.images {
-            let stored = try store(source, token: token, in: folder)
+            let stored: (image: Image, bytes: Int)
+            do {
+                stored = try store(source, token: token, in: folder)
+            } catch Failure.unreadableImage where skippingUnreadableImages {
+                guard let previous, let kept = reuse(token: token, from: previous, in: folder) else { continue }
+                stored = kept
+            }
             total += stored.bytes
             guard total <= maximumTotalImageBytes else { throw Failure.imagesTooLarge }
             draft.images[token.uuidString] = stored.image
@@ -147,6 +158,15 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
         let data = try JSONEncoder().encode(draft)
         try data.write(to: folder.appending(path: fileName), options: .atomic)
         return draft
+    }
+
+    /// Copia para `folder` a imagem que o rascunho anterior guardou para este marcador, se ainda está lá e se lê.
+    private static func reuse(token: UUID, from previous: URL, in folder: URL) -> (image: Image, bytes: Int)? {
+        guard let draft = try? read(from: previous), let old = draft.images[token.uuidString],
+            let file = plainFile(named: old.fileName, in: previous), file.size <= maximumImageBytes,
+            (try? FileManager.default.copyItem(at: file.url, to: folder.appending(path: old.fileName))) != nil
+        else { return nil }
+        return (old, file.size)
     }
 
     private static func store(_ source: NoteImagePaste.Source, token: UUID, in folder: URL) throws -> (image: Image, bytes: Int) {

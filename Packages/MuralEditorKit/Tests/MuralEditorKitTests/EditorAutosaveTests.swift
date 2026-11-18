@@ -277,4 +277,25 @@ struct EditorAutosaveTests {
         await autosave.waitUntilSettled()
         #expect(try #require(await makeAutosave(in: place).restore()).text == "Primeira linha")
     }
+
+    @Test("Imagem colada de um arquivo que sumiu não derruba a gravação: o texto novo é guardado e a cópia anterior da imagem fica")
+    func vanishedPastedFileStillSavesText() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let original = place.appending(path: "foto.png")
+        try png().write(to: original)
+        let autosave = makeAutosave(in: place)
+        let document = TextEditorDocument()
+        document.text = "Antes\n\n"
+        document.insertImages([.file(original)])
+        await autosave.saveNow(document)
+
+        try FileManager.default.removeItem(at: original)
+        document.insertText("\n\nDigitado depois")
+        await autosave.saveNow(document)
+
+        let contents = try #require(await makeAutosave(in: place).restore())
+        #expect(contents.text.hasSuffix("Digitado depois"))
+        #expect(contents.images.count == 1, "a cópia que o rascunho anterior já tinha foi reaproveitada")
+    }
 }
