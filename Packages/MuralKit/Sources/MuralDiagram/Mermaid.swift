@@ -2,11 +2,27 @@ import Foundation
 
 public enum Mermaid {
     static let maximumLineBytes = 4_096
-    private static let quoteRegex = try! NSRegularExpression(pattern: #""([^"]*)""#)
+    static let maximumTextBytes = 1_048_576
+    /// O cabeçalho e uma linha por nó, ligação e estilo, nos tetos do diagrama. Uma declaração repetida não cria nada, então sem este
+    /// teto 1 MB de `A[x]` passaria por todas as expressões linha a linha, na linha principal.
+    static let maximumStatements = 1 + Diagram.Limits.maximumNodes + Diagram.Limits.maximumEdges + maximumStyles
+    static let maximumStyles = 1_000
 
-    private static func match(_ pattern: String, _ text: String) -> [String]? {
-        guard let regex = try? NSRegularExpression(pattern: pattern),
-            let result = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+    // Compiladas uma vez: compilar a cada linha custava mais que casar.
+    private static let quoteRegex = try! NSRegularExpression(pattern: #""([^"]*)""#)
+    private static let headerRegex = try! NSRegularExpression(pattern: #"(?:flowchart|graph)\s+(TB|TD|BT|LR|RL)"#)
+    private static let styleRegex = try! NSRegularExpression(pattern: #"style\s+([A-Za-z_][A-Za-z0-9_]*)\s+(.+)"#)
+    private static let hexColorRegex = try! NSRegularExpression(pattern: #"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})"#)
+    private static let edgeRegex = try! NSRegularExpression(
+        pattern:
+            #"([A-Za-z_][A-Za-z0-9_]*)(?:\[([^\[\]{}()|]+)\]|\{([^\[\]{}()|]+)\}|\(\(([^\[\]{}()|]+)\)\))?\s*(-->|---)\s*(?:\|([^|\[\]{}()]+)\|\s*)?([A-Za-z_][A-Za-z0-9_]*)(?:\[([^\[\]{}()|]+)\]|\{([^\[\]{}()|]+)\}|\(\(([^\[\]{}()|]+)\)\))?"#
+    )
+    private static let nodeRegex = try! NSRegularExpression(
+        pattern: #"([A-Za-z_][A-Za-z0-9_]*)(?:\[([^\[\]{}()|]+)\]|\{([^\[\]{}()|]+)\}|\(\(([^\[\]{}()|]+)\)\))"#)
+    private static let identifierRegex = try! NSRegularExpression(pattern: #"[A-Za-z_][A-Za-z0-9_]*"#)
+
+    private static func match(_ regex: NSRegularExpression, _ text: String) -> [String]? {
+        guard let result = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
             result.range == NSRange(text.startIndex..., in: text)
         else { return nil }
         return (0..<result.numberOfRanges).map { index in
@@ -16,18 +32,22 @@ public enum Mermaid {
     }
 
     public static func parse(_ text: String) throws -> Diagram {
-        guard text.utf8.count <= 1_048_576 else {
-            throw MermaidError(line: 1, column: 1, message: "Diagrama excede o limite de tamanho")
+        guard text.utf8.count <= maximumTextBytes else {
+            throw MermaidError(line: 1, column: 1, message: "Texto Mermaid grande demais (limite de 1 MB)")
         }
         // "\r\n" é um quebra só; sem isto o separador por `.newlines` o contaria duas vezes e os diagnósticos dobrariam a linha.
         let lines = text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: .newlines)
         var diagram: Diagram?
         var styles: [(Int, String, Diagram.Style)] = []
         var defined: [String: String] = [:]
-        func ensureNode(_ id: String, _ diagram: inout Diagram) {
-            if !diagram.nodes.contains(where: { $0.id == id }) {
-                diagram.nodes.append(.init(id: id, label: id))
-            }
+        var statements = 0
+        // A posição de cada nó por id (a leitura só acrescenta nós): procurar na lista a cada ligação era quadrático.
+        var nodeIndex: [String: Int] = [:]
+        func ensureNode(_ id: String, _ diagram: inout Diagram) -> Int {
+            if let index = nodeIndex[id] { return index }
+            diagram.nodes.append(.init(id: id, label: id))
+            nodeIndex[id] = diagram.nodes.count - 1
+            return diagram.nodes.count - 1
         }
         for (offset, raw) in lines.enumerated() {
             let line = raw.trimmingCharacters(in: .whitespaces)
@@ -36,6 +56,10 @@ public enum Mermaid {
             // Antes de qualquer expressão regular: uma linha enorme não pode custar tempo desproporcional.
             guard raw.utf8.count <= maximumLineBytes else {
                 throw MermaidError(line: number, column: 1, message: "Linha longa demais (limite de \(maximumLineBytes) bytes)")
+            }
+            statements += 1
+            guard statements <= maximumStatements else {
+                throw MermaidError(line: number, column: 1, message: "Linhas demais (limite de \(maximumStatements) comandos)")
             }
             func fail(_ message: String, near fragment: String? = nil) -> MermaidError {
                 var column = raw.prefix(while: { $0.isWhitespace }).count + 1
@@ -64,14 +88,14 @@ public enum Mermaid {
                 return result
             }
             if diagram == nil {
-                guard let parts = match(#"(?:flowchart|graph)\s+(TB|TD|BT|LR|RL)"#, line) else {
+                guard let parts = match(headerRegex, line) else {
                     throw fail("Cabeçalho de flowchart inválido")
                 }
                 diagram = Diagram(direction: Diagram.Direction(rawValue: parts[1] == "TD" ? "TB" : parts[1])!)
                 continue
             }
             guard var current = diagram else { continue }
-            if let parts = match(#"style\s+([A-Za-z_][A-Za-z0-9_]*)\s+(.+)"#, flat) {
+            if let parts = match(styleRegex, flat) {
                 var style = Diagram.Style()
                 var seen = Set<String>()
                 for property in parts[2].split(separator: ",", omittingEmptySubsequences: false) {
@@ -81,7 +105,7 @@ public enum Mermaid {
                     let value = pair[1].trimmingCharacters(in: .whitespaces)
                     guard seen.insert(key).inserted else { throw fail("Propriedade de estilo repetida", near: key) }
                     // O desenho só entende #RRGGBB: #RGB é expandido aqui e nomes de cor são recusados com o lugar do erro.
-                    guard let hex = match(#"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})"#, value)?[1] else {
+                    guard let hex = match(hexColorRegex, value)?[1] else {
                         throw fail("Cor inválida: use #RGB ou #RRGGBB", near: value)
                     }
                     let color = "#" + (hex.count == 3 ? hex.map { "\($0)\($0)" }.joined() : hex)
@@ -93,48 +117,43 @@ public enum Mermaid {
                     }
                 }
                 styles.append((number, parts[1], style))
-            } else if let parts = match(
-                #"([A-Za-z_][A-Za-z0-9_]*)(?:\[([^\[\]{}()|]+)\]|\{([^\[\]{}()|]+)\}|\(\(([^\[\]{}()|]+)\)\))?\s*(-->|---)\s*(?:\|([^|\[\]{}()]+)\|\s*)?([A-Za-z_][A-Za-z0-9_]*)(?:\[([^\[\]{}()|]+)\]|\{([^\[\]{}()|]+)\}|\(\(([^\[\]{}()|]+)\)\))?"#,
-                flat)
-            {
+            } else if let parts = match(edgeRegex, flat) {
                 for start in [1, 7] {
                     let id = parts[start]
-                    ensureNode(id, &current)
+                    let index = ensureNode(id, &current)
                     let labels = Array(parts[(start + 1)...(start + 3)])
                     if let shapeIndex = labels.firstIndex(where: { !$0.isEmpty }) {
                         let shape = [Diagram.Shape.rectangle, .diamond, .circle][shapeIndex]
                         let label = restore(labels[shapeIndex])
                         try declare(id, shape, label)
-                        let index = current.nodes.firstIndex { $0.id == id }!
                         current.nodes[index].shape = shape
                         current.nodes[index].label = label
                     }
                 }
                 current.edges.append(
                     .init(source: parts[1], target: parts[7], label: parts[6].isEmpty ? nil : restore(parts[6]), arrow: parts[5] == "-->"))
-            } else if let parts = match(
-                #"([A-Za-z_][A-Za-z0-9_]*)(?:\[([^\[\]{}()|]+)\]|\{([^\[\]{}()|]+)\}|\(\(([^\[\]{}()|]+)\)\))"#, flat)
-            {
+            } else if let parts = match(nodeRegex, flat) {
                 let shape: Diagram.Shape = !parts[2].isEmpty ? .rectangle : (!parts[3].isEmpty ? .diamond : .circle)
                 let label = restore([parts[2], parts[3], parts[4]].first(where: { !$0.isEmpty })!)
                 try declare(parts[1], shape, label)
-                ensureNode(parts[1], &current)
-                let index = current.nodes.firstIndex { $0.id == parts[1] }!
+                let index = ensureNode(parts[1], &current)
                 current.nodes[index].shape = shape
                 current.nodes[index].label = label
             } else {
                 throw fail("Sintaxe não suportada")
             }
-            guard current.nodes.count <= 1_000, current.edges.count <= 3_000,
-                current.nodes.allSatisfy({ $0.label.utf8.count <= 4_096 }),
-                current.edges.allSatisfy({ ($0.label?.utf8.count ?? 0) <= 4_096 }),
-                styles.count <= 1_000
-            else { throw fail("Diagrama excede os limites suportados") }
+            guard current.nodes.count <= 1_000, current.edges.count <= 3_000, styles.count <= maximumStyles else {
+                throw fail("Diagrama excede os limites suportados")
+            }
             diagram = current
         }
         guard var result = diagram else { throw MermaidError(line: 1, column: 1, message: "Cabeçalho ausente") }
+        // Os textos uma vez, no fim: conferir todos a cada linha custava tempo quadrático no diagrama grande.
+        guard result.nodes.allSatisfy({ $0.label.utf8.count <= 4_096 }),
+            result.edges.allSatisfy({ ($0.label?.utf8.count ?? 0) <= 4_096 })
+        else { throw MermaidError(line: 1, column: 1, message: "Diagrama excede os limites suportados") }
         for (line, id, style) in styles {
-            guard let index = result.nodes.firstIndex(where: { $0.id == id }) else {
+            guard let index = nodeIndex[id] else {
                 throw MermaidError(line: line, column: 1, message: "Estilo para nó inexistente")
             }
             // Várias linhas `style` do mesmo nó se somam; a última vence só no que repete.
@@ -188,7 +207,7 @@ public enum Mermaid {
         else { throw MermaidError(line: 1, column: 1, message: "Diagrama possui valores inválidos ou excede os limites") }
         var lines = ["flowchart \(diagram.direction.rawValue)"]
         for node in diagram.nodes {
-            guard match(#"[A-Za-z_][A-Za-z0-9_]*"#, node.id) != nil else {
+            guard match(identifierRegex, node.id) != nil else {
                 throw MermaidError(line: 1, column: 1, message: "O identificador \"\(node.id)\" não é representável em Mermaid")
             }
             let text = quote(node.label)

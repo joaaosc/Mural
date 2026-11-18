@@ -183,6 +183,35 @@ import Testing
 
     // MARK: Ida e volta
 
+    @Test func pastedMegabyteOfRepeatedDeclarationsIsRefusedAtTheStatementCeiling() {
+        // ~1 MB, abaixo do teto de bytes: a mesma declaração repetida não cria nada e só custava tempo, linha a linha.
+        let text = "flowchart TB\n" + String(repeating: "A[x]\n", count: 200_000)
+        #expect(text.utf8.count < Mermaid.maximumTextBytes)
+        do {
+            _ = try Mermaid.parse(text)
+            Issue.record("o texto foi aceito inteiro")
+        } catch let error as MermaidError {
+            #expect(error.line == Mermaid.maximumStatements + 1)
+            #expect(error.message.contains("\(Mermaid.maximumStatements)"), "o erro diz o teto: \(error.message)")
+        } catch {
+            Issue.record("erro inesperado: \(error)")
+        }
+    }
+
+    @Test func diagramAtEveryCeilingStillRoundTrips() throws {
+        let nodes = (0..<1_000).map { Diagram.Node(id: "N\($0)", label: "Nó \($0)", style: .init(fill: "#AABBCC")) }
+        let edges = (0..<3_000).map { Diagram.Edge(source: "N\($0 % 1_000)", target: "N\(($0 / 1_000 + 1 + $0) % 1_000)") }
+        let diagram = Diagram(nodes: nodes, edges: edges)
+        let parsed = try Mermaid.parse(try Mermaid.export(diagram))
+        #expect(parsed.nodes.count == 1_000 && parsed.edges == edges)
+    }
+
+    @Test func textOverTheByteCeilingSaysTheLimit() {
+        #expect(throws: MermaidError(line: 1, column: 1, message: "Texto Mermaid grande demais (limite de 1 MB)")) {
+            try Mermaid.parse(String(repeating: "x", count: Mermaid.maximumTextBytes + 1))
+        }
+    }
+
     @Test func veryLongLineIsRefusedWithDiagnostic() {
         let text = "flowchart TB\nA[" + String(repeating: "x", count: 5_000) + "]"
         do {
