@@ -13,6 +13,9 @@ extension BoardDiagram {
 /// acompanhando, e as duas coisas aparecem enquanto o gesto dura.
 struct DiagramCanvasItem: View {
     let item: BoardDiagram
+    /// O espaço nomeado do mural, em pontos do mural sem o zoom. Os arrastos medem nele: no espaço da própria alça, que anda com o
+    /// quadro que ela faz crescer, a medida encolhia a cada quadro (metade da velocidade, tremor e salto ao soltar).
+    let coordinateSpace: String
     let onUpdate: ((BoardDiagram, DiagramChange) -> Void)?
     let onDelete: ((UUID) -> Void)?
     var onDuplicate: ((BoardDiagram) -> Void)? = nil
@@ -58,7 +61,8 @@ struct DiagramCanvasItem: View {
             .offset(translation)
             .contentShape(Rectangle())
             .gesture(
-                DragGesture().updating($translation) { value, state, _ in state = value.translation }
+                DragGesture(coordinateSpace: .named(coordinateSpace))
+                    .updating($translation) { value, state, _ in state = value.translation }
                     .onEnded { value in
                         guard let onUpdate else { return }
                         var changed = item
@@ -99,7 +103,7 @@ struct DiagramCanvasItem: View {
         Image(systemName: "arrow.up.left.and.arrow.down.right")
             .padding(6).background(.regularMaterial, in: Circle())
             .gesture(
-                DragGesture()
+                DragGesture(coordinateSpace: .named(coordinateSpace))
                     .updating($resizing) { value, state, _ in state = value.translation }
                     .onEnded { value in
                         let size = item.drawnSize

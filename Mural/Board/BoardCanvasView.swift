@@ -259,7 +259,8 @@ struct BoardCanvasView: View {
                 // Só os diagramas na área desenhada (o mesmo recorte dos cartões), numa camada estável entre cartões e textos.
                 ForEach(rendered.diagrams) { diagram in
                     DiagramCanvasItem(
-                        item: diagram, onUpdate: onDiagramUpdate, onDelete: onDiagramDelete, onDuplicate: onDiagramDuplicate
+                        item: diagram, coordinateSpace: Self.space, onUpdate: onDiagramUpdate, onDelete: onDiagramDelete,
+                        onDuplicate: onDiagramDuplicate
                     )
                     .offset(x: diagram.position.x, y: diagram.position.y)
                     .zIndex(BoardFocus.diagramLayer)

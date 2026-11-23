@@ -55,9 +55,15 @@ struct DiagramPreview: View {
                     node: node, scale: scale, isSelected: selected == node.id, showsText: showsText,
                     onSelect: onSelect, onMove: onMove, onResize: onResize)
             }
-        }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        // Os gestos do nó medem aqui, num espaço que não anda: o da própria alça andava com o nó que ela faz crescer.
+        .coordinateSpace(.named(diagramSpace))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
+
+/// O espaço dos gestos do editor, o da `ZStack` da prévia (capas e PNG não têm gestos: lá ele não faz nada).
+private let diagramSpace = "diagram-preview"
 
 /// Um nó: forma, texto e, no editor, o arrasto e a alça de tamanho que acompanham o ponteiro enquanto o gesto dura.
 private struct DiagramNodeView: View {
@@ -106,7 +112,7 @@ private struct DiagramNodeView: View {
             }
             .offset(x: node.x * scale + move.width, y: node.y * scale + move.height)
             .gesture(
-                DragGesture()
+                DragGesture(coordinateSpace: .named(diagramSpace))
                     .updating($move) { value, state, _ in state = value.translation }
                     .onEnded { value in
                         onMove?(node.id, CGSize(width: value.translation.width / scale, height: value.translation.height / scale))
@@ -127,7 +133,7 @@ private struct DiagramNodeView: View {
             .padding(4)
             .contentShape(Rectangle())
             .gesture(
-                DragGesture()
+                DragGesture(coordinateSpace: .named(diagramSpace))
                     .updating($grow) { value, state, _ in state = value.translation }
                     .onEnded { value in
                         onResize?(node.id, CGSize(width: value.translation.width / scale, height: value.translation.height / scale))
