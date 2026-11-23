@@ -69,9 +69,12 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   de duas frases ou mais mostra só uma frase até ser clicado, e abre no lugar
   ([StretchText](../Workbench/StretchText)). A miniatura do card mostra só as frases curtas.
   Stickers não dobram.
-- **Frase curta**: escolhida em segundo plano pelo modelo do aparelho (Apple Intelligence),
-  entre as frases que já existem, e guardada na nota até o texto mudar. Sem o modelo,
-  vale a primeira frase, com um aviso discreto no fim da nota. Os parágrafos abertos
+- **Ligar e desligar a dobra**: para todas as notas em Ajustes › Geral, ou só numa nota pelo menu
+  do cartão › Dobrar Parágrafos ou pelo botão ao lado do título da página. Sem a dobra, o card, a
+  página e a abertura da lista mostram o texto inteiro. A escolha de cada nota vale só neste Mac,
+  como o tema do mural, e vence o ajuste geral.
+- **Frase curta**: a primeira frase do parágrafo, ou a que já estava guardada na nota (versões
+  anteriores a escolhiam com o modelo do aparelho) até o texto mudar. Os parágrafos abertos
   voltam abertos ao reabrir a nota.
 - **⌘V com texto solto** abre um popup que pergunta se ele vira sticker, card de texto
   ou, quando parece lista, lista; a sugestão fica no Return.
@@ -248,8 +251,6 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 - macOS 27 e Xcode 27.2 ou mais novo (o projeto usa o formato JSON `project.xcproj`).
 - O pacote [StretchText](https://github.com/joaaosc/StretchText), baixado do GitHub pelo Swift
   Package Manager (a partir da 1.0.0 no `MuralKit` e da 1.0.2 no projeto do app).
-- Para a escolha das frases pelo modelo: um Mac com Apple Intelligence ligada. Sem ela,
-  o app funciona com a primeira frase.
 - Para tocar e listar faixas do Apple Music: o serviço MusicKit ligado no App ID do app
   (developer.apple.com › Certificates, Identifiers & Profiles › Identifiers › App Services ›
   MusicKit). Sem ele o build passa e o cartão aparece, mas tocar mostra um erro.
@@ -285,7 +286,6 @@ UI=1 scripts/verify.sh     # inclui os testes de interface (exigem o modo de aut
 scripts/ui-tests.sh        # só os de interface; esperam o Mac ficar livre de outros testes
 swift test --package-path Packages/MuralKit
 swift test --package-path Packages/MuralEditorKit   # editor de texto, rascunho e caixa de saída
-MURAL_RUNTIME_TESTS=1 swift test --package-path Packages/MuralKit --filter KeySentenceRuntimeTests  # modelo real
 xcodebuild -project Mural.xcodeproj -scheme Mural -destination 'platform=macOS' build
 swift format -i -r Mural MuralTests MuralUITests Packages/MuralKit/Sources Packages/MuralKit/Tests
 scripts/release.sh 1.1.0             # release: versão, tag e envio da main com a tag (pergunta antes de enviar)
@@ -312,5 +312,3 @@ scripts/release.sh 1.0.6 --stable    # tag terminada em -stable; --check só con
 - `scripts/verify.sh` passa antes de cada commit.
 - Commits pequenos e coesos, mensagem em português com até três linhas, descrevendo a mudança.
 - Nenhum arquivo de mídia de teste é versionado; os testes geram as imagens de que precisam.
-- Nos testes (e com `-disableOnDeviceModel`), o modelo do aparelho fica desligado: a frase
-  curta é sempre a primeira, para nada mudar sozinho no meio de uma verificação.
