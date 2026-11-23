@@ -42,9 +42,11 @@ struct DiagramCanvasItem: View {
         return Diagram.cornerScale(dragX: drag.width, dragY: drag.height, width: extent.width, height: extent.height)
     }
 
+    /// A marcação vai no rótulo: o valor e os traços de um elemento que não é controle não chegam ao XCUITest.
     private var accessibilityText: String {
         let labels = item.diagram.nodes.map(\.label).filter { !$0.isEmpty }
-        return labels.isEmpty ? "Diagrama" : "Diagrama: " + labels.joined(separator: ", ")
+        let name = isSelected ? "Diagrama marcado" : "Diagrama"
+        return labels.isEmpty ? name : name + ": " + labels.joined(separator: ", ")
     }
 
     /// Escala o diagrama por igual (alça e ações de acessibilidade); a fonte acompanha. Sem efeito se passaria dos tetos.
@@ -97,7 +99,6 @@ struct DiagramCanvasItem: View {
             // Um elemento só, com o texto dos nós no rótulo (o valor de elemento que não é controle não chega ao XCUITest).
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityText)
-            .accessibilityAddTraits(isSelected ? .isSelected : [])
             .accessibilityIdentifier("diagram-\(item.id.uuidString)")
             .accessibilityAction(named: "Editar diagrama") { if canEdit { editing = true } }
             .accessibilityAction(named: "Aumentar diagrama") { resize(by: 1.25, announces: true) }
