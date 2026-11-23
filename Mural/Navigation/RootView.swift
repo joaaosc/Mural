@@ -931,11 +931,13 @@ private struct LoadedRootView: View {
             let newFreeTextAction: (() -> Void)? = path.isEmpty ? { beginNewFreeText() } : nil
             Group {
                 if session.isSelecting {
+                    let exportTargets = session.noteExportTargetIDs
                     SelectionBar(
                         count: session.currentSelection.count,
                         onColor: { color in
                             withAnimation(reduceMotion ? nil : .smooth) { session.colorSelection(color) }
                         },
+                        onExportMarkdown: exportTargets.isEmpty ? nil : { session.exportNotes(exportTargets) },
                         onDelete: { isConfirmingSelectionDelete = true },
                         onCancel: { session.clearSelection() })
                 } else {

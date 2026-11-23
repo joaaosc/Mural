@@ -160,6 +160,84 @@ struct NoteMarkdownFileTests {
         #expect(text.components(separatedBy: "Primeira linha única").count == 2)
     }
 
+    @Test("várias notas viram uma pasta com um .md por nota, nomes repetidos numerados e cada imagem uma vez")
+    func folderOfNotes() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let output = directory.appendingPathComponent("Saida", isDirectory: true)
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        let shared = directory.appendingPathComponent(photo)
+        let other = directory.appendingPathComponent("1A2B3C4D-0000-4000-8000-000000000001.png")
+        try Data([1]).write(to: shared)
+        try Data([2]).write(to: other)
+        let notes: [(name: String, output: NoteMarkdownOutput)] = [
+            ("Plano", NoteMarkdownOutput(text: "um\n", images: [shared])),
+            ("plano", NoteMarkdownOutput(text: "dois\n", images: [shared, other])),
+            ("Plano", NoteMarkdownOutput(text: "três\n", images: [])),
+        ]
+
+        let folder = try NoteMarkdownFile.writeFolder(notes, name: "Mural – notas", in: output)
+
+        #expect(folder.lastPathComponent == "Mural – notas")
+        let files = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path))
+        #expect(files == ["Plano.md", "plano 2.md", "Plano 3.md", "imagens"])
+        #expect(try String(contentsOf: folder.appendingPathComponent("Plano.md"), encoding: .utf8) == "um\n")
+        #expect(try String(contentsOf: folder.appendingPathComponent("plano 2.md"), encoding: .utf8) == "dois\n")
+        #expect(try String(contentsOf: folder.appendingPathComponent("Plano 3.md"), encoding: .utf8) == "três\n")
+        let images = folder.appendingPathComponent("imagens", isDirectory: true)
+        #expect(Set(try FileManager.default.contentsOfDirectory(atPath: images.path)) == [photo, other.lastPathComponent])
+        #expect(try Data(contentsOf: images.appendingPathComponent(photo)) == Data([1]))
+    }
+
+    @Test("falha ao copiar uma imagem não deixa pasta nenhuma")
+    func folderOfNotesCleansUpOnFailure() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let output = directory.appendingPathComponent("Saida", isDirectory: true)
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        let missing = directory.appendingPathComponent("nao-existe.png")
+        let notes: [(name: String, output: NoteMarkdownOutput)] = [
+            ("A", NoteMarkdownOutput(text: "a\n", images: [])),
+            ("B", NoteMarkdownOutput(text: "b\n", images: [missing])),
+        ]
+
+        #expect(throws: (any Error).self) { try NoteMarkdownFile.writeFolder(notes, name: "Mural – notas", in: output) }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: output.path).isEmpty)
+    }
+
+    @Test("alvos da exportação: só as notas marcadas que valem, de cima para baixo e da esquerda para a direita")
+    func exportTargetsFollowPosition() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Alvos")
+        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
+        await session.load()
+        let model = try #require(session.model)
+        let right = try #require(model.importText("Direita", as: .text))
+        let left = try #require(model.importText("Esquerda", as: .text))
+        let low = try #require(model.importText("Embaixo", as: .sticky))
+        let blank = model.createNote()
+        let folder = model.createFolder(named: "Pasta")
+        model.move(right.id, to: BoardPoint(x: 400, y: 0))
+        model.move(left.id, to: BoardPoint(x: 0, y: 0))
+        model.move(low.id, to: BoardPoint(x: 100, y: 600))
+        model.move(blank.id, to: BoardPoint(x: 200, y: 200))
+        model.move(folder.id, to: BoardPoint(x: 300, y: 300))
+
+        session.select([low.id, right.id, left.id, blank.id, folder.id])
+        #expect(session.noteExportTargetIDs == [left.id, right.id, low.id])
+        #expect(session.noteExportTargetID == nil)
+
+        session.select([right.id, folder.id])
+        #expect(session.noteExportTargetIDs == [right.id])
+        #expect(session.noteExportTargetID == right.id)
+
+        session.select([folder.id, blank.id])
+        #expect(session.noteExportTargetIDs.isEmpty)
+        await session.handleWindowWillClose()
+    }
+
     @Test("nota nova em edição com texto digitado já pode ser exportada")
     func exportEnabledByDraft() async throws {
         let directory = try makeDirectory()

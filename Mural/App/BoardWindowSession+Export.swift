@@ -96,17 +96,56 @@ extension BoardWindowSession {
         return item.kind == .text || item.kind == .sticky || item.kind == .checklist
     }
 
-    /// A nota aberta na página ou, no mural, exatamente um cartão de texto marcado: o alvo do menu Arquivo.
+    /// As notas que o menu Arquivo e a barra do seletor exportam: a da página aberta ou, no mural, as marcadas que a exportação aceita,
+    /// de cima para baixo e, na mesma altura, da esquerda para a direita (o desempate pelo id só deixa a ordem estável).
+    var noteExportTargetIDs: [UUID] {
+        if case .item(let openID)? = path.last { return canExportNote(openID) ? [openID] : [] }
+        return currentSelection.filter(canExportNote).compactMap { model?.item(id: $0) }
+            .sorted { ($0.position.y, $0.position.x, $0.id.uuidString) < ($1.position.y, $1.position.x, $1.id.uuidString) }
+            .map(\.id)
+    }
+
+    /// A única nota que o PDF e "Copiar como Markdown" aceitam: `nil` com nenhuma ou com várias.
     var noteExportTargetID: UUID? {
-        let id: UUID?
-        if case .item(let openID)? = path.last {
-            id = openID
-        } else {
-            let marked = currentSelection
-            id = marked.count == 1 ? marked.first : nil
+        let targets = noteExportTargetIDs
+        return targets.count == 1 ? targets.first : nil
+    }
+
+    /// Exporta as notas como Markdown: uma segue o caminho de `exportNote`; duas ou mais viram uma pasta `<mural> – notas/` com um
+    /// `.md` por nota e uma `imagens/` só, e abre o painel de salvar.
+    func exportNotes(_ itemIDs: [UUID], music: any MusicProviding = MusicCenter.shared) {
+        if itemIDs.count == 1, let itemID = itemIDs.first { return exportNote(itemID, music: music) }
+        guard itemIDs.count > 1, itemIDs.allSatisfy(canExportNote), let model else { return }
+        exportProgress = "Preparando Markdown…"
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { exportProgress = nil }
+            let items = itemIDs.compactMap(noteForExport)
+            let name = BoardName.sanitized("\(title) – notas")
+            do {
+                let folder = try await notesFolder(for: items, name: name, model: model, music: music)
+                let failure = SessionNotice(title: "Notas não salvas", message: "Não foi possível salvar as notas.")
+                // A janela fechou durante o preparo, ou outro painel abriu: a pasta pronta não tem para quem ser mostrada.
+                if isClosed || !fileExport.present(folder, contentType: .folder, name: name, failure: failure) {
+                    try? FileManager.default.removeItem(at: folder.deletingLastPathComponent())
+                }
+            } catch {
+                model.lastError = "Não foi possível exportar as notas: \(error.localizedDescription)"
+            }
         }
-        guard let id, canExportNote(id) else { return nil }
-        return id
+    }
+
+    /// Monta a pasta das notas em `temp/MuralExport-<uuid>`, um `.md` por nota, na ordem de `items`.
+    func notesFolder(for items: [BoardItem], name: String, model: BoardModel, music: any MusicProviding) async throws -> URL {
+        var notes: [(name: String, output: NoteMarkdownOutput)] = []
+        for item in items {
+            let output = await NoteMarkdownFile.output(for: item, model: model, music: music, includingImages: true)
+            notes.append((Self.exportName(for: item), output))
+        }
+        let ready = notes
+        return try await Task.detached(priority: .userInitiated) {
+            try NoteMarkdownFile.writeFolder(ready, name: name)
+        }.value
     }
 
     /// Exporta a nota para um arquivo e abre o painel de salvar: `Nome.md` (ou a pasta `Nome/`, se a nota tem imagens) ou `Nome.pdf`.

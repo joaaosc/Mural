@@ -57,7 +57,17 @@ final class FocusedBoardActions {
         session?.copyNoteAsMarkdown(itemID)
     }
 
-    /// A nota que o menu Arquivo exporta: a da página aberta ou o único cartão de texto marcado; `nil` desabilita o menu.
+    /// Exporta as notas como Markdown: uma vira `Nome.md`; duas ou mais, uma pasta com um `.md` por nota.
+    func exportNotes(_ itemIDs: [UUID]) {
+        session?.exportNotes(itemIDs)
+    }
+
+    /// As notas que o menu Arquivo exporta: a da página aberta ou os cartões de texto marcados; vazio desabilita o menu.
+    var noteExportTargetIDs: [UUID] {
+        session?.noteExportTargetIDs ?? []
+    }
+
+    /// A nota que o PDF e "Copiar como Markdown" aceitam: `nil` com nenhuma ou com várias.
     var noteExportTargetID: UUID? {
         session?.noteExportTargetID
     }

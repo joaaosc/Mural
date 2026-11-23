@@ -8,6 +8,8 @@ struct SelectionBar: View {
     let count: Int
     /// Dá a cor (ou tira, com `nil`) aos cartões marcados.
     var onColor: (TagColor?) -> Void = { _ in }
+    /// Exporta as notas marcadas como Markdown; `nil` (sem nota exportável na seleção) esconde o botão.
+    var onExportMarkdown: (() -> Void)?
     var onDelete: () -> Void
     var onCancel: () -> Void
 
@@ -30,6 +32,11 @@ struct SelectionBar: View {
                 .padding(.leading, 10)
                 .padding(.trailing, 4)
             colorButtons
+            if let onExportMarkdown {
+                Button("Exportar Markdown", systemImage: "text.document", action: onExportMarkdown)
+                    .help("Exportar as notas marcadas como Markdown")
+                    .accessibilityIdentifier("selection-export-markdown")
+            }
             Button("Apagar…", systemImage: "trash", role: .destructive, action: onDelete)
                 .foregroundStyle(count == 0 ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.red))
                 .disabled(count == 0)
@@ -107,7 +114,7 @@ struct SelectionBar: View {
 #Preview {
     VStack(spacing: 20) {
         SelectionBar(count: 0, onDelete: {}, onCancel: {})
-        SelectionBar(count: 3, onDelete: {}, onCancel: {})
+        SelectionBar(count: 3, onExportMarkdown: {}, onDelete: {}, onCancel: {})
     }
     .padding(40)
     .background { PreviewBackdrop() }

@@ -71,4 +71,47 @@ enum NoteMarkdownFile {
             throw error
         }
     }
+
+    /// Grava várias notas numa pasta nova da pasta temporária: `name/` com um `<Título>.md` por nota e, se alguma tem imagens, uma
+    /// `imagens/` só, com cada arquivo copiado uma vez. Nomes repetidos (sem diferenciar maiúsculas) ganham " 2", " 3"… na ordem.
+    /// Qualquer falha apaga o que foi criado.
+    /// - Parameter directory: onde nasce `MuralExport-<uuid>`; só os testes mudam o padrão (a pasta temporária).
+    /// - Returns: a pasta; quem recebe apaga a pasta que a contém (`MuralExport-<uuid>`).
+    nonisolated static func writeFolder(
+        _ notes: [(name: String, output: NoteMarkdownOutput)], name: String,
+        in directory: URL = FileManager.default.temporaryDirectory
+    ) throws -> URL {
+        let fileManager = FileManager.default
+        let container = directory.appendingPathComponent("MuralExport-\(UUID().uuidString)", isDirectory: true)
+        do {
+            let folder = container.appendingPathComponent(name, isDirectory: true)
+            let imagesFolder = folder.appendingPathComponent("imagens", isDirectory: true)
+            try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+            var usedNames: Set<String> = []
+            var copiedImages: Set<String> = []
+            for note in notes {
+                let fileName = uniqueName(note.name, among: &usedNames)
+                try Data(note.output.text.utf8).write(to: folder.appendingPathComponent("\(fileName).md"), options: .atomic)
+                for image in note.output.images where copiedImages.insert(image.lastPathComponent).inserted {
+                    try fileManager.createDirectory(at: imagesFolder, withIntermediateDirectories: true)
+                    try fileManager.copyItem(at: image, to: imagesFolder.appendingPathComponent(image.lastPathComponent))
+                }
+            }
+            return folder
+        } catch {
+            try? fileManager.removeItem(at: container)
+            throw error
+        }
+    }
+
+    /// `name`, ou `name 2`, `name 3`… se ele (sem diferenciar maiúsculas nem a forma do acento) já foi usado; registra o escolhido.
+    private nonisolated static func uniqueName(_ name: String, among used: inout Set<String>) -> String {
+        var candidate = name
+        var number = 2
+        while !used.insert(candidate.precomposedStringWithCanonicalMapping.lowercased()).inserted {
+            candidate = "\(name) \(number)"
+            number += 1
+        }
+        return candidate
+    }
 }

@@ -132,13 +132,17 @@ struct MuralCommands: Commands {
                 .disabled(!(actions?.canSaveCopy ?? false))
             Button("Exportar como Imagem…", action: { actions?.exportImage() })
                 .disabled(!(actions?.canExportImage ?? false))
-            Menu("Exportar Nota") {
-                Button("Markdown…") { actions?.noteExportTargetID.map { actions?.exportNote($0) } }
+            // Com várias notas marcadas só o Markdown vale (vira uma pasta); PDF e copiar seguem de uma nota só.
+            let noteTargets = actions?.noteExportTargetIDs ?? []
+            Menu(noteTargets.count > 1 ? "Exportar Notas" : "Exportar Nota") {
+                Button("Markdown…") { actions?.exportNotes(noteTargets) }
                 Button("PDF…") { actions?.noteExportTargetID.map { actions?.exportNote($0, format: .pdf) } }
+                    .disabled(noteTargets.count != 1)
                 Divider()
                 Button("Copiar como Markdown") { actions?.noteExportTargetID.map { actions?.copyNoteAsMarkdown($0) } }
+                    .disabled(noteTargets.count != 1)
             }
-            .disabled(actions?.noteExportTargetID == nil)
+            .disabled(noteTargets.isEmpty)
             Button("Renomear Mural…", action: { actions?.rename() })
                 .disabled(!(actions?.canRename ?? false))
             // Os mesmos botões Favorito e Informações da barra da janela, com a mesma regra de habilitado (`MuralTabs+Toolbar`).
