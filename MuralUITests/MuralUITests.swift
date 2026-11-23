@@ -2950,10 +2950,14 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(heading.waitForExistence(timeout: 5), "o # vira texto de título, sem o marcador")
         // O XCUITest ainda lista o campo escondido (o estado de acessibilidade não chega a ele); o que se mede é o clique.
         XCTAssertFalse(body.isHittable, "a prévia fica por cima: o clique não chega ao campo do Markdown")
+        // O campo escondido não recebe teclas: digitar na prévia não muda o texto nem tira a prévia da tela.
+        app.typeText("zzz")
+        XCTAssertTrue(heading.exists, "digitar na prévia não volta ao Markdown")
 
         app.radioButtons.matching(NSPredicate(format: "label == %@", "Markdown")).firstMatch.click()
         XCTAssertTrue(body.waitForExistence(timeout: 5), "o campo do Markdown volta")
         XCTAssertTrue(body.isHittable, "o campo volta a receber o clique")
+        XCTAssertEqual(body.value as? String, "# Plano de viagem", "o que foi digitado na prévia não entrou no texto")
         let focus = XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in Self.isKeyboardFocused(body.debugDescription) }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [focus], timeout: 5), .completed, "o foco do teclado volta ao campo")

@@ -60,7 +60,7 @@ struct NoteEditorView: View {
         }
         .focusedSceneValue(
             \.markdownFormatting,
-            controller.isFirstResponder
+            controller.isFirstResponder && mode == .markdown
                 ? MarkdownFormattingAction(perform: controller.perform, requestLink: { isAskingLink = true }) : nil
         )
         // Com texto selecionado, ele vira o texto do link; sem seleção, entra um link com o nome do site.
@@ -74,11 +74,14 @@ struct NoteEditorView: View {
         }
         .onChange(of: draft.text) { mode = .markdown }
         .onChange(of: mode) { _, newMode in
-            // O campo é do AppKit: o `accessibilityHidden` do SwiftUI não chega a ele, então some da leitura de tela por aqui.
-            let isHidden = newMode == .formatted
-            controller.textView?.setAccessibilityHidden(isHidden)
-            controller.textView?.enclosingScrollView?.setAccessibilityHidden(isHidden)
-            if newMode == .markdown { controller.focus() }
+            // O campo é do AppKit e continua montado por baixo da prévia: o `accessibilityHidden` do SwiftUI não chega a ele, e ele
+            // ainda seria o primeiro respondedor. Sem edição e fora da leitura de tela, Delete, ⌘V e ⌘B não mexem no texto invisível
+            // (Esc segue concluindo a edição).
+            let isPreviewing = newMode == .formatted
+            controller.textView?.isEditable = !isPreviewing
+            controller.textView?.setAccessibilityHidden(isPreviewing)
+            controller.textView?.enclosingScrollView?.setAccessibilityHidden(isPreviewing)
+            if !isPreviewing { controller.focus() }
         }
         .onKeyPress(.escape) {
             session.finishEditing()
