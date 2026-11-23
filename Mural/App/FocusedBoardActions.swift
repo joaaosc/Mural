@@ -17,6 +17,10 @@ enum FocusedBoardActionRequest: Equatable, Sendable {
 @MainActor
 @Observable
 final class FocusedBoardActions {
+    /// Chave do ajuste "Dobrar parágrafos longos nas notas" (padrão: ligado). `nonisolated` porque o padrão do ambiente a lê
+    /// fora do ator principal.
+    nonisolated static let foldsNoteParagraphsKey = "foldsNoteParagraphs"
+
     weak var session: BoardWindowSession?
     var request: FocusedBoardActionRequest?
 

@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// A aba Geral dos Ajustes: abrir o Mural ao iniciar a sessão, guardar as cópias no iCloud Drive, como abrir o editor de texto e
-/// sair do app.
+/// A aba Geral dos Ajustes: abrir o Mural ao iniciar a sessão, guardar as cópias no iCloud Drive, como abrir o editor de texto,
+/// dobrar os parágrafos das notas e sair do app.
 ///
 /// Sair fica aqui porque, sem janela aberta, o Mural sai do Dock e da barra de menus do app: o ícone e esta janela são
 /// os caminhos que sobram.
@@ -13,6 +13,7 @@ struct GeneralSettingsView: View {
     @AppStorage(HapticFeedback.enabledKey) private var hapticFeedback = true
     @AppStorage(VisualEffectsLevel.storageKey) private var effectsLevel = VisualEffectsLevel.default
     @AppStorage(TutorialPreference.showsButtonKey) private var showsTutorialButton = true
+    @AppStorage(FocusedBoardActions.foldsNoteParagraphsKey) private var foldsNoteParagraphs = true
     /// Lida pelo mesmo leitor do lançador (`usesSeparateApp`), que entende também o "NO" dos argumentos de lançamento: o
     /// interruptor mostra o caminho que o painel e o menu Janela vão de fato seguir.
     @State private var editorAsSeparateApp = EditorHelperLauncher.usesSeparateApp()
@@ -71,6 +72,13 @@ struct GeneralSettingsView: View {
                 Text(
                     "O Editor do Mural tem ícone próprio no Dock, guarda o texto sozinho e fecha junto com o Mural. Desligado, o "
                         + "editor abre numa janela do Mural.")
+            }
+
+            Section {
+                Toggle("Dobrar parágrafos longos nas notas", isOn: $foldsNoteParagraphs)
+                    .accessibilityIdentifier("settings-fold-paragraphs")
+            } footer: {
+                Text("Mostra só a primeira frase de cada parágrafo até você abri-lo. Cada nota pode mudar isso no menu do cartão.")
             }
 
             Section {
