@@ -82,12 +82,14 @@ public final class BoardModel {
     @ObservationIgnored private var freeTextsCache: [BoardFreeText]?
     @ObservationIgnored private var rootItemSizesCache: [UUID: BoardSize]?
     @ObservationIgnored private var freeTextSizesCache: [UUID: BoardSize]?
-    /// O que se sabe da dobra de uma nota, com o texto e as frases curtas de que saiu. Só vale enquanto os dois forem os mesmos:
-    /// por isso sobrevive às mudanças do `board` em outros cartões, e texto ou frases novos a refazem. Cada parte é calculada
-    /// na primeira vez que alguém a pede.
+    /// O que se sabe da dobra de uma nota, com o texto, as frases curtas e a escolha de dobrar de que saiu. Só vale enquanto os
+    /// três forem os mesmos: por isso sobrevive às mudanças do `board` em outros cartões, e texto, frases ou dobra novos a refazem.
+    /// Cada parte é calculada na primeira vez que alguém a pede.
     private struct FoldedTextEntry {
         let text: String
         let keySentences: KeySentenceRecord?
+        /// `false` com a dobra desligada: a dobra, o contorno e o começo da nota são outros.
+        let folds: Bool
         /// A dobra do texto inteiro (`foldedText(for:)`).
         var full: FoldResult?
         /// Os blocos do texto, lidos uma vez, para medir a miniatura em qualquer quadro.
@@ -439,7 +441,7 @@ public final class BoardModel {
     /// segmentar e dobrar de novo um texto que não mudou não altera o desenho e custa o mural inteiro de notas.
     public func foldedText(for item: BoardItem) -> FoldResult? {
         guard let source = NoteFolding.source(of: item) else { return nil }
-        var entry = foldEntry(for: item, source: source)
+        var entry = foldEntry(for: item, source: source, folds: true)
         if let full = entry.full { return full }
         let result = NoteFolding.fold(source, record: item.keySentences)
         foldComputations &+= 1
@@ -451,17 +453,18 @@ public final class BoardModel {
     /// A dobra da nota para a miniatura de `width` × `height` pt (a área do texto, sem o respiro do papel). Uma nota que cabe
     /// é dobrada inteira, como em `foldedText(for:)`. Uma longa dobra só o começo (`NoteCardPreview`) e diz quantas linhas
     /// ficaram de fora: montar o Markdown de uma nota enorme só para o quadro recortar o excesso é o custo que isto evita.
-    /// Vale a mesma memória de `foldedText(for:)`: texto e frases curtas iguais reaproveitam o que já foi feito.
-    public func foldedPreview(for item: BoardItem, width: Double, height: Double) -> NoteCardPreview.Folded? {
+    /// Vale a mesma memória de `foldedText(for:)`: texto e frases curtas iguais reaproveitam o que já foi feito. Com `folds` falso
+    /// (a dobra desligada pelo ajuste ou só nesta nota), a nota vai toda à vista, com a sua própria entrada na memória.
+    public func foldedPreview(for item: BoardItem, width: Double, height: Double, folds: Bool = true) -> NoteCardPreview.Folded? {
         guard let source = NoteFolding.source(of: item) else { return nil }
-        var entry = foldEntry(for: item, source: source)
+        var entry = foldEntry(for: item, source: source, folds: folds)
         // Só grava a entrada de volta quando algo foi calculado: a passagem comum (tudo em memória) não escreve nada.
         var changed = false
         let outline: NoteCardPreview.Outline
         if let cached = entry.outline {
             outline = cached
         } else {
-            outline = NoteCardPreview.Outline(source)
+            outline = NoteCardPreview.Outline(source, folds: folds)
             entry.outline = outline
             changed = true
         }
@@ -473,7 +476,7 @@ public final class BoardModel {
             if let full = entry.full {
                 result = full
             } else {
-                result = NoteFolding.fold(source, record: item.keySentences)
+                result = folds ? NoteFolding.fold(source, record: item.keySentences) : NoteFolding.unfolded(source)
                 foldComputations &+= 1
                 entry.full = result
                 changed = true
@@ -483,7 +486,8 @@ public final class BoardModel {
         } else {
             let matches = entry.recordMatchesText ?? (item.keySentences?.matches(source) ?? false)
             result = NoteCardPreview.foldHead(
-                outline.head(of: source, blocks: blocks), keySentences: item.keySentences, recordMatchesFullText: matches)
+                outline.head(of: source, blocks: blocks), keySentences: item.keySentences, recordMatchesFullText: matches,
+                folds: folds)
             foldComputations &+= 1
             entry.recordMatchesText = matches
             entry.head = (blocks, result)
@@ -493,12 +497,14 @@ public final class BoardModel {
         return NoteCardPreview.Folded(fold: result, hiddenLines: measure.hiddenLines)
     }
 
-    /// A entrada guardada do cartão, se ainda vale para o texto e as frases dele; senão, uma entrada nova e vazia.
-    private func foldEntry(for item: BoardItem, source: String) -> FoldedTextEntry {
-        if let cached = foldedTextCache[item.id], cached.text == source, cached.keySentences == item.keySentences {
+    /// A entrada guardada do cartão, se ainda vale para o texto, as frases e a dobra dele; senão, uma entrada nova e vazia.
+    private func foldEntry(for item: BoardItem, source: String, folds: Bool) -> FoldedTextEntry {
+        if let cached = foldedTextCache[item.id], cached.folds == folds, cached.text == source,
+            cached.keySentences == item.keySentences
+        {
             return cached
         }
-        return FoldedTextEntry(text: source, keySentences: item.keySentences)
+        return FoldedTextEntry(text: source, keySentences: item.keySentences, folds: folds)
     }
 
     private func storeFoldEntry(_ entry: FoldedTextEntry, for id: UUID) {

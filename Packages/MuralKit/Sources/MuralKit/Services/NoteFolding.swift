@@ -20,9 +20,9 @@ public enum NoteFolding {
         return source
     }
 
-    /// O texto do cartão dobrado, ou `nil` quando ele não tem texto dobrável.
-    public static func fold(for item: BoardItem) -> FoldResult? {
-        source(of: item).map { fold($0, record: item.keySentences) }
+    /// O texto do cartão dobrado (todo à vista, com `folds` falso), ou `nil` quando ele não tem texto dobrável.
+    public static func fold(for item: BoardItem, folds: Bool = true) -> FoldResult? {
+        source(of: item).map { folds ? fold($0, record: item.keySentences) : unfolded($0) }
     }
 
     /// Reaplica as escolhas guardadas quando valem para `source`; senão, ou se
@@ -33,5 +33,12 @@ public enum NoteFolding {
             let result = try? StretchFolder.fold(segmentation, choices: record.choices, failures: record.failures)
         else { return StretchFolder.foldWithFirstSentence(segmentation) }
         return result
+    }
+
+    /// O texto sem nenhum trecho dobrado, todo à vista: o que a nota mostra com a dobra desligada (pelo ajuste ou só nela).
+    public static func unfolded(_ source: String) -> FoldResult {
+        let segmentation = TextSegmenter.segment(source)
+        // Sem escolhas nem falhas, `fold` não tem o que recusar; a dobra pela primeira frase é só a reserva para nunca falhar.
+        return (try? StretchFolder.fold(segmentation, choices: [:])) ?? StretchFolder.foldWithFirstSentence(segmentation)
     }
 }

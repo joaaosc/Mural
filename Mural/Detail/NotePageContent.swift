@@ -23,7 +23,7 @@ struct NotePageContent: View {
 
     var body: some View {
         let folds = session?.foldOverrides[item.id] ?? foldsByDefault
-        let result = NoteFolding.fold(for: item)
+        let result = NoteFolding.fold(for: item, folds: folds)
         VStack(alignment: .leading, spacing: 18 * textScale) {
             HStack(alignment: .firstTextBaseline) {
                 Text(item.title)

@@ -252,6 +252,34 @@ struct BoardModelTests {
         #expect(shortFolded.fold == model.foldedText(for: shortItem))
     }
 
+    @Test("A prévia acompanha a dobra: ligada, desligada e ligada de novo, sem resultado velho da memória")
+    func foldedPreviewFollowsTheFoldChoice() throws {
+        let model = BoardModel(store: makeStore(), seedIfEmpty: false)
+        let long = model.createNote()
+        let text = (0..<40).map { "Frase \($0). Uma segunda frase bem mais longa que a primeira." }.joined(separator: "\n\n")
+        model.updateNote(long.id, title: "Longa", text: text)
+        let short = model.createNote()
+        model.updateNote(short.id, title: "Curta", text: "Só um parágrafo. Com duas frases.")
+        let longItem = try #require(model.item(id: long.id))
+        let shortItem = try #require(model.item(id: short.id))
+
+        // A nota longa passa pelo começo dobrado (`head`); a curta, pela dobra do texto inteiro (`full`).
+        for item in [longItem, shortItem] {
+            let on = try #require(model.foldedPreview(for: item, width: 100, height: 130, folds: true))
+            let off = try #require(model.foldedPreview(for: item, width: 100, height: 130, folds: false))
+            let again = try #require(model.foldedPreview(for: item, width: 100, height: 130, folds: true))
+            #expect(!on.fold.document.stretchIDs.isEmpty, "\(item.title)")
+            #expect(off.fold.document.stretchIDs.isEmpty, "\(item.title)")
+            #expect(again == on, "\(item.title)")
+        }
+        // O contorno também é outro: sem a dobra, a segunda frase de cada parágrafo ocupa linhas, e sobra mais para o selo.
+        let folded = try #require(model.foldedPreview(for: longItem, width: 100, height: 130, folds: true))
+        let whole = try #require(model.foldedPreview(for: longItem, width: 100, height: 130, folds: false))
+        #expect(whole.hiddenLines > folded.hiddenLines)
+        let shortWhole = try #require(model.foldedPreview(for: shortItem, width: 100, height: 130, folds: false))
+        #expect(shortWhole.fold.document.expandedText == shortItem.text)
+    }
+
     @Test("Nota sem corpo não tem prévia")
     func foldedPreviewIsNilWithoutBody() throws {
         let model = BoardModel(store: makeStore(), seedIfEmpty: false)

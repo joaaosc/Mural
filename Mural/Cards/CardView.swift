@@ -8,13 +8,17 @@ struct CardView: View {
     let model: BoardModel
 
     @Environment(\.linkPreviewFiles) private var linkPreviewFiles
+    /// A escolha de dobra da nota vem do mural (`boardActions`); sem ele (capa, imagem do mural, boas-vindas), vale o ajuste global.
+    @Environment(\.boardActions) private var boardActions
+    @Environment(\.foldsNoteParagraphs) private var foldsByDefault
 
     var body: some View {
         switch item.kind {
         case .text:
+            let folds = boardActions?.foldsParagraphs(for: item.id, byDefault: foldsByDefault) ?? foldsByDefault
             // A dobra depende do quadro do cartão (uma nota longa só dobra o começo que cabe), que o `PaperCard` mede.
             PaperCard(title: item.title, tint: item.colorTag) { size in
-                model.foldedPreview(for: item, width: size.width, height: size.height)
+                model.foldedPreview(for: item, width: size.width, height: size.height, folds: folds)
             }
             .stretchMarkdownImage { NoteImageView(image: $0, item: item, model: model, maxPixelSize: 240) }
         case .sticky:

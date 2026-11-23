@@ -11,7 +11,7 @@ import StretchText
 /// no desenho real da miniatura, e a quebra de linha não conhece hifenização nem kerning. O erro esperado é de uma ou duas
 /// linhas por quadro. O recorte de verdade continua sendo do quadro (`clipped`); aqui só se decide o quanto vale dobrar e o que
 /// o selo diz. A miniatura mostra a forma curta dos parágrafos (`NoteFolding`), por isso um parágrafo de duas frases ou mais
-/// conta só a primeira frase.
+/// conta só a primeira frase; com a dobra desligada, conta o parágrafo inteiro, uma linha nova a cada quebra de linha.
 public enum NoteCardPreview {
     /// As medidas fixas da miniatura, em pontos. Fontes e espaços não acompanham o zoom nem o tamanho do texto do sistema.
     struct Metrics: Sendable, Equatable {
@@ -92,14 +92,18 @@ public enum NoteCardPreview {
         return min(metrics.titleMaximumLines, (count + perLine - 1) / perLine)
     }
 
-    /// Dobra só o começo de uma nota longa, reaproveitando as frases curtas guardadas para o texto inteiro.
+    /// Dobra só o começo de uma nota longa, reaproveitando as frases curtas guardadas para o texto inteiro. Com `folds` falso, o
+    /// começo vai todo à vista (`NoteFolding.unfolded`).
     ///
     /// `recordMatchesFullText` diz se `record` vale para o texto inteiro: o hash dele é do texto todo, então não se confere
     /// contra o começo. O começo termina numa quebra de bloco, e os blocos dele são os primeiros do texto inteiro com a mesma
     /// numeração; por isso valem as escolhas dos blocos que ele tem. O último bloco com conteúdo pode ter sido cortado, então
     /// ele não usa a escolha guardada e mostra a primeira frase (é o bloco de folga, quase sempre fora do quadro). Qualquer
     /// escolha que não caiba no começo cai na primeira frase de todos.
-    static func foldHead(_ head: String, keySentences record: KeySentenceRecord?, recordMatchesFullText: Bool) -> FoldResult {
+    static func foldHead(
+        _ head: String, keySentences record: KeySentenceRecord?, recordMatchesFullText: Bool, folds: Bool = true
+    ) -> FoldResult {
+        guard folds else { return NoteFolding.unfolded(head) }
         let segmentation = TextSegmenter.segment(head)
         guard let record, recordMatchesFullText,
             let lastContent = segmentation.segments.lastIndex(where: { $0.kind != .blank })
@@ -130,17 +134,21 @@ extension NoteCardPreview {
 
         struct Block: Sendable, Equatable {
             let kind: Kind
-            /// Caracteres desenhados na miniatura. No parágrafo dobrável são só os da primeira frase.
+            /// Caracteres desenhados na miniatura. Com a dobra, no parágrafo dobrável são só os da primeira frase.
             let characters: Int
             /// Fim do bloco no texto, em bytes UTF-8 e sem a quebra de linha.
             let endOffset: Int
+            /// Sem a dobra, os caracteres de cada linha do parágrafo: o Mural mostra a quebra de linha, então cada uma começa uma
+            /// linha nova. Vazio com a dobra, em que o parágrafo é uma linha corrida só.
+            var lines: [Int] = []
         }
 
         let blocks: [Block]
 
-        init(_ text: String) {
+        /// - Parameter folds: `false` lê os parágrafos inteiros, como a miniatura os mostra com a dobra desligada.
+        init(_ text: String, folds: Bool = true) {
             var text = text
-            var builder = Builder()
+            var builder = Builder(folds: folds)
             text.withUTF8 { bytes in
                 var lineStart = 0
                 while lineStart < bytes.count {
@@ -213,6 +221,12 @@ extension NoteCardPreview {
                     wrap(block.characters, width: width - metrics.listIndent, characterWidth: metrics.bodyCharacterWidth),
                     metrics.bodyLineHeight
                 )
+            case .paragraph where !block.lines.isEmpty:
+                // Sem a dobra, cada linha do parágrafo quebra sozinha.
+                (
+                    block.lines.reduce(0) { $0 + wrap($1, width: width, characterWidth: metrics.bodyCharacterWidth) },
+                    metrics.bodyLineHeight
+                )
             case .paragraph, .code:
                 (wrap(block.characters, width: width, characterWidth: metrics.bodyCharacterWidth), metrics.bodyLineHeight)
             }
@@ -240,8 +254,12 @@ extension NoteCardPreview.Outline {
     /// Lê o texto linha a linha e junta as linhas seguidas de um parágrafo.
     fileprivate struct Builder {
         var blocks: [Block] = []
-        private var paragraph = Paragraph()
+        private var paragraph: Paragraph
         private var inFence = false
+
+        init(folds: Bool) {
+            paragraph = Paragraph(folds: folds)
+        }
 
         mutating func read(_ bytes: UnsafeBufferPointer<UInt8>, from lineStart: Int, to lineEnd: Int) {
             var start = lineStart
@@ -326,8 +344,10 @@ extension NoteCardPreview.Outline {
     }
 
     /// Um parágrafo em leitura: conta os caracteres e acha o fim da primeira frase (pontuação, espaço e mais texto), que é o
-    /// que a miniatura mostra quando o parágrafo tem duas frases ou mais.
+    /// que a miniatura mostra quando o parágrafo tem duas frases ou mais. Sem a dobra, guarda os caracteres de cada linha.
     fileprivate struct Paragraph {
+        /// Com a dobra, a miniatura mostra a primeira frase numa linha corrida; sem ela, o parágrafo inteiro, quebra por quebra.
+        let folds: Bool
         private var characters = 0
         private var sentenceEnd: Int?
         /// Caracteres até o fim de uma pontuação final de frase que ainda pode ser o fim da primeira frase.
@@ -335,10 +355,24 @@ extension NoteCardPreview.Outline {
         private var afterSpace = false
         private var endOffset = 0
         private var isEmpty = true
+        /// Sem a dobra: os caracteres das linhas já lidas e onde começou a linha atual.
+        private var lines: [Int] = []
+        private var lineStart = 0
+
+        init(folds: Bool) {
+            self.folds = folds
+        }
 
         mutating func add(_ bytes: UnsafeBufferPointer<UInt8>, from start: Int, to end: Int) {
-            // A quebra de linha dentro do parágrafo vira um espaço.
-            if !isEmpty { feed(0x20) }
+            if !isEmpty {
+                if folds {
+                    // A quebra de linha dentro do parágrafo vira um espaço.
+                    feed(0x20)
+                } else {
+                    lines.append(characters - lineStart)
+                    lineStart = characters
+                }
+            }
             isEmpty = false
             for index in start..<end { feed(bytes[index]) }
             endOffset = end
@@ -346,9 +380,12 @@ extension NoteCardPreview.Outline {
 
         mutating func finish() -> NoteCardPreview.Outline.Block? {
             guard !isEmpty else { return nil }
-            let block = NoteCardPreview.Outline.Block(
-                kind: .paragraph, characters: sentenceEnd ?? characters, endOffset: endOffset)
-            self = Paragraph()
+            let block =
+                folds
+                ? NoteCardPreview.Outline.Block(kind: .paragraph, characters: sentenceEnd ?? characters, endOffset: endOffset)
+                : NoteCardPreview.Outline.Block(
+                    kind: .paragraph, characters: characters, endOffset: endOffset, lines: lines + [characters - lineStart])
+            self = Paragraph(folds: folds)
             return block
         }
 

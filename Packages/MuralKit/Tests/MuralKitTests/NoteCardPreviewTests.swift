@@ -144,6 +144,39 @@ struct NoteCardPreviewTests {
         #expect(oneLine.visibleLines > twoLines.visibleLines)
     }
 
+    @Test("Sem a dobra, cada quebra de linha começa uma linha, o parágrafo conta inteiro e o selo conta o que sobra")
+    func unfoldedParagraphKeepsLineBreaks() {
+        let outline = NoteCardPreview.Outline("a\nb\nc", folds: false)
+        let whole = outline.measure(title: "", width: Self.width, height: Self.unlimited, metrics: .miniature)
+        #expect(whole.visibleLines == 3)
+        #expect(whole.hiddenLines == 0)
+        // Um quadro com lugar para uma linha de corpo (7 pt) deixa as outras duas para o selo "+2 linhas".
+        let one = outline.measure(title: "", width: Self.width, height: 7, metrics: .miniature)
+        #expect(one.visibleLines == 1)
+        #expect(one.hiddenLines == 2)
+        // Com a dobra, nada muda: as três linhas viram uma corrida só.
+        let folded = NoteCardPreview.Outline("a\nb\nc").measure(title: "", width: Self.width, height: Self.unlimited, metrics: .miniature)
+        #expect(folded.visibleLines == 1)
+
+        // O parágrafo de duas frases conta todos os caracteres sem a dobra, e só a primeira frase com ela.
+        let long =
+            "Primeira frase curta. "
+            + String(repeating: "Segunda frase bem mais longa que ocupa várias linhas do cartão. ", count: 6)
+        let shortForm = NoteCardPreview.Outline(long).measure(title: "", width: Self.width, height: Self.unlimited, metrics: .miniature)
+        let entire = NoteCardPreview.Outline(long, folds: false)
+            .measure(title: "", width: Self.width, height: Self.unlimited, metrics: .miniature)
+        #expect(entire.visibleLines > shortForm.visibleLines)
+    }
+
+    @Test("Sem a dobra, o começo de uma nota longa vai todo à vista")
+    func headWithoutFoldIsUnfolded() {
+        let text = "Um bloco. Com duas frases.\n\nOutro bloco. Também duas."
+        let head = NoteCardPreview.Outline(text, folds: false).head(of: text, blocks: 1)
+        let result = NoteCardPreview.foldHead(head, keySentences: nil, recordMatchesFullText: false, folds: false)
+        #expect(result.document.stretchIDs.isEmpty)
+        #expect(result.document.expandedText == head)
+    }
+
     @Test("Títulos, itens de lista, cercas de código e quebras CRLF são lidos como blocos")
     func blockKinds() {
         let text = "# Título\n\nTexto aqui. E outro.\n- um\n- dois\n```\ncodigo\n\nmais\n```\r\nfim\r\n"

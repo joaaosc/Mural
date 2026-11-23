@@ -75,6 +75,17 @@ struct NoteFoldingTests {
         #expect(decoded == record)
     }
 
+    @Test("Sem a dobra, o texto fica todo à vista: nenhum trecho dobrado, e o texto expandido é a origem")
+    func unfoldedHasNoStretch() throws {
+        let result = NoteFolding.unfolded(Self.body)
+        #expect(result.document.stretchIDs.isEmpty)
+        #expect(result.document.expandedText == Self.body)
+        // A mesma nota, pelo cartão, com e sem a dobra.
+        let item = BoardItem(kind: .text, title: "T", text: Self.body)
+        #expect(try #require(NoteFolding.fold(for: item, folds: false)).document.stretchIDs.isEmpty)
+        #expect(try #require(NoteFolding.fold(for: item)).document.stretchIDs.count == 1)
+    }
+
     @Test("Cartão salvo antes do campo novo continua abrindo")
     func decodesOldItems() throws {
         let item = BoardItem(kind: .text, title: "Antiga", text: Self.body)

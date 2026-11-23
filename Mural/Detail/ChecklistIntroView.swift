@@ -13,7 +13,7 @@ struct ChecklistIntroView: View {
 
     var body: some View {
         let folds = session?.foldOverrides[item.id] ?? foldsByDefault
-        if let result = NoteFolding.fold(for: item) {
+        if let result = NoteFolding.fold(for: item, folds: folds) {
             FoldedTextView(itemID: item.id, result: result, session: session)
                 // Como na página da nota: trocar a dobra remonta a view, sem apagar a memória dos parágrafos abertos.
                 .id(folds)

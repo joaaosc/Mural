@@ -1790,6 +1790,47 @@ final class MuralUITests: XCTestCase {
         XCTAssertEqual(paragraph.value as? String, "Parágrafo inteiro")
     }
 
+    /// "Dobrar Parágrafos" no menu de uma nota de dois parágrafos de duas frases desliga a dobra só nela: a página mostra o
+    /// texto inteiro, sem parágrafo dobrado, e o botão da página diz o estado no rótulo e liga a dobra de novo.
+    @MainActor
+    func testFoldParagraphsMenuShowsTheWholeNoteOnThePage() throws {
+        // O ajuste global vai ligado só nesta execução: o teste não depende da preferência de quem o roda.
+        let app = launch(preferences: ["-foldsNoteParagraphs", "YES"])
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(
+            "# Dobra por nota\n\nPrimeira frase da nota. Segunda frase da nota.\n\nTerceira frase da nota. Quarta frase da nota.",
+            forType: .string)
+        app.typeKey("v", modifierFlags: .command)
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+        sheet.buttons["Card de texto"].click()
+
+        let card = app.buttons["Dobra por nota"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "o card de texto aparece no mural com o título do `#`")
+        card.rightClick()
+        let menuItem = app.menuItems["Dobrar Parágrafos"].firstMatch
+        XCTAssertTrue(menuItem.waitForExistence(timeout: 5), "o menu da nota tem Dobrar Parágrafos")
+        menuItem.click()
+
+        card.click()
+        let toggle = { (state: String) in
+            app.buttons.matching(
+                NSPredicate(format: "identifier == 'note-fold-toggle' AND label == %@", "Dobrar parágrafos: \(state)")
+            ).firstMatch
+        }
+        XCTAssertTrue(toggle("desligado").waitForExistence(timeout: 5), "a página diz no rótulo que a dobra está desligada")
+        XCTAssertFalse(app.buttons["stretch-0"].firstMatch.exists, "sem a dobra, nenhum parágrafo fica dobrado")
+        let whole = app.staticTexts.matching(NSPredicate(format: "value CONTAINS %@", "Quarta frase da nota")).firstMatch
+        XCTAssertTrue(whole.waitForExistence(timeout: 5), "a segunda frase do segundo parágrafo aparece sem abrir nada")
+
+        toggle("desligado").click()
+        XCTAssertTrue(toggle("ligado").waitForExistence(timeout: 5), "o botão da página liga a dobra de novo")
+        XCTAssertTrue(app.buttons["stretch-0"].firstMatch.waitForExistence(timeout: 5), "com a dobra, o parágrafo volta dobrado")
+    }
+
     /// Como o “Copiar Link” do Safari: o endereço e o nome da página no mesmo item da área de transferência.
     @MainActor
     func testPastedLinkBecomesLinkCardAndSurvivesRelaunch() throws {
