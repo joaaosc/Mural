@@ -190,6 +190,10 @@
           "package": "StretchText",
           "product-name": "StretchText",
           "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "StretchText",
+          "product-name": "StretchTextUI",
+          "build-phase": { "build-phase": "frameworks" },
         },
       ],
       "build-settings": {
