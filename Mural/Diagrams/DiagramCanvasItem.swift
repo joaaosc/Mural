@@ -30,8 +30,15 @@ struct DiagramCanvasItem: View {
     /// O diagrama como aparece agora: o do arquivo, ou o escalado pela alça durante o arrasto.
     private var shown: Diagram {
         guard resizing != .zero else { return item.diagram }
-        let size = item.drawnSize
-        return item.diagram.scaled(x: (size.width + resizing.width) / size.width, y: (size.height + resizing.height) / size.height)
+        let scale = cornerScale(for: resizing)
+        return item.diagram.scaled(x: scale, y: scale)
+    }
+
+    /// Um fator só para o arrasto da alça, como numa imagem: o canto do conteúdo anda com o ponteiro e o texto não se
+    /// redistribui. Mostrar e gravar usam a mesma conta, então o tamanho ao soltar é o do último quadro.
+    private func cornerScale(for drag: CGSize) -> Double {
+        let extent = item.diagram.extent
+        return Diagram.cornerScale(dragX: drag.width, dragY: drag.height, width: extent.width, height: extent.height)
     }
 
     private var accessibilityText: String {
@@ -39,10 +46,10 @@ struct DiagramCanvasItem: View {
         return labels.isEmpty ? "Diagrama" : "Diagrama: " + labels.joined(separator: ", ")
     }
 
-    /// Escala o diagrama (alça e ações de acessibilidade); a fonte acompanha. Sem efeito se passaria dos tetos.
-    private func resize(scaleX: Double, scaleY: Double, announces: Bool = false) {
+    /// Escala o diagrama por igual (alça e ações de acessibilidade); a fonte acompanha. Sem efeito se passaria dos tetos.
+    private func resize(by factor: Double, announces: Bool = false) {
         guard let onUpdate else { return }
-        let scaled = item.diagram.scaled(x: scaleX, y: scaleY)
+        let scaled = item.diagram.scaled(x: factor, y: factor)
         guard scaled != item.diagram else { return }
         var changed = item
         changed.diagram = scaled
@@ -52,12 +59,16 @@ struct DiagramCanvasItem: View {
 
     var body: some View {
         let live = shown
+        let extent = live.extent
         DiagramPreview(diagram: live)
-            .frame(width: max(160, live.extent.width), height: max(80, live.extent.height), alignment: .topLeading)
-            // A alça fica antes do deslocamento: ela anda junto com o diagrama enquanto ele é arrastado.
+            // A alça fica no canto do conteúdo escalado, e não no do quadro mínimo: assim segue o ponteiro também num diagrama
+            // pequeno. Ela vem antes do deslocamento: anda junto com o diagrama enquanto ele é arrastado.
+            .frame(width: extent.width, height: extent.height, alignment: .topLeading)
             .overlay(alignment: .bottomTrailing) {
                 if canEdit { resizeHandle }
             }
+            // O mínimo de 160 × 80 continua como área de clique.
+            .frame(width: max(160, extent.width), height: max(80, extent.height), alignment: .topLeading)
             .offset(translation)
             .contentShape(Rectangle())
             .gesture(
@@ -84,8 +95,8 @@ struct DiagramCanvasItem: View {
             .accessibilityLabel(accessibilityText)
             .accessibilityIdentifier("diagram-\(item.id.uuidString)")
             .accessibilityAction(named: "Editar diagrama") { if canEdit { editing = true } }
-            .accessibilityAction(named: "Aumentar diagrama") { resize(scaleX: 1.25, scaleY: 1.25, announces: true) }
-            .accessibilityAction(named: "Diminuir diagrama") { resize(scaleX: 0.8, scaleY: 0.8, announces: true) }
+            .accessibilityAction(named: "Aumentar diagrama") { resize(by: 1.25, announces: true) }
+            .accessibilityAction(named: "Diminuir diagrama") { resize(by: 0.8, announces: true) }
             .accessibilityAction(named: "Apagar diagrama") { onDelete?(item.id) }
             .sheet(isPresented: $editing) { DiagramEditorSheet(item: item, onSave: saveEdit) }
     }
@@ -105,12 +116,7 @@ struct DiagramCanvasItem: View {
             .gesture(
                 DragGesture(coordinateSpace: .named(coordinateSpace))
                     .updating($resizing) { value, state, _ in state = value.translation }
-                    .onEnded { value in
-                        let size = item.drawnSize
-                        resize(
-                            scaleX: (size.width + value.translation.width) / size.width,
-                            scaleY: (size.height + value.translation.height) / size.height)
-                    }
+                    .onEnded { value in resize(by: cornerScale(for: value.translation)) }
             )
             .accessibilityLabel("Redimensionar diagrama")
     }

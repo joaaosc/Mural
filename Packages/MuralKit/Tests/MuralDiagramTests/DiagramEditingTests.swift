@@ -115,4 +115,28 @@ import Testing
         #expect(diagram.scaled(x: 1_000_000, y: 1) == diagram, "além dos tetos, nada muda")
         #expect(diagram.scaled(x: 0, y: 0).nodes[0].width == 20, "fator mínimo 0,2")
     }
+
+    @Test func cornerScaleIsTheDragProjectedOnTheDiagonal() {
+        let (width, height) = (300.0, 100.0)
+        for k in [0.5, 1, -0.5] {
+            let scale = Diagram.cornerScale(dragX: k * width, dragY: k * height, width: width, height: height)
+            #expect(abs(scale - (1 + k)) < 1e-9, "na diagonal, k = \(k) dá 1 + k: \(scale)")
+        }
+        let across = Diagram.cornerScale(dragX: -height, dragY: width, width: width, height: height)
+        #expect(abs(across - 1) < 1e-9, "na perpendicular da diagonal, nada muda: \(across)")
+        #expect(Diagram.cornerScale(dragX: -10 * width, dragY: -10 * height, width: width, height: height) == 0.2, "piso 0,2")
+        #expect(Diagram.cornerScale(dragX: 50, dragY: 50, width: 0, height: 0) == 1, "quadro sem área não escala")
+    }
+
+    @Test func cornerDragScalesBoxesAndFontsByTheSameFactor() {
+        let diagram = Diagram(nodes: [
+            .init(id: "A", label: "A", width: 100, height: 50, fontSize: 20),
+            .init(id: "B", label: "B", x: 100, y: 50, width: 100, height: 50, fontSize: 10),
+        ])
+        // Quadro de 200 × 100: arrastar o canto por metade da diagonal aumenta tudo em 1,5.
+        let scale = Diagram.cornerScale(dragX: 100, dragY: 50, width: 200, height: 100)
+        let bigger = diagram.scaled(x: scale, y: scale)
+        #expect(bigger.nodes.map(\.fontSize) == [30, 15], "a fonte acompanha o fator, sem se redistribuir")
+        #expect(bigger.nodes[1].x == 150 && bigger.nodes[1].y == 75 && bigger.nodes[1].width == 150 && bigger.nodes[1].height == 75)
+    }
 }

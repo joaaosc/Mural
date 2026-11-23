@@ -112,6 +112,14 @@ extension Diagram {
         return copy.isValid ? copy : self
     }
 
+    /// O fator único da alça do canto, como numa imagem: o arrasto projetado na diagonal do quadro mostrado (`width` × `height`,
+    /// a partir da origem), para o canto andar com o ponteiro. Piso 0,2, o mesmo de `scaled`; quadro sem área não escala.
+    public static func cornerScale(dragX: Double, dragY: Double, width: Double, height: Double) -> Double {
+        let diagonal = width * width + height * height
+        guard diagonal > 0 else { return 1 }
+        return max(0.2, 1 + (dragX * width + dragY * height) / diagonal)
+    }
+
     /// O primeiro lugar de uma grade de varredura (por linhas) em que um nó `width` × `height` não encosta em nenhum outro.
     public func freeSpot(width: Double, height: Double) -> (x: Double, y: Double) {
         for row in 0..<200 {
