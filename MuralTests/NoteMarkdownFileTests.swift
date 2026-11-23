@@ -238,6 +238,76 @@ struct NoteMarkdownFileTests {
         await session.handleWindowWillClose()
     }
 
+    /// Uma janela com duas notas, num mural de nome único (o nome da pasta exportada sai dele).
+    private func makeSessionWithTwoNotes(in directory: URL) async throws -> (session: BoardWindowSession, ids: [UUID]) {
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Notas-\(UUID().uuidString.prefix(8))")
+        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
+        await session.load()
+        let model = try #require(session.model)
+        let first = try #require(model.importText("Um", as: .text))
+        let second = try #require(model.importText("Dois", as: .text))
+        return (session, [first.id, second.id])
+    }
+
+    /// A pasta `name` dentro de alguma `MuralExport-<uuid>` da pasta temporária; o nome do mural é único, então só vem de quem a fez.
+    private func exportedFolder(named name: String) -> URL? {
+        let temporary = FileManager.default.temporaryDirectory
+        let containers = (try? FileManager.default.contentsOfDirectory(at: temporary, includingPropertiesForKeys: nil)) ?? []
+        return containers.filter { $0.lastPathComponent.hasPrefix("MuralExport-") }
+            .map { $0.appendingPathComponent(name, isDirectory: true) }
+            .first { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    /// Espera pela condição, com prazo folgado, em vez de um tempo fixo (a suíte inteira disputa o ator principal).
+    private func wait(until condition: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(20)
+        while !condition(), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(50)) }
+    }
+
+    @Test("exportar várias notas deixa a pasta pronta para o painel de salvar, que a apaga ao terminar")
+    func exportNotesHandsTheFolderToThePanel() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, ids) = try await makeSessionWithTwoNotes(in: directory)
+        let folderName = BoardName.sanitized("\(session.title) – notas")
+
+        session.exportNotes(ids, music: FakeMusic(arguments: []))
+        try await wait(until: { session.fileExport.document != nil })
+
+        let folder = try #require(exportedFolder(named: folderName), "a pasta das notas deveria existir")
+        #expect(Set(try FileManager.default.contentsOfDirectory(atPath: folder.path)) == ["Um.md", "Dois.md"])
+        #expect(session.fileExport.isExporterPresented)
+        session.fileExport.finish()
+        #expect(exportedFolder(named: folderName) == nil, "terminar o painel apaga a pasta temporária")
+        await session.handleWindowWillClose()
+    }
+
+    @Test("se outro painel de salvar abriu durante o preparo, a pasta pronta é apagada")
+    func exportNotesCleansUpWhenThePanelIsTaken() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, ids) = try await makeSessionWithTwoNotes(in: directory)
+        let folderName = BoardName.sanitized("\(session.title) – notas")
+
+        session.exportNotes(ids, music: FakeMusic(arguments: []))
+        #expect(session.exportProgress != nil, "o preparo começou")
+        // O painel é ocupado antes de o preparo terminar: `present` vai recusar a pasta pronta.
+        let occupied = directory.appendingPathComponent("ocupado", isDirectory: true)
+        try FileManager.default.createDirectory(at: occupied, withIntermediateDirectories: true)
+        let other = occupied.appendingPathComponent("outro.txt")
+        try Data("x".utf8).write(to: other)
+        #expect(
+            session.fileExport.present(
+                other, contentType: .plainText, name: "outro", failure: SessionNotice(title: "x", message: "x")))
+        try await wait(until: { session.exportProgress == nil })
+
+        #expect(session.exportProgress == nil, "o preparo terminou")
+        #expect(exportedFolder(named: folderName) == nil, "a pasta que ninguém vai mostrar não fica na pasta temporária")
+        session.fileExport.finish()
+        await session.handleWindowWillClose()
+    }
+
     @Test("nota nova em edição com texto digitado já pode ser exportada")
     func exportEnabledByDraft() async throws {
         let directory = try makeDirectory()

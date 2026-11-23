@@ -305,6 +305,16 @@ struct NoteMarkdownExportTests {
         #expect(export(note("a\n\(cardLine)\nb", cards: [card()])) == "a\n\n> **Música** · Faixa\n\nb\n")
     }
 
+    @Test("post-it e abertura de lista de tarefas também mantêm as quebras de linha")
+    func hardBreaksInStickyAndChecklistIntro() {
+        #expect(export(BoardItem(kind: .sticky, title: "T", text: "a\nb")) == "a  \nb\n")
+        let document = ChecklistDocument(
+            title: "Mercado", intro: "linha 1\nlinha 2",
+            sections: [ChecklistSection(title: "", entries: [ChecklistEntry(text: "Pão")])])
+        let item = BoardItem(kind: .checklist, title: "Mercado", checklist: document)
+        #expect(export(item) == "# Mercado\n\nlinha 1  \nlinha 2\n\n- [ ] Pão\n")
+    }
+
     @Test("item de lista com cerca ou código recuado não ganha dois espaços dentro do código")
     func hardBreaksSkipListItemsHoldingCode() {
         let fenced = "- a\n  - b\n    ```\n    x\n    y\n    ```\n"
