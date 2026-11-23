@@ -305,6 +305,15 @@ struct NoteMarkdownExportTests {
         #expect(export(note("a\n\(cardLine)\nb", cards: [card()])) == "a\n\n> **Música** · Faixa\n\nb\n")
     }
 
+    @Test("item de lista com cerca ou código recuado não ganha dois espaços dentro do código")
+    func hardBreaksSkipListItemsHoldingCode() {
+        let fenced = "- a\n  - b\n    ```\n    x\n    y\n    ```\n"
+        #expect(export(note(fenced)) == fenced)
+        let indented = "- a\n\n    code1\n    code2\n"
+        #expect(export(note(indented)) == indented)
+        #expect(export(note("- a\n  b\n  c\n")) == "- a  \n  b  \n  c\n")
+    }
+
     @Test("linha que já termina em dois espaços ou em barra invertida fica como está")
     func hardBreaksSkipExplicitBreaks() {
         #expect(export(note("a  \nb\nc")) == "a  \nb  \nc\n")

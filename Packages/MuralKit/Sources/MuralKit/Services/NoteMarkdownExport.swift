@@ -91,17 +91,30 @@ public enum NoteMarkdownExport {
         var result = ""
         for (index, segment) in segments.enumerated() {
             switch segment.kind {
-            case .paragraph, .listItem, .image:
+            case .paragraph, .image:
                 result += hardBreaks(in: segment.text, last: joinsImage(segments, after: index))
-            case .blockQuote:
-                // shortcut: citação com cerca de código dentro fica intacta, trocar se alguém citar código e texto na mesma citação.
-                let hasCode = segment.text.contains("```") || segment.text.contains("~~~")
-                result += hasCode ? segment.text : hardBreaks(in: segment.text, last: joinsImage(segments, after: index))
+            case .listItem, .blockQuote:
+                // shortcut: item ou citação que pode ter código dentro fica intacto, trocar se alguém misturar código e texto no mesmo item.
+                result += mayHoldCode(segment.text) ? segment.text : hardBreaks(in: segment.text, last: joinsImage(segments, after: index))
             case .heading, .codeBlock, .table, .thematicBreak, .blank:
                 result += segment.text
             }
         }
         return result
+    }
+
+    /// Tem cerca de código (``` ou ~~~) ou uma linha recuada em 4 colunas ou mais além da linha do marcador (código recuado, ou o que vem
+    /// depois de uma linha em branco dentro do item): ali os dois espaços do fim da linha entrariam no código.
+    private static func mayHoldCode(_ text: String) -> Bool {
+        if text.contains("```") || text.contains("~~~") { return true }
+        var base = 0
+        for (index, line) in text.split(whereSeparator: { $0 == "\n" || $0 == "\r" || $0 == "\r\n" }).enumerated() {
+            let indent = line.prefix { $0 == " " || $0 == "\t" }
+            let columns = indent.reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }
+            if index == 0, let first = line.dropFirst(indent.count).first, "-*+".contains(first) || first.isNumber { base = columns }
+            if index > 0 || base == 0, columns >= base + 4 { return true }
+        }
+        return false
     }
 
     /// O bloco `index` e o seguinte estão em linhas coladas (uma quebra só entre eles) e uma delas é imagem: no Mural a imagem é um bloco
