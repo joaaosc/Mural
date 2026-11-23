@@ -1,3 +1,4 @@
+import AppKit
 import MuralDiagram
 import MuralKit
 import SwiftUI
@@ -88,6 +89,8 @@ struct DiagramCanvasItem: View {
             .onTapGesture { onSelect?(item.id) }
             .contextMenu {
                 if canEdit { Button("Editar Diagrama") { editing = true } }
+                // Copiar não edita: fica também no mural só leitura, onde as outras ações somem.
+                Button("Copiar como Mermaid", action: copyMermaid)
                 if let onDuplicate { Button("Duplicar Diagrama") { onDuplicate(item) } }
                 if let onDelete { Button("Apagar Diagrama", role: .destructive) { onDelete(item.id) } }
             }
@@ -99,8 +102,21 @@ struct DiagramCanvasItem: View {
             .accessibilityAction(named: "Editar diagrama") { if canEdit { editing = true } }
             .accessibilityAction(named: "Aumentar diagrama") { resize(by: 1.25, announces: true) }
             .accessibilityAction(named: "Diminuir diagrama") { resize(by: 0.8, announces: true) }
+            .accessibilityAction(named: "Copiar como Mermaid", copyMermaid)
             .accessibilityAction(named: "Apagar diagrama") { onDelete?(item.id) }
             .sheet(isPresented: $editing) { DiagramEditorSheet(item: item, onSave: saveEdit) }
+    }
+
+    /// O texto Mermaid do diagrama na área de transferência. A conversão relê o texto para conferir: num diagrama nos tetos passa
+    /// de meio segundo, então roda fora da linha principal. O que não cabe em Mermaid sem perder informação dá o aviso sonoro.
+    private func copyMermaid() {
+        let diagram = item.diagram
+        Task {
+            let text = await Task.detached(priority: .userInitiated) { try? Mermaid.export(diagram) }.value
+            guard let text else { return NSSound.beep() }
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+        }
     }
 
     /// Sem `onUpdate` o mural deixou de aceitar edição com a folha aberta (ficou só leitura): a folha fica aberta e avisa.
