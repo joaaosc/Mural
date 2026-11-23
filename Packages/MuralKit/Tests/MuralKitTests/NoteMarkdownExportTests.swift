@@ -331,6 +331,13 @@ struct NoteMarkdownExportTests {
         #expect(String(reopened.characters).split(whereSeparator: \.isNewline).map(String.init) == ["linha1", "linha2"])
     }
 
+    @Test("CLAUDE.md e README.md saem literais, sem escape")
+    func markdownFileNamesStayLiteral() {
+        // O arquivo fica fiel à nota: ".md" é domínio da Moldávia e alguns editores o destacam como link, mas isso é escolha do leitor.
+        let text = "Veja o CLAUDE.md e o README.md na raiz.\n\n- CLAUDE.md\n- [ ] README.md\n"
+        #expect(export(note(text)) == text)
+    }
+
     @Test("endereço de link escapa espaço, parênteses e sinais de menor e maior")
     func linkDestination() {
         let url = URL(string: "https://example.com/a%20b(c)")!
