@@ -157,11 +157,14 @@ struct NoteMarkdownExportTests {
 
     // MARK: Título, lista e post-it
 
-    @Test("# título só entra quando o corpo ainda não começa com ele")
+    @Test("# título só entra quando a primeira linha do corpo ainda não é ele")
     func titleHeading() {
         #expect(export(note("texto", title: "Ideias")) == "# Ideias\n\ntexto\n")
         #expect(export(note("# Ideias\n\ntexto", title: "Ideias")) == "# Ideias\n\ntexto\n")
-        #expect(export(note("Ideias do dia", title: "Ideias")) == "Ideias do dia\n")
+        #expect(export(note("Ideias do dia", title: "Ideias")) == "# Ideias\n\nIdeias do dia\n")
+        #expect(export(note("Plano\n\ntexto", title: "Plano")) == "Plano\n\ntexto\n")
+        #expect(export(note("\n\n  ## Plano \n\ntexto", title: " Plano ")) == "\n\n  ## Plano \n\ntexto\n")
+        #expect(export(note("Planos de viagem", title: "Plano")) == "# Plano\n\nPlanos de viagem\n")
         #expect(export(note("# Outro\n\ntexto", title: "Ideias")) == "# Ideias\n\n# Outro\n\ntexto\n")
         #expect(export(note("texto", title: "A [b] *c*")) == "# A \\[b\\] \\*c\\*\n\ntexto\n")
         #expect(export(note("", title: "Só título")) == "# Só título\n")

@@ -144,11 +144,13 @@ public enum NoteMarkdownExport {
         item.kind == .text && item.title == ContentClassifier.title(forText: item.text ?? "")
     }
 
-    /// `# título` e a linha em branco, ou nada: sem título, com título derivado do texto, ou com o corpo já começando por ele.
+    /// `# título` e a linha em branco, ou nada: sem título, com título derivado do texto, ou com a primeira linha do corpo já sendo ele
+    /// (com ou sem `#`): "Plano" não esconde o título de um corpo que só começa com "Planos de viagem".
     private static func heading(for item: BoardItem, body: String) -> String {
         let title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, !hasDerivedTitle(item) else { return "" }
-        if ItemImporter.leadingHeading(of: body)?.title == item.title || body.hasPrefix(item.title) { return "" }
+        let firstLine = body.split(whereSeparator: \.isNewline).first { !$0.allSatisfy(\.isWhitespace) }
+        if firstLine?.drop(while: { $0 == "#" || $0.isWhitespace }).trimmingCharacters(in: .whitespaces) == title { return "" }
         let line = "# \(escaped(title))\n"
         return body.allSatisfy(\.isWhitespace) ? line : line + "\n"
     }
