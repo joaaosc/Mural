@@ -92,7 +92,7 @@ struct DiagramCanvasItem: View {
             .contextMenu {
                 if canEdit { Button("Editar Diagrama") { editing = true } }
                 // Copiar não edita: fica também no mural só leitura, onde as outras ações somem.
-                Button("Copiar como Mermaid", action: copyMermaid)
+                Button("Copiar como Mermaid") { Self.copyMermaid(of: item.diagram) }
                 if let onDuplicate { Button("Duplicar Diagrama") { onDuplicate(item) } }
                 if let onDelete { Button("Apagar Diagrama", role: .destructive) { onDelete(item.id) } }
             }
@@ -103,22 +103,30 @@ struct DiagramCanvasItem: View {
             .accessibilityAction(named: "Editar diagrama") { if canEdit { editing = true } }
             .accessibilityAction(named: "Aumentar diagrama") { resize(by: 1.25, announces: true) }
             .accessibilityAction(named: "Diminuir diagrama") { resize(by: 0.8, announces: true) }
-            .accessibilityAction(named: "Copiar como Mermaid", copyMermaid)
+            .accessibilityAction(named: "Copiar como Mermaid") { Self.copyMermaid(of: item.diagram) }
             .accessibilityAction(named: "Apagar diagrama") { onDelete?(item.id) }
             .sheet(isPresented: $editing) { DiagramEditorSheet(item: item, onSave: saveEdit) }
     }
 
     /// O texto Mermaid do diagrama na área de transferência. A conversão relê o texto para conferir: num diagrama nos tetos passa
     /// de meio segundo, então roda fora da linha principal. O que não cabe em Mermaid sem perder informação dá o aviso sonoro.
-    private func copyMermaid() {
-        let diagram = item.diagram
-        Task {
+    @discardableResult
+    static func copyMermaid(of diagram: Diagram, to pasteboard: NSPasteboard = .general) -> Task<Void, Never> {
+        copyTask?.cancel()
+        let task = Task {
             let text = await Task.detached(priority: .userInitiated) { try? Mermaid.export(diagram) }.value
+            guard !Task.isCancelled else { return }
             guard let text else { return NSSound.beep() }
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(text, forType: .string)
+            pasteboard.clearContents()
+            pasteboard.setString(text, forType: .string)
         }
+        copyTask = task
+        return task
     }
+
+    /// A cópia em andamento, de qualquer diagrama: a nova a cancela, senão a de um diagrama grande, que converte mais devagar,
+    /// gravaria por cima da cópia feita depois.
+    private static var copyTask: Task<Void, Never>?
 
     /// Sem `onUpdate` o mural deixou de aceitar edição com a folha aberta (ficou só leitura): a folha fica aberta e avisa.
     // shortcut: `onUpdate` não devolve se o mural gravou; a recusa do modelo com ele presente (diagrama apagado em outro Mac)
