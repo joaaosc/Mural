@@ -2,14 +2,14 @@ import AppKit
 import MuralDiagram
 import SwiftUI
 
-/// O editor de diagramas: um só, usado pelo painel da barra lateral e pela folha do diagrama que já está no mural. Tudo se faz
-/// por aqui, sem escrever Mermaid (o texto Mermaid é só mais um jeito de entrar e sair).
+/// O editor de diagramas: um só, usado pelo painel da barra lateral e pela folha do diagrama que já está no mural. Só o essencial
+/// (nós, forma, texto e ligações), para caber na barra lateral; o texto Mermaid sai pelo "Copiar como Mermaid" do diagrama no mural.
 struct DiagramEditorView: View {
     @Bindable var model: DiagramEditorModel
     /// Altura da prévia que rola: menor na barra lateral, maior na folha.
     var previewHeight: CGFloat = 220
 
-    private static let families = NSFontManager.shared.availableFontFamilies
+    private static let shapes: [Diagram.Shape] = [.rectangle, .diamond, .circle]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -19,15 +19,15 @@ struct DiagramEditorView: View {
             if let id = model.selectedID, model.selectedNode != nil {
                 nodeSection(id: id)
             } else {
-                Text("Toque num nó para editar o texto, a forma, as cores e a fonte.")
+                Text("Clique num nó para editar o texto, a forma e as ligações.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Divider()
             edgesSection
             Divider()
-            layoutRow
-            Divider()
-            mermaidSection
+            Button("Reorganizar") { model.reorganize() }
+                .help("Refazer as posições dos nós")
+                .accessibilityIdentifier("diagram-editor-reorganize")
         }
     }
 
@@ -35,7 +35,7 @@ struct DiagramEditorView: View {
 
     private var addRow: some View {
         HStack {
-            ForEach([Diagram.Shape.rectangle, .diamond, .circle], id: \.self) { shape in
+            ForEach(Self.shapes, id: \.self) { shape in
                 Button(title(of: shape), systemImage: symbol(of: shape)) { model.addNode(shape) }
                     .labelStyle(.iconOnly)
                     .help("Adicionar \(title(of: shape).lowercased())")
@@ -62,6 +62,8 @@ struct DiagramEditorView: View {
             )
             // Folga à direita e embaixo, para o último nó e a alça continuarem ao alcance.
             .frame(width: extent.width * zoom + 80, height: extent.height * zoom + 80, alignment: .topLeading)
+            // E uma folga em volta: o traço de um nó encostado na borda não é cortado pela rolagem.
+            .padding(8)
         }
         .frame(height: previewHeight)
         .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 6))
@@ -85,40 +87,28 @@ struct DiagramEditorView: View {
             Text("Nó selecionado").font(.headline)
             TextField("Texto", text: model.binding(id, \.label, default: ""))
                 .accessibilityIdentifier("diagram-editor-node-text")
+            // Só os ícones, para caber na barra lateral; os nomes ficam no rótulo de cada segmento, para a leitura de tela.
             Picker("Forma", selection: model.binding(id, \.shape, default: .rectangle)) {
-                ForEach([Diagram.Shape.rectangle, .diamond, .circle], id: \.self) { Text(title(of: $0)).tag($0) }
+                ForEach(Self.shapes, id: \.self) { Label(title(of: $0), systemImage: symbol(of: $0)).tag($0) }
             }
             .pickerStyle(.segmented)
+            .labelStyle(.iconOnly)
+            .labelsHidden()
             .accessibilityIdentifier("diagram-editor-node-shape")
-            ForEach(DiagramEditorModel.ColorKind.allCases, id: \.self) { kind in
-                HStack {
-                    ColorPicker(
-                        kind.title, selection: model.colorBinding(id, kind, fallback: kind == .fill ? .white : .primary)
-                    )
-                    .accessibilityIdentifier("diagram-editor-color-\(kind)")
-                    if model.hasColor(id, kind) {
-                        Button("Tirar cor de \(kind.title.lowercased())", systemImage: "xmark.circle") { model.clearColor(id, kind) }
-                            .labelStyle(.iconOnly)
-                            .buttonStyle(.borderless)
-                    }
-                }
-            }
-            Picker("Fonte", selection: model.fontFamilyBinding(id)) {
-                Text("Sistema").tag("")
-                ForEach(Self.families, id: \.self) { Text($0).tag($0) }
-            }
-            .accessibilityIdentifier("diagram-editor-node-font")
-            Stepper(
-                "Tamanho: \(Int(model.selectedNode?.fontSize ?? 14))", value: model.binding(id, \.fontSize, default: 14), in: 8...96
-            )
-            .accessibilityIdentifier("diagram-editor-node-font-size")
-            HStack {
-                TextField("Largura", value: model.binding(id, \.width, default: 160), format: .number)
-                    .accessibilityIdentifier("diagram-editor-node-width")
-                TextField("Altura", value: model.binding(id, \.height, default: 80), format: .number)
-                    .accessibilityIdentifier("diagram-editor-node-height")
+            connectMenu(from: id)
+        }
+    }
+
+    /// Liga o nó selecionado a outro. O nó que já recebe uma ligação dele fica desligado no menu: ligar de novo não faria nada.
+    private func connectMenu(from id: String) -> some View {
+        Menu("Ligar a…", systemImage: "arrow.right") {
+            ForEach(model.diagram.nodes.filter { $0.id != id }) { node in
+                Button(node.label.isEmpty ? node.id : node.label) { model.connect(to: node.id) }
+                    .disabled(model.diagram.edges.contains { $0.source == id && $0.target == node.id })
             }
         }
+        .disabled(model.diagram.nodes.count < 2)
+        .accessibilityIdentifier("diagram-editor-connect")
     }
 
     // MARK: Conexões
@@ -126,23 +116,12 @@ struct DiagramEditorView: View {
     private var edgesSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Conexões").font(.headline)
+            if model.diagram.edges.isEmpty {
+                Text("Escolha um nó e use “Ligar a…”.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             ForEach(model.diagram.edges.indices, id: \.self) { index in
                 edgeRow(at: index)
-            }
-            if model.diagram.nodes.count >= 2 {
-                HStack {
-                    Picker("De", selection: $model.connectFrom) {
-                        Text("Selecionado").tag(String?.none)
-                        ForEach(model.diagram.nodes) { Text($0.label).tag(String?.some($0.id)) }
-                    }
-                    Picker("Para", selection: $model.connectTo) {
-                        Text("Escolha").tag(String?.none)
-                        ForEach(model.diagram.nodes) { Text($0.label).tag(String?.some($0.id)) }
-                    }
-                }
-                Button("Ligar", systemImage: "arrow.right") { model.connect() }
-                    .disabled(model.connectTo == nil || (model.connectFrom ?? model.selectedID) == nil)
-                    .accessibilityIdentifier("diagram-editor-connect")
             }
         }
     }
@@ -162,50 +141,8 @@ struct DiagramEditorView: View {
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("diagram-editor-edge-remove-\(index)")
                 }
-                Toggle("Seta", isOn: model.arrowBinding(at: index))
-                    .accessibilityIdentifier("diagram-editor-edge-arrow-\(index)")
                 TextField("Rótulo da conexão", text: model.edgeLabelBinding(at: index))
                     .accessibilityIdentifier("diagram-editor-edge-label-\(index)")
-            }
-        }
-    }
-
-    // MARK: Direção
-
-    private var layoutRow: some View {
-        HStack {
-            Picker("Direção", selection: $model.layoutDirection) {
-                Text("Cima para baixo").tag(Diagram.Direction.tb)
-                Text("Baixo para cima").tag(Diagram.Direction.bt)
-                Text("Esquerda para direita").tag(Diagram.Direction.lr)
-                Text("Direita para esquerda").tag(Diagram.Direction.rl)
-            }
-            .accessibilityIdentifier("diagram-editor-direction")
-            Button("Reorganizar") { model.reorganize() }
-                .accessibilityIdentifier("diagram-editor-reorganize")
-        }
-    }
-
-    // MARK: Mermaid
-
-    private var mermaidSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Mermaid").font(.headline)
-            TextEditor(text: $model.source)
-                .font(.system(.caption, design: .monospaced))
-                .frame(height: 100)
-                .accessibilityLabel("Texto Mermaid")
-                .accessibilityIdentifier("diagram-editor-mermaid")
-            HStack {
-                Button("Aplicar") { model.applyMermaid() }
-                    .accessibilityIdentifier("diagram-editor-apply")
-                Button("Gerar") { model.generateMermaid() }
-                    .accessibilityIdentifier("diagram-editor-generate")
-                Button("Copiar Mermaid", systemImage: "doc.on.doc") { model.copyMermaid() }
-                    .accessibilityIdentifier("diagram-editor-copy")
-            }
-            if let error = model.error {
-                Text(error).foregroundStyle(.red).font(.caption)
             }
         }
     }
@@ -235,9 +172,11 @@ struct DiagramEditorView: View {
     diagram.addNode(shape: .rectangle, label: "Início")
     diagram.addNode(shape: .diamond, label: "Decisão")
     diagram.connect(from: "n1", to: "n2")
+    let model = DiagramEditorModel(diagram: diagram)
+    model.selectedID = "n1"
     return ScrollView {
-        DiagramEditorView(model: DiagramEditorModel(diagram: diagram)).padding()
+        DiagramEditorView(model: model).padding(18)
     }
-    .frame(width: 300, height: 700)
+    .frame(width: 280, height: 700)
 }
 #endif

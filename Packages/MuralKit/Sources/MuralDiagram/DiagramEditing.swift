@@ -59,13 +59,6 @@ extension Diagram {
         return true
     }
 
-    @discardableResult
-    public mutating func setArrow(_ arrow: Bool, onEdgeAt index: Int) -> Bool {
-        guard edges.indices.contains(index) else { return false }
-        edges[index].arrow = arrow
-        return true
-    }
-
     /// Texto vazio tira o rótulo da conexão.
     @discardableResult
     public mutating func setLabel(_ label: String, onEdgeAt index: Int) -> Bool {

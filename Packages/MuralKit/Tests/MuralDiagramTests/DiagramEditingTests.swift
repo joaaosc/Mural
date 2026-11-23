@@ -56,18 +56,16 @@ import Testing
         #expect(!r9)
     }
 
-    @Test func edgeArrowAndLabel() throws {
+    @Test func edgeLabel() throws {
         var diagram = Diagram()
         let a = try #require(Self.add(&diagram, .rectangle, "A"))
         let b = try #require(Self.add(&diagram, .rectangle, "B"))
         diagram.connect(from: a, to: b)
-        let r10 = diagram.setArrow(false, onEdgeAt: 0)
-        #expect(r10 && !diagram.edges[0].arrow)
         let r11 = diagram.setLabel("sim", onEdgeAt: 0)
         #expect(r11 && diagram.edges[0].label == "sim")
         let r12 = diagram.setLabel("", onEdgeAt: 0)
         #expect(r12 && diagram.edges[0].label == nil)
-        let r13 = diagram.setArrow(true, onEdgeAt: 5)
+        let r13 = diagram.setLabel("x", onEdgeAt: 5)
         #expect(!r13)
     }
 

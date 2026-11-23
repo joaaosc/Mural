@@ -28,24 +28,6 @@ import Testing
         #expect(try Mermaid.parse(Mermaid.export(diagram)) == diagram)
     }
 
-    @Test func invalidDraftDoesNotChangeDiagram() throws {
-        let original = Diagram(nodes: [.init(id: "A", label: "A", x: 32)])
-        var draft = try DiagramDraft(diagram: original)
-        let initialApplied = draft.apply()
-        #expect(initialApplied)
-        #expect(draft.diagram == original)
-        draft.source = "flowchart TB\nsubgraph inválido"
-        let invalidApplied = draft.apply()
-        #expect(!invalidApplied)
-        #expect(draft.diagram == original)
-        #expect(draft.error?.line == 2)
-        draft.source = "flowchart LR\nA[Alterado] --> B{Fim}"
-        let validApplied = draft.apply()
-        #expect(validApplied)
-        #expect(draft.error == nil)
-        #expect(draft.diagram.nodes.map(\.label) == ["Alterado", "Fim"])
-    }
-
     @Test func rejectsUnsupportedSyntaxWithLocation() {
         do {
             _ = try Mermaid.parse("flowchart TB\n  subgraph coisa")
@@ -252,22 +234,5 @@ import Testing
     @Test func exportRefusesWhatCannotComeBackEqual() {
         let diagram = Diagram(nodes: [.init(id: "A", label: "A", style: .init(fill: "#abc"))])
         #expect(throws: MermaidError.self) { try Mermaid.export(diagram) }
-    }
-
-    @Test func newNodeAfterApplyDoesNotLandOnAnOldOne() throws {
-        let original = Diagram(nodes: [.init(id: "A", label: "A", x: 0, y: 0)])
-        var draft = try DiagramDraft(diagram: original)
-        draft.source = "flowchart TB\nA[A]\nB[B]\nC[C]"
-        let applied = draft.apply()
-        #expect(applied)
-        let boxes = draft.diagram.nodes
-        for i in boxes.indices {
-            for j in boxes.indices where j > i {
-                let overlap =
-                    boxes[i].x < boxes[j].x + boxes[j].width && boxes[j].x < boxes[i].x + boxes[i].width
-                    && boxes[i].y < boxes[j].y + boxes[j].height && boxes[j].y < boxes[i].y + boxes[i].height
-                #expect(!overlap)
-            }
-        }
     }
 }

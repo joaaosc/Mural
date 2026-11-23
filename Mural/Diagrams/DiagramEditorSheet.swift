@@ -61,7 +61,7 @@ struct DiagramEditorSheet: View {
         saved.diagram = model.finalDiagram
         guard saved.isValid else { return refuse("O diagrama passa dos limites do mural e não foi salvo.") }
         guard onSave(saved) else {
-            return refuse("O diagrama não foi salvo: o mural ficou somente leitura. Use “Copiar Mermaid” para guardar a edição.")
+            return refuse("O diagrama não foi salvo: o mural ficou somente leitura.")
         }
         dismiss()
     }
