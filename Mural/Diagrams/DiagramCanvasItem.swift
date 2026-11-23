@@ -69,6 +69,8 @@ struct DiagramCanvasItem: View {
             }
             // O mínimo de 160 × 80 continua como área de clique.
             .frame(width: max(160, extent.width), height: max(80, extent.height), alignment: .topLeading)
+            // Antes do deslocamento, como a alça: a marcação anda junto com o diagrama arrastado.
+            .overlay { if isSelected { Rectangle().stroke(Color.accentColor, lineWidth: 2).allowsHitTesting(false) } }
             .offset(translation)
             .contentShape(Rectangle())
             .gesture(
@@ -84,7 +86,6 @@ struct DiagramCanvasItem: View {
             )
             .onTapGesture(count: 2) { if canEdit { editing = true } }
             .onTapGesture { onSelect?(item.id) }
-            .overlay { if isSelected { Rectangle().stroke(Color.accentColor, lineWidth: 2).allowsHitTesting(false) } }
             .contextMenu {
                 if canEdit { Button("Editar Diagrama") { editing = true } }
                 if let onDuplicate { Button("Duplicar Diagrama") { onDuplicate(item) } }
@@ -93,6 +94,7 @@ struct DiagramCanvasItem: View {
             // Um elemento só, com o texto dos nós no rótulo (o valor de elemento que não é controle não chega ao XCUITest).
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityText)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
             .accessibilityIdentifier("diagram-\(item.id.uuidString)")
             .accessibilityAction(named: "Editar diagrama") { if canEdit { editing = true } }
             .accessibilityAction(named: "Aumentar diagrama") { resize(by: 1.25, announces: true) }

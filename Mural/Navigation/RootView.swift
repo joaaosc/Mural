@@ -891,6 +891,11 @@ private struct LoadedRootView: View {
                 session.isCommandSelecting = false
             }
             .onDeleteCommand(perform: selectionDeleteAction)
+            // O diagrama marcado não toma o teclado: ele vem para o mural, para ⌫ apagar o diagrama e não uma letra do campo de
+            // texto do editor da barra lateral, que pode ter ficado com ele.
+            .onChange(of: session.selectedDiagramID) { _, id in
+                if id != nil, !isCanvasFocused { isCanvasFocused = true }
+            }
             .onMoveCommand(perform: selectionMoveAction)
             .onCommand(#selector(NSResponder.selectAll(_:)), perform: selectAllAction)
             .onCommand(#selector(NSText.copy(_:)), perform: copySelectionAction)

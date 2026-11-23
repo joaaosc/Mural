@@ -211,4 +211,54 @@ struct DiagramSessionTests {
         fixture.undo.undo()
         #expect(fixture.model.board.diagrams.map(\.id) == [diagram.id])
     }
+
+    @Test("Diagrama marcado e depois um cartão marcado (⌘-clique ou retângulo): o diagrama sai da marcação e ⌫ não o apaga")
+    func markingACardUnmarksTheDiagram() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        let card = fixture.model.createNote()
+        grouped(fixture) { _ = session.addDiagram(Diagram(nodes: [.init(id: "A", label: "A")]), at: BoardPoint(x: 10, y: 10)) }
+        let diagram = try #require(fixture.model.board.diagrams.first)
+
+        session.selectDiagram(diagram.id)
+        session.toggleSelection(card.id)
+        #expect(session.selectedDiagramID == nil, "a marcação é de um tipo por vez")
+        #expect(session.currentSelection == [card.id])
+        // Num grupo, como a tecla: apagar registra o desfazer, e o gerenciador do teste não agrupa sozinho.
+        #expect(!grouped(fixture) { session.deleteSelectedDiagram() }, "⌫ segue para o cartão marcado")
+        #expect(fixture.model.board.diagrams.map(\.id) == [diagram.id], "o diagrama continua no mural")
+
+        session.clearSelection()
+        session.selectDiagram(diagram.id)
+        session.select([card.id])
+        #expect(session.selectedDiagramID == nil, "o retângulo de Shift + arrastar também tira o diagrama da marcação")
+    }
+
+    @Test("Marcar o diagrama tira a marcação dos cartões e da ligação; marcar a ligação e o clique no fundo tiram a do diagrama")
+    func markingTheDiagramIsExclusive() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        let first = fixture.model.createNote()
+        let second = fixture.model.createNote()
+        let connector = try #require(grouped(fixture) { session.connect(from: first.id, to: second.id) })
+        grouped(fixture) { _ = session.addDiagram(Diagram(nodes: [.init(id: "A", label: "A")]), at: BoardPoint(x: 10, y: 10)) }
+        let diagram = try #require(fixture.model.board.diagrams.first)
+
+        session.toggleSelection(first.id)
+        session.selectConnector(connector.id)
+        session.selectDiagram(diagram.id)
+        #expect(session.selectedDiagramID == diagram.id)
+        #expect(session.currentSelection.isEmpty && session.markingOrder.isEmpty, "os cartões marcados saem")
+        #expect(session.selectedConnectorID == nil, "a ligação marcada sai")
+
+        session.selectConnector(connector.id)
+        #expect(session.selectedConnectorID == connector.id && session.selectedDiagramID == nil, "marcar a ligação tira o diagrama")
+
+        session.selectDiagram(diagram.id)
+        // O clique no fundo vazio do mural (`onBackgroundTap`).
+        session.selectConnector(nil)
+        #expect(session.selectedDiagramID == nil, "o clique no fundo tira a marcação do diagrama")
+    }
 }

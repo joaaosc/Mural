@@ -2528,6 +2528,8 @@ final class BoardWindowSession {
             selectedItemIDs.insert(itemID)
             markingOrder.append(itemID)
         }
+        // A marcação do diagrama é exclusiva (`selectDiagram`): senão ⌫, que olha o diagrama antes, o apagaria no lugar do cartão.
+        if selectedDiagramID != nil { selectedDiagramID = nil }
     }
 
     /// A ordem em que os cartões foram marcados pelo clique, para Ligar Marcados sair do primeiro e chegar no segundo. O retângulo
@@ -2547,15 +2549,33 @@ final class BoardWindowSession {
         selectedDiagramID = nil
     }
 
-    /// Marca uma ligação do mural (o clique nela) ou tira a marcação (`nil`, o clique no fundo). Só vale no mural solto, onde as
-    /// ligações aparecem; uma ligação que não está no mural não é marcada.
+    /// Marca uma ligação do mural (o clique nela) ou tira a marcação (`nil`, o clique no fundo, que tira também a do diagrama). Só
+    /// vale no mural solto, onde as ligações aparecem; uma ligação que não está no mural não é marcada.
     func selectConnector(_ id: UUID?) {
         guard let id else {
             if selectedConnectorID != nil { selectedConnectorID = nil }
+            if selectedDiagramID != nil { selectedDiagramID = nil }
             return
         }
         guard !isClosed, path.isEmpty, model?.board.connector(id: id) != nil, selectedConnectorID != id else { return }
         selectedConnectorID = id
+        if selectedDiagramID != nil { selectedDiagramID = nil }
+    }
+
+    /// Marca um diagrama do mural solto (o clique nele) ou tira a marcação (`nil`). A marcação é exclusiva: os cartões e a ligação
+    /// marcados antes saem, senão ⌫ apagaria o que não foi o último marcado. Mora aqui, e não com os diagramas, porque a marcação
+    /// dos cartões e a da ligação só se gravam neste arquivo.
+    func selectDiagram(_ id: UUID?) {
+        guard let id else {
+            if selectedDiagramID != nil { selectedDiagramID = nil }
+            return
+        }
+        guard !isClosed, path.isEmpty, model?.board.diagrams.contains(where: { $0.id == id }) == true, selectedDiagramID != id
+        else { return }
+        if !selectedItemIDs.isEmpty { selectedItemIDs = [] }
+        markingOrder = []
+        if selectedConnectorID != nil { selectedConnectorID = nil }
+        selectedDiagramID = id
     }
 
     /// Marca exatamente estes cartões (o retângulo de Shift + arrastar); os que não são do nível aberto ficam de fora.
@@ -2563,6 +2583,7 @@ final class BoardWindowSession {
         guard !isClosed else { return }
         let selection = itemIDs.intersection(selectableItemIDs)
         if selection != selectedItemIDs { selectedItemIDs = selection }
+        if selectedDiagramID != nil { selectedDiagramID = nil }
     }
 
     /// Apaga de uma vez os cartões marcados; uma pasta leva o conteúdo junto, como ao apagar um só.

@@ -260,7 +260,7 @@ struct BoardCanvasView: View {
                 ForEach(rendered.diagrams) { diagram in
                     DiagramCanvasItem(
                         item: diagram, coordinateSpace: Self.space, onUpdate: onDiagramUpdate, onDelete: onDiagramDelete,
-                        onDuplicate: onDiagramDuplicate
+                        onDuplicate: onDiagramDuplicate, isSelected: selectedDiagramID == diagram.id, onSelect: onDiagramSelect
                     )
                     .offset(x: diagram.position.x, y: diagram.position.y)
                     .zIndex(BoardFocus.diagramLayer)
@@ -334,8 +334,10 @@ struct BoardCanvasView: View {
             .marqueeSelecting(
                 in: Self.space + ".background", selection: selection, lineWidth: 1 / zoom.zoom, isActive: $isMarqueeActive,
                 onPan: { zoom.pan($0) }, backgroundMenu: backgroundMenu,
-                // O clique no fundo vazio tira a marcação da ligação.
-                onBackgroundTap: connectors.map { actions in { if actions.selectedID != nil { actions.select(nil) } } }
+                // O clique no fundo vazio tira a marcação da ligação e a do diagrama (`selectConnector(nil)` cuida das duas).
+                onBackgroundTap: connectors.map { actions in
+                    { if actions.selectedID != nil || selectedDiagramID != nil { actions.select(nil) } }
+                }
             ) {
                 cardFrames(of: items, displayedSizes: itemSizes, sizeOverride: itemSizeOverride)
                     .mapValues { $0.offsetBy(dx: area.slack, dy: area.slack) }
