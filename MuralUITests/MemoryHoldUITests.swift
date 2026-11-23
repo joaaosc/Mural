@@ -31,7 +31,7 @@ final class MemoryHoldUITests: XCTestCase {
     /// Mural de 2 000 cartões aberto e parado no zoom padrão; depois, no zoom mínimo (todos os cartões na janela).
     @MainActor
     func testHoldFixture() throws {
-        let app = try launch(["-manualTesting", "-performanceFixture", "-disableOnDeviceModel"])
+        let app = try launch(["-manualTesting", "-performanceFixture"])
         let folder = app.buttons["Fixture Folder 1"].firstMatch
         if !folder.waitForExistence(timeout: 5) {
             let entry = app.buttons["welcome-draft-entry"].firstMatch

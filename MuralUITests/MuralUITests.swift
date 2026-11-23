@@ -65,7 +65,7 @@ final class MuralUITests: XCTestCase {
         app.launchArguments =
             [
                 "-ApplePersistenceIgnoreState", "YES",
-                "-manualTesting", "-performanceFixture", "-disableOnDeviceModel",
+                "-manualTesting", "-performanceFixture",
             ] + (strokes > 0 ? ["-performanceStrokes", "\(strokes)"] : [])
             // Teste A/B de medição: argumentos extras de lançamento (TEST_RUNNER_MURAL_PERF_ARGS="-chave valor ...").
             + (ProcessInfo.processInfo.environment["MURAL_PERF_ARGS"]?.split(separator: " ").map(String.init) ?? [])

@@ -81,7 +81,7 @@ final class InkMemoryUITests: XCTestCase {
         app.terminate()
         app.launchArguments = [
             "-ApplePersistenceIgnoreState", "YES",
-            "-manualTesting", "-performanceFixture", "-disableOnDeviceModel",
+            "-manualTesting", "-performanceFixture",
             "-performanceStrokes", "\(strokes)",
         ]
         app.launch()

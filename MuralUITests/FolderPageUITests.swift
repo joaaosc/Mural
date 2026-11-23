@@ -35,7 +35,7 @@ final class FolderPageUITests: XCTestCase {
     private func launchInsideFixtureFolder() -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
-        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-manualTesting", "-performanceFixture", "-disableOnDeviceModel"]
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-manualTesting", "-performanceFixture"]
         app.launch()
         app.activate()
         let folder = app.buttons["Fixture Folder 1"].firstMatch

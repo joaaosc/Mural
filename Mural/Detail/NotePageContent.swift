@@ -34,14 +34,9 @@ struct NotePageContent: View {
                     .stretchMarkdownImage {
                         NoteImageView(image: $0, item: item, model: model, maxPixelSize: 1600, session: session)
                     }
-                FoldStatusLine(itemID: item.id, result: result, session: session)
-                    .padding(.top, 8)
             }
         }
-        .task(id: item.id) {
-            session?.prioritizeKeySentences(for: item.id)
-        }
-        // Na página e a cada texto novo da nota (uma tarefa marcada, frases curtas do modelo): o painel acompanha.
+        // Na página e a cada texto novo da nota (uma tarefa marcada, uma edição): o painel acompanha.
         .onChange(of: result, initial: true) { _, new in
             guard let reading else { return }
             if let new {

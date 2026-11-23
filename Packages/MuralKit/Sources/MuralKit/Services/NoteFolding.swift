@@ -34,33 +34,4 @@ public enum NoteFolding {
         else { return StretchFolder.foldWithFirstSentence(segmentation) }
         return result
     }
-
-    /// `true` quando o cartão tem texto dobrável sem escolhas válidas, ou com
-    /// uma falha que pode passar: vale consultar o modelo.
-    public static func needsChoices(_ item: BoardItem) -> Bool {
-        guard let source = source(of: item) else { return false }
-        guard let record = item.keySentences, record.matches(source) else {
-            return TextSegmenter.segment(source).segments.contains(where: \.isFoldable)
-        }
-        return record.needsRetry
-    }
-
-    /// Aviso discreto quando alguma frase curta não veio do modelo por falha.
-    /// `nil` quando tudo veio do modelo, do cache, de frase única, ou quando
-    /// a escolha ainda não aconteceu.
-    public static func notice(for result: FoldResult) -> String? {
-        let failures = result.decisions.compactMap { decision -> KeySentenceFailure? in
-            switch decision {
-            case .folded(_, _, let choice):
-                if case .firstSentenceAfterFailure(let failure) = choice.source { return failure }
-                return nil
-            case .unchanged(_, .selectionFailed(let failure)):
-                return failure
-            case .unchanged:
-                return nil
-            }
-        }
-        guard let first = failures.first else { return nil }
-        return "Frases curtas pela primeira frase: \(first.reason)."
-    }
 }

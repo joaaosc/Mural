@@ -23,7 +23,7 @@ struct BoardWindowSessionLoadTests {
         let library = BoardLibrary(rootDirectory: directory)
         let route = try await library.createNamedBoard("Casa")
         let registry = BoardSessionRegistry(library: library)
-        let session = BoardWindowSession(route: route, registry: registry, usesOnDeviceModel: false)
+        let session = BoardWindowSession(route: route, registry: registry)
 
         async let first: Void = session.load()
         async let second: Void = session.load()
@@ -49,7 +49,7 @@ struct BoardWindowSessionLoadTests {
         let library = BoardLibrary(rootDirectory: directory)
         let route = try await library.createNamedBoard("Varrer")
         let registry = BoardSessionRegistry(library: library)
-        let first = BoardWindowSession(route: route, registry: registry, usesOnDeviceModel: false)
+        let first = BoardWindowSession(route: route, registry: registry)
         await first.load()
         let model = try #require(first.model)
         let image = try #require(model.importData(Data([1, 2, 3]), fileExtension: "png", kind: .image, title: "Foto"))
@@ -60,7 +60,7 @@ struct BoardWindowSessionLoadTests {
         let orphan = cited.deletingLastPathComponent().appendingPathComponent("orfao.png")
         try Data([9]).write(to: orphan)
 
-        let second = BoardWindowSession(route: route, registry: registry, usesOnDeviceModel: false)
+        let second = BoardWindowSession(route: route, registry: registry)
         second.orphanFileMinimumAge = 0
         await second.load()
         let sweep = try #require(second.orphanSweep)
@@ -80,7 +80,7 @@ struct BoardWindowSessionLoadTests {
         // Um mural que ainda não existe: o primeiro carregamento falha.
         let id = BoardID()
         let route = BoardRoute.saved(id)
-        let session = BoardWindowSession(route: route, registry: registry, usesOnDeviceModel: false)
+        let session = BoardWindowSession(route: route, registry: registry)
 
         await session.load()
         #expect(session.model == nil)

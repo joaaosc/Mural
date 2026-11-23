@@ -192,7 +192,7 @@ final class CanvasOffscreenCardsUITests: XCTestCase {
         let app = XCUIApplication()
         app.terminate()
         app.launchArguments = [
-            "-ApplePersistenceIgnoreState", "YES", "-manualTesting", "-performanceFixture", "-disableOnDeviceModel",
+            "-ApplePersistenceIgnoreState", "YES", "-manualTesting", "-performanceFixture",
         ]
         app.launch()
         app.activate()

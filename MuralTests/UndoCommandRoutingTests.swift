@@ -69,7 +69,7 @@ struct UndoCommandRoutingTests {
         let inkDefaults = try #require(UserDefaults(suiteName: suite))
         defer { inkDefaults.removePersistentDomain(forName: suite) }
         let session = BoardWindowSession(
-            route: route, registry: BoardSessionRegistry(library: library), usesOnDeviceModel: false, inkDefaults: inkDefaults)
+            route: route, registry: BoardSessionRegistry(library: library), inkDefaults: inkDefaults)
         await session.load()
         let model = try #require(session.model)
 

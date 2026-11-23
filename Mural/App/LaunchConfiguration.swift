@@ -160,18 +160,6 @@ enum LaunchConfiguration {
         return { root.appendingPathComponent($0.rawValue.uuidString, isDirectory: true) }
     }
 
-    /// O modelo do aparelho escolhe as frases curtas, menos nos testes: lá a frase
-    /// precisa ser a primeira, sem mudar sozinha no meio de uma verificação.
-    /// `-disableOnDeviceModel` desliga também numa execução comum.
-    static func usesOnDeviceModel(
-        arguments: [String] = ProcessInfo.processInfo.arguments,
-        environment: [String: String] = ProcessInfo.processInfo.environment
-    ) -> Bool {
-        let testArguments = ["-uiTesting", "-uiTestingKeep", "-disableOnDeviceModel"]
-        guard !arguments.contains(where: testArguments.contains) else { return false }
-        return environment["XCTestConfigurationFilePath"] == nil
-    }
-
     /// Quem busca as prévias dos links: nos testes de interface, um buscador falso, sem rede; no resto, o de verdade.
     static func linkPreviewFetcher(arguments: [String] = ProcessInfo.processInfo.arguments) -> any LinkPreviewFetching {
         if arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep") { return FixtureLinkPreviewFetcher() }

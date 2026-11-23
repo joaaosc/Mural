@@ -1603,7 +1603,7 @@ final class SyncEnvironment {
         let registry = BoardSessionRegistry(library: library)
         let openSessions = OpenBoardSessions()
         let makeSession: @MainActor (BoardRoute) -> BoardWindowSession = {
-            BoardWindowSession(route: $0, registry: registry, openSessions: openSessions, usesOnDeviceModel: false)
+            BoardWindowSession(route: $0, registry: registry, openSessions: openSessions)
         }
         let delivery = BoardDelivery(registry: registry, covers: nil, openSessions: openSessions, makeSession: makeSession)
         let tabs = MuralTabs(

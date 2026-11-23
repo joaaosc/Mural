@@ -13,7 +13,8 @@ let package = Package(
         .library(name: "MuralDiagram", targets: ["MuralDiagram"]),
     ],
     dependencies: [
-        // Dependência remota usada pelos recursos de seleção e geração de texto.
+        // Dependência remota da dobra do texto das notas (segmentar e montar), sem o modelo do aparelho: a frase curta é a
+        // primeira de cada parágrafo, ou a que já estava guardada no cartão.
         .package(url: "https://github.com/joaaosc/StretchText.git", from: "1.1.0")
     ],
     targets: [
@@ -25,7 +26,6 @@ let package = Package(
                 "MuralBook",
                 "MuralDiagram",
                 .product(name: "StretchText", package: "StretchText"),
-                .product(name: "StretchTextGeneration", package: "StretchText"),
             ],
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
         ),

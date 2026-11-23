@@ -31,7 +31,7 @@ struct BoardWindowSessionRemoteTests {
         let directory = try root()
         let library = BoardLibrary(rootDirectory: directory)
         let route = try await library.createNamedBoard(name)
-        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library), usesOnDeviceModel: false)
+        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
         await session.load()
         let scene = Scene(directory: directory, library: library, route: route, session: session)
         let notes = try texts.map { try #require(scene.model.importText($0, as: .text)) }
@@ -105,7 +105,7 @@ struct BoardWindowSessionRemoteTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let library = BoardLibrary(rootDirectory: directory)
         let route = try await library.createNamedBoard("Sem carga")
-        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library), usesOnDeviceModel: false)
+        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
 
         await #expect(throws: BoardSyncApplyError.unavailable) {
             try await session.applyRemote(ReceivedChanges())
@@ -402,7 +402,7 @@ struct BoardWindowSessionRemoteTests {
         let failingLibrary = BoardLibrary(
             rootDirectory: directory, repositoryFaultInjection: BoardRepositoryFaultInjection(points: [.beforeSwap]))
         let session = BoardWindowSession(
-            route: route, registry: BoardSessionRegistry(library: failingLibrary), usesOnDeviceModel: false)
+            route: route, registry: BoardSessionRegistry(library: failingLibrary))
         await session.load()
         let model = try #require(session.model)
         let recorder = PersistRecorder()

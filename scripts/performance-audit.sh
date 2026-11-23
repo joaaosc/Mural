@@ -182,7 +182,7 @@ fi
 
 PID=""
 if [ -d "$APP" ]; then
-    open -n "$APP" --args -manualTesting -performanceFixture -disableOnDeviceModel >"$OUT/launch.log" 2>&1
+    open -n "$APP" --args -manualTesting -performanceFixture >"$OUT/launch.log" 2>&1
     sleep 5
     PID=$(pgrep -n -f "$APP/Contents/MacOS/Mural" 2>/dev/null || true)
 fi

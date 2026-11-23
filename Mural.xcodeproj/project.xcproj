@@ -99,10 +99,6 @@
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "StretchText",
-          "product-name": "StretchTextGeneration",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "StretchText",
           "product-name": "StretchTextUI",
           "build-phase": { "build-phase": "frameworks" },
         },

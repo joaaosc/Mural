@@ -37,7 +37,7 @@ struct DiagramSessionTests {
         let inkDefaults = try #require(UserDefaults(suiteName: Self.inkSuite))
         inkDefaults.removePersistentDomain(forName: Self.inkSuite)
         let session = BoardWindowSession(
-            route: route, registry: BoardSessionRegistry(library: library), usesOnDeviceModel: false, inkDefaults: inkDefaults)
+            route: route, registry: BoardSessionRegistry(library: library), inkDefaults: inkDefaults)
         let repository = try await library.repository(for: route)
         let boardFile = await repository.packageURL(for: session.boardID).appendingPathComponent("board.json")
         if withUnreadableDiagram {
@@ -149,7 +149,7 @@ struct DiagramSessionTests {
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
         let before = try Data(contentsOf: fixture.boardFile)
 
-        // O que o coordenador das frases curtas faz ao terminar (`makeKeySentenceCoordinator`): guarda a escolha e captura o mural.
+        // Uma mudança que não vem da pessoa: guarda frases curtas no cartão e captura o mural.
         let source = try #require(NoteFolding.source(of: note))
         #expect(fixture.model.setKeySentences(KeySentenceRecord(source: source, choices: [:]), for: note.id))
         fixture.session.captureBoardIfNeeded()

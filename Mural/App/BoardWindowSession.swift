@@ -166,8 +166,6 @@ final class BoardWindowSession {
     /// O painel de salvar das exportações em arquivo desta janela (imagem do mural, nota).
     let fileExport = FileExportController()
     var notice: SessionNotice?
-    /// Escolha das frases curtas pelo modelo do aparelho; `nil` quando desligada.
-    private(set) var keySentences: KeySentenceCoordinator?
     /// Cartões marcados com ⌘-clique para apagar de uma vez. Valem só no nível aberto
     /// (mural ou pasta); trocar de nível limpa a marcação.
     private(set) var selectedItemIDs: Set<UUID> = []
@@ -257,8 +255,6 @@ final class BoardWindowSession {
     /// Último tamanho do canvas com a restauração pronta; só um resize agenda captura.
     @ObservationIgnored private var lastCanvasContainerSize: CGSize = .zero
     @ObservationIgnored private var canvasCaptureDebounce: Task<Void, Never>?
-    /// Espera de 1 s sem novas capturas antes de olhar as frases curtas (`scheduleKeySentences`).
-    @ObservationIgnored private var keySentenceDebounce: Task<Void, Never>?
     @ObservationIgnored private var restorationWatchdog: Task<Void, Never>?
     /// Tempo máximo tentando alcançar a posição salva antes de liberar o canvas.
     @ObservationIgnored var restorationTimeout: Duration = .seconds(2)
@@ -270,7 +266,6 @@ final class BoardWindowSession {
     @ObservationIgnored private var tabSwitchSignpost: OSSignpostIntervalState?
     /// Janelas abertas que o término do app espera gravar.
     @ObservationIgnored private let openSessions: OpenBoardSessions
-    @ObservationIgnored private let usesOnDeviceModel: Bool
     /// Cartões criados pelo botão nesta sessão: se ficarem vazios, são descartados.
     @ObservationIgnored private var newItemIDs: Set<UUID> = []
     /// Textos livres criados pelo botão que ainda esperam o primeiro texto: cancelar os apaga sem deixar entrada no desfazer.
@@ -282,7 +277,6 @@ final class BoardWindowSession {
         registry: BoardSessionRegistry,
         cleanupTransfer: (@Sendable (URL) async throws -> Void)? = nil,
         openSessions: OpenBoardSessions = .shared,
-        usesOnDeviceModel: Bool = LaunchConfiguration.usesOnDeviceModel(),
         inkDefaults: UserDefaults = .standard
     ) {
         self.route = route
@@ -291,7 +285,6 @@ final class BoardWindowSession {
         self.ink = InkToolbox(defaults: inkDefaults)
         self.registry = registry
         self.openSessions = openSessions
-        self.usesOnDeviceModel = usesOnDeviceModel
         self.cleanupTransferOperation =
             cleanupTransfer ?? { url in
                 try await registry.library.cleanupTransfer(url)
@@ -467,10 +460,6 @@ final class BoardWindowSession {
                     items: board.rootItems, freeTexts: board.freeTexts, inkBounds: InkGeometry.boundingRect(of: board.ink))?.center
             zoom.configure(workspace: loadedWorkspace.canvas, fallbackAnchor: fallbackAnchor)
             error = nil
-            if usesOnDeviceModel {
-                keySentences = makeKeySentenceCoordinator()
-                scheduleKeySentences()
-            }
             if !isDirtyOnLoad { sweepOrphanedFiles(of: board, in: store.itemsDirectory) }
         } catch let loadError {
             error = loadError.localizedDescription
@@ -811,73 +800,21 @@ final class BoardWindowSession {
             self.selectedDiagramID = nil
         }
         // É também o único caminho do conteúdo ao disco. Com a gravação suspensa (diagrama que não foi lido), nem o que muda
-        // sozinho, como as frases curtas, vai: o arquivo sairia sem o diagrama. Fica na memória até a pessoa decidir.
+        // sozinho, como a conferência das referências a arquivo, vai: o arquivo sairia sem o diagrama. Fica na memória até a
+        // pessoa decidir.
         guard !model.isPersistenceSuspended else { return }
         mutationSequence &+= 1
         pendingBoard = model.board
         pendingBoardSequence = mutationSequence
         scheduleAutosave()
-        scheduleKeySentences()
     }
 
-    // MARK: Frases curtas
-
-    private func makeKeySentenceCoordinator() -> KeySentenceCoordinator {
-        KeySentenceCoordinator(
-            source: { [weak self] itemID in
-                self?.model?.item(id: itemID).flatMap(NoteFolding.source(of:))
-            },
-            needsChoices: { [weak self] itemID in
-                self?.model?.item(id: itemID).map(NoteFolding.needsChoices) ?? false
-            },
-            apply: { [weak self] itemID, record in
-                guard let self, self.model?.setKeySentences(record, for: itemID) == true else { return }
-                self.captureBoardIfNeeded()
-            })
-    }
-
-    /// Põe na fila os cartões com texto dobrável sem escolhas válidas. Cada texto
-    /// é tentado uma vez por sessão, então chamar a cada mudança não repete nada.
-    ///
-    /// Chamada a cada captura do mural, e a verificação (hash e segmentação) é cara para varrer todas as notas: espera 1 s sem
-    /// novas capturas antes de olhar, para não competir com quem está editando ou arrastando, e o coordenador só confere de novo
-    /// o cartão cujo texto mudou (`enqueueIfChanged`).
-    func scheduleKeySentences() {
-        guard keySentences != nil, model != nil, !isClosed else { return }
-        keySentenceDebounce?.cancel()
-        keySentenceDebounce = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1))
-            guard let self, !Task.isCancelled, !self.isClosed, let keySentences = self.keySentences, let model = self.model else {
-                return
-            }
-            // Só notas e listas dobram; o texto bruto igual ao da varredura anterior não custa mais que uma comparação. A nota em
-            // edição fica de fora: a pausa na digitação já a grava, e o modelo rodaria sobre o texto pela metade; concluída a
-            // edição, a captura seguinte a põe na fila.
-            for item in model.board.items where item.id != self.editingItemID {
-                switch item.kind {
-                case .text: keySentences.enqueueIfChanged(item.id, raw: item.text)
-                case .checklist: keySentences.enqueueIfChanged(item.id, raw: item.checklist?.intro)
-                default: break
-                }
-            }
-        }
-    }
-
-    /// A nota aberta na tela passa à frente da fila, se ainda faltam as frases dela.
-    func prioritizeKeySentences(for itemID: UUID) {
-        guard let item = model?.item(id: itemID), NoteFolding.needsChoices(item) else { return }
-        keySentences?.enqueue(itemID, first: true)
-    }
-
-    /// Janela fechando: interrompe o modelo, conclui a edição e grava o que falta.
+    /// Janela fechando: interrompe o que roda em segundo plano, conclui a edição e grava o que falta.
     func prepareToClose(awaiting photoTask: Task<Void, Never>? = nil) async {
         if let photoTask = photoTask ?? photoImportTask {
             photoTask.cancel()
             await photoTask.value
         }
-        keySentenceDebounce?.cancel()
-        keySentenceDebounce = nil
-        keySentences?.cancelAll()
         contactThumbnails?.cancelAll()
         fileReferenceRefreshTask?.cancel()
         fileReferenceRefreshTask = nil
@@ -2799,8 +2736,6 @@ final class BoardWindowSession {
         noteDraftSave = nil
         canvasCaptureDebounce?.cancel()
         canvasCaptureDebounce = nil
-        keySentenceDebounce?.cancel()
-        keySentenceDebounce = nil
         restorationWatchdog?.cancel()
         restorationWatchdog = nil
     }

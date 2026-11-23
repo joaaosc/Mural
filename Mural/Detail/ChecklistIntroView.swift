@@ -13,9 +13,6 @@ struct ChecklistIntroView: View {
         if let result = NoteFolding.fold(for: item) {
             FoldedTextView(itemID: item.id, result: result, session: session)
                 .stretchMarkdownStyle(.checklistIntro(scale: textScale))
-                .task(id: item.id) {
-                    session?.prioritizeKeySentences(for: item.id)
-                }
         }
     }
 }

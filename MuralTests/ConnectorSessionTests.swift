@@ -32,7 +32,7 @@ struct ConnectorSessionTests {
         let inkDefaults = try #require(UserDefaults(suiteName: Self.inkSuite))
         inkDefaults.removePersistentDomain(forName: Self.inkSuite)
         let session = BoardWindowSession(
-            route: route, registry: BoardSessionRegistry(library: library), usesOnDeviceModel: false, inkDefaults: inkDefaults)
+            route: route, registry: BoardSessionRegistry(library: library), inkDefaults: inkDefaults)
         await session.load()
         let metrics = CanvasScrollMetrics(
             contentOffset: CanvasZoom.origin,

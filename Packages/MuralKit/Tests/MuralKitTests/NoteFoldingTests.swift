@@ -64,59 +64,15 @@ struct NoteFoldingTests {
         #expect(!old.matches(Self.body))
     }
 
-    @Test("Registro guarda escolhas e falhas de uma montagem e volta igual")
-    func recordFromFold() throws {
+    @Test("Registro com escolha e falha guardadas (como as versões com o modelo gravavam) volta igual")
+    func recordRoundTrip() throws {
         let failure = KeySentenceFailure.modelUnavailable(.appleIntelligenceNotEnabled)
-        let segmentation = TextSegmenter.segment(Self.body)
-        let fold = try StretchFolder.fold(
-            segmentation,
-            choices: [0: SentenceChoice(sentenceID: SentenceID(segment: 0, index: 0), source: .firstSentenceAfterFailure(failure))])
-        let record = KeySentenceRecord(source: Self.body, fold: fold)
-        #expect(record.choices.count == 1)
-        #expect(record.needsRetry)
-        let decoded = try JSONDecoder().decode(KeySentenceRecord.self, from: JSONEncoder().encode(record))
-        #expect(decoded == record)
-    }
-
-    @Test(
-        "Só falhas passageiras pedem nova tentativa",
-        arguments: [
-            (KeySentenceFailure.modelUnavailable(.modelNotReady), true), (.rateLimited, true), (.deadlineExceeded, true),
-            (.unsupportedLocale("xx"), false), (.refusal, false), (.contextSizeExceeded(tokenCount: 9, contextSize: 4), false),
-        ])
-    func retryPolicy(failure: KeySentenceFailure, retries: Bool) {
         let record = KeySentenceRecord(
             source: Self.body,
-            choices: [0: SentenceChoice(sentenceID: SentenceID(segment: 0, index: 0), source: .firstSentenceAfterFailure(failure))])
-        #expect(record.needsRetry == retries)
-    }
-
-    @Test("Precisa de escolhas: texto dobrável sem registro, registro velho ou falha passageira")
-    func needsChoices() {
-        var item = BoardItem(kind: .text, title: "T", text: Self.body)
-        #expect(NoteFolding.needsChoices(item))
-        item.keySentences = Self.modelRecord()
-        #expect(!NoteFolding.needsChoices(item))
-        item.text = Self.body + " Mais uma."
-        #expect(NoteFolding.needsChoices(item))
-        #expect(!NoteFolding.needsChoices(BoardItem(kind: .text, title: "T", text: "Uma frase só.")))
-        #expect(!NoteFolding.needsChoices(BoardItem(kind: .sticky, title: "S", text: Self.body)))
-    }
-
-    @Test("Aviso só aparece quando a primeira frase entrou por falha")
-    func notice() {
-        #expect(NoteFolding.notice(for: NoteFolding.fold(Self.body, record: nil)) == nil)
-        #expect(NoteFolding.notice(for: NoteFolding.fold(Self.body, record: Self.modelRecord())) == nil)
-        let failed = KeySentenceRecord(
-            source: Self.body,
-            choices: [
-                0: SentenceChoice(
-                    sentenceID: SentenceID(segment: 0, index: 0),
-                    source: .firstSentenceAfterFailure(.modelUnavailable(.appleIntelligenceNotEnabled)))
-            ])
-        #expect(
-            NoteFolding.notice(for: NoteFolding.fold(Self.body, record: failed))
-                == "Frases curtas pela primeira frase: a Apple Intelligence está desligada.")
+            choices: [0: SentenceChoice(sentenceID: SentenceID(segment: 0, index: 0), source: .firstSentenceAfterFailure(failure))],
+            failures: [1: failure])
+        let decoded = try JSONDecoder().decode(KeySentenceRecord.self, from: JSONEncoder().encode(record))
+        #expect(decoded == record)
     }
 
     @Test("Cartão salvo antes do campo novo continua abrindo")
