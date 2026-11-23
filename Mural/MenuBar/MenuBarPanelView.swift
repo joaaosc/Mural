@@ -235,7 +235,7 @@ struct MenuBarPanelView: View {
 
             Spacer()
 
-            // O que é raro (abrir ao iniciar a sessão, o atalho, o lugar do painel, sair) fica nos Ajustes.
+            // O que é raro (abrir ao iniciar a sessão, o atalho, o lugar do painel) fica nos Ajustes; sair mora aqui, ao lado deles.
             Button("Ajustes…", systemImage: "gearshape", action: openSettings)
                 .labelStyle(.iconOnly)
                 .keyboardShortcut(",", modifiers: .command)
@@ -245,11 +245,14 @@ struct MenuBarPanelView: View {
 
             // Com o app só na barra de menus não há outra janela de onde sair; mesma ação da barra lateral e dos Ajustes.
             Button("Sair do Mural", systemImage: "rectangle.portrait.and.arrow.right") {
+                // O painel não ativa o app: sem isto, o aviso de confirmação do `applicationShouldTerminate` (rascunho do
+                // editor, gravação que falhou) pode abrir atrás de outros apps e parecer que "Sair" não funcionou.
+                NSApp.activate()
                 NSApplication.shared.terminate(nil)
             }
             .labelStyle(.iconOnly)
             .focusable(false)
-            .help("Sair do Mural")
+            .help("Sair do Mural (⌘Q)")
             .accessibilityIdentifier("menu-bar-quit")
         }
         .buttonStyle(.borderless)

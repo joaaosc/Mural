@@ -220,6 +220,22 @@ final class MenuBarPanelUITests: XCTestCase {
         XCTAssertTrue(coverflow.waitForNonExistence(timeout: 5), "o segundo Esc, já na vitrine, fecha o painel")
     }
 
+    /// O rodapé do painel oferece Sair do Mural, logo à direita dos Ajustes. Não clica: sair derrubaria o app em teste.
+    @MainActor
+    func testFooterOffersQuitNextToSettings() {
+        let app = launch()
+        openPanelFromMenu(in: app)
+
+        let settings = app.buttons["menu-bar-settings"].firstMatch
+        let quit = app.buttons["menu-bar-quit"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 10), "o rodapé deveria oferecer os Ajustes")
+        XCTAssertTrue(quit.waitForExistence(timeout: 5), "o rodapé deveria oferecer Sair do Mural")
+        XCTAssertGreaterThanOrEqual(quit.frame.minX, settings.frame.maxX, "Sair fica à direita da engrenagem")
+        XCTAssertEqual(quit.frame.midY, settings.frame.midY, accuracy: 4, "os dois ficam na mesma linha")
+
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
     /// O atributo de foco do teclado da acessibilidade; `XCUIElement` não o expõe como propriedade no macOS.
     private func hasKeyboardFocus(_ element: XCUIElement) -> Bool {
         (element.value(forKey: "hasKeyboardFocus") as? Bool) ?? false
