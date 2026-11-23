@@ -24,8 +24,8 @@ struct PanelSettingsView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(
-                        "O painel continua abrindo pelo atalho, pelo botão da barra da janela, pelo menu Janela e pelo ícone na Dock.")
-                    Text("O atalho, o menu Janela e o botão da barra da janela continuam abrindo os murais.")
+                        "O atalho, o botão da barra da janela, o menu Janela e o ícone na Dock abrem sempre o painel; "
+                            + "só o clique no ícone da barra de menus segue a escolha acima.")
                     if iconHidden, hotKeys.hotKey == nil || hotKeys.failure != nil {
                         Label(
                             "Sem o ícone e sem um atalho valendo, restam o botão da janela, o menu Janela e a Dock.",
