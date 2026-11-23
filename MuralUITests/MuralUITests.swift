@@ -2597,6 +2597,33 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(app.buttons["The Cottage"].exists, "o resto do mural continua")
     }
 
+    /// Duas notas marcadas: "Exportar Markdown" na barra do seletor abre o painel de salvar da pasta, e cancelar não grava nada.
+    @MainActor
+    func testSelectionBarExportsTwoNotesAsMarkdownFolder() throws {
+        let app = launch()
+        let window = app.windows.firstMatch
+        let first = app.buttons["Design Philosophy"].firstMatch
+        let second = app.buttons["Alpha"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        XCTAssertTrue(second.exists)
+
+        let start = point(in: window, x: second.frame.midX, y: second.frame.maxY + 8)
+        let end = point(in: window, x: first.frame.midX, y: first.frame.minY + 20)
+        XCUIElement.perform(withKeyModifiers: .shift) {
+            start.click(forDuration: 0.3, thenDragTo: end)
+        }
+        XCTAssertTrue(first.isSelected && second.isSelected, "o retângulo marca as duas notas")
+
+        let export = app.buttons["selection-export-markdown"].firstMatch
+        XCTAssertTrue(export.waitForExistence(timeout: 5), "com notas marcadas a barra tem Exportar Markdown")
+        export.click()
+        let panel = app.sheets.firstMatch
+        XCTAssertTrue(panel.waitForExistence(timeout: 10), "exportar várias notas abre o painel de salvar a pasta")
+        panel.buttons["Cancelar"].firstMatch.click()
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 5), "cancelar fecha o painel")
+        XCTAssertTrue(app.descendants(matching: .any)["selection-bar"].firstMatch.exists, "a marcação continua")
+    }
+
     /// Dentro da pasta, Shift + arrastar também marca: um retângulo pequeno que cruza só o cartão mais à esquerda.
     @MainActor
     func testShiftDragSelectsInsideFolder() throws {
@@ -2900,6 +2927,36 @@ final class MuralUITests: XCTestCase {
 
         XCTAssertTrue(app.images["Imagem colada"].waitForExistence(timeout: 5), "a imagem colada aparece na leitura")
         XCTAssertTrue(edit.exists, "colar não abre a edição")
+    }
+
+    /// Na edição da nota, "Formatado" mostra o `#` do corpo como título (sem o marcador, com a prévia por cima do campo) e "Markdown"
+    /// devolve o foco do teclado ao campo.
+    @MainActor
+    func testNoteEditorFormattedModeShowsHeadingAndMarkdownReturnsFocus() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons["Card de texto"].firstMatch.click()
+        app.typeText("Nota formatada")
+        app.typeKey(.return, modifierFlags: [])
+        let body = app.textViews["Texto da nota em Markdown"]
+        XCTAssertTrue(body.waitForExistence(timeout: 5), "o foco vai para o corpo da nota")
+        app.typeText("# Plano de viagem")
+
+        let formatted = app.radioButtons.matching(NSPredicate(format: "label == %@", "Formatado")).firstMatch
+        XCTAssertTrue(formatted.waitForExistence(timeout: 5), "o controle Markdown | Formatado aparece na edição")
+        formatted.click()
+        let heading = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@ OR value == %@", "Plano de viagem", "Plano de viagem")).firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 5), "o # vira texto de título, sem o marcador")
+        // O XCUITest ainda lista o campo escondido (o estado de acessibilidade não chega a ele); o que se mede é o clique.
+        XCTAssertFalse(body.isHittable, "a prévia fica por cima: o clique não chega ao campo do Markdown")
+
+        app.radioButtons.matching(NSPredicate(format: "label == %@", "Markdown")).firstMatch.click()
+        XCTAssertTrue(body.waitForExistence(timeout: 5), "o campo do Markdown volta")
+        XCTAssertTrue(body.isHittable, "o campo volta a receber o clique")
+        let focus = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in Self.isKeyboardFocused(body.debugDescription) }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [focus], timeout: 5), .completed, "o foco do teclado volta ao campo")
     }
 
     /// Com o cursor ainda no título, a imagem colada vai para o fim do corpo e o título fica como estava.

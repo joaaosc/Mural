@@ -1,4 +1,5 @@
 import MuralKit
+import StretchTextUI
 import SwiftUI
 
 /// O conteúdo da janela do editor de texto: o campo de texto, a contagem de palavras e caracteres no canto, a barra de ferramentas e
@@ -19,6 +20,8 @@ public struct TextEditorView: View {
 
     /// O item do botão Inserir que está aberto.
     @State private var insertion: TextEditorInsertion?
+    /// O texto como é escrito ou formatado; qualquer mudança no texto volta a "Markdown".
+    @State private var mode = MarkdownEditorMode.markdown
     @AppStorage(EditorFontDesign.storageKey, store: EditorFontPreferences.store) private var fontDesign = EditorFontDesign.system
     @AppStorage(EditorFontSize.storageKey, store: EditorFontPreferences.store) private var fontSize = EditorFontSize.regular
 
@@ -33,11 +36,17 @@ public struct TextEditorView: View {
 
     public var body: some View {
         let document = session.document
-        TextEditorBody(document: document, fonts: EditorFonts(design: fontDesign, size: fontSize))
-            .ignoresSafeArea(.container, edges: .top)
+        editor(document)
             .frame(minWidth: 640, idealWidth: 1000, maxWidth: .infinity, minHeight: 320, idealHeight: 600, maxHeight: .infinity)
             .overlay(alignment: .bottomTrailing) {
                 TextEditorWordCount(document: document)
+            }
+            // Na barra não cabe: a janela de 1000 pt já manda o Inserir ao "»" com mais um controle ali.
+            .overlay(alignment: .bottomLeading) {
+                MarkdownModePicker(mode: $mode, identifier: "text-editor-mode")
+                    .padding(4)
+                    .glassEffect(.regular, in: .capsule)
+                    .padding(10)
             }
             .toolbar {
                 TextEditorToolbar(
@@ -53,10 +62,35 @@ public struct TextEditorView: View {
             // Com um item de inserir aberto os comandos de menu do editor ficam desligados.
             .focusedSceneValue(\.textEditorActions, insertion == nil ? actions : nil)
             .focusedSceneValue(\.markdownFormatting, insertion == nil ? formatting : nil)
+            .onChange(of: document.text) { mode = .markdown }
             .onAppear { session.isOpen = true }
             .onDisappear { session.isOpen = false }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(TextEditorWindow.accessibilityIdentifier)
+    }
+
+    /// O campo de texto e, por cima dele no modo "Formatado", a prévia. O campo fica montado por baixo (desfazer e seleção
+    /// sobrevivem), mudo para o mouse e para a leitura de tela.
+    private func editor(_ document: TextEditorDocument) -> some View {
+        let fonts = EditorFonts(design: fontDesign, size: fontSize)
+        return ZStack {
+            TextEditorBody(document: document, fonts: fonts)
+                .opacity(mode == .formatted ? 0 : 1)
+                .allowsHitTesting(mode == .markdown)
+                .accessibilityHidden(mode == .formatted)
+                .ignoresSafeArea(.container, edges: .top)
+            if mode == .formatted {
+                ScrollView {
+                    MarkdownPreview(text: document.text)
+                        .stretchMarkdownStyle(.editorPreview(fonts))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                        .padding(.bottom, TextEditorWordCount.reservedHeight)
+                }
+                .accessibilityIdentifier("text-editor-preview")
+            }
+        }
     }
 
     private var actions: TextEditorActions {

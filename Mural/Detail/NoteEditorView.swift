@@ -1,6 +1,7 @@
 import AppKit
 import MuralEditorKit
 import MuralKit
+import StretchTextUI
 import SwiftUI
 
 /// Edição da nota na própria página: título num campo e corpo em Markdown, na fonte do editor (a mesma
@@ -18,9 +19,13 @@ struct NoteEditorView: View {
     @State private var keyMonitor: Any?
     /// A folha do link está aberta (⌘K ou Formatar › Link…).
     @State private var isAskingLink = false
+    /// O corpo como é escrito ou formatado; qualquer mudança no texto volta a "Markdown".
+    @State private var mode = MarkdownEditorMode.markdown
     @FocusState private var titleFocused: Bool
     @AppStorage(EditorFontDesign.storageKey, store: EditorFontPreferences.store) private var fontDesign = EditorFontDesign.system
     @AppStorage(EditorFontSize.storageKey, store: EditorFontPreferences.store) private var fontSize = EditorFontSize.regular
+    @Environment(\.detailTextScale) private var textScale
+    @Environment(\.readingComfort) private var comfort
 
     init(itemID: UUID, session: BoardWindowSession) {
         self.itemID = itemID
@@ -37,9 +42,18 @@ struct NoteEditorView: View {
                 .accessibilityAddTraits(.isHeader)
                 .focused($titleFocused)
                 .onSubmit { controller.focus() }
-            NoteBodyEditor(
-                text: $draft.text, controller: controller, fonts: EditorFonts(design: fontDesign, size: fontSize),
-                onImages: receiveImages, onEscape: { session.finishEditing() })
+            MarkdownModePicker(mode: $mode, identifier: "note-editor-mode")
+            ZStack {
+                // O campo fica montado por baixo da prévia (desfazer e seleção sobrevivem), mudo para o mouse e para a leitura de tela.
+                NoteBodyEditor(
+                    text: $draft.text, controller: controller, fonts: EditorFonts(design: fontDesign, size: fontSize),
+                    onImages: receiveImages, onEscape: { session.finishEditing() }
+                )
+                .opacity(mode == .formatted ? 0 : 1)
+                .allowsHitTesting(mode == .markdown)
+                .accessibilityHidden(mode == .formatted)
+                if mode == .formatted { preview }
+            }
             Text("Markdown: # título, - lista, - [ ] tarefa, > citação, **negrito**, ==marca==; tudo no menu Formatar. Imagem: ⌘V.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -58,6 +72,14 @@ struct NoteEditorView: View {
         .onChange(of: draft) { _, newDraft in
             session.setNoteDraft(newDraft, for: itemID)
         }
+        .onChange(of: draft.text) { mode = .markdown }
+        .onChange(of: mode) { _, newMode in
+            // O campo é do AppKit: o `accessibilityHidden` do SwiftUI não chega a ele, então some da leitura de tela por aqui.
+            let isHidden = newMode == .formatted
+            controller.textView?.setAccessibilityHidden(isHidden)
+            controller.textView?.enclosingScrollView?.setAccessibilityHidden(isHidden)
+            if newMode == .markdown { controller.focus() }
+        }
         .onKeyPress(.escape) {
             session.finishEditing()
             return .handled
@@ -67,6 +89,22 @@ struct NoteEditorView: View {
             installPasteMonitor()
         }
         .onDisappear(perform: removePasteMonitor)
+    }
+
+    /// O corpo formatado como na página de leitura, mas sem dobra (o rascunho inteiro, como está) e só para ler.
+    private var preview: some View {
+        let item = session.model?.item(id: itemID) ?? BoardItem(kind: .text, title: "")
+        return ScrollView {
+            MarkdownPreview(text: draft.text)
+                .stretchMarkdownStyle(.notePage(scale: textScale, design: comfort.fontDesign))
+                .lineSpacing(comfort.lineSpacing.noteSpacing * textScale)
+                .stretchMarkdownImage {
+                    NoteImageView(image: $0, item: item, model: session.model, maxPixelSize: 1600, session: nil)
+                }
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityIdentifier("note-editor-preview")
     }
 
     /// Nota nova começa pelo título; nota existente, pelo fim do corpo.

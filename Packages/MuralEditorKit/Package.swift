@@ -27,6 +27,7 @@ let package = Package(
             dependencies: [
                 .product(name: "MuralKit", package: "MuralKit"),
                 .product(name: "StretchText", package: "StretchText"),
+                .product(name: "StretchTextUI", package: "StretchText"),
             ],
             swiftSettings: editorSettings
         ),

@@ -347,4 +347,31 @@ final class TextEditorUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.3)
         XCTAssertEqual(try bluePoints(in: field), wholeImage, "⌘Z devolve a imagem")
     }
+
+    /// O controle "Markdown | Formatado" do canto da janela (a barra não tem lugar para ele): "Formatado" mostra o `#` como título, sem o marcador, e o texto do campo fica como
+    /// estava ao voltar para "Markdown".
+    @MainActor
+    func testModeControlShowsFormattedPreviewAndKeepsTheText() throws {
+        let app = launch()
+        openEditorFromMenu(in: app)
+        let window = editorWindow(in: app)
+        XCTAssertTrue(window.waitForExistence(timeout: 10), "a janela do editor deveria abrir")
+        let field = window.textViews.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.click()
+        field.typeText("# Plano de viagem")
+
+        let formatted = window.radioButtons.matching(NSPredicate(format: "label == %@", "Formatado")).firstMatch
+        XCTAssertTrue(formatted.waitForExistence(timeout: 5), "a janela deveria ter o controle Markdown | Formatado")
+        formatted.click()
+        let heading = window.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@ OR value == %@", "Plano de viagem", "Plano de viagem")).firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 5), "o # vira texto de título, sem o marcador")
+        XCTAssertFalse(field.isHittable, "a prévia fica por cima: o clique não chega ao campo do Markdown")
+
+        window.radioButtons.matching(NSPredicate(format: "label == %@", "Markdown")).firstMatch.click()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.isHittable, "o campo volta a receber o clique")
+        XCTAssertEqual(fieldText(in: app), "# Plano de viagem", "o texto não muda com a troca")
+    }
 }
