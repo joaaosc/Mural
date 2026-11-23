@@ -61,7 +61,7 @@ public struct TextEditorView: View {
             }
             // Com um item de inserir aberto os comandos de menu do editor ficam desligados.
             .focusedSceneValue(\.textEditorActions, insertion == nil ? actions : nil)
-            .focusedSceneValue(\.markdownFormatting, insertion == nil ? formatting : nil)
+            .focusedSceneValue(\.markdownFormatting, insertion == nil && mode == .markdown ? formatting : nil)
             .onChange(of: document.text) { mode = .markdown }
             .onAppear { session.isOpen = true }
             .onDisappear { session.isOpen = false }
@@ -70,14 +70,13 @@ public struct TextEditorView: View {
     }
 
     /// O campo de texto e, por cima dele no modo "Formatado", a prévia. O campo fica montado por baixo (desfazer e seleção
-    /// sobrevivem), mudo para o mouse e para a leitura de tela.
+    /// sobrevivem), mudo para o mouse, o teclado e a leitura de tela (`TextEditorBody.isPreviewing`).
     private func editor(_ document: TextEditorDocument) -> some View {
         let fonts = EditorFonts(design: fontDesign, size: fontSize)
         return ZStack {
-            TextEditorBody(document: document, fonts: fonts)
+            TextEditorBody(document: document, fonts: fonts, isPreviewing: mode == .formatted)
                 .opacity(mode == .formatted ? 0 : 1)
                 .allowsHitTesting(mode == .markdown)
-                .accessibilityHidden(mode == .formatted)
                 .ignoresSafeArea(.container, edges: .top)
             if mode == .formatted {
                 ScrollView {

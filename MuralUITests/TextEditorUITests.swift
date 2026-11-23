@@ -349,7 +349,7 @@ final class TextEditorUITests: XCTestCase {
     }
 
     /// O controle "Markdown | Formatado" do canto da janela (a barra não tem lugar para ele): "Formatado" mostra o `#` como título, sem o marcador, e o texto do campo fica como
-    /// estava ao voltar para "Markdown".
+    /// estava ao voltar para "Markdown", com o foco do teclado de volta no campo.
     @MainActor
     func testModeControlShowsFormattedPreviewAndKeepsTheText() throws {
         let app = launch()
@@ -368,10 +368,22 @@ final class TextEditorUITests: XCTestCase {
             .matching(NSPredicate(format: "label == %@ OR value == %@", "Plano de viagem", "Plano de viagem")).firstMatch
         XCTAssertTrue(heading.waitForExistence(timeout: 5), "o # vira texto de título, sem o marcador")
         XCTAssertFalse(field.isHittable, "a prévia fica por cima: o clique não chega ao campo do Markdown")
+        // O campo escondido não recebe teclas: digitar na prévia não muda o texto nem tira a prévia da tela.
+        app.typeText("zzz")
+        XCTAssertTrue(heading.exists, "digitar na prévia não volta ao Markdown")
 
         window.radioButtons.matching(NSPredicate(format: "label == %@", "Markdown")).firstMatch.click()
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertTrue(field.isHittable, "o campo volta a receber o clique")
-        XCTAssertEqual(fieldText(in: app), "# Plano de viagem", "o texto não muda com a troca")
+        XCTAssertEqual(fieldText(in: app), "# Plano de viagem", "o texto não muda com a troca nem com o que se digitou na prévia")
+        let focus = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in Self.isKeyboardFocused(field.debugDescription) }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [focus], timeout: 5), .completed, "o foco do teclado volta ao campo")
+    }
+
+    /// O foco do teclado não é propriedade pública do elemento no macOS: só aparece na linha "Attributes:" da descrição de
+    /// depuração dele (as linhas seguintes citam os ancestrais, que também podem estar marcados).
+    nonisolated private static func isKeyboardFocused(_ debugDescription: String) -> Bool {
+        debugDescription.split(separator: "\n").first { $0.hasPrefix("Attributes:") }?.contains("Keyboard Focused") ?? false
     }
 }

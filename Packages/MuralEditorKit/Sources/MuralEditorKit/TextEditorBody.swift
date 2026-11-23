@@ -8,6 +8,8 @@ import SwiftUI
 struct TextEditorBody: NSViewRepresentable {
     let document: TextEditorDocument
     let fonts: EditorFonts
+    /// A prévia formatada está por cima: o campo segue montado (desfazer e seleção sobrevivem), mas sem edição e fora da leitura de tela.
+    var isPreviewing = false
 
     func makeCoordinator() -> Coordinator {
         Coordinator(document: document)
@@ -71,6 +73,7 @@ struct TextEditorBody: NSViewRepresentable {
             needsStyle = true
         }
         if needsStyle { coordinator.restyle() }
+        coordinator.setPreviewing(isPreviewing, in: scrollView)
     }
 
     /// Leva as mudanças do campo (texto e seleção) para o documento, guarda o desfazer do campo, mantém o cursor fora da linha dos
@@ -93,6 +96,22 @@ struct TextEditorBody: NSViewRepresentable {
             self.bridge = EditorAttachmentBridge { _ in nil }
             super.init()
             bridge.resolve = { [weak self] line in self?.document.content(forLine: line) }
+        }
+
+        private var isPreviewing = false
+
+        /// "Formatado": o campo segue montado por baixo da prévia, mas ele ainda seria o primeiro respondedor (Delete, ⌘V e ⌘B mudariam
+        /// o texto invisível) e o `accessibilityHidden` do SwiftUI não chega ao AppKit. Sem edição e fora da leitura de tela; ao voltar,
+        /// o teclado volta ao campo.
+        func setPreviewing(_ value: Bool, in scrollView: NSScrollView) {
+            guard value != isPreviewing, let textView = scrollView.documentView as? NSTextView else { return }
+            isPreviewing = value
+            textView.isEditable = !value
+            textView.setAccessibilityHidden(value)
+            scrollView.setAccessibilityHidden(value)
+            guard !value else { return }
+            // Fora da atualização da view: pegar o foco mexe na seleção, e a seleção vai para o documento (estado observado).
+            Task { @MainActor in textView.window?.makeFirstResponder(textView) }
         }
 
         /// Liga o campo à ponte e ao documento atual.
