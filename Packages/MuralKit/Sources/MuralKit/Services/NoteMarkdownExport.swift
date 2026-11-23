@@ -1,8 +1,9 @@
 import Foundation
 import StretchText
 
-/// Texto de uma nota como Markdown puro, sem nada interno do Mural. A regra: o texto da nota sai byte a byte igual, e só mudam as
-/// linhas internas (cartão embutido `mural-card:`, imagem da nota com `"NN%"`, marcador provisório `mural-colando:`).
+/// Texto de uma nota como Markdown puro, sem nada interno do Mural. A regra: o texto da nota, com as quebras de linha explícitas
+/// (dois espaços no fim da linha), e só mudam as linhas internas (cartão embutido `mural-card:`, imagem da nota com `"NN%"`,
+/// marcador provisório `mural-colando:`).
 /// Puro: não toca em arquivos, na rede nem em AppKit; o app decide o texto de cada cartão e o caminho de cada imagem.
 public enum NoteMarkdownExport {
     /// O texto exportado do cartão `item` (nota, post-it ou lista); vazio para os outros tipos. Termina com quebra de linha.
@@ -26,8 +27,9 @@ public enum NoteMarkdownExport {
         case .image, .video, .audio, .pdf, .book, .folder, .link, .reminder, .music, .contact, .fileReference, .appLink:
             return ""
         }
-        guard let last = result.last else { return "" }
-        return last.isNewline ? result : result + "\n"
+        let broken = withHardBreaks(result)
+        guard let last = broken.last else { return "" }
+        return last.isNewline ? broken : broken + "\n"
     }
 
     /// As músicas que a exportação pode mostrar: as dos cartões embutidos e as dos parágrafos que são só um endereço do Apple Music,
@@ -77,6 +79,61 @@ public enum NoteMarkdownExport {
             }
         }
         return result
+    }
+
+    // MARK: Quebras de linha
+
+    /// No Mural cada linha do texto é uma linha na tela; no Markdown padrão uma quebra simples vira espaço. Dois espaços no fim da linha
+    /// (menos a última do bloco) mantêm a quebra fora do Mural. Só parágrafo, item de lista e citação; código, tabela, título e a linha
+    /// de cartão (uma linha por bloco, com linha em branco em volta) ficam como estão.
+    private static func withHardBreaks(_ markdown: String) -> String {
+        let segments = TextSegmenter.segment(markdown).segments
+        var result = ""
+        for (index, segment) in segments.enumerated() {
+            switch segment.kind {
+            case .paragraph, .listItem, .image:
+                result += hardBreaks(in: segment.text, last: joinsImage(segments, after: index))
+            case .blockQuote:
+                // shortcut: citação com cerca de código dentro fica intacta, trocar se alguém citar código e texto na mesma citação.
+                let hasCode = segment.text.contains("```") || segment.text.contains("~~~")
+                result += hasCode ? segment.text : hardBreaks(in: segment.text, last: joinsImage(segments, after: index))
+            case .heading, .codeBlock, .table, .thematicBreak, .blank:
+                result += segment.text
+            }
+        }
+        return result
+    }
+
+    /// O bloco `index` e o seguinte estão em linhas coladas (uma quebra só entre eles) e uma delas é imagem: no Mural a imagem é um bloco
+    /// próprio, mas no CommonMark ela ficaria na mesma linha do texto.
+    private static func joinsImage(_ segments: [Segment], after index: Int) -> Bool {
+        guard index + 2 < segments.count, ["\n", "\r\n", "\r"].contains(segments[index + 1].text) else { return false }
+        let next = segments[index + 2].kind
+        return next == .image || (segments[index].kind == .image && next == .paragraph)
+    }
+
+    /// `text` com a quebra explícita em cada linha menos a última; `last` pede também na última.
+    private static func hardBreaks(in text: String, last: Bool) -> String {
+        var result = ""
+        var line = ""
+        for character in text {
+            if character == "\n" || character == "\r" || character == "\r\n" {
+                result += hardBreak(line) + String(character)
+                line = ""
+            } else {
+                line.append(character)
+            }
+        }
+        return result + (last ? hardBreak(line) : line)
+    }
+
+    /// `line` com dois espaços no fim, menos quando já tem quebra explícita (dois espaços ou número ímpar de `\` no fim) ou só tem `>` e espaços
+    /// (linha vazia de citação).
+    private static func hardBreak(_ line: String) -> String {
+        let spaces = line.reversed().prefix { $0 == " " }.count
+        let slashes = line.reversed().prefix { $0 == "\\" }.count
+        if spaces >= 2 || (spaces == 0 && slashes % 2 == 1) || line.allSatisfy({ $0 == ">" || $0.isWhitespace }) { return line }
+        return line + "  "
     }
 
     // MARK: Título

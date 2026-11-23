@@ -261,7 +261,7 @@ struct NoteMarkdownExportTests {
     func pendingGluedKeepsParagraphs() {
         let pending = NoteImageMarkup.pendingLine(token: cardID)
         #expect(export(note("a\n\(pending)\n\nb")) == "a\n\nb\n")
-        #expect(export(note("a\n\(pending)\nb")) == "a\nb\n")
+        #expect(export(note("a\n\(pending)\nb")) == "a  \nb\n")
         #expect(export(note("a\n\n\(pending)\nb")) == "a\n\nb\n")
     }
 
@@ -275,6 +275,57 @@ struct NoteMarkdownExportTests {
         let text = "\(NoteImageMarkup.cardLine(id: cardID, title: "Um"))\n\(NoteImageMarkup.cardLine(id: second, title: "Dois"))\nfim"
         let item = BoardItem(kind: .text, title: "", text: text, attachments: attachments)
         #expect(export(item) == "> **Música** · Um\n\n> **Música** · Dois\n\nfim\n")
+    }
+
+    // MARK: Quebras de linha explícitas
+
+    @Test("parágrafo: cada linha, menos a última do bloco, ganha dois espaços")
+    func paragraphHardBreaks() {
+        #expect(export(note("a\nb\nc")) == "a  \nb  \nc\n")
+        #expect(export(note("a\nb\n\nc\nd\n")) == "a  \nb\n\nc  \nd\n")
+    }
+
+    @Test("item de lista com linha de continuação e citação de várias linhas")
+    func listItemAndQuoteHardBreaks() {
+        #expect(export(note("- a\n  b\n- c\n")) == "- a  \n  b\n- c\n")
+        #expect(export(note("> a\n> b\n")) == "> a  \n> b\n")
+        #expect(export(note("> a\n>\n> b\n")) == "> a  \n>\n> b\n")
+    }
+
+    @Test("código, tabela, título e linha de cartão não mudam")
+    func hardBreaksLeaveBlocksIntact() {
+        let fenced =
+            "```\na\nb\n```\n\n    c\n    d\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n# t\n\n> ```\n> a\n> b\n> ```\n"
+        #expect(export(note(fenced)) == fenced)
+        #expect(export(note("a\n\(cardLine)\nb", cards: [card()])) == "a\n\n> **Música** · Faixa\n\nb\n")
+    }
+
+    @Test("linha que já termina em dois espaços ou em barra invertida fica como está")
+    func hardBreaksSkipExplicitBreaks() {
+        #expect(export(note("a  \nb\nc")) == "a  \nb  \nc\n")
+        #expect(export(note("a\\\nb")) == "a\\\nb\n")
+        #expect(export(note("a\\\\\nb")) == "a\\\\  \nb\n")
+        #expect(export(note("a \nb")) == "a   \nb\n")
+    }
+
+    @Test("CRLF e CR: os dois espaços vão antes da quebra, que não muda")
+    func hardBreaksKeepLineEndings() {
+        #expect(export(note("a\r\nb\r\n")) == "a  \r\nb\r\n")
+        #expect(export(note("a\rb")) == "a  \rb\n")
+    }
+
+    @Test("texto e imagem em linhas coladas ganham a quebra; com linha em branco no meio, não")
+    func hardBreaksAroundImage() {
+        let image = "![Foto](\(photo) \"50%\")"
+        #expect(export(note("texto\n\(image)\nmais")) == "texto  \n![Foto](imagens/\(photo))  \nmais\n")
+        #expect(export(note("texto\n\n\(image)\n\nmais")) == "texto\n\n![Foto](imagens/\(photo))\n\nmais\n")
+    }
+
+    @Test("reaberto como Markdown, o texto mantém a quebra entre as linhas")
+    func hardBreaksSurviveReopening() throws {
+        let markdown = export(note("linha1\nlinha2"))
+        let reopened = try AttributedString(markdown: markdown, options: .init(interpretedSyntax: .full))
+        #expect(String(reopened.characters).split(whereSeparator: \.isNewline).map(String.init) == ["linha1", "linha2"])
     }
 
     @Test("endereço de link escapa espaço, parênteses e sinais de menor e maior")
