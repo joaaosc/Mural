@@ -289,7 +289,8 @@ final class FocusedBoardActions {
 extension EnvironmentValues {
     /// O ajuste "Dobrar parágrafos longos nas notas", lido UMA vez na raiz do mural (`RootView`) e repassado pelo ambiente, como
     /// `visualEffectsLevel`: os cartões não assinam a preferência um a um. Fora dessa raiz (capa, imagem do mural, boas-vindas), o
-    /// padrão lê a preferência na hora de desenhar.
+    /// padrão lê a preferência na hora de desenhar: o `@Entry` gera um `defaultValue` calculado, avaliado a cada leitura, e cada
+    /// desenho do `ImageRenderer` lê o valor de agora (medido no macOS 27.3; não é guardado uma vez por processo).
     @Entry var foldsNoteParagraphs: Bool =
         UserDefaults.standard.object(forKey: FocusedBoardActions.foldsNoteParagraphsKey) as? Bool ?? true
 }
