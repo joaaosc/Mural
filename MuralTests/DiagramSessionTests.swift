@@ -212,6 +212,28 @@ struct DiagramSessionTests {
         #expect(fixture.model.board.diagrams.map(\.id) == [diagram.id])
     }
 
+    @Test("O diagrama marcado que sai do mural (menu Apagar, desfazer Adicionar) deixa de estar marcado e não volta marcado")
+    func markingFollowsTheDiagram() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        grouped(fixture) { _ = session.addDiagram(Diagram(nodes: [.init(id: "A", label: "A")]), at: BoardPoint(x: 10, y: 10)) }
+        let diagram = try #require(fixture.model.board.diagrams.first)
+
+        // O menu "Apagar Diagrama" apaga pelo id, sem passar pela marcação.
+        session.selectDiagram(diagram.id)
+        grouped(fixture) { session.deleteDiagram(diagram.id) }
+        #expect(session.selectedDiagramID == nil, "o diagrama apagado pelo menu deixa de estar marcado")
+        fixture.undo.undo()
+        #expect(fixture.model.board.diagrams.map(\.id) == [diagram.id])
+        #expect(session.selectedDiagramID == nil, "e não volta marcado com o desfazer")
+
+        session.selectDiagram(diagram.id)
+        fixture.undo.undo()
+        #expect(fixture.model.board.diagrams.isEmpty, "desfazer Adicionar Diagrama o tira do mural")
+        #expect(session.selectedDiagramID == nil, "e tira a marcação junto")
+    }
+
     @Test("Diagrama marcado e depois um cartão marcado (⌘-clique ou retângulo): o diagrama sai da marcação e ⌫ não o apaga")
     func markingACardUnmarksTheDiagram() async throws {
         let fixture = try await makeFixture()

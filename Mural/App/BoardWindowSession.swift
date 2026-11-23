@@ -801,10 +801,14 @@ final class BoardWindowSession {
 
     func captureBoardIfNeeded() {
         guard let model, !isClosed else { return }
-        // Toda mudança do mural passa por aqui, inclusive desfazer e o que chega do iCloud: é o lugar único para a ligação
-        // marcada que saiu do mural deixar de valer (senão um desfazer posterior a devolveria já marcada).
+        // Toda mudança do mural passa por aqui, inclusive desfazer e o que chega do iCloud: é o lugar único para a ligação e o
+        // diagrama marcados que saíram do mural deixarem de valer (senão um desfazer posterior os devolveria já marcados, e o
+        // primeiro Esc seria gasto em tirar uma marcação invisível).
         if let selectedConnectorID, model.board.connector(id: selectedConnectorID) == nil {
             self.selectedConnectorID = nil
+        }
+        if let selectedDiagramID, !model.board.diagrams.contains(where: { $0.id == selectedDiagramID }) {
+            self.selectedDiagramID = nil
         }
         // É também o único caminho do conteúdo ao disco. Com a gravação suspensa (diagrama que não foi lido), nem o que muda
         // sozinho, como as frases curtas, vai: o arquivo sairia sem o diagrama. Fica na memória até a pessoa decidir.
