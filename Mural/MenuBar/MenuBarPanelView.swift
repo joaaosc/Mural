@@ -248,6 +248,7 @@ struct MenuBarPanelView: View {
                 NSApplication.shared.terminate(nil)
             }
             .labelStyle(.iconOnly)
+            .keyboardShortcut("q", modifiers: .command)
             .focusable(false)
             .help("Sair do Mural (⌘Q)")
             .accessibilityIdentifier("menu-bar-quit")
