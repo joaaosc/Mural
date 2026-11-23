@@ -73,7 +73,8 @@ final class WindowToolbarUITests: XCTestCase {
             let app = launch(width: width)
             let window = app.windows.firstMatch
             XCTAssertEqual(window.frame.width, CGFloat(width), accuracy: 2, "a janela abre na largura pedida")
-            let edge = window.frame.minX + 241
+            // A lista de 280 pt (`SidebarEdgeMetrics.sidebarExtent`) mais 1, como a de 240 media 241.
+            let edge = window.frame.minX + 281
 
             let open = state(of: app)
             attach(app, open, "barra-\(width)-aberta")
