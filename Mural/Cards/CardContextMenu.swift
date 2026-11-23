@@ -47,6 +47,7 @@ struct CardContextMenu: View {
     @Environment(\.linkPreviewCoordinator) private var linkPreviewCoordinator
     @Environment(\.isOwnBoard) private var isOwnBoard
     @Environment(\.boardActions) private var boardActions
+    @Environment(\.foldsNoteParagraphs) private var foldsByDefault
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
 
     var body: some View {
@@ -65,6 +66,7 @@ struct CardContextMenu: View {
         appLinkMenu
         musicMenu
         notesMenu
+        foldMenu
         moveMenu
         sizeMenu
         Divider()
@@ -163,6 +165,19 @@ struct CardContextMenu: View {
                 Button("Copiar como Markdown") { boardActions?.copyNoteAsMarkdown(item.id) }
             }
             .disabled(item.isBlank)
+        }
+    }
+
+    /// Nota e lista com texto dobrável: ligar ou desligar a dobra só neste cartão, com a marca do que vale agora (a escolha dele
+    /// ou o ajuste global).
+    @ViewBuilder
+    private var foldMenu: some View {
+        if NoteFolding.source(of: item) != nil {
+            Toggle(
+                "Dobrar Parágrafos",
+                isOn: Binding(
+                    get: { boardActions?.foldsParagraphs(for: item.id, byDefault: foldsByDefault) ?? foldsByDefault },
+                    set: { boardActions?.setFoldsParagraphs($0, for: item.id) }))
         }
     }
 

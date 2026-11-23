@@ -122,10 +122,11 @@ struct CardButtonActionsTests {
     /// A ordem em que o AppKit entrega as ações de mover ao VoiceOver hoje (a inversa da lista de `NudgeDirection`).
     private static let nudgeTitles = ["Mover para baixo", "Mover para cima", "Mover para a direita", "Mover para a esquerda"]
 
-    /// O menu de uma nota solta num mural com uma pasta, como era antes de o menu virar uma view própria ("—" é separador).
+    /// O menu de uma nota solta num mural com uma pasta ("—" é separador): o de antes de o menu virar uma view própria, mais a
+    /// dobra por nota depois de Exportar.
     private static let noteMenu = [
-        "Abrir", "Renomear…", "Adicionar legenda…", "Adicionar etiquetas…", "Salvar no Notas", "Exportar", "Mover para a pasta", "—", "Cor",
-        "—", "Apagar…",
+        "Abrir", "Renomear…", "Adicionar legenda…", "Adicionar etiquetas…", "Salvar no Notas", "Exportar", "Dobrar Parágrafos",
+        "Mover para a pasta", "—", "Cor", "—", "Apagar…",
     ]
 
     private func makeNoteFixture() -> Fixture {

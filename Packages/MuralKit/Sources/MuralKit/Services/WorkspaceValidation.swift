@@ -87,6 +87,12 @@ extension BoardWorkspaceState {
             issues.append(.removedOpenStretches(itemID))
         }
 
+        // A escolha de dobra de um cartão apagado não serve para mais nada.
+        for itemID in canonical.foldOverrides.keys.sorted(by: { $0.uuidString < $1.uuidString }) where itemsByID[itemID] == nil {
+            canonical.foldOverrides.removeValue(forKey: itemID)
+            issues.append(.removedFoldOverride(itemID))
+        }
+
         // O nome do tema é texto livre no disco: vazio ou comprido demais é lixo e volta a seguir o padrão do app.
         if let theme = canonical.themePalette,
             theme.isEmpty || theme.count > Self.maximumThemePaletteLength

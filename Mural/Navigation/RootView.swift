@@ -30,6 +30,8 @@ private struct LoadedRootView: View {
     @State private var linkPreviewFiles: LinkPreviewFiles
     /// Altura da barra da janela sobre o mural, medida para recuar a barra de rolagem do canvas.
     @State private var toolbarInset: CGFloat = 0
+    /// O ajuste "Dobrar parágrafos longos nas notas", lido aqui, uma vez por janela, e passado pelo ambiente aos cartões e páginas.
+    @AppStorage(FocusedBoardActions.foldsNoteParagraphsKey) private var foldsNoteParagraphs = true
 
     init(session: BoardWindowSession, model: BoardModel) {
         self.session = session
@@ -128,6 +130,7 @@ private struct LoadedRootView: View {
     var body: some View {
         withSystemSync(withDialogs(withSelection(withDetailZoom(boardContent))))
             .environment(\.boardActions, session.actions)
+            .environment(\.foldsNoteParagraphs, foldsNoteParagraphs)
             .musicSubscriptionOffer(
                 isPresented: musicOfferBinding,
                 options: MusicSubscriptionOffer.Options(

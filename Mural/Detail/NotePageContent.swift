@@ -14,20 +14,41 @@ struct NotePageContent: View {
 
     @Environment(\.detailTextScale) private var textScale
     @Environment(\.readingComfort) private var comfort
+    /// O ajuste global da dobra; a nota pode ter a escolha dela (`BoardWindowSession.foldOverrides`).
+    @Environment(\.foldsNoteParagraphs) private var foldsByDefault
     /// As ferramentas de leitura da janela: o painel mostra o sumário e a busca desta nota enquanto a página está aberta.
     @Environment(ReadingTools.self) private var reading: ReadingTools?
     /// A identidade desta página perante as ferramentas de leitura (`attachNote`/`detachNote`).
     @State private var owner = PageOwner()
 
     var body: some View {
+        let folds = session?.foldOverrides[item.id] ?? foldsByDefault
         let result = NoteFolding.fold(for: item)
         VStack(alignment: .leading, spacing: 18 * textScale) {
-            Text(item.title)
-                .detailFont(.largeTitle, weight: .bold)
-                .accessibilityAddTraits(.isHeader)
-                .textSelection(.enabled)
+            HStack(alignment: .firstTextBaseline) {
+                Text(item.title)
+                    .detailFont(.largeTitle, weight: .bold)
+                    .accessibilityAddTraits(.isHeader)
+                    .textSelection(.enabled)
+                if let session, result != nil {
+                    Spacer()
+                    Button("Dobrar parágrafos", systemImage: folds ? "rectangle.compress.vertical" : "rectangle.expand.vertical") {
+                        session.setFoldsParagraphs(!folds, for: item.id)
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
+                    .help(folds ? "Mostrar o texto inteiro desta nota" : "Dobrar os parágrafos desta nota")
+                    // O estado no RÓTULO: é onde o VoiceOver e o teste de interface o leem.
+                    .accessibilityLabel(folds ? "Dobrar parágrafos: ligado" : "Dobrar parágrafos: desligado")
+                    .accessibilityIdentifier("note-fold-toggle")
+                }
+            }
             if let result {
                 FoldedTextView(itemID: item.id, result: result, session: session, note: reading?.note)
+                    // Trocar a dobra com o mesmo texto remonta a view. Sem isso, o `replaceDocument` fecharia os abertos e
+                    // gravaria a lista vazia por cima da memória dos parágrafos abertos.
+                    .id(folds)
                     .stretchMarkdownStyle(.notePage(scale: textScale, design: comfort.fontDesign))
                     .lineSpacing(comfort.lineSpacing.noteSpacing * textScale)
                     .modifier(NoteTaskToggle(itemID: item.id, source: result.segmentation.source, session: session))

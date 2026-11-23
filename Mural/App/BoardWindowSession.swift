@@ -144,6 +144,9 @@ final class BoardWindowSession {
     /// Tema próprio do mural (nome da paleta), copiado do estado de visualização como `readingPositions`: quem lê só isto
     /// não é reexecutado a cada gravação do enquadramento ou da rolagem.
     private(set) var themePalette: String?
+    /// A escolha de dobrar os parágrafos de cada nota, copiada do estado de visualização como `themePalette`: os cartões leem
+    /// só isto, e não o `workspace`, que muda a cada rolagem e zoom. Quem não está aqui segue o ajuste global.
+    private(set) var foldOverrides: [UUID: Bool] = [:]
     private(set) var captionDrafts: [UUID: String] = [:]
     private(set) var importDestination: BoardImportDestination?
     /// Os tipos que o painel de arquivos aceita neste pedido: qualquer arquivo em "Arquivos…", só áudio no Gravador.
@@ -434,6 +437,7 @@ final class BoardWindowSession {
             workspace = loadedWorkspace
             readingPositions = loadedWorkspace.readingPositions
             themePalette = loadedWorkspace.themePalette
+            foldOverrides = loadedWorkspace.foldOverrides
             generation = loadedGeneration
             manifestName = manifest.name
             manifestCreatedAt = manifest.createdAt
@@ -776,6 +780,12 @@ final class BoardWindowSession {
     /// Grava o tema próprio deste mural no estado de visualização; `nil` volta a seguir o padrão do app.
     func setThemePalette(_ name: String?) {
         updateWorkspace { $0.themePalette = name }
+    }
+
+    /// Liga ou desliga a dobra só nesta nota. Grava o valor explícito, e não "seguir o ajuste": a escolha vale mesmo quando o
+    /// ajuste global diz o contrário, e continua valendo se ele mudar depois.
+    func setFoldsParagraphs(_ folds: Bool, for itemID: UUID) {
+        updateWorkspace { $0.foldOverrides[itemID] = folds }
     }
 
     func recordCanvas(_ canvas: CanvasWorkspaceState) {
@@ -2795,6 +2805,7 @@ final class BoardWindowSession {
         workspace = changed
         readingPositions = changed.readingPositions
         if themePalette != changed.themePalette { themePalette = changed.themePalette }
+        if foldOverrides != changed.foldOverrides { foldOverrides = changed.foldOverrides }
         pendingWorkspace = changed
         pendingWorkspaceSequence = mutationSequence
         scheduleAutosave()
@@ -2807,6 +2818,7 @@ final class BoardWindowSession {
         workspace = canonical
         readingPositions = canonical.readingPositions
         if themePalette != canonical.themePalette { themePalette = canonical.themePalette }
+        if foldOverrides != canonical.foldOverrides { foldOverrides = canonical.foldOverrides }
         path = Self.destinations(from: canonical.path, board: model.board)
         filter = Self.filter(from: canonical.filter, path: path, board: model.board)
         navigationGeneration &+= 1

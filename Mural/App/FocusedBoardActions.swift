@@ -62,6 +62,17 @@ final class FocusedBoardActions {
         session?.noteExportTargetID
     }
 
+    /// A dobra que vale para a nota `itemID`: a escolha dela, ou o ajuste global (`byDefault`, que vem do ambiente) quando ela
+    /// não tem uma.
+    func foldsParagraphs(for itemID: UUID, byDefault: Bool) -> Bool {
+        session?.foldOverrides[itemID] ?? byDefault
+    }
+
+    /// Liga ou desliga a dobra só na nota `itemID`. Chamado pelo menu de contexto do cartão e pela página da nota.
+    func setFoldsParagraphs(_ folds: Bool, for itemID: UUID) {
+        session?.setFoldsParagraphs(folds, for: itemID)
+    }
+
     func rename() {
         request = .rename
     }
@@ -273,4 +284,12 @@ final class FocusedBoardActions {
         guard canClearInk else { return }
         session?.ink.isConfirmingClear = true
     }
+}
+
+extension EnvironmentValues {
+    /// O ajuste "Dobrar parágrafos longos nas notas", lido UMA vez na raiz do mural (`RootView`) e repassado pelo ambiente, como
+    /// `visualEffectsLevel`: os cartões não assinam a preferência um a um. Fora dessa raiz (capa, imagem do mural, boas-vindas), o
+    /// padrão lê a preferência na hora de desenhar.
+    @Entry var foldsNoteParagraphs: Bool =
+        UserDefaults.standard.object(forKey: FocusedBoardActions.foldsNoteParagraphsKey) as? Bool ?? true
 }
