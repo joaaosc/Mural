@@ -6,6 +6,7 @@ struct PanelSettingsView: View {
     let position: MenuBarPanelPosition
     /// Guardada ao contrário (`true` esconde): o padrão, sem nada gravado, é mostrar. O coordenador do ícone a observa.
     @AppStorage(MenuBarIconCoordinator.iconHiddenKey) private var iconHidden = false
+    @AppStorage(MenuBarIconAction.storageKey) private var iconAction = MenuBarIconAction.default
 
     var body: some View {
         @Bindable var position = position
@@ -13,10 +14,18 @@ struct PanelSettingsView: View {
             Section {
                 Toggle("Mostrar ícone na barra de menus", isOn: Binding(get: { !iconHidden }, set: { iconHidden = !$0 }))
                     .accessibilityIdentifier("settings-menu-bar-icon")
+                Picker("Ao clicar no ícone", selection: $iconAction) {
+                    ForEach(MenuBarIconAction.allCases) { action in
+                        Text(action.title).tag(action)
+                    }
+                }
+                .disabled(iconHidden)
+                .accessibilityIdentifier("settings-menu-bar-icon-action")
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(
                         "O painel continua abrindo pelo atalho, pelo botão da barra da janela, pelo menu Janela e pelo ícone na Dock.")
+                    Text("O atalho, o menu Janela e o botão da barra da janela continuam abrindo os murais.")
                     if iconHidden, hotKeys.hotKey == nil || hotKeys.failure != nil {
                         Label(
                             "Sem o ícone e sem um atalho valendo, restam o botão da janela, o menu Janela e a Dock.",

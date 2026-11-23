@@ -283,6 +283,13 @@ extension MenuBarController: @MainActor NSStatusItemExpandedInterfaceDelegate {
             hide()
             return
         }
+        // Escolhido nos Ajustes: o clique no ícone abre o editor de texto em vez do painel. A sessão expandida é cancelada
+        // para o sistema não manter o ícone como "aberto" sem painel.
+        if MenuBarIconAction.stored() == .editor {
+            session.cancel()
+            EditorHelperLauncher.openEditor()
+            return
+        }
         show(.anchored)
     }
 
