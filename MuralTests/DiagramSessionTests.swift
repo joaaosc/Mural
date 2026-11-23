@@ -257,6 +257,28 @@ struct DiagramSessionTests {
         #expect(session.selectedDiagramID == nil, "o retângulo de Shift + arrastar também tira o diagrama da marcação")
     }
 
+    @Test("Ligação marcada e depois um cartão marcado (⌘-clique ou retângulo): a ligação sai da marcação e ⌫ não a apaga")
+    func markingACardUnmarksTheConnector() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        let first = fixture.model.createNote()
+        let second = fixture.model.createNote()
+        let connector = try #require(grouped(fixture) { session.connect(from: first.id, to: second.id) })
+
+        session.selectConnector(connector.id)
+        session.toggleSelection(first.id)
+        #expect(session.selectedConnectorID == nil, "a marcação é de um tipo por vez")
+        // Num grupo, como a tecla: apagar registra o desfazer, e o gerenciador do teste não agrupa sozinho.
+        #expect(!grouped(fixture) { session.deleteSelectedConnector() }, "⌫ segue para o cartão marcado")
+        #expect(fixture.model.board.connectors.map(\.id) == [connector.id], "a ligação continua no mural")
+
+        session.clearSelection()
+        session.selectConnector(connector.id)
+        session.select([second.id])
+        #expect(session.selectedConnectorID == nil, "o retângulo de Shift + arrastar também tira a ligação da marcação")
+    }
+
     @Test("Marcar o diagrama tira a marcação dos cartões e da ligação; marcar a ligação e o clique no fundo tiram a do diagrama")
     func markingTheDiagramIsExclusive() async throws {
         let fixture = try await makeFixture()

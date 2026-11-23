@@ -2532,7 +2532,9 @@ final class BoardWindowSession {
             selectedItemIDs.insert(itemID)
             markingOrder.append(itemID)
         }
-        // A marcação do diagrama é exclusiva (`selectDiagram`): senão ⌫, que olha o diagrama antes, o apagaria no lugar do cartão.
+        // A marcação é de um tipo por vez (`selectDiagram`): ⌫ olha a ligação e o diagrama antes dos cartões e os apagaria no
+        // lugar do cartão.
+        if selectedConnectorID != nil { selectedConnectorID = nil }
         if selectedDiagramID != nil { selectedDiagramID = nil }
     }
 
@@ -2587,6 +2589,7 @@ final class BoardWindowSession {
         guard !isClosed else { return }
         let selection = itemIDs.intersection(selectableItemIDs)
         if selection != selectedItemIDs { selectedItemIDs = selection }
+        if selectedConnectorID != nil { selectedConnectorID = nil }
         if selectedDiagramID != nil { selectedDiagramID = nil }
     }
 
