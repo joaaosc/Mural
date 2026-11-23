@@ -9,7 +9,7 @@ import SwiftUI
 /// música, se o miniplayer foi levado para cá, a contagem e os botões de Ajustes e de Sair. Novo mural fica só no "+" da
 /// barra de ferramentas (e no ⌘N), para não haver três caminhos para a mesma ação.
 struct MuralsSidebar: View {
-    static let width: CGFloat = 240
+    static let width = SidebarEdgeMetrics.sidebarExtent
 
     let tabs: MuralTabs
     var playback: MusicPlayback = .shared
