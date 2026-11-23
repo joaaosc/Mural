@@ -70,19 +70,50 @@ struct NoteFoldChoiceSessionTests {
         await second.handleWindowWillClose()
     }
 
-    @Test("Apagar a nota tira a escolha dela")
-    func deletingTheNoteDropsTheChoice() async throws {
+    @Test("Apagar a nota e desfazer devolve a nota com a escolha dela, também depois de reabrir o mural")
+    func undoingTheDeletionBringsTheChoiceBack() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Dobra desfeita")
+        let (session, note) = try await makeSession(library, route: route)
+        let undo = UndoManager()
+        // Cada ação do teste é um grupo, como um evento da interface.
+        undo.groupsByEvent = false
+        session.undoManager = undo
+        session.setFoldsParagraphs(false, for: note)
+
+        undo.beginUndoGrouping()
+        session.delete(note)
+        undo.endUndoGrouping()
+        #expect(session.model?.item(id: note) == nil)
+        undo.undo()
+        #expect(session.model?.item(id: note) != nil, "o desfazer devolve a nota")
+        #expect(session.foldOverrides == [note: false])
+        #expect(session.workspace.foldOverrides == [note: false])
+        await session.handleWindowWillClose()
+
+        let reopened = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
+        await reopened.load()
+        #expect(reopened.foldOverrides == [note: false], "a escolha devolvida vai ao disco com a nota")
+        await reopened.handleWindowWillClose()
+    }
+
+    @Test("A escolha de uma nota apagada sai do estado de visualização na carga seguinte")
+    func theNextLoadDropsTheChoiceOfADeletedNote() async throws {
         let directory = try root()
         defer { try? FileManager.default.removeItem(at: directory) }
         let library = BoardLibrary(rootDirectory: directory)
         let route = try await library.createNamedBoard("Dobra apagada")
         let (session, note) = try await makeSession(library, route: route)
         session.setFoldsParagraphs(false, for: note)
-        #expect(session.foldOverrides == [note: false])
-
         session.delete(note)
-        #expect(session.foldOverrides.isEmpty)
-        #expect(session.workspace.foldOverrides.isEmpty)
         await session.handleWindowWillClose()
+
+        let reopened = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
+        await reopened.load()
+        #expect(reopened.foldOverrides.isEmpty)
+        #expect(reopened.workspace.foldOverrides.isEmpty)
+        await reopened.handleWindowWillClose()
     }
 }

@@ -2813,12 +2813,13 @@ final class BoardWindowSession {
 
     private func canonicalizeWorkspaceAfterContentMutation() {
         guard let model, !isClosed else { return }
-        let canonical = workspace.canonicalized(for: model.board).state
+        var canonical = workspace.canonicalized(for: model.board).state
+        // A escolha de dobra fica mesmo com a nota apagada: desfazer devolve a nota com ela. A sobra sai na próxima carga.
+        canonical.foldOverrides = workspace.foldOverrides
         guard canonical != workspace else { return }
         workspace = canonical
         readingPositions = canonical.readingPositions
         if themePalette != canonical.themePalette { themePalette = canonical.themePalette }
-        if foldOverrides != canonical.foldOverrides { foldOverrides = canonical.foldOverrides }
         path = Self.destinations(from: canonical.path, board: model.board)
         filter = Self.filter(from: canonical.filter, path: path, board: model.board)
         navigationGeneration &+= 1
