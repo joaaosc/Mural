@@ -8,8 +8,8 @@ struct SelectionBar: View {
     let count: Int
     /// Dá a cor (ou tira, com `nil`) aos cartões marcados.
     var onColor: (TagColor?) -> Void = { _ in }
-    /// Exporta as notas marcadas como Markdown; `nil` (sem nota exportável na seleção) esconde o botão.
-    var onExportMarkdown: (() -> Void)?
+    /// A janela, para o botão de exportar ler sozinho as notas marcadas (`SelectionExportButton`); `nil` nas prévias, sem o botão.
+    var session: BoardWindowSession?
     var onDelete: () -> Void
     var onCancel: () -> Void
 
@@ -32,11 +32,7 @@ struct SelectionBar: View {
                 .padding(.leading, 10)
                 .padding(.trailing, 4)
             colorButtons
-            if let onExportMarkdown {
-                Button("Exportar Markdown", systemImage: "text.document", action: onExportMarkdown)
-                    .help("Exportar as notas marcadas como Markdown")
-                    .accessibilityIdentifier("selection-export-markdown")
-            }
+            if let session { SelectionExportButton(session: session) }
             Button("Apagar…", systemImage: "trash", role: .destructive, action: onDelete)
                 .foregroundStyle(count == 0 ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.red))
                 .disabled(count == 0)
@@ -111,10 +107,25 @@ struct SelectionBar: View {
     }
 }
 
+/// O botão "Exportar Markdown", que só aparece com nota exportável marcada. É uma view-folha porque as notas exportáveis dependem da
+/// posição dos cartões marcados: lidas na raiz da janela, arrastá-los refaria a tela inteira a cada passo.
+private struct SelectionExportButton: View {
+    let session: BoardWindowSession
+
+    var body: some View {
+        let targets = session.noteExportTargetIDs
+        if !targets.isEmpty {
+            Button("Exportar Markdown", systemImage: "text.document") { session.exportNotes(targets) }
+                .help("Exportar as notas marcadas como Markdown")
+                .accessibilityIdentifier("selection-export-markdown")
+        }
+    }
+}
+
 #Preview {
     VStack(spacing: 20) {
         SelectionBar(count: 0, onDelete: {}, onCancel: {})
-        SelectionBar(count: 3, onExportMarkdown: {}, onDelete: {}, onCancel: {})
+        SelectionBar(count: 3, onDelete: {}, onCancel: {})
     }
     .padding(40)
     .background { PreviewBackdrop() }
