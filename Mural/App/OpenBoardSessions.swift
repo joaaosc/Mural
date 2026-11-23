@@ -358,6 +358,7 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
         alert.addButton(withTitle: "Cancelar")
         alert.addButton(withTitle: "Copiar e Revisar")
         alert.addButton(withTitle: "Sair e Perder Rascunhos")
+        MuralAppDelegate.activateForQuitPrompt()
         switch alert.runModal() {
         case .alertSecondButtonReturn:
             if let text {
@@ -381,6 +382,7 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
         alert.informativeText = "O texto do editor só está na memória e será perdido se o Mural for encerrado."
         alert.addButton(withTitle: "Cancelar")
         alert.addButton(withTitle: "Descartar")
+        MuralAppDelegate.activateForQuitPrompt()
         return alert.runModal() == .alertSecondButtonReturn
     }
 
@@ -393,6 +395,14 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
             + "Sair agora pode perder essas alterações."
         alert.addButton(withTitle: "Cancelar")
         alert.addButton(withTitle: "Sair Mesmo Assim")
+        MuralAppDelegate.activateForQuitPrompt()
         return alert.runModal() == .alertSecondButtonReturn
+    }
+
+    /// A saída pode vir de quem não ativa o app (o painel da barra de menus): sem ativá-lo, o aviso abre atrás de outros apps e
+    /// parece que "Sair" não funcionou. Só aqui, e não no botão que pede para sair, para o app não passar à frente (nem trocar
+    /// de Space) quando nada precisa de confirmação.
+    private static func activateForQuitPrompt() {
+        NSApp.activate()
     }
 }
