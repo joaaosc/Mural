@@ -135,6 +135,28 @@ final class DiagramUITests: XCTestCase {
         XCTAssertTrue(diagram.exists, "o diagrama continua no mural")
     }
 
+    /// Com o diagrama marcado, clicar no campo Texto do editor leva o teclado à barra lateral; clicar de novo no MESMO diagrama o
+    /// devolve ao mural: ⌫ apaga o diagrama, e não uma letra do texto do nó.
+    @MainActor
+    func testMarkingTheSameDiagramAgainBringsTheKeyboardBack() throws {
+        let app = launch()
+        prepareTwoNodes(in: app)
+        let diagram = insertDiagram(in: app)
+        diagram.click()
+        XCTAssertTrue(wait(for: diagram) { $0.label.hasPrefix("Diagrama marcado") }, "o clique marca o diagrama: \(diagram.label)")
+        let text = element("diagram-editor-node-text", in: app)
+        text.click()
+        // Prova de que o campo ficou com o teclado: a letra digitada entra nele, e ⌫ a tira.
+        app.typeKey("x", modifierFlags: [])
+        XCTAssertTrue(wait(for: text) { $0.value as? String == "Losangox" }, "o campo Texto recebe o teclado: \(text.value ?? "")")
+        app.typeKey(.delete, modifierFlags: [])
+        XCTAssertTrue(wait(for: text) { $0.value as? String == "Losango" })
+        diagram.click()
+        app.typeKey(.delete, modifierFlags: [])
+        XCTAssertTrue(diagram.waitForNonExistence(timeout: 5), "⌫ apaga o diagrama marcado de novo")
+        XCTAssertEqual(text.value as? String, "Losango", "o texto do nó no editor fica como estava")
+    }
+
     /// Botão direito no diagrama → Copiar como Mermaid: a área de transferência recebe o texto, que começa por "flowchart".
     @MainActor
     func testCopyAsMermaidFromTheDiagramMenu() throws {
