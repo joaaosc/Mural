@@ -339,7 +339,8 @@ public enum BoardLayout {
     ) -> BoardPoint {
         // Depois das 200 primeiras linhas (a grade de reserva de um lote enorme), a busca continua a partir da linha do cartão mais
         // baixo, sempre dentro de `maximumCoordinate`, em vez de empilhar o resto sobreposto.
-        let lowestTop = occupied.map(\.0.y).max() ?? origin.y
+        // Só valores finitos e dentro do mural: um cartão com coordenada estranha (iCloud, arquivo de fora) derrubaria o `Int`.
+        let lowestTop = withinLimits(BoardPoint(x: 0, y: occupied.lazy.map(\.0.y).filter(\.isFinite).max() ?? origin.y)).y
         let resumeRow = max(200, Int(((lowestTop - origin.y) / step).rounded(.down)))
         let lastRow = Int(((maximumCoordinate - size.height - origin.y) / step).rounded(.down))
         var row = 0
@@ -435,6 +436,16 @@ public enum BoardLayout {
             if !near.contains(where: { overlaps(candidate, size, $0.0, $0.1, gap: gap) }) { return candidate }
         }
         return nil
+    }
+
+    /// Posição vinda de fora (arquivo importado, iCloud) presa a ±`maximumCoordinate` em cada eixo; NaN e infinito viram 0. Só o
+    /// que passa do limite muda: posições negativas e com fração são válidas (texto solto à esquerda da origem, post-it à esquerda
+    /// do meio da pasta) e o mural interno as guarda assim. Sem ela, uma coordenada enorme derruba as contas de vaga (`Int(...)`).
+    public static func withinLimits(_ point: BoardPoint) -> BoardPoint {
+        func limit(_ value: Double) -> Double {
+            value.isFinite ? min(max(value, -maximumCoordinate), maximumCoordinate) : 0
+        }
+        return BoardPoint(x: limit(point.x), y: limit(point.y))
     }
 
     /// Arredonda a posição de um cartão ou texto solto no mural e a mantém depois de `minimumCoordinate`, à esquerda e acima da

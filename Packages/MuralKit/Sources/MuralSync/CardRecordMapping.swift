@@ -114,7 +114,9 @@ public enum CardRecordMapping {
 
         let title = try reader.require(reader.string(.title), .title)
         let createdAt = try reader.require(reader.double(.createdAt), .createdAt)
-        let position = BoardPoint(x: try reader.require(reader.double(.x), .x), y: try reader.require(reader.double(.y), .y))
+        // Coordenada estranha (NaN, infinito, enorme) de outro Mac ou de um registro corrompido é presa ao mural, como na importação.
+        let position = BoardLayout.withinLimits(
+            BoardPoint(x: try reader.require(reader.double(.x), .x), y: try reader.require(reader.double(.y), .y)))
 
         var stickyColor: StickyColor?
         if let raw = try reader.string(.stickyColor) {
@@ -129,7 +131,7 @@ public enum CardRecordMapping {
 
         let folderPosition: BoardPoint?
         switch (try reader.double(.folderX), try reader.double(.folderY)) {
-        case (let x?, let y?): folderPosition = BoardPoint(x: x, y: y)
+        case (let x?, let y?): folderPosition = BoardLayout.withinLimits(BoardPoint(x: x, y: y))
         case (nil, nil): folderPosition = nil
         default: throw CardRecordMappingError.invalidRecord("folderX e folderY precisam vir juntos")
         }
@@ -214,7 +216,8 @@ public enum CardRecordMapping {
             BoardFreeText(
                 id: id,
                 text: try reader.require(reader.string(.text), .text),
-                position: BoardPoint(x: try reader.require(reader.double(.x), .x), y: try reader.require(reader.double(.y), .y)),
+                position: BoardLayout.withinLimits(
+                    BoardPoint(x: try reader.require(reader.double(.x), .x), y: try reader.require(reader.double(.y), .y))),
                 createdAt: Date(timeIntervalSinceReferenceDate: try reader.require(reader.double(.createdAt), .createdAt)),
                 size: try size(from: reader)))
     }

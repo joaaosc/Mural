@@ -131,4 +131,30 @@ struct BoardLayoutTests {
             #expect(BoardLayout.size(of: item(width, height)) == shown)
         }
     }
+
+    @Test(
+        "Cartão com coordenada não finita ou enorme no mural não derruba a busca de vaga",
+        arguments: [Double.nan, .infinity, 1e30, -1e30])
+    func strangeCoordinatesDoNotCrash(value: Double) {
+        let strange = BoardItem(kind: .sticky, title: "x", position: BoardPoint(x: value, y: value))
+        let neighbor = BoardItem(kind: .sticky, title: "y", position: BoardPoint(x: 80, y: 80))
+
+        // Sozinho ele é o "mais baixo" da grade; com um vizinho, a busca em anéis também passa por ele.
+        let free = BoardLayout.freePosition(for: .sticky, avoiding: [strange])
+        let crowded = BoardLayout.freePosition(for: .sticky, avoiding: [strange, neighbor])
+        let near = BoardLayout.importPositions(kinds: [.sticky], anchor: BoardPoint(x: 140, y: 140), avoiding: [strange, neighbor])
+
+        for point in [free, crowded] + near {
+            #expect(point.x.isFinite && point.y.isFinite, "\(point)")
+            #expect(abs(point.x) <= BoardLayout.maximumCoordinate && abs(point.y) <= BoardLayout.maximumCoordinate)
+        }
+    }
+
+    @Test("Posição de fora presa ao mural: não finita vira 0, enorme para no limite, o resto fica igual")
+    func outsidePositionsAreLimited() {
+        let limit = BoardLayout.maximumCoordinate
+        #expect(BoardLayout.withinLimits(BoardPoint(x: .nan, y: -.infinity)) == BoardPoint(x: 0, y: 0))
+        #expect(BoardLayout.withinLimits(BoardPoint(x: 1e30, y: -1e30)) == BoardPoint(x: limit, y: -limit))
+        #expect(BoardLayout.withinLimits(BoardPoint(x: -12.5, y: 340.125)) == BoardPoint(x: -12.5, y: 340.125))
+    }
 }

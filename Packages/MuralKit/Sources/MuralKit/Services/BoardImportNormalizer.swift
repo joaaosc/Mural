@@ -47,7 +47,7 @@ enum BoardImportNormalizer {
                 while !seen.insert(fresh).inserted { fresh = UUID() }
                 board.freeTexts[index].id = fresh
             }
-            board.freeTexts[index].position = clamped(board.freeTexts[index].position)
+            board.freeTexts[index].position = BoardLayout.withinLimits(board.freeTexts[index].position)
         }
         var diagramIDs = Set(board.items.map(\.id) + board.freeTexts.map(\.id) + board.connectors.map(\.id))
         for index in board.diagrams.indices {
@@ -56,7 +56,7 @@ enum BoardImportNormalizer {
                 while !diagramIDs.insert(fresh).inserted { fresh = UUID() }
                 board.diagrams[index].id = fresh
             }
-            board.diagrams[index].position = clamped(board.diagrams[index].position)
+            board.diagrams[index].position = BoardLayout.withinLimits(board.diagrams[index].position)
         }
         return board
     }
@@ -114,8 +114,8 @@ enum BoardImportNormalizer {
 
     private static func normalize(_ item: inout BoardItem, itemsURL: URL) throws {
         try ensureTextsFit(item)
-        item.position = clamped(item.position)
-        item.folderPosition = item.folderPosition.map(clamped)
+        item.position = BoardLayout.withinLimits(item.position)
+        item.folderPosition = item.folderPosition.map(BoardLayout.withinLimits)
         if item.title.count > maximumTitleCharacters { item.title = String(item.title.prefix(maximumTitleCharacters)) }
         if let tag = item.tag, tag.count > maximumTagCharacters { item.tag = String(tag.prefix(maximumTagCharacters)) }
         // As etiquetas com nome chegam como o editor as deixaria: um pacote de fora não enche o cartão de etiquetas enormes.
@@ -171,15 +171,6 @@ enum BoardImportNormalizer {
             link.preview = .failed(at: date, attempts: min(max(attempts, 0), maximumLinkAttempts))
             item.link = link
         }
-    }
-
-    /// Posição presa a ±1_000_000 em cada eixo. Só o que passa do limite muda: posições negativas e com fração são válidas
-    /// (texto solto à esquerda da origem, post-it à esquerda do meio da pasta) e o mural interno as guarda assim.
-    private static func clamped(_ point: BoardPoint) -> BoardPoint {
-        func limit(_ value: Double) -> Double {
-            value.isFinite ? min(max(value, -BoardLayout.maximumCoordinate), BoardLayout.maximumCoordinate) : 0
-        }
-        return BoardPoint(x: limit(point.x), y: limit(point.y))
     }
 
     /// Recusa o cartão se algum campo de texto passa de 4 MB; títulos e etiquetas longos só são cortados depois.

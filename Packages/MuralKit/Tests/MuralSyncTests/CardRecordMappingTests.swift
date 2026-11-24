@@ -487,6 +487,37 @@ struct CardRecordMappingTests {
 
     // MARK: Texto livre
 
+    @Test("Coordenada não finita ou enorme vinda do iCloud é presa ao mural no cartão, no lugar na pasta e no texto livre")
+    func strangeCoordinatesAreLimited() throws {
+        let limit = BoardLayout.maximumCoordinate
+        let item = BoardItem(
+            id: Self.fixedID, kind: .sticky, title: "Longe", createdAt: SyncFixtures.fractionalDate, parentID: UUID(),
+            position: BoardPoint(x: 1, y: 2), folderPosition: BoardPoint(x: 3, y: 4))
+        var fields = try CardRecordMapping.fields(for: item, layer: 1)
+        fields["x"] = .double(.nan)
+        fields["y"] = .double(1e30)
+        fields["folderX"] = .double(-.infinity)
+        fields["folderY"] = .double(-1e30)
+
+        let card = try #require(try decodedCard(SyncFixtures.record(.card, name: item.id.uuidString, fields: fields))).item
+
+        #expect(card.position == BoardPoint(x: 0, y: limit))
+        #expect(card.folderPosition == BoardPoint(x: 0, y: -limit))
+
+        let freeText = BoardFreeText(id: Self.fixedID, text: "Oi", position: BoardPoint(x: 1, y: 2))
+        var textFields = CardRecordMapping.fields(for: freeText)
+        textFields["x"] = .double(.infinity)
+        textFields["y"] = .double(-1e30)
+        guard
+            case .freeText(let decoded) = try CardRecordMapping.freeText(
+                from: SyncFixtures.record(.freeText, name: Self.fixedID.uuidString, fields: textFields))
+        else {
+            Issue.record("o texto livre não foi lido")
+            return
+        }
+        #expect(decoded.position == BoardPoint(x: 0, y: -limit))
+    }
+
     @Test("Texto livre: as quatro chaves e a versão do formato, e a ida e volta é exata")
     func freeTextRoundTrips() throws {
         let freeText = BoardFreeText(
