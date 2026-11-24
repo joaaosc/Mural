@@ -8,7 +8,7 @@
 			<key>CFBundleTypeIconSystemGenerated</key>
 			<integer>1</integer>
 			<key>CFBundleTypeName</key>
-			<string>Mural Package</string>
+			<string>Mural do Buvard</string>
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>LSHandlerRank</key>
@@ -47,7 +47,7 @@
 			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
 			<true/>
 			<key>NSUbiquitousContainerName</key>
-			<string>Mural</string>
+			<string>Buvard</string>
 			<key>NSUbiquitousContainerSupportedFolderLevels</key>
 			<string>Any</string>
 		</dict>
@@ -60,7 +60,7 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Mural Board Reference</string>
+			<string>Referência a Mural do Buvard</string>
 			<key>UTTypeIdentifier</key>
 			<string>com.joaocosta.mural.board-reference</string>
 		</dict>
@@ -70,7 +70,7 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Mural Diagram</string>
+			<string>Diagrama do Buvard</string>
 			<key>UTTypeIdentifier</key>
 			<string>com.joaocosta.mural.diagram</string>
 		</dict>
@@ -81,7 +81,7 @@
 				<string>public.composite-content</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Mural Package</string>
+			<string>Mural do Buvard</string>
 			<key>UTTypeIdentifier</key>
 			<string>com.joaocosta.mural</string>
 			<key>UTTypeTagSpecification</key>

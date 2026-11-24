@@ -1,4 +1,4 @@
-// Configurações comuns a todos os alvos do projeto Mural.
+// Configurações comuns a todos os alvos do projeto Buvard.
 SDKROOT = macosx
 MACOSX_DEPLOYMENT_TARGET = 27.0
 SWIFT_VERSION = 6.0
