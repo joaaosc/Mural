@@ -21,7 +21,7 @@ struct DiagramPanel: View {
 
     private var model: DiagramEditorModel { tabs.diagramEditor }
     private var session: BoardWindowSession? { tabs.selected?.session }
-    private var canInsert: Bool { !model.diagram.nodes.isEmpty && model.isValid && session?.canDraw == true }
+    private var canInsert: Bool { model.hasNodes && model.isValid && session?.canDraw == true }
 
     var body: some View {
         ScrollView {

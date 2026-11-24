@@ -4,54 +4,49 @@ import SwiftUI
 
 /// O editor de diagramas: um só, usado pelo painel da barra lateral e pela folha do diagrama que já está no mural. Só o essencial
 /// (nós, forma, texto e ligações), para caber na barra lateral; o texto Mermaid sai pelo "Copiar como Mermaid" do diagrama no mural.
+///
+/// O corpo desta view não lê `model.diagram`: cada parte que depende do diagrama é uma view-folha que lê só o que mostra
+/// (`edgeRows`, `nodeLabels`, `hasSelectedNode`), então digitar o texto de um nó refaz a folha do campo e a prévia, não o resto.
 struct DiagramEditorView: View {
     @Bindable var model: DiagramEditorModel
     /// Altura da prévia que rola: menor na barra lateral, maior na folha.
     var previewHeight: CGFloat = 220
 
-    @FocusState private var textFocused: Bool
-    @State private var scroll = ScrollPosition()
-
-    private static let shapes: [Diagram.Shape] = [.rectangle, .diamond, .circle]
+    fileprivate static let shapes: [Diagram.Shape] = [.rectangle, .diamond, .circle]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             addRow
-            preview
+            DiagramEditorPreview(model: model, height: previewHeight)
             zoomRow
-            if let id = model.selectedID, model.selectedNode != nil {
-                nodeSection(id: id)
+            if model.hasSelectedNode, let id = model.selectedID {
+                DiagramNodeSection(model: model, id: id)
             } else {
                 Text("Clique num nó para editar o texto, a forma e as ligações.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Divider()
-            edgesSection
+            DiagramEdgesSection(model: model)
             Divider()
-            Button("Reorganizar") { model.reorganize() }
-                .help("Refazer as posições dos nós")
-                .accessibilityIdentifier("diagram-editor-reorganize")
-        }
-        // Foco pedido durante a animação (barra lateral, folha) não pega: pede-se depois que ela assenta.
-        .onChange(of: model.textFocusRequest) {
-            revealSelected()
-            Task {
-                try? await Task.sleep(for: .milliseconds(350))
-                textFocused = true
-                try? await Task.sleep(for: .milliseconds(50))
-                NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil)
+            HStack {
+                Button("Reorganizar") { model.reorganize() }
+                    .help("Refazer as posições dos nós")
+                    .accessibilityIdentifier("diagram-editor-reorganize")
+                if model.canUndoReorganize {
+                    Button("Desfazer reorganização") { model.undoReorganize() }
+                        .help("Voltar às posições de antes")
+                        .accessibilityIdentifier("diagram-editor-undo-reorganize")
+                }
             }
         }
     }
 
-    // MARK: Nós
-
     private var addRow: some View {
         HStack {
             ForEach(Self.shapes, id: \.self) { shape in
-                Button(title(of: shape), systemImage: symbol(of: shape)) { model.addNode(shape) }
+                Button(shape.title, systemImage: shape.symbol) { model.addNode(shape) }
                     .labelStyle(.iconOnly)
-                    .help("Adicionar \(title(of: shape).lowercased())")
+                    .help("Adicionar \(shape.title.lowercased())")
                     .accessibilityIdentifier("diagram-editor-add-\(shape.rawValue)")
             }
             Spacer()
@@ -63,10 +58,28 @@ struct DiagramEditorView: View {
         }
     }
 
-    private var preview: some View {
+    private var zoomRow: some View {
+        HStack {
+            Image(systemName: "minus.magnifyingglass").accessibilityHidden(true)
+            Slider(value: $model.zoom, in: 0.3...2)
+                .accessibilityLabel("Zoom da prévia")
+                .accessibilityIdentifier("diagram-editor-zoom")
+            Image(systemName: "plus.magnifyingglass").accessibilityHidden(true)
+        }
+        .font(.caption)
+    }
+}
+
+/// A prévia que rola: a única parte que precisa do diagrama inteiro a cada mudança.
+private struct DiagramEditorPreview: View {
+    let model: DiagramEditorModel
+    let height: CGFloat
+    @State private var scroll = ScrollPosition()
+
+    var body: some View {
         let extent = model.diagram.extent
         let zoom = CGFloat(model.zoom)
-        return ScrollView([.horizontal, .vertical]) {
+        ScrollView([.horizontal, .vertical]) {
             DiagramPreview(
                 diagram: model.diagram, scale: zoom, selected: model.selectedID,
                 onSelect: { model.selectedID = $0 },
@@ -89,7 +102,8 @@ struct DiagramEditorView: View {
             model.visibleRect = CGRect(
                 x: (visible.minX - 8) / zoom, y: (visible.minY - 8) / zoom, width: visible.width / zoom, height: visible.height / zoom)
         }
-        .frame(height: previewHeight)
+        .onChange(of: model.textFocusRequest) { revealSelected() }
+        .frame(height: height)
         .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 6))
         .overlay { RoundedRectangle(cornerRadius: 6).stroke(.separator) }
         .accessibilityIdentifier("diagram-editor-preview")
@@ -103,19 +117,15 @@ struct DiagramEditorView: View {
         let zoom = CGFloat(model.zoom)
         scroll.scrollTo(point: CGPoint(x: max(0, node.x * zoom - 16), y: max(0, node.y * zoom - 16)))
     }
+}
 
-    private var zoomRow: some View {
-        HStack {
-            Image(systemName: "minus.magnifyingglass").accessibilityHidden(true)
-            Slider(value: $model.zoom, in: 0.3...2)
-                .accessibilityLabel("Zoom da prévia")
-                .accessibilityIdentifier("diagram-editor-zoom")
-            Image(systemName: "plus.magnifyingglass").accessibilityHidden(true)
-        }
-        .font(.caption)
-    }
+/// O nó selecionado: texto, forma e "Ligar a…". O `@FocusState` mora aqui, na mesma view do `TextField`.
+private struct DiagramNodeSection: View {
+    let model: DiagramEditorModel
+    let id: String
+    @FocusState private var textFocused: Bool
 
-    private func nodeSection(id: String) -> some View {
+    var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Nó selecionado").font(.headline)
             TextField("Texto", text: model.binding(id, \.label, default: ""))
@@ -128,76 +138,85 @@ struct DiagramEditorView: View {
                 .accessibilityIdentifier("diagram-editor-node-text")
             // Só os ícones, para caber na barra lateral; os nomes ficam no rótulo de cada segmento, para a leitura de tela.
             Picker("Forma", selection: model.binding(id, \.shape, default: .rectangle)) {
-                ForEach(Self.shapes, id: \.self) { Label(title(of: $0), systemImage: symbol(of: $0)).tag($0) }
+                ForEach(DiagramEditorView.shapes, id: \.self) { Label($0.title, systemImage: $0.symbol).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelStyle(.iconOnly)
             .labelsHidden()
             .accessibilityIdentifier("diagram-editor-node-shape")
-            connectMenu(from: id)
+            DiagramConnectMenu(model: model, id: id)
+        }
+        // Pedido de foco (nó novo, duplo clique). Foco pedido durante a animação não pega: pede-se depois que ela assenta.
+        // `textFocusHandled` evita que a seção, ao reaparecer por um simples clique, roube o foco de um pedido antigo.
+        .task(id: model.textFocusRequest) {
+            guard model.textFocusRequest != model.textFocusHandled else { return }
+            model.textFocusHandled = model.textFocusRequest
+            try? await Task.sleep(for: .milliseconds(350))
+            textFocused = true
+            try? await Task.sleep(for: .milliseconds(50))
+            NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil)
         }
     }
+}
 
-    /// Liga o nó selecionado a outro. O nó que já recebe uma ligação dele fica desligado no menu: ligar de novo não faria nada.
-    private func connectMenu(from id: String) -> some View {
+/// Liga o nó selecionado a outro. O nó que já recebe uma ligação dele fica desligado no menu: ligar de novo não faria nada.
+private struct DiagramConnectMenu: View {
+    let model: DiagramEditorModel
+    let id: String
+
+    var body: some View {
         Menu("Ligar a…", systemImage: "arrow.right") {
-            ForEach(model.diagram.nodes.filter { $0.id != id }) { node in
+            ForEach(model.nodeLabels.filter { $0.id != id }) { node in
                 Button(node.label.isEmpty ? node.id : node.label) { model.connect(to: node.id) }
-                    .disabled(model.diagram.edges.contains { $0.source == id && $0.target == node.id })
+                    .disabled(model.edgeRows.contains { $0.sourceID == id && $0.targetID == node.id })
             }
         }
-        .disabled(model.diagram.nodes.count < 2)
+        .disabled(model.nodeLabels.count < 2)
         .accessibilityIdentifier("diagram-editor-connect")
     }
+}
 
-    // MARK: Conexões
+private struct DiagramEdgesSection: View {
+    let model: DiagramEditorModel
 
-    private var edgesSection: some View {
+    var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Conexões").font(.headline)
-            if model.diagram.edges.isEmpty {
+            if model.edgeRows.isEmpty {
                 Text("Escolha um nó e use “Ligar a…”.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            ForEach(model.diagram.edges.indices, id: \.self) { index in
-                edgeRow(at: index)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func edgeRow(at index: Int) -> some View {
-        if model.diagram.edges.indices.contains(index) {
-            let edge = model.diagram.edges[index]
-            let source = model.diagram.node(id: edge.source)?.label ?? edge.source
-            let target = model.diagram.node(id: edge.target)?.label ?? edge.target
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text("\(source) → \(target)").lineLimit(1)
-                    Spacer()
-                    Button("Desligar \(source) de \(target)", systemImage: "link.badge.minus") { model.removeEdge(at: index) }
+            ForEach(model.edgeRows) { row in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("\(row.sourceName) → \(row.targetName)").lineLimit(1)
+                        Spacer()
+                        Button("Desligar \(row.sourceName) de \(row.targetName)", systemImage: "link.badge.minus") {
+                            model.removeEdge(row.id)
+                        }
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
-                        .accessibilityIdentifier("diagram-editor-edge-remove-\(index)")
+                        .accessibilityIdentifier("diagram-editor-edge-remove-\(row.index)")
+                    }
+                    TextField("Rótulo da conexão", text: model.edgeLabelBinding(row.id))
+                        .accessibilityIdentifier("diagram-editor-edge-label-\(row.index)")
                 }
-                TextField("Rótulo da conexão", text: model.edgeLabelBinding(at: index))
-                    .accessibilityIdentifier("diagram-editor-edge-label-\(index)")
             }
         }
     }
+}
 
-    // MARK: Nomes
-
-    private func title(of shape: Diagram.Shape) -> String {
-        switch shape {
+extension Diagram.Shape {
+    fileprivate var title: String {
+        switch self {
         case .rectangle: "Retângulo"
         case .diamond: "Losango"
         case .circle: "Círculo"
         }
     }
 
-    private func symbol(of shape: Diagram.Shape) -> String {
-        switch shape {
+    fileprivate var symbol: String {
+        switch self {
         case .rectangle: "rectangle"
         case .diamond: "diamond"
         case .circle: "circle"

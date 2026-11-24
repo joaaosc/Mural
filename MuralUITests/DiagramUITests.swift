@@ -175,4 +175,41 @@ final class DiagramUITests: XCTestCase {
             XCTWaiter.wait(for: [copied], timeout: 5), .completed,
             "a área de transferência tem o texto Mermaid: \(NSPasteboard.general.string(forType: .string) ?? "nada")")
     }
+
+    /// Nó novo ganha o foco no campo Texto com o nome todo marcado (digitar substitui); depois de ligar os dois e arrastar um,
+    /// a conexão continua entre eles e o nó marcado é o arrastado.
+    @MainActor
+    func testNewNodeFocusesTheTextAndDraggingKeepsTheConnection() throws {
+        let app = launch()
+        prepareTwoNodes(in: app)
+        let text = element("diagram-editor-node-text", in: app)
+        // O foco é pedido depois de a animação assentar (~350 ms); digitar só vale com ele no campo.
+        XCTAssertTrue(wait(for: text) { ($0.debugDescription).contains("Keyboard Focused") }, "o campo Texto ganha o foco ao criar")
+        app.typeKey("z", modifierFlags: [])
+        XCTAssertTrue(wait(for: text) { $0.value as? String == "z" }, "o nome padrão estava marcado: \(text.value ?? "")")
+        // O losango (n2) está selecionado: liga-o ao retângulo.
+        // O Menu do SwiftUI é um botão de menu; o elemento genérico de mesmo id não abre.
+        let connect = app.menuButtons["diagram-editor-connect"].firstMatch
+        XCTAssertTrue(connect.waitForExistence(timeout: 5), "o Ligar a… é um botão de menu")
+        connect.click()
+        let target = app.menuItems["Retângulo"].firstMatch
+        XCTAssertTrue(target.waitForExistence(timeout: 5), "o menu Ligar a… lista o retângulo")
+        target.click()
+        let edge = app.staticTexts["z → Retângulo"].firstMatch
+        XCTAssertTrue(edge.waitForExistence(timeout: 5), "a conexão aparece na lista")
+        let rectangle = element("diagram-editor-node-n1", in: app)
+        let diamond = element("diagram-editor-node-n2", in: app)
+        rectangle.click()
+        XCTAssertTrue(wait(for: rectangle) { $0.label.contains("Retângulo") })
+        let start = diamond.frame
+        let center = diamond.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        center.click(
+            forDuration: 0.1, thenDragTo: center.withOffset(CGVector(dx: 0, dy: 40)),
+            withVelocity: XCUIGestureVelocity(200), thenHoldForDuration: 0.1)
+        XCTAssertTrue(
+            wait(for: diamond) { abs($0.frame.minY - (start.minY + 40)) < 6 }, "o nó andou com o ponteiro: \(start) → \(diamond.frame)")
+        XCTAssertTrue(wait(for: diamond) { $0.isSelected }, "arrastar seleciona o nó")
+        XCTAssertTrue(edge.exists, "a conexão continua entre os dois")
+        attach(app, "editor-depois-do-arrasto")
+    }
 }

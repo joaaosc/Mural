@@ -10,20 +10,90 @@ final class DiagramEditorModel {
     /// Menor lado de um nó ao redimensionar, em pontos do diagrama.
     static let minimumSide = 40.0
 
-    private(set) var diagram: Diagram {
-        didSet { isValid = diagram.isValid }
+    /// Uma conexão como a lista do editor a mostra. O id nasce do par ligado (não do índice), para a linha, o foco e o texto em
+    /// edição não passarem para a vizinha quando uma conexão some.
+    struct EdgeRow: Equatable, Identifiable {
+        let id: String
+        let index: Int
+        let sourceID: String
+        let targetID: String
+        let sourceName: String
+        let targetName: String
+        let label: String
     }
+
+    struct NodeLabel: Equatable, Identifiable {
+        let id: String
+        let label: String
+    }
+
+    /// As operações do pacote só devolvem diagramas válidos (`updateNode` recusa o que não for); por isso a validade NÃO é
+    /// refeita a cada mudança, e sim só depois das operações que não se validam sozinhas (`revalidate`).
+    private(set) var diagram: Diagram {
+        didSet {
+            // Qualquer outra edição depois de "Reorganizar" encerra a volta atrás: restaurar jogaria a edição fora.
+            if !keepsSnapshot, undoSnapshot != nil { undoSnapshot = nil }
+            refreshDerived()
+        }
+    }
+    /// O diagrama de antes de "Reorganizar" (um nível só).
+    private(set) var undoSnapshot: Diagram?
+    @ObservationIgnored private var keepsSnapshot = false
+    var canUndoReorganize: Bool { undoSnapshot != nil }
     private(set) var isValid: Bool
-    var selectedID: String?
+    /// Valores derivados do diagrama, guardados e só gravados quando mudam: as views-folha leem estes e não `diagram`, e assim
+    /// digitar o texto de um nó não refaz a lista de conexões nem o resto do editor.
+    private(set) var edgeRows: [EdgeRow] = []
+    private(set) var nodeLabels: [NodeLabel] = []
+    private(set) var hasNodes = false
+    private(set) var hasSelectedNode = false
+    /// Quantas vezes o diagrama inteiro foi validado pelo modelo (os testes vigiam: digitar não valida de novo).
+    @ObservationIgnored private(set) var validationCount = 0
+    var selectedID: String? {
+        didSet { if selectedID != oldValue { refreshDerived() } }
+    }
     var zoom = 1.0
     /// A área visível da prévia em pontos do diagrama; a view a atualiza ao rolar. Fora da observação: muda a cada quadro.
     @ObservationIgnored var visibleRect = CGRect.zero
+    @ObservationIgnored var textFocusHandled = 0
     /// Pedidos de foco no campo "Texto" (nó novo, duplo clique): contador, para a view tratar cada um uma vez.
     private(set) var textFocusRequest = 0
 
     init(diagram: Diagram = Diagram()) {
         self.diagram = diagram
         self.isValid = diagram.isValid
+        refreshDerived()
+    }
+
+    private func revalidate() {
+        validationCount += 1
+        isValid = diagram.isValid
+    }
+
+    private func refreshDerived() {
+        let rows = makeEdgeRows()
+        if rows != edgeRows { edgeRows = rows }
+        let labels = diagram.nodes.map { NodeLabel(id: $0.id, label: $0.label) }
+        if labels != nodeLabels { nodeLabels = labels }
+        let nodes = !diagram.nodes.isEmpty
+        if nodes != hasNodes { hasNodes = nodes }
+        let selected = selectedNode != nil
+        if selected != hasSelectedNode { hasSelectedNode = selected }
+    }
+
+    private func makeEdgeRows() -> [EdgeRow] {
+        var seen: [String: Int] = [:]
+        var names: [String: String] = [:]
+        for node in diagram.nodes { names[node.id] = node.label }
+        return diagram.edges.enumerated().map { index, edge in
+            let pair = "\(edge.source)>\(edge.target)"
+            let occurrence = seen[pair, default: 0]
+            seen[pair] = occurrence + 1
+            return EdgeRow(
+                id: occurrence == 0 ? pair : "\(pair)#\(occurrence)", index: index, sourceID: edge.source, targetID: edge.target,
+                sourceName: names[edge.source] ?? edge.source, targetName: names[edge.target] ?? edge.target,
+                label: edge.label ?? "")
+        }
     }
 
     var selectedNode: Diagram.Node? { selectedID.flatMap { diagram.node(id: $0) } }
@@ -44,13 +114,15 @@ final class DiagramEditorModel {
         case .diamond: title = "Losango"
         case .circle: title = "Círculo"
         }
-        // Perto do nó selecionado (logo abaixo dele); sem seleção, no centro da área visível.
-        let anchor: (x: Double, y: Double) =
-            selectedNode.map { ($0.x, $0.y + $0.height + 40) } ?? (visibleRect.midX - 80, visibleRect.midY - 40)
+        // Ao lado do nó selecionado; sem seleção, no centro da área visível; diagrama vazio, na grade a partir da origem.
+        let anchor: (x: Double, y: Double)? =
+            selectedNode.map { ($0.x + $0.width + 40, $0.y) }
+            ?? (diagram.nodes.isEmpty ? nil : (visibleRect.midX - 80, visibleRect.midY - 40))
         if let id = diagram.addNode(shape: shape, label: title, near: anchor) {
             selectedID = id
             textFocusRequest += 1
         }
+        revalidate()
     }
 
     /// Duplo clique num nó: seleciona e pede o foco no texto.
@@ -62,6 +134,7 @@ final class DiagramEditorModel {
     func removeSelectedNode() {
         guard let id = selectedID, diagram.removeNode(id: id) else { return }
         selectedID = nil
+        revalidate()
     }
 
     func move(_ id: String, by delta: CGSize) {
@@ -91,18 +164,44 @@ final class DiagramEditorModel {
     func connect(to target: String) {
         guard let source = selectedID else { return }
         diagram.connect(from: source, to: target)
+        revalidate()
     }
 
-    func removeEdge(at index: Int) { diagram.removeEdge(at: index) }
+    /// A conexão que tem esse id de linha agora (nunca um índice guardado de antes).
+    private func index(ofEdge rowID: String) -> Int? { edgeRows.first { $0.id == rowID }?.index }
 
-    func edgeLabelBinding(at index: Int) -> Binding<String> {
+    func removeEdge(_ rowID: String) {
+        guard let index = index(ofEdge: rowID) else { return }
+        diagram.removeEdge(at: index)
+        revalidate()
+    }
+
+    func edgeLabelBinding(_ rowID: String) -> Binding<String> {
         Binding(
-            get: { self.diagram.edges.indices.contains(index) ? (self.diagram.edges[index].label ?? "") : "" },
-            set: { self.diagram.setLabel($0, onEdgeAt: index) })
+            get: { self.edgeRows.first { $0.id == rowID }?.label ?? "" },
+            set: { value in
+                if let index = self.index(ofEdge: rowID) { self.diagram.setLabel(value, onEdgeAt: index) }
+            })
     }
 
     /// Refaz as posições na direção que o diagrama já tem (a do Mermaid de origem, ou de cima para baixo).
-    func reorganize() { diagram.reorganize(direction: diagram.direction) }
+    func reorganize() {
+        let before = diagram
+        keepsSnapshot = true
+        diagram.reorganize(direction: diagram.direction)
+        keepsSnapshot = false
+        undoSnapshot = before
+        revalidate()
+    }
+
+    func undoReorganize() {
+        guard let before = undoSnapshot else { return }
+        keepsSnapshot = true
+        diagram = before
+        keepsSnapshot = false
+        undoSnapshot = nil
+        revalidate()
+    }
 }
 
 extension Color {

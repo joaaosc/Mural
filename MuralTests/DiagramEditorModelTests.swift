@@ -1,5 +1,6 @@
 import MuralDiagram
 import SwiftUI
+import Synchronization
 import Testing
 
 @testable import Mural
@@ -75,5 +76,71 @@ struct DiagramEditorModelTests {
         let source = try #require(model.diagram.node(id: "n1"))
         let target = try #require(model.diagram.node(id: "n2"))
         #expect(target.y < source.y, "de baixo para cima: quem recebe a ligação fica acima")
+    }
+
+    @Test("Digitar o texto de um nó não valida o diagrama de novo nem mexe na lista de conexões")
+    func typingDoesNotRevalidateNorTouchTheEdgeList() throws {
+        var diagram = Diagram()
+        for name in ["A", "B", "C"] { diagram.addNode(shape: .rectangle, label: name) }
+        diagram.connect(from: "n1", to: "n2")
+        let model = DiagramEditorModel(diagram: diagram)
+        let label = model.binding("n3", \.label, default: "")
+        let validations = model.validationCount
+        let changed = Mutex(false)
+        withObservationTracking {
+            _ = model.edgeRows
+        } onChange: {
+            changed.withLock { $0 = true }
+        }
+        for key in 1...20 { label.wrappedValue = String(repeating: "x", count: key) }
+        #expect(model.validationCount == validations, "0 validações do modelo em 20 teclas (antes: 1 por tecla no didSet)")
+        #expect(!changed.withLock { $0 }, "n3 não aparece em nenhuma conexão: a lista não é refeita")
+        let source = model.binding("n1", \.label, default: "")
+        source.wrappedValue = "Novo nome"
+        #expect(changed.withLock { $0 } && model.edgeRows.first?.sourceName == "Novo nome", "já o nome de um nó ligado atualiza a linha")
+    }
+
+    @Test("A conexão tem id estável: apagar outra não muda a linha nem o rótulo em edição")
+    func edgeRowsKeepTheirIDs() throws {
+        var diagram = Diagram()
+        for name in ["A", "B", "C"] { diagram.addNode(shape: .rectangle, label: name) }
+        diagram.connect(from: "n1", to: "n2")
+        diagram.connect(from: "n2", to: "n3")
+        let model = DiagramEditorModel(diagram: diagram)
+        let second = try #require(model.edgeRows.last?.id)
+        let binding = model.edgeLabelBinding(second)
+        model.removeEdge(try #require(model.edgeRows.first?.id))
+        binding.wrappedValue = "sim"
+        #expect(model.diagram.edges.count == 1 && model.diagram.edges[0].label == "sim", "o rótulo foi para a conexão certa")
+        #expect(model.edgeRows.first?.id == second)
+    }
+
+    @Test("Reorganizar pode ser desfeito, e outra edição encerra a volta")
+    func reorganizeCanBeUndone() throws {
+        var diagram = Diagram()
+        diagram.addNode(shape: .rectangle, label: "A")
+        diagram.addNode(shape: .rectangle, label: "B")
+        diagram.connect(from: "n1", to: "n2")
+        diagram.updateNode(id: "n2") { $0.x = 700 }
+        let model = DiagramEditorModel(diagram: diagram)
+        model.reorganize()
+        #expect(model.diagram != diagram && model.canUndoReorganize)
+        model.undoReorganize()
+        #expect(model.diagram == diagram && !model.canUndoReorganize)
+        model.reorganize()
+        model.move("n1", by: CGSize(width: 5, height: 5))
+        #expect(!model.canUndoReorganize, "depois de editar, restaurar jogaria a edição fora")
+    }
+
+    @Test("Nó novo nasce ao lado do selecionado e o primeiro na origem")
+    func newNodeStartsBesideTheSelected() throws {
+        let model = DiagramEditorModel()
+        model.addNode(.rectangle)
+        let first = try #require(model.selectedNode)
+        #expect(first.x == 0 && first.y == 0)
+        model.addNode(.circle)
+        let second = try #require(model.selectedNode)
+        #expect(second.x == first.x + first.width + 40 && second.y == first.y)
+        #expect(model.textFocusRequest == 2)
     }
 }
