@@ -853,6 +853,19 @@ struct CloudKitConversionTests {
         #expect(replacement.new == [returned])
     }
 
+    @Test("No mesmo registro, a pendência que entrou na fila durante a espera vence a que o coordenador devolveu, nos dois sentidos")
+    func pendingReplacementLetsWhatArrivedWinOnTheSameRecord() {
+        let zone = CloudZoneID(name: "mural-A")
+        let card = CloudRecordID(zone: zone, name: "cartao")
+        // O motor guarda uma mudança por registro, e a última acrescentada vence: o apagamento da pessoa tomou o lugar da gravação.
+        let deleted = CloudKitMapping.pendingReplacement(current: [.delete(card)], before: [.save(card)], in: [zone], with: [.save(card)])
+        #expect(deleted.stale.isEmpty && deleted.new.isEmpty, "a gravação lida antes do apagamento o desfaria")
+        // O contrário: o coordenador leu o mural sem o cartão, e a pessoa o trouxe de volta durante a espera.
+        let restored = CloudKitMapping.pendingReplacement(
+            current: [.save(card)], before: [.delete(card)], in: [zone], with: [.delete(card)])
+        #expect(restored.stale.isEmpty && restored.new.isEmpty, "o apagamento lido antes da volta do cartão a desfaria")
+    }
+
     @Test("O apagamento do convite tem o nome do registro de convite da zona, e só ele é reconhecido como saída do mural")
     func zoneShareDeletionIsRecognizedByTheShareRecordName() {
         let zone = CloudZoneID(name: "mural-A", ownerName: "_dono")

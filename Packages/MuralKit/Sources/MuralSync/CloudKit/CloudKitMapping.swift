@@ -502,7 +502,10 @@ enum CloudKitMapping {
     ///
     /// Só sai o que já estava na fila em `before`, quando o motor entregou o evento ao coordenador (`nil`: não houve espera, vale
     /// `current`). Enquanto espera, o motor aceita outras chamadas, e a pendência que uma gravação da pessoa pôs na fila nesse
-    /// meio-tempo pode faltar em `changes`: o coordenador pode ter lido o mural antes dela.
+    /// meio-tempo pode faltar em `changes`: o coordenador pode ter lido o mural antes dela. Pelo mesmo motivo, no mesmo registro, o
+    /// que entrou na espera vale sobre o que ele devolveu: o `CKSyncEngine` guarda uma mudança por registro e a última acrescentada
+    /// vence, então a gravação lida antes de a pessoa apagar o cartão desfaria o apagamento (e o apagamento lido antes de o cartão
+    /// voltar desfaria a volta).
     ///
     /// O apagamento do convite da zona inteira não é do coordenador: quem o põe na fila é o convidado que sai do mural
     /// (`CloudKitSyncEngine.leaveZone(_:)`), depois de o coordenador esquecer o mural, e `changes` nunca o traz. A troca comum o tiraria
@@ -520,7 +523,8 @@ enum CloudKitMapping {
             queued.contains(change) && zones.contains(change.recordID.zone) && !changes.contains(change)
                 && (!change.isZoneShareDeletion || settled.contains(change.recordID))
         }
-        return (stale, changes.subtracting(current))
+        let arrived = Set(current.subtracting(queued).map(\.recordID))
+        return (stale, changes.subtracting(current).filter { !arrived.contains($0.recordID) })
     }
 
     // MARK: Interno
