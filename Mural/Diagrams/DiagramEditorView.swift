@@ -103,6 +103,10 @@ private struct DiagramEditorPreview: View {
                 x: (visible.minX - 8) / zoom, y: (visible.minY - 8) / zoom, width: visible.width / zoom, height: visible.height / zoom)
         }
         .onChange(of: model.textFocusRequest) { revealSelected() }
+        // ⌫ com a prévia em foco apaga o nó marcado; campo de texto em edição fica com o ⌫ dele, e o mural, fora da barra, com o seu.
+        .focusable()
+        .focusEffectDisabled()
+        .onDeleteCommand { model.removeSelectedNode() }
         .frame(height: height)
         .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 6))
         .overlay { RoundedRectangle(cornerRadius: 6).stroke(.separator) }

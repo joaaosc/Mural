@@ -8,7 +8,7 @@ import SwiftUI
 @Observable
 final class DiagramEditorModel {
     /// Menor lado de um nó ao redimensionar, em pontos do diagrama.
-    static let minimumSide = 40.0
+    nonisolated static let minimumSide = 40.0
 
     /// Uma conexão como a lista do editor a mostra. O id nasce do par ligado (não do índice), para a linha, o foco e o texto em
     /// edição não passarem para a vizinha quando uma conexão some.
