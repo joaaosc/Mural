@@ -194,15 +194,20 @@ final class DiagramUITests: XCTestCase {
         let connect = element("diagram-editor-connect", in: app)
         XCTAssertTrue(connect.waitForExistence(timeout: 5), "o Ligar a… existe")
         app.activate()
-        connect.click()
+        // Por coordenada: o clique do elemento espera o aviso de "menu aberto" que o Menu do SwiftUI não manda ao teste.
+        let window = app.windows.firstMatch
+        window.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: connect.frame.midX - window.frame.minX, dy: connect.frame.midY - window.frame.minY)).click()
         let target = app.menuItems["Retângulo"].firstMatch
         XCTAssertTrue(target.waitForExistence(timeout: 5), "o menu Ligar a… lista o retângulo")
-        target.click()
+        // Pelo teclado: o quadro que o XCUITest dá ao item do menu aberto por coordenada cai fora dele e o clique o fecha.
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey(.return, modifierFlags: [])
         let edge = app.staticTexts["z → Retângulo"].firstMatch
         XCTAssertTrue(edge.waitForExistence(timeout: 5), "a conexão aparece na lista")
         let rectangle = element("diagram-editor-node-n1", in: app)
         let diamond = element("diagram-editor-node-n2", in: app)
-        rectangle.click()
+        // O retângulo está fora da área visível da prévia (ela rolou até o losango): basta ele existir com o rótulo certo.
         XCTAssertTrue(wait(for: rectangle) { $0.label.contains("Retângulo") })
         let start = diamond.frame
         let center = diamond.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -223,11 +228,12 @@ final class DiagramUITests: XCTestCase {
         prepareTwoNodes(in: app)
         let rectangle = element("diagram-editor-node-n1", in: app)
         let diamond = element("diagram-editor-node-n2", in: app)
-        rectangle.click()
-        XCTAssertTrue(wait(for: rectangle) { $0.isSelected }, "o clique seleciona o retângulo")
+        // O losango, recém-criado, é o que a prévia rolou para mostrar (o retângulo fica fora da área visível). Por coordenada.
+        diamond.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        XCTAssertTrue(wait(for: diamond) { $0.isSelected }, "o clique seleciona o losango")
         app.typeKey(.delete, modifierFlags: [])
-        XCTAssertTrue(wait(for: rectangle) { !$0.exists }, "⌫ apaga o nó selecionado")
-        XCTAssertTrue(diamond.exists, "o outro nó continua")
+        XCTAssertTrue(wait(for: diamond) { !$0.exists }, "⌫ apaga o nó selecionado")
+        XCTAssertTrue(rectangle.exists, "o outro nó continua")
         attach(app, "editor-depois-do-delete")
     }
 }
