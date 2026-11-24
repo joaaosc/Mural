@@ -132,39 +132,41 @@ struct RemindersSessionTests {
         #expect(model.item(id: id)?.reminder?.isMissing == true)
     }
 
-    @Test("voltar ao app várias vezes seguidas relê os lembretes uma vez só")
-    func activationsAreThrottled() async throws {
+    @Test("voltar ao app ou à aba relê os lembretes na hora, sem esperar o minuto")
+    func returnRereadsAlways() async throws {
         let directory = try root()
         defer { try? FileManager.default.removeItem(at: directory) }
         let (session, fake) = try await makeSession(directory: directory)
         let snapshot = await firstSnapshot(fake)
         _ = try #require(session.addReminders([snapshot]).first)
-        let start = ContinuousClock.now
-        for step in 0..<5 {
-            await session.refreshRemindersAfterActivation(now: start + .seconds(step))
-        }
-        #expect(fake.lookupCalls == 1)
-        await session.refreshRemindersAfterActivation(now: start + .seconds(61))
+        await session.refreshRemindersOnReturn()
+        await session.refreshRemindersOnReturn()
         #expect(fake.lookupCalls == 2)
     }
 
-    @Test("o mural reaparecer sem aviso do app Lembretes não relê; com aviso, relê na hora")
-    func reappearanceRereadsOnlyAfterAChange() async throws {
+    @Test("concluir com erro devolve o cartão ao estado do app Lembretes")
+    func toggleFailureResyncs() async throws {
         let directory = try root()
         defer { try? FileManager.default.removeItem(at: directory) }
         let (session, fake) = try await makeSession(directory: directory)
-        let snapshot = await firstSnapshot(fake)
-        _ = try #require(session.addReminders([snapshot]).first)
-        let start = ContinuousClock.now
-        await session.refreshRemindersAfterActivation(now: start)
-        await session.refreshRemindersAfterActivation(now: start + .seconds(5))
-        #expect(fake.lookupCalls == 1, "troca de aba dentro do minuto, sem aviso: nenhuma consulta nova")
-        #expect(!session.hasUncheckedReminderChanges)
-        fake.simulateChange()
-        #expect(session.hasUncheckedReminderChanges)
-        await session.refreshRemindersAfterActivation(now: start + .seconds(6))
-        #expect(fake.lookupCalls == 2, "com aviso pendente, relê mesmo dentro do minuto")
-        #expect(!session.hasUncheckedReminderChanges)
+        let model = try #require(session.model)
+        var snapshot = await firstSnapshot(fake)
+        let id = try #require(session.addReminders([snapshot]).first)
+        // Concluído no app, sem o cartão saber; depois a gravação do cartão falha.
+        snapshot.isCompleted = true
+        fake.replace(snapshot)
+        fake.failsToComplete = true
+        await session.toggleReminder(id)
+        #expect(model.lastError != nil)
+        #expect(model.item(id: id)?.reminder?.isCompleted == true, "o cartão mostra o que o app Lembretes tem")
+    }
+
+    @Test("sem acesso ao app, o aviso do cartão nomeia o app; com acesso, não há aviso")
+    func accessNotice() {
+        #expect(SystemAccessNotice.text(app: "Lembretes", access: .denied) == "Sem acesso ao Lembretes")
+        #expect(SystemAccessNotice.text(app: "Calendário", access: .restricted) == "Sem acesso ao Calendário")
+        #expect(SystemAccessNotice.text(app: "Lembretes", access: .notDetermined) == "Sem acesso ao Lembretes")
+        #expect(SystemAccessNotice.text(app: "Lembretes", access: .granted) == nil)
     }
 
     @Test("refresh sem acesso não muda nada")

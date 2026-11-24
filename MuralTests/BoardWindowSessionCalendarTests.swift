@@ -52,19 +52,15 @@ struct BoardWindowSessionCalendarTests {
         #expect(item.appLink?.event == first.info)
     }
 
-    @Test("voltar ao app várias vezes seguidas relê os eventos uma vez só")
-    func activationsAreThrottled() async throws {
+    @Test("voltar ao app ou à aba relê os eventos na hora, sem esperar o minuto")
+    func returnRereadsAlways() async throws {
         let directory = try root()
         defer { try? FileManager.default.removeItem(at: directory) }
         let (session, fake) = try await makeSession(directory: directory)
         let first = try #require(fake.events.first)
         _ = try #require(session.addCalendarEvents([first], into: nil).first)
-        let start = ContinuousClock.now
-        for step in 0..<5 {
-            await session.refreshCalendarEventsAfterActivation(now: start + .seconds(step))
-        }
-        #expect(fake.lookupCalls == 1)
-        await session.refreshCalendarEventsAfterActivation(now: start + .seconds(61))
+        await session.refreshCalendarEventsOnReturn()
+        await session.refreshCalendarEventsOnReturn()
         #expect(fake.lookupCalls == 2)
     }
 

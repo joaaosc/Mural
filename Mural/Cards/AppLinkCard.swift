@@ -19,7 +19,11 @@ struct AppLinkCard: View {
         case .maps: MapPlaceCard(snapshot: snapshot, title: title, itemID: itemID, model: model)
         case .weather: WeatherCard(snapshot: snapshot, title: title, itemID: itemID, model: model)
         case .calendar:
-            if let event = snapshot.event { CalendarEventCard(event: event, title: title) } else { generic }
+            if let event = snapshot.event {
+                CalendarEventCard(event: event, title: title, accessNotice: SystemAccessNotice.calendar())
+            } else {
+                generic
+            }
         case .books:
             BookCard(
                 title: title, author: snapshot.book?.author, origin: .store(snapshot.book?.artworkURL(side: BookCoverLoader.coverSide)))

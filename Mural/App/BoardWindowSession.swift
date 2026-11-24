@@ -1243,12 +1243,8 @@ final class BoardWindowSession {
 
     /// Ponte com o app Lembretes; os testes trocam por uma versão falsa.
     @ObservationIgnored var reminders: any RemindersProviding = RemindersCenter.shared
-    /// Instante da última conferência dos lembretes com o app Lembretes.
-    @ObservationIgnored private var lastReminderRefresh: ContinuousClock.Instant?
     /// O contador de mudanças do app Lembretes na última conferência: sem aviso novo, o mural reaparecer não precisa reler.
     @ObservationIgnored private var checkedReminderChanges: Int?
-    /// Instante da última conferência dos eventos com o Calendário (guardado aqui porque extensão não tem propriedade própria).
-    @ObservationIgnored var lastCalendarRefresh: ContinuousClock.Instant?
     /// O contador de mudanças do Calendário na última conferência.
     @ObservationIgnored var checkedCalendarChanges: Int?
 
@@ -1273,20 +1269,13 @@ final class BoardWindowSession {
         return created.map(\.id)
     }
 
-    /// Volta ao app, ou o mural reaparece (troca de aba): o EventKit já avisa cada mudança (`changeCount`), e cada consulta é
-    /// um pedido síncrono ao sistema na linha principal, um por cartão. Reler a cada troca de foco ou de aba travava a volta do
-    /// mural. Só relê se há aviso ainda não conferido ou se a última conferência é velha (rede de segurança para aviso perdido).
-    func refreshRemindersAfterActivation(
-        minimumInterval: Duration = .seconds(60), now: ContinuousClock.Instant = .now
-    ) async {
-        if !hasUncheckedReminderChanges, let last = lastReminderRefresh, now - last < minimumInterval { return }
-        await refreshReminders(now: now)
-    }
+    /// Volta ao app ou ao mural (troca de aba): relê SEMPRE. O aviso do EventKit (`changeCount`) pode se perder (mural em aba de
+    /// fundo, janela fechada) e o cartão não pode ficar diferente do app Lembretes; a rede de segurança de 60 s deixou de valer.
+    func refreshRemindersOnReturn() async { await refreshReminders() }
 
     /// Confere cada cartão de lembrete com o app Lembretes e atualiza o que mudou ou sumiu.
-    func refreshReminders(now: ContinuousClock.Instant = .now) async {
+    func refreshReminders() async {
         guard let model, !isClosed else { return }
-        lastReminderRefresh = now
         checkedReminderChanges = reminders.changeCount
         let epoch = presentationEpoch
         var results: [(UUID, ReminderLookup)] = []
@@ -1324,6 +1313,8 @@ final class BoardWindowSession {
         } catch {
             guard !isClosed, presentationEpoch == epoch else { return }
             model.lastError = "Não foi possível marcar o lembrete no app Lembretes."
+            // Sem gravar, o cartão tem de mostrar o que o app Lembretes tem agora (ele pode ter mudado ou sumido).
+            await refreshReminders()
         }
         captureBoardIfNeeded()
     }

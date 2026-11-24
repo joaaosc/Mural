@@ -86,6 +86,8 @@ extension ReminderSnapshot {
 struct ReminderCard: View {
     let reminder: ReminderSnapshot
     var now: Date = Self.currentMinute()
+    /// "Sem acesso ao Lembretes" quando a permissão foi negada: o cartão mostra o último estado e diz por que não acompanha o app.
+    var accessNotice: String?
 
     /// Instante atual truncado ao minuto: o valor padrão não muda a cada construção da view, só a cada minuto.
     static func currentMinute() -> Date {
@@ -128,6 +130,8 @@ struct ReminderCard: View {
     private var status: some View {
         if reminder.isMissing {
             Text("Apagado no Lembretes").font(CardType.caption.weight(.medium)).foregroundStyle(.secondary)
+        } else if let accessNotice, !reminder.isDetached {
+            Label(accessNotice, systemImage: "lock.fill").font(CardType.caption.weight(.medium)).foregroundStyle(.secondary)
         } else {
             HStack(spacing: 3) {
                 if reminder.isDetached {

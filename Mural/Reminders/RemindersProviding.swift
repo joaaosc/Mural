@@ -18,6 +18,17 @@ struct ReminderList: Identifiable, Hashable, Sendable {
     var colorHex: String?
 }
 
+/// O aviso visível no cartão quando o Buvard não pode ler o app nativo: sem ele o cartão congelaria sem explicação.
+enum SystemAccessNotice {
+    static func text(app: String, access: RemindersAccess) -> String? {
+        access == .granted ? nil : "Sem acesso ao \(app)"
+    }
+
+    /// Os dois avisos que as faces leem direto das pontes do app: o Observation as refaz quando a permissão muda.
+    static func reminders() -> String? { text(app: "Lembretes", access: RemindersCenter.shared.access) }
+    static func calendar() -> String? { text(app: "Calendário", access: CalendarCenter.shared.access) }
+}
+
 /// Resultado de procurar de novo um lembrete já guardado num cartão.
 enum ReminderLookup: Equatable {
     case found(ReminderSnapshot)

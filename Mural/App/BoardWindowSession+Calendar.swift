@@ -20,19 +20,13 @@ extension BoardWindowSession {
     /// O Calendário avisou alguma mudança depois da última conferência.
     var hasUncheckedCalendarChanges: Bool { checkedCalendarChanges != calendar.changeCount }
 
-    /// Volta ao app, ou o mural reaparece (troca de aba): o EventKit já avisa cada mudança (`changeCount`), então só relê se há
-    /// aviso ainda não conferido ou se a última conferência é velha. A consulta é síncrona na linha principal.
-    func refreshCalendarEventsAfterActivation(
-        minimumInterval: Duration = .seconds(60), now: ContinuousClock.Instant = .now
-    ) async {
-        if !hasUncheckedCalendarChanges, let last = lastCalendarRefresh, now - last < minimumInterval { return }
-        await refreshCalendarEvents(now: now)
-    }
+    /// Volta ao app ou ao mural (troca de aba): relê SEMPRE, porque o aviso do EventKit (`changeCount`) pode se perder (mural em
+    /// aba de fundo, janela fechada). A consulta é síncrona na linha principal, uma por cartão de evento.
+    func refreshCalendarEventsOnReturn() async { await refreshCalendarEvents() }
 
     /// Confere cada cartão de evento com o Calendário e atualiza o que mudou ou sumiu.
-    func refreshCalendarEvents(now: ContinuousClock.Instant = .now) async {
+    func refreshCalendarEvents() async {
         guard let model, !isClosed else { return }
-        lastCalendarRefresh = now
         checkedCalendarChanges = calendar.changeCount
         let epoch = presentationEpoch
         var results: [(UUID, EventLookup)] = []

@@ -31,7 +31,7 @@ struct CardView: View {
                 .colorTagDot(item.colorTag)
         case .reminder:
             if let reminder = item.reminder {
-                ReminderCard(reminder: reminder)
+                ReminderCard(reminder: reminder, accessNotice: SystemAccessNotice.reminders())
                     .colorTagDot(item.colorTag)
             }
         case .music:

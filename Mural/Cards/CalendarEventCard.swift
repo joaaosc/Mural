@@ -8,6 +8,8 @@ struct CalendarEventCard: View {
     let event: EventInfo
     let title: String
     var now: Date = .now
+    /// "Sem acesso ao Calendário" quando a permissão foi negada (cartão sem ligação com o app: mostra o último estado).
+    var accessNotice: String?
 
     @Environment(\.boardCardSize) private var shownSize
 
@@ -24,6 +26,14 @@ struct CalendarEventCard: View {
             }
         }
         .paperSheet()
+        .overlay(alignment: .bottomTrailing) {
+            if let accessNotice, !event.identifier.isEmpty {
+                Label(accessNotice, systemImage: "lock.fill")
+                    .font(.system(size: 7, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .padding(4)
+            }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
     }

@@ -828,11 +828,11 @@ private struct LoadedRootView: View {
     /// Confere os cartões de lembrete com o app Lembretes ao ficar pronto, ao mudar e ao voltar ao app.
     private func withReminderSync(_ content: some View) -> some View {
         content
-            // O mural fica "pronto" a cada troca de aba, e estas tarefas recomeçam junto: sem aviso novo do app Lembretes, não
-            // relê (a consulta é síncrona na linha principal e travava a volta do mural).
+            // O mural fica "pronto" a cada troca de aba, e estas tarefas recomeçam junto: o aviso do app Lembretes pode ter se
+            // perdido com o mural em segundo plano, então relê sempre (uma consulta por cartão, na linha principal).
             .task(id: session.restorationPhase == .ready) {
                 guard session.restorationPhase == .ready, !model.reminderItems.isEmpty else { return }
-                await session.refreshRemindersAfterActivation()
+                await session.refreshRemindersOnReturn()
             }
             // Mudanças no app Lembretes chegam em rajada: espera um instante e confere uma vez só.
             .task(id: session.reminders.changeCount) {
@@ -843,17 +843,17 @@ private struct LoadedRootView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 guard session.restorationPhase == .ready, !model.reminderItems.isEmpty else { return }
-                Task { await session.refreshRemindersAfterActivation() }
+                Task { await session.refreshRemindersOnReturn() }
             }
     }
 
     /// Confere os cartões de evento com o Calendário ao ficar pronto, ao mudar e ao voltar ao app.
     private func withCalendarSync(_ content: some View) -> some View {
         content
-            // Mesma regra dos lembretes: reaparecer (troca de aba) sem aviso novo do Calendário não relê.
+            // Mesma regra dos lembretes: reaparecer (troca de aba) relê sempre.
             .task(id: session.restorationPhase == .ready) {
                 guard session.restorationPhase == .ready, session.hasCalendarEventCards else { return }
-                await session.refreshCalendarEventsAfterActivation()
+                await session.refreshCalendarEventsOnReturn()
             }
             .task(id: session.calendar.changeCount) {
                 guard session.restorationPhase == .ready else { return }
@@ -863,7 +863,7 @@ private struct LoadedRootView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 guard session.restorationPhase == .ready, session.hasCalendarEventCards else { return }
-                Task { await session.refreshCalendarEventsAfterActivation() }
+                Task { await session.refreshCalendarEventsOnReturn() }
             }
     }
 
