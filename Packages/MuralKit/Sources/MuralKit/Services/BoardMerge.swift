@@ -130,6 +130,8 @@ public enum BoardMerge {
                 assign(field, from: mine, to: &merged)
             }
         }
+        // A marca de título dado pela pessoa segue o título: quem ganhou o título ganha a marca.
+        if changedHere.contains(.title) { merged.titleSetByUser = mine.titleSetByUser }
         if textWasMerged, merged.kind == .sticky { merged.title = stickyTitle(for: merged.text) }
         return (
             SharedFieldPolicy.preservingLocalFields(of: local, in: merged),

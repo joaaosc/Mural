@@ -197,6 +197,28 @@ struct MergeItemTests {
         #expect(result.conflictCopy == nil)
     }
 
+    @Test("A marca de título dado pela pessoa segue o título que ganha a junção")
+    func titleMarkFollowsTheTitle() {
+        let base = note(1, text: "texto")
+        // Mac B muda só a legenda, sem ter a marca: título e marca do Mac A continuam.
+        var remote = base
+        remote.title = "Título da pessoa"
+        remote.titleSetByUser = true
+        var local = base
+        local.caption = "legenda"
+        let kept = BoardMerge.mergeItem(base: base, local: local, remote: remote, now: now).merged
+        #expect(kept.title == "Título da pessoa")
+        #expect(kept.titleSetByUser)
+        #expect(kept.caption == "legenda")
+
+        // Os dois mudam o título: o do local vence e leva a marca dele (aqui, sem marca).
+        var autoLocal = base
+        autoLocal.title = "Automático"
+        let won = BoardMerge.mergeItem(base: base, local: autoLocal, remote: remote, now: now).merged
+        #expect(won.title == "Automático")
+        #expect(!won.titleSetByUser)
+    }
+
     @Test("Posição, legenda e cor mudadas dos dois jeitos ficam como no local")
     func otherFieldsKeepLocal() {
         let base = note(1, text: "texto")

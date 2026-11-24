@@ -6,7 +6,8 @@ import Foundation
 /// música são arquivos guardados fora de `Items/`, com o nome que cada Mac deu: se subissem, os Macs se sobrescreveriam. Por isso
 /// link e música são compartilhados, mas cada um tem partes locais, declaradas aqui pelas chaves do JSON. Na referência a arquivo, o
 /// marcador de acesso da sandbox só vale no Mac que o criou e o caminho só diz algo nele: também são locais. No cartão de app, o
-/// "não encontrado" do evento do Calendário é de cada Mac (o id do evento viaja, como o do lembrete).
+/// "não encontrado" do evento do Calendário é de cada Mac (o id do evento viaja, como o do lembrete). A marca "o título foi dado
+/// pela pessoa" é compartilhada: viaja no JSON do cartão junto com o título e, na junção, segue quem ganha o título.
 public enum SharedFieldPolicy {
     /// Se o campo viaja para as outras pessoas (`shared`) ou fica no Mac (`local`).
     public enum Scope: Sendable {
@@ -17,11 +18,11 @@ public enum SharedFieldPolicy {
     /// O escopo de cada campo do cartão. O `switch` é exaustivo: um campo novo só compila depois de ganhar um escopo.
     public static func scope(of field: BoardItem.Field) -> Scope {
         switch field {
-        case .keySentences, .titleSetByUser:
+        case .keySentences:
             .local
         case .kind, .title, .createdAt, .parentID, .position, .fileName, .text, .caption, .checklist, .stickyColor, .imageMetadata,
             .tag, .link, .reminder, .music, .contact, .fileReference, .appLink, .colorTag, .tags, .highlights, .attachments,
-            .folderPosition, .size:
+            .folderPosition, .size, .titleSetByUser:
             .shared
         }
     }

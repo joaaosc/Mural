@@ -461,8 +461,8 @@ struct UserTitleTests {
         #expect(try JSONDecoder().decode(BoardItem.self, from: data).titleSetByUser)
     }
 
-    @Test("A marca é um campo local, fora do iCloud")
-    func markIsLocal() {
-        #expect(SharedFieldPolicy.scope(of: .titleSetByUser) == .local)
+    @Test("A marca é um campo compartilhado: viaja com o título")
+    func markIsShared() {
+        #expect(SharedFieldPolicy.scope(of: .titleSetByUser) == .shared)
     }
 }
