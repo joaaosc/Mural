@@ -29,7 +29,7 @@ struct CalendarEventCard: View {
         .overlay(alignment: .bottomTrailing) {
             if let accessNotice, !event.identifier.isEmpty {
                 Label(accessNotice, systemImage: "lock.fill")
-                    .font(.system(size: 7, weight: .medium))
+                    .font(CardType.caption.weight(.medium))
                     .foregroundStyle(.secondary)
                     .padding(4)
             }
