@@ -68,7 +68,7 @@ struct BoardCaptionAndImportTests {
         }
 
         let text = BoardLayout.freeTextPosition(avoiding: crowd, freeTexts: [], anchor: anchor)
-        #expect(distance(from: text, size: BoardLayout.freeTextSize) <= 1.5 * BoardLayout.freeTextSide, "vaga em \(text)")
+        #expect(distance(from: text, size: BoardLayout.freeTextSize) <= 1.5 * BoardLayout.freeTextSize.width, "vaga em \(text)")
         for other in crowd {
             #expect(!BoardLayout.overlaps(text, BoardLayout.freeTextSize, other.position, side, gap: 24))
         }
