@@ -11,6 +11,22 @@ struct CardAccessibilityValueTests {
     private let calendar = Calendar(identifier: .gregorian)
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
+    @Test("Sem acesso ao app, o valor do lembrete e do evento ligado diz isso; importado não")
+    func accessNoticeIsSpoken() {
+        let reminder = BoardItem(kind: .reminder, title: "Ligar", reminder: ReminderSnapshot(identifier: "a", title: "Ligar"))
+        #expect(CardAccessibilityValue.text(for: reminder, accessNotice: "Sem acesso ao Lembretes") == "sem acesso ao Lembretes")
+        let detached = BoardItem(kind: .reminder, title: "Ligar", reminder: ReminderSnapshot(identifier: "", title: "Ligar"))
+        #expect(CardAccessibilityValue.text(for: detached, accessNotice: "Sem acesso ao Lembretes") == "")
+        func event(_ id: String) -> BoardItem {
+            let info = EventInfo(identifier: id, start: now, end: now.addingTimeInterval(3_600))
+            let snapshot = AppLinkSnapshot(app: .calendar, url: URL(string: "ical://")!, title: "Reunião", event: info)
+            return BoardItem(kind: .appLink, title: "Reunião", appLink: snapshot)
+        }
+        let spoken = CardAccessibilityValue.text(for: event("x"), accessNotice: "Sem acesso ao Calendário")
+        #expect(spoken.hasSuffix("sem acesso ao Calendário"))
+        #expect(!CardAccessibilityValue.text(for: event(""), accessNotice: "Sem acesso ao Calendário").contains("sem acesso"))
+    }
+
     @Test("Cartão de texto sem legenda nem cor não tem valor")
     func plainNoteIsEmpty() {
         #expect(CardAccessibilityValue.text(for: BoardItem(kind: .text, title: "Nota")) == "")

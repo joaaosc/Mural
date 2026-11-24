@@ -50,6 +50,7 @@ struct CardButton: View {
     @State private var menuActions = CardMenuActions()
     @Environment(\.isOwnBoard) private var isOwnBoard
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
+    @Environment(\.systemProviders) private var providers
 
     /// Cartão solto nos tamanhos Grande ou Extra (dentro de pasta o tamanho é ignorado): só estes reagem ao ponteiro com a elevação (`CardPointerLift`).
     private var isEnlarged: Bool { item.parentID == nil && item.size != nil && BoardLayout.sizeStep(of: item) != .normal }
@@ -255,7 +256,16 @@ struct CardButton: View {
         CardAccessibilityValue.text(
             for: item, childCount: item.kind == .folder ? model.children(of: item.id).count : 0, videoPreview: videoPreview,
             audioDuration: audioDuration, isTargetMissing: isMediaMissing,
-            weather: weatherForecast, weatherStatus: weatherStatus)
+            weather: weatherForecast, weatherStatus: weatherStatus, accessNotice: systemAccessNotice)
+    }
+
+    /// O aviso de sem acesso do tipo do cartão (lembrete ou evento), para o valor falado.
+    private var systemAccessNotice: String? {
+        switch item.kind {
+        case .reminder: SystemAccessNotice.reminders(providers.reminders)
+        case .appLink where item.appLink?.app == .calendar: SystemAccessNotice.calendar(providers.calendar)
+        default: nil
+        }
     }
 
     private var weatherForecast: WeatherCardData? {

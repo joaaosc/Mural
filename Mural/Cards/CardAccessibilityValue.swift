@@ -58,7 +58,8 @@ enum CardAccessibilityValue {
     static func text(
         for item: BoardItem, childCount: Int = 0, videoPreview: VideoPreviewPhase = .idle,
         audioDuration: TimeInterval? = nil, isTargetMissing: Bool = false, now: Date = .now, calendar: Calendar = .current,
-        weather: WeatherCardData? = nil, weatherStatus: WeatherStatus = .loading, locale: Locale = .current, timeZone: TimeZone = .current
+        weather: WeatherCardData? = nil, weatherStatus: WeatherStatus = .loading, accessNotice: String? = nil, locale: Locale = .current,
+        timeZone: TimeZone = .current
     ) -> String {
         var parts: [String] = []
         if let caption = item.caption, !caption.isEmpty { parts.append(caption) }
@@ -71,6 +72,7 @@ enum CardAccessibilityValue {
             if let due = item.reminder?.dueDescription(now: now, calendar: calendar) {
                 parts.append(due.isOverdue ? "Atrasado, prazo: \(due.text)" : "Prazo: \(due.text)")
             }
+            if item.reminder?.isDetached == false, let accessNotice { parts.append(accessNotice.lowercasedFirst) }
         case .music:
             parts += item.music?.spokenDetails ?? []
         case .contact:
@@ -80,6 +82,7 @@ enum CardAccessibilityValue {
         case .appLink:
             if let snapshot = item.appLink, snapshot.app == .calendar, let event = snapshot.event {
                 parts += CalendarEventFormat.spokenParts(event, locale: locale, timeZone: timeZone)
+                if !event.identifier.isEmpty, let accessNotice { parts.append(accessNotice.lowercasedFirst) }
             } else {
                 parts += item.appLink?.spokenDetails ?? []
             }
@@ -106,4 +109,9 @@ enum CardAccessibilityValue {
     static func tagsText(_ tags: [String]) -> String {
         "Etiquetas: \(tags.joined(separator: ", "))"
     }
+}
+
+extension String {
+    /// "Sem acesso ao Lembretes" no meio de uma lista falada: "sem acesso ao Lembretes".
+    fileprivate var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
 }

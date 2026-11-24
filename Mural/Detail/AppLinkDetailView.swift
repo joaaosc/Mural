@@ -12,6 +12,7 @@ struct AppLinkDetailView: View {
     @Environment(\.isOwnBoard) private var isOwnBoard
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.systemProviders) private var providers
     @State private var mark: NSImage?
 
     var body: some View {
@@ -52,6 +53,12 @@ struct AppLinkDetailView: View {
                     Text(subtitle).foregroundStyle(.secondary).lineLimit(3)
                 }
                 if snapshot.app == .weather { weatherAttribution }
+                if snapshot.app == .calendar, let event = snapshot.event, !event.identifier.isEmpty {
+                    // O cartão só mostra o último estado: o caminho para religar o acesso está aqui, como na página do lembrete.
+                    SystemAccessPrompt(
+                        app: "Calendário", access: providers.calendar.access, pane: .calendars,
+                        request: { _ = await providers.calendar.requestAccess() })
+                }
                 HStack {
                     Button("Abrir no \(name)") { report(AppLinkOpener.open(snapshot, ownBoard: isOwnBoard)) }
                         .accessibilityIdentifier("app-link-open-in-app")

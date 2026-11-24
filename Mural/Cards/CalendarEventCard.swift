@@ -27,7 +27,13 @@ struct CalendarEventCard: View {
         }
         .paperSheet()
         .overlay(alignment: .bottomTrailing) {
-            if let accessNotice, !event.identifier.isEmpty {
+            if event.identifier.isEmpty {
+                // Sem identificador o evento não está ligado ao Calendário (veio de um pacote): fica com o último estado.
+                Text("Importado")
+                    .font(CardType.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .padding(4)
+            } else if let accessNotice {
                 Label(accessNotice, systemImage: "lock.fill")
                     .font(CardType.caption.weight(.medium))
                     .foregroundStyle(.secondary)
