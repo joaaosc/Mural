@@ -348,13 +348,17 @@ struct BoardLibraryTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let library = BoardLibrary(rootDirectory: directory)
         _ = try await library.createNamedBoard("Salvo")
+        let welcomeID = try await library.bootstrap().stableWelcomeID
         let stateURL = await library.libraryStateURL
         let damaged = try damage.damaged(Data(contentsOf: stateURL))
         try damaged.write(to: stateURL)
 
         let listing = try await library.listReport()
         #expect(listing.entries.map(\.manifest.name) == ["Salvo"])
-        #expect(listing.unreadable.count == 1, "o estado que não abriu é relatado")
+        // O app lê o id no nome (prévias) e não poda com a lista de ilegíveis cheia: o estado que ainda se lê, só de versão
+        // nova, dá o id do rascunho; o que não se lê, só o nome do arquivo.
+        let expected = damage == .futureSchemaVersion ? "\(welcomeID.rawValue.uuidString).mural" : "LibraryState.json"
+        #expect(listing.unreadable.map(\.packageName) == [expected])
         _ = try await library.createNamedBoard("Novo")
         #expect(try await BoardLibrary(rootDirectory: directory).listReport().entries.map(\.manifest.name) == ["Novo", "Salvo"])
         #expect(try Data(contentsOf: stateURL) == damaged, "não consegui ler não é não existe")
