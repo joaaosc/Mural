@@ -62,11 +62,19 @@ struct SidebarEdgeMetricsTests {
             groups == [
                 [.sidebarEdge, .sidebar],
                 [.undo, .redo],
-                [.zoom, .theme, .textEditor, .favorite],
+                [.zoom, .minimap, .theme, .textEditor, .favorite],
                 [.tabs],
                 [.info, .export, .help, .iCloudShare],
                 [.home, .galleryGrid, .galleryList, .panel, .newBoardFolder, .newBoard],
             ])
+    }
+
+    @Test("O minimapa está no padrão, junto do zoom, e não na paleta")
+    func minimapIsInTheDefaultSet() {
+        let ids = WindowToolbar.defaultIdentifiers
+        #expect(ids.firstIndex(of: .minimap) == ids.firstIndex(of: .zoom)! + 1)
+        #expect(!WindowToolbar.optionalIdentifiers.contains(.minimap))
+        #expect(WindowToolbar.toolbarIdentifier == "mural.window.5")
     }
 
     @Test("Todo botão da barra, do padrão e da paleta, tem um comando equivalente na barra de menus")

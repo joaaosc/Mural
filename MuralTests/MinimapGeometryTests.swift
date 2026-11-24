@@ -176,20 +176,30 @@ struct MinimapGeometryTests {
 
     // MARK: Quando aparece
 
-    @Test("O minimapa só tem o que mostrar quando o mural passa da janela")
-    func exceedsWindowOnlyWhenContentOverflows() {
-        let content = CGRect(x: 0, y: 0, width: 1_000, height: 500)
-        let viewport = CGSize(width: 1_200, height: 800)
-        #expect(!MinimapGeometry.exceedsWindow(content: content, zoom: 1, viewport: viewport))
-        #expect(MinimapGeometry.exceedsWindow(content: content, zoom: 2, viewport: viewport))
-        // Só a altura passa.
-        #expect(MinimapGeometry.exceedsWindow(content: content, zoom: 1, viewport: CGSize(width: 1_200, height: 400)))
-        // Cabe com exatidão: nada a navegar.
-        #expect(!MinimapGeometry.exceedsWindow(content: content, zoom: 1, viewport: CGSize(width: 1_000, height: 500)))
-        // Sem conteúdo, sem janela medida ou sem zoom: escondido.
-        #expect(!MinimapGeometry.exceedsWindow(content: nil, zoom: 2, viewport: viewport))
-        #expect(!MinimapGeometry.exceedsWindow(content: content, zoom: 2, viewport: .zero))
-        #expect(!MinimapGeometry.exceedsWindow(content: content, zoom: 0, viewport: viewport))
+    @Test("O minimapa aparece quando algum conteúdo está fora da área visível e some quando tudo está à vista")
+    func needsMinimapWhenContentIsOutsideTheVisibleArea() {
+        let visible = CGRect(x: 0, y: 0, width: 1_200, height: 800)
+        // Conteúdo pequeno, todo à vista: some.
+        #expect(!MinimapGeometry.needsMinimap(content: CGRect(x: 100, y: 100, width: 400, height: 300), visible: visible, wasShown: false))
+        // Conteúdo pequeno, mas rolado para fora da vista (cabia na janela): aparece.
+        #expect(MinimapGeometry.needsMinimap(content: CGRect(x: 2_000, y: 100, width: 400, height: 300), visible: visible, wasShown: false))
+        // Parte para fora, parte à vista.
+        #expect(MinimapGeometry.needsMinimap(content: CGRect(x: 1_000, y: 100, width: 400, height: 300), visible: visible, wasShown: false))
+        // Conteúdo maior que a janela, mesmo centrado.
+        #expect(MinimapGeometry.needsMinimap(content: CGRect(x: -50, y: -50, width: 1_300, height: 900), visible: visible, wasShown: false))
+        // Área ainda sem medida ou sem conteúdo: escondido.
+        #expect(!MinimapGeometry.needsMinimap(content: nil, visible: visible, wasShown: false))
+        #expect(!MinimapGeometry.needsMinimap(content: CGRect(x: 0, y: 0, width: 10, height: 10), visible: .zero, wasShown: false))
+    }
+
+    @Test("Na borda a decisão tem histerese: não pisca por poucos pontos")
+    func needsMinimapHasHysteresis() {
+        let visible = CGRect(x: 0, y: 0, width: 1_000, height: 800)
+        let slightlyOut = CGRect(x: 100, y: 100, width: 902, height: 300)  // passa 2 pt da borda direita
+        #expect(!MinimapGeometry.needsMinimap(content: slightlyOut, visible: visible, wasShown: false))
+        #expect(MinimapGeometry.needsMinimap(content: slightlyOut, visible: visible, wasShown: true))
+        let clearlyOut = CGRect(x: 100, y: 100, width: 910, height: 300)  // passa 10 pt
+        #expect(MinimapGeometry.needsMinimap(content: clearlyOut, visible: visible, wasShown: false))
     }
 
     @Test("A fração visível é a área do conteúdo que cabe na janela")

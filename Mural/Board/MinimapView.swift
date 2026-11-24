@@ -34,8 +34,13 @@ struct MinimapOverlay: View {
 
     private var isVisible: Bool {
         showsMinimap && isAvailable
-            && MinimapGeometry.exceedsWindow(content: zoom.contentGeometry?.bounds, zoom: zoom.zoom, viewport: zoom.viewport)
+            && MinimapGeometry.needsMinimap(
+                content: zoom.contentGeometry?.bounds, visible: zoom.minimapViewport.rect, wasShown: isShown)
     }
+
+    /// A área visível só é publicada com o minimapa ligado: o aviso de "tem conteúdo fora da vista" precisa dela mesmo com o
+    /// minimapa escondido.
+    private var tracksViewport: Bool { showsMinimap && isAvailable }
 
     var body: some View {
         ZStack {
@@ -45,6 +50,9 @@ struct MinimapOverlay: View {
                     .padding(.bottom, clearsCreationBar ? Self.creationBarClearance : Self.edgeMargin)
                     .transition(.opacity)
             }
+        }
+        .onChange(of: tracksViewport, initial: true) { _, tracks in
+            if tracks { zoom.minimapViewport.activate() } else { zoom.minimapViewport.deactivate() }
         }
         .onChange(of: isVisible, initial: true) { _, visible in
             withAnimation(reduceMotion ? nil : .smooth(duration: 0.2)) { isShown = visible }
@@ -86,8 +94,6 @@ struct MinimapView: View {
         .contextMenu { Button("Ocultar Minimapa", action: Self.hide) }
         .nowPlayingObstacle()
         // A área visível só é publicada enquanto o minimapa está na tela.
-        .onAppear { zoom.minimapViewport.activate() }
-        .onDisappear { zoom.minimapViewport.deactivate() }
         .onChange(of: isNavigating) { _, active in
             guard !active else { return }
             frozenGeometry = nil

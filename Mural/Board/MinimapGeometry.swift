@@ -285,13 +285,15 @@ nonisolated struct MinimapGeometry: Equatable, Sendable {
             height: min(max(content.height * fit, minimumSide), maximum.height))
     }
 
-    /// Se o minimapa tem o que mostrar: o mural, no zoom de agora, passa da janela na largura ou na altura. Quando cabe
-    /// inteiro, não há para onde navegar. Só usa o que muda devagar (zoom, tamanho da janela e conteúdo), nunca a rolagem.
-    static func exceedsWindow(content: CGRect?, zoom: CGFloat, viewport: CGSize, tolerance: CGFloat = 1) -> Bool {
-        guard let content, !content.isNull, content.isFinite, zoom > 0, viewport.width > 0, viewport.height > 0 else {
+    /// Se o minimapa tem o que mostrar: algum conteúdo está fora da área útil visível (o que inclui o conteúdo maior que ela).
+    /// Com tudo à vista não há para onde navegar. `wasShown` dá a histerese: aparece quando o conteúdo passa `hysteresis` pontos
+    /// da borda e só some quando cabe com essa folga, para não piscar na beirada. Área ainda sem medida: escondido.
+    static func needsMinimap(content: CGRect?, visible: CGRect, wasShown: Bool, hysteresis: CGFloat = 4) -> Bool {
+        guard let content, !content.isNull, content.isFinite, !visible.isNull, visible.isFinite, !visible.isEmpty else {
             return false
         }
-        return content.width * zoom > viewport.width + tolerance || content.height * zoom > viewport.height + tolerance
+        let margin = wasShown ? -hysteresis : hysteresis
+        return !visible.insetBy(dx: -margin, dy: -margin).contains(content)
     }
 
     /// Quanto do conteúdo a janela mostra, de 0 a 1 (a área do conteúdo dentro da janela sobre a área do conteúdo). Um
