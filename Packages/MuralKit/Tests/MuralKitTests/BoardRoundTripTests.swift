@@ -57,7 +57,7 @@ struct RoundTripSample: Sendable, CustomTestStringConvertible {
     /// Números cuja forma em texto costuma perder um bit: frações binárias, subnormais, o maior finito e datas com nanossegundos.
     private static func hardNumbersBoard() -> Board {
         let values: [Double] = [
-            0.1, 0.2 + 0.1, 1e-7, 123_456_789.123_456_789, 5e-324, 2.2250738585072014e-308, -0.0, 1e15 + 0.3, 9_007_199_254_740_993,
+            0.1, 0.2 + 0.1, 1e-7, 123_456_789.123_456_789, 5e-324, 2.2250738585072014e-308, -0.0, 1e15 + 0.3, 9_007_199_254_740_994,
         ]
         let items = values.enumerated().map { number, value in
             BoardItem(
@@ -193,6 +193,8 @@ struct BoardRoundTripTests {
         #expect(manifestBefore.id == manifestAfter.id && manifestBefore.name == manifestAfter.name)
         #expect(manifestBefore.createdAt == manifestAfter.createdAt && manifestBefore.schemaVersion == manifestAfter.schemaVersion)
         #expect(manifestBefore.cloud == manifestAfter.cloud)
+        // O que a biblioteca de fato gravou (e não só o codificador-réplica deste arquivo) é legível pelo tipo da build 30.
+        try expectBuild30Reads(try #require(second["/board.json"]), matches: board, "board.json gravado pela biblioteca")
     }
 
     @Test("exportar, importar e exportar de novo: a importação só tira o que é local, e daí em diante o board.json não muda mais")
@@ -336,28 +338,29 @@ struct BoardRoundTripTests {
         return probe.formatVersion > build30FormatVersion
     }
 
+    /// Decodifica `data` com o tipo da build 30 e confere que ela vê os mesmos cartões, textos, posições e recursos que `board` tem.
+    private func expectBuild30Reads(_ data: Data, matches board: Board, _ name: String) throws {
+        #expect(!build30Refuses(data), "\(name): a build 30 recusaria o mural (versão \(board.formatVersion))")
+        let old = try decoder().decode(Build30Board.self, from: data)
+        #expect(old.formatVersion == board.formatVersion && old.items.count == board.items.count, "\(name)")
+        for (legacy, current) in zip(old.items, board.items) {
+            #expect(legacy.id == current.id && legacy.kind == current.kind && legacy.title == current.title, "\(name): \(current.title)")
+            #expect(legacy.parentID == current.parentID && legacy.position == current.position, "\(name): \(current.title)")
+            #expect(legacy.fileName == current.fileName && legacy.text == current.text && legacy.caption == current.caption, "\(name)")
+            #expect(legacy.checklist == current.checklist && legacy.stickyColor == current.stickyColor, "\(name)")
+            #expect(legacy.link == current.link && legacy.reminder == current.reminder && legacy.music == current.music, "\(name)")
+            #expect(legacy.contact == current.contact && legacy.fileReference == current.fileReference, "\(name)")
+            #expect(legacy.appLink == current.appLink && legacy.colorTag == current.colorTag && legacy.tags == current.tags, "\(name)")
+            #expect(legacy.highlights == current.highlights && legacy.attachments == current.attachments, "\(name)")
+            #expect(legacy.folderPosition == current.folderPosition && legacy.size == current.size, "\(name)")
+            #expect(legacy.keySentences == current.keySentences && legacy.imageMetadata == current.imageMetadata, "\(name)")
+        }
+        #expect(old.freeTexts == board.freeTexts && old.ink == board.ink && old.connectors == board.connectors, "\(name)")
+    }
+
     @Test("a build 30 lê o board.json que esta branch grava e vê os mesmos cartões", arguments: RoundTripSample.all)
     func build30ReadsWhatThisBranchWrites(_ sample: RoundTripSample) throws {
-        let data = try encoder().encode(sample.board)
-        #expect(!build30Refuses(data), "\(sample.name): a build 30 recusaria o mural (versão \(sample.board.formatVersion))")
-        let old = try decoder().decode(Build30Board.self, from: data)
-        #expect(old.formatVersion == sample.board.formatVersion && old.items.count == sample.board.items.count, "\(sample.name)")
-        for (legacy, current) in zip(old.items, sample.board.items) {
-            #expect(
-                legacy.id == current.id && legacy.kind == current.kind && legacy.title == current.title, "\(sample.name): \(current.title)")
-            #expect(legacy.parentID == current.parentID && legacy.position == current.position, "\(sample.name): \(current.title)")
-            #expect(
-                legacy.fileName == current.fileName && legacy.text == current.text && legacy.caption == current.caption, "\(sample.name)")
-            #expect(legacy.checklist == current.checklist && legacy.stickyColor == current.stickyColor, "\(sample.name)")
-            #expect(legacy.link == current.link && legacy.reminder == current.reminder && legacy.music == current.music, "\(sample.name)")
-            #expect(legacy.contact == current.contact && legacy.fileReference == current.fileReference, "\(sample.name)")
-            #expect(
-                legacy.appLink == current.appLink && legacy.colorTag == current.colorTag && legacy.tags == current.tags, "\(sample.name)")
-            #expect(legacy.highlights == current.highlights && legacy.attachments == current.attachments, "\(sample.name)")
-            #expect(legacy.folderPosition == current.folderPosition && legacy.size == current.size, "\(sample.name)")
-            #expect(legacy.keySentences == current.keySentences && legacy.imageMetadata == current.imageMetadata, "\(sample.name)")
-        }
-        #expect(old.freeTexts == sample.board.freeTexts && old.ink == sample.board.ink && old.connectors == sample.board.connectors)
+        try expectBuild30Reads(encoder().encode(sample.board), matches: sample.board, sample.name)
     }
 
     @Test("o título dado pela pessoa vai numa chave que a build 30 ignora, e só é gravado quando é verdadeiro")
