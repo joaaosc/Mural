@@ -72,7 +72,11 @@ struct NewCardRevealTests {
         let model = try #require(session.model)
         #expect(session.restorationPhase == .ready)
         let anchor = try #require(session.visibleBoardAnchor)
-        // Duas fileiras de 4 post-its a partir do centro, para a direita e para baixo: o lugar livre mais perto fica ao lado.
+        // Duas fileiras de 4 post-its a partir do centro, para a direita e para cima: o lugar livre mais perto fica ao lado. Para
+        // cima, e não para baixo, por conta: a nota (240) que foge da fileira do centro precisa de meio post-it + vão + a nota
+        // = 60 + 24 + 240 = 324 pt do lado livre, que a busca de passo 40 a partir da nota centrada arredonda para 360. Em cima
+        // da âncora há 374 − 34 (meia barra de criar) = 340 pt; embaixo, 374 + 34 = 408. Com as fileiras para baixo a nota
+        // subia e passava 20 pt da borda: a área útil desta janela não comporta, na grade da busca, a nota em cima dos vizinhos.
         let side = BoardLayout.cardSize(for: .sticky)
         for index in 0..<8 {
             let card = try #require(model.importText("Vizinho \(index)", as: .sticky))
@@ -80,7 +84,7 @@ struct NewCardRevealTests {
                 card.id,
                 to: BoardPoint(
                     x: anchor.x - side.width / 2 + Double(index % 4) * (side.width + 24),
-                    y: anchor.y - side.height / 2 + Double(index / 4) * (side.height + 24)))
+                    y: anchor.y - side.height / 2 - Double(index / 4) * (side.height + 24)))
         }
         // Depois de cada criação: o cartão está na área útil de agora (direto ou porque o mural rolou até ele, também quando a página
         // de edição fecha) e, havendo espaço perto do centro, nasceu nela sem precisar rolar.
