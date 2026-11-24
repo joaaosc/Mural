@@ -420,7 +420,12 @@ private struct LoadedRootView: View {
             ContentUnavailableView {
                 Label("Mural vazio", systemImage: "photo.on.rectangle.angled")
             } description: {
-                Text("Cole com ⌘V, arraste arquivos para a janela ou use a barra embaixo.")
+                if let message = RootView.emptyBoardMessage(
+                    acceptsNewContent: session.acceptsNewContent, isAwaitingCloud: session.isAwaitingCloud,
+                    isReadOnly: model.isReadOnly)
+                {
+                    Text(message)
+                }
             }
             .allowsHitTesting(false)
         }
@@ -1414,6 +1419,16 @@ private struct LoadedRootView: View {
         }
         isFolderInfoPresented = false
         isCanvasFocused = true
+    }
+}
+
+extension RootView {
+    /// O que a dica do mural vazio diz abaixo de "Mural vazio": como pôr conteúdo, só quando dá para pôr; num mural que só se vê
+    /// ou que ainda baixa do iCloud não há barra embaixo e colar é recusado, então a dica diz o motivo.
+    static func emptyBoardMessage(acceptsNewContent: Bool, isAwaitingCloud: Bool, isReadOnly: Bool) -> String? {
+        if acceptsNewContent { return "Cole com ⌘V, arraste arquivos para a janela ou use a barra embaixo." }
+        if isAwaitingCloud { return "Baixando do iCloud…" }
+        return isReadOnly ? "Somente leitura" : nil
     }
 }
 
