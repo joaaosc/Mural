@@ -26,18 +26,29 @@ struct DiagramPreview: View {
     var onMove: ((String, CGSize) -> Void)? = nil
     var onResize: ((String, CGSize) -> Void)? = nil
 
-    /// O nó em arrasto e o deslocamento dele em pontos de tela. Vive só aqui, zerado ao soltar: o modelo recebe UMA gravação
-    /// (`onMove`) e, durante o gesto, as setas seguem o nó pelo `Canvas`, sem tocar no diagrama.
-    @State private var drag: (id: String, offset: CGSize)?
+    /// O nó em arrasto (mover e crescer) e a variação dele em pontos de tela. `@GestureState` se zera sozinho ao soltar OU ao
+    /// cancelar o gesto (folha ou menu que abre, app que perde o foco): o nó nunca fica deslocado sem o modelo ter mudado. O modelo
+    /// recebe UMA gravação (`onMove`/`onResize`) e, durante o gesto, as setas seguem o nó pelo `Canvas`, sem tocar no diagrama.
+    @GestureState private var drag: (id: String, offset: CGSize)?
+    @GestureState private var grow: (id: String, offset: CGSize)?
 
-    /// As pontas de uma seta, em pontos de tela: o centro de cada nó, somado ao deslocamento do nó que está sendo arrastado.
+    /// O tamanho do nó em pontos de tela, com o crescimento em curso e o mínimo (a mesma conta do nó desenhado e das setas).
+    nonisolated static func screenSize(of node: Diagram.Node, scale: CGFloat, grow: CGSize) -> CGSize {
+        CGSize(
+            width: max(DiagramEditorModel.minimumSide * scale, node.width * scale + grow.width),
+            height: max(DiagramEditorModel.minimumSide * scale, node.height * scale + grow.height))
+    }
+
+    /// As pontas de uma seta, em pontos de tela: o centro de cada nó, somado ao deslocamento do nó que está sendo arrastado e ao
+    /// crescimento do que está sendo redimensionado (o canto de cima à esquerda fica parado, então o centro anda metade).
     nonisolated static func endpoints(
-        from a: Diagram.Node, to b: Diagram.Node, scale: CGFloat, drag: (id: String, offset: CGSize)?
+        from a: Diagram.Node, to b: Diagram.Node, scale: CGFloat, drag: (id: String, offset: CGSize)?,
+        grow: (id: String, offset: CGSize)? = nil
     ) -> (start: CGPoint, end: CGPoint) {
         func center(_ node: Diagram.Node) -> CGPoint {
             let shift = drag?.id == node.id ? drag!.offset : .zero
-            return CGPoint(
-                x: (node.x + node.width / 2) * scale + shift.width, y: (node.y + node.height / 2) * scale + shift.height)
+            let size = screenSize(of: node, scale: scale, grow: grow?.id == node.id ? grow!.offset : .zero)
+            return CGPoint(x: node.x * scale + size.width / 2 + shift.width, y: node.y * scale + size.height / 2 + shift.height)
         }
         return (center(a), center(b))
     }
@@ -52,7 +63,7 @@ struct DiagramPreview: View {
                 let nodesByID = Dictionary(diagram.nodes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
                 for edge in diagram.edges {
                     guard let a = nodesByID[edge.source], let b = nodesByID[edge.target] else { continue }
-                    let (start, end) = Self.endpoints(from: a, to: b, scale: scale, drag: drag)
+                    let (start, end) = Self.endpoints(from: a, to: b, scale: scale, drag: drag, grow: grow)
                     var line = Path()
                     line.move(to: start)
                     line.addLine(to: end)
@@ -76,12 +87,9 @@ struct DiagramPreview: View {
                 DiagramNodeView(
                     node: node, scale: scale, isSelected: selected == node.id, showsText: showsText,
                     dragOffset: drag?.id == node.id ? drag!.offset : .zero,
-                    onSelect: onSelect, onEdit: onEdit, onMove: onMove, onResize: onResize,
-                    onDrag: { id, offset in
-                        // Arrastar também seleciona, ao começar.
-                        if drag == nil, offset != nil { onSelect?(id) }
-                        drag = offset.map { (id, $0) }
-                    })
+                    growOffset: grow?.id == node.id ? grow!.offset : .zero,
+                    drag: $drag, grow: $grow,
+                    onSelect: onSelect, onEdit: onEdit, onMove: onMove, onResize: onResize)
             }
         }
         // Os gestos do nó medem aqui, num espaço que não anda: o da própria alça andava com o nó que ela faz crescer.
@@ -100,17 +108,16 @@ private struct DiagramNodeView: View {
     let isSelected: Bool
     let showsText: Bool
     let dragOffset: CGSize
+    let growOffset: CGSize
+    /// Os estados de gesto moram na prévia (as setas leem); o nó só os alimenta.
+    let drag: GestureState<(id: String, offset: CGSize)?>
+    let grow: GestureState<(id: String, offset: CGSize)?>
     let onSelect: ((String) -> Void)?
     let onEdit: ((String) -> Void)?
     let onMove: ((String, CGSize) -> Void)?
     let onResize: ((String, CGSize) -> Void)?
-    /// Avisa a prévia do arrasto em curso (`nil` ao soltar), para as setas acompanharem.
-    let onDrag: (String, CGSize?) -> Void
 
-    @GestureState private var grow = CGSize.zero
-
-    private var width: CGFloat { max(DiagramEditorModel.minimumSide * scale, node.width * scale + grow.width) }
-    private var height: CGFloat { max(DiagramEditorModel.minimumSide * scale, node.height * scale + grow.height) }
+    private var size: CGSize { DiagramPreview.screenSize(of: node, scale: scale, grow: growOffset) }
 
     private var font: Font {
         let size = node.fontSize * scale
@@ -129,7 +136,7 @@ private struct DiagramNodeView: View {
         Text(showsText ? node.label : "")
             .font(font)
             .foregroundStyle(diagramColor(node.style.color) ?? .primary)
-            .frame(width: width, height: height)
+            .frame(width: size.width, height: size.height)
             .background {
                 DiagramShape(shape: node.shape).fill(diagramColor(node.style.fill) ?? Color(nsColor: .windowBackgroundColor))
             }
@@ -144,9 +151,10 @@ private struct DiagramNodeView: View {
             .offset(x: node.x * scale + dragOffset.width, y: node.y * scale + dragOffset.height)
             .gesture(
                 DragGesture(coordinateSpace: .named(diagramSpace))
-                    .onChanged { onDrag(node.id, $0.translation) }
+                    .updating(drag) { value, state, _ in state = (node.id, value.translation) }
+                    // Arrastar também seleciona, ao começar.
+                    .onChanged { _ in if !isSelected { onSelect?(node.id) } }
                     .onEnded { value in
-                        onDrag(node.id, nil)
                         onMove?(node.id, CGSize(width: value.translation.width / scale, height: value.translation.height / scale))
                     },
                 isEnabled: onMove != nil
@@ -167,7 +175,7 @@ private struct DiagramNodeView: View {
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(coordinateSpace: .named(diagramSpace))
-                    .updating($grow) { value, state, _ in state = value.translation }
+                    .updating(grow) { value, state, _ in state = (node.id, value.translation) }
                     .onEnded { value in
                         onResize?(node.id, CGSize(width: value.translation.width / scale, height: value.translation.height / scale))
                     }

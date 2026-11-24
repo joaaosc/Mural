@@ -23,4 +23,14 @@ struct DiagramPreviewTests {
         let source = DiagramPreview.endpoints(from: a, to: b, scale: 2, drag: (id: "a", offset: CGSize(width: 3, height: 4)))
         #expect(source.start == CGPoint(x: 103, y: 64) && source.end == CGPoint(x: 500, y: 260))
     }
+
+    @Test("Crescer um nó move só a ponta dele, pela metade do crescimento, respeitando o mínimo")
+    func endpointsFollowTheResizedNode() {
+        let grow = (id: "b", offset: CGSize(width: 20, height: 10))
+        let ends = DiagramPreview.endpoints(from: a, to: b, scale: 2, drag: nil, grow: grow)
+        #expect(ends.start == CGPoint(x: 100, y: 60) && ends.end == CGPoint(x: 510, y: 265))
+        let shrink = (id: "b", offset: CGSize(width: -1000, height: -1000))
+        let minimum = DiagramPreview.endpoints(from: a, to: b, scale: 2, drag: nil, grow: shrink)
+        #expect(minimum.end == CGPoint(x: 440, y: 240))
+    }
 }
