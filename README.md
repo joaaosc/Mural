@@ -174,7 +174,7 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   do centro, e a do centro, sem véu, é a escolhida. O centro começa no último mural usado pelo painel;
   senão, no da aba ativa; senão, no editado por último. ← → ou dois dedos trocam de mural, digitar
   letras procura pelo nome e Return abre o mural do centro. Visualizar › Abrir Painel de Murais abre o mesmo painel no meio da tela.
-- **⌘` de qualquer app** abre e fecha o painel (outra combinação, ou nenhuma, nos Ajustes). Com dois
+- **⌃⌥⌘M de qualquer app** abre e fecha o painel (outra combinação, ou nenhuma, em Ajustes ▸ Painel). Com dois
   Buvard abertos, só o que mostra o ícone responde ao atalho.
 - **Arrastar o painel** pelo fundo o muda de lugar, e ele reabre ali; nos Ajustes dá para desligar
   isso ou voltar o painel para junto do ícone.

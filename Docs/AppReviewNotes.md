@@ -61,6 +61,15 @@ Apple app cards and file references:
   gone the card says so and offers a button to delete it.
 - Shared boards are view-only: invitations and public links never allow editing.
 
+Global shortcut for the menu bar panel:
+- Control-Option-Command-M (default) opens and closes the boards panel from any app. It does not collide with a standard
+  macOS shortcut. It is registered with the public Carbon API RegisterEventHotKey, which works inside the App Sandbox
+  and does not ask for the Accessibility or Input Monitoring permission. Buvard never observes the keyboard of other apps;
+  the recorder in Settings listens only inside Buvard windows, only after the user clicks "Gravar".
+- The user can record another combination or remove the shortcut in "Buvard" > "Ajustes..." > "Painel". If the macOS or
+  another app already uses the combination, the pane says so. The panel also opens from the menu bar icon, the window
+  toolbar button, the "Janela" menu and the Dock icon.
+
 No account, login or server of our own is used; all data stays in the user's iCloud.
 ```
 
