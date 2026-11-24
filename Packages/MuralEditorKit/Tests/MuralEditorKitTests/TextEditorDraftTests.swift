@@ -245,6 +245,60 @@ struct TextEditorDraftTests {
         #expect(try TextEditorDraft.read(from: target).contents(in: target).images.count == 2)
     }
 
+    @Test(
+        "Rascunho automático: a imagem que não cabe no total nem chega à pasta nova, então gravá-la não tem como falhar",
+        arguments: [false, true])
+    func autosaveNeverWritesImagesOverTheTotal(fromFile: Bool) throws {
+        let previous = try folder()
+        let target = try folder()
+        let originals = try folder()
+        defer {
+            for url in [previous, target, originals] { try? FileManager.default.removeItem(at: url) }
+        }
+        // O rascunho anterior já está no teto (duas imagens de 64 MB, esparsas); as guardadas voltam por cópia.
+        let saved = [UUID(), UUID()]
+        _ = try saveDraft(images: saved.map { ($0, TextEditorDraft.maximumImageBytes) }, in: previous)
+        var images: [UUID: NoteImagePaste.Source] = [:]
+        for token in saved { images[token] = .file(previous.appending(path: "sumiu.png")) }
+        let new = UUID()
+        let original = originals.appending(path: "nova.png")
+        try png().write(to: original)
+        images[new] = fromFile ? .file(original) : .data(png(), fileExtension: "png")
+        // Uma pasta no lugar do arquivo da imagem nova: gravá-lo falharia, como num disco cheio.
+        try FileManager.default.createDirectory(at: target.appending(path: "\(new.uuidString).png"), withIntermediateDirectories: false)
+        let text = (saved + [new]).map(NoteImageMarkup.pendingLine(token:)).joined(separator: "\n\n") + "\n\nEscrito depois"
+
+        let draft = try TextEditorDraft.write(
+            .init(text: text, images: images), to: target, skippingUnreadableImages: true, reusingFrom: previous)
+        #expect(Set(draft.images.keys) == Set(saved.map(\.uuidString)))
+        #expect(try TextEditorDraft.read(from: target).text.hasSuffix("Escrito depois"))
+    }
+
+    @Test("Rascunho automático: imagem já guardada cujo original cresceu e não cabe mais no total fica com a cópia anterior")
+    func autosaveKeepsTheEarlierCopyWhenTheOriginalGrew() throws {
+        let previous = try folder()
+        let target = try folder()
+        let originals = try folder()
+        defer {
+            for url in [previous, target, originals] { try? FileManager.default.removeItem(at: url) }
+        }
+        let mebibyte = 1_048_576
+        let others = [UUID(), UUID()]
+        let grown = UUID()
+        // As outras somam 126 MB (origem sumida, voltam por cópia) e sobram 2: a cópia anterior de 1 MB cabe, o original de 3 MB não.
+        _ = try saveDraft(images: [(others[0], 64 * mebibyte), (others[1], 62 * mebibyte), (grown, mebibyte)], in: previous)
+        let original = originals.appending(path: "foto.png")
+        try sparseFile(at: original, bytes: 3 * mebibyte)
+        var images: [UUID: NoteImagePaste.Source] = [grown: .file(original)]
+        for token in others { images[token] = .file(previous.appending(path: "sumiu.png")) }
+        let text = (others + [grown]).map(NoteImageMarkup.pendingLine(token:)).joined(separator: "\n\n")
+
+        let draft = try TextEditorDraft.write(
+            .init(text: text, images: images), to: target, skippingUnreadableImages: true, reusingFrom: previous)
+        #expect(draft.images.count == 3, "a imagem que já estava guardada não cai fora")
+        #expect(try TextEditorDraft.read(from: target).contents(in: target).images.count == 3)
+    }
+
     @Test("Link simbólico no lugar do draft.json ou de uma imagem é recusado")
     func symbolicLinksAreRefused() throws {
         let place = try folder()

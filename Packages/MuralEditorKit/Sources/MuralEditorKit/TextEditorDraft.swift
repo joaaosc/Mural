@@ -152,18 +152,21 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
         for (token, source) in savingOrder(of: contents, keepingFirst: earlier) {
             // Só no rascunho automático: o envio já recusou acima mais imagens do que cabem.
             guard draft.images.count < maximumImageCount else { break }
-            let stored: (image: Image, bytes: Int)
+            // O teto somado vale antes de gravar: a imagem que não cabe nem chega à pasta (num disco quase cheio, gravá-la à toa
+            // poderia falhar e levar o texto junto).
+            let budget = maximumTotalImageBytes - total
+            var stored: (image: Image, bytes: Int)?
             do {
-                stored = try store(source, token: token, in: folder)
+                stored = try store(source, token: token, in: folder, budget: budget)
             } catch Failure.unreadableImage where skippingUnreadableImages {
-                guard let previous, let old = earlier[token.uuidString], let kept = reuse(old, from: previous, in: folder) else {
-                    continue
-                }
-                stored = kept
+                stored = nil
             }
-            guard total + stored.bytes <= maximumTotalImageBytes else {
+            if stored == nil, skippingUnreadableImages, let previous, let old = earlier[token.uuidString] {
+                // A origem sumiu, não se lê ou cresceu além do que cabe: a cópia que o rascunho anterior guardou ainda pode caber.
+                stored = reuse(old, from: previous, in: folder, budget: budget)
+            }
+            guard let stored else {
                 guard skippingUnreadableImages else { throw Failure.imagesTooLarge }
-                try? FileManager.default.removeItem(at: folder.appending(path: stored.image.fileName))
                 continue
             }
             total += stored.bytes
@@ -177,9 +180,9 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
         return draft
     }
 
-    /// Copia para `folder` a imagem que o rascunho anterior guardou, se ainda está lá e se lê.
-    private static func reuse(_ old: Image, from previous: URL, in folder: URL) -> (image: Image, bytes: Int)? {
-        guard let file = plainFile(named: old.fileName, in: previous), file.size <= maximumImageBytes,
+    /// Copia para `folder` a imagem que o rascunho anterior guardou, se ainda está lá, se lê e cabe em `budget`.
+    private static func reuse(_ old: Image, from previous: URL, in folder: URL, budget: Int) -> (image: Image, bytes: Int)? {
+        guard let file = plainFile(named: old.fileName, in: previous), file.size <= min(maximumImageBytes, budget),
             (try? FileManager.default.copyItem(at: file.url, to: folder.appending(path: old.fileName))) != nil
         else { return nil }
         return (old, file.size)
@@ -197,13 +200,16 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
         return contents.images.sorted { rank($0.key) < rank($1.key) }
     }
 
-    private static func store(_ source: NoteImagePaste.Source, token: UUID, in folder: URL) throws -> (image: Image, bytes: Int) {
+    /// Grava a imagem na pasta se ela cabe em `budget`, o que sobra do teto somado; `nil`, sem gravar nada, quando não cabe.
+    private static func store(
+        _ source: NoteImagePaste.Source, token: UUID, in folder: URL, budget: Int
+    ) throws -> (image: Image, bytes: Int)? {
         let data: Data
         let fileExtension: String
         let converts: Bool
         switch source {
         case .file(let url):
-            guard let bytes = readFile(at: url) else { throw Failure.unreadableImage }
+            guard let bytes = try readFile(at: url, budget: budget) else { return nil }
             data = bytes
             switch NoteImagePaste.source(data: bytes, fileExtension: url.pathExtension) {
             case .data(_, let kept):
@@ -223,18 +229,22 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
             converts = true
         }
         guard data.count <= maximumImageBytes else { throw Failure.unreadableImage }
+        guard data.count <= budget else { return nil }
         let name = "\(token.uuidString).\(fileExtension)"
         try data.write(to: folder.appending(path: name), options: .atomic)
         return (Image(fileName: name, needsPNGConversion: converts), data.count)
     }
 
-    /// Os bytes de um arquivo colado, com o acesso de sandbox aberto só durante a leitura; `nil` se falta ou passa do limite.
-    private static func readFile(at url: URL) -> Data? {
+    /// Os bytes de um arquivo colado, com o acesso de sandbox aberto só durante a leitura; `nil`, sem ler, se o tamanho passa de
+    /// `budget`. Lança `unreadableImage` se o arquivo falta, não se lê ou passa do limite de uma imagem.
+    private static func readFile(at url: URL, budget: Int) throws -> Data? {
         let isOpen = url.startAccessingSecurityScopedResource()
         defer { if isOpen { url.stopAccessingSecurityScopedResource() } }
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-        guard size > 0, size <= maximumImageBytes else { return nil }
-        return try? Data(contentsOf: url)
+        guard size > 0, size <= maximumImageBytes else { throw Failure.unreadableImage }
+        guard size <= budget else { return nil }
+        guard let data = try? Data(contentsOf: url) else { throw Failure.unreadableImage }
+        return data
     }
 
     // MARK: Ler
