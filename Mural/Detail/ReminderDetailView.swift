@@ -63,7 +63,12 @@ struct ReminderDetailView: View {
                 reminder.isCompleted ? "Concluído" : "A fazer",
                 systemImage: reminder.isCompleted ? "checkmark.circle.fill" : "circle")
             if let due = reminder.dueDescription() {
-                Label(due.text, systemImage: "calendar").foregroundStyle(due.isOverdue ? Color.red : .primary)
+                // O atraso é dito por texto e ícone, não só pela cor (como no cartão).
+                Label(
+                    due.isOverdue ? "Atrasado, \(due.text)" : due.text,
+                    systemImage: due.isOverdue ? "exclamationmark.circle.fill" : "calendar"
+                )
+                .foregroundStyle(due.isOverdue ? Color.red : .primary)
             }
             if let name = reminder.priorityName {
                 Label("Prioridade \(name.lowercased())", systemImage: "exclamationmark")
