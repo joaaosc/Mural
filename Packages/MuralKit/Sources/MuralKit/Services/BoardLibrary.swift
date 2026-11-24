@@ -128,6 +128,8 @@ public actor BoardLibrary {
                 state.lifecycle = .promoted
                 try saveState(state)
             } else {
+                // Rascunho sem pacote não é descartado: pode ser uma gravação em andamento (o pacote sai do lugar por um
+                // instante) ou interrompida, que a recuperação devolve; descartar o esconderia para sempre. A listagem o relata.
                 throw BoardLibraryError.unavailableRoute(.welcomeDraft(state.stableWelcomeID))
             }
         case .promoted:
