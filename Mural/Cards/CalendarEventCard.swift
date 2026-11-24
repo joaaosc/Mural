@@ -34,10 +34,17 @@ struct CalendarEventCard: View {
                     .foregroundStyle(.secondary)
                     .padding(4)
             } else if let accessNotice {
-                Label(accessNotice, systemImage: "lock.fill")
-                    .font(CardType.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .padding(4)
+                // No tamanho pequeno o texto cobria o título: fica só o cadeado (o texto vai no rótulo e na dica).
+                Group {
+                    if Self.layout(for: shownSize) == .small {
+                        Image(systemName: "lock.fill")
+                    } else {
+                        Label(accessNotice, systemImage: "lock.fill")
+                    }
+                }
+                .font(CardType.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+                .padding(4)
             }
         }
         .accessibilityElement(children: .ignore)

@@ -39,6 +39,7 @@ struct MissingTargetStrip: View {
             Text(message)
                 .font(.caption2)
                 .lineLimit(1)
+                .help(message)
             Spacer(minLength: 0)
             Button(role: .destructive, action: onDelete) {
                 Image(systemName: "trash")

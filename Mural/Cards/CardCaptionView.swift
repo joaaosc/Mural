@@ -8,6 +8,12 @@ extension BoardItem {
         return title
     }
 
+    /// Título e legenda inteiros, para a dica do cartão: a faixa corta a legenda em duas linhas e não recebe o ponteiro.
+    var captionHelp: String? {
+        let parts = [shownMediaTitle, caption].compactMap { $0 }.filter { !$0.isEmpty }
+        return parts.isEmpty ? nil : parts.joined(separator: "\n")
+    }
+
     /// A faixa do cartão (título dado pela pessoa e/ou legenda) está à mostra: o selo de vídeo sai de baixo dela.
     var hasCaptionStrip: Bool { shownMediaTitle != nil || caption?.isEmpty == false }
 }

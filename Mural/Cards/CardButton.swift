@@ -98,7 +98,7 @@ struct CardButton: View {
             .onPreferenceChange(CardAudioDurationKey.self) { audioDuration = $0 }
         }
         .buttonStyle(.plain)
-        .helpIfPresent(item.shownMediaTitle)
+        .helpIfPresent(item.captionHelp)
         // Só no botão do cartão: aplicado depois das sobreposições, o rótulo cobriria também o da bolinha.
         .accessibilityLabel(CardAccessibilityValue.label(for: item))
         .accessibilityValue(detail, isEnabled: !detail.isEmpty)
