@@ -22,6 +22,22 @@ struct DiagramPreview: View {
     var onMove: ((String, CGSize) -> Void)? = nil
     var onResize: ((String, CGSize) -> Void)? = nil
 
+    /// O nó em arrasto e o deslocamento dele em pontos de tela. Vive só aqui, zerado ao soltar: o modelo recebe UMA gravação
+    /// (`onMove`) e, durante o gesto, as setas seguem o nó pelo `Canvas`, sem tocar no diagrama.
+    @State private var drag: (id: String, offset: CGSize)?
+
+    /// As pontas de uma seta, em pontos de tela: o centro de cada nó, somado ao deslocamento do nó que está sendo arrastado.
+    nonisolated static func endpoints(
+        from a: Diagram.Node, to b: Diagram.Node, scale: CGFloat, drag: (id: String, offset: CGSize)?
+    ) -> (start: CGPoint, end: CGPoint) {
+        func center(_ node: Diagram.Node) -> CGPoint {
+            let shift = drag?.id == node.id ? drag!.offset : .zero
+            return CGPoint(
+                x: (node.x + node.width / 2) * scale + shift.width, y: (node.y + node.height / 2) * scale + shift.height)
+        }
+        return (center(a), center(b))
+    }
+
     var body: some View {
         ZStack(alignment: .topLeading) {
             Canvas { context, _ in
@@ -29,8 +45,7 @@ struct DiagramPreview: View {
                 let nodesByID = Dictionary(diagram.nodes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
                 for edge in diagram.edges {
                     guard let a = nodesByID[edge.source], let b = nodesByID[edge.target] else { continue }
-                    let start = CGPoint(x: (a.x + a.width / 2) * scale, y: (a.y + a.height / 2) * scale)
-                    let end = CGPoint(x: (b.x + b.width / 2) * scale, y: (b.y + b.height / 2) * scale)
+                    let (start, end) = Self.endpoints(from: a, to: b, scale: scale, drag: drag)
                     var line = Path()
                     line.move(to: start)
                     line.addLine(to: end)
@@ -53,7 +68,9 @@ struct DiagramPreview: View {
             ForEach(diagram.nodes) { node in
                 DiagramNodeView(
                     node: node, scale: scale, isSelected: selected == node.id, showsText: showsText,
-                    onSelect: onSelect, onMove: onMove, onResize: onResize)
+                    dragOffset: drag?.id == node.id ? drag!.offset : .zero,
+                    onSelect: onSelect, onMove: onMove, onResize: onResize,
+                    onDrag: { id, offset in drag = offset.map { (id, $0) } })
             }
         }
         // Os gestos do nó medem aqui, num espaço que não anda: o da própria alça andava com o nó que ela faz crescer.
@@ -71,11 +88,13 @@ private struct DiagramNodeView: View {
     let scale: CGFloat
     let isSelected: Bool
     let showsText: Bool
+    let dragOffset: CGSize
     let onSelect: ((String) -> Void)?
     let onMove: ((String, CGSize) -> Void)?
     let onResize: ((String, CGSize) -> Void)?
+    /// Avisa a prévia do arrasto em curso (`nil` ao soltar), para as setas acompanharem.
+    let onDrag: (String, CGSize?) -> Void
 
-    @GestureState private var move = CGSize.zero
     @GestureState private var grow = CGSize.zero
 
     private var width: CGFloat { max(DiagramEditorModel.minimumSide * scale, node.width * scale + grow.width) }
@@ -110,11 +129,12 @@ private struct DiagramNodeView: View {
             .overlay(alignment: .bottomTrailing) {
                 if isSelected, onResize != nil { resizeHandle }
             }
-            .offset(x: node.x * scale + move.width, y: node.y * scale + move.height)
+            .offset(x: node.x * scale + dragOffset.width, y: node.y * scale + dragOffset.height)
             .gesture(
                 DragGesture(coordinateSpace: .named(diagramSpace))
-                    .updating($move) { value, state, _ in state = value.translation }
+                    .onChanged { onDrag(node.id, $0.translation) }
                     .onEnded { value in
+                        onDrag(node.id, nil)
                         onMove?(node.id, CGSize(width: value.translation.width / scale, height: value.translation.height / scale))
                     },
                 isEnabled: onMove != nil
