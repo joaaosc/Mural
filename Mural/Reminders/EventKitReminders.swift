@@ -85,6 +85,12 @@ final class EventKitReminders: RemindersProviding {
         NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Reminders.app"))
     }
 
+    func openNativeApp() {
+        if !AppleAppCatalog.openApp(bundleID: "com.apple.reminders") {
+            NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Reminders.app"))
+        }
+    }
+
     // MARK: Apoio
 
     /// Procura pelo identificador local; se ele se perdeu numa sincronização completa, pelo externo.

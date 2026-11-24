@@ -172,4 +172,12 @@ final class AppleAppCatalog {
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
         return true
     }
+
+    /// Abre um app pelo identificador do pacote (o Lembretes não é um `AppleApp`: não vira cartão de app).
+    @discardableResult
+    static func openApp(bundleID: String) -> Bool {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return false }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        return true
+    }
 }

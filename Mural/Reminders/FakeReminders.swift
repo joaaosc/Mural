@@ -26,6 +26,8 @@ final class FakeReminders: RemindersProviding {
     private(set) var lookupCalls = 0
     private(set) var setCompletedCalls: [(identifier: String, completed: Bool)] = []
     private(set) var openedIdentifiers: [String] = []
+    /// Quantas vezes a folha pediu para abrir o app Lembretes (nos testes de interface não abre app de verdade).
+    private(set) var openNativeAppCalls = 0
 
     init(access: RemindersAccess = .granted) {
         self.access = access
@@ -106,4 +108,6 @@ final class FakeReminders: RemindersProviding {
     }
 
     func open(_ snapshot: ReminderSnapshot) { openedIdentifiers.append(snapshot.identifier) }
+
+    func openNativeApp() { openNativeAppCalls += 1 }
 }

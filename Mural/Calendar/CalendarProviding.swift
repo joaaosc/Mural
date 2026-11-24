@@ -45,6 +45,8 @@ protocol CalendarProviding: AnyObject {
     /// Calendários de eventos (só com acesso total).
     func calendars() -> [CalendarSummary]
     func lookup(_ info: EventInfo) -> EventLookup
+    /// Abre o app Calendário, para a pessoa criar o evento lá (não há API pública que abra "novo evento").
+    func openNativeApp()
 }
 
 extension CalendarProviding {

@@ -39,4 +39,6 @@ protocol RemindersProviding: AnyObject {
     func lookup(_ snapshot: ReminderSnapshot) async -> ReminderLookup
     func setCompleted(_ completed: Bool, for snapshot: ReminderSnapshot) async throws -> ReminderSnapshot
     func open(_ snapshot: ReminderSnapshot)
+    /// Abre o app Lembretes, para a pessoa criar o lembrete lá (não há API pública que abra "novo lembrete").
+    func openNativeApp()
 }

@@ -204,6 +204,11 @@ struct CalendarEventPickerSheet: View {
                 onAdd: {
                     onPick(chosen)
                     dismiss()
+                },
+                leading: {
+                    Button("Criar no Calendário…", systemImage: "square.and.pencil") { provider.openNativeApp() }
+                        .help("Abre o app Calendário; o evento criado lá aparece nesta lista")
+                        .accessibilityIdentifier("calendar-picker-create")
                 })
         }
     }

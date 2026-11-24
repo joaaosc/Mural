@@ -193,6 +193,11 @@ struct ReminderPickerSheet: View {
             onAdd: {
                 onPick(chosen)
                 dismiss()
+            },
+            leading: {
+                Button("Criar no \(Self.appName)…", systemImage: "square.and.pencil") { provider.openNativeApp() }
+                    .help("Abre o app \(Self.appName); o lembrete criado lá aparece nesta lista")
+                    .accessibilityIdentifier("reminder-picker-create")
             })
     }
 

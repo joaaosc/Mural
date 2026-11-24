@@ -16,6 +16,8 @@ final class FakeCalendar: CalendarProviding {
     var grantsOnRequest = true
     private(set) var requestAccessCalls = 0
     private(set) var lookupCalls = 0
+    /// Quantas vezes a folha pediu para abrir o app Calendário (nos testes de interface não abre app de verdade).
+    private(set) var openNativeAppCalls = 0
     private(set) var events: [CalendarEvent]
     private var missing: Set<String> = []
 
@@ -99,4 +101,6 @@ final class FakeCalendar: CalendarProviding {
         }
         return CalendarEventMatching.closest(to: info, in: candidates).map { .found($0.info, title: $0.title) } ?? .missing
     }
+
+    func openNativeApp() { openNativeAppCalls += 1 }
 }

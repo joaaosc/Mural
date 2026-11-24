@@ -74,6 +74,12 @@ final class EventKitCalendar: CalendarProviding {
         return CalendarEventMatching.closest(to: info, in: candidates).map { .found($0.info, title: $0.title) } ?? .missing
     }
 
+    func openNativeApp() {
+        if !AppleAppCatalog.openApp(bundleID: AppleApp.calendar.bundleID) {
+            NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Calendar.app"))
+        }
+    }
+
     // MARK: Apoio
 
     /// Procura pelo identificador local; se ele se perdeu numa sincronização completa, pelo externo.
