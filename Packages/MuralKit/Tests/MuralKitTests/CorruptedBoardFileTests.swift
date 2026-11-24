@@ -268,10 +268,21 @@ struct CorruptedBoardImportTests {
         }
     }
 
-    /// O que a importação devolveu: o mural novo ou o erro (que tem de ser um `BoardLibraryError`).
+    /// O que a importação devolveu: o mural novo ou a recusa. A recusa é um `BoardLibraryError` ou, quando a biblioteca repassa de
+    /// propósito o erro do repositório (manifesto ou mural ilegível), um `BoardRepositoryError`: os dois são recusa legítima.
     private enum Outcome {
         case imported(BoardRoute)
         case refused(BoardLibraryError)
+        case refusedByRepository(BoardRepositoryError)
+
+        /// A recusa, de qualquer um dos dois tipos, para as mensagens de teste.
+        var refusal: (any Error)? {
+            switch self {
+            case .imported: nil
+            case .refused(let error): error
+            case .refusedByRepository(let error): error
+            }
+        }
     }
 
     /// Importa `package` e confere o que vale para QUALQUER pacote, bom ou estragado: erro sempre tipado; a origem intocada; a
@@ -287,8 +298,10 @@ struct CorruptedBoardImportTests {
             outcome = .imported(try await scenario.destination.library.importPackage(from: package))
         } catch let error as BoardLibraryError {
             outcome = .refused(error)
+        } catch let error as BoardRepositoryError {
+            outcome = .refusedByRepository(error)
         } catch {
-            Issue.record("\(label): erro que não é BoardLibraryError: \(error)")
+            Issue.record("\(label): erro que não é BoardLibraryError nem BoardRepositoryError: \(error)")
             return .refused(.io("\(error)"))
         }
         #expect(try LibraryFixture.snapshot(of: package) == sourceBefore, "\(label): a origem mudou")
@@ -298,7 +311,7 @@ struct CorruptedBoardImportTests {
             at: await scenario.destination.library.importStagingDirectory, includingPropertiesForKeys: nil)
         #expect(staging.isEmpty, "\(label): sobrou pasta de preparo")
         switch outcome {
-        case .refused:
+        case .refused, .refusedByRepository:
             #expect(listedAfter == listedBefore, "\(label): recusou, mas a biblioteca ganhou um mural")
         case .imported(let route):
             #expect(listedAfter == listedBefore + 1, "\(label): importou, mas a biblioteca não ganhou um mural")
@@ -370,7 +383,7 @@ struct CorruptedBoardImportTests {
             try overwrite(file, in: package, with: data)
             let outcome = try await importAndCheck(package, in: scenario, "\(file.rawValue) \(name)")
             // O estado de visualização é opcional: nunca impede a importação do mural.
-            if file == .workspace, case .refused(let error) = outcome {
+            if file == .workspace, let error = outcome.refusal {
                 Issue.record("\(file.rawValue) \(name): o estado de visualização ilegível recusou o mural inteiro (\(error))")
             }
             // O manifesto e o mural são obrigatórios: sem JSON legível a importação recusa.
@@ -394,7 +407,7 @@ struct CorruptedBoardImportTests {
             let package = try scenario.copyOfPackage()
             try overwrite(file, in: package, with: valid.prefix(length))
             let outcome = try await importAndCheck(package, in: scenario, "\(file.rawValue) cortado em \(length) de \(valid.count)")
-            if file == .workspace, case .refused(let error) = outcome {
+            if file == .workspace, let error = outcome.refusal {
                 Issue.record("\(file.rawValue) cortado em \(length): o estado de visualização cortado recusou o mural inteiro (\(error))")
             }
             if file != .workspace, case .imported = outcome {
@@ -418,7 +431,7 @@ struct CorruptedBoardImportTests {
             let package = try scenario.copyOfPackage()
             try overwrite(file, in: package, with: damaged)
             let outcome = try await importAndCheck(package, in: scenario, "\(file.rawValue) byte \(position) trocado (rodada \(round))")
-            if file == .workspace, case .refused(let error) = outcome {
+            if file == .workspace, let error = outcome.refusal {
                 Issue.record("\(file.rawValue) byte \(position) trocado: o estado de visualização recusou o mural inteiro (\(error))")
             }
         }
