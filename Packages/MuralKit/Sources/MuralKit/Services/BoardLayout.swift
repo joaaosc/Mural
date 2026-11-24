@@ -372,11 +372,13 @@ public enum BoardLayout {
     }
 
     /// O mesmo de `importPositions(kinds:anchor:avoiding:gap:)` com o tamanho de cada cartão do lote (`cardSize(for:)` do item).
+    /// `extra` são outros elementos do mural que também ocupam lugar (textos livres, diagramas), com o canto e o tamanho de cada um.
     public static func importPositions(
-        sizes: [(width: Double, height: Double)], anchor: BoardPoint?, avoiding items: [BoardItem], gap: Double = 24
+        sizes: [(width: Double, height: Double)], anchor: BoardPoint?, avoiding items: [BoardItem],
+        alsoAvoiding extra: [(BoardPoint, (width: Double, height: Double))] = [], gap: Double = 24
     ) -> [BoardPoint] {
-        var occupied: [(BoardPoint, (width: Double, height: Double))] = []
-        occupied.reserveCapacity(items.count + sizes.count)
+        var occupied: [(BoardPoint, (width: Double, height: Double))] = extra
+        occupied.reserveCapacity(items.count + extra.count + sizes.count)
         for item in items {
             occupied.append((item.position, size(of: item)))
         }

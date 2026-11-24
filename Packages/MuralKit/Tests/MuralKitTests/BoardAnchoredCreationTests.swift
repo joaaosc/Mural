@@ -1,4 +1,5 @@
 import Foundation
+import MuralDiagram
 import Testing
 
 @testable import MuralKit
@@ -28,6 +29,23 @@ struct BoardAnchoredCreationTests {
         let reminder = ReminderSnapshot(identifier: "R-1", title: "Lembrete")
         let created = model.addReminders([reminder], anchor: BoardPoint(x: 7000, y: 800))
         #expect(center(created[0]) == [7000, 800])
+    }
+
+    @Test("Cartão novo não nasce por cima de texto livre nem de diagrama na mesma âncora")
+    func avoidsFreeTextAndDiagrams() throws {
+        let model = makeModel()
+        let text = model.createFreeText("Solto", anchor: anchor)
+        let textSize = BoardLayout.size(of: text)
+        let sticky = model.createSticky(anchor: anchor)
+        #expect(!BoardLayout.overlaps(sticky.position, BoardLayout.size(of: sticky), text.position, textSize, gap: 0))
+
+        let diagram = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "Nó")]))
+        let frame = try #require(diagram.bounds)
+        #expect(model.addDiagram(diagram))
+        let note = model.createNote(anchor: BoardPoint(x: frame.x + frame.width / 2, y: frame.y + frame.height / 2))
+        #expect(
+            !BoardLayout.overlaps(
+                note.position, BoardLayout.size(of: note), BoardPoint(x: frame.x, y: frame.y), (frame.width, frame.height), gap: 0))
     }
 
     @Test("Com o lugar ocupado, o cartão abre espaço ao redor da âncora sem sobrepor")

@@ -1444,8 +1444,15 @@ public final class BoardModel {
         var placed = items
         let rootIndices = placed.indices.filter { placed[$0].parentID == nil }
         if !rootIndices.isEmpty {
+            // Texto livre e diagrama do mural solto também ocupam lugar: o cartão novo não nasce por cima deles.
+            let others =
+                board.freeTexts.map { (text: BoardFreeText) in (text.position, BoardLayout.size(of: text)) }
+                + board.diagrams.compactMap { diagram in
+                    diagram.bounds.map { (BoardPoint(x: $0.x, y: $0.y), (width: $0.width, height: $0.height)) }
+                }
             let positions = BoardLayout.importPositions(
-                sizes: rootIndices.map { BoardLayout.cardSize(for: placed[$0]) }, anchor: anchor, avoiding: board.rootItems)
+                sizes: rootIndices.map { BoardLayout.cardSize(for: placed[$0]) }, anchor: anchor, avoiding: board.rootItems,
+                alsoAvoiding: others)
             for (index, position) in zip(rootIndices, positions) {
                 placed[index].position = position
             }
