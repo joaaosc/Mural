@@ -283,12 +283,22 @@ struct NoteBodyEditor: NSViewRepresentable {
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         context.coordinator.parent = self
+        sync(scrollView, coordinator: context.coordinator)
+    }
+
+    /// O corpo de `updateNSView`, separado para o teste exercitar o caminho real (um `Context` não se cria à mão).
+    func sync(_ scrollView: NSScrollView, coordinator: Coordinator) {
         guard let textView = scrollView.documentView as? MarkdownSourceTextView else { return }
         configure(textView, controller: controller)
         // Só quando algo veio de fora (outra fonte, texto trocado): o que se digita já é estilizado em `textDidChange`.
         var needsStyle = false
-        if context.coordinator.appliedFonts != fonts {
-            context.coordinator.appliedFonts = fonts
+        // Com composição de método de entrada ou Ferramentas de Escrita ativas o estilizador sai sem fazer nada: a fonte só conta
+        // como aplicada quando ele rodou de verdade, senão o zoom se perderia até a próxima mudança de fonte.
+        let canStyle = !textView.hasMarkedText() && !textView.isWritingToolsActive
+        let fontsChanged = coordinator.appliedFonts != fonts && canStyle
+        let anchor = fontsChanged ? ReadingAnchor(textView) : nil
+        if fontsChanged {
+            coordinator.appliedFonts = fonts
             textView.font = fonts.body
             needsStyle = true
         }
@@ -301,6 +311,8 @@ struct NoteBodyEditor: NSViewRepresentable {
             needsStyle = true
         }
         if needsStyle { MarkdownSourceStyler.apply(fonts, to: textView) }
+        // O refluxo da letra nova muda a altura de tudo: devolve a posição de leitura (o cursor, ou o trecho do alto).
+        anchor?.restore()
     }
 
     private func configure(_ textView: MarkdownSourceTextView, controller: NoteBodyEditorController) {
@@ -330,5 +342,35 @@ struct NoteBodyEditor: NSViewRepresentable {
         func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
             parent.controller.handle(commandSelector, in: textView)
         }
+    }
+}
+
+/// A posição de leitura antes de trocar a fonte: com o campo em edição, a linha do cursor; sem edição, o primeiro trecho visível
+/// do alto, que volta para o alto depois do refluxo.
+@MainActor
+private struct ReadingAnchor {
+    let textView: NSTextView
+    let editing: Bool
+    let topCharacter: Int
+
+    init(_ textView: NSTextView) {
+        self.textView = textView
+        editing = textView.window?.firstResponder === textView
+        topCharacter = textView.characterIndexForInsertion(at: textView.visibleRect.origin)
+    }
+
+    func restore() {
+        if editing {
+            textView.scrollRangeToVisible(textView.selectedRange())
+            return
+        }
+        guard let layout = textView.textLayoutManager, let content = layout.textContentManager else { return }
+        layout.ensureLayout(for: layout.documentRange)
+        guard
+            let location = content.location(content.documentRange.location, offsetBy: topCharacter),
+            let fragment = layout.textLayoutFragment(for: location), let clip = textView.enclosingScrollView?.contentView
+        else { return }
+        clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: fragment.layoutFragmentFrame.minY + textView.textContainerOrigin.y))
+        textView.enclosingScrollView?.reflectScrolledClipView(clip)
     }
 }

@@ -1,6 +1,7 @@
 import AppKit
 import MuralEditorKit
 import MuralKit
+import SwiftUI
 import Testing
 
 @testable import Mural
@@ -132,6 +133,62 @@ struct NoteBodyEditorTests {
         #expect(textView.string == "# Título\ntexto")
         #expect(textView.selectedRange() == NSRange(location: 3, length: 4))
         #expect(textView.undoManager?.canUndo == canUndo)
+    }
+
+    /// O zoom pelo `updateNSView` de verdade: com o cursor no meio de um texto longo, a linha dele continua visível e texto,
+    /// seleção e desfazer ficam como estavam.
+    @Test(arguments: [true, false])
+    func zoomThroughUpdateKeepsReadingPosition(editing: Bool) throws {
+        let text = (0..<300).map { "linha \($0) com algum texto para ocupar espaço" }.joined(separator: "\n")
+        let scrollView = NSScrollView(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
+        let textView = MarkdownSourceTextView(usingTextLayoutManager: true)
+        textView.autoresizingMask = [.width]
+        textView.isVerticallyResizable = true
+        textView.minSize = .zero
+        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        textView.textContainer?.widthTracksTextView = true
+        textView.allowsUndo = true
+        textView.isRichText = false
+        scrollView.documentView = textView
+        let window = NSWindow(
+            contentRect: NSRect(x: -10_000, y: -10_000, width: 300, height: 200), styleMask: [.titled],
+            backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.contentView = scrollView
+        if editing { window.makeFirstResponder(textView) }
+        let regular = EditorFonts(design: .system, size: .medium)
+        let zoomed = EditorFonts(design: .system, size: .medium, scale: 2)
+        textView.string = text
+        MarkdownSourceStyler.apply(regular, to: textView)
+        func editor(_ fonts: EditorFonts) -> NoteBodyEditor {
+            NoteBodyEditor(text: .constant(text), controller: NoteBodyEditorController(), fonts: fonts, onImages: { _ in }, onEscape: {})
+        }
+        let coordinator = NoteBodyEditor.Coordinator(editor(regular))
+        editor(regular).sync(scrollView, coordinator: coordinator)
+
+        let cursor = (text as NSString).range(of: "linha 150 ")
+        textView.setSelectedRange(cursor)
+        textView.scrollRangeToVisible(cursor)
+        // Sem edição, o trecho do alto é o que estava no alto antes do zoom.
+        let topBefore = textView.characterIndexForInsertion(at: textView.visibleRect.origin)
+        let canUndo = textView.undoManager?.canUndo
+        editor(zoomed).sync(scrollView, coordinator: coordinator)
+
+        #expect(textView.string == text)
+        #expect(textView.selectedRange() == cursor)
+        #expect(textView.undoManager?.canUndo == canUndo)
+        #expect(coordinator.appliedFonts == zoomed)
+        let layout = try #require(textView.textLayoutManager)
+        let content = try #require(layout.textContentManager)
+        let location = try #require(content.location(content.documentRange.location, offsetBy: cursor.location))
+        let fragment = try #require(layout.textLayoutFragment(for: location))
+        let line = fragment.layoutFragmentFrame.offsetBy(dx: 0, dy: textView.textContainerOrigin.y)
+        if editing {
+            #expect(textView.visibleRect.intersects(line), "a linha do cursor saiu da área visível")
+        } else {
+            let top = textView.characterIndexForInsertion(at: textView.visibleRect.origin)
+            #expect(abs(top - topBefore) < 60, "o trecho do alto mudou de \(topBefore) para \(top)")
+        }
     }
 
     @Test func replacePendingSwapsMarkerAndMissingTokenFails() {
