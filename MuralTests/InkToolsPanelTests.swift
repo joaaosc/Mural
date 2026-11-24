@@ -35,8 +35,8 @@ struct InkToolsPanelTests {
     func statusHint() {
         #expect(InkWording.statusHint(for: .draw(.pen), showsHowTo: false) == "Lápis · desliga ao soltar · ⇧ mantém")
         #expect(InkWording.statusHint(for: .shape(.curve), showsHowTo: false) == "Curva · desliga ao soltar · ⇧ mantém")
-        #expect(
-            InkWording.statusHint(for: .draw(.pen), showsHowTo: true) == "Lápis · desliga ao soltar · ⇧ mantém · mantenha pressionado e arraste")
+        let howTo = "Lápis · desliga ao soltar · ⇧ mantém · mantenha pressionado e arraste"
+        #expect(InkWording.statusHint(for: .draw(.pen), showsHowTo: true) == howTo)
         #expect(InkWording.statusHint(for: .erase, showsHowTo: false) == "Apagador · desliga ao soltar · ⇧ mantém")
         #expect(InkWording.statusHint(for: .connect, showsHowTo: false, pending: "solte sobre outro cartão").hasSuffix("outro cartão"))
     }
