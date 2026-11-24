@@ -46,6 +46,10 @@ enum LaunchConfiguration {
             try? FileManager.default.removeItem(at: root)
             seedBoards(count: seededBoardCount(arguments: arguments), in: root)
             seedUnreadableOrganization(in: root, arguments: arguments)
+            // `-uiTestingCardTour`: o rascunho de exemplo sai com um cartão de cada tipo, para a prova visual dos tamanhos.
+            if arguments.contains("-uiTestingCardTour") {
+                try? BoardStore(directory: root).save(SampleBoard.cardTour())
+            }
         }
         return BoardStore(directory: root)
     }
