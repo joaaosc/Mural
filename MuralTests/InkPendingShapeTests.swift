@@ -184,7 +184,7 @@ struct InkPendingShapeTests {
     func pendingTexts() {
         #expect(
             InkWording.statusHint(for: .shape(.rectangle), showsHowTo: false, pending: InkWording.pendingShapeHint)
-                == "Retângulo · Esc sai · Arraste as alças · Return conclui · ⌫ apaga")
+                == "Retângulo · ⇧ mantém a ferramenta · Arraste as alças · Return conclui · ⌫ apaga")
         #expect(
             InkWording.statusHint(for: .shape(.curve), showsHowTo: false, pending: InkWording.pendingCurveHint)
                 == "Curva · Arraste as alças · Return continua · Esc conclui · ⌫ apaga")
@@ -294,5 +294,53 @@ struct InkPendingShapeTests {
         harness.ink.commitPendingShape()
         #expect(harness.committed.isEmpty)
         #expect(harness.discarded == [id])
+    }
+
+    // MARK: A ferramenta volta ao ponteiro
+
+    private static func draft() -> InkShapes.Draft {
+        InkShapes.Draft(.rectangle, from: BoardPoint(x: 0, y: 0), to: BoardPoint(x: 100, y: 80), constrained: false)
+    }
+
+    @Test("Fim de um gesto sem Shift desliga a ferramenta; com Shift ela continua")
+    func gestureEndTurnsToolOffUnlessShift() throws {
+        let harness = try Harness()
+        harness.ink.select(.pen)
+        harness.ink.finishGesture(keepingTool: true)
+        #expect(harness.ink.tool == .pen)
+        harness.ink.finishGesture(keepingTool: false)
+        #expect(!harness.ink.isActive)
+    }
+
+    @Test("Forma nas alças só desliga a ferramenta ao ser concluída, e não se foi solta com Shift")
+    func pendingShapeTurnsToolOffOnlyWhenConcluded() throws {
+        let harness = try Harness()
+        harness.ink.select(.rectangle)
+        harness.ink.beginPendingShape(Self.draft())
+        #expect(harness.ink.shape == .rectangle, "solta, a forma fica nas alças e a ferramenta continua")
+        harness.ink.concludePendingShape()
+        #expect(!harness.ink.isActive && harness.committed.count == 1)
+
+        harness.ink.select(.rectangle)
+        harness.ink.beginPendingShape(Self.draft(), keepsTool: true)
+        harness.ink.concludePendingShape()
+        #expect(harness.ink.shape == .rectangle && harness.committed.count == 2)
+    }
+
+    @Test("Trocar de ferramenta com forma nas alças conclui a forma sem desligar nada nem contar ativação")
+    func switchingToolDoesNotTurnOff() throws {
+        let harness = try Harness()
+        harness.ink.select(.rectangle)
+        harness.ink.beginPendingShape(Self.draft())
+        harness.ink.select(.pen)
+        #expect(harness.ink.tool == .pen && harness.committed.count == 1)
+    }
+
+    @Test("Concluir sem forma nas alças não desliga a ferramenta")
+    func concludeWithoutShapeKeepsTool() throws {
+        let harness = try Harness()
+        harness.ink.select(.pen)
+        harness.ink.concludePendingShape()
+        #expect(harness.ink.tool == .pen)
     }
 }

@@ -99,7 +99,7 @@ extension BoardWindowSession {
         {
             return .continued
         }
-        ink.commitPendingShape()
+        ink.concludePendingShape()
         return couldContinue ? .committedWithoutRoom : .committed
     }
 

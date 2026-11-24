@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import MuralKit
 
@@ -29,6 +30,10 @@ extension ConnectorActions {
             delete: { session.deleteConnector(id: $0) }, reverse: { session.reverseConnector(id: $0) },
             canReverse: { session.canReverseConnector(id: $0) },
             setHead: { session.setConnectorHead($0, id: $1) }, setColor: { session.setConnectorColor($0, id: $1) },
-            connect: { _ = session.connect(from: $0, to: $1) })
+            connect: {
+                // Ligação criada é um gesto com efeito: a ferramenta volta ao ponteiro, a não ser que o Shift esteja apertado.
+                guard session.connect(from: $0, to: $1) != nil else { return }
+                session.ink.finishGesture(keepingTool: NSEvent.modifierFlags.contains(.shift))
+            })
     }
 }

@@ -24,20 +24,20 @@ struct InkToolsPanelTests {
         #expect(InkWording.instruction(for: nil) == "Escolha uma ferramenta abaixo ou tecle P, M, H ou E.")
         #expect(
             InkWording.instruction(for: .draw(.pen))
-                == "Mantenha o botão pressionado e arraste no mural. Solte para terminar. Esc sai da ferramenta.")
+                == "Mantenha o botão pressionado e arraste no mural. Solte para terminar. \(InkWording.escapeHint)")
         #expect(InkWording.instruction(for: .draw(.highlighter)) == InkWording.instruction(for: .draw(.marker)))
         #expect(InkWording.instruction(for: .shape(.curve)).hasPrefix(InkShapes.Kind.curve.hint))
         #expect(InkWording.instruction(for: .connect).hasPrefix("Arraste de um cartão até outro."))
         #expect(InkWording.instruction(for: .erase).contains("Mantenha o botão pressionado"))
     }
 
-    @Test("O aviso no mural diz a ferramenta e Esc, e lembra de manter pressionado só nas primeiras vezes")
+    @Test("O aviso no mural diz a ferramenta e o Shift, e lembra de manter pressionado só nas primeiras vezes")
     func statusHint() {
-        #expect(InkWording.statusHint(for: .draw(.pen), showsHowTo: false) == "Lápis · Esc sai")
-        #expect(InkWording.statusHint(for: .shape(.curve), showsHowTo: false) == "Curva · Esc sai")
+        #expect(InkWording.statusHint(for: .draw(.pen), showsHowTo: false) == "Lápis · ⇧ mantém a ferramenta")
+        #expect(InkWording.statusHint(for: .shape(.curve), showsHowTo: false) == "Curva · ⇧ mantém a ferramenta")
         #expect(
-            InkWording.statusHint(for: .draw(.pen), showsHowTo: true) == "Lápis · Esc sai · mantenha pressionado e arraste")
-        #expect(InkWording.statusHint(for: .erase, showsHowTo: false) == "Apagador · Esc sai")
+            InkWording.statusHint(for: .draw(.pen), showsHowTo: true) == "Lápis · ⇧ mantém a ferramenta · mantenha pressionado e arraste")
+        #expect(InkWording.statusHint(for: .erase, showsHowTo: false) == "Apagador · ⇧ mantém a ferramenta")
         #expect(InkWording.statusHint(for: .connect, showsHowTo: false, pending: "solte sobre outro cartão").hasSuffix("outro cartão"))
     }
 

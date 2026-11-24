@@ -90,6 +90,12 @@ final class DrawingUITests: XCTestCase {
             forDuration: 0.1, thenDragTo: start.withOffset(offset), withVelocity: XCUIGestureVelocity(300), thenHoldForDuration: 0.1)
     }
 
+    /// Como `stroke`, mas com o Shift apertado ao soltar: a ferramenta continua ligada para o próximo gesto.
+    @MainActor
+    private func strokeKeepingTool(from start: XCUICoordinate, by offset: CGVector) {
+        XCUIElement.perform(withKeyModifiers: .shift) { stroke(from: start, by: offset) }
+    }
+
     /// Um ponto vazio do mural de exemplo: abaixo dos cartões, à direita da barra de criar cartões.
     @MainActor
     private func emptySpot(_ app: XCUIApplication) -> XCUICoordinate {
@@ -109,6 +115,25 @@ final class DrawingUITests: XCTestCase {
         expectStrokes(Self.noStrokes, in: app, "⌘Z tira o traço")
         app.typeKey("z", modifierFlags: [.command, .shift])
         expectStrokes("1 traço", in: app, "⇧⌘Z devolve o traço")
+    }
+
+    /// Depois de um gesto de desenho a ferramenta volta ao ponteiro (como o Esc): o segundo arrasto não desenha. Com Shift ao soltar,
+    /// ela continua e o segundo arrasto desenha.
+    @MainActor
+    func testToolTurnsOffAfterOneStrokeUnlessShift() throws {
+        let app = launch()
+        let start = emptySpot(app)
+        app.typeKey("p", modifierFlags: [])
+        stroke(from: start, by: CGVector(dx: 160, dy: 0))
+        expectStrokes("1 traço", in: app, "o primeiro arrasto desenha")
+        stroke(from: start.withOffset(CGVector(dx: 0, dy: 40)), by: CGVector(dx: 160, dy: 0))
+        expectStrokesStay("1 traço", in: app, "sem Shift a ferramenta já desligou: o segundo arrasto não desenha")
+
+        app.typeKey("p", modifierFlags: [])
+        strokeKeepingTool(from: start.withOffset(CGVector(dx: 0, dy: 80)), by: CGVector(dx: 160, dy: 0))
+        expectStrokes("2 traços", in: app, "o traço com Shift desenha")
+        stroke(from: start.withOffset(CGVector(dx: 0, dy: 120)), by: CGVector(dx: 160, dy: 0))
+        expectStrokes("3 traços", in: app, "com Shift ao soltar a ferramenta continuou ligada")
     }
 
     @MainActor
@@ -134,6 +159,8 @@ final class DrawingUITests: XCTestCase {
         let start = emptySpot(app)
         app.typeKey("m", modifierFlags: [])
         stroke(from: start, by: CGVector(dx: 160, dy: 30))
+        // A ferramenta volta ao ponteiro depois do primeiro traço: o segundo pede o marcador de novo.
+        app.typeKey("m", modifierFlags: [])
         stroke(from: start.withOffset(CGVector(dx: 0, dy: 50)), by: CGVector(dx: 160, dy: -20))
         expectStrokes("2 traços", in: app, "dois traços de marcador")
 
@@ -154,7 +181,8 @@ final class DrawingUITests: XCTestCase {
         let folder = app.buttons["The Cottage"].firstMatch
         XCTAssertTrue(folder.waitForExistence(timeout: 10))
         app.typeKey("p", modifierFlags: [])
-        folder.click()
+        // Com Shift ao soltar a ferramenta continua ligada, e é o Esc que a desliga.
+        XCUIElement.perform(withKeyModifiers: .shift) { folder.click() }
         expectStrokes("1 traço", in: app, "com o lápis, o clique na pasta vira um pingo de tinta")
         XCTAssertFalse(app.buttons["Voltar"].waitForExistence(timeout: 1), "e a pasta não abre")
 
@@ -212,6 +240,8 @@ final class DrawingUITests: XCTestCase {
         let alphaPoint = alpha.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         todayPoint.click(forDuration: 0.1, thenDragTo: alphaPoint, withVelocity: XCUIGestureVelocity(300), thenHoldForDuration: 0.1)
         XCTAssertTrue(connectors.firstMatch.waitForExistence(timeout: 5), "a ligação de ida entra")
+        // A ferramenta volta ao ponteiro depois de ligar: a volta pede Ligar Cartões de novo.
+        app.typeKey("c", modifierFlags: [])
         alphaPoint.click(forDuration: 0.1, thenDragTo: todayPoint, withVelocity: XCUIGestureVelocity(300), thenHoldForDuration: 0.1)
 
         let predicate = NSPredicate(format: "count == 2")
@@ -272,6 +302,8 @@ final class DrawingUITests: XCTestCase {
         app.typeKey("z", modifierFlags: [.command, .shift])
         expectStrokes("1 traço", in: app, "⇧⌘Z devolve o retângulo")
 
+        // Return concluiu a forma e a ferramenta voltou ao ponteiro: o retângulo seguinte pede a ferramenta de novo.
+        app.typeKey("r", modifierFlags: [])
         // Outro retângulo nas alças, à esquerda do primeiro e acima da barra de criar: ⌘Z o conclui e o tira, e o primeiro fica.
         stroke(from: start.withOffset(CGVector(dx: -260, dy: 0)), by: CGVector(dx: 120, dy: -60))
         expectStrokesStay("1 traço", in: app, "o segundo retângulo fica nas alças")
@@ -281,8 +313,7 @@ final class DrawingUITests: XCTestCase {
         expectStrokes("2 traços", in: app, "⇧⌘Z devolve o retângulo que estava nas alças")
     }
 
-    /// A curva solta tem duas alças sobre ela; puxar uma faz um arco. Esc conclui a curva e deixa a ferramenta ligada; o
-    /// segundo Esc a desliga.
+    /// A curva solta tem duas alças sobre ela; puxar uma faz um arco. Esc conclui a curva e a ferramenta volta ao ponteiro.
     @MainActor
     func testCurveEscapeConcludesThenLeaves() throws {
         let app = launchWithSidebar()
@@ -300,9 +331,7 @@ final class DrawingUITests: XCTestCase {
 
         app.typeKey(.escape, modifierFlags: [])
         expectStrokes("1 traço", in: app, "Esc grava a curva")
-        XCTAssertTrue(wait(for: curve) { $0.isSelected }, "e a curva continua escolhida")
-        app.typeKey(.escape, modifierFlags: [])
-        expectTool("ink-tool-none", in: app, "o segundo Esc desliga a ferramenta")
+        expectTool("ink-tool-none", in: app, "concluir a curva desliga a ferramenta")
         expectStrokes("1 traço", in: app, "a curva continua no mural")
     }
 

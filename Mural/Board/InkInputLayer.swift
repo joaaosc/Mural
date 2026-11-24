@@ -211,13 +211,13 @@ struct InkInputLayer: View {
                 switch mode {
                 case .draw(let tool):
                     state.extendStroke(from: value.startLocation, to: value.location, zoom: zoom)
-                    finishStroke(tool: tool)
+                    if finishStroke(tool: tool) { ink.finishGesture(keepingTool: Self.isShiftDown) }
                 case .shape(let kind):
                     dragShape(kind, value)
                     finishShape()
                 case .erase:
                     erase(from: value.startLocation, to: value.location)
-                    finishErasing()
+                    if finishErasing() { ink.finishGesture(keepingTool: Self.isShiftDown) }
                 case .connect:
                     state.endGesture()
                 }
@@ -227,14 +227,20 @@ struct InkInputLayer: View {
     // MARK: Desenhar
 
     /// Soltar grava o traço: os pontos simplificados (o desenho suaviza depois), a cor, a largura e a ferramenta de agora.
-    private func finishStroke(tool: InkTool) {
+    /// - Returns: se o traço entrou no mural; recusado (teto de traços, sem permissão) ele não conta como gesto feito.
+    private func finishStroke(tool: InkTool) -> Bool {
         let points = state.livePoints.map { BoardPoint(x: $0.x, y: $0.y) }
         state.livePoints = []
-        guard !points.isEmpty else { return }
+        guard !points.isEmpty else { return false }
         let stroke = InkStroke(
             points: InkGeometry.simplified(points, tolerance: Self.simplifyTolerance), width: width, color: color, tool: tool)
+        let before = model.board.ink.count
         onAddStroke(stroke)
+        return model.board.ink.count > before
     }
+
+    /// O Shift como está ao soltar o botão: mantém a ferramenta ligada para o próximo gesto (`InkToolbox.finishGesture`).
+    private static var isShiftDown: Bool { NSEvent.modifierFlags.contains(.shift) }
 
     // MARK: Formas
 
@@ -265,7 +271,7 @@ struct InkInputLayer: View {
             let offset = CGSize(width: center.x - location.x, height: center.y - location.y)
             return .handle(handle, id: pending.id, offset: offset, origin: pending.draft)
         }
-        ink.commitPendingShape()
+        ink.concludePendingShape()
         return .newShape
     }
 
@@ -290,6 +296,7 @@ struct InkInputLayer: View {
     private func finishShape() {
         let drag = state.shapeDrag
         let draft = state.shapeDraft
+        let keepsTool = state.shapeConstrained
         let isShape = state.livePoints.count > 1
         state.livePoints = []
         state.shapeDrag = nil
@@ -301,7 +308,7 @@ struct InkInputLayer: View {
             if state.handlePointer == .dragging { state.handlePointer = ink.hasPendingShape ? .over : .none }
         case .newShape?, nil:
             guard let draft, isShape else { return }
-            ink.beginPendingShape(draft)
+            ink.beginPendingShape(draft, keepsTool: keepsTool)
             // Quem não vê não sabe que a forma ficou esperando ajuste: o VoiceOver avisa.
             let announcement =
                 draft.kind == .curve ? InkWording.pendingCurveAnnouncement : InkWording.pendingShapeAnnouncement
@@ -334,12 +341,14 @@ struct InkInputLayer: View {
     }
 
     /// Soltar apaga de uma vez os traços encostados: uma entrada de desfazer por passada.
-    private func finishErasing() {
+    /// - Returns: se algum traço foi apagado; passada sem encostar em nada não conta como gesto feito.
+    private func finishErasing() -> Bool {
         lastEraserPoint = nil
         let erased = state.erasing
-        guard !erased.isEmpty else { return }
+        guard !erased.isEmpty else { return false }
         onRemoveStrokes(erased)
         state.erasing = []
+        return true
     }
 
     /// O último ponto onde o apagador encostou neste arrasto; guardado fora do `@State` porque só serve à conta do próximo trecho.

@@ -118,6 +118,8 @@ struct PendingInkShape: Equatable, Identifiable {
     let color: InkColor
     let width: Double
     let tool: InkTool
+    /// A forma foi solta com Shift: ao ser concluída a ferramenta continua ligada (`InkToolbox.concludePendingShape`).
+    var keepsTool = false
 
     /// A ponta da seta cresce com a espessura, com um mínimo legível.
     static func arrowHeadLength(width: Double) -> Double { max(10, width * 4) }
@@ -281,13 +283,31 @@ final class InkToolbox {
         mode = nil
     }
 
+    /// O ponto único da regra "a ferramenta volta ao ponteiro": um gesto com efeito terminou (traço gravado, traços apagados,
+    /// ligação criada). Sem Shift ao soltar, a ferramenta se desliga como no Esc; com Shift, fica para o próximo gesto. Gesto
+    /// sem efeito (clique sem arrastar, traço recusado) não chama isto.
+    func finishGesture(keepingTool: Bool) {
+        guard !keepingTool else { return }
+        deactivate()
+    }
+
+    /// Conclui a forma nas alças por uma ação da pessoa (Return, clique fora, Esc, teclado que saiu do mural). É o fim do gesto
+    /// da forma: a ferramenta se desliga, a não ser que a forma tenha sido solta com Shift. Os caminhos de sistema (trocar de
+    /// ferramenta, gravar, sair da aba) seguem em `commitPendingShape`, que não mexe na ferramenta.
+    func concludePendingShape() {
+        guard let shape = pendingShape else { return }
+        commitPendingShape()
+        finishGesture(keepingTool: shape.keepsTool)
+    }
+
     // MARK: Forma nas alças
 
     /// A forma solta vai para as alças, com a cor, a espessura e o estilo de agora. Uma forma que ainda estivesse nas alças é
     /// concluída antes (o arrasto de uma forma nova já a conclui no começo; aqui é só a garantia).
-    func beginPendingShape(_ draft: InkShapes.Draft) {
+    func beginPendingShape(_ draft: InkShapes.Draft, keepsTool: Bool = false) {
         commitPendingShape()
-        let shape = PendingInkShape(id: UUID(), draft: draft, color: color, width: width, tool: strokeTool)
+        let shape = PendingInkShape(
+            id: UUID(), draft: draft, color: color, width: width, tool: strokeTool, keepsTool: keepsTool)
         pendingShape = shape
         hasPendingShape = true
         refreshCanContinue()
@@ -479,7 +499,9 @@ enum InkWording {
     /// O que Ligar Cartões faz, em uma frase, para o painel.
     static let connectSummary = "Liga dois cartões com uma seta."
     /// Fim das instruções de quem desenha: como sair da ferramenta.
-    static let escapeHint = "Esc sai da ferramenta."
+    static let escapeHint = "Depois de cada gesto a ferramenta desliga; Shift ao soltar a mantém. Esc sai."
+    /// O trecho do aviso no mural que ensina a manter a ferramenta.
+    static let keepToolHint = "⇧ mantém a ferramenta"
 
     /// O que fazer com a forma recém-desenhada, ainda nas alças: o aviso no mural acrescenta isto.
     static let pendingShapeHint = "Arraste as alças · Return conclui · ⌫ apaga"
@@ -512,7 +534,7 @@ enum InkWording {
         case nil: "Escolha uma ferramenta abaixo ou tecle P, M, H ou E."
         case .draw: "Mantenha o botão pressionado e arraste no mural. Solte para terminar. \(escapeHint)"
         case .erase: "Mantenha o botão pressionado e arraste sobre os traços para apagá-los. \(escapeHint)"
-        case .shape(let kind): "\(kind.hint). \(escapeHint)"
+        case .shape(let kind): "\(kind.hint). Forma solta com Shift mantém a ferramenta. \(escapeHint)"
         case .connect: "Arraste de um cartão até outro. \(escapeHint)"
         }
     }
@@ -529,14 +551,14 @@ enum InkWording {
 
     static let howToSuffix = "mantenha pressionado e arraste"
 
-    /// O aviso pequeno sobre o mural com uma ferramenta ligada: “Lápis · Esc sai”. Nas primeiras ativações lembra também de
+    /// O aviso pequeno sobre o mural com uma ferramenta ligada: “Lápis · ⇧ mantém a ferramenta”. Nas primeiras ativações lembra também de
     /// manter o botão pressionado. `pending` é o ponto de entrada para o texto de uma forma já começada (a frente das formas
     /// o preenche); vazio, nada é acrescentado.
     static func statusHint(for mode: InkToolbox.Mode, showsHowTo: Bool, pending: String? = nil) -> String {
         var parts = [toolName(for: mode)]
         let hasPending = pending.map { !$0.isEmpty } ?? false
-        // Com uma curva nas alças o primeiro Esc a conclui, não sai da ferramenta: o "Esc sai" genérico não vale.
-        if !(hasPending && mode == .shape(.curve)) { parts.append("Esc sai") }
+        // Com uma curva nas alças o aviso é o da curva (Return continua, Esc conclui): o texto genérico não vale.
+        if !(hasPending && mode == .shape(.curve)) { parts.append(keepToolHint) }
         if let pending, hasPending { parts.append(pending) }
         if showsHowTo { parts.append(howToSuffix) }
         return parts.joined(separator: " · ")

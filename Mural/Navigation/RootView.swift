@@ -305,7 +305,7 @@ private struct LoadedRootView: View {
             guard !isFocused, session.ink.hasPendingShape else { return }
             Task { @MainActor in
                 guard session.ink.hasPendingShape, !isCanvasFocused else { return }
-                session.ink.commitPendingShape()
+                session.ink.concludePendingShape()
             }
         }
         // Depois de escolher o mural na barra lateral, o teclado volta para ele (⌘V, Esc).
@@ -702,9 +702,10 @@ private struct LoadedRootView: View {
             readingTools.clearSearch()
             return .handled
         }
-        // A forma nas alças é concluída primeiro, e a ferramenta continua ligada para a próxima: um segundo Esc a desliga.
+        // A forma nas alças é concluída primeiro; concluir já desliga a ferramenta, a não ser que a forma tenha sido solta com
+        // Shift (então um segundo Esc a desliga).
         if session.ink.hasPendingShape {
-            session.ink.commitPendingShape()
+            session.ink.concludePendingShape()
             return .handled
         }
         // A ferramenta de desenho só existe no mural, sem marcação, edição ou pasta aberta: desligá-la vem primeiro e não

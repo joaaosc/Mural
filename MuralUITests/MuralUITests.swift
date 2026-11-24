@@ -162,9 +162,12 @@ final class MuralUITests: XCTestCase {
                 let start = window.coordinate(
                     withNormalizedOffset: CGVector(
                         dx: 0.08 + Double(index % 6) * 0.13, dy: 0.2 + Double(index / 6) * 0.12))
-                start.click(
-                    forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 110, dy: 50)), withVelocity: XCUIGestureVelocity(240),
-                    thenHoldForDuration: 0.05)
+                // Shift ao soltar mantém o lápis ligado; sem ele a ferramenta voltaria ao ponteiro depois do primeiro traço.
+                XCUIElement.perform(withKeyModifiers: .shift) {
+                    start.click(
+                        forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 110, dy: 50)),
+                        withVelocity: XCUIGestureVelocity(240), thenHoldForDuration: 0.05)
+                }
             }
         }
 
