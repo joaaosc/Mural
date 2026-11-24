@@ -16,8 +16,8 @@ public enum ImportError: Error, Equatable, Sendable {
 extension ImportError: LocalizedError {
     public var errorDescription: String? {
         switch self {
-        case .protectedBook: "Este livro tem proteção (DRM) e não pode ser adicionado ao Mural."
-        case .fixedLayoutBook: "Este livro tem páginas de layout fixo, que o Mural ainda não sabe mostrar."
+        case .protectedBook: "Este livro tem proteção (DRM) e não pode ser adicionado ao Buvard."
+        case .fixedLayoutBook: "Este livro tem páginas de layout fixo, que o Buvard ainda não sabe mostrar."
         case .unreadableBook: "Não foi possível ler este livro: o arquivo EPUB está danificado ou incompleto."
         case .fileNotFound, .unsupportedType, .emptyText: nil
         }

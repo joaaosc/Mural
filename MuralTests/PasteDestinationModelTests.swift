@@ -432,7 +432,7 @@ struct PasteDestinationModelTests {
         #expect(PasteKindWording.summary(unavailable: "Motivo", board: "Obra") == "Motivo")
     }
 
-    // MARK: Texto do Editor do Mural
+    // MARK: Texto do Editor do Buvard
 
     /// Uma caixa de saída na pasta temporária da biblioteca, com um rascunho já enviado.
     private func sentDraft(_ sent: TextEditorDocument, in workspace: DestinationWorkspace) async throws -> (EditorOutbox, UUID) {
@@ -469,10 +469,10 @@ struct PasteDestinationModelTests {
         workspace.directory.appendingPathComponent(EditorDraftInbox.copyPrefix + id.uuidString, isDirectory: true)
     }
 
-    @Test("O endereço do Editor do Mural traz o rascunho à galeria, que cola o texto dele e grava o recibo")
+    @Test("O endereço do Editor do Buvard traz o rascunho à galeria, que cola o texto dele e grava o recibo")
     func helperDraftIsPastedAndAcknowledged() async throws {
         let workspace = try await DestinationWorkspace(boards: ["Casa"])
-        workspace.document.text = "Do editor do Mural"
+        workspace.document.text = "Do editor do Buvard"
         let model = workspace.makeModel()
         let (box, id) = try await sentDraft("Comprar pão", in: workspace)
         var opened = 0
@@ -536,7 +536,7 @@ struct PasteDestinationModelTests {
         inbox.destination = workspace.makeModel()
         inbox.receive(try Self.pasteURL(for: id))
         await inbox.waitUntilIdle()
-        #expect(opened == 0 && failures.messages == ["O texto do Editor do Mural não pôde ser lido."])
+        #expect(opened == 0 && failures.messages == ["O texto do Editor do Buvard não pôde ser lido."])
         #expect(box.outcome(for: id) == .cancelled)
         await workspace.finish()
     }
@@ -581,7 +581,7 @@ struct PasteDestinationModelTests {
         await workspace.finish()
     }
 
-    @Test("Rascunho com imagem: as imagens são copiadas para o Mural, o colar funciona sem a caixa de saída e a cópia sai depois")
+    @Test("Rascunho com imagem: as imagens são copiadas para o Buvard, o colar funciona sem a caixa de saída e a cópia sai depois")
     func draftWithImagesSurvivesTheOutbox() async throws {
         let workspace = try await DestinationWorkspace(boards: ["Casa"])
         let model = workspace.makeModel()

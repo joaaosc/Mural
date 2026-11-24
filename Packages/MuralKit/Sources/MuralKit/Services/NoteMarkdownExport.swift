@@ -1,7 +1,7 @@
 import Foundation
 import StretchText
 
-/// Texto de uma nota como Markdown puro, sem nada interno do Mural. A regra: o texto da nota, com as quebras de linha explícitas
+/// Texto de uma nota como Markdown puro, sem nada interno do Buvard. A regra: o texto da nota, com as quebras de linha explícitas
 /// (dois espaços no fim da linha), e só mudam as linhas internas (cartão embutido `mural-card:`, imagem da nota com `"NN%"`,
 /// marcador provisório `mural-colando:`).
 /// Puro: não toca em arquivos, na rede nem em AppKit; o app decide o texto de cada cartão e o caminho de cada imagem.
@@ -84,7 +84,7 @@ public enum NoteMarkdownExport {
     // MARK: Quebras de linha
 
     /// No Mural cada linha do texto é uma linha na tela; no Markdown padrão uma quebra simples vira espaço. Dois espaços no fim da linha
-    /// (menos a última do bloco) mantêm a quebra fora do Mural. Só parágrafo, item de lista e citação; código, tabela, título e a linha
+    /// (menos a última do bloco) mantêm a quebra fora do Buvard. Só parágrafo, item de lista e citação; código, tabela, título e a linha
     /// de cartão (uma linha por bloco, com linha em branco em volta) ficam como estão.
     private static func withHardBreaks(_ markdown: String) -> String {
         let segments = TextSegmenter.segment(markdown).segments

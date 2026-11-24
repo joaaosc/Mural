@@ -190,7 +190,7 @@ struct MusicPlaybackTests {
     func otherErrors() async throws {
         let cases: [(MusicPlaybackError, String)] = [
             (.notFound, "Não foi possível achar “Álbum A” no Apple Music."),
-            (.notPlayable, "Este item não tem como tocar pelo Mural. Abra no Música."),
+            (.notPlayable, "Este item não tem como tocar pelo Buvard. Abra no Música."),
             (.failed, "Não foi possível tocar “Álbum A”. Confira a conexão e a conta do Apple Music."),
         ]
         for (error, message) in cases {

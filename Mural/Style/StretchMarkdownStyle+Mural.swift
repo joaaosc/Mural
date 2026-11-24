@@ -3,7 +3,7 @@ import StretchTextUI
 import SwiftUI
 
 extension StretchMarkdownStyle {
-    /// Página de leitura da nota: corpo e títulos serifados, como o texto corrido do Mural.
+    /// Página de leitura da nota: corpo e títulos serifados, como o texto corrido do Buvard.
     static let notePage = makeNotePage(scale: 1, design: .serif)
 
     /// Texto de abertura das listas, acima dos itens.

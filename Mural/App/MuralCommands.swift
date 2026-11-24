@@ -3,7 +3,7 @@ import MuralEditorKit
 import MuralKit
 import SwiftUI
 
-/// Itens de menu do Mural. O que é do mural aberto vai à aba focada (`FocusedBoardActions`); abas,
+/// Itens de menu do Buvard. O que é do mural aberto vai à aba focada (`FocusedBoardActions`); abas,
 /// novo mural e importação vão às abas da janela (`MuralTabs`), que existem mesmo sem janela.
 struct MuralCommands: Commands {
     let tabs: MuralTabs
@@ -26,7 +26,7 @@ struct MuralCommands: Commands {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
-    /// ⌘W fecha a aba, como no Safari; fora da janela do Mural (um painel, por exemplo), fecha o que está na frente.
+    /// ⌘W fecha a aba, como no Safari; fora da janela do Buvard (um painel, por exemplo), fecha o que está na frente.
     private func closeTab() {
         if let key = NSApp.keyWindow, key !== tabs.window {
             key.performClose(nil)
@@ -187,7 +187,7 @@ struct MuralCommands: Commands {
             Button("Buscar nos Murais") { tabs.focusSearchField() }
                 .disabled(!tabs.canToggleSidebar)
                 .keyboardShortcut("f", modifiers: [.command, .option])
-            // Painel flutuante com busca aproximada sobre murais, cartões do mural aberto e comandos. Só com a janela do Mural em
+            // Painel flutuante com busca aproximada sobre murais, cartões do mural aberto e comandos. Só com a janela do Buvard em
             // foco: o painel mora nela.
             // Com uma nota em edição, ⌘K é do link (Formatar › Link…), como nos editores do sistema; o item segue no menu e na barra.
             Button("Abrir Rápido…") { tabs.presentQuickOpen() }
@@ -309,16 +309,16 @@ struct MuralCommands: Commands {
             Divider()
             // O mesmo painel do ícone na barra de menus, aberto no meio da tela.
             Button("Abrir Painel de Murais") { MenuBarController.shared.presentCentered() }
-            // O Editor do Mural (app separado) ou a janela do editor no Mural, conforme os Ajustes.
+            // O Editor do Buvard (app separado) ou a janela do editor no Mural, conforme os Ajustes.
             Button("Abrir Editor de Texto") { EditorHelperLauncher.showEditor() }
             Divider()
         }
-        // O app não tem Livro de Ajuda: o item padrão "Ajuda do Mural" ficava apagado. Aqui ele abre o tutorial.
+        // O app não tem Livro de Ajuda: o item padrão "Ajuda do Buvard" ficava apagado. Aqui ele abre o tutorial.
         CommandGroup(replacing: .help) {
-            Button("Ajuda do Mural") { tabs.requestTutorial() }
+            Button("Ajuda do Buvard") { tabs.requestTutorial() }
                 .keyboardShortcut("?", modifiers: .command)
             // A tela da primeira abertura, a qualquer momento.
-            Button("Boas-vindas ao Mural") {
+            Button("Boas-vindas ao Buvard") {
                 WelcomeRequests.shared.request()
                 tabs.showWindow()
             }

@@ -29,11 +29,11 @@ extension BoardRepositoryError: LocalizedError {
         case .corruptedBoard:
             "O conteúdo do mural está ilegível."
         case .futureManifestSchema(let version):
-            "Este mural foi salvo por uma versão mais nova do Mural (formato \(version))."
+            "Este mural foi salvo por uma versão mais nova do Buvard (formato \(version))."
         case .futureBoardFormat(let version):
-            "Este mural foi salvo por uma versão mais nova do Mural (formato \(version)). Nada foi alterado."
+            "Este mural foi salvo por uma versão mais nova do Buvard (formato \(version)). Nada foi alterado."
         case .futureWorkspaceSchema(let version):
-            "O estado visual deste mural vem de uma versão mais nova do Mural (formato \(version))."
+            "O estado visual deste mural vem de uma versão mais nova do Buvard (formato \(version))."
         case .staleRevision:
             "Uma versão mais nova deste mural já foi salva; a alteração antiga foi descartada."
         case .conflictingRevision:
@@ -54,7 +54,7 @@ extension BoardLibraryError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .futureSchema(let version):
-            "A biblioteca foi salva por uma versão mais nova do Mural (formato \(version))."
+            "A biblioteca foi salva por uma versão mais nova do Buvard (formato \(version))."
         case .unavailableRoute:
             "Este mural não está mais disponível. Ele pode ter sido renomeado, promovido ou apagado."
         case .invalidPackage(let url):
@@ -98,7 +98,7 @@ extension BoardPortablePackageError: LocalizedError {
             "As informações do pacote estão ilegíveis."
         case .futureManifestSchema(let version), .futureBoardSchema(let version),
             .futureWorkspaceSchema(let version):
-            "O pacote foi criado por uma versão mais nova do Mural (formato \(version))."
+            "O pacote foi criado por uma versão mais nova do Buvard (formato \(version))."
         case .invalidBoard:
             "O conteúdo do pacote está ilegível."
         case .tooManyItems(let limit):

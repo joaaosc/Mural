@@ -3,13 +3,13 @@ import MuralEditorKit
 import OSLog
 import SwiftUI
 
-/// Editor do Mural: app auxiliar que vai dentro do pacote do Mural (`Contents/Helpers`), com ícone, nome e menus próprios, e o
+/// Editor do Buvard: app auxiliar que vai dentro do pacote do Buvard (`Contents/Helpers`), com ícone, nome e menus próprios, e o
 /// próprio contêiner da sandbox. Hospeda o editor de texto do pacote `MuralEditorKit`, com os serviços que cabem nele
 /// (`HelperEditorServices`). "Colar no Mural…" grava o texto na caixa de saída do grupo e abre `mural://paste?draft=<id>` no Mural
 /// que contém o auxiliar (`EditorDraftSender`); a etiqueta do canto diz onde o texto foi colado.
 ///
 /// O texto é guardado sozinho (`EditorAutosave`): volta na abertura seguinte e é gravado a cada mudança, ao fechar a janela e ao sair,
-/// sem perguntar nada. Por isso o auxiliar também sai quando o Mural sai (`MuralExitWatcher`), sem perder o que a pessoa escrevia.
+/// sem perguntar nada. Por isso o auxiliar também sai quando o Buvard sai (`MuralExitWatcher`), sem perder o que a pessoa escrevia.
 ///
 /// Uma `Window` só: fechar a janela encerra o auxiliar, sem mexer no Mural.
 @main
@@ -28,13 +28,13 @@ struct EditorApp: App {
         // de a pessoa escrever; as gravações esperam esse retorno (um editor ainda vazio apagaria o rascunho que ia voltar).
         session.keepsTextOnClose = true
         Task { _ = await EditorAutosave.shared?.restore(into: session.document) }
-        // Rascunhos esquecidos (o Mural não colou, um dos dois saiu antes) saem depois de um dia.
+        // Rascunhos esquecidos (o Buvard não colou, um dos dois saiu antes) saem depois de um dia.
         Task.detached(priority: .utility) { EditorOutbox.shared()?.sweep() }
     }
 
     var body: some Scene {
-        Window("Editor do Mural", id: TextEditorWindow.sceneID) {
-            TextEditorView(session: session, title: "Editor do Mural")
+        Window("Editor do Buvard", id: TextEditorWindow.sceneID) {
+            TextEditorView(session: session, title: "Editor do Buvard")
                 .environment(\.editorServices, services)
                 .overlay(alignment: .bottomLeading) {
                     DraftStatusLabel(status: sender.status)
@@ -78,12 +78,12 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
     private let muralWatcher = MuralExitWatcher()
 
     /// A aparência escolhida no Mural (Automática, Clara ou Escura) vale aqui também. Relida ao voltar para a frente: a
-    /// pessoa pode ter trocado nos Ajustes do Mural com o editor aberto atrás.
+    /// pessoa pode ter trocado nos Ajustes do Buvard com o editor aberto atrás.
     func applicationWillFinishLaunching(_ notification: Notification) {
         Self.applyAppearance()
     }
 
-    /// O auxiliar não fica aberto sem o Mural (regra 2.4.5(iii) da App Store): quando o Mural sai, ele sai também, pelo caminho
+    /// O auxiliar não fica aberto sem o Buvard (regra 2.4.5(iii) da App Store): quando o Buvard sai, ele sai também, pelo caminho
     /// normal de sair (`applicationShouldTerminate`), que guarda o texto.
     func applicationDidFinishLaunching(_ notification: Notification) {
         muralWatcher.start {
@@ -133,15 +133,15 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// Avisa quando o Mural sai. O sistema não manda `didTerminateApplicationNotification` de apps em segundo plano, e o Mural vira um
+/// Avisa quando o Buvard sai. O sistema não manda `didTerminateApplicationNotification` de apps em segundo plano, e o Buvard vira um
 /// deles quando fica só na barra de menus (sem janela, política `.accessory`); por isso observa a lista de apps abertos
-/// (`runningApplications`), que vale para todos, como a documentação do sistema indica. Só avisa quando o Mural estava aberto e
-/// deixou de estar: com o auxiliar aberto sozinho (o Mural fechado), nada acontece até o Mural abrir e sair.
+/// (`runningApplications`), que vale para todos, como a documentação do sistema indica. Só avisa quando o Buvard estava aberto e
+/// deixou de estar: com o auxiliar aberto sozinho (o Buvard fechado), nada acontece até o Buvard abrir e sair.
 @MainActor
 final class MuralExitWatcher {
     private static let muralIdentifier = "com.joaocosta.Mural"
     /// O caminho de saída fica no registro do sistema: é o comportamento que a revisão da App Store confere, e sem ele não há como
-    /// saber, numa falha, se o aviso da saída do Mural chegou.
+    /// saber, numa falha, se o aviso da saída do Buvard chegou.
     static let logger = Logger(subsystem: "com.joaocosta.Mural.Editor", category: "Saída")
 
     private var observation: NSKeyValueObservation?
@@ -151,7 +151,7 @@ final class MuralExitWatcher {
     func start(onExit: @escaping @MainActor () -> Void) {
         self.onExit = onExit
         muralWasRunning = Self.isMuralRunning()
-        Self.logger.notice("Acompanhando o Mural (aberto agora: \(self.muralWasRunning))")
+        Self.logger.notice("Acompanhando o Buvard (aberto agora: \(self.muralWasRunning))")
         observation = NSWorkspace.shared.observe(\.runningApplications) { [weak self] _, _ in
             Task { @MainActor in self?.runningApplicationsDidChange() }
         }
@@ -160,10 +160,10 @@ final class MuralExitWatcher {
     private func runningApplicationsDidChange() {
         let isRunning = Self.isMuralRunning()
         let exited = muralWasRunning && !isRunning
-        Self.logger.debug("Lista de apps mudou (Mural aberto: \(isRunning))")
+        Self.logger.debug("Lista de apps mudou (Buvard aberto: \(isRunning))")
         muralWasRunning = isRunning
         if exited {
-            Self.logger.notice("O Mural saiu: o auxiliar sai também")
+            Self.logger.notice("O Buvard saiu: o auxiliar sai também")
             onExit?()
         }
     }

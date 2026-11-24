@@ -144,7 +144,7 @@ struct QuickOpenModelTests {
         // Sem mural aberto: os de janela entram, os do mural da frente não.
         #expect(byTitle["Novo Mural…"]?.shortcut == "⌘N")
         #expect(byTitle["Abrir Mural…"]?.shortcut == "⌘O")
-        #expect(byTitle["Ajuda do Mural"] != nil)
+        #expect(byTitle["Ajuda do Buvard"] != nil)
         #expect(byTitle["Novo Card de Texto"] == nil)
         #expect(byTitle["Renomear Mural…"] == nil)
         #expect(byTitle["Fechar Aba"] == nil)

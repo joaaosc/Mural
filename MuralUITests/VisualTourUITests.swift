@@ -269,7 +269,7 @@ private final class Tour {
             stop(27 + page, "boas-vindas-\(page)", reset: page == 5) {
                 if page == 1 {
                     try onBoard()
-                    try chooseMenuCommand("Boas-vindas ao Mural")
+                    try chooseMenuCommand("Boas-vindas ao Buvard")
                     try appear("welcome-sheet", timeout: 5)
                 } else {
                     try press("welcome-next")
@@ -735,7 +735,7 @@ private final class Tour {
         var box = CGRect(x: 0, y: 0, width: 612, height: 792)
         guard let context = CGContext(url as CFURL, mediaBox: &box, nil) else { throw TourFailure("não foi possível criar o PDF de teste") }
         let pages = [
-            "Primeira página sobre o Mural: um quadro para guardar ideias.",
+            "Primeira página sobre o Buvard: um quadro para guardar ideias.",
             "Segunda página com outra menção ao mural, em minúsculas.",
             "Terceira página, sem nenhuma das palavras buscadas.",
         ]

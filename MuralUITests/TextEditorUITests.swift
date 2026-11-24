@@ -11,7 +11,7 @@ final class TextEditorUITests: XCTestCase {
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
-        // O editor dentro do Mural: com a opção dos Ajustes desligada, o menu abre a janela do próprio app.
+        // O editor dentro do Buvard: com a opção dos Ajustes desligada, o menu abre a janela do próprio app.
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-editorAsSeparateApp", "NO", "-uiTesting"]
         app.launch()
         app.activate()

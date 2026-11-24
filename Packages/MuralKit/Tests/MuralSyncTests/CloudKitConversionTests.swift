@@ -201,7 +201,7 @@ struct CloudKitConversionTests {
         #expect(try CloudRecord(record).fields == ["title": .string("Conhecido")])
     }
 
-    @Test("Chave conhecida com tipo que o Mural não usa (data, referência, lista) é erro de conversão")
+    @Test("Chave conhecida com tipo que o Buvard não usa (data, referência, lista) é erro de conversão")
     func unsupportedTypeIsAnError() {
         let reference = CKRecord.Reference(recordID: ckRecord().recordID, action: .none)
         let values: [(key: String, value: any CKRecordValue)] = [

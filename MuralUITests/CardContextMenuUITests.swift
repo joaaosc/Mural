@@ -192,7 +192,7 @@ final class CardContextMenuUITests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
     }
 
-    /// "Copiar como Markdown" põe na área de transferência o texto da nota, com o título e sem a sintaxe interna do Mural.
+    /// "Copiar como Markdown" põe na área de transferência o texto da nota, com o título e sem a sintaxe interna do Buvard.
     @MainActor
     func testCopyAsMarkdownPutsPlainTextOnThePasteboard() throws {
         let app = launch()
@@ -211,7 +211,7 @@ final class CardContextMenuUITests: XCTestCase {
         wait(for: [XCTNSPredicateExpectation(predicate: copied, object: nil)], timeout: 10)
         let text = try XCTUnwrap(NSPasteboard.general.string(forType: .string), "a área de transferência deveria ter texto")
         XCTAssertTrue(text.contains("Design Philosophy"), "o texto deveria ter o título da nota")
-        XCTAssertFalse(text.contains("mural-card:"), "nada interno do Mural no texto")
+        XCTAssertFalse(text.contains("mural-card:"), "nada interno do Buvard no texto")
         XCTAssertTrue(text.hasSuffix("\n"), "o texto termina com quebra de linha")
     }
 

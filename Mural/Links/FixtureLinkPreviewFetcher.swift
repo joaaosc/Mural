@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 nonisolated struct FixtureLinkPreviewFetcher: LinkPreviewFetching {
     func fetchPreview(for request: LinkPreviewRequest) async throws -> FetchedLinkPreview {
         FetchedLinkPreview(
-            title: "Página de exemplo", siteName: "Exemplo", summary: "Resumo de teste do Mural.",
+            title: "Página de exemplo", siteName: "Exemplo", summary: "Resumo de teste do Buvard.",
             imageData: Self.png(width: 640, height: 335, color: (0.2, 0.5, 0.8)),
             iconData: Self.png(width: 64, height: 64, color: (0.9, 0.3, 0.1)))
     }

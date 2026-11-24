@@ -102,7 +102,8 @@ final class OpenBoardSessions {
         }
         let alert = NSAlert()
         alert.messageText = "Rascunhos de janelas fechadas"
-        alert.informativeText = "Há rascunhos que não puderam ser gravados. Eles ficam disponíveis somente enquanto o Mural estiver aberto."
+        alert.informativeText =
+            "Há rascunhos que não puderam ser gravados. Eles ficam disponíveis somente enquanto o Buvard estiver aberto."
         alert.addButton(withTitle: "Copiar Tudo")
         // Esc fecha o aviso sem descartar nada.
         alert.addButton(withTitle: "Fechar").keyEquivalent = "\u{1b}"
@@ -132,7 +133,7 @@ final class OpenBoardSessions {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = "Não foi possível copiar os rascunhos"
-        alert.informativeText = "Os rascunhos continuam disponíveis enquanto o Mural estiver aberto."
+        alert.informativeText = "Os rascunhos continuam disponíveis enquanto o Buvard estiver aberto."
         alert.runModal()
     }
 
@@ -197,7 +198,7 @@ private final class OnceGate {
     }
 }
 
-/// Abre a janela do Mural de fora de uma view: o delegate do app não tem `openWindow`.
+/// Abre a janela do Buvard de fora de uma view: o delegate do app não tem `openWindow`.
 /// `MuralCommands`, que existe mesmo sem janelas, registra aqui a ação do SwiftUI.
 @MainActor
 final class MainWindowOpener {
@@ -246,7 +247,7 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
     var hasOpenWindow: @MainActor () -> Bool = {
         NSApp.windows.contains { ($0.isVisible || $0.isMiniaturized) && $0.canBecomeMain }
     }
-    /// Chegou um endereço do Editor do Mural no lançamento; trocado nos testes.
+    /// Chegou um endereço do Editor do Buvard no lançamento; trocado nos testes.
     var launchedForEditorDraft: @MainActor () -> Bool = { EditorDraftInbox.shared.hasReceivedDraft }
     /// O controlador da sincronização com o iCloud; `nil` com ela desligada (então o app não faz nada a mais por causa dela).
     var cloudSync: @MainActor () -> CloudSyncController? = { CloudSyncController.current }
@@ -258,7 +259,7 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
         NSWindow.allowsAutomaticWindowTabbing = false
         // Antes da primeira janela: com a aparência fixada em clara ou escura, nada aparece na outra antes de trocar.
         AppAppearance.apply(AppAppearance.stored(in: AppearancePreferences.store))
-        // Antes do fim do lançamento, para pegar também o endereço do Editor do Mural que abriu o app.
+        // Antes do fim do lançamento, para pegar também o endereço do Editor do Buvard que abriu o app.
         EditorDraftInbox.shared.install()
         KeyboardNavigation.shared.start()
     }
@@ -267,7 +268,7 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
     /// salvo pode não ter nenhuma janela restaurável (sessões de teste, janelas fechadas). Depois da restauração, sem
     /// nenhuma janela, abre a janela com a lista de murais.
     ///
-    /// Aberto pelo início de sessão, não abre: o Mural fica só com o ícone da barra de menus e sai do Dock. Se a
+    /// Aberto pelo início de sessão, não abre: o Buvard fica só com o ícone da barra de menus e sai do Dock. Se a
     /// restauração do macOS já trouxe uma janela, o Dock fica como está, porque há janela.
     func applicationDidFinishLaunching(_ notification: Notification) {
         // O iCloud de verdade avisa por notificação remota quando o que está lá muda. O iCloud falso não envia nenhuma.
@@ -279,7 +280,7 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
         let delay = launchWindowCheckDelay
         Task { @MainActor in
             try? await Task.sleep(for: delay)
-            // Aberto pelo "Colar no Mural…" do Editor do Mural: só a galeria aparece, sem a janela dos murais atrás dela. Depois do
+            // Aberto pelo "Colar no Mural…" do Editor do Buvard: só a galeria aparece, sem a janela dos murais atrás dela. Depois do
             // colar o app fica sem janela, com o ícone do Dock e o da barra de menus para abrir os murais.
             guard !launchedForEditorDraft() else { return }
             openWindowIfNeeded()
@@ -354,7 +355,7 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
         alert.alertStyle = .warning
         alert.messageText = "Há rascunhos que não foram gravados"
         alert.informativeText =
-            "Os textos estão somente na memória e serão perdidos se o Mural for encerrado. Copie e revise antes de sair."
+            "Os textos estão somente na memória e serão perdidos se o Buvard for encerrado. Copie e revise antes de sair."
         alert.addButton(withTitle: "Cancelar")
         alert.addButton(withTitle: "Copiar e Revisar")
         alert.addButton(withTitle: "Sair e Perder Rascunhos")
@@ -379,7 +380,7 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = "Descartar o texto?"
-        alert.informativeText = "O texto do editor só está na memória e será perdido se o Mural for encerrado."
+        alert.informativeText = "O texto do editor só está na memória e será perdido se o Buvard for encerrado."
         alert.addButton(withTitle: "Cancelar")
         alert.addButton(withTitle: "Descartar")
         MuralAppDelegate.activateForQuitPrompt()

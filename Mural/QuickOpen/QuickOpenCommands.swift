@@ -70,8 +70,8 @@ enum QuickOpenCommands {
         add("close-tab", "Fechar Aba", symbol: "xmark", shortcut: "⌘W", when: !tabs.tabs.isEmpty) {
             tabs.closeGalleryOrSelected()
         }
-        add("help", "Ajuda do Mural", symbol: "questionmark.circle", shortcut: "⌘?") { tabs.requestTutorial() }
-        add("welcome", "Boas-vindas ao Mural", symbol: "hand.wave") {
+        add("help", "Ajuda do Buvard", symbol: "questionmark.circle", shortcut: "⌘?") { tabs.requestTutorial() }
+        add("welcome", "Boas-vindas ao Buvard", symbol: "hand.wave") {
             WelcomeRequests.shared.request()
             tabs.showWindow()
         }

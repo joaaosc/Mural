@@ -1,5 +1,5 @@
 /// A cena do editor de texto: uma janela com os controles padrão. No Mural, aberta pelo menu, pelo painel da barra de menus e por
-/// `TextEditorOpener`; no Editor do Mural, é a janela do app.
+/// `TextEditorOpener`; no Editor do Buvard, é a janela do app.
 public enum TextEditorWindow {
     /// O identificador da cena (`Window(_, id:)`), usado para abri-la.
     public static let sceneID = "text-editor"

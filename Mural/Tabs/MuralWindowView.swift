@@ -2,7 +2,7 @@ import AppKit
 import MuralKit
 import SwiftUI
 
-/// A janela do Mural, como a do Safari no layout compacto: abas na mesma linha dos botões da janela,
+/// A janela do Buvard, como a do Safari no layout compacto: abas na mesma linha dos botões da janela,
 /// o botão da barra lateral (todos os murais) ao lado dos semáforos e "+" para um mural novo.
 ///
 /// O app tem uma janela só. Uma segunda que apareça (por exemplo, restaurada de uma versão em que cada
@@ -145,7 +145,7 @@ struct MuralWindowView: View {
         .sheet(isPresented: $isWelcomePresented) {
             WelcomeSheet { isWelcomePresented = false }
         }
-        // Ajuda › Boas-vindas ao Mural; `initial` pega o pedido feito antes de a janela existir.
+        // Ajuda › Boas-vindas ao Buvard; `initial` pega o pedido feito antes de a janela existir.
         .onChange(of: WelcomeRequests.shared.isPending, initial: true) { _, isPending in
             if isPending, WelcomeRequests.shared.take() { isWelcomePresented = true }
         }
@@ -363,7 +363,7 @@ struct MuralWindowView: View {
         }
     }
 
-    /// Um `.mural` de um mural que este Mac já tem salvo (a cópia da pasta Mural do iCloud Drive, por exemplo) abre a aba do mural que
+    /// Um `.mural` de um mural que este Mac já tem salvo (a cópia da pasta Buvard do iCloud Drive, por exemplo) abre a aba do mural que
     /// já existe, sem importar uma segunda cópia nem alerta. O id vem do manifesto do pacote.
     /// - Returns: `true` se abriu o mural que já existe.
     private func openExistingBoard(forPackageAt source: URL) async -> Bool {

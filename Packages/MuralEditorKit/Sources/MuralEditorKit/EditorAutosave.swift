@@ -1,10 +1,10 @@
 import Foundation
 import OSLog
 
-/// O rascunho que o Editor do Mural guarda sozinho, para o texto sobreviver ao fim do app: o auxiliar fecha junto com o Mural
+/// O rascunho que o Editor do Buvard guarda sozinho, para o texto sobreviver ao fim do app: o auxiliar fecha junto com o Buvard
 /// (regra 2.4.5(iii) da App Store) e, ao abrir de novo, o texto volta. Sem isso, o texto só existia na memória e sair o perdia.
 ///
-/// Mora em `Application Support/EditorAutosave/` do contêiner do próprio auxiliar (o Mural não lê esta pasta: o que vai ao Mural é
+/// Mora em `Application Support/EditorAutosave/` do contêiner do próprio auxiliar (o Buvard não lê esta pasta: o que vai ao Buvard é
 /// o rascunho da caixa de saída, `EditorOutbox`), no formato de `TextEditorDraft` (`draft.json` com as imagens ao lado):
 ///
 ///     EditorAutosave/

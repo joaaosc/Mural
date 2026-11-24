@@ -2,7 +2,7 @@ import Foundation
 import MuralKit
 
 /// A formatação do Markdown do editor: funções puras de (texto, seleção) para (texto, seleção), as mesmas para o editor de texto
-/// (no Mural e no Editor do Mural) e para a nota editada dentro do mural.
+/// (no Mural e no Editor do Buvard) e para a nota editada dentro do mural.
 ///
 /// As posições são unidades UTF-16 (as do `NSRange`). Toda ação devolve `nil` quando não muda nada, para quem chama não registrar
 /// um passo de desfazer vazio. As linhas que são só uma imagem ou um cartão embutido nunca ganham marcador nem ênfase, e o que fica

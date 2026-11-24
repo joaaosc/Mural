@@ -1,7 +1,7 @@
 import AppKit
 
-/// A aparência do Mural e do Editor do Mural, como em Ajustes do Sistema › Aparência: seguir o macOS, sempre clara ou sempre
-/// escura. Os dois apps leem a mesma escolha (gravada pelo Mural nas preferências do grupo de apps), por isso o tipo mora
+/// A aparência do Buvard e do Editor do Buvard, como em Ajustes do Sistema › Aparência: seguir o macOS, sempre clara ou sempre
+/// escura. Os dois apps leem a mesma escolha (gravada pelo Buvard nas preferências do grupo de apps), por isso o tipo mora
 /// neste pacote, que os dois importam.
 public enum AppAppearance: String, CaseIterable, Identifiable, Sendable {
     /// Segue o macOS, inclusive a troca automática entre claro e escuro ao longo do dia.
@@ -49,7 +49,7 @@ public enum AppAppearance: String, CaseIterable, Identifiable, Sendable {
         NSApp.appearance = choice.appearance
     }
 
-    /// As preferências do grupo de apps, onde o Mural grava e o Editor do Mural lê; sem o grupo (um teste sem o
+    /// As preferências do grupo de apps, onde o Buvard grava e o Editor do Buvard lê; sem o grupo (um teste sem o
     /// entitlement, por exemplo), as do próprio app.
     public static func sharedPreferences() -> UserDefaults {
         UserDefaults(suiteName: EditorOutbox.groupIdentifier) ?? .standard

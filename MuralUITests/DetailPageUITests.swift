@@ -947,7 +947,7 @@ final class DetailPageUITests: XCTestCase {
         var box = CGRect(x: 0, y: 0, width: 612, height: 792)
         let context = try XCTUnwrap(CGContext(url as CFURL, mediaBox: &box, nil))
         let pages = [
-            "Primeira página sobre o Mural: um quadro para guardar ideias.",
+            "Primeira página sobre o Buvard: um quadro para guardar ideias.",
             "Segunda página com outra menção ao mural, em minúsculas.",
             "Terceira página, sem nenhuma das palavras buscadas.",
         ]

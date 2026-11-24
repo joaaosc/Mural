@@ -13,8 +13,8 @@ final class TextEditorOpener {
         self.action = action
     }
 
-    /// Traz o Mural para a frente e abre a janela do editor. Sem ativar o app, a janela abriria atrás do app da frente: o painel
-    /// de onde o pedido costuma vir não ativa o Mural. Com a janela já aberta, ela só volta para a frente, com o texto que tinha.
+    /// Traz o Buvard para a frente e abre a janela do editor. Sem ativar o app, a janela abriria atrás do app da frente: o painel
+    /// de onde o pedido costuma vir não ativa o Buvard. Com a janela já aberta, ela só volta para a frente, com o texto que tinha.
     /// - Returns: `false` quando ainda não há ação registrada.
     @discardableResult
     func open() -> Bool {

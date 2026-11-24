@@ -3,7 +3,7 @@ import Testing
 
 @testable import Mural
 
-/// O Mural aberto pelo início de sessão fica só na barra de menus; aberto de outro jeito, abre a janela. O que distingue um
+/// O Buvard aberto pelo início de sessão fica só na barra de menus; aberto de outro jeito, abre a janela. O que distingue um
 /// do outro é o evento de abertura do sistema.
 @Suite("Como o app foi aberto")
 struct LaunchContextTests {

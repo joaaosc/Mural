@@ -17,7 +17,7 @@ private struct VisualEffectsLevelFromPreferences: ViewModifier {
 }
 
 extension View {
-    /// Põe o nível de efeitos escolhido nos Ajustes no ambiente de tudo o que está dentro (a raiz da janela do Mural).
+    /// Põe o nível de efeitos escolhido nos Ajustes no ambiente de tudo o que está dentro (a raiz da janela do Buvard).
     func visualEffectsLevelFromPreferences() -> some View {
         modifier(VisualEffectsLevelFromPreferences())
     }

@@ -1,7 +1,7 @@
 import Foundation
 import MuralKit
 
-/// O trabalho de arquivo na pasta Mural do iCloud Drive, fora do Main Actor: listar o que há, gravar, renomear e levar ao Lixo as
+/// O trabalho de arquivo na pasta Buvard do iCloud Drive, fora do Main Actor: listar o que há, gravar, renomear e levar ao Lixo as
 /// cópias dos murais. Não decide nada (quem decide é `DriveMirrorPlan`, executado por `DriveMirrorController`).
 ///
 /// Toda leitura, gravação, movimento e exclusão na pasta passa por `NSFileCoordinator`, e o trabalho de arquivo roda dentro do bloco
@@ -178,7 +178,7 @@ nonisolated enum DriveMirrorError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .unavailable: "A pasta Mural do iCloud Drive não está disponível neste Mac."
+        case .unavailable: "A pasta Buvard do iCloud Drive não está disponível neste Mac."
         case .invalidFileName(let name): "O nome ‘\(name)’ não é de um pacote de mural."
         }
     }

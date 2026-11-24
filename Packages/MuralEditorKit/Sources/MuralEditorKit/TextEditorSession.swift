@@ -4,7 +4,7 @@ import Observation
 /// no mural.
 ///
 /// Um só por app (`shared`): reabrir a janela mostra o mesmo texto até ela ser fechada. O texto só vai para o disco se o app o guarda
-/// por conta própria (`EditorAutosave`, no Editor do Mural; ele liga `keepsTextOnClose`).
+/// por conta própria (`EditorAutosave`, no Editor do Buvard; ele liga `keepsTextOnClose`).
 ///
 /// Contrato de quem fecha ou usa o editor:
 /// - Fechar a janela com texto pede confirmação (`dismissalConfirmationDialog`, que também aparece no fechamento por código, e
@@ -24,7 +24,7 @@ public final class TextEditorSession {
     public var isOpen = false
 
     /// O app guarda o texto em disco sozinho (`EditorAutosave`): fechar a janela ou sair não o perde, e por isso não pergunta antes.
-    /// Só o Editor do Mural liga; o editor do próprio Mural não guarda o texto entre aberturas e continua perguntando.
+    /// Só o Editor do Buvard liga; o editor do próprio Mural não guarda o texto entre aberturas e continua perguntando.
     public var keepsTextOnClose = false
 
     /// Chamado por "Colar no mural…" (⌘↩). Quem escolhe o mural é a galeria de destinos, ligada aqui depois; sem ele, colar fica

@@ -6,7 +6,7 @@ import MuralSync
 /// "Exportar como Imagem…" e "Enviar Imagem…/Cópia…" gravam numa pasta nova (`MuralExport-…`, `MuralShare-…`) da pasta
 /// temporária do contêiner. Quem recebe o arquivo (o painel de salvar ou a folha de compartilhamento do sistema) não avisa
 /// quando termina de usá-lo, então o envio deixa a pasta lá; um travamento no meio da exportação também. No lançamento,
-/// as que passaram de uma hora são apagadas. As cópias das imagens de um texto do Editor do Mural (`MuralEditorDraft-…`, de
+/// as que passaram de uma hora são apagadas. As cópias das imagens de um texto do Editor do Buvard (`MuralEditorDraft-…`, de
 /// `EditorDraftInbox`) que ficaram porque o app saiu com a galeria aberta saem do mesmo jeito, e também a pasta de uma busca
 /// completa do iCloud (`MuralFullFetch-…`) que o app não chegou a apagar porque caiu no meio.
 nonisolated enum TemporaryExports {

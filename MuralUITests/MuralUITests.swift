@@ -725,7 +725,7 @@ final class MuralUITests: XCTestCase {
         attachWindow(of: app, named: "barra-600")
     }
 
-    /// Arquivo de tipo que o Mural não abre vira cartão de referência; apagado, o cartão avisa e oferece apagar.
+    /// Arquivo de tipo que o Buvard não abre vira cartão de referência; apagado, o cartão avisa e oferece apagar.
     @MainActor
     func testUnsupportedFileBecomesReferenceCard() throws {
         let app = launch()
@@ -1100,11 +1100,11 @@ final class MuralUITests: XCTestCase {
         XCTAssertFalse(app.buttons["toolbar-help"].firstMatch.exists, "o botão de ajuda deveria estar escondido")
     }
 
-    /// Ajuda › Ajuda do Mural abre a mesma folha do botão.
+    /// Ajuda › Ajuda do Buvard abre a mesma folha do botão.
     @MainActor
     func testHelpMenuOpensTheTutorial() throws {
         let app = launch()
-        chooseMenuCommand("Ajuda do Mural", in: app)
+        chooseMenuCommand("Ajuda do Buvard", in: app)
         let sheet = app.descendants(matching: .any)["tutorial-sheet"].firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 5), "a folha do tutorial deveria abrir")
         app.buttons["tutorial-close"].firstMatch.click()

@@ -35,7 +35,7 @@ nonisolated struct SyncStatusDisplay: Equatable {
                 self.init("exclamationmark.icloud", "Um cartão é grande demais para o iCloud e não será enviado", isWarning: true)
             case .needsNewerApp:
                 self.init(
-                    "exclamationmark.icloud", "Este mural pede uma versão mais nova do Mural. Atualize o app para sincronizar",
+                    "exclamationmark.icloud", "Este mural pede uma versão mais nova do Buvard. Atualize o app para sincronizar",
                     isWarning: true)
             case .localSaveFailed:
                 self.init("exclamationmark.icloud", "Não foi possível gravar neste Mac o que veio do iCloud", isWarning: true)

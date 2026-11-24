@@ -1,14 +1,14 @@
 import MuralKit
 import SwiftUI
 
-/// O que o editor de texto pede ao app que o hospeda: o Mural, que tem a tira de cartão do mural, a busca do Apple Music e os
-/// lembretes; ou o Editor do Mural, o app auxiliar, que tem só o que cabe no próprio pacote.
+/// O que o editor de texto pede ao app que o hospeda: o Buvard, que tem a tira de cartão do mural, a busca do Apple Music e os
+/// lembretes; ou o Editor do Buvard, o app auxiliar, que tem só o que cabe no próprio pacote.
 ///
 /// Chega ao editor pelo ambiente (`editorServices`). Sem nada no ambiente (prévias, testes), vale `BasicEditorServices`. Cada
 /// requisito tem um padrão nesta extensão: um app só reescreve o que tem de melhor.
 @MainActor
 public protocol EditorServices: AnyObject {
-    /// O nome do app nas frases do editor: "Para procurar músicas, o Mural precisa…".
+    /// O nome do app nas frases do editor: "Para procurar músicas, o Buvard precisa…".
     var appName: String { get }
 
     /// A tira de um cartão embutido como o texto a mostra (miniatura, capa da música, prévia do link e as cores do tema). Vira
@@ -35,7 +35,7 @@ public protocol EditorServices: AnyObject {
 }
 
 extension EditorServices {
-    public var appName: String { "Mural" }
+    public var appName: String { "Buvard" }
 
     public func cardStrip(for card: EmbeddedCard, title: String) -> AnyView {
         AnyView(EditorCardStrip(card: card, title: title))
@@ -45,7 +45,7 @@ extension EditorServices {
         EditorCardWording.label(for: card, title: title)
     }
 
-    // O mesmo raio do cartão de papel do Mural (`Theme.cardCorner`): a nota tem os mesmos cantos nos dois apps.
+    // O mesmo raio do cartão de papel do Buvard (`Theme.cardCorner`): a nota tem os mesmos cantos nos dois apps.
     public var cardCornerRadius: CGFloat { 10 }
 
     public var musicCatalog: (any EditorMusicCatalog)? { nil }

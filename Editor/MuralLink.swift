@@ -1,8 +1,8 @@
 import AppKit
 
-/// O caminho do auxiliar até o Mural que o contém (`Mural.app/Contents/Helpers/Editor do Mural.app`).
+/// O caminho do auxiliar até o Buvard que o contém (`Buvard.app/Contents/Helpers/Editor do Buvard.app`).
 enum MuralLink {
-    /// O Mural que contém este auxiliar; `nil` quando o auxiliar roda fora dele (de uma pasta de build, por exemplo).
+    /// O Buvard que contém este auxiliar; `nil` quando o auxiliar roda fora dele (de uma pasta de build, por exemplo).
     static func containingMural(of helper: URL = Bundle.main.bundleURL) -> URL? {
         let helpers = helper.deletingLastPathComponent()
         let app = helpers.deletingLastPathComponent().deletingLastPathComponent()
@@ -10,7 +10,7 @@ enum MuralLink {
         return app
     }
 
-    /// Abre o endereço no Mural que contém o auxiliar, e não em outra cópia do Mural que o sistema conheça (a instalada, uma de
+    /// Abre o endereço no Mural que contém o auxiliar, e não em outra cópia do Buvard que o sistema conheça (a instalada, uma de
     /// desenvolvimento): o rascunho é deste par de apps. Fora do pacote, o sistema escolhe o app pelo esquema `mural`.
     ///
     /// Sem argumentos de teste: o sistema ignora os que um app em sandbox passa a outro (`NSWorkspace.OpenConfiguration.arguments`).

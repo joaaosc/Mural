@@ -12,7 +12,7 @@ struct ShareAcceptanceTests {
     private static let appContainer = "iCloud.com.joaocosta.Mural"
     private let board = BoardID()
 
-    /// A decisão para um convite que, por padrão, é novo, de zona inteira e de um mural do Mural.
+    /// A decisão para um convite que, por padrão, é novo, de zona inteira e de um mural do Buvard.
     private func decide(
         container: String = ShareAcceptanceTests.appContainer, isZoneWide: Bool = true, zoneName: String? = nil,
         role: CKShare.ParticipantRole = .privateUser, status: CKShare.ParticipantAcceptanceStatus = .pending
@@ -22,7 +22,7 @@ struct ShareAcceptanceTests {
             zoneName: zoneName ?? CloudSchema.zoneName(for: board), role: role, status: status)
     }
 
-    @Test("Convite de outro app, de um registro ou de uma zona que não é de mural é recusado, nesta ordem, com o aviso do Mural")
+    @Test("Convite de outro app, de um registro ou de uma zona que não é de mural é recusado, nesta ordem, com o aviso do Buvard")
     func invitationsThatAreNotForTheMuralAreRejected() {
         #expect(decide(container: "iCloud.com.outro.App") == .reject(.otherContainer))
         #expect(decide(isZoneWide: false) == .reject(.notAZoneShare))
@@ -37,7 +37,7 @@ struct ShareAcceptanceTests {
 
         let notForTheMural: [ShareAcceptance.Rejection] = [.otherContainer, .notAZoneShare, .notABoardZone]
         for rejection in notForTheMural {
-            #expect(rejection.message == "Este convite não é de um mural do Mural.")
+            #expect(rejection.message == "Este convite não é de um mural do Buvard.")
         }
     }
 

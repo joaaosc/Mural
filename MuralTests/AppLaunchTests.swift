@@ -134,7 +134,7 @@ struct AppLaunchTests {
         #expect(dock.isEmpty, "a janela aberta é que traz o Dock de volta, por MuralTabs.attach")
     }
 
-    @Test("Aberto pelo endereço do Editor do Mural, não abre a janela dos murais junto com a galeria")
+    @Test("Aberto pelo endereço do Editor do Buvard, não abre a janela dos murais junto com a galeria")
     func editorDraftLaunchOpensOnlyTheGallery() async throws {
         let opener = MainWindowOpener()
         var opened = 0

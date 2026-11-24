@@ -1,6 +1,6 @@
 import Foundation
 
-/// Regra do nome de um mural. O nome vira nome de arquivo (a cópia na pasta Mural do iCloud Drive, o "Salvar uma Cópia…"), então
+/// Regra do nome de um mural. O nome vira nome de arquivo (a cópia na pasta Buvard do iCloud Drive, o "Salvar uma Cópia…"), então
 /// ele não aceita o que o macOS recusa num nome de arquivo: `/`, que separa pastas no disco, e `:`, que o Finder recusa por ser o
 /// separador antigo do Mac. Quebras de linha e outros caracteres invisíveis de controle também ficam de fora.
 public enum BoardName {

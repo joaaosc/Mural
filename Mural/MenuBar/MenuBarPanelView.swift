@@ -188,8 +188,8 @@ struct MenuBarPanelView: View {
         close()
     }
 
-    /// Fecha o painel e abre o editor de texto pelo caminho dos Ajustes: o Editor do Mural (o app separado, que volta para a frente
-    /// com o texto que tinha) ou a janela do Mural, em branco se estava fechada.
+    /// Fecha o painel e abre o editor de texto pelo caminho dos Ajustes: o Editor do Buvard (o app separado, que volta para a frente
+    /// com o texto que tinha) ou a janela do Buvard, em branco se estava fechada.
     private func openEditor() {
         close()
         EditorHelperLauncher.openEditor()
@@ -230,7 +230,7 @@ struct MenuBarPanelView: View {
             }
             .keyboardShortcut("\\", modifiers: [.command, .shift])
             .focusable(false)
-            .help("Mostrar a janela do Mural com a lista de todos os murais (⇧⌘\\)")
+            .help("Mostrar a janela do Buvard com a lista de todos os murais (⇧⌘\\)")
             .accessibilityIdentifier("menu-bar-show-all")
 
             Spacer()
@@ -240,24 +240,24 @@ struct MenuBarPanelView: View {
                 .labelStyle(.iconOnly)
                 .keyboardShortcut(",", modifiers: .command)
                 .focusable(false)
-                .help("Ajustes do Mural (⌘,)")
+                .help("Ajustes do Buvard (⌘,)")
                 .accessibilityIdentifier("menu-bar-settings")
 
             // Com o app só na barra de menus não há outra janela de onde sair; mesma ação da barra lateral e dos Ajustes.
-            Button("Sair do Mural", systemImage: "rectangle.portrait.and.arrow.right") {
+            Button("Sair do Buvard", systemImage: "rectangle.portrait.and.arrow.right") {
                 NSApplication.shared.terminate(nil)
             }
             .labelStyle(.iconOnly)
             .keyboardShortcut("q", modifiers: .command)
             .focusable(false)
-            .help("Sair do Mural (⌘Q)")
+            .help("Sair do Buvard (⌘Q)")
             .accessibilityIdentifier("menu-bar-quit")
         }
         .buttonStyle(.borderless)
         .padding(PanelMetrics.contentPadding)
     }
 
-    /// Fecha o painel e abre os Ajustes, com o Mural na frente.
+    /// Fecha o painel e abre os Ajustes, com o Buvard na frente.
     private func openSettings() {
         close()
         SettingsOpener.shared.open()

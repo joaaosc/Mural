@@ -62,7 +62,7 @@ final class LinkImportFixture {
                 model.lastError = "O texto copiado não tem conteúdo para virar um cartão."
             }
         case .nothing:
-            model.lastError = "Não há nada copiado que o Mural aceite. Copie texto, uma imagem, arquivos ou um endereço."
+            model.lastError = "Não há nada copiado que o Buvard aceite. Copie texto, uma imagem, arquivos ou um endereço."
         }
     }
 

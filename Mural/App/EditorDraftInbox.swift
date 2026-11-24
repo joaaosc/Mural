@@ -3,11 +3,11 @@ import CoreServices
 import MuralEditorKit
 import OSLog
 
-/// Recebe o texto do Editor do Mural. O auxiliar grava o rascunho na caixa de saída do grupo e abre `mural://paste?draft=<id>`
+/// Recebe o texto do Editor do Buvard. O auxiliar grava o rascunho na caixa de saída do grupo e abre `mural://paste?draft=<id>`
 /// neste app; o evento de Apple de abrir endereço chega aqui (`install()`), o rascunho vira documento e vai para a galeria
 /// "Colar no Mural", e o colar grava o recibo que o auxiliar espera. Fechar a galeria sem colar grava o aviso de cancelamento.
 ///
-/// A leitura do rascunho roda fora do ator principal, e as imagens dele são copiadas para uma pasta do Mural
+/// A leitura do rascunho roda fora do ator principal, e as imagens dele são copiadas para uma pasta do Buvard
 /// (`MuralEditorDraft-<id>` na pasta temporária do contêiner): o auxiliar apaga a caixa de saída depois do recibo, e a galeria
 /// continua com as imagens até fechar. A cópia sai quando o texto deixa a galeria; a que sobrar (o app saiu antes) sai no
 /// lançamento seguinte com as pastas de exportação (`TemporaryExports`).
@@ -89,7 +89,7 @@ final class EditorDraftInbox: NSObject {
 
     private func deliver(_ id: UUID, to destination: PasteDestinationModel) async {
         guard let outbox else {
-            reportFailure("A pasta compartilhada com o Editor do Mural não está disponível.")
+            reportFailure("A pasta compartilhada com o Editor do Buvard não está disponível.")
             return
         }
         let copies = copiesDirectory.appending(path: Self.copyPrefix + id.uuidString, directoryHint: .isDirectory)
@@ -106,7 +106,7 @@ final class EditorDraftInbox: NSObject {
             // O auxiliar para de esperar; o alerta daqui diz por quê.
             try? outbox.markCancelled(id)
             let advice = (error as? TextEditorDraft.Failure)?.advice
-            reportFailure(advice ?? "O texto do Editor do Mural não pôde ser lido.")
+            reportFailure(advice ?? "O texto do Editor do Buvard não pôde ser lido.")
             return
         }
         destination.receive(

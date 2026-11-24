@@ -3,8 +3,8 @@ import Foundation
 import MuralKit
 import MusicKit
 
-/// A busca no catálogo do Apple Music (músicas, álbuns e playlists) e a permissão de acesso, pelo MusicKit. O tocador do Mural
-/// (`MusicKitService`) e o Editor do Mural usam esta mesma busca.
+/// A busca no catálogo do Apple Music (músicas, álbuns e playlists) e a permissão de acesso, pelo MusicKit. O tocador do Buvard
+/// (`MusicKitService`) e o Editor do Buvard usam esta mesma busca.
 public enum MusicCatalogSearch {
     /// Quantos itens de cada tipo a busca pede.
     public static let limit = 10
@@ -108,7 +108,7 @@ extension EditorMusicAccess {
     }
 }
 
-/// "Música…" com o MusicKit direto, para o app que não tem tocador próprio (o Editor do Mural).
+/// "Música…" com o MusicKit direto, para o app que não tem tocador próprio (o Editor do Buvard).
 public final class MusicKitCatalog: EditorMusicCatalog {
     public init() {}
 

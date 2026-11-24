@@ -1,11 +1,11 @@
 import AppKit
 
-/// Os painéis de Privacidade dos Ajustes do Sistema que o Mural e o Editor do Mural sabem abrir.
+/// Os painéis de Privacidade dos Ajustes do Sistema que o Buvard e o Editor do Buvard sabem abrir.
 public enum SystemSettingsPane: Sendable {
     case reminders
     case calendars
     case media
-    /// Automação: a permissão de um app controlar outro por Apple Events (o Mural lendo a lista do Atalhos).
+    /// Automação: a permissão de um app controlar outro por Apple Events (o Buvard lendo a lista do Atalhos).
     case automation
 
     var url: URL? {

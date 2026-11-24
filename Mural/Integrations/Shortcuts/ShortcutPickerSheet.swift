@@ -71,14 +71,14 @@ struct ShortcutPickerSheet: View {
             ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
         case .notDetermined:
             message(
-                "Para listar seus atalhos, o macOS vai pedir permissão para o Mural controlar o Shortcuts Events. O Mural só lê a lista."
+                "Para listar seus atalhos, o macOS vai pedir permissão para o Buvard controlar o Shortcuts Events. O Buvard só lê a lista."
             ) {
                 Button("Permitir acesso") { Task { access = await provider.requestAccess() } }
                     .accessibilityIdentifier("shortcut-picker-allow")
             }
         case .denied:
             message(
-                "O acesso ao \(appName) está desligado. Ative o Mural em Ajustes do Sistema › Privacidade e Segurança › Automação, "
+                "O acesso ao \(appName) está desligado. Ative o Buvard em Ajustes do Sistema › Privacidade e Segurança › Automação, "
                     + "ou cole o link de um atalho."
             ) {
                 Button("Abrir Ajustes do Sistema…") { SystemSettingsPane.automation.open() }

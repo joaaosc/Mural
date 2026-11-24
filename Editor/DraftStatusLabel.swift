@@ -41,7 +41,7 @@ struct DraftStatusLabel: View {
         DraftStatusLabel(status: .waiting)
         DraftStatusLabel(status: .pasted("Casa"))
         DraftStatusLabel(status: .cancelled)
-        DraftStatusLabel(status: .failed("Não foi possível abrir o Mural."))
+        DraftStatusLabel(status: .failed("Não foi possível abrir o Buvard."))
     }
     .padding()
 }

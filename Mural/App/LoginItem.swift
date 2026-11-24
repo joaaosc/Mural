@@ -2,14 +2,14 @@ import Foundation
 import Observation
 import ServiceManagement
 
-// "Abrir ao Iniciar Sessão": o Mural se registra como item de início de sessão (`SMAppService.mainApp`, que funciona no
+// "Abrir ao Iniciar Sessão": o Buvard se registra como item de início de sessão (`SMAppService.mainApp`, que funciona no
 // App Sandbox).
 //
 // A opção começa DESLIGADA. A regra da App Store é que nada abra sozinho no início de sessão sem a pessoa pedir: só o
 // gesto dela (`LoginItemModel.setOn(_:)`) registra o app; criar o modelo e atualizá-lo apenas leem o estado. Aberto pelo
-// início de sessão, o Mural fica só na barra de menus.
+// início de sessão, o Buvard fica só na barra de menus.
 
-/// O serviço de início de sessão do sistema, reduzido ao que o Mural usa. Existe para os testes trocarem o `SMAppService`
+/// O serviço de início de sessão do sistema, reduzido ao que o Buvard usa. Existe para os testes trocarem o `SMAppService`
 /// de verdade por um falso: registrar o app de verdade mexe nos Ajustes do Sistema de quem roda os testes.
 @MainActor
 protocol LoginItemService: AnyObject {
@@ -92,7 +92,7 @@ final class LoginItemModel {
         refresh()
     }
 
-    /// Leva a pessoa a Ajustes do Sistema › Itens de Início de Sessão, onde ela permite o Mural.
+    /// Leva a pessoa a Ajustes do Sistema › Itens de Início de Sessão, onde ela permite o Buvard.
     func openSystemSettings() {
         service.openSystemSettings()
     }

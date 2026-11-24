@@ -321,7 +321,7 @@ final class MusicPlayback {
         case .notFound: "Não foi possível achar “\(music.title)” no Apple Music."
         case .ambiguousPlaylist:
             "Há mais de uma playlist chamada “\(music.libraryPlaylistName ?? music.title)” na biblioteca."
-        case .notPlayable: "Este item não tem como tocar pelo Mural. Abra no Música."
+        case .notPlayable: "Este item não tem como tocar pelo Buvard. Abra no Música."
         case .failed, .none:
             "Não foi possível tocar “\(music.title)”. Confira a conexão e a conta do Apple Music."
         }

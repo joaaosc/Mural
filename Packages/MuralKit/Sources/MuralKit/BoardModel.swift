@@ -172,7 +172,7 @@ public final class BoardModel {
 
     static func unreadableDiagramsMessage(count: Int) -> String {
         let what = count == 1 ? "1 diagrama deste mural não pôde ser lido" : "\(count) diagramas deste mural não puderam ser lidos"
-        return "\(what) (arquivo de uma versão mais nova ou alterado fora do Mural). Para não perdê-los, nada é gravado. "
+        return "\(what) (arquivo de uma versão mais nova ou alterado fora do Buvard). Para não perdê-los, nada é gravado. "
             + "Em Diagramas, na barra lateral, dá para removê-los e voltar a editar."
     }
 
@@ -610,7 +610,7 @@ public final class BoardModel {
         case .unsupportedType: return "tipo de arquivo não aceito"
         case .emptyText: return "sem conteúdo"
         case .protectedBook: return "livro protegido"
-        case .fixedLayoutBook: return "livro de layout fixo, que o Mural ainda não abre"
+        case .fixedLayoutBook: return "livro de layout fixo, que o Buvard ainda não abre"
         case .unreadableBook: return "livro danificado ou incompleto"
         }
     }

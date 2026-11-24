@@ -2,7 +2,7 @@ import AppKit
 import MuralEditorKit
 import OSLog
 
-/// Abre o editor de texto pelo caminho escolhido nos Ajustes (`editorAsSeparateApp`): o Editor do Mural, o app auxiliar que vai
+/// Abre o editor de texto pelo caminho escolhido nos Ajustes (`editorAsSeparateApp`): o Editor do Buvard, o app auxiliar que vai
 /// dentro do pacote (`Contents/Helpers`), com ícone e menus próprios; ou, com a opção desligada, a janela do editor dentro do
 /// próprio Mural. É o que o painel da barra de menus e o menu Janela chamam.
 enum EditorHelperLauncher {
@@ -10,9 +10,9 @@ enum EditorHelperLauncher {
     static let separateAppKey = "editorAsSeparateApp"
     private static let logger = Logger(subsystem: "com.joaocosta.Mural", category: "EditorAuxiliar")
 
-    /// `Mural.app/Contents/Helpers/Editor do Mural.app`.
+    /// `Buvard.app/Contents/Helpers/Editor do Buvard.app`.
     static var helperURL: URL {
-        Bundle.main.bundleURL.appending(path: "Contents/Helpers/Editor do Mural.app", directoryHint: .isDirectory)
+        Bundle.main.bundleURL.appending(path: "Contents/Helpers/Editor do Buvard.app", directoryHint: .isDirectory)
     }
 
     /// O editor abre como app separado (o padrão). `bool(forKey:)` também lê o "NO" dos argumentos de lançamento, que chega como
@@ -27,7 +27,7 @@ enum EditorHelperLauncher {
     }
 
     /// Abre o editor em branco pelo caminho da preferência. No app separado, o texto é dele: se ele já está aberto, só volta para a
-    /// frente com o que tinha. Na janela do Mural, vale `TextEditorSession.openBlank()`.
+    /// frente com o que tinha. Na janela do Buvard, vale `TextEditorSession.openBlank()`.
     static func openEditor(defaults: UserDefaults = .standard) {
         if usesSeparateApp(defaults) {
             openHelper()

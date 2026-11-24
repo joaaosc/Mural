@@ -2,7 +2,7 @@ import MuralEditorKit
 import MuralKit
 import SwiftUI
 
-/// Os serviços do Mural para o editor de texto do pacote: a tira do cartão embutido da página de leitura (`EmbeddedCardStrip`, com
+/// Os serviços do Buvard para o editor de texto do pacote: a tira do cartão embutido da página de leitura (`EmbeddedCardStrip`, com
 /// as cores e medidas do tema), a busca do Apple Music do tocador (`MusicCenter`) e a folha de lembretes (`RemindersCenter`).
 /// Uma só para o app inteiro, posta no ambiente da janela do editor.
 final class MuralEditorServices: EditorServices {
@@ -14,7 +14,7 @@ final class MuralEditorServices: EditorServices {
         self.music = MuralMusicCatalog(provider: music)
     }
 
-    var appName: String { "Mural" }
+    var appName: String { "Buvard" }
 
     func cardStrip(for card: EmbeddedCard, title: String) -> AnyView {
         AnyView(EmbeddedCardStrip(card: card, title: title))
@@ -39,7 +39,7 @@ final class MuralEditorServices: EditorServices {
     }
 }
 
-/// A busca de "Música…" pelo tocador do Mural: a mesma permissão e o mesmo catálogo do resto do app.
+/// A busca de "Música…" pelo tocador do Buvard: a mesma permissão e o mesmo catálogo do resto do app.
 final class MuralMusicCatalog: EditorMusicCatalog {
     let provider: any MusicProviding
 

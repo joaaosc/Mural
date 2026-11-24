@@ -51,7 +51,7 @@ struct CardCornerTests {
         #expect(Theme.eventBlockCorner == 5)
     }
 
-    @Test("O Editor do Mural e o Mural usam o mesmo raio de cartão")
+    @Test("O Editor do Buvard e o Buvard usam o mesmo raio de cartão")
     func helperEditorUsesTheAppCorner() {
         #expect(BasicEditorServices.shared.cardCornerRadius == Theme.cardCorner)
     }

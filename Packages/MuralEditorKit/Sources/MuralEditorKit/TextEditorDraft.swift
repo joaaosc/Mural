@@ -5,7 +5,7 @@ import StretchText
 /// O texto do editor como arquivos, para passar de um app ao outro: `draft.json` com o Markdown (as linhas `mural-card:` e
 /// `mural-colando:` como o documento as tem) e os cartões embutidos, e cada imagem ainda não gravada num arquivo ao lado.
 ///
-/// Quem grava é o Editor do Mural (`write(_:to:)`); quem lê é o Mural (`load(from:copyingImagesTo:)`), que entrega o documento à
+/// Quem grava é o Editor do Buvard (`write(_:to:)`); quem lê é o Buvard (`load(from:copyingImagesTo:)`), que entrega o documento à
 /// galeria "Colar no Mural". O trabalho com arquivos roda fora do ator principal: só o `Contents` (texto, cartões e imagens soltos
 /// do documento) atravessa. A leitura desconfia do que acha: versão desconhecida, nome de arquivo com caminho, link simbólico,
 /// marcador que não é UUID, arquivo grande demais, imagens demais ou pesadas demais somadas não passam.
@@ -14,7 +14,7 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
     nonisolated public struct Image: Codable, Equatable, Sendable {
         /// O nome do arquivo na pasta do rascunho, sem caminho.
         public var fileName: String
-        /// O formato não é um dos que o anexo guarda: o Mural converte para PNG ao gravar.
+        /// O formato não é um dos que o anexo guarda: o Buvard converte para PNG ao gravar.
         public var needsPNGConversion: Bool
 
         public init(fileName: String, needsPNGConversion: Bool) {
@@ -61,7 +61,7 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
     public static let maximumBytes = 16 * 1024 * 1024
     /// A maior imagem que vai junto: a mesma do botão Inserir (`TextEditorFileInsertion.maximumBytes`).
     public static let maximumImageBytes = 64 * 1024 * 1024
-    /// O teto das imagens somadas de um rascunho: acima disso, a pasta do grupo e a memória do Mural pesariam demais.
+    /// O teto das imagens somadas de um rascunho: acima disso, a pasta do grupo e a memória do Buvard pesariam demais.
     public static let maximumTotalImageBytes = 128 * 1024 * 1024
     /// Quantas imagens vão num rascunho, no máximo.
     public static let maximumImageCount = 50
@@ -82,7 +82,7 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
     }
 
     /// O texto, os cartões e as imagens de um documento, soltos dele: tirados no ator principal, atravessam para o trabalho com
-    /// arquivos em segundo plano. Do lado do Mural, é o que a leitura devolve para virar documento.
+    /// arquivos em segundo plano. Do lado do Buvard, é o que a leitura devolve para virar documento.
     nonisolated public struct Contents: Sendable {
         public var text: String
         public var embeds: [UUID: EmbeddedCard]
@@ -134,7 +134,7 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
     /// somadas, não vão.
     ///
     /// Com `skippingUnreadableImages` (o rascunho automático), uma imagem de arquivo que sumiu não derruba a gravação: reaproveita a
-    /// cópia que `previous` (o rascunho anterior) já tem dela ou, sem cópia, fica de fora. O envio ao Mural segue estrito.
+    /// cópia que `previous` (o rascunho anterior) já tem dela ou, sem cópia, fica de fora. O envio ao Buvard segue estrito.
     @discardableResult
     public static func write(
         _ contents: Contents, to folder: URL, skippingUnreadableImages: Bool = false, reusingFrom previous: URL? = nil
@@ -214,7 +214,7 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
 
     // MARK: Ler
 
-    /// Lê o rascunho da pasta e as imagens dele fora do ator principal (é o que o Mural chama). Com `destination`, as imagens são
+    /// Lê o rascunho da pasta e as imagens dele fora do ator principal (é o que o Buvard chama). Com `destination`, as imagens são
     /// copiadas para lá e o conteúdo aponta para as cópias: apagar a pasta do rascunho não tira as imagens de um colar depois.
     @concurrent
     public static func load(from folder: URL, copyingImagesTo destination: URL? = nil) async throws -> Contents {
@@ -237,7 +237,7 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
     }
 
     /// Tira do texto as linhas `mural-colando:` cujo marcador não tem imagem: sem a imagem elas virariam texto cru no editor e um
-    /// girador eterno no cartão do Mural.
+    /// girador eterno no cartão do Buvard.
     static func removingOrphanPendingLines(from text: String, keeping tokens: Set<UUID>) -> String {
         var result = text
         for line in text.split(separator: "\n") where NoteImageMarkup.isPendingLine(line) {
@@ -248,7 +248,7 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
         return result
     }
 
-    /// O documento do rascunho, com as imagens lidas da pasta, no ator principal. Para os testes; o Mural lê por
+    /// O documento do rascunho, com as imagens lidas da pasta, no ator principal. Para os testes; o Buvard lê por
     /// `load(from:copyingImagesTo:)`.
     @MainActor
     public func makeDocument(in folder: URL) throws -> TextEditorDocument {

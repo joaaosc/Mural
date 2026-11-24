@@ -5,7 +5,7 @@ import XCTest
 /// Mural (o editor como app separado, o padrão dos Ajustes).
 ///
 /// Abre o painel pelo item do menu Visualizar (o mesmo painel do ícone, no meio da tela): o ícone da barra de menus não é
-/// um alvo estável para o XCUITest. O auxiliar é achado pelo caminho, dentro do Mural em teste (`XCUIApplication(url:)`).
+/// um alvo estável para o XCUITest. O auxiliar é achado pelo caminho, dentro do Buvard em teste (`XCUIApplication(url:)`).
 final class MenuBarPanelUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -50,12 +50,12 @@ final class MenuBarPanelUITests: XCTestCase {
         XCTAssertTrue(draftEntry.waitForNonExistence(timeout: 5), "o botão fecha a barra lateral")
     }
 
-    /// O Editor do Mural de dentro do Mural em teste, fechado antes de começar.
+    /// O Editor do Buvard de dentro do Buvard em teste, fechado antes de começar.
     @MainActor
     private func helper() throws -> XCUIApplication {
         let muralURL = try XCTUnwrap(
             NSRunningApplication.runningApplications(withBundleIdentifier: "com.joaocosta.Mural").first?.bundleURL)
-        let editor = XCUIApplication(url: muralURL.appending(path: "Contents/Helpers/Editor do Mural.app"))
+        let editor = XCUIApplication(url: muralURL.appending(path: "Contents/Helpers/Editor do Buvard.app"))
         editor.terminate()
         return editor
     }
@@ -97,7 +97,7 @@ final class MenuBarPanelUITests: XCTestCase {
         XCTAssertTrue(coverflow.waitForNonExistence(timeout: 10), "Esc fecha o painel")
     }
 
-    /// A linha "Abrir editor de texto…" está sempre à vista: um clique nela fecha o painel e abre o Editor do Mural, o app
+    /// A linha "Abrir editor de texto…" está sempre à vista: um clique nela fecha o painel e abre o Editor do Buvard, o app
     /// separado, com o editor vazio. A captura é só da janela dele (nunca a tela inteira).
     @MainActor
     func testPanelOpensTheTextEditorWindow() throws {
@@ -113,10 +113,10 @@ final class MenuBarPanelUITests: XCTestCase {
         XCTAssertTrue(option.waitForExistence(timeout: 5), "a linha do editor está à vista, sem precisar do Tab")
         option.click()
 
-        XCTAssertTrue(editor.wait(for: .runningForeground, timeout: 15), "o Editor do Mural deveria abrir na frente")
+        XCTAssertTrue(editor.wait(for: .runningForeground, timeout: 15), "o Editor do Buvard deveria abrir na frente")
         XCTAssertTrue(coverflow.waitForNonExistence(timeout: 10), "o painel fecha ao abrir o editor")
-        let window = editor.windows["Editor do Mural"].firstMatch
-        XCTAssertTrue(window.waitForExistence(timeout: 10), "a janela do editor se chama Editor do Mural")
+        let window = editor.windows["Editor do Buvard"].firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 10), "a janela do editor se chama Editor do Buvard")
         XCTAssertTrue(window.descendants(matching: .any)["text-editor-window"].firstMatch.exists, "com o editor de texto")
         XCTAssertTrue(window.descendants(matching: .any)["text-editor-word-count"].firstMatch.exists)
         XCTAssertTrue(window.buttons["Colar no mural…"].firstMatch.exists, "o botão Colar no mural… está na barra")
@@ -133,7 +133,7 @@ final class MenuBarPanelUITests: XCTestCase {
         XCTAssertTrue(editor.wait(for: .notRunning, timeout: 10))
     }
 
-    /// Tab realça a linha do editor e Return a abre: o painel fecha e o Editor do Mural aparece.
+    /// Tab realça a linha do editor e Return a abre: o painel fecha e o Editor do Buvard aparece.
     @MainActor
     func testTabThenReturnOpensTheTextEditor() throws {
         let app = launch()
@@ -152,8 +152,8 @@ final class MenuBarPanelUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [selected], timeout: 5), .completed, "Tab deveria realçar a linha do editor")
 
         app.typeKey(.return, modifierFlags: [])
-        XCTAssertTrue(editorApp.wait(for: .runningForeground, timeout: 15), "Return na linha realçada deveria abrir o Editor do Mural")
-        let editor = editorApp.windows["Editor do Mural"].firstMatch.descendants(matching: .any)["text-editor-window"].firstMatch
+        XCTAssertTrue(editorApp.wait(for: .runningForeground, timeout: 15), "Return na linha realçada deveria abrir o Editor do Buvard")
+        let editor = editorApp.windows["Editor do Buvard"].firstMatch.descendants(matching: .any)["text-editor-window"].firstMatch
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "com o editor de texto")
         XCTAssertTrue(coverflow.waitForNonExistence(timeout: 10), "o painel fecha ao abrir o editor")
 
@@ -220,7 +220,7 @@ final class MenuBarPanelUITests: XCTestCase {
         XCTAssertTrue(coverflow.waitForNonExistence(timeout: 5), "o segundo Esc, já na vitrine, fecha o painel")
     }
 
-    /// O rodapé do painel oferece Sair do Mural, logo à direita dos Ajustes. Não clica: sair derrubaria o app em teste.
+    /// O rodapé do painel oferece Sair do Buvard, logo à direita dos Ajustes. Não clica: sair derrubaria o app em teste.
     @MainActor
     func testFooterOffersQuitNextToSettings() {
         let app = launch()
@@ -229,7 +229,7 @@ final class MenuBarPanelUITests: XCTestCase {
         let settings = app.buttons["menu-bar-settings"].firstMatch
         let quit = app.buttons["menu-bar-quit"].firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 10), "o rodapé deveria oferecer os Ajustes")
-        XCTAssertTrue(quit.waitForExistence(timeout: 5), "o rodapé deveria oferecer Sair do Mural")
+        XCTAssertTrue(quit.waitForExistence(timeout: 5), "o rodapé deveria oferecer Sair do Buvard")
         XCTAssertGreaterThanOrEqual(quit.frame.minX, settings.frame.maxX, "Sair fica à direita da engrenagem")
         XCTAssertEqual(quit.frame.midY, settings.frame.midY, accuracy: 4, "os dois ficam na mesma linha")
 

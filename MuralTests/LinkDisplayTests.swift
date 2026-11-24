@@ -49,12 +49,12 @@ struct LinkDisplayTests {
 
         #expect(
             ItemKind.deleteWarning(for: link, childCount: 0)
-                == "O cartão e a prévia guardada pelo Mural serão removidos. A página original não é afetada.")
+                == "O cartão e a prévia guardada pelo Buvard serão removidos. A página original não é afetada.")
     }
 
     @Test("Os avisos de apagar dos outros tipos continuam como eram")
     func deleteWarningForOtherKinds() {
-        let file = "O cartão e o arquivo guardado pelo Mural serão removidos. O arquivo original não é tocado."
+        let file = "O cartão e o arquivo guardado pelo Buvard serão removidos. O arquivo original não é tocado."
         let image = BoardItem(kind: .image, title: "Foto", fileName: "foto.png")
         let folder = BoardItem(kind: .folder, title: "Pasta")
 

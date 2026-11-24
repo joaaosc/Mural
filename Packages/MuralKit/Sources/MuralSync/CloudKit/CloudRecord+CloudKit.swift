@@ -6,7 +6,7 @@ import Foundation
 
 /// Os erros ao converter entre `CKRecord` e `CloudRecord`.
 public enum CloudKitConversionError: Error, Equatable, Sendable {
-    /// Uma chave que o Mural conhece chegou com um tipo que ele não usa (data, referência, lista, localização).
+    /// Uma chave que o Buvard conhece chegou com um tipo que ele não usa (data, referência, lista, localização).
     case unsupportedFieldType(key: String)
     /// Um `CKAsset` sem `fileURL`: o arquivo ainda não está no disco.
     case assetWithoutFile(key: String)
@@ -143,7 +143,7 @@ extension CloudRecord {
     ///
     /// Chave que o `CloudSchema.Key` não conhece fica de fora: é de um app mais novo e este não a entende nem a apaga. O `fileURL` de
     /// um `CKAsset` buscado só vale durante o evento que o trouxe: quem recebe copia o arquivo antes de o evento terminar.
-    /// - Throws: `CloudKitConversionError` se uma chave conhecida tem tipo que o Mural não usa ou um arquivo sem `fileURL`.
+    /// - Throws: `CloudKitConversionError` se uma chave conhecida tem tipo que o Buvard não usa ou um arquivo sem `fileURL`.
     public init(_ record: CKRecord) throws {
         var fields: [String: CloudValue] = [:]
         for name in record.allKeys() {

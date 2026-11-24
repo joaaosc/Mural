@@ -76,7 +76,7 @@ struct EditorCardStrip: View {
     }
 }
 
-/// A medida da tira de um cartão embutido no texto: a mesma da tira da página de leitura do Mural (`EmbeddedCardStrip`, conferida
+/// A medida da tira de um cartão embutido no texto: a mesma da tira da página de leitura do Buvard (`EmbeddedCardStrip`, conferida
 /// num teste do app), para o anexo reservar o espaço certo qualquer que seja a tira desenhada.
 public nonisolated enum EditorCardSize {
     /// Largura máxima, em pontos.
@@ -119,7 +119,7 @@ nonisolated enum EditorCardWording {
     }
 }
 
-/// Os SF Symbols do editor. Os dos tipos de cartão são os mesmos do botão de criar do Mural (`ItemKind.creationSymbol`, conferido
+/// Os SF Symbols do editor. Os dos tipos de cartão são os mesmos do botão de criar do Buvard (`ItemKind.creationSymbol`, conferido
 /// num teste do app).
 nonisolated enum EditorSymbols {
     static func symbol(of kind: ItemKind) -> String {

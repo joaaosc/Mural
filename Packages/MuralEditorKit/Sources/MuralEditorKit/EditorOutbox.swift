@@ -1,16 +1,16 @@
 import Foundation
 
-/// A caixa de saída do Editor do Mural na pasta do grupo de apps (`<grupo>/Outbox`), o caminho do texto até o Mural.
+/// A caixa de saída do Editor do Buvard na pasta do grupo de apps (`<grupo>/Outbox`), o caminho do texto até o Buvard.
 ///
-/// O auxiliar grava o rascunho em `Outbox/<id>/` (`send(_:)`) e abre `mural://paste?draft=<id>` no Mural que o contém. O Mural lê o
+/// O auxiliar grava o rascunho em `Outbox/<id>/` (`send(_:)`) e abre `mural://paste?draft=<id>` no Mural que o contém. O Buvard lê o
 /// rascunho (`TextEditorDraft.load(from:copyingImagesTo:)`), mostra a galeria "Colar no Mural" e, ao colar, grava `done.json` na
 /// mesma pasta (`markDone(_:boardName:)`); se a galeria fecha sem colar, grava `cancelled.json` (`markCancelled(_:)`). O auxiliar vê
 /// um dos dois (`outcome(for:)`), diz o que aconteceu e apaga a pasta (`remove(_:)`). O que sobrar (um dos dois saiu antes, a
 /// pessoa voltou a escrever no auxiliar) é varrido depois de um dia (`sweep(olderThan:now:)`).
 nonisolated public struct EditorOutbox: Sendable {
-    /// O grupo de apps do Mural e do Editor do Mural, do mesmo time.
+    /// O grupo de apps do Buvard e do Editor do Buvard, do mesmo time.
     public static let groupIdentifier = "33FPG9442W.com.joaocosta.Mural"
-    /// O esquema do endereço que o Mural registra (`CFBundleURLTypes`).
+    /// O esquema do endereço que o Buvard registra (`CFBundleURLTypes`).
     public static let urlScheme = "mural"
     /// O nome do recibo do colar.
     public static let receiptFileName = "done.json"
@@ -19,7 +19,7 @@ nonisolated public struct EditorOutbox: Sendable {
     /// Quanto um rascunho esquecido fica na pasta antes da varredura.
     public static let maximumAge: TimeInterval = 24 * 60 * 60
 
-    /// O recibo que o Mural grava depois de colar.
+    /// O recibo que o Buvard grava depois de colar.
     nonisolated public struct Receipt: Codable, Equatable, Sendable {
         /// O nome do mural que recebeu o texto.
         public var boardName: String
@@ -31,7 +31,7 @@ nonisolated public struct EditorOutbox: Sendable {
         }
     }
 
-    /// O que o Mural fez com um rascunho.
+    /// O que o Buvard fez com um rascunho.
     nonisolated public enum Outcome: Equatable, Sendable {
         /// Colou, com este recibo.
         case pasted(Receipt)
@@ -103,14 +103,14 @@ nonisolated public struct EditorOutbox: Sendable {
         return id
     }
 
-    /// O recibo do colar, quando o Mural já o gravou.
+    /// O recibo do colar, quando o Buvard já o gravou.
     public func receipt(for id: UUID) -> Receipt? {
         let url = folder(for: id).appending(path: Self.receiptFileName)
         guard let data = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(Receipt.self, from: data)
     }
 
-    /// O que o Mural fez com o rascunho; `nil` enquanto ele não disse nada. O recibo do colar vale mais que o cancelamento.
+    /// O que o Buvard fez com o rascunho; `nil` enquanto ele não disse nada. O recibo do colar vale mais que o cancelamento.
     public func outcome(for id: UUID) -> Outcome? {
         if let receipt = receipt(for: id) { return .pasted(receipt) }
         let cancellation = folder(for: id).appending(path: Self.cancellationFileName)

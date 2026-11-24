@@ -17,7 +17,7 @@ struct UnreadableDiagramsNotice: View {
                 .font(.callout.bold())
             Text(
                 """
-                O arquivo vem de uma versão mais nova do Mural ou foi alterado fora dele. Para não perdê-los, o mural não grava \
+                O arquivo vem de uma versão mais nova do Buvard ou foi alterado fora dele. Para não perdê-los, o mural não grava \
                 nada. Removê-los volta a gravar o resto do mural.
                 """
             )

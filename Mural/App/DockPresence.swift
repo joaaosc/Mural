@@ -1,7 +1,7 @@
 import AppKit
 import Foundation
 
-/// O Dock e a barra de menus do Mural acompanham a janela do mural.
+/// O Dock e a barra de menus do Buvard acompanham a janela do mural.
 ///
 /// Com janela, o app é comum (`.regular`: Dock e barra de menus). Sem janela, fica só com o ícone da barra de menus
 /// (`.accessory`: fora do Dock e sem barra de menus). A política muda enquanto o app roda, e não é fixada por `LSUIElement`:

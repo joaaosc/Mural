@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A janela de Ajustes do Mural (cena `Settings`): uma aba por assunto, como os Ajustes dos apps do macOS.
+/// A janela de Ajustes do Buvard (cena `Settings`): uma aba por assunto, como os Ajustes dos apps do macOS.
 ///
 /// A aba escolhida fica guardada: a janela reabre onde a pessoa estava.
 struct MuralSettingsView: View {

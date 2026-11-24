@@ -1,7 +1,7 @@
 import Foundation
 import MuralKit
 
-/// Os nomes que o Mural usa no iCloud: tipos de registro, zona de cada mural e chaves dos campos.
+/// Os nomes que o Buvard usa no iCloud: tipos de registro, zona de cada mural e chaves dos campos.
 ///
 /// Tudo aqui já está gravado nos murais de quem sincroniza. Renomear um nome ou uma chave faz os Macs não se entenderem, então
 /// só se acrescenta; os testes fixam os valores atuais.

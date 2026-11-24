@@ -22,7 +22,7 @@ enum FixtureLinkPage {
         </head>
         <body>
         <h1>\(title)</h1>
-        <p class="lead">Conteúdo local do Mural, usado nos testes e nas prévias, sem acesso à rede.</p>
+        <p class="lead">Conteúdo local do Buvard, usado nos testes e nas prévias, sem acesso à rede.</p>
         <h2>Primeira seção</h2>
         <p>Um parágrafo de exemplo para a página ter o que rolar e o que mostrar na imagem de prévia do cartão.</p>
         <h2>Segunda seção</h2>

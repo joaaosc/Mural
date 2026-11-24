@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Página de um contato: o mesmo cabeçalho do cartão (foto ou monograma, nome, empresa e os botões de ligar, mensagem e e-mail) e,
 /// abaixo, todos os telefones e e-mails, cada um com "Copiar" e os botões que abrem a ligação (`tel:`), a mensagem (`sms:`) ou o
-/// e-mail (`mailto:`) no app do sistema. Mostra o que o vCard trouxe; o Mural não consulta o app Contatos.
+/// e-mail (`mailto:`) no app do sistema. Mostra o que o vCard trouxe; o Buvard não consulta o app Contatos.
 struct ContactDetailView: View {
     let item: BoardItem
     @Environment(\.readingLayout) private var layout

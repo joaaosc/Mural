@@ -8,7 +8,7 @@ struct MuralApp: App {
     /// Segura o ⌘Q até todas as abas de mural gravarem.
     @NSApplicationDelegateAdaptor(MuralAppDelegate.self) private var appDelegate
     @State private var tabs: MuralTabs
-    /// As cópias dos murais na pasta Mural do iCloud Drive. Existe com o entitlement do iCloud Drive; os Ajustes o recebem daqui.
+    /// As cópias dos murais na pasta Buvard do iCloud Drive. Existe com o entitlement do iCloud Drive; os Ajustes o recebem daqui.
     @State private var driveMirror: DriveMirrorController?
     /// Murais importados de arquivo que ainda não podem buscar prévias e capas na internet.
     @State private var remoteContent: RemoteContentConsent
@@ -74,13 +74,13 @@ struct MuralApp: App {
         // O painel da barra de menus e o menu Janela abrem a janela do editor por aqui (`TextEditorSession.openBlank()`).
         TextEditorSession.shared.openWindow = { TextEditorOpener.shared.open() }
         TextEditorSession.shared.onPasteRequested = {
-            // A galeria pode estar com o texto que veio do Editor do Mural: volta ao do editor daqui.
+            // A galeria pode estar com o texto que veio do Editor do Buvard: volta ao do editor daqui.
             destination.useEditorDocument(TextEditorSession.shared.document)
             // Com a galeria já aberta, os jeitos de colar seguem o texto de agora; fechada, `load()` os recalcula ao abrir.
             destination.refreshKinds()
             PasteDestinationOpener.shared.open()
         }
-        // O texto do Editor do Mural (`mural://paste?draft=<id>`) também vai para a galeria. Os rascunhos com mais de um dia saem.
+        // O texto do Editor do Buvard (`mural://paste?draft=<id>`) também vai para a galeria. Os rascunhos com mais de um dia saem.
         EditorDraftInbox.shared.destination = destination
         Task.detached(priority: .utility) { EditorOutbox.shared()?.sweep() }
         let tabs = MuralTabs(
@@ -138,7 +138,7 @@ struct MuralApp: App {
             syncController = sync
         }
 
-        // As cópias dos murais na pasta Mural do iCloud Drive. As gravações locais vêm do controlador do iCloud, as exclusões e a
+        // As cópias dos murais na pasta Buvard do iCloud Drive. As gravações locais vêm do controlador do iCloud, as exclusões e a
         // lista de murais, das abas. Sem o entitlement do iCloud Drive (e nos testes) não existe: o app se comporta como sempre.
         var mirror: DriveMirrorController?
         if LaunchConfiguration.mirrorsToICloudDrive() {
@@ -229,7 +229,7 @@ struct MuralApp: App {
         // (`TextEditorOpener`), e fecha com os controles padrão (com texto, pergunta antes).
         Window("Editor de texto", id: TextEditorWindow.sceneID) {
             TextEditorView(session: textEditor)
-                // A tira dos cartões, a busca de música e os lembretes do Mural.
+                // A tira dos cartões, a busca de música e os lembretes do Buvard.
                 .environment(\.editorServices, MuralEditorServices.shared)
         }
         .defaultSize(width: 1000, height: 600)

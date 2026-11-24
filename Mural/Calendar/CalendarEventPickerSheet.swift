@@ -50,13 +50,13 @@ struct CalendarEventPickerSheet: View {
             Divider()
             switch access {
             case .notDetermined:
-                message("Para escolher eventos, o Mural precisa de acesso ao app Calendário.", button: "Permitir acesso") {
+                message("Para escolher eventos, o Buvard precisa de acesso ao app Calendário.", button: "Permitir acesso") {
                     Task { access = await provider.requestAccess() }
                 }
                 .accessibilityIdentifier("calendar-picker-allow")
             case .denied:
                 message(
-                    "O acesso ao Calendário está desligado. Ative o Mural em Ajustes do Sistema › Privacidade e Segurança › Calendários.",
+                    "O acesso ao Calendário está desligado. Ative o Buvard em Ajustes do Sistema › Privacidade e Segurança › Calendários.",
                     button: "Abrir Ajustes do Sistema…"
                 ) {
                     SystemSettingsPane.calendars.open()

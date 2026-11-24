@@ -13,7 +13,7 @@ nonisolated struct PanelHotKey: Codable, Equatable, Sendable {
     /// ⌘`: a tecla do acento grave, à esquerda do 1 nos teclados americanos (`kVK_ANSI_Grave`), com Command.
     ///
     /// No macOS a mesma combinação é "Mover o foco para a próxima janela" (Ajustes do Sistema › Teclado › Atalhos de
-    /// Teclado); com aquele atalho ligado, o sistema pode ficar com ela, e os Ajustes do Mural mostram o motivo.
+    /// Teclado); com aquele atalho ligado, o sistema pode ficar com ela, e os Ajustes do Buvard mostram o motivo.
     static let standard = PanelHotKey(keyCode: UInt32(kVK_ANSI_Grave), modifierFlags: NSEvent.ModifierFlags.command.rawValue)
 
     /// Os modificadores que contam num atalho; o resto (Caps Lock, Fn) é ignorado.

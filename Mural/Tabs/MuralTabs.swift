@@ -163,7 +163,7 @@ struct MuralTabsSnapshot: Codable, Equatable, Sendable {
     }
 }
 
-/// As abas da janela do Mural, como no Safari: uma aba por mural aberto, e um mural em uma aba só.
+/// As abas da janela do Buvard, como no Safari: uma aba por mural aberto, e um mural em uma aba só.
 ///
 /// Vive no app, não numa view: os menus (⌘N, ⌘W, ⌃⇥) e o Dock agem sobre ela mesmo sem janela. As abas
 /// que saem da frente continuam carregadas; trocar de aba pausa a apresentação de uma e retoma a da
@@ -231,7 +231,7 @@ final class MuralTabs {
     /// clique na barra lateral, que deixa o teclado na lista.
     private(set) var boardFocusRequest = 0
 
-    /// A janela do Mural. Uma segunda janela que apareça entrega a vez a esta.
+    /// A janela do Buvard. Uma segunda janela que apareça entrega a vez a esta.
     @ObservationIgnored private(set) weak var window: NSWindow?
     /// A barra da janela: os comandos de menu que abrem os popovers dela (tema, informações) passam por aqui.
     @ObservationIgnored weak var windowToolbar: WindowToolbar?

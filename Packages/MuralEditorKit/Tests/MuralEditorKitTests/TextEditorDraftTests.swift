@@ -5,7 +5,7 @@ import Testing
 
 @testable import MuralEditorKit
 
-/// O rascunho que leva o texto do Editor do Mural ao Mural: ida e volta, só o que o texto cita, e a leitura que desconfia.
+/// O rascunho que leva o texto do Editor do Buvard ao Buvard: ida e volta, só o que o texto cita, e a leitura que desconfia.
 @MainActor
 @Suite("Rascunho do editor de texto")
 struct TextEditorDraftTests {
@@ -165,7 +165,7 @@ struct TextEditorDraftTests {
         return draft
     }
 
-    @Test("Pasta do rascunho que não existe é uma falha à parte, para o Mural não avisar à toa")
+    @Test("Pasta do rascunho que não existe é uma falha à parte, para o Buvard não avisar à toa")
     func missingFolder() async throws {
         let place = FileManager.default.temporaryDirectory.appending(path: "Sumiu-\(UUID().uuidString)", directoryHint: .isDirectory)
         #expect(throws: TextEditorDraft.Failure.missing) { try TextEditorDraft.read(from: place) }

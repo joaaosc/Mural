@@ -26,7 +26,7 @@ struct TextEditorSessionTests {
         session.document.text = "Rascunho"
         #expect(!session.shouldAskBeforeQuit)
         session.keepsTextOnClose = false
-        #expect(session.shouldAskBeforeQuit, "o padrão continua perguntando, como o editor do Mural")
+        #expect(session.shouldAskBeforeQuit, "o padrão continua perguntando, como o editor do Buvard")
     }
 
     @Test("Colar no mural só vale com texto e com quem receba o pedido")

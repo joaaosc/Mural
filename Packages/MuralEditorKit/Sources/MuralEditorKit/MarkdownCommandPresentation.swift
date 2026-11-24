@@ -48,7 +48,7 @@ extension MarkdownCommand {
     }
 
     /// A tecla do atalho no menu Formatar e os modificadores além do ⌘. Os de sistema onde há (⌘B, ⌘I, ⌘K); os outros sem colidir
-    /// com nada do Mural nem do Editor do Mural (⇧⌘L e ⇧⌘T eram das listas no menu Editar e continuam delas).
+    /// com nada do Buvard nem do Editor do Buvard (⇧⌘L e ⇧⌘T eram das listas no menu Editar e continuam delas).
     var shortcut: (key: Character, modifiers: EventModifiers)? {
         switch self {
         case .inline(.bold): ("b", [])
@@ -124,10 +124,10 @@ extension FocusedValues {
 }
 
 /// O conteúdo do menu Formatar: estilos de parágrafo, ênfases, listas, o que se insere no texto e a fonte do editor, com os atalhos.
-/// O mesmo no Mural (para o editor de texto e para as notas) e no Editor do Mural; desligado sem um editor com o foco.
+/// O mesmo no Mural (para o editor de texto e para as notas) e no Editor do Buvard; desligado sem um editor com o foco.
 public struct MarkdownFormatMenuContent: View {
     let formatting: MarkdownFormattingAction?
-    /// ⌘= e ⌘− mudam o tamanho da letra. Só no Editor do Mural: no Mural eles ampliam o mural e a página do cartão.
+    /// ⌘= e ⌘− mudam o tamanho da letra. Só no Editor do Buvard: no Mural eles ampliam o mural e a página do cartão.
     let includesFontSizeShortcuts: Bool
 
     @AppStorage(EditorFontDesign.storageKey, store: EditorFontPreferences.store) private var fontDesign = EditorFontDesign.system

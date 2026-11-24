@@ -18,7 +18,7 @@ protocol HotKeyRegistrar: AnyObject {
 /// sumir, e o tratador nunca recebe um ponteiro solto.
 @MainActor
 final class CarbonHotKeyRegistrar: HotKeyRegistrar {
-    /// A assinatura dos atalhos do Mural ('MURL'). O sistema entrega ao tratador todo atalho do app, e é por ela, mais o
+    /// A assinatura dos atalhos do Buvard ('MURL'). O sistema entrega ao tratador todo atalho do app, e é por ela, mais o
     /// identificador, que o tratador sabe que o atalho é este.
     private nonisolated static let signature: OSType = 0x4D55_524C
     private nonisolated static let identifier: UInt32 = 1

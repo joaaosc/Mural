@@ -10,7 +10,7 @@ enum HotKeyCapturePolicy {
 
 /// Grava a combinação de teclas do atalho que abre o painel, e mostra se ele está valendo.
 ///
-/// Só escuta o teclado depois do clique em "Gravar" e só dentro das janelas do Mural. Enquanto grava, o atalho atual fica
+/// Só escuta o teclado depois do clique em "Gravar" e só dentro das janelas do Buvard. Enquanto grava, o atalho atual fica
 /// solto, para apertá-lo de novo gravar a combinação em vez de abrir o painel. Esc cancela.
 struct HotKeyRecorderView: View {
     let center: PanelHotKeyCenter

@@ -4,9 +4,9 @@ import Testing
 
 @testable import MuralEditorKit
 
-/// O envio do Editor do Mural: o endereço aberto, o recibo do colar, a limpeza da caixa de saída e as falhas.
+/// O envio do Editor do Buvard: o endereço aberto, o recibo do colar, a limpeza da caixa de saída e as falhas.
 @MainActor
-@Suite("Envio do editor ao Mural")
+@Suite("Envio do editor ao Buvard")
 struct EditorDraftSenderTests {
     private final class Recorder {
         var urls: [URL] = []
@@ -26,14 +26,14 @@ struct EditorDraftSenderTests {
         return document
     }
 
-    @Test("Com o recibo do Mural, o auxiliar diz onde o texto foi colado e a caixa de saída fica limpa")
+    @Test("Com o recibo do Buvard, o auxiliar diz onde o texto foi colado e a caixa de saída fica limpa")
     func receiptCleansTheOutbox() async throws {
         let box = try outbox()
         defer { try? FileManager.default.removeItem(at: box.root) }
         let recorder = Recorder()
         let sender = EditorDraftSender(outbox: box, pollInterval: .milliseconds(10)) { url in
             recorder.urls.append(url)
-            // O Mural lê o rascunho, cola e grava o recibo.
+            // O Buvard lê o rascunho, cola e grava o recibo.
             guard let id = EditorOutbox.draftID(from: url) else { throw Unavailable() }
             _ = try TextEditorDraft.read(from: box.folder(for: id))
             try box.markDone(id, boardName: "Casa")
@@ -51,14 +51,14 @@ struct EditorDraftSenderTests {
         #expect(sender.status == .idle, "voltar a escrever tira a etiqueta")
     }
 
-    @Test("Sem o Mural para abrir, o envio falha e não deixa o rascunho")
+    @Test("Sem o Buvard para abrir, o envio falha e não deixa o rascunho")
     func openingFailureRemovesTheDraft() async throws {
         let box = try outbox()
         defer { try? FileManager.default.removeItem(at: box.root) }
         let sender = EditorDraftSender(outbox: box, pollInterval: .milliseconds(10)) { _ in throw Unavailable() }
         sender.send(document("Oi"))
         await sender.waitUntilSettled()
-        #expect(sender.status == .failed("Não foi possível abrir o Mural."))
+        #expect(sender.status == .failed("Não foi possível abrir o Buvard."))
         #expect(try FileManager.default.contentsOfDirectory(atPath: box.root.path(percentEncoded: false)).isEmpty)
     }
 
@@ -86,13 +86,13 @@ struct EditorDraftSenderTests {
         let limit = clock.now + .seconds(5)
         while sender.status != .cancelled, clock.now < limit { try await Task.sleep(for: .milliseconds(5)) }
         #expect(sender.status == .cancelled)
-        #expect(sender.status.message == "Cancelado no Mural")
+        #expect(sender.status.message == "Cancelado no Buvard")
         #expect(try FileManager.default.contentsOfDirectory(atPath: box.root.path(percentEncoded: false)).isEmpty)
         await sender.waitUntilSettled()
         #expect(sender.status == .idle, "a frase some depois de alguns segundos")
     }
 
-    @Test("Voltar a escrever no auxiliar encerra a espera do Mural")
+    @Test("Voltar a escrever no auxiliar encerra a espera do Buvard")
     func editingEndsTheWait() async throws {
         let box = try outbox()
         defer { try? FileManager.default.removeItem(at: box.root) }
@@ -113,11 +113,11 @@ struct EditorDraftSenderTests {
         #expect(sender.status == .idle)
     }
 
-    @Test("Imagens demais: o envio diz o teto, sem abrir o Mural nem deixar pasta")
+    @Test("Imagens demais: o envio diz o teto, sem abrir o Buvard nem deixar pasta")
     func tooManyImages() async throws {
         let box = try outbox()
         defer { try? FileManager.default.removeItem(at: box.root) }
-        let sender = EditorDraftSender(outbox: box) { _ in Issue.record("não deveria abrir o Mural") }
+        let sender = EditorDraftSender(outbox: box) { _ in Issue.record("não deveria abrir o Buvard") }
         let text = TextEditorDocument()
         let tiny = Data([0x89, 0x50, 0x4E, 0x47])
         text.insertImages((0...TextEditorDraft.maximumImageCount).map { _ in .data(tiny, fileExtension: "png") })
@@ -131,7 +131,7 @@ struct EditorDraftSenderTests {
     func noOutbox() {
         let sender = EditorDraftSender(outbox: nil) { _ in Issue.record("não deveria abrir nada") }
         sender.send(document("Oi"))
-        #expect(sender.status == .failed("A pasta compartilhada com o Mural não está disponível."))
+        #expect(sender.status == .failed("A pasta compartilhada com o Buvard não está disponível."))
     }
 }
 

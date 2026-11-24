@@ -10,7 +10,7 @@ import Observation
 /// entrega, de `BoardDelivery`; os jeitos de colar, de `PasteKindDetector`. Colar nunca limpa o documento: o editor continua
 /// aberto com o texto.
 ///
-/// O documento é o do editor do Mural ou o que chegou do Editor do Mural (`receive(_:onPasted:onFinished:)`): quem mandou é avisado
+/// O documento é o do editor do Buvard ou o que chegou do Editor do Buvard (`receive(_:onPasted:onFinished:)`): quem mandou é avisado
 /// com o nome do mural a cada colar e, quando o texto recebido sai da galeria (a galeria fechou, outro texto chegou ou o editor
 /// daqui pediu a galeria), se ele foi colado ou não. Depois disso a galeria volta ao documento do editor daqui.
 @MainActor
@@ -43,12 +43,12 @@ final class PasteDestinationModel {
     private let library: BoardLibrary
     private let delivery: BoardDelivery
     private let preferences: UserDefaults
-    /// O texto a colar: o do editor do Mural ou o que chegou do Editor do Mural.
+    /// O texto a colar: o do editor do Buvard ou o que chegou do Editor do Buvard.
     private(set) var document: TextEditorDocument
     /// O documento do editor do próprio Mural, a que a galeria volta quando o texto recebido sai.
     private let editorDocument: TextEditorDocument
     private let now: () -> Date
-    /// O texto recebido do Editor do Mural que está na galeria; `nil` com o documento do editor daqui.
+    /// O texto recebido do Editor do Buvard que está na galeria; `nil` com o documento do editor daqui.
     @ObservationIgnored private var received: ReceivedDocument?
     /// Muda a cada troca de documento: o fim de um colar começado antes da troca não mexe no estado da galeria nova.
     @ObservationIgnored private var generation = 0
@@ -101,7 +101,7 @@ final class PasteDestinationModel {
 
     // MARK: Documento
 
-    /// O texto chegou do Editor do Mural: a galeria passa a colar este documento. `onPasted` recebe o nome do mural a cada colar;
+    /// O texto chegou do Editor do Buvard: a galeria passa a colar este documento. `onPasted` recebe o nome do mural a cada colar;
     /// `onFinished`, uma vez, quando o texto sai da galeria, com `true` se ele foi colado. Um texto recebido antes, ainda na
     /// galeria, sai agora.
     func receive(
@@ -128,7 +128,7 @@ final class PasteDestinationModel {
         status = .idle
     }
 
-    /// A janela da galeria fechou. O texto recebido do Editor do Mural sai com ela: abrir a galeria de novo (menu Janela) mostra o
+    /// A janela da galeria fechou. O texto recebido do Editor do Buvard sai com ela: abrir a galeria de novo (menu Janela) mostra o
     /// texto do editor daqui, e as cópias das imagens recebidas podem ser apagadas.
     func galleryDidClose() {
         guard received != nil else { return }
@@ -356,7 +356,7 @@ final class PasteDestinationModel {
         }
     }
 
-    /// Um texto recebido do Editor do Mural e os avisos a quem o mandou.
+    /// Um texto recebido do Editor do Buvard e os avisos a quem o mandou.
     @MainActor
     private final class ReceivedDocument {
         private let onPasted: @MainActor (String) -> Void

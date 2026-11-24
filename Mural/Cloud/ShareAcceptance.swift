@@ -5,11 +5,11 @@ import MuralSync
 /// O que o app faz com um convite do iCloud que o sistema entregou (a pessoa abriu o link). Função pura dos fatos do convite, sem
 /// rede nem conta: todos os caminhos se testam sem o CloudKit de verdade.
 nonisolated enum ShareAcceptance {
-    /// Por que o convite não vale para o Mural.
+    /// Por que o convite não vale para o Buvard.
     enum Rejection: Equatable {
         /// O convite é de outro app (outro container do iCloud).
         case otherContainer
-        /// O convite é de um registro, e não de uma zona inteira: o Mural só compartilha murais inteiros.
+        /// O convite é de um registro, e não de uma zona inteira: o Buvard só compartilha murais inteiros.
         case notAZoneShare
         /// A zona do convite não é de um mural (`mural-<UUID>`).
         case notABoardZone
@@ -19,7 +19,7 @@ nonisolated enum ShareAcceptance {
         /// O texto do aviso para a pessoa.
         var message: String {
             switch self {
-            case .otherContainer, .notAZoneShare, .notABoardZone: "Este convite não é de um mural do Mural."
+            case .otherContainer, .notAZoneShare, .notABoardZone: "Este convite não é de um mural do Buvard."
             case .accessRemoved: "Quem compartilhou este mural tirou o seu acesso a ele."
             }
         }
@@ -39,7 +39,7 @@ nonisolated enum ShareAcceptance {
 
     /// - Parameters:
     ///   - container: o container do iCloud a que o convite pertence.
-    ///   - appContainer: o container do Mural.
+    ///   - appContainer: o container do Buvard.
     ///   - isZoneWide: o convite é de uma zona inteira (o registro dele é `CKRecordNameZoneWideShare`).
     ///   - zoneName: o nome da zona do convite.
     ///   - role: o papel desta pessoa no convite.

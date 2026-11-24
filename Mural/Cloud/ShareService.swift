@@ -22,7 +22,7 @@ final class ShareService {
         self.sync = sync
     }
 
-    /// As opções do convite, decisões do dono do Mural: quem recebe só vê (a edição simultânea por duas pessoas não existe), e a
+    /// As opções do convite, decisões do dono do Buvard: quem recebe só vê (a edição simultânea por duas pessoas não existe), e a
     /// folha do sistema deixa escolher entre convidar pessoas ou compartilhar por link com qualquer pessoa. Quem recebe o convite
     /// não convida outras pessoas, e não há pedido de acesso.
     nonisolated static func allowedOptions() -> CKAllowedSharingOptions {

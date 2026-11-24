@@ -12,7 +12,7 @@ final class PasteDestinationOpener {
         self.action = action
     }
 
-    /// Traz o Mural para a frente e abre a galeria.
+    /// Traz o Buvard para a frente e abre a galeria.
     /// - Returns: `false` quando ainda não há ação registrada.
     @discardableResult
     func open() -> Bool {

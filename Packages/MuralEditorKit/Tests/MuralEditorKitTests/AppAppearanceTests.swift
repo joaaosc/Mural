@@ -42,7 +42,7 @@ struct AppAppearanceTests {
         #expect(AppAppearance.dark.appearance?.name == .darkAqua)
     }
 
-    @Test("Os nomes gravados são contrato: o auxiliar lê o que o Mural grava")
+    @Test("Os nomes gravados são contrato: o auxiliar lê o que o Buvard grava")
     func rawValuesAreStable() {
         #expect(AppAppearance.storageKey == "appAppearance")
         #expect(AppAppearance.allCases.map(\.rawValue) == ["automatic", "light", "dark"])

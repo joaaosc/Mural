@@ -178,7 +178,7 @@ struct FixtureLinkPreviewFetcherTests {
 
         #expect(fetched.title == "Página de exemplo")
         #expect(fetched.siteName == "Exemplo")
-        #expect(fetched.summary == "Resumo de teste do Mural.")
+        #expect(fetched.summary == "Resumo de teste do Buvard.")
 
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
             "MuralTests-Fixture-\(UUID().uuidString)", isDirectory: true)

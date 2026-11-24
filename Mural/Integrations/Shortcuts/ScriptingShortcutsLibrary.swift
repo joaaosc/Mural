@@ -5,7 +5,7 @@ import ScriptingBridge
 
 /// Lê os atalhos da pessoa pelo "Shortcuts Events", o caminho que a Apple documenta para apps em sandbox (WWDC21 "Meet Shortcuts for
 /// macOS"): o direito `scripting-targets` libera só o grupo `com.apple.shortcuts.run` do dicionário do Atalhos, e o macOS pede o
-/// consentimento de Automação na primeira vez. O Mural só lê nomes, subtítulos, cores e pastas; nada é rodado por aqui.
+/// consentimento de Automação na primeira vez. O Buvard só lê nomes, subtítulos, cores e pastas; nada é rodado por aqui.
 ///
 /// O `SBApplication` não é `Sendable`: é criado e usado só dentro deste ator, a cada leitura.
 actor ScriptingShortcutsLibrary {

@@ -25,7 +25,7 @@ public struct MusicSnapshot: Codable, Hashable, Sendable {
     public var albumTitle: String?
     /// Molde do endereço da capa, com `{w}`, `{h}` e `{f}`.
     public var artworkTemplate: String?
-    /// Nome do arquivo da capa guardada pelo Mural (fora da pasta de itens).
+    /// Nome do arquivo da capa guardada pelo Buvard (fora da pasta de itens).
     public var artworkFile: String?
     /// Cores da capa no formato `#rrggbb`.
     public var backgroundHex: String?

@@ -2,8 +2,8 @@ import Foundation
 import OSLog
 import Observation
 
-/// Leva o texto do editor ao Mural: grava o rascunho na caixa de saída do grupo (`EditorOutbox`), abre
-/// `mural://paste?draft=<id>` (quem abre é o app, `openURL`) e espera a resposta do Mural para dizer o que aconteceu.
+/// Leva o texto do editor ao Buvard: grava o rascunho na caixa de saída do grupo (`EditorOutbox`), abre
+/// `mural://paste?draft=<id>` (quem abre é o app, `openURL`) e espera a resposta do Buvard para dizer o que aconteceu.
 ///
 /// A resposta é procurada por sondagem leve (um arquivo a cada segundo, por até 15 minutos): a espera acaba no recibo do colar, no
 /// aviso de que a galeria fechou sem colar, num envio novo, quando a pessoa volta a escrever ou no prazo. Com a resposta, a pasta
@@ -14,11 +14,11 @@ public final class EditorDraftSender {
     /// O que aconteceu com o último envio.
     public nonisolated enum Status: Equatable, Sendable {
         case idle
-        /// O Mural abriu a galeria e a pessoa ainda não colou.
+        /// O Buvard abriu a galeria e a pessoa ainda não colou.
         case waiting
         /// O texto entrou no mural com este nome.
         case pasted(String)
-        /// A galeria do Mural fechou sem colar.
+        /// A galeria do Buvard fechou sem colar.
         case cancelled
         case failed(String)
 
@@ -26,9 +26,9 @@ public final class EditorDraftSender {
         public var message: String? {
             switch self {
             case .idle: nil
-            case .waiting: "Escolha o mural na janela do Mural…"
+            case .waiting: "Escolha o mural na janela do Buvard…"
             case .pasted(let board): "Colado em \(board)"
-            case .cancelled: "Cancelado no Mural"
+            case .cancelled: "Cancelado no Buvard"
             case .failed(let reason): reason
             }
         }
@@ -44,7 +44,7 @@ public final class EditorDraftSender {
     @ObservationIgnored private var watch: Task<Void, Never>?
     private static let logger = Logger(subsystem: "com.joaocosta.Mural.Editor", category: "Envio")
 
-    /// - Parameter cancelledDisplay: quanto "Cancelado no Mural" fica à vista antes de a etiqueta sumir.
+    /// - Parameter cancelledDisplay: quanto "Cancelado no Buvard" fica à vista antes de a etiqueta sumir.
     public init(
         outbox: EditorOutbox?, pollInterval: Duration = .seconds(1), watchLimit: Duration = .seconds(15 * 60),
         cancelledDisplay: Duration = .seconds(4), openURL: @escaping @MainActor (URL) async throws -> Void
@@ -56,11 +56,11 @@ public final class EditorDraftSender {
         self.openURL = openURL
     }
 
-    /// Envia o documento ao Mural. Um envio novo encerra a espera do anterior (o rascunho dele fica para a varredura).
+    /// Envia o documento ao Buvard. Um envio novo encerra a espera do anterior (o rascunho dele fica para a varredura).
     public func send(_ document: TextEditorDocument) {
         watch?.cancel()
         guard let outbox else {
-            status = .failed("A pasta compartilhada com o Mural não está disponível.")
+            status = .failed("A pasta compartilhada com o Buvard não está disponível.")
             return
         }
         let contents = TextEditorDraft.Contents(document)
@@ -73,7 +73,7 @@ public final class EditorDraftSender {
                 Self.logger.error("Rascunho não gravado: \(String(describing: error), privacy: .public)")
                 guard !Task.isCancelled else { return }
                 let advice = (error as? TextEditorDraft.Failure)?.advice
-                self?.status = .failed(advice ?? "Não foi possível preparar o texto para o Mural.")
+                self?.status = .failed(advice ?? "Não foi possível preparar o texto para o Buvard.")
                 return
             }
             // A pessoa voltou a escrever (ou enviou de novo) enquanto o rascunho era gravado: ele não vai.
@@ -83,15 +83,15 @@ public final class EditorDraftSender {
             }
             guard let pasteURL = EditorOutbox.pasteURL(for: id) else {
                 outbox.remove(id)
-                self?.status = .failed("Não foi possível abrir o Mural.")
+                self?.status = .failed("Não foi possível abrir o Buvard.")
                 return
             }
             do {
                 try await openURL(pasteURL)
             } catch {
-                Self.logger.error("O Mural não abriu: \(error.localizedDescription, privacy: .public)")
+                Self.logger.error("O Buvard não abriu: \(error.localizedDescription, privacy: .public)")
                 outbox.remove(id)
-                self?.status = .failed("Não foi possível abrir o Mural.")
+                self?.status = .failed("Não foi possível abrir o Buvard.")
                 return
             }
             await self?.waitForOutcome(id, in: outbox)
@@ -99,7 +99,7 @@ public final class EditorDraftSender {
     }
 
     /// A pessoa voltou a escrever: a etiqueta de um envio já resolvido some, e a espera de um envio em andamento acaba (o rascunho
-    /// fica na pasta, para o Mural ainda colar se a galeria estiver aberta, e a varredura o apaga depois).
+    /// fica na pasta, para o Buvard ainda colar se a galeria estiver aberta, e a varredura o apaga depois).
     public func textDidChange() {
         switch status {
         case .waiting, .pasted, .cancelled, .failed:
@@ -115,7 +115,7 @@ public final class EditorDraftSender {
         await watch?.value
     }
 
-    /// A resposta costuma vir em segundos; depois do primeiro minuto a pessoa está longe do Mural, e conferir a pasta a cada
+    /// A resposta costuma vir em segundos; depois do primeiro minuto a pessoa está longe do Buvard, e conferir a pasta a cada
     /// `base` por até 15 min é despertar à toa: a espera passa a 5 vezes `base`.
     nonisolated static func pollDelay(base: Duration, elapsed: Duration) -> Duration {
         elapsed < .seconds(60) ? base : base * 5

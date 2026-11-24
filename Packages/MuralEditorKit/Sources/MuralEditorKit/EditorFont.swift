@@ -46,7 +46,7 @@ public nonisolated enum EditorFontSize: Int, CaseIterable, Identifiable, Sendabl
     public var smaller: EditorFontSize? { Self.allCases.last { $0.rawValue < rawValue } }
 }
 
-/// Onde a fonte do editor fica guardada: nas preferências do grupo de apps, para o Mural e o Editor do Mural usarem a mesma escolha.
+/// Onde a fonte do editor fica guardada: nas preferências do grupo de apps, para o Buvard e o Editor do Buvard usarem a mesma escolha.
 /// Nos testes, numa área própria, zerada a cada abertura: uma rodada que troca a fonte não muda a da pessoa nem a da rodada seguinte.
 public enum EditorFontPreferences {
     public static let store: UserDefaults = {

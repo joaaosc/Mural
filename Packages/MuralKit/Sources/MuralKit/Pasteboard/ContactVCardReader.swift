@@ -17,7 +17,7 @@ public struct ContactDraft: Equatable, Sendable {
 
 /// Lê os contatos de um vCard copiado ou arrastado (`public.vcard` ou um arquivo `.vcf`).
 ///
-/// A leitura é só em memória, pelo `CNContactVCardSerialization`: o Mural nunca consulta o app Contatos (`CNContactStore`) e
+/// A leitura é só em memória, pelo `CNContactVCardSerialization`: o Buvard nunca consulta o app Contatos (`CNContactStore`) e
 /// por isso não pede permissão nem entitlement. O que o vCard não traz fica de fora.
 public enum ContactVCardReader {
     public static let vCardType = NSPasteboard.PasteboardType(UTType.vCard.identifier)
@@ -74,7 +74,7 @@ public enum ContactVCardReader {
     /// cartão nunca ser recusado ao exportar nem passar do limite de um campo do iCloud.
     public static let maximumCharacters = 1_000
 
-    /// O contato como o Mural o guarda. Nome e sobrenome ficam separados; as etiquetas saem localizadas. Os limites
+    /// O contato como o Buvard o guarda. Nome e sobrenome ficam separados; as etiquetas saem localizadas. Os limites
     /// (`maximumValues`, `maximumCharacters`) valem já aqui, na leitura.
     public static func draft(from contact: CNContact) -> ContactDraft {
         let organization = clipped(contact.organizationName)

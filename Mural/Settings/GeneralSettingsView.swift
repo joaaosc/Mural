@@ -1,10 +1,10 @@
 import AppKit
 import SwiftUI
 
-/// A aba Geral dos Ajustes: abrir o Mural ao iniciar a sessão, guardar as cópias no iCloud Drive, como abrir o editor de texto,
+/// A aba Geral dos Ajustes: abrir o Buvard ao iniciar a sessão, guardar as cópias no iCloud Drive, como abrir o editor de texto,
 /// dobrar os parágrafos das notas e sair do app.
 ///
-/// Sair fica aqui porque, sem janela aberta, o Mural sai do Dock e da barra de menus do app: o ícone e esta janela são
+/// Sair fica aqui porque, sem janela aberta, o Buvard sai do Dock e da barra de menus do app: o ícone e esta janela são
 /// os caminhos que sobram.
 struct GeneralSettingsView: View {
     let loginItem: LoginItemModel
@@ -32,12 +32,12 @@ struct GeneralSettingsView: View {
                         Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
                     }
                 }
-                // Registrado, mas a pessoa ainda precisa permitir o Mural nos Ajustes do Sistema.
+                // Registrado, mas a pessoa ainda precisa permitir o Buvard nos Ajustes do Sistema.
                 if loginItem.needsApproval {
                     Button("Permitir nos Ajustes do Sistema…", action: loginItem.openSystemSettings)
                 }
             } footer: {
-                Text("Aberto assim, o Mural fica só no ícone da barra de menus, sem janela.")
+                Text("Aberto assim, o Buvard fica só no ícone da barra de menus, sem janela.")
             }
 
             if let driveMirror {
@@ -46,7 +46,7 @@ struct GeneralSettingsView: View {
                         .accessibilityIdentifier("settings-drive-mirror")
                 } footer: {
                     Text(
-                        "Os murais que você criou ganham uma cópia na pasta Mural do iCloud Drive. Os recebidos de outras pessoas não. "
+                        "Os murais que você criou ganham uma cópia na pasta Buvard do iCloud Drive. Os recebidos de outras pessoas não. "
                             + "Desligar não apaga as cópias que já existem.")
                 }
             }
@@ -59,7 +59,7 @@ struct GeneralSettingsView: View {
                 Text("Aparência")
             } footer: {
                 Text(
-                    "Automática segue o claro e o escuro do macOS; Clara e Escura valem para o Mural e o Editor do Mural. "
+                    "Automática segue o claro e o escuro do macOS; Clara e Escura valem para o Buvard e o Editor do Buvard. "
                         + "O tema é a cor do mural, das páginas e do papel dos cartões: vale para os murais sem tema "
                         + "próprio, e cada mural pode ter o seu pela barra.")
             }
@@ -70,8 +70,8 @@ struct GeneralSettingsView: View {
                     .onChange(of: editorAsSeparateApp) { _, isOn in EditorHelperLauncher.setUsesSeparateApp(isOn) }
             } footer: {
                 Text(
-                    "O Editor do Mural tem ícone próprio no Dock, guarda o texto sozinho e fecha junto com o Mural. Desligado, o "
-                        + "editor abre numa janela do Mural.")
+                    "O Editor do Buvard tem ícone próprio no Dock, guarda o texto sozinho e fecha junto com o Buvard. Desligado, o "
+                        + "editor abre numa janela do Buvard.")
             }
 
             Section {
@@ -92,14 +92,14 @@ struct GeneralSettingsView: View {
                 Toggle("Mostrar o botão de ajuda na barra", isOn: $showsTutorialButton)
                     .accessibilityIdentifier("settings-tutorial-button")
             } footer: {
-                Text("O tutorial continua em Ajuda › Ajuda do Mural.")
+                Text("O tutorial continua em Ajuda › Ajuda do Buvard.")
             }
 
             Section {
-                Button("Sair do Mural", action: quit)
+                Button("Sair do Buvard", action: quit)
                     .accessibilityIdentifier("settings-quit")
             } footer: {
-                Text("Sem janela aberta, o Mural continua no ícone da barra de menus; daqui ele fecha de vez.")
+                Text("Sem janela aberta, o Buvard continua no ícone da barra de menus; daqui ele fecha de vez.")
             }
         }
         .formStyle(.grouped)

@@ -4,7 +4,7 @@ import Testing
 
 @testable import Mural
 
-/// As cópias dos murais na pasta Mural do iCloud Drive. Uma pasta temporária faz o papel do iCloud Drive e o Lixo vira uma remoção
+/// As cópias dos murais na pasta Buvard do iCloud Drive. Uma pasta temporária faz o papel do iCloud Drive e o Lixo vira uma remoção
 /// simples: nenhum teste toca o iCloud Drive nem o Lixo de quem os roda.
 @Suite("Cópias no iCloud Drive", .serialized)
 @MainActor

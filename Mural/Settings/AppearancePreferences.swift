@@ -2,7 +2,7 @@ import Foundation
 import MuralEditorKit
 import SwiftUI
 
-/// Onde o Mural guarda a aparência escolhida (`AppAppearance`): nas preferências do grupo de apps, para o Editor do Mural
+/// Onde o Buvard guarda a aparência escolhida (`AppAppearance`): nas preferências do grupo de apps, para o Editor do Buvard
 /// seguir a mesma escolha; nos testes, nas preferências dos testes, para uma rodada não mudar o app de verdade.
 enum AppearancePreferences {
     static let store: UserDefaults = {
@@ -33,7 +33,7 @@ struct AppAppearancePicker: View {
         }
         .pickerStyle(.segmented)
         .onChange(of: choice) { _, newChoice in AppAppearance.apply(newChoice) }
-        .help("Automática segue o macOS; Clara e Escura valem só para o Mural e o Editor do Mural")
+        .help("Automática segue o macOS; Clara e Escura valem só para o Buvard e o Editor do Buvard")
         .accessibilityIdentifier(identifier)
     }
 }

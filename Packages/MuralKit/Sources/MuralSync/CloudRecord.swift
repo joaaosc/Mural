@@ -29,7 +29,7 @@ public struct CloudRecordID: Hashable, Codable, Sendable {
     }
 }
 
-/// O valor de um campo. Só os tipos que o Mural usa; data não tem caso próprio de propósito (ver `CardRecordMapping`).
+/// O valor de um campo. Só os tipos que o Buvard usa; data não tem caso próprio de propósito (ver `CardRecordMapping`).
 public enum CloudValue: Hashable, Sendable {
     case string(String)
     case int(Int64)

@@ -387,7 +387,7 @@ struct BoardFormatVersionTests {
         let future = Board.currentFormatVersion + 1
         #expect(
             BoardRepositoryError.futureBoardFormat(future).errorDescription
-                == "Este mural foi salvo por uma versão mais nova do Mural (formato \(future)). Nada foi alterado.")
+                == "Este mural foi salvo por uma versão mais nova do Buvard (formato \(future)). Nada foi alterado.")
     }
 }
 

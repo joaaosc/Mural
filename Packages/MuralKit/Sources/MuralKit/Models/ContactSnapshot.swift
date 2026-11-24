@@ -21,14 +21,14 @@ public struct LabeledValue: Codable, Hashable, Sendable {
 
 /// Último estado conhecido de uma pessoa ou empresa lida de um vCard copiado, guardado no cartão.
 ///
-/// O Mural nunca consulta o app Contatos: o que está aqui veio do próprio vCard e não é atualizado depois.
+/// O Buvard nunca consulta o app Contatos: o que está aqui veio do próprio vCard e não é atualizado depois.
 public struct ContactSnapshot: Codable, Hashable, Sendable {
     public var givenName: String
     public var familyName: String
     public var organization: String?
     public var phones: [LabeledValue]
     public var emails: [LabeledValue]
-    /// Nome do arquivo da foto reduzida guardada pelo Mural (fora da pasta de itens). Parte local de cada Mac.
+    /// Nome do arquivo da foto reduzida guardada pelo Buvard (fora da pasta de itens). Parte local de cada Mac.
     public var thumbnailFile: String?
 
     public init(

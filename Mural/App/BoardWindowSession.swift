@@ -1124,7 +1124,7 @@ final class BoardWindowSession {
             captureBoardIfNeeded()
             return
         case .nothing:
-            model.lastError = "Não há nada copiado que o Mural aceite. Copie texto, uma imagem, arquivos ou um endereço."
+            model.lastError = "Não há nada copiado que o Buvard aceite. Copie texto, uma imagem, arquivos ou um endereço."
             return
         }
         if let beforePastedImportCommit {

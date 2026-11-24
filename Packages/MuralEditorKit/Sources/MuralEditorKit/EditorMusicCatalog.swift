@@ -9,7 +9,7 @@ public enum EditorMusicAccess: Equatable, Sendable {
     case granted
 }
 
-/// A busca no catálogo do Apple Music que "Música…" usa. O Mural a liga ao tocador dele; o Editor do Mural, ao MusicKit direto.
+/// A busca no catálogo do Apple Music que "Música…" usa. O Buvard a liga ao tocador dele; o Editor do Buvard, ao MusicKit direto.
 @MainActor
 public protocol EditorMusicCatalog: AnyObject {
     var access: EditorMusicAccess { get }

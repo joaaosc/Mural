@@ -4,7 +4,7 @@ import MuralKit
 import Observation
 import os
 
-/// Mantém, na pasta Mural do iCloud Drive, uma cópia (`.mural`) de cada mural da própria pessoa: os só deste Mac e os dela no iCloud.
+/// Mantém, na pasta Buvard do iCloud Drive, uma cópia (`.mural`) de cada mural da própria pessoa: os só deste Mac e os dela no iCloud.
 /// Os recebidos de outra pessoa nunca ganham cópia. A cópia é só uma cópia: a sincronização e o compartilhamento seguem pelo CloudKit.
 ///
 /// Quem decide o que fazer é `DriveMirrorPlan`; aqui se junta o que o plano precisa (a biblioteca, a pasta e o que este Mac anotou) e

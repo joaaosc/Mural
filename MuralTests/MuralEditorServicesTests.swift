@@ -5,12 +5,12 @@ import Testing
 
 @testable import Mural
 
-/// O editor de texto do pacote dentro do Mural: os serviços que o app lhe dá, as medidas que os dois precisam combinar, a escolha
-/// entre o app separado e a janela do Mural e a saída do app com texto no editor.
+/// O editor de texto do pacote dentro do Buvard: os serviços que o app lhe dá, as medidas que os dois precisam combinar, a escolha
+/// entre o app separado e a janela do Buvard e a saída do app com texto no editor.
 @MainActor
 @Suite("Editor de texto no Mural")
 struct MuralEditorServicesTests {
-    @Test("O anexo do editor tem a medida da tira do cartão embutido do Mural")
+    @Test("O anexo do editor tem a medida da tira do cartão embutido do Buvard")
     func attachmentMatchesTheStrip() {
         let services = MuralEditorServices(music: FakeMusic(arguments: []))
         #expect(EmbeddedCardStrip.maximumWidth == EditorCardSize.maximumWidth && EmbeddedCardStrip.height == EditorCardSize.height)
@@ -19,7 +19,7 @@ struct MuralEditorServicesTests {
         #expect(services.cardLabel(for: card, title: "Abbey Road") == EmbeddedCardWording.label(for: card, title: "Abbey Road"))
     }
 
-    @Test("Os itens de Inserir usam os símbolos dos botões de criar do Mural")
+    @Test("Os itens de Inserir usam os símbolos dos botões de criar do Buvard")
     func insertionSymbolsMatchCreation() {
         for insertion in TextEditorInsertion.allCases {
             guard let kind = insertion.itemKind else { continue }
@@ -43,7 +43,7 @@ struct MuralEditorServicesTests {
         await #expect(throws: MusicPlaybackError.failed) { try await catalog.search(term: "disco") }
     }
 
-    @Test("O editor abre como app separado por padrão; desligado nos Ajustes ou por argumento, abre a janela do Mural")
+    @Test("O editor abre como app separado por padrão; desligado nos Ajustes ou por argumento, abre a janela do Buvard")
     func separateAppPreference() throws {
         let suite = "EditorHelperLauncherTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -60,7 +60,7 @@ struct MuralEditorServicesTests {
         EditorHelperLauncher.setUsesSeparateApp(false, defaults: defaults)
         #expect(!EditorHelperLauncher.usesSeparateApp(defaults))
         let helper = EditorHelperLauncher.helperURL
-        #expect(helper.lastPathComponent == "Editor do Mural.app" && helper.deletingLastPathComponent().lastPathComponent == "Helpers")
+        #expect(helper.lastPathComponent == "Editor do Buvard.app" && helper.deletingLastPathComponent().lastPathComponent == "Helpers")
     }
 
     @Test("Sem ação registrada, abrir o editor devolve falso")
@@ -68,7 +68,7 @@ struct MuralEditorServicesTests {
         #expect(TextEditorOpener().open() == false)
     }
 
-    /// O texto do Editor do Mural fica em outro processo: a saída do Mural só olha o editor de dentro dele, qualquer que seja a
+    /// O texto do Editor do Buvard fica em outro processo: a saída do Buvard só olha o editor de dentro dele, qualquer que seja a
     /// preferência. Sem texto nele, sai sem perguntar.
     @Test("O delegado do app pergunta antes de sair com texto no editor e deixa sair se a pessoa descarta")
     func delegateAsksBeforeQuitting() {

@@ -5,7 +5,7 @@ import SwiftUI
 /// Mural, "Colar no Mural…" (⌘↩). São os mesmos botões da barra do editor e valem com a janela dele em foco (`textEditorActions`).
 /// Os estilos do Markdown (negrito, títulos, listas…) ficam no menu Formatar (`MarkdownFormatMenuContent`).
 ///
-/// O Editor do Mural põe "Colar no Mural…" no menu Arquivo (`TextEditorPasteMenuItem`) e passa `includesPaste: false`.
+/// O Editor do Buvard põe "Colar no Mural…" no menu Arquivo (`TextEditorPasteMenuItem`) e passa `includesPaste: false`.
 public struct TextEditorMenuCommands: Commands {
     let includesPaste: Bool
 
@@ -54,7 +54,7 @@ public struct TextEditorPasteMenuItem: View {
     }
 }
 
-/// O menu Formatar do Editor do Mural: os estilos do Markdown e a fonte do editor (`MarkdownFormatMenuContent`), com ⌘= e ⌘− para o
+/// O menu Formatar do Editor do Buvard: os estilos do Markdown e a fonte do editor (`MarkdownFormatMenuContent`), com ⌘= e ⌘− para o
 /// tamanho da letra. No Mural, o menu Formatar é do app e vale também para as notas.
 public struct TextEditorFormatCommands: Commands {
     @FocusedValue(\.markdownFormatting) private var formatting

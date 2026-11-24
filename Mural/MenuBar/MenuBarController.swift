@@ -11,7 +11,7 @@ nonisolated struct MenuBarPresentation: Equatable, Sendable {
     let isCentered: Bool
 }
 
-/// O ícone do Mural na barra de menus e o painel que ele abre.
+/// O ícone do Buvard na barra de menus e o painel que ele abre.
 ///
 /// O ícone usa a sessão de interface expandida do macOS 27 (`NSStatusItemExpandedInterfaceDelegate`), e não um
 /// target/action no botão: o sistema avisa quando a interface deve abrir e fechar, e o ícone participa da navegação por
@@ -48,7 +48,7 @@ final class MenuBarController: NSObject {
 
     var isPresented: Bool { panel?.isVisible == true }
 
-    /// Guarda como montar o conteúdo do painel. Não cria o ícone: quem decide se esta cópia do Mural o mostra é o
+    /// Guarda como montar o conteúdo do painel. Não cria o ícone: quem decide se esta cópia do Buvard o mostra é o
     /// `MenuBarIconCoordinator`, por `setStatusItemVisible(_:)`. Uma segunda chamada só troca o construtor.
     ///
     /// - Parameter content: monta o conteúdo do painel para uma apresentação. É chamado a cada apresentação, e não uma
@@ -65,8 +65,8 @@ final class MenuBarController: NSObject {
         if visible {
             guard statusItem == nil else { return }
             let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-            item.button?.image = NSImage(systemSymbolName: "rectangle.on.rectangle", accessibilityDescription: "Mural")
-            item.button?.toolTip = "Mural"
+            item.button?.image = NSImage(systemSymbolName: "rectangle.on.rectangle", accessibilityDescription: "Buvard")
+            item.button?.toolTip = "Buvard"
             item.expandedInterfaceDelegate = self
             statusItem = item
         } else {
@@ -216,7 +216,7 @@ final class MenuBarController: NSObject {
 
     // MARK: Painel
 
-    /// Mostra o painel com um conteúdo novo. Não ativa o app: o painel não traz a janela do Mural para a frente.
+    /// Mostra o painel com um conteúdo novo. Não ativa o app: o painel não traz a janela do Buvard para a frente.
     private func show(_ presentation: MenuBarPresentation) {
         guard let makeContent else { return }
 
@@ -256,7 +256,7 @@ final class MenuBarController: NSObject {
             )
         )
         panel.identifier = NSUserInterfaceItemIdentifier("mural-menu-bar-panel")
-        panel.title = "Mural"
+        panel.title = "Buvard"
         panel.isFloatingPanel = true
         panel.hidesOnDeactivate = false
         panel.level = .statusBar

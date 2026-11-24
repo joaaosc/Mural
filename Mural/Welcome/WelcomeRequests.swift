@@ -1,6 +1,6 @@
 import Observation
 
-/// O pedido de abrir a tela de boas-vindas (Ajuda › Boas-vindas ao Mural). Fica à parte das abas para o menu e a janela não
+/// O pedido de abrir a tela de boas-vindas (Ajuda › Boas-vindas ao Buvard). Fica à parte das abas para o menu e a janela não
 /// precisarem se conhecer; o pedido espera a janela principal, que o consome ao aparecer.
 @MainActor
 @Observable

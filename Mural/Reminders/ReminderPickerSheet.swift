@@ -102,7 +102,7 @@ struct ReminderPickerSheet: View {
 
     private var notDetermined: some View {
         message(
-            "Para escolher lembretes, o Mural precisa de acesso ao app Lembretes.", button: "Permitir acesso"
+            "Para escolher lembretes, o Buvard precisa de acesso ao app Lembretes.", button: "Permitir acesso"
         ) {
             Task { access = await provider.requestAccess() }
         }
@@ -110,7 +110,7 @@ struct ReminderPickerSheet: View {
 
     private var denied: some View {
         message(
-            "O acesso ao Lembretes está desligado. Ative o Mural em Ajustes do Sistema › Privacidade e Segurança › Lembretes.",
+            "O acesso ao Lembretes está desligado. Ative o Buvard em Ajustes do Sistema › Privacidade e Segurança › Lembretes.",
             button: "Abrir Ajustes do Sistema…"
         ) {
             SystemSettingsPane.reminders.open()

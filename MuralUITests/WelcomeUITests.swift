@@ -52,12 +52,12 @@ final class WelcomeUITests: XCTestCase {
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 3), "a folha de boas-vindas não deveria abrir em modo de teste")
     }
 
-    /// Ajuda › Boas-vindas ao Mural abre a folha; Continuar passa pelas cinco páginas (a demonstração de cada uma aparece), a última
+    /// Ajuda › Boas-vindas ao Buvard abre a folha; Continuar passa pelas cinco páginas (a demonstração de cada uma aparece), a última
     /// diz Começar, e Começar fecha a folha.
     @MainActor
     func testHelpMenuOpensSheetAndWalksThroughFivePages() throws {
         let app = launch()
-        chooseMenuCommand("Boas-vindas ao Mural", in: app)
+        chooseMenuCommand("Boas-vindas ao Buvard", in: app)
 
         let sheet = app.descendants(matching: .any)["welcome-sheet"].firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 5), "o menu Ajuda deveria abrir a folha de boas-vindas")
@@ -90,7 +90,7 @@ final class WelcomeUITests: XCTestCase {
     @MainActor
     func testEscapeSkips() throws {
         let app = launch()
-        chooseMenuCommand("Boas-vindas ao Mural", in: app)
+        chooseMenuCommand("Boas-vindas ao Buvard", in: app)
         let sheet = app.descendants(matching: .any)["welcome-sheet"].firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 5))
         app.typeKey(.escape, modifierFlags: [])

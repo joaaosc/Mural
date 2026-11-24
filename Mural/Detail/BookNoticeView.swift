@@ -48,8 +48,8 @@ struct BookNoticeView: View {
 
     private var message: String {
         switch reason {
-        case .protected: "Este livro tem proteção contra cópia. O Mural não abre livros protegidos; o app Livros abre."
-        case .fixedLayout: "Este livro tem páginas de layout fixo, que o leitor do Mural não mostra. O app Livros mostra."
+        case .protected: "Este livro tem proteção contra cópia. O Buvard não abre livros protegidos; o app Livros abre."
+        case .fixedLayout: "Este livro tem páginas de layout fixo, que o leitor do Buvard não mostra. O app Livros mostra."
         case .unreadable: "O arquivo deste livro não pôde ser lido."
         }
     }

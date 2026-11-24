@@ -138,7 +138,7 @@ extension NoteCardPreview {
             let characters: Int
             /// Fim do bloco no texto, em bytes UTF-8 e sem a quebra de linha.
             let endOffset: Int
-            /// Sem a dobra, os caracteres de cada linha do parágrafo: o Mural mostra a quebra de linha, então cada uma começa uma
+            /// Sem a dobra, os caracteres de cada linha do parágrafo: o Buvard mostra a quebra de linha, então cada uma começa uma
             /// linha nova. Vazio com a dobra, em que o parágrafo é uma linha corrida só.
             var lines: [Int] = []
         }

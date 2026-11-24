@@ -1,14 +1,14 @@
 import AppKit
 import Foundation
 
-/// Uma cópia do Mural aberta, resumida ao que decide quem fica com o ícone da barra de menus.
+/// Uma cópia do Buvard aberta, resumida ao que decide quem fica com o ícone da barra de menus.
 nonisolated struct RunningMural: Equatable, Sendable {
     let processID: pid_t
     let launchDate: Date?
     let bundleURL: URL?
 }
 
-/// Qual cópia do Mural mostra o ícone da barra de menus quando há mais de uma aberta (o app instalado e uma cópia de
+/// Qual cópia do Buvard mostra o ícone da barra de menus quando há mais de uma aberta (o app instalado e uma cópia de
 /// desenvolvimento ou de teste têm o mesmo identificador).
 nonisolated enum MenuBarIconOwnership {
     /// O processo que fica com o ícone, ou `nil` sem nenhum Mural aberto.
@@ -99,7 +99,7 @@ final class MenuBarIconCoordinator {
         self.iconHiddenChanged = iconHiddenChanged
     }
 
-    /// Decide agora e passa a reavaliar sempre que uma cópia do Mural abre ou fecha. Uma segunda chamada só reavalia.
+    /// Decide agora e passa a reavaliar sempre que uma cópia do Buvard abre ou fecha. Uma segunda chamada só reavalia.
     func start() {
         if observers.isEmpty {
             observers = [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification].map { name in
@@ -138,7 +138,7 @@ final class MenuBarIconCoordinator {
         setIconVisible(isOwner && !hidden)
     }
 
-    /// Um aplicativo abriu ou fechou: reavalia se for uma cópia do Mural (outra ou esta).
+    /// Um aplicativo abriu ou fechou: reavalia se for uma cópia do Buvard (outra ou esta).
     func handle(_ notification: Notification) {
         handleApplication(withBundleIdentifier: Self.bundleIdentifier(of: notification), excluding: Self.endedProcessID(of: notification))
     }
@@ -158,7 +158,7 @@ final class MenuBarIconCoordinator {
         return (notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.processIdentifier
     }
 
-    /// As cópias do Mural abertas agora, segundo o sistema, mais esta cópia se o sistema ainda não a listar (logo depois de
+    /// As cópias do Buvard abertas agora, segundo o sistema, mais esta cópia se o sistema ainda não a listar (logo depois de
     /// abrir) e sem as que já terminaram.
     static func systemMurals(bundleIdentifier: String) -> [RunningMural] {
         var applications = NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier)

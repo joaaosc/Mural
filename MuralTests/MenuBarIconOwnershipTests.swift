@@ -4,13 +4,13 @@ import Testing
 
 @testable import Mural
 
-/// Com duas cópias do Mural abertas (a instalada e uma de desenvolvimento ou de teste, com o mesmo identificador), só uma
+/// Com duas cópias do Buvard abertas (a instalada e uma de desenvolvimento ou de teste, com o mesmo identificador), só uma
 /// mostra o ícone da barra de menus, e outra assume quando ela fecha.
 @Suite("Dono do ícone da barra de menus")
 struct MenuBarIconOwnershipTests {
-    private static let installedPath = "/Applications/Mural.app"
-    private static let userInstalledPath = "/Users/x/Applications/Mural.app"
-    private static let derivedDataPath = "/Users/x/Library/Developer/Xcode/DerivedData/Mural-abc/Build/Products/Debug/Mural.app"
+    private static let installedPath = "/Applications/Buvard.app"
+    private static let userInstalledPath = "/Users/x/Applications/Buvard.app"
+    private static let derivedDataPath = "/Users/x/Library/Developer/Xcode/DerivedData/Mural-abc/Build/Products/Debug/Buvard.app"
 
     private func mural(_ processID: pid_t, launched seconds: TimeInterval?, at path: String?) -> RunningMural {
         RunningMural(
@@ -51,7 +51,7 @@ struct MenuBarIconOwnershipTests {
     @Test("Entre cópias de fora de Applications, a mais antiga")
     func olderCopyWinsAmongNonInstalled() {
         let older = mural(500, launched: 5, at: Self.derivedDataPath)
-        let newer = mural(100, launched: 50, at: "/Users/x/Desktop/Mural.app")
+        let newer = mural(100, launched: 50, at: "/Users/x/Desktop/Buvard.app")
 
         #expect(MenuBarIconOwnership.owner(among: [newer, older]) == 500)
     }
@@ -103,11 +103,11 @@ struct MenuBarIconOwnershipTests {
             MenuBarIconOwnership.isInstalled(path.map { URL(fileURLWithPath: $0, isDirectory: true) })
         }
 
-        #expect(isInstalled("/Applications/Mural.app"))
-        #expect(isInstalled("/Users/x/Applications/Mural.app"))
+        #expect(isInstalled("/Applications/Buvard.app"))
+        #expect(isInstalled("/Users/x/Applications/Buvard.app"))
         #expect(!isInstalled(Self.derivedDataPath))
-        #expect(!isInstalled("/Applications/Utilities/Mural.app"), "só a pasta-mãe do .app conta")
-        #expect(!isInstalled("/Users/x/Applications Old/Mural.app"))
+        #expect(!isInstalled("/Applications/Utilities/Buvard.app"), "só a pasta-mãe do .app conta")
+        #expect(!isInstalled("/Users/x/Applications Old/Buvard.app"))
         #expect(!isInstalled(nil))
     }
 }
@@ -148,13 +148,13 @@ struct MenuBarIconCoordinatorTests {
     private func installed(_ processID: pid_t, launched seconds: TimeInterval) -> RunningMural {
         RunningMural(
             processID: processID, launchDate: Date(timeIntervalSince1970: seconds),
-            bundleURL: URL(fileURLWithPath: "/Applications/Mural.app", isDirectory: true))
+            bundleURL: URL(fileURLWithPath: "/Applications/Buvard.app", isDirectory: true))
     }
 
     private func copy(_ processID: pid_t, launched seconds: TimeInterval) -> RunningMural {
         RunningMural(
             processID: processID, launchDate: Date(timeIntervalSince1970: seconds),
-            bundleURL: URL(fileURLWithPath: "/Users/x/DerivedData/Build/Products/Debug/Mural.app", isDirectory: true))
+            bundleURL: URL(fileURLWithPath: "/Users/x/DerivedData/Build/Products/Debug/Buvard.app", isDirectory: true))
     }
 
     private func launchNotification(of application: NSRunningApplication) -> Notification {

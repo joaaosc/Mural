@@ -9,9 +9,9 @@ import QuartzCore
 /// Com a barra de busca aberta (ela fica logo abaixo da barra da janela) a máscara sai, para não apagar a própria busca.
 final class EditorScrollView: NSScrollView {
     /// Quanto acima da borda de baixo da barra o texto já some de todo: a borda de baixo dos botões (8 pt acima da barra), como
-    /// nas listas do Mural. Com 16 pt a rampa ficava curta e a linha parecia cortada.
+    /// nas listas do Buvard. Com 16 pt a rampa ficava curta e a linha parecia cortada.
     static let clearOverlap: CGFloat = 8
-    /// O comprimento da rampa, o mesmo da dissolução das listas do Mural: termina onde a primeira linha fica no repouso (o recuo
+    /// O comprimento da rampa, o mesmo da dissolução das listas do Buvard: termina onde a primeira linha fica no repouso (o recuo
     /// de 16 pt do texto), que fica inteira.
     static let rampLength: CGFloat = 24
 

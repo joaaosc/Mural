@@ -153,7 +153,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         .tabs: "Janela › Mostrar Aba Seguinte, Mostrar Aba Anterior",
         .info: "Arquivo › Informações do Mural…",
         .export: "Arquivo › Exportar como Imagem…, Salvar uma Cópia…",
-        .help: "Ajuda › Ajuda do Mural",
+        .help: "Ajuda › Ajuda do Buvard",
         .iCloudShare: "Arquivo › Compartilhar…",
         .home: "Visualizar › Galeria em Grade, Galeria em Lista",
         .galleryGrid: "Visualizar › Galeria em Grade",
@@ -378,7 +378,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     private func helpItem() -> NSToolbarItem {
         let item = buttonItem(
             .help, title: "Tutorial", symbol: "questionmark.circle", accessibilityID: "toolbar-help",
-            help: "Como usar o Mural", action: #selector(showTutorial)
+            help: "Como usar o Buvard", action: #selector(showTutorial)
         ) { _, item in
             // Quem desligou o botão nos Ajustes não o vê na barra; o item continua no conjunto, para a ordem não se perder.
             update(item, \.isHidden, to: !TutorialPreference.showsButton())

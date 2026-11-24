@@ -150,7 +150,7 @@ struct MusicDetailContent: View {
             .frame(maxWidth: layout.musicTracksWidth)
         case .needsAccess:
             VStack(alignment: .leading, spacing: 12) {
-                Text("Para ver as faixas, o Mural precisa do acesso ao Apple Music.").foregroundStyle(.secondary)
+                Text("Para ver as faixas, o Buvard precisa do acesso ao Apple Music.").foregroundStyle(.secondary)
                 Button("Permitir acesso", action: onAllowAccess)
             }
             .frame(maxWidth: layout.musicTracksWidth, alignment: .leading)

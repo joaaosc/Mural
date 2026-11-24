@@ -5,7 +5,7 @@ import Testing
 
 @testable import MuralEditorKit
 
-/// A caixa de saída do Editor do Mural: o endereço do pedido, o envio, o recibo do Mural e a limpeza.
+/// A caixa de saída do Editor do Buvard: o endereço do pedido, o envio, o recibo do Buvard e a limpeza.
 @MainActor
 @Suite("Caixa de saída do editor")
 struct EditorOutboxTests {
@@ -30,7 +30,7 @@ struct EditorOutboxTests {
         #expect(EditorOutbox.draftID(from: try #require(URL(string: "https://paste?draft=\(id.uuidString)"))) == nil)
     }
 
-    @Test("Ida e volta pela caixa: o auxiliar envia, o Mural lê e grava o recibo, o auxiliar vê o recibo e limpa a pasta")
+    @Test("Ida e volta pela caixa: o auxiliar envia, o Buvard lê e grava o recibo, o auxiliar vê o recibo e limpa a pasta")
     func roundTrip() async throws {
         let box = try outbox()
         defer { try? FileManager.default.removeItem(at: box.root.deletingLastPathComponent()) }

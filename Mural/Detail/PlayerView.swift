@@ -2,7 +2,7 @@ import AVKit
 import SwiftUI
 
 /// O `AVPlayerView` do AppKit com os controles em linha do sistema. Substitui o `VideoPlayer` do SwiftUI, cuja montagem
-/// derrubava o app (falha dentro do módulo `_AVKit_SwiftUI`, sem nenhum quadro do Mural).
+/// derrubava o app (falha dentro do módulo `_AVKit_SwiftUI`, sem nenhum quadro do Buvard).
 struct PlayerView: NSViewRepresentable {
     let player: AVPlayer
 

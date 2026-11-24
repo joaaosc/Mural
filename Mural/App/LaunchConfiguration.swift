@@ -101,7 +101,7 @@ enum LaunchConfiguration {
     /// sem criar nem apagar nada.
     ///
     /// A conferência manual tem pasta própria porque cada teste de interface apaga a sua ao abrir o app,
-    /// mesmo com outra cópia do Mural aberta nela: as imagens dos murais dessa cópia sumiriam do disco.
+    /// mesmo com outra cópia do Buvard aberta nela: as imagens dos murais dessa cópia sumiriam do disco.
     static func libraryRoot(arguments: [String] = ProcessInfo.processInfo.arguments) -> URL {
         let base = BoardStore.defaultDirectory()
         let folder: String
@@ -194,7 +194,7 @@ enum LaunchConfiguration {
         return hasCloudKitEntitlement ? .cloudKit : .off
     }
 
-    /// Se o app guarda as cópias dos murais na pasta Mural do iCloud Drive: só com o entitlement do iCloud Drive e fora dos testes de
+    /// Se o app guarda as cópias dos murais na pasta Buvard do iCloud Drive: só com o entitlement do iCloud Drive e fora dos testes de
     /// interface, do perfil manual e de desempenho e do app que hospeda os testes unitários, que não devem tocar o iCloud Drive de
     /// quem os roda. Os testes do controlador o criam por conta própria, com uma pasta temporária.
     static func mirrorsToICloudDrive(

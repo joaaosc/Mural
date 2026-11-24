@@ -18,7 +18,7 @@ enum MusicPlaybackEligibility: Equatable, Sendable {
     case cannotPlay
 }
 
-/// Estado do tocador do Mural.
+/// Estado do tocador do Buvard.
 enum MusicPlayerStatus: Equatable, Sendable {
     case stopped
     case playing

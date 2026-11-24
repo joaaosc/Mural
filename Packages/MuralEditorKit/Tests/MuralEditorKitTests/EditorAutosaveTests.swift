@@ -5,7 +5,7 @@ import Testing
 
 @testable import MuralEditorKit
 
-/// O rascunho que o Editor do Mural guarda sozinho: ida e volta, um pedido só para vários seguidos, vazio apaga, arquivo estragado.
+/// O rascunho que o Editor do Buvard guarda sozinho: ida e volta, um pedido só para vários seguidos, vazio apaga, arquivo estragado.
 @MainActor
 @Suite("Rascunho automático do editor")
 struct EditorAutosaveTests {
@@ -35,7 +35,7 @@ struct EditorAutosaveTests {
         NSImage(size: NSSize(width: 4, height: 4)).tiffRepresentation ?? Data([1, 2, 3])
     }
 
-    /// Texto, um cartão embutido e duas imagens (uma que o anexo guarda como está, outra que o Mural converte).
+    /// Texto, um cartão embutido e duas imagens (uma que o anexo guarda como está, outra que o Buvard converte).
     private func richDocument() -> TextEditorDocument {
         let document = TextEditorDocument()
         document.text = "Visita à obra.\n\n"

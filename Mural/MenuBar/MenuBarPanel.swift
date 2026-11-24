@@ -2,7 +2,7 @@ import AppKit
 
 /// O painel que o ícone da barra de menus abre.
 ///
-/// Sem borda e sem ativar o app: abrir o painel não traz a janela do Mural para a frente, mas ele pode ser a janela
+/// Sem borda e sem ativar o app: abrir o painel não traz a janela do Buvard para a frente, mas ele pode ser a janela
 /// key, para receber teclado e atalhos.
 final class MenuBarPanel: NSPanel {
     init(contentRect: NSRect) {

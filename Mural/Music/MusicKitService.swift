@@ -385,7 +385,7 @@ final class MusicKitService: MusicProviding {
 
     // MARK: Busca
 
-    /// A busca do catálogo é a mesma do Editor do Mural (`MusicCatalogSearch`, no pacote do editor).
+    /// A busca do catálogo é a mesma do Editor do Buvard (`MusicCatalogSearch`, no pacote do editor).
     func search(term: String) async throws -> [MusicSnapshot] {
         do {
             return try await MusicCatalogSearch.search(term: term)

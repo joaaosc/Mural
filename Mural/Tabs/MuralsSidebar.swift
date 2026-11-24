@@ -251,7 +251,7 @@ struct MuralsSidebar: View {
     }
 
     /// A música, se o miniplayer foi levado para cá, a contagem e os botões de Ajustes e
-    /// de Sair. Sair fica aqui pelo mesmo motivo de `GeneralSettingsView`: sem janela aberta o Mural some do Dock, e o ícone da
+    /// de Sair. Sair fica aqui pelo mesmo motivo de `GeneralSettingsView`: sem janela aberta o Buvard some do Dock, e o ícone da
     /// barra de menus é o único outro caminho.
     private var footer: some View {
         VStack(spacing: 0) {
@@ -266,15 +266,15 @@ struct MuralsSidebar: View {
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
                     .foregroundStyle(.secondary)
-                    .help("Ajustes do Mural (⌘,)")
+                    .help("Ajustes do Buvard (⌘,)")
                     .accessibilityIdentifier("sidebar-settings")
-                Button("Sair do Mural", systemImage: "rectangle.portrait.and.arrow.right") {
+                Button("Sair do Buvard", systemImage: "rectangle.portrait.and.arrow.right") {
                     NSApplication.shared.terminate(nil)
                 }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
                 .foregroundStyle(.secondary)
-                .help("Sair do Mural (⌘Q)")
+                .help("Sair do Buvard (⌘Q)")
                 .accessibilityIdentifier("sidebar-quit")
             }
             .padding(.horizontal, 16)

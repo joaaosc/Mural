@@ -47,7 +47,7 @@ extension ItemKind {
     /// Aviso mostrado antes de apagar um cartão. `childCount` conta os itens de todos os níveis da pasta.
     static func deleteWarning(for item: BoardItem, childCount: Int) -> String {
         if item.kind == .link {
-            return "O cartão e a prévia guardada pelo Mural serão removidos. A página original não é afetada."
+            return "O cartão e a prévia guardada pelo Buvard serão removidos. A página original não é afetada."
         }
         if item.kind == .reminder {
             return "O cartão será removido. O lembrete no app Lembretes não é afetado."
@@ -65,7 +65,7 @@ extension ItemKind {
             return "O cartão será removido. O item no app de origem não é afetado."
         }
         guard item.kind == .folder else {
-            return "O cartão e o arquivo guardado pelo Mural serão removidos. O arquivo original não é tocado."
+            return "O cartão e o arquivo guardado pelo Buvard serão removidos. O arquivo original não é tocado."
         }
         return switch childCount {
         case 0: "A pasta vazia será removida."
@@ -76,7 +76,7 @@ extension ItemKind {
 
     /// Aviso mostrado antes de apagar vários cartões marcados: conta o que as pastas levam junto.
     static func deleteWarning(forSelection items: [BoardItem], childCount: (UUID) -> Int) -> String {
-        let files = "Os arquivos guardados pelo Mural serão removidos; os originais não são tocados."
+        let files = "Os arquivos guardados pelo Buvard serão removidos; os originais não são tocados."
         let folders = items.filter { $0.kind == .folder }
         guard !folders.isEmpty else { return files }
         let inside = folders.reduce(0) { $0 + childCount($1.id) }
