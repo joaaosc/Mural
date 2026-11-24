@@ -2005,6 +2005,7 @@ final class MuralUITests: XCTestCase {
 
         let card = app.buttons["video-teste"]
         XCTAssertTrue(card.waitForExistence(timeout: 10), "⌘V com arquivo de vídeo deveria criar um cartão")
+        scrollToHittable(card, in: app)
         // O estado da prévia sai no valor de acessibilidade do próprio cartão.
         let value = { card.value as? String ?? "" }
         XCTAssertTrue(value().contains("Vídeo"), "o cartão diz que é vídeo: \(value())")
@@ -2014,7 +2015,7 @@ final class MuralUITests: XCTestCase {
         // sair do app (`didResignActive`) e só começa com uma ENTRADA do ponteiro. Por isso: app na frente, ponteiro fora do
         // cartão e, só então, sobre ele.
         app.activate()
-        app.buttons["Today"].firstMatch.hover()
+        hoverTitlebar(of: app)
         card.hover()
         // Primeiro a prévia começa a carregar (o `onHover` chegou); depois fica pronta, com o primeiro quadro desenhável.
         let isLoading = expectation(for: NSPredicate(format: "value CONTAINS %@", "prévia"), evaluatedWith: card)
@@ -2030,9 +2031,24 @@ final class MuralUITests: XCTestCase {
         let yellow = Self.placeholderYellowFraction(playing.image)
         XCTAssertLessThan(yellow, 0.05, "o cartão mostra o quadro amarelo de proibido: \(Int(yellow * 100)) % de amarelo")
 
-        app.buttons["Today"].firstMatch.hover()
+        hoverTitlebar(of: app)
         let stopped = expectation(for: NSPredicate(format: "NOT (value CONTAINS %@)", "prévia"), evaluatedWith: card)
         await fulfillment(of: [stopped], timeout: 5)
+    }
+
+    /// O cartão colado cai abaixo da janela de 800 pt no mural de exemplo: rola o mural até ele ficar clicável.
+    @MainActor
+    private func scrollToHittable(_ card: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<8 where !card.isHittable {
+            app.windows.firstMatch.scroll(byDeltaX: 0, deltaY: -300)
+        }
+        XCTAssertTrue(card.isHittable, "o cartão deveria ficar à vista depois de rolar: \(card.frame)")
+    }
+
+    /// Leva o ponteiro para a barra de título, onde nunca há cartão, para tirá-lo de cima de qualquer um.
+    @MainActor
+    private func hoverTitlebar(of app: XCUIApplication) {
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.01)).hover()
     }
 
     /// Fração dos pixels da imagem no amarelo vivo do espaço reservado do SwiftUI (vermelho e verde altos, azul baixo).
@@ -2074,7 +2090,8 @@ final class MuralUITests: XCTestCase {
 
         let card = app.buttons["video-teste"]
         XCTAssertTrue(card.waitForExistence(timeout: 10), "⌘V com arquivo de vídeo deveria criar um cartão")
-        app.buttons["Today"].firstMatch.hover()
+        scrollToHittable(card, in: app)
+        hoverTitlebar(of: app)
         // O selo é só desenho (a prova de pixels está em VideoBadgeTests); o cartão diz o tipo, sem prévia em repouso.
         let spoken = card.value as? String ?? ""
         XCTAssertTrue(spoken.contains("Vídeo"), "o valor do cartão deveria dizer vídeo: \(spoken)")
@@ -2860,7 +2877,11 @@ final class MuralUITests: XCTestCase {
         let sticky = app.buttons["The idea is this"].firstMatch
         XCTAssertTrue(note.waitForExistence(timeout: 10))
         XCTAssertTrue(sticky.exists)
-        XCTAssertTrue(note.frame.intersects(sticky.frame), "no exemplo, o sticker cobre parte da nota")
+        // No exemplo reespaçado nada se sobrepõe: leva o post-it para o centro da nota, para Organizar ter o que separar.
+        drag(sticky, dx: note.frame.midX - sticky.frame.midX, dy: note.frame.midY - sticky.frame.midY)
+        let overlapping = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in note.frame.intersects(sticky.frame) }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [overlapping], timeout: 5), .completed, "o post-it arrastado cobre parte da nota")
         XCTAssertTrue(app.menuItems["Organizar Mural"].exists, "o menu Visualizar oferece Organizar Mural")
 
         app.typeKey("o", modifierFlags: [.command, .control])
