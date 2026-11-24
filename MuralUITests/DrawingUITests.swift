@@ -126,13 +126,13 @@ final class DrawingUITests: XCTestCase {
         app.typeKey("p", modifierFlags: [])
         stroke(from: start, by: CGVector(dx: 160, dy: 0))
         expectStrokes("1 traço", in: app, "o primeiro arrasto desenha")
-        stroke(from: start.withOffset(CGVector(dx: 0, dy: 40)), by: CGVector(dx: 160, dy: 0))
+        stroke(from: start.withOffset(CGVector(dx: 0, dy: -40)), by: CGVector(dx: 160, dy: 0))
         expectStrokesStay("1 traço", in: app, "sem Shift a ferramenta já desligou: o segundo arrasto não desenha")
 
         app.typeKey("p", modifierFlags: [])
-        strokeKeepingTool(from: start.withOffset(CGVector(dx: 0, dy: 80)), by: CGVector(dx: 160, dy: 0))
+        strokeKeepingTool(from: start.withOffset(CGVector(dx: 0, dy: -80)), by: CGVector(dx: 160, dy: 0))
         expectStrokes("2 traços", in: app, "o traço com Shift desenha")
-        stroke(from: start.withOffset(CGVector(dx: 0, dy: 120)), by: CGVector(dx: 160, dy: 0))
+        stroke(from: start.withOffset(CGVector(dx: 0, dy: -120)), by: CGVector(dx: 160, dy: 0))
         expectStrokes("3 traços", in: app, "com Shift ao soltar a ferramenta continuou ligada")
     }
 
