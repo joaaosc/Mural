@@ -1,3 +1,4 @@
+import AppKit
 import CoreGraphics
 import Foundation
 import MuralKit
@@ -8,6 +9,55 @@ import Testing
 
 @Suite("Desenho do minimapa")
 struct MinimapDrawingTests {
+    #if DEBUG
+    @Test("O minimapa que some (rolar, pasta aberta) e volta não monta de novo o desenho do mural")
+    @MainActor
+    func reappearingKeepsTheArtwork() async throws {
+        let suite = try #require(UserDefaults(suiteName: "MinimapArtwork-\(UUID().uuidString)"))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MinimapArtwork-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let items = [
+            BoardItem(kind: .sticky, title: "a", position: BoardPoint(x: 0, y: 0)),
+            BoardItem(kind: .sticky, title: "b", position: BoardPoint(x: 3_000, y: 2_000)),
+        ]
+        let model = BoardModel(board: Board(items: items), store: BoardStore(directory: directory), persistence: .deferred)
+        let zoom = CanvasZoomController()
+        zoom.contentGeometry = CanvasZoom.geometry(items: model.rootItems, freeTexts: [])
+        zoom.minimapViewport.receive(CGRect(x: 0, y: 0, width: 800, height: 600))
+        // A preferência num domínio só do teste: o minimapa ligado, sem depender (nem mexer) no ajuste do app.
+        func overlay(_ available: Bool) -> some View {
+            MinimapOverlay(model: model, zoom: zoom, isAvailable: available, clearsCreationBar: false).defaultAppStorage(suite)
+        }
+        let host = NSHostingView(rootView: overlay(true))
+        let window = NSWindow(
+            contentRect: CGRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderBack(nil)
+        defer {
+            window.orderOut(nil)
+            window.contentView = nil
+        }
+        let key = ObjectIdentifier(model)
+        func draw(for milliseconds: Int, until condition: () -> Bool = { false }) async throws {
+            for _ in 0..<(milliseconds / 30) where !condition() {
+                host.layoutSubtreeIfNeeded()
+                host.displayIfNeeded()
+                try await Task.sleep(for: .milliseconds(30))
+            }
+        }
+
+        try await draw(for: 12_000) { MinimapArtworkCache.builds[key] != nil }
+        #expect(MinimapArtworkCache.builds[key] == 1, "o minimapa deveria estar na tela")
+        host.rootView = overlay(false)
+        try await draw(for: 600)
+        host.rootView = overlay(true)
+        try await draw(for: 600)
+
+        #expect(MinimapArtworkCache.builds[key] == 1, "o desenho foi montado de novo ao reaparecer")
+    }
+    #endif
+
     @Test("2 000 cartões viram retângulos e caminhos em poucos milissegundos")
     @MainActor
     func twoThousandCardsAreCheap() throws {

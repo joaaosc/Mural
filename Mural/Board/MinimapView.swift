@@ -9,9 +9,9 @@ enum MinimapPreference {
 
 /// O minimapa no canto de baixo à direita do mural: aparece quando o mural, no zoom de agora, passa da janela.
 ///
-/// Só lê o que muda devagar (a preferência, o zoom, o tamanho da janela e a caixa dos cartões): a rolagem, que muda a cada
-/// quadro, é lida só pelo retângulo da janela dentro do minimapa (`MinimapScene`). Assim rolar não reavalia nem o `RootView`
-/// nem esta view.
+/// Lê a preferência, o zoom, o tamanho da janela, a caixa dos cartões e, para decidir se aparece, a área visível publicada
+/// (`minimapViewport.rect`): o corpo roda a cada passo publicado da rolagem e por isso fica mínimo, e o desenho dos cartões mora
+/// no cache guardado aqui, que sobrevive ao minimapa sumir e voltar. Rolar não reavalia o `RootView`.
 struct MinimapOverlay: View {
     let model: BoardModel
     let zoom: CanvasZoomController
@@ -25,6 +25,9 @@ struct MinimapOverlay: View {
     /// O que está na tela: segue `isVisible`, mas sempre com o esmaecimento. A troca que vem do fim de uma pinça acontece na transação
     /// sem animação do zoom (`CanvasZoomController.commit`), que também desligava o `.animation(_:value:)`: o minimapa sumia de uma vez.
     @State private var isShown = false
+    /// O desenho dos cartões, guardado aqui e não no `MinimapView`: o minimapa some e volta ao rolar, e cada sumiço destruiria o
+    /// cache (cartões e traços simplificados), refeito inteiro na volta.
+    @State private var cache = MinimapArtworkCache()
 
     /// A mesma margem do miniplayer e da barra de criar (`NowPlayingPlacement.margin`).
     private static let edgeMargin: CGFloat = 18
@@ -45,7 +48,7 @@ struct MinimapOverlay: View {
     var body: some View {
         ZStack {
             if isShown {
-                MinimapView(model: model, zoom: zoom)
+                MinimapView(model: model, zoom: zoom, cache: cache)
                     .padding(.trailing, Self.edgeMargin)
                     .padding(.bottom, clearsCreationBar ? Self.creationBarClearance : Self.edgeMargin)
                     .transition(.opacity)
@@ -64,9 +67,8 @@ struct MinimapOverlay: View {
 struct MinimapView: View {
     let model: BoardModel
     let zoom: CanvasZoomController
-
-    /// Os caminhos dos cartões, refeitos só quando o mural muda de revisão.
-    @State private var cache = MinimapArtworkCache()
+    /// Os caminhos dos cartões, refeitos só quando o mural muda de revisão (o dono é o `MinimapOverlay`).
+    let cache: MinimapArtworkCache
     /// A geometria no instante em que o arrasto começou. Durante o arrasto a janela anda e, se ela passa da beira do conteúdo,
     /// a caixa do minimapa cresce; sem congelar, o ponto sob o ponteiro mudaria de lugar a cada passo e a janela fugiria.
     @State private var frozenGeometry: MinimapGeometry?
@@ -244,10 +246,21 @@ final class MinimapArtworkCache {
     /// Os traços já simplificados, por id. Um traço não muda depois de criado; a quantidade de pontos cobre um traço de mesmo id
     /// trocado por outro (importação, iCloud). Quem sumiu do mural sai a cada montagem.
     private var inkLines: [UUID: MinimapInkLine] = [:]
+    /// De que mural é o desenho guardado: a revisão é contada por mural, e o cache vive mais que um modelo (a sessão recarregada).
+    private var modelID: ObjectIdentifier?
+
+    #if DEBUG
+    /// Quantas vezes o desenho de cada mural foi montado: os testes provam que o minimapa reaparecer não o refaz.
+    private(set) static var builds: [ObjectIdentifier: Int] = [:]
+    #endif
 
     func artwork(for model: BoardModel) -> MinimapArtwork {
         let revision = model.boardRevision
-        if let artwork, artwork.revision == revision { return artwork }
+        if let artwork, artwork.revision == revision, modelID == ObjectIdentifier(model) { return artwork }
+        modelID = ObjectIdentifier(model)
+        #if DEBUG
+        Self.builds[ObjectIdentifier(model), default: 0] += 1
+        #endif
         var lines: [UUID: MinimapInkLine] = [:]
         lines.reserveCapacity(model.board.ink.count)
         for stroke in model.board.ink {

@@ -12,7 +12,8 @@ struct CanvasScrollRequest: Equatable {
 /// A área do mural que a janela mostra, para o minimapa, em pontos do mural (sem zoom nem folga).
 ///
 /// `CanvasZoomController.visibleRect` fica fora da observação de propósito: rolar não pode redesenhar o canvas. Este objeto é a
-/// ponte para o único lugar que precisa acompanhar a rolagem, o retângulo do minimapa; só ele lê `rect`. O controlador entrega
+/// ponte para os dois lugares que precisam acompanhar a rolagem: o retângulo do minimapa e a decisão do `MinimapOverlay` de
+/// mostrá-lo (um corpo mínimo); só eles leem `rect`. O controlador entrega
 /// a área a cada mudança, mas ela só é publicada com o minimapa na tela (`isActive`) e quando muda de verdade (ao menos
 /// `minimumChange` em alguma borda), então a rolagem lenta e o ruído de fração de ponto não geram atualização.
 @MainActor
