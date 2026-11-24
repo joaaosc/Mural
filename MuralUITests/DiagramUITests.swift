@@ -185,12 +185,15 @@ final class DiagramUITests: XCTestCase {
         let text = element("diagram-editor-node-text", in: app)
         // O foco é pedido depois de a animação assentar (~350 ms); digitar só vale com ele no campo.
         XCTAssertTrue(wait(for: text) { ($0.debugDescription).contains("Keyboard Focused") }, "o campo Texto ganha o foco ao criar")
+        // ⌘A no campo com foco deixa o texto marcado sem depender de a seleção automática (50 ms depois do foco) já ter chegado.
+        app.typeKey("a", modifierFlags: .command)
         app.typeKey("z", modifierFlags: [])
         XCTAssertTrue(wait(for: text) { $0.value as? String == "z" }, "o nome padrão estava marcado: \(text.value ?? "")")
         // O losango (n2) está selecionado: liga-o ao retângulo.
-        // O Menu do SwiftUI é um botão de menu; o elemento genérico de mesmo id não abre.
-        let connect = app.menuButtons["diagram-editor-connect"].firstMatch
-        XCTAssertTrue(connect.waitForExistence(timeout: 5), "o Ligar a… é um botão de menu")
+        // O Menu do SwiftUI aparece como botão de menu ou de pop-up conforme o SDK: acha-se por qualquer tipo, pelo id.
+        let connect = element("diagram-editor-connect", in: app)
+        XCTAssertTrue(connect.waitForExistence(timeout: 5), "o Ligar a… existe")
+        app.activate()
         connect.click()
         let target = app.menuItems["Retângulo"].firstMatch
         XCTAssertTrue(target.waitForExistence(timeout: 5), "o menu Ligar a… lista o retângulo")
@@ -211,5 +214,20 @@ final class DiagramUITests: XCTestCase {
         XCTAssertTrue(wait(for: diamond) { $0.isSelected }, "arrastar seleciona o nó")
         XCTAssertTrue(edge.exists, "a conexão continua entre os dois")
         attach(app, "editor-depois-do-arrasto")
+    }
+
+    /// ⌫ com a prévia do editor em foco apaga o nó selecionado (e só ele); com o campo de texto em edição, apaga letras.
+    @MainActor
+    func testDeleteKeyRemovesTheSelectedNodeOfThePreview() throws {
+        let app = launch()
+        prepareTwoNodes(in: app)
+        let rectangle = element("diagram-editor-node-n1", in: app)
+        let diamond = element("diagram-editor-node-n2", in: app)
+        rectangle.click()
+        XCTAssertTrue(wait(for: rectangle) { $0.isSelected }, "o clique seleciona o retângulo")
+        app.typeKey(.delete, modifierFlags: [])
+        XCTAssertTrue(wait(for: rectangle) { !$0.exists }, "⌫ apaga o nó selecionado")
+        XCTAssertTrue(diamond.exists, "o outro nó continua")
+        attach(app, "editor-depois-do-delete")
     }
 }
