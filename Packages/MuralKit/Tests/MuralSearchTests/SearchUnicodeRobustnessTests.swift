@@ -8,10 +8,11 @@ import Testing
 /// de linha misturadas, nulo, linha enorme e só espaços. Textos fixos e aleatórios com semente fixa (uma falha se repete e o
 /// nome do caso diz qual foi).
 ///
-/// Fora desta lista de propósito: um acento (ou emoji modificado, VS16, ZWJ) logo depois de uma quebra de linha, e uma marca
-/// "Prepend" logo antes dela. `SearchIndex.snippet` troca a quebra por um espaço e o espaço gruda na marca, a conta de posições
-/// sai do texto mostrado e o processo cai. O conserto está na pasta P01; o caso fica coberto pelo teste desligado no fim do
-/// arquivo (D2).
+/// Fora desta lista de propósito: marca solta (acento, emoji modificado, VS16, ZWJ) ou marca "Prepend" encostada numa quebra de
+/// linha, num espaço ou nas reticências que o trecho põe nas pontas. O trecho troca a quebra por um espaço e acrescenta "…", e
+/// essas marcas se fundem com eles num `Character` só: a conta de posições do realce sai do texto mostrado e o processo cai. Os
+/// textos abaixo passam por `avoidingKnownSnippetCrash`, que tira esses casos; eles ficam cobertos pelos testes desligados no fim
+/// do arquivo (D2).
 struct SearchHostileText: Sendable, CustomTestStringConvertible {
     let name: String
     let text: String
@@ -39,20 +40,48 @@ struct SearchHostileText: Sendable, CustomTestStringConvertible {
         "# ", "- ", "> ", "```", "**", "==", "`", "|", "---", "[l](u)", "tag:", "-", "\"", "OU ",
     ]
 
-    /// Um acento ou emoji modificado logo depois de uma quebra de linha vira uma marca solta; é o caso do D2, tirado daqui.
-    static func avoidingKnownSnippetCrash(_ text: String) -> String {
-        var result = ""
-        // O começo conta como "depois de quebra": o índice junta os campos de uma lista com "\n", e o texto de um item que começa
-        // por marca solta fica logo depois dessa quebra.
-        var afterLineBreak = true
-        for character in text {
-            if afterLineBreak, let first = character.unicodeScalars.first, first.properties.isGraphemeExtend || first.value == 0x200D {
-                result.append("x")
-            }
-            result.append(character)
-            afterLineBreak = character.isNewline
+    /// Escalar que se funde com o anterior num `Character` só (acento, tom de pele, VS16, ZWJ, sinal de vogal). A pergunta é feita
+    /// ao próprio Swift (uma letra mais o escalar dá um `Character`?), e não por uma lista de propriedades Unicode, que deixava
+    /// de fora o tom de pele (Grapheme_Extend é falso para ele).
+    static func isMark(_ scalar: Unicode.Scalar) -> Bool { "x\(scalar)".count == 1 }
+
+    /// Escalar que se funde com o seguinte (a marca "Prepend", como U+0600): ele gruda no espaço ou na reticência que vier depois.
+    static func isPrepend(_ scalar: Unicode.Scalar) -> Bool { "\(scalar)x".count == 1 }
+
+    /// Só letra, número, pontuação, símbolo ou outra marca carrega uma marca de forma estável: depois de espaço, controle ou
+    /// formato (e depois de o índice aparar o espaço da ponta de um item de lista) a marca ficaria solta.
+    private static func canCarryMark(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.properties.generalCategory {
+        case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter, .nonspacingMark, .spacingMark,
+            .enclosingMark, .decimalNumber, .letterNumber, .otherNumber, .connectorPunctuation, .dashPunctuation, .openPunctuation,
+            .closePunctuation, .initialPunctuation, .finalPunctuation, .otherPunctuation, .mathSymbol, .currencySymbol,
+            .modifierSymbol, .otherSymbol:
+            true
+        default:
+            false
         }
-        return result
+    }
+
+    /// Tira do texto o que derruba o trecho da busca ainda sem a correção do D2: uma marca solta ganha um "x" de base (qualquer que
+    /// seja o que vem antes: quebra de linha, tabulação, espaço, controle, o começo do texto, ou o que sobra quando o índice apara
+    /// o espaço da ponta de um item de lista) e a marca "Prepend" é descartada. Não há marca solta em nenhum recorte do resultado.
+    static func avoidingKnownSnippetCrash(_ text: String) -> String {
+        var result = String.UnicodeScalarView()
+        var previous: Unicode.Scalar?
+        for scalar in text.unicodeScalars {
+            if isPrepend(scalar) { continue }
+            if isMark(scalar), !(previous.map(canCarryMark) ?? false) { result.append("x") }
+            result.append(scalar)
+            previous = result.last
+        }
+        return String(result)
+    }
+
+    /// Há algum `Character` que começa por uma marca (marca solta) ou algum escalar "Prepend" no texto, ou no texto sem o espaço das pontas?
+    static func hasLooseMarks(_ text: String) -> Bool {
+        [text, text.trimmingCharacters(in: .whitespacesAndNewlines)].contains { candidate in
+            candidate.contains { $0.unicodeScalars.first.map(isMark) == true } || candidate.unicodeScalars.contains(where: isPrepend)
+        }
     }
 
     static func random(seed: UInt64, count: Int = 40) -> String {
@@ -100,6 +129,12 @@ struct SearchHostileText: Sendable, CustomTestStringConvertible {
             .filter { !$0.isEmpty && $0.count < 40 && $0.allSatisfy { $0.isLetter || $0.isNumber } && $0 != "OU" && $0 != "OR" }
     }
 }
+
+/// Motivo dos testes do D2, que ficam desligados enquanto o trecho da busca não tiver a correção.
+private let d2DisabledReason: Comment = """
+    D2: derruba o processo enquanto o trecho da busca misturar posições de dois textos; \
+    religar quando a correção do trecho estiver nesta branch
+    """
 
 @Suite("Busca com texto hostil", .timeLimit(.minutes(2)))
 struct SearchUnicodeRobustnessTests {
@@ -260,15 +295,57 @@ struct SearchUnicodeRobustnessTests {
         }
     }
 
+    @Test("o texto de teste não tem marca solta nem marca Prepend em nenhum recorte, nem depois de aparado nas pontas")
+    func hostileCorpusHasNoLooseMarks() {
+        for sample in SearchHostileText.all { #expect(!SearchHostileText.hasLooseMarks(sample.text), "\(sample.name)") }
+        // Mais sementes que as 40 do corpus: a limpeza vale para qualquer sorteio, e não só para os que já foram vistos.
+        for seed in 41...1_500 {
+            #expect(!SearchHostileText.hasLooseMarks(SearchHostileText.random(seed: UInt64(seed))), "semente \(seed)")
+        }
+        // Controle: o que a limpeza tira existe de verdade (marca depois de quebra, de tabulação, de espaço aparado, e Prepend).
+        for loose in ["a\n\u{301}b", "a\t\u{301}b", " \u{301}b", "ab\u{600}\ncd", "\u{200D}x", "a\n\u{1F3FD}b"] {
+            #expect(SearchHostileText.hasLooseMarks(loose), "controle: \(loose.debugDescription) deveria ter marca solta")
+            #expect(!SearchHostileText.hasLooseMarks(SearchHostileText.avoidingKnownSnippetCrash(loose)), "\(loose.debugDescription)")
+        }
+    }
+
+    /// Os realces de todos os resultados são exatamente o termo buscado, e algum resultado tem trecho com realce.
+    private func expectHighlightsAreTheTerm(_ term: String, in index: SearchIndex, _ label: String) async {
+        let results = await index.search(SearchQuery(parsing: term))
+        #expect(results.totalHits > 0, "\(label)")
+        let snippets = results.groups.flatMap(\.hits).compactMap(\.snippet)
+        #expect(snippets.contains { !$0.matches.isEmpty }, "\(label): nenhum trecho com realce")
+        for snippet in snippets {
+            for range in snippet.matches {
+                let shown = String(snippet.text[range])
+                #expect(shown == term, "\(label): realçou \(shown.debugDescription), e a busca foi \(term.debugDescription)")
+            }
+        }
+    }
+
     @Test(
-        "D2: o trecho da busca não cai com uma marca Prepend logo antes da quebra de linha",
-        .disabled("D2: derruba o processo de teste; ver defeitos-achados.md (pasta P01 conserta o caso do acento)"),
+        "D2: o trecho da busca não cai com uma marca Prepend ou solta logo antes ou depois da quebra de linha",
+        .disabled(d2DisabledReason),
         arguments: ["ab\u{600}\ncd", "ab\u{110BD}\ncd", "ab\n\u{FE0F}cd", "ab\n\u{200D}cd", "ab\u{1F44D}\n\u{1F3FD}cd"])
     func snippetSurvivesLineBreakNextToJoiningMarks(_ text: String) async {
         let index = SearchIndex()
         await index.replace(
             boardID: boardID, board: Board(items: [BoardItem(kind: .text, title: "x", text: text)]), name: "m", updatedAt: date)
-        let results = await index.search(SearchQuery(parsing: "cd"))
-        #expect(results.totalHits > 0)
+        await expectHighlightsAreTheTerm("cd", in: index, text.debugDescription)
+    }
+
+    @Test(
+        "D2: o trecho da busca não cai com marca solta no começo de um item de lista (o índice apara a tabulação e junta com quebra)",
+        .disabled(d2DisabledReason),
+        arguments: ["\t\u{301}x", " \u{301}x", "\n\u{301}x"])
+    func snippetSurvivesLooseMarkAtStartOfAListEntry(_ entry: String) async {
+        // O campo da lista é "ab" + quebra + o item aparado: a tabulação some e o acento fica solto logo depois da quebra.
+        let checklist = ChecklistDocument(
+            title: "t", intro: "ab", sections: [ChecklistSection(title: "s", entries: [ChecklistEntry(text: entry + " cd")])])
+        let index = SearchIndex()
+        await index.replace(
+            boardID: boardID, board: Board(items: [BoardItem(kind: .checklist, title: "x", checklist: checklist)]), name: "m",
+            updatedAt: date)
+        await expectHighlightsAreTheTerm("cd", in: index, entry.debugDescription)
     }
 }
