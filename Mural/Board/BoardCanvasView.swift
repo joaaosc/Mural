@@ -260,7 +260,8 @@ struct BoardCanvasView: View {
                 ForEach(rendered.diagrams) { diagram in
                     DiagramCanvasItem(
                         item: diagram, coordinateSpace: Self.space, onUpdate: onDiagramUpdate, onDelete: onDiagramDelete,
-                        onDuplicate: onDiagramDuplicate, isSelected: selectedDiagramID == diagram.id, onSelect: onDiagramSelect
+                        onDuplicate: onDiagramDuplicate, isSelected: selectedDiagramID == diagram.id, onSelect: onDiagramSelect,
+                        zoom: CGFloat(zoom.zoom)
                     )
                     .offset(x: diagram.position.x, y: diagram.position.y)
                     .zIndex(BoardFocus.diagramLayer)

@@ -22,6 +22,8 @@ struct DiagramCanvasItem: View {
     var onDuplicate: ((BoardDiagram) -> Void)? = nil
     var isSelected = false
     var onSelect: ((UUID) -> Void)? = nil
+    /// Zoom do mural: a alça desfaz a ampliação e fica do mesmo tamanho na tela, como a dos post-its e das fotos.
+    var zoom: CGFloat = 1
     @State private var editing = false
     @GestureState private var translation = CGSize.zero
     @GestureState private var resizing = CGSize.zero
@@ -139,7 +141,8 @@ struct DiagramCanvasItem: View {
 
     private var resizeHandle: some View {
         Image(systemName: "arrow.up.left.and.arrow.down.right")
-            .padding(6).background(.regularMaterial, in: Circle())
+            .padding(6).roundCardButtonBackground()
+            .scaleEffect(1 / max(zoom, 0.01), anchor: .bottomTrailing)
             .gesture(
                 DragGesture(coordinateSpace: .named(coordinateSpace))
                     .updating($resizing) { value, state, _ in state = value.translation }
