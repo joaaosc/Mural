@@ -133,26 +133,40 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
     /// para quem lê nunca achar o rascunho pela metade. Mais de `maximumImageCount` imagens, ou mais de `maximumTotalImageBytes`
     /// somadas, não vão.
     ///
-    /// Com `skippingUnreadableImages` (o rascunho automático), uma imagem de arquivo que sumiu não derruba a gravação: reaproveita a
-    /// cópia que `previous` (o rascunho anterior) já tem dela ou, sem cópia, fica de fora. O envio ao Buvard segue estrito.
+    /// Com `skippingUnreadableImages` (o rascunho automático), o texto sempre é gravado: uma imagem de arquivo que sumiu reaproveita
+    /// a cópia que `previous` (o rascunho anterior) já tem dela, e a que não se lê ou não cabe nos tetos fica de fora, com a linha
+    /// dela (como a ilegível). As que `previous` já guardava vão primeiro e as outras seguem a ordem do texto: no teto, quem sai é
+    /// uma imagem nova, nunca uma já guardada. O envio ao Buvard segue estrito.
     @discardableResult
     public static func write(
         _ contents: Contents, to folder: URL, skippingUnreadableImages: Bool = false, reusingFrom previous: URL? = nil
     ) throws -> TextEditorDraft {
-        guard contents.images.count <= maximumImageCount else { throw Failure.tooManyImages(contents.images.count) }
+        guard skippingUnreadableImages || contents.images.count <= maximumImageCount else {
+            throw Failure.tooManyImages(contents.images.count)
+        }
+        // Lido uma vez: diz que imagens já estavam guardadas e de onde copiar as que sumiram. Só texto não precisa dele.
+        let earlier = contents.images.isEmpty ? [:] : previous.flatMap { try? read(from: $0) }?.images ?? [:]
         var draft = TextEditorDraft(text: contents.text)
         for (id, card) in contents.embeds { draft.embeds[id.uuidString] = card }
         var total = 0
-        for (token, source) in contents.images {
+        for (token, source) in savingOrder(of: contents, keepingFirst: earlier) {
+            // Só no rascunho automático: o envio já recusou acima mais imagens do que cabem.
+            guard draft.images.count < maximumImageCount else { break }
             let stored: (image: Image, bytes: Int)
             do {
                 stored = try store(source, token: token, in: folder)
             } catch Failure.unreadableImage where skippingUnreadableImages {
-                guard let previous, let kept = reuse(token: token, from: previous, in: folder) else { continue }
+                guard let previous, let old = earlier[token.uuidString], let kept = reuse(old, from: previous, in: folder) else {
+                    continue
+                }
                 stored = kept
             }
+            guard total + stored.bytes <= maximumTotalImageBytes else {
+                guard skippingUnreadableImages else { throw Failure.imagesTooLarge }
+                try? FileManager.default.removeItem(at: folder.appending(path: stored.image.fileName))
+                continue
+            }
             total += stored.bytes
-            guard total <= maximumTotalImageBytes else { throw Failure.imagesTooLarge }
             draft.images[token.uuidString] = stored.image
         }
         if skippingUnreadableImages {
@@ -163,13 +177,24 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
         return draft
     }
 
-    /// Copia para `folder` a imagem que o rascunho anterior guardou para este marcador, se ainda está lá e se lê.
-    private static func reuse(token: UUID, from previous: URL, in folder: URL) -> (image: Image, bytes: Int)? {
-        guard let draft = try? read(from: previous), let old = draft.images[token.uuidString],
-            let file = plainFile(named: old.fileName, in: previous), file.size <= maximumImageBytes,
+    /// Copia para `folder` a imagem que o rascunho anterior guardou, se ainda está lá e se lê.
+    private static func reuse(_ old: Image, from previous: URL, in folder: URL) -> (image: Image, bytes: Int)? {
+        guard let file = plainFile(named: old.fileName, in: previous), file.size <= maximumImageBytes,
             (try? FileManager.default.copyItem(at: file.url, to: folder.appending(path: old.fileName))) != nil
         else { return nil }
         return (old, file.size)
+    }
+
+    /// As imagens na ordem de guardar: primeiro as que o rascunho anterior já tinha, depois as outras na ordem do texto.
+    private static func savingOrder(
+        of contents: Contents, keepingFirst earlier: [String: Image]
+    ) -> [(key: UUID, value: NoteImagePaste.Source)] {
+        // Com uma imagem ou nenhuma não há o que ordenar, e o texto (às vezes longo) não precisa ser percorrido de novo.
+        guard contents.images.count > 1 else { return Array(contents.images) }
+        let tokens = contents.text.split(separator: "\n").compactMap(pendingToken(in:))
+        let position = Dictionary(zip(tokens, tokens.indices), uniquingKeysWith: { first, _ in first })
+        func rank(_ token: UUID) -> (Int, Int) { (earlier[token.uuidString] == nil ? 1 : 0, position[token] ?? .max) }
+        return contents.images.sorted { rank($0.key) < rank($1.key) }
     }
 
     private static func store(_ source: NoteImagePaste.Source, token: UUID, in folder: URL) throws -> (image: Image, bytes: Int) {

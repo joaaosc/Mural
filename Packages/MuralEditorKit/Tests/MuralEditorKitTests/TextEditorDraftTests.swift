@@ -217,6 +217,34 @@ struct TextEditorDraftTests {
         #expect(TextEditorDraft.Failure.imagesTooLarge.advice?.contains("128 MB") == true)
     }
 
+    @Test("Rascunho automático além de 128 MB somadas: o texto vai, as imagens já guardadas ficam e a nova sai com a linha")
+    func autosaveLeavesOutImagesOverTheTotal() throws {
+        let previous = try folder()
+        let target = try folder()
+        defer {
+            try? FileManager.default.removeItem(at: previous)
+            try? FileManager.default.removeItem(at: target)
+        }
+        // O rascunho anterior já está no teto: duas imagens de 64 MB, em arquivos esparsos (quase nada no disco).
+        let saved = [UUID(), UUID()]
+        _ = try saveDraft(images: saved.map { ($0, TextEditorDraft.maximumImageBytes) }, in: previous)
+        // As guardadas têm a origem sumida e voltam por cópia do rascunho anterior; lidas da origem, o teste gravaria 128 MB.
+        let new = UUID()
+        var images: [UUID: NoteImagePaste.Source] = [new: .data(png(), fileExtension: "png")]
+        for token in saved { images[token] = .file(previous.appending(path: "sumiu.png")) }
+        // A nova vem primeiro no texto: na ordem do texto, ela tiraria o lugar de uma guardada.
+        let text = ([new] + saved).map(NoteImageMarkup.pendingLine(token:)).joined(separator: "\n\n") + "\n\nEscrito depois"
+
+        let draft = try TextEditorDraft.write(
+            .init(text: text, images: images), to: target, skippingUnreadableImages: true, reusingFrom: previous)
+        #expect(Set(draft.images.keys) == Set(saved.map(\.uuidString)))
+        #expect(draft.text.hasSuffix("Escrito depois") && !draft.text.contains(new.uuidString), "\(draft.text)")
+        let files = try FileManager.default.contentsOfDirectory(atPath: target.path(percentEncoded: false))
+        #expect(files.count == 3, "draft.json e as duas guardadas; o arquivo da nova não fica: \(files)")
+        // A leitura estrita, a mesma da build publicada, aceita o rascunho.
+        #expect(try TextEditorDraft.read(from: target).contents(in: target).images.count == 2)
+    }
+
     @Test("Link simbólico no lugar do draft.json ou de uma imagem é recusado")
     func symbolicLinksAreRefused() throws {
         let place = try folder()

@@ -16,7 +16,8 @@ import OSLog
 ///   (`TextEditorDraft.Contents`) é tirada no fim da espera, no ator principal, e a gravação roda fora dele.
 /// - Cada gravação monta uma pasta nova inteira e a troca pela anterior de uma vez só: a próxima abertura nunca acha um rascunho
 ///   pela metade nem imagens que o texto já não cita. As gravações andam uma atrás da outra, para uma velha nunca chegar depois de
-///   uma nova. Se a gravação falha (disco cheio, imagens além dos tetos de `TextEditorDraft`), o rascunho anterior fica como estava.
+///   uma nova. O texto sempre vai: uma imagem que não se lê ou não cabe nos tetos de `TextEditorDraft` fica de fora, não a
+///   gravação inteira. Se a gravação falha (disco cheio), o rascunho anterior fica como estava.
 /// - Documento vazio apaga o rascunho.
 /// - `restore(into:)` lê o rascunho (leitura estrita, com os tetos de `TextEditorDraft`; arquivo estragado vira "sem rascunho", ou só o texto quando o draft.json se lê; a pasta ruim vai para `Unreadable/`) e
 ///   segura as gravações até acabar: um documento ainda vazio, antes de o texto voltar, apagaria o rascunho que ia voltar.
@@ -168,8 +169,11 @@ public final class EditorAutosave {
                 let writing = root.appending(path: "Writing-\(UUID().uuidString)", directoryHint: .isDirectory)
                 do {
                     try FileManager.default.createDirectory(at: writing, withIntermediateDirectories: true)
-                    try TextEditorDraft.write(contents, to: writing, skippingUnreadableImages: true, reusingFrom: draftFolder)
+                    let draft = try TextEditorDraft.write(
+                        contents, to: writing, skippingUnreadableImages: true, reusingFrom: draftFolder)
                     try install(writing)
+                    let leftOut = contents.images.count - draft.images.count
+                    if leftOut > 0 { Self.logger.notice("Rascunho gravado sem \(leftOut) imagens: ilegíveis ou além dos tetos") }
                 } catch {
                     try? FileManager.default.removeItem(at: writing)
                     Self.logger.error("Rascunho não gravado: \(String(describing: error), privacy: .public)")

@@ -219,13 +219,41 @@ struct EditorAutosaveTests {
         document.text = "Versão boa"
         await autosave.saveNow(document)
 
-        // Mais imagens do que o rascunho aceita (`maximumImageCount`).
-        let tooMany = TextEditorDocument()
-        tooMany.insertImages(Array(repeating: .data(png(), fileExtension: "png"), count: TextEditorDraft.maximumImageCount + 1))
-        await autosave.saveNow(tooMany)
+        // A imagem já está na pasta nova quando o JSON falha: uma duração NaN não tem como ir para `draft.json`.
+        let broken = TextEditorDocument()
+        broken.insertImages([.data(png(), fileExtension: "png")])
+        broken.insertCards([.music(MusicSnapshot(kind: .song, title: "Faixa", duration: .nan))])
+        await autosave.saveNow(broken)
 
         #expect(try entries(of: autosave.store.root) == ["Draft"], "a pasta da gravação que falhou foi apagada")
         #expect(try #require(await makeAutosave(in: place).restore()).text == "Versão boa")
+    }
+
+    @Test("Mais de 50 imagens não param a gravação: o texto escrito depois volta, a imagem já guardada fica e a nova sai com a linha")
+    func tooManyImagesStillSaveText() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let autosave = makeAutosave(in: place)
+        let document = TextEditorDocument()
+        document.text = "Antes\n\n"
+        document.insertImages([.data(png(), fileExtension: "png")])
+        document.insertText("\n\nDepois")
+        await autosave.saveNow(document)
+        let saved = try #require(document.images.keys.first)
+
+        // 50 imagens novas ANTES da guardada: na ordem do texto, ela seria a 51ª.
+        let fresh = (0..<TextEditorDraft.maximumImageCount).map { _ in UUID() }
+        for token in fresh { document.images[token] = .data(png(), fileExtension: "png") }
+        let lines = fresh.map(NoteImageMarkup.pendingLine(token:)).joined(separator: "\n\n")
+        document.text = lines + "\n\n" + document.text + "\n\nEscrito depois do limite"
+        await autosave.saveNow(document)
+
+        let contents = try #require(await makeAutosave(in: place).restore())
+        #expect(contents.text.contains("Antes") && contents.text.hasSuffix("Escrito depois do limite"), "\(contents.text.suffix(80))")
+        #expect(contents.images.count == TextEditorDraft.maximumImageCount)
+        #expect(contents.images[saved] != nil, "a imagem que já estava guardada não sai para dar lugar a uma nova")
+        #expect(!contents.text.contains(try #require(fresh.last).uuidString), "a linha da imagem que ficou de fora sai com ela")
+        #expect(contents.text.split(separator: "\n").filter { NoteImageMarkup.isPendingLine($0) }.count == contents.images.count)
     }
 
     @Test("A abertura apaga as sobras de uma gravação interrompida e das imagens da abertura anterior, e deixa o resto")
