@@ -23,7 +23,7 @@ struct ReadingSearchRow: View {
             .padding(.vertical, 6)
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(isCurrent ? Color.accentColor.opacity(0.18) : .clear, in: .rect(cornerRadius: 8))
+            .background { if isCurrent { SelectionHighlight(shape: .rect(cornerRadius: 8), tinted: true, opacity: 0.18) } }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

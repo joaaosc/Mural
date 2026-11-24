@@ -30,7 +30,7 @@ struct SearchBoardNameRow: View {
             .padding(.vertical, 6)
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(isHovering ? AnyShapeStyle(.fill.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 8))
+            .background(isHovering ? AnyShapeStyle(Color.primary.opacity(0.07)) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 8))
             .contentShape(.rect(cornerRadius: 8))
         }
         .buttonStyle(.plain)

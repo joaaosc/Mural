@@ -59,7 +59,7 @@ struct ReadingPanel: View {
             Label(tab.title, systemImage: tab.symbol)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
-                .background(isSelected ? Color.primary.opacity(0.12) : .clear, in: .capsule)
+                .background { if isSelected { SelectionHighlight(shape: .capsule, opacity: 0.12) } }
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)

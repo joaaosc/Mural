@@ -49,7 +49,7 @@ struct SearchHitRow: View {
             .padding(.vertical, 6)
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(isHovering ? AnyShapeStyle(.fill.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 8))
+            .background(isHovering ? AnyShapeStyle(Color.primary.opacity(0.07)) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 8))
             .contentShape(.rect(cornerRadius: 8))
         }
         .buttonStyle(.plain)
@@ -75,7 +75,7 @@ struct SearchHitRow: View {
         if let color = tabs.organization?.organization.tagColor(for: name)?.color {
             return AnyShapeStyle(color.opacity(0.35))
         }
-        return AnyShapeStyle(.fill.tertiary)
+        return AnyShapeStyle(Color.primary.opacity(0.12))
     }
 
     private var symbol: String {

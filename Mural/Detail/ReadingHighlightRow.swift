@@ -29,7 +29,7 @@ struct ReadingHighlightRow: View {
             .padding(.vertical, 6)
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(isSelected ? Color.accentColor.opacity(0.18) : .clear, in: .rect(cornerRadius: 8))
+            .background { if isSelected { SelectionHighlight(shape: .rect(cornerRadius: 8), tinted: true, opacity: 0.18) } }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

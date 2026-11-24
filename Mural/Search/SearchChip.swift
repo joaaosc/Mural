@@ -38,7 +38,7 @@ struct SearchChip: View {
         .font(.callout)
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
-        .background(isActive ? AnyShapeStyle(.tint.opacity(0.22)) : AnyShapeStyle(.fill.tertiary), in: .capsule)
+        .background(isActive ? AnyShapeStyle(.tint.opacity(0.22)) : AnyShapeStyle(Color.primary.opacity(0.12)), in: .capsule)
         .contentShape(.capsule)
     }
 }
