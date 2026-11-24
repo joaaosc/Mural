@@ -117,6 +117,23 @@ struct NoteBodyEditorTests {
         #expect(textView.string == "# Título\ntexto `x`")
     }
 
+    /// O zoom da letra troca só a fonte do campo: texto, seleção e desfazer ficam como estavam.
+    @Test func scaleChangesFontButNotTextSelectionOrUndo() throws {
+        let (textView, _, _) = makeEditor(text: "# Título\ntexto")
+        textView.setSelectedRange(NSRange(location: 3, length: 4))
+        let regular = EditorFonts(design: .system, size: .medium)
+        let zoomed = EditorFonts(design: .system, size: .medium, scale: 1.5)
+        #expect(zoomed.body.pointSize == regular.body.pointSize * 1.5)
+        MarkdownSourceStyler.apply(regular, to: textView)
+        let canUndo = textView.undoManager?.canUndo
+        MarkdownSourceStyler.apply(zoomed, to: textView)
+        let storage = try #require(textView.textStorage)
+        #expect((storage.attribute(.font, at: 12, effectiveRange: nil) as? NSFont) == zoomed.body)
+        #expect(textView.string == "# Título\ntexto")
+        #expect(textView.selectedRange() == NSRange(location: 3, length: 4))
+        #expect(textView.undoManager?.canUndo == canUndo)
+    }
+
     @Test func replacePendingSwapsMarkerAndMissingTokenFails() {
         let (textView, controller, _) = makeEditor()
         let token = UUID()

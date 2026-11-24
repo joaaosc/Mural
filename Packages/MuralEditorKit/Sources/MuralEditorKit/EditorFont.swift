@@ -67,8 +67,9 @@ public struct EditorFonts: Equatable {
     public let code: NSFont
     public let heading: NSFont
 
-    public init(design: EditorFontDesign, size: EditorFontSize) {
-        let points = CGFloat(size.rawValue)
+    /// - Parameter scale: multiplicador do tamanho (o zoom da letra na nota em edição); 1 devolve as fontes de sempre.
+    public init(design: EditorFontDesign, size: EditorFontSize, scale: CGFloat = 1) {
+        let points = CGFloat(size.rawValue) * scale
         let system = NSFont.systemFont(ofSize: points)
         switch design {
         case .system:

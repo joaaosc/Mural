@@ -38,7 +38,7 @@ struct NoteEditorView: View {
             TextField("Título", text: $draft.title, axis: .vertical)
                 .lineLimit(1...3)
                 .textFieldStyle(.plain)
-                .font(.pageTitle)
+                .font(.detail(.largeTitle, weight: .bold, scale: textScale))
                 .accessibilityAddTraits(.isHeader)
                 .focused($titleFocused)
                 .onSubmit { controller.focus() }
@@ -46,7 +46,7 @@ struct NoteEditorView: View {
             ZStack {
                 // O campo fica montado por baixo da prévia (desfazer e seleção sobrevivem), mudo para o mouse e para a leitura de tela.
                 NoteBodyEditor(
-                    text: $draft.text, controller: controller, fonts: EditorFonts(design: fontDesign, size: fontSize),
+                    text: $draft.text, controller: controller, fonts: EditorFonts(design: fontDesign, size: fontSize, scale: textScale),
                     onImages: receiveImages, onEscape: { session.finishEditing() }
                 )
                 .opacity(mode == .formatted ? 0 : 1)
@@ -55,7 +55,7 @@ struct NoteEditorView: View {
                 if mode == .formatted { preview }
             }
             Text("Markdown: # título, - lista, - [ ] tarefa, > citação, **negrito**, ==marca==; tudo no menu Formatar. Imagem: ⌘V.")
-                .font(.footnote)
+                .font(.detail(.footnote, scale: textScale))
                 .foregroundStyle(.secondary)
         }
         .focusedSceneValue(

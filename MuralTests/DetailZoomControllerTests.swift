@@ -33,18 +33,29 @@ final class DetailZoomControllerTests {
         return abs(value - expected) < 0.0001
     }
 
-    @Test("O alvo do zoom segue o tipo do cartão; a nota em edição fica de fora")
+    @Test("O alvo do zoom segue o tipo do cartão; a nota e o post-it em edição também têm zoom da letra")
     func targetFollowsKindAndEditing() {
         #expect(DetailZoomTarget(kind: .text, isEditing: false) == .text)
-        #expect(DetailZoomTarget(kind: .text, isEditing: true) == .none)
+        #expect(DetailZoomTarget(kind: .text, isEditing: true) == .text)
+        #expect(DetailZoomTarget(kind: .sticky, isEditing: true) == .text)
         for kind in [ItemKind.checklist, .reminder, .contact, .book] {
             #expect(DetailZoomTarget(kind: kind, isEditing: false) == .text)
         }
         #expect(DetailZoomTarget(kind: .image, isEditing: false) == .image)
         #expect(DetailZoomTarget(kind: .pdf, isEditing: false) == .pdf)
-        for kind in [ItemKind.sticky, .link, .video, .music, .folder] {
+        for kind in [ItemKind.sticky, .link, .video, .music, .folder] {  // post-it parado
             #expect(DetailZoomTarget(kind: kind, isEditing: false) == .none)
         }
+    }
+
+    @Test("Com a nota em edição o controlador dá zoom na letra e grava a mesma escala")
+    func editingNoteZoomsText() {
+        let zoom = controller(DetailZoomTarget(kind: .text, isEditing: true))
+        #expect(zoom.canZoomIn)
+        zoom.zoomIn()
+        zoom.zoomIn()
+        #expect(zoom.textScale == 1.2)
+        #expect(defaults.double(forKey: DetailZoomController.textScaleKey) == 1.2)
     }
 
     @Test("Texto anda de 0,1 em 0,1 entre 1,0 e 2,4, sem erro acumulado")

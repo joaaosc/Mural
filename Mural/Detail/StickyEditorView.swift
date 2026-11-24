@@ -10,6 +10,7 @@ struct StickyEditorView: View {
     @State private var draft: NoteDraft
     @FocusState private var isFocused: Bool
     @Environment(\.readingLayout) private var layout
+    @Environment(\.detailTextScale) private var textScale
 
     init(itemID: UUID, session: BoardWindowSession) {
         self.itemID = itemID
@@ -20,7 +21,7 @@ struct StickyEditorView: View {
     var body: some View {
         VStack(spacing: 22) {
             TextEditor(text: $draft.text)
-                .font(.system(.title2, design: .monospaced))
+                .font(.detail(.title2, design: .monospaced, scale: textScale))
                 .foregroundStyle(Theme.stickyInk)
                 .scrollContentBackground(.hidden)
                 .focused($isFocused)

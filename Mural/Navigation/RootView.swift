@@ -515,7 +515,7 @@ private struct LoadedRootView: View {
                 .padding(12)
                 .containerCornerOffset(.top)
         } else if case .item? = path.last, detailZoom.target != .none {
-            // Some quando a página não tem o que ampliar (link, vídeo, música, post-it, nota em edição).
+            // Some quando a página não tem o que ampliar (link, vídeo, música, post-it parado).
             DetailZoomPill(zoom: detailZoom, reading: readingTools)
                 .padding(12)
                 // Com o painel de leitura aberto, a página recua e a pílula acompanha a borda dela.

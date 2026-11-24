@@ -127,6 +127,40 @@ final class DetailPageUITests: XCTestCase {
         }
     }
 
+    /// Com a nota em edição, ⌘= aparece na pílula (120 % depois de dois passos), a letra do editor cresce e o teclado continua no
+    /// campo: digitar depois do zoom ainda entra no corpo.
+    @MainActor
+    func testZoomWorksWhileEditingTheNote() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        // `detailTextScale` é a preferência real do app: ⌘0 devolve o padrão em qualquer desfecho.
+        addTeardownBlock { @MainActor in
+            guard app.state != .notRunning else { return }
+            app.typeKey("0", modifierFlags: .command)
+        }
+        app.buttons["Card de texto"].firstMatch.click()
+        app.typeText("Zoom na edição")
+        app.typeKey(.return, modifierFlags: [])
+        let body = app.textViews["Texto da nota em Markdown"]
+        XCTAssertTrue(body.waitForExistence(timeout: 5), "o foco vai para o corpo da nota")
+        app.typeText("antes")
+        app.typeKey("0", modifierFlags: .command)
+
+        let pill = app.descendants(matching: .any)["detail-zoom-pill"].firstMatch
+        XCTAssertTrue(pill.waitForExistence(timeout: 5), "a pílula de zoom aparece também com a nota em edição")
+        let scale = pill.buttons["Tamanho padrão do texto"].firstMatch
+        app.typeKey("=", modifierFlags: .command)
+        app.typeKey("=", modifierFlags: .command)
+        let predicate = NSPredicate(format: "value CONTAINS %@", "120")
+        expectation(for: predicate, evaluatedWith: scale)
+        waitForExpectations(timeout: 5)
+        XCTAssertTrue(body.exists, "o editor continua na página")
+        app.typeText("depois")
+        XCTAssertEqual(body.value as? String, "antesdepois", "o teclado continuou no corpo da nota")
+        attachScreenshot(of: app, named: "nota-edicao-zoom-120")
+        app.typeKey(.return, modifierFlags: .command)
+    }
+
     /// ⌘= alarga a coluna da nota junto com a fonte; "Ajustar à largura" a leva à largura útil da página (ou ao teto de 240 %).
     @MainActor
     func testZoomWidensTheNoteColumn() throws {

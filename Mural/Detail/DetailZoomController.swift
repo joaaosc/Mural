@@ -9,15 +9,16 @@ enum DetailZoomTarget: Equatable {
     case image
     case pdf
 
-    /// Nota em edição fica de fora: o editor de Markdown usa a fonte monoespaçada do sistema, sem a escala da leitura.
+    /// Em edição, a nota e o post-it também aceitam o zoom da letra (a mesma escala da leitura); o post-it parado não.
     init(kind: ItemKind, isEditing: Bool) {
         switch kind {
-        case .text: self = isEditing ? .none : .text
+        case .sticky: self = isEditing ? .text : .none
+        case .text: self = .text
         // O livro usa a escala do texto da página: o capítulo reflui nas colunas com a letra maior.
         case .checklist, .reminder, .contact, .fileReference, .book: self = .text
         case .image: self = .image
         case .pdf: self = .pdf
-        case .sticky, .link, .video, .audio, .music, .folder, .appLink: self = .none
+        case .link, .video, .audio, .music, .folder, .appLink: self = .none
         }
     }
 }

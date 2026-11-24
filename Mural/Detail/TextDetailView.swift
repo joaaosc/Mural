@@ -31,7 +31,8 @@ struct TextDetailView: View {
                 StickyEditorView(itemID: item.id, session: session)
             } else {
                 NoteEditorView(itemID: item.id, session: session)
-                    .frame(maxWidth: layout.noteEditorWidth, maxHeight: .infinity, alignment: .topLeading)
+                    // A coluna acompanha a letra como na leitura (`noteWidth(scale:)`), com os mesmos 80 pt a mais do Markdown cru.
+                    .frame(maxWidth: layout.noteWidth(scale: textScale) + 80, maxHeight: .infinity, alignment: .topLeading)
                     .padding(.top, 100)
                     .padding(.bottom, 90)
                     .padding(.horizontal, 40)
