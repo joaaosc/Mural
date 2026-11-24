@@ -22,6 +22,9 @@ struct MuralApp: App {
     private static let log = Logger(subsystem: "com.joaocosta.Mural", category: "Sincronização")
 
     init() {
+        if !LaunchConfiguration.isUITesting && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            Task { await AppPurchaseVerification.shared.check() }
+        }
         LaunchConfiguration.preparePerformanceFixtureIfRequested()
         // Nos testes de interface, o mural excluído é apagado em vez de ir para o Lixo de quem roda os testes.
         let discard: @Sendable (URL) throws -> Void

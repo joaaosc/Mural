@@ -95,6 +95,8 @@ struct GeneralSettingsView: View {
                 Text("O tutorial continua em Ajuda › Ajuda do Buvard.")
             }
 
+            AppPurchaseSection()
+
             Section {
                 Button("Sair do Buvard", action: quit)
                     .accessibilityIdentifier("settings-quit")
