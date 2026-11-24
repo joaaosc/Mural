@@ -445,26 +445,22 @@ struct SystemLinkPreviewFetcherTests {
 
     // MARK: Reserva
 
-    @Test("Com título e sem imagem, a reserva só preenche o que falta")
-    func fallbackFillsOnlyWhatIsMissingWhenTheImageIsMissing() async throws {
+    @Test("Com título e sem imagem, a reserva não é chamada: ela só devolve título e seguiria redirecionamentos à toa")
+    func titledPageWithoutImageDoesNotCallTheFallback() async throws {
         let server = StubServer()
         let pageIcon = try TestImage.png(width: 64, height: 64)
         server.respond("/artigo", html: StubPage.html(siteName: nil, icons: ["/icone.png"]))
         server.respond("/icone.png", image: pageIcon)
-        let fallbackImage = try TestImage.png(width: 300, height: 200)
-        let probe = FallbackProbe(
-            returning: FetchedLinkPreview(
-                title: "Título da reserva", siteName: "Site da reserva", summary: "Resumo da reserva",
-                imageData: fallbackImage, iconData: try TestImage.png(width: 32, height: 32)))
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva", siteName: "Site da reserva"))
 
         let preview = try await makeFetcher(probe).fetchPreview(for: server.request("/artigo"))
 
-        #expect(preview.title == "Título da página", "o título da página vale mais que o da reserva")
+        #expect(preview.title == "Título da página")
         #expect(preview.summary == "Resumo da página")
-        #expect(preview.siteName == "Site da reserva", "o que a página não deu vem da reserva")
-        #expect(preview.imageData == fallbackImage)
-        #expect(preview.iconData == pageIcon, "o ícone da página vale mais que o da reserva")
-        #expect(probe.urls == [server.url("/artigo")])
+        #expect(preview.siteName == nil)
+        #expect(preview.imageData == nil)
+        #expect(preview.iconData == pageIcon)
+        #expect(probe.urls.isEmpty, "a reserva fez um segundo pedido, que segue redirecionamentos sem a política, para nada")
     }
 
     @Test("Com imagem e sem título, a reserva dá o título e a imagem da página fica")
@@ -544,12 +540,13 @@ struct SystemLinkPreviewFetcherTests {
     @Test("A reserva que falha não derruba o que a página deu")
     func failingFallbackKeepsThePageData() async throws {
         let server = StubServer()
-        server.respond("/artigo", html: StubPage.html())
+        server.respond("/artigo", html: StubPage.html(title: nil))
         let probe = FallbackProbe(throwing: URLError(.timedOut))
 
         let preview = try await makeFetcher(probe).fetchPreview(for: server.request("/artigo"))
 
-        #expect(preview.title == "Título da página")
+        #expect(preview.title == nil)
+        #expect(preview.summary == "Resumo da página")
         #expect(probe.urls.count == 1)
     }
 
@@ -768,6 +765,35 @@ struct SystemLinkPreviewFetcherTests {
 
         #expect(preview.title == "Título final")
         #expect(target.requestedPaths.first == "/final", "o salto foi seguido até o destino público")
+    }
+
+    // MARK: Destino final da reserva
+
+    @Test(
+        "O título da reserva é jogado fora quando o destino final, depois dos redirecionamentos, não é da internet pública",
+        arguments: ["http://192.168.1.10/painel", "https://127.0.0.1:8080/", "https://nas.local/", "https://oculto.example/"])
+    func fallbackDiscardsAPrivateFinalDestination(_ destination: String) async throws {
+        // `oculto.example` é um nome "público" registrado para 10.0.0.7.
+        let resolver = HostResolver { host in .addresses([host == "oculto.example" ? "10.0.0.7" : "93.184.216.34"]) }
+        let fallback = SystemLinkPreviewFetcher.fallback(resolver: resolver) { _ in
+            (url: URL(string: destination)!, title: "Painel do roteador")
+        }
+
+        let preview = try await fallback(URL(string: "https://curto.example/abc")!)
+
+        #expect(preview == nil)
+    }
+
+    @Test("O título da reserva vale quando o destino final é público, e a reserva recebe o endereço pedido")
+    func fallbackKeepsAPublicFinalDestination() async throws {
+        let resolver = HostResolver { _ in .addresses(["93.184.216.34"]) }
+        let fallback = SystemLinkPreviewFetcher.fallback(resolver: resolver) { url in
+            (url: URL(string: "https://destino.example/final")!, title: "Título de \(url.host() ?? "")")
+        }
+
+        let preview = try await fallback(URL(string: "https://curto.example/abc")!)
+
+        #expect(preview == FetchedLinkPreview(title: "Título de curto.example"))
     }
 
     // MARK: Apoio

@@ -15,7 +15,7 @@ nonisolated enum LinkPreviewFetchError: Error, Equatable {
 }
 
 /// Busca a prévia de um link na rede: lê o começo da página (`<head>`), baixa a imagem e o ícone e, se
-/// faltar título ou imagem, pede ao LinkPresentation o que faltou.
+/// faltar o título, pede ao LinkPresentation.
 ///
 /// - O endereço `http` é trocado por `https`; o app não tem exceção de ATS. Se a página só existir em `http`,
 ///   a busca falha: nem a reserva recebe o endereço `http`.
@@ -100,11 +100,27 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
     ///
     /// Ele segue redirecionamentos e baixa imagem e ícone por conta própria, sem passar pela `NetworkAddressPolicy`: por isso
     /// fica sem subrecursos (uma `og:image` da rede local que a busca própria pulou voltaria por aqui) e o resultado é jogado
-    /// fora quando o destino final não é da internet pública.
-    static let systemFallback: Fallback = { url in
+    /// fora quando o destino final não é da internet pública (`metadata.url` traz o destino depois dos redirecionamentos).
+    ///
+    /// shortcut: o pedido ao destino do redirecionamento já saiu quando `metadata.url` é conferido, e a API (`LPMetadataProvider`,
+    /// `LinkMetadata`) não oferece como recusar o salto (medido em 24/11: o servidor de destino recebeu o pedido). Só vale se
+    /// o servidor da página responder ao LinkPresentation diferente de como respondeu à busca própria; trocar por busca própria
+    /// do título, ou tirar a reserva, se isso passar a importar.
+    static let systemFallback: Fallback = fallback(resolver: .system) { url in
         let metadata = try await LinkMetadata(fetching: url, timeout: .seconds(15), includeSubresources: false)
-        guard await NetworkAddressPolicy.isPublicWebAddress(metadata.url, resolver: .system) else { return nil }
-        return FetchedLinkPreview(title: metadata.title)
+        return (url: metadata.url, title: metadata.title)
+    }
+
+    /// Quem busca pela reserva: o endereço final, depois dos redirecionamentos, e o título.
+    typealias FallbackFetch = @Sendable (URL) async throws -> (url: URL, title: String?)
+
+    /// Monta a reserva em volta de `fetch`: só o título de um destino final da internet pública é aproveitado.
+    static func fallback(resolver: HostResolver, fetch: @escaping FallbackFetch) -> Fallback {
+        { url in
+            let found = try await fetch(url)
+            guard await NetworkAddressPolicy.isPublicWebAddress(found.url, resolver: resolver) else { return nil }
+            return FetchedLinkPreview(title: found.title)
+        }
     }
 
     // MARK: Busca
@@ -149,11 +165,12 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
         if let page, let favicon = Self.faviconURL(for: page.url) { iconURLs.append(favicon) }
         preview.iconData = try await firstIcon(in: iconURLs)
 
-        // 4. A reserva, só se faltar título ou imagem, e só para o que faltar. Ela só recebe o endereço `https`,
-        // nunca o `http` original, mesmo quando a página não abriu. Nem é chamada quando a página redirecionou para a rede
-        // local: ela segue redirecionamentos por conta própria e faria o pedido que a busca própria recusou.
+        // 4. A reserva, só se faltar o título (é só o que ela devolve: sem subrecursos, não traz imagem). Ela só recebe o
+        // endereço `https`, nunca o `http` original, mesmo quando a página não abriu. Nem é chamada quando a página
+        // redirecionou para a rede local: ela segue redirecionamentos por conta própria e faria o pedido que a busca própria
+        // recusou. Com título na mão, chamá-la seria um segundo pedido à origem, com esse risco, sem nada a ganhar.
         let redirectRefused = (pageFailure as? LinkPreviewFetchError) == .redirectRefused
-        if preview.title == nil || preview.imageData == nil, !redirectRefused {
+        if preview.title == nil, !redirectRefused {
             preview = try await completing(preview, from: pageURL)
         }
 
