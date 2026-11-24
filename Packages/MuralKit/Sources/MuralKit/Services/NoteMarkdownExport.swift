@@ -107,18 +107,36 @@ public enum NoteMarkdownExport {
         return result
     }
 
-    /// Tem cerca de código (``` ou ~~~) ou uma linha recuada em 4 colunas ou mais além da linha do marcador (código recuado, ou o que vem
-    /// depois de uma linha em branco dentro do item): ali os dois espaços do fim da linha entrariam no código.
+    /// Tem cerca de código (``` ou ~~~) ou uma linha recuada em 4 colunas ou mais além do texto do item (código recuado, ou o que vem
+    /// depois de uma linha em branco dentro do item): ali os dois espaços do fim da linha entrariam no código. A régua é a coluna onde
+    /// começa o texto do item (`- ` = 2, `1. ` = 3, `10. ` = 4), não o marcador: continuação a 4 colunas de "10." é parágrafo.
     private static func mayHoldCode(_ text: String) -> Bool {
         if text.contains("```") || text.contains("~~~") { return true }
         var base = 0
         for (index, line) in text.split(whereSeparator: { $0 == "\n" || $0 == "\r" || $0 == "\r\n" }).enumerated() {
             let indent = line.prefix { $0 == " " || $0 == "\t" }
             let columns = indent.reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }
-            if index == 0, let first = line.dropFirst(indent.count).first, "-*+".contains(first) || first.isNumber { base = columns }
+            if index == 0, let width = markerWidth(of: line.dropFirst(indent.count)) { base = columns + width }
             if index > 0 || base == 0, columns >= base + 4 { return true }
         }
         return false
+    }
+
+    /// Largura do marcador de lista (`-`, `*`, `+`, `1.`, `10)`) mais os espaços até o texto; `nil` fora disso, com tabulação depois do
+    /// marcador ou com 5 espaços ou mais (o texto do item já é código recuado): quem chama fica com a régua conservadora.
+    private static func markerWidth(of line: Substring) -> Int? {
+        var width = 1
+        if let first = line.first, !"-*+".contains(first) {
+            let digits = line.prefix { $0.isASCII && $0.isNumber }
+            guard (1...9).contains(digits.count), let mark = line.dropFirst(digits.count).first, mark == ")" || mark == "." else {
+                return nil
+            }
+            width = digits.count + 1
+        }
+        let rest = line.dropFirst(width)
+        if rest.isEmpty { return width + 1 }
+        let spaces = rest.prefix { $0 == " " }.count
+        return (1...4).contains(spaces) ? width + spaces : nil
     }
 
     /// O bloco `index` é citação ou tabela e o seguinte, em linha colada (uma quebra só entre eles), é do tipo que o CommonMark e o GFM

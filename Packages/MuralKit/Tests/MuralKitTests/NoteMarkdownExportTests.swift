@@ -406,6 +406,32 @@ struct NoteMarkdownExportTests {
         }
     }
 
+    // MARK: Item numerado com continuação recuada
+
+    @Test("item numerado de dois dígitos com continuação alinhada ao texto mantém a quebra")
+    func longNumberedItemKeepsBreak() throws {
+        let markdown = export(note("10. a\n    b\n11. c\n"))
+        #expect(markdown == "10. a  \n    b\n11. c\n")
+        // Controle: sem os dois espaços o padrão junta "a" e "b" num espaço só.
+        let soft = try AttributedString(markdown: "10. a\n    b\n", options: .init(interpretedSyntax: .full))
+        #expect(String(soft.characters) == "a b")
+        let reopened = try AttributedString(markdown: markdown, options: .init(interpretedSyntax: .full))
+        #expect(String(reopened.characters).split(whereSeparator: \.isNewline).first == "a")
+        #expect(String(reopened.characters).contains("a\nb"))
+        #expect(export(note("1. a\n    b\n")) == "1. a  \n    b\n")
+        #expect(export(note("- a\n    b\n")) == "- a  \n    b\n")
+    }
+
+    @Test("item com código dentro continua intacto, mesmo com a continuação mais funda")
+    func itemHoldingCodeStaysIntactWithDeepIndent() {
+        for text in [
+            "10. a\n\n        code1\n        code2\n", "- a\n\n      code1\n      code2\n", "-     code\n    more\n",
+            "10. a\n    ```\n    x\n    y\n    ```\n",
+        ] {
+            #expect(export(note(text)) == text)
+        }
+    }
+
     @Test("CLAUDE.md e README.md saem literais, sem escape")
     func markdownFileNamesStayLiteral() {
         // O arquivo fica fiel à nota: ".md" é domínio da Moldávia e alguns editores o destacam como link, mas isso é escolha do leitor.
