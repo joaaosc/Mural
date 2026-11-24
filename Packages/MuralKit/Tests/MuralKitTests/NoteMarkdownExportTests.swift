@@ -406,6 +406,40 @@ struct NoteMarkdownExportTests {
         }
     }
 
+    @Test("título setext colado à citação ou à tabela sai como título, fora delas")
+    func setextHeadingAfterQuoteOrTableStaysOutside() throws {
+        let table = "| a | b |\n|---|---|\n| 1 | 2 |"
+        // Controles: sem a linha em branco o padrão faz do texto uma linha da citação ou da tabela.
+        #expect(try blocks(around: "texto", in: "> a\ntexto\n---\n") == ["paragraph", "blockQuote"])
+        #expect(try blocks(around: "texto", in: table + "\ntexto\n---\n").contains { $0.hasPrefix("tableRow") })
+        #expect(export(note("> a\ntexto\n---")) == "> a\n\ntexto\n---\n")
+        #expect(export(note("> a\ntexto\n===")) == "> a\n\ntexto\n===\n")
+        #expect(export(note(table + "\ntexto\n---")) == table + "\n\ntexto\n---\n")
+        #expect(export(note("> a\r\ntexto\r\n---\r\n")) == "> a\r\n\r\ntexto\r\n---\r\n")
+        for text in ["> a\ntexto\n---", "> a\ntexto\n===", table + "\ntexto\n---"] {
+            let kinds = try blocks(around: "texto", in: export(note(text)))
+            #expect(kinds.count == 1 && kinds[0].hasPrefix("header"), "\(text.debugDescription)")
+        }
+    }
+
+    @Test("tabela colada à outra tabela, de cabeçalho sem barra, sai em bloco próprio")
+    func tableAfterTableStaysOutside() throws {
+        let table = "| a | b |\n|---|---|\n| 1 | 2 |"
+        // Controle: sem a linha em branco o padrão faz do cabeçalho da segunda uma linha da primeira.
+        let second = "hdr\n---|\nc |"
+        #expect(try blocks(around: "hdr", in: table + "\n" + second + "\n").contains { $0.hasPrefix("tableRow") })
+        let markdown = export(note(table + "\n" + second))
+        #expect(markdown == table + "\n\n" + second + "\n")
+        #expect(try blocks(around: "hdr", in: markdown).contains("tableHeaderRow"))
+        // Cabeçalho de uma célula e delimitador de duas: o padrão não o lê como tabela, mas também não o puxa para a primeira.
+        let odd = export(note(table + "\nhdr\n---|---\nc | d"))
+        #expect(odd == table + "\n\nhdr\n---|---\nc | d\n")
+        #expect(try blocks(around: "hdr", in: odd) == ["paragraph"])
+        // Cabeçalho com `|`: o Mural já o lê como linha da primeira tabela (um bloco só), como o padrão; nada a separar.
+        let same = table + "\nh1 | h2\n---|---\nc | d"
+        #expect(export(note(same)) == same + "\n")
+    }
+
     // MARK: Item numerado com continuação recuada
 
     @Test("item numerado de dois dígitos com continuação alinhada ao texto mantém a quebra")

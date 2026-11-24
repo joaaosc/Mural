@@ -144,11 +144,15 @@ public enum NoteMarkdownExport {
     private static func absorbsNext(_ segments: [Segment], after index: Int) -> Bool {
         guard index + 2 < segments.count, ["\n", "\r\n", "\r"].contains(segments[index + 1].text) else { return false }
         let next = segments[index + 2]
+        // Título setext (texto e sublinhado, duas linhas ou mais): na citação o sublinhado vira separador e o texto, continuação; na tabela,
+        // o texto vira uma linha dela. O título `#` é de uma linha só e interrompe os dois, então não entra.
+        let setext = next.kind == .heading && next.text.contains(where: \.isNewline)
         switch segments[index].kind {
         case .blockQuote:
             let indentedCode = next.kind == .codeBlock && (next.text.hasPrefix("    ") || next.text.hasPrefix("\t"))
-            return indentedCode || [.paragraph, .image, .table].contains(next.kind)
-        case .table: return next.kind == .paragraph || next.kind == .image
+            return indentedCode || setext || [.paragraph, .image, .table].contains(next.kind)
+        // Outra tabela só chega colada quando o cabeçalho dela não começa com `|` (senão seria linha da primeira).
+        case .table: return setext || [.paragraph, .image, .table].contains(next.kind)
         default: return false
         }
     }
