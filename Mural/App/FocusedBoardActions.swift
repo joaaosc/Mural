@@ -11,6 +11,7 @@ enum FocusedBoardActionRequest: Equatable, Sendable {
     case tileBoard
     case addReminders
     case addFromApp(AppleApp)
+    case insertDiagram
 }
 
 /// Comandos que pertencem à cena focada, nunca a um estado global de aplicativo.
@@ -113,6 +114,11 @@ final class FocusedBoardActions {
     /// A cena focada abre a folha de entrada do app da Apple escolhido.
     func addFromApp(_ app: AppleApp) {
         request = .addFromApp(app)
+    }
+
+    /// A cena focada abre a folha do editor de diagramas com um diagrama novo (o painel da barra lateral some em janela estreita).
+    func insertDiagram() {
+        request = .insertDiagram
     }
 
     func retryFlush() {
@@ -241,6 +247,9 @@ final class FocusedBoardActions {
     var canDraw: Bool {
         session?.canDraw ?? false
     }
+
+    /// Um diagrama novo entra no mural, fora das pastas e das páginas, com permissão de edição (a mesma regra do desenho).
+    var canInsertDiagram: Bool { canDraw }
 
     var canClearInk: Bool {
         session?.canClearInk ?? false

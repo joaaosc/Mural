@@ -40,6 +40,10 @@ enum QuickOpenCommands {
         add("add-reminders", "Adicionar Lembretes…", symbol: "checklist.checked", when: actions?.canCreateContent ?? false) {
             actions?.addReminders()
         }
+        add(
+            "insert-diagram", "Inserir Diagrama…", symbol: "point.3.connected.trianglepath.dotted",
+            when: actions?.canInsertDiagram ?? false
+        ) { actions?.insertDiagram() }
         add("rename", "Renomear Mural…", symbol: "pencil", when: actions?.canRename ?? false) { actions?.rename() }
         add("save-draft", "Salvar Mural…", symbol: "square.and.arrow.down", shortcut: "⌘S", when: actions?.canSaveDraft ?? false) {
             actions?.saveDraft()

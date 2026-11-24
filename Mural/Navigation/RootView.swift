@@ -46,6 +46,7 @@ private struct LoadedRootView: View {
     @State private var isNewFolderPresented = false
     /// A folha de Lembretes, com o destino de quando abriu.
     @State private var reminderRequest: ReminderPickerRequest?
+    @State private var isNewDiagramPresented = false
     @State private var isPhotoPickerPresented = false
     /// App da Apple escolhido em "Apps…": a folha dele abre com o destino de agora.
     @State private var appSourceRequest: AppSourceRequest?
@@ -1054,6 +1055,11 @@ private struct LoadedRootView: View {
             .sheet(item: $taggingCard) { request in
                 tagsSheet(for: request.id)
             }
+            .sheet(isPresented: $isNewDiagramPresented) {
+                DiagramEditorSheet(item: BoardDiagram(position: BoardPoint(x: 0, y: 0), diagram: Diagram()), title: "Novo Diagrama") {
+                    insertNewDiagram($0.diagram)
+                }
+            }
             .sheet(item: $reminderRequest) { request in
                 ReminderPickerSheet(session: session, request: request)
             }
@@ -1171,7 +1177,16 @@ private struct LoadedRootView: View {
             if session.acceptsNewContent { openReminderPicker() }
         case .addFromApp(let app):
             if session.acceptsNewContent { openAppSource(app) }
+        case .insertDiagram:
+            if session.canDraw { isNewDiagramPresented = true }
         }
+    }
+
+    /// Põe o diagrama da folha no centro da área visível, como o painel da barra lateral.
+    private func insertNewDiagram(_ diagram: Diagram) -> Bool {
+        guard let anchor = session.visibleBoardAnchor else { return false }
+        let size = diagram.extent
+        return session.addDiagram(diagram, at: BoardPoint(x: anchor.x - size.width / 2, y: anchor.y - size.height / 2))
     }
 
     private func openReminderPicker() {

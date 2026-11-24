@@ -9,18 +9,20 @@ struct DiagramEditorSheet: View {
     @State private var model: DiagramEditorModel
     @State private var saveError: String?
     private let item: BoardDiagram
+    private let title: String
     /// Grava a edição; `false` quando o mural não a aceitou.
     private let onSave: (BoardDiagram) -> Bool
 
-    init(item: BoardDiagram, onSave: @escaping (BoardDiagram) -> Bool) {
+    init(item: BoardDiagram, title: String = "Editar Diagrama", onSave: @escaping (BoardDiagram) -> Bool) {
         self.item = item
+        self.title = title
         self.onSave = onSave
         _model = State(initialValue: DiagramEditorModel(diagram: item.diagram))
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            Text("Editar Diagrama").font(.headline).padding()
+            Text(title).font(.headline).padding()
             ScrollView {
                 DiagramEditorView(model: model, previewHeight: 320).padding([.horizontal, .bottom])
             }
@@ -47,7 +49,7 @@ struct DiagramEditorSheet: View {
                     .accessibilityHidden(true)
                 Button("Salvar") { save() }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(!model.isValid)
+                    .disabled(!model.isValid || !model.hasNodes)
                     .accessibilityIdentifier("diagram-editor-save")
             }
             .padding()
@@ -56,7 +58,7 @@ struct DiagramEditorSheet: View {
     }
 
     private func save() {
-        guard model.isValid else { return }
+        guard model.isValid, model.hasNodes else { return }
         var saved = item
         saved.diagram = model.finalDiagram
         guard saved.isValid else { return refuse("O diagrama passa dos limites do mural e não foi salvo.") }
