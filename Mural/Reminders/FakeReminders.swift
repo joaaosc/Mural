@@ -14,6 +14,8 @@ final class FakeReminders: RemindersProviding {
     var failsToComplete = false
     /// Quando `true`, `reminders(inList:)` lança erro (leitura que falhou).
     var failsToRead = false
+    /// Atraso por lista na leitura (`reminders(inList:)`), para os testes terminarem uma leitura fora de ordem.
+    var readDelays: [String: Duration] = [:]
     /// Quando `true`, `access` passa a `granted` ao pedir.
     var grantsOnRequest = true
 
@@ -88,8 +90,12 @@ final class FakeReminders: RemindersProviding {
 
     func reminders(inList listID: String, includingCompleted: Bool) async throws -> [ReminderSnapshot] {
         guard access == .granted else { return [] }
-        if failsToRead { throw Failure() }
-        return (storage[listID] ?? []).filter { includingCompleted || !$0.isCompleted }
+        // Lê antes de esperar: a leitura atrasada devolve o estado de quando começou, como a real.
+        let failing = failsToRead
+        let result = (storage[listID] ?? []).filter { includingCompleted || !$0.isCompleted }
+        if let delay = readDelays[listID] { try? await Task.sleep(for: delay) }
+        if failing { throw Failure() }
+        return result
     }
 
     func lookup(_ snapshot: ReminderSnapshot) async -> ReminderLookup {

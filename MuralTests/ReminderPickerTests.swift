@@ -67,3 +67,82 @@ struct ReminderPickerTests {
         #expect(model.reminderItems.count == snapshots.count)
     }
 }
+
+@Suite("Leitura da folha de Lembretes")
+@MainActor
+struct ReminderPickerLoaderTests {
+    private func makeLoader(_ fake: FakeReminders, list: String = "casa") -> ReminderPickerLoader {
+        let loader = ReminderPickerLoader(provider: fake)
+        loader.refreshLists()
+        loader.selectedListID = list
+        return loader
+    }
+
+    @Test("a leitura da lista antiga que termina depois da troca não grava sob a lista nova")
+    func lateReadOfPreviousListIsDiscarded() async {
+        let fake = FakeReminders()
+        fake.readDelays["casa"] = .milliseconds(250)
+        let loader = makeLoader(fake)
+        let slow = Task { await loader.load() }
+        await Task.yield()
+        loader.selectedListID = "trabalho"
+        await loader.load()
+        await slow.value
+        #expect(loader.loadedListID == "trabalho")
+        #expect(loader.loaded.map(\.identifier) == ["trab-1", "trab-2"])
+    }
+
+    @Test("duas releituras da mesma lista terminando fora de ordem: vale a mais nova")
+    func outOfOrderReloads() async {
+        let fake = FakeReminders()
+        fake.readDelays["casa"] = .milliseconds(250)
+        let loader = makeLoader(fake)
+        let old = Task { await loader.load() }
+        // A leitura lenta já viu os dois lembretes; a rápida vê só um.
+        await Task.yield()
+        fake.remove(identifier: "casa-2")
+        fake.readDelays["casa"] = nil
+        await loader.load()
+        await old.value
+        #expect(loader.loaded.map(\.identifier) == ["casa-1"])
+    }
+
+    @Test("marcado que sumiu da lista relida sai da marcação; marcado de outra lista fica")
+    func chosenIsPruned() async {
+        let fake = FakeReminders()
+        let loader = makeLoader(fake)
+        await loader.load()
+        loader.chosen = loader.loaded
+        loader.chosen.append(ReminderSnapshot(identifier: "trab-1", title: "Enviar relatório", listTitle: "Trabalho"))
+        fake.remove(identifier: "casa-2")
+        await loader.load()
+        #expect(loader.chosen.map(\.identifier) == ["casa-1", "trab-1"])
+    }
+
+    @Test("falha com a lista cheia mantém a lista e avisa; trocar de lista com falha não deixa a outra lista")
+    func failureKeepsOrClears() async {
+        let fake = FakeReminders()
+        let loader = makeLoader(fake)
+        await loader.load()
+        fake.failsToRead = true
+        await loader.load()
+        #expect(loader.loadFailed)
+        #expect(loader.loaded.count == 2)
+        loader.selectedListID = "trabalho"
+        await loader.load()
+        #expect(loader.loadFailed)
+        #expect(loader.loaded.isEmpty)
+    }
+
+    @Test("perder o acesso zera o aviso de falha")
+    func resetClearsFailure() async {
+        let fake = FakeReminders()
+        fake.failsToRead = true
+        let loader = makeLoader(fake)
+        await loader.load()
+        #expect(loader.loadFailed)
+        loader.reset()
+        #expect(!loader.loadFailed)
+        #expect(loader.loaded.isEmpty)
+    }
+}

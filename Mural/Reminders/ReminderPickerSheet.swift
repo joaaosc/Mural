@@ -1,5 +1,6 @@
 import AppKit
 import MuralKit
+import Observation
 import SwiftUI
 
 /// Filtragem e ordem dos lembretes na folha de escolha. Funções puras, para testar sem tela.
@@ -34,6 +35,77 @@ struct ReminderPickerRequest: Identifiable {
     let folderID: UUID?
 }
 
+/// O que a folha de Lembretes lê e marca, fora da view para o teste poder atrasar uma leitura e ver que ela não vale mais.
+@MainActor
+@Observable
+final class ReminderPickerLoader {
+    let provider: any RemindersProviding
+    var lists: [ReminderList] = []
+    var selectedListID: String?
+    /// Os lembretes da lista `loadedListID`: nunca de outra lista.
+    private(set) var loaded: [ReminderSnapshot] = []
+    private(set) var loadedListID: String?
+    /// A última leitura da lista falhou (diferente de a lista estar vazia).
+    private(set) var loadFailed = false
+    /// Escolhidos, na ordem da marcação; vale entre listas.
+    var chosen: [ReminderSnapshot] = []
+    /// Uma por leitura: a que termina depois de outra mais nova não grava nada.
+    @ObservationIgnored private var generation = 0
+
+    init(provider: any RemindersProviding) { self.provider = provider }
+
+    /// Relê as listas; a escolhida pode ter sido apagada no app Lembretes.
+    func refreshLists() {
+        lists = provider.lists()
+        if !lists.contains(where: { $0.id == selectedListID }) { selectedListID = lists.first?.id }
+    }
+
+    /// Sem acesso, nada do que foi lido vale (nem o aviso de falha).
+    func reset() {
+        generation += 1
+        lists = []
+        loaded = []
+        loadedListID = nil
+        loadFailed = false
+    }
+
+    /// Lê a lista escolhida. Depois do `await` a escolha pode ter mudado ou outra leitura ter começado: então o resultado é descartado.
+    func load() async {
+        guard let id = selectedListID else {
+            loaded = []
+            loadedListID = nil
+            return
+        }
+        generation += 1
+        let mine = generation
+        let result: Result<[ReminderSnapshot], Error>
+        do {
+            result = .success(try await provider.reminders(inList: id, includingCompleted: true))
+        } catch {
+            result = .failure(error)
+        }
+        guard mine == generation, selectedListID == id else { return }
+        switch result {
+        case .success(let snapshots):
+            // Marcado que sumiu da lista relida some da marcação; a marcação de outras listas fica (só se relê esta).
+            if loadedListID == id {
+                let gone = Set(loaded.map(\.identifier)).subtracting(snapshots.map(\.identifier))
+                chosen.removeAll { gone.contains($0.identifier) }
+            }
+            loaded = snapshots
+            loadedListID = id
+            loadFailed = false
+        case .failure:
+            // Falhou numa lista que não é a mostrada: não deixar os lembretes da outra sob o título desta.
+            if loadedListID != id {
+                loaded = []
+                loadedListID = id
+            }
+            loadFailed = true
+        }
+    }
+}
+
 /// Folha para escolher lembretes do app Lembretes e pôr um cartão de cada no mural.
 struct ReminderPickerSheet: View {
     /// De onde vêm as listas e os lembretes.
@@ -43,17 +115,13 @@ struct ReminderPickerSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var access: RemindersAccess
-    @State private var lists: [ReminderList] = []
-    @State private var selectedListID: String?
-    @State private var loaded: [ReminderSnapshot] = []
+    @State private var loader: ReminderPickerLoader
     @State private var showCompleted = false
     @State private var query = ""
-    /// Escolhidos, na ordem da marcação; vale entre listas.
-    @State private var chosen: [ReminderSnapshot] = []
     /// O `changeCount` do app Lembretes na última leitura: só uma mudança nova dispara outra.
     @State private var seenChanges: Int
-    /// A última leitura da lista falhou (diferente de a lista estar vazia).
-    @State private var loadFailed = false
+    /// A releitura ao voltar ao app: uma só por vez, cancelada ao sair ou ao chegar outra.
+    @State private var returnTask: Task<Void, Never>?
 
     /// A folha de um mural aberto: os escolhidos viram cartões de lembrete na pasta de quando ela abriu.
     init(session: BoardWindowSession, request: ReminderPickerRequest) {
@@ -65,6 +133,7 @@ struct ReminderPickerSheet: View {
         self.provider = provider
         self.onPick = onPick
         _access = State(initialValue: provider.access)
+        _loader = State(initialValue: ReminderPickerLoader(provider: provider))
         _seenChanges = State(initialValue: provider.changeCount)
     }
 
@@ -72,7 +141,7 @@ struct ReminderPickerSheet: View {
     private static let appName = "Lembretes"
 
     private var visible: [ReminderSnapshot] {
-        ReminderPickerFilter.visible(loaded, query: query, showCompleted: showCompleted)
+        ReminderPickerFilter.visible(loader.loaded, query: query, showCompleted: showCompleted)
     }
 
     var body: some View {
@@ -94,11 +163,13 @@ struct ReminderPickerSheet: View {
         }
         .integrationSheetSize()
         .task(id: access) {
-            guard access == .granted else { return }
-            lists = provider.lists()
-            if selectedListID == nil { selectedListID = lists.first?.id }
+            guard access == .granted else {
+                loader.reset()
+                return
+            }
+            loader.refreshLists()
         }
-        .task(id: selectedListID) { await loadSelectedList() }
+        .task(id: loader.selectedListID) { await loader.load() }
         // O que a pessoa criou ou mudou no app Lembretes aparece com a folha aberta. As mudanças chegam em rajada: espera um instante.
         .task(id: provider.changeCount) {
             guard provider.changeCount != seenChanges else { return }
@@ -109,8 +180,10 @@ struct ReminderPickerSheet: View {
         // Voltando dos Ajustes do Sistema ou do app Lembretes, a permissão e a lista podem ter mudado.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             access = provider.access
-            Task { await reload() }
+            returnTask?.cancel()
+            returnTask = Task { await reload() }
         }
+        .onDisappear { returnTask?.cancel() }
     }
 
     // MARK: Sem acesso
@@ -156,7 +229,7 @@ struct ReminderPickerSheet: View {
     private var picker: some View {
         let visibleReminders = visible
         return HStack(spacing: 0) {
-            List(lists, selection: $selectedListID) { list in
+            List(loader.lists, selection: $loader.selectedListID) { list in
                 Label {
                     Text(list.title)
                 } icon: {
@@ -175,6 +248,7 @@ struct ReminderPickerSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
+                if loader.loadFailed && !loader.loaded.isEmpty { staleListNotice }
                 if visibleReminders.isEmpty {
                     emptyState
                 } else {
@@ -192,19 +266,34 @@ struct ReminderPickerSheet: View {
         }
     }
 
+    /// A releitura falhou e a lista mostrada é a da leitura anterior: avisa, para ela não passar por atual.
+    private var staleListNotice: some View {
+        HStack(spacing: 8) {
+            Label("Não foi possível atualizar; esta é a lista de antes.", systemImage: "exclamationmark.triangle")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Button("Tentar de novo") { Task { await loader.load() } }
+                .controlSize(.small)
+                .accessibilityIdentifier("reminder-picker-retry-stale")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+
     /// Lista sem lembretes a mostrar: leitura que falhou, lista vazia (com a saída para criar no app) ou só filtrada pela busca.
     @ViewBuilder
     private var emptyState: some View {
-        if loadFailed {
+        if loader.loadFailed && loader.loaded.isEmpty {
             ContentUnavailableView {
                 Label("Não foi possível ler os lembretes", systemImage: "exclamationmark.triangle")
             } description: {
                 Text("O app \(Self.appName) não respondeu. Tente de novo.")
             } actions: {
-                Button("Tentar de novo") { Task { await loadSelectedList() } }
+                Button("Tentar de novo") { Task { await loader.load() } }
                     .accessibilityIdentifier("reminder-picker-retry")
             }
-        } else if loaded.isEmpty {
+        } else if loader.loaded.isEmpty {
             ContentUnavailableView {
                 Label("Nenhum lembrete", systemImage: "checklist")
             } description: {
@@ -220,19 +309,19 @@ struct ReminderPickerSheet: View {
 
     private func binding(for snapshot: ReminderSnapshot) -> Binding<Bool> {
         Binding(
-            get: { chosen.contains { $0.identifier == snapshot.identifier } },
+            get: { loader.chosen.contains { $0.identifier == snapshot.identifier } },
             set: { isOn in
-                chosen.removeAll { $0.identifier == snapshot.identifier }
-                if isOn { chosen.append(snapshot) }
+                loader.chosen.removeAll { $0.identifier == snapshot.identifier }
+                if isOn { loader.chosen.append(snapshot) }
             })
     }
 
     private var footer: some View {
         IntegrationSheetFooter(
-            addTitle: "Adicionar (\(chosen.count))", addID: "reminder-picker-add", canAdd: !chosen.isEmpty,
+            addTitle: "Adicionar (\(loader.chosen.count))", addID: "reminder-picker-add", canAdd: !loader.chosen.isEmpty,
             onCancel: { dismiss() },
             onAdd: {
-                onPick(chosen)
+                onPick(loader.chosen)
                 dismiss()
             },
             leading: {
@@ -247,26 +336,11 @@ struct ReminderPickerSheet: View {
     private func reload() async {
         seenChanges = provider.changeCount
         access = provider.access
-        guard access == .granted else { return }
-        lists = provider.lists()
-        // A lista escolhida pode ter sido apagada no app Lembretes.
-        if !lists.contains(where: { $0.id == selectedListID }) { selectedListID = lists.first?.id }
-        await loadSelectedList()
-    }
-
-    private func loadSelectedList() async {
-        guard access == .granted, let id = selectedListID else {
-            loaded = []
+        guard access == .granted else {
+            loader.reset()
             return
         }
-        do {
-            let result = try await provider.reminders(inList: id, includingCompleted: true)
-            guard !Task.isCancelled else { return }
-            loaded = result
-            loadFailed = false
-        } catch {
-            guard !Task.isCancelled else { return }
-            loadFailed = true
-        }
+        loader.refreshLists()
+        await loader.load()
     }
 }
