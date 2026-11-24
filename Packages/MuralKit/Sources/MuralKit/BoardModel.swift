@@ -70,6 +70,10 @@ public final class BoardModel {
     private var isReadOnlyByPermission = false
     /// Quantos diagramas do arquivo não puderam ser lidos (`Board.unreadableDiagramCount`), até a pessoa aceitar perdê-los.
     public private(set) var unreadableDiagramCount = 0
+    /// A parte do mural que a janela mostra sem nada por cima, em pontos do mural, lida na hora de pôr um cartão novo com âncora:
+    /// ele nasce inteiro nela quando há vaga (`BoardLayout.importPositions(within:)`). Uma função, e não um valor, para a janela
+    /// não gravar nada a cada passo da rolagem; `nil` (sem janela, ou sem medida) deixa só a vaga mais perto da âncora.
+    @ObservationIgnored public var visibleArea: (@MainActor () -> BoardRect?)?
 
     @ObservationIgnored let store: BoardStore
     @ObservationIgnored let importer: ItemImporter
@@ -1096,7 +1100,9 @@ public final class BoardModel {
     public func createFreeText(_ text: String = "", at position: BoardPoint? = nil, anchor: BoardPoint? = nil) -> BoardFreeText {
         // Com âncora, o texto nasce centrado nela; se o lugar está ocupado, na vaga mais perto em volta (`freeTextPosition`).
         let position = BoardLayout.clamped(
-            position ?? BoardLayout.freeTextPosition(avoiding: board.rootItems, freeTexts: board.freeTexts, anchor: anchor)
+            position
+                ?? BoardLayout.freeTextPosition(
+                    avoiding: board.rootItems, freeTexts: board.freeTexts, anchor: anchor, within: anchor.flatMap { _ in visibleArea?() })
         )
         let freeText = BoardFreeText(text: text, position: position)
         guard !isReadOnly else { return refuseEdit(freeText) }
@@ -1455,7 +1461,7 @@ public final class BoardModel {
                 }
             let positions = BoardLayout.importPositions(
                 sizes: rootIndices.map { BoardLayout.cardSize(for: placed[$0]) }, anchor: anchor, avoiding: board.rootItems,
-                alsoAvoiding: others)
+                alsoAvoiding: others, within: anchor.flatMap { _ in visibleArea?() })
             for (index, position) in zip(rootIndices, positions) {
                 placed[index].position = position
             }

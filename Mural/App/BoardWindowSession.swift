@@ -447,6 +447,9 @@ final class BoardWindowSession {
             let loadedModel = BoardModel(board: board, store: store, persistence: .deferred)
             // Quem só pode ver o mural recebe as mudanças (`applyMergedBoard`), mas não edita.
             loadedModel.isReadOnly = isReadOnlyByCloud
+            loadedModel.visibleArea = { [weak self] in
+                self?.visibleBoardRect.map { BoardRect(x: $0.minX, y: $0.minY, width: $0.width, height: $0.height) }
+            }
             model = loadedModel
             path = Self.destinations(from: loadedWorkspace.path, board: board)
             filter = Self.filter(from: loadedWorkspace.filter, path: path, board: board)
@@ -1459,6 +1462,16 @@ final class BoardWindowSession {
         let center = CanvasWorkspaceMath.logicalCenter(of: zoom.metrics, zoom: zoom.zoom, origin: zoom.canvasOrigin)
         let creationBar = acceptsNewContent ? MinimapOverlay.creationBarClearance / 2 / zoom.zoom : 0
         return BoardPoint(x: center.x, y: center.y - creationBar)
+    }
+
+    /// A área útil em pontos do mural: sem a barra da janela, a lista e, à mostra, a barra de criar por cima. O cartão novo nasce
+    /// inteiro nela quando há vaga (`BoardModel.visibleArea`) e o mural rola até ele quando não cabe (`revealNewCard`).
+    var visibleBoardRect: CGRect? {
+        guard zoom.zoom > 0, !zoom.usableRect.isEmpty else { return nil }
+        var rect = CanvasRenderCulling.logicalVisibleRect(
+            zoom.usableRect.offsetBy(dx: -zoom.canvasOrigin.x, dy: -zoom.canvasOrigin.y), zoom: zoom.zoom)
+        if acceptsNewContent { rect.size.height = max(0, rect.height - MinimapOverlay.creationBarClearance / zoom.zoom) }
+        return rect.isEmpty ? nil : rect
     }
 
     /// O ponto do mural sob um soltar, medido no quadro do `boardContent` (`CanvasScrollMetrics.contentPoint(atLocal:)`).

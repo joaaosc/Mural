@@ -187,4 +187,67 @@ struct BoardLayoutTests {
         #expect(BoardLayout.withinLimits(BoardPoint(x: 1e30, y: -1e30)) == BoardPoint(x: limit, y: -limit))
         #expect(BoardLayout.withinLimits(BoardPoint(x: -12.5, y: 340.125)) == BoardPoint(x: -12.5, y: 340.125))
     }
+
+    // MARK: Área que a janela mostra
+
+    /// Uma fileira de notas de 240 pt atravessando o meio da janela de 1 000 pt (de x 0 a 1 032, y 180 a 420), com a âncora no
+    /// meio dela. Para o cartão de música (120 × 240) a vaga mais perto em cima (y −100, 280 pt acima do lugar centrado) e a de
+    /// baixo (y 460) ficam à mesma distância, e o desempate prefere a de cima: debaixo da barra da janela.
+    private let middleRow = (0..<4).map { index in
+        BoardItem(kind: .text, title: "Nota \(index)", position: BoardPoint(x: Double(index) * 264, y: 180))
+    }
+    private let middleAnchor = BoardPoint(x: 500, y: 300)
+
+    private func isInside(_ position: BoardPoint, _ size: (width: Double, height: Double), _ area: BoardRect) -> Bool {
+        position.x >= area.minX && position.y >= area.minY && position.x + size.width <= area.maxX
+            && position.y + size.height <= area.maxY
+    }
+
+    @Test("Com a área da janela e o meio tomado por notas de 240 pt, o cartão novo nasce inteiro na área, não debaixo da barra")
+    func newCardPrefersTheVisibleArea() {
+        let area = BoardRect(x: 0, y: 0, width: 1_000, height: 760)
+        let music = BoardLayout.cardSize(for: .music)
+        let outside = BoardLayout.importPositions(kinds: [.music], anchor: middleAnchor, avoiding: middleRow)[0]
+        #expect(!isInside(outside, music, area), "pré-condição: sem a área, a vaga mais perto fica fora (\(outside))")
+
+        let inside = BoardLayout.importPositions(kinds: [.music], anchor: middleAnchor, avoiding: middleRow, within: area)[0]
+        #expect(isInside(inside, music, area), "vaga em \(inside), área \(area)")
+        #expect(inside == BoardPoint(x: 440, y: 460))
+        for note in middleRow {
+            #expect(!BoardLayout.overlaps(inside, music, note.position, BoardLayout.cardSize(for: .text), gap: 24))
+        }
+
+        let text = BoardLayout.freeTextPosition(avoiding: middleRow, freeTexts: [], anchor: middleAnchor, within: area)
+        #expect(isInside(text, BoardLayout.freeTextSize, area), "texto livre em \(text), área \(area)")
+    }
+
+    @Test("Sem vaga inteira dentro da área, vale a mais perto de fora, a mesma de sem área")
+    func withoutRoomInsideFallsBackToTheNearest() {
+        // 600 pt de altura: nem em cima nem embaixo da fileira cabe um cartão de 240 pt.
+        let area = BoardRect(x: 0, y: 0, width: 1_000, height: 600)
+        let nearest = BoardLayout.importPositions(kinds: [.music], anchor: middleAnchor, avoiding: middleRow)
+        #expect(BoardLayout.importPositions(kinds: [.music], anchor: middleAnchor, avoiding: middleRow, within: area) == nearest)
+        #expect(
+            BoardLayout.freeTextPosition(avoiding: middleRow, freeTexts: [], anchor: middleAnchor, within: area)
+                == BoardLayout.freeTextPosition(avoiding: middleRow, freeTexts: [], anchor: middleAnchor))
+    }
+
+    @Test("Lote com a área: enche a área primeiro, depois a vaga mais perto de fora, igual a um cartão por vez")
+    func batchFillsTheVisibleAreaFirst() {
+        let area = BoardRect(x: 0, y: 0, width: 1_000, height: 760)
+        let sizes = Array(repeating: BoardLayout.cardSize(for: .sticky), count: 40)
+        let batch = BoardLayout.importPositions(sizes: sizes, anchor: middleAnchor, avoiding: middleRow, within: area)
+        var placed: [(BoardPoint, (width: Double, height: Double))] = []
+        let oneByOne = sizes.map { size in
+            let position = BoardLayout.importPositions(
+                sizes: [size], anchor: middleAnchor, avoiding: middleRow, alsoAvoiding: placed, within: area)[0]
+            placed.append((position, size))
+            return position
+        }
+        #expect(batch == oneByOne)
+        // Os que couberam na área vêm antes de qualquer um de fora.
+        let inside = batch.map { isInside($0, sizes[0], area) }
+        #expect(inside.first == true && inside.contains(false), "pré-condição: o lote passa da área")
+        #expect(inside.drop { $0 }.allSatisfy { !$0 }, "um cartão de fora antes de a área encher")
+    }
 }

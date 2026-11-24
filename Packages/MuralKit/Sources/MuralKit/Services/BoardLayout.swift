@@ -236,10 +236,11 @@ public enum BoardLayout {
     }
 
     /// Lugar de um texto livre novo, que não encosta em cartões nem em outros textos livres. Com `anchor`, a vaga mais perto dela,
-    /// como a dos cartões (`importPositions`); sem âncora, ou sem vaga em volta, a primeira célula livre da grade a partir de `origin`
-    /// (ou do lugar centrado na âncora). O texto novo tem o tamanho padrão; quem já está no mural ocupa o tamanho que tem.
+    /// como a dos cartões (`importPositions`, também com a preferência pela área `visible`); sem âncora, ou sem vaga em volta, a
+    /// primeira célula livre da grade a partir de `origin` (ou do lugar centrado na âncora). O texto novo tem o tamanho padrão; quem
+    /// já está no mural ocupa o tamanho que tem.
     public static func freeTextPosition(
-        avoiding items: [BoardItem], freeTexts: [BoardFreeText], anchor: BoardPoint? = nil,
+        avoiding items: [BoardItem], freeTexts: [BoardFreeText], anchor: BoardPoint? = nil, within visible: BoardRect? = nil,
         origin: BoardPoint = BoardPoint(x: 80, y: 80), step: Double = 40,
         columns: Int = 24, gap: Double = 24
     ) -> BoardPoint {
@@ -252,7 +253,9 @@ public enum BoardLayout {
             occupied.append((freeText.position, size(of: freeText)))
         }
         let start = anchor.map { BoardPoint(x: $0.x - freeTextSize.width / 2, y: $0.y - freeTextSize.height / 2) }
-        if let start, let near = nearestFreePosition(size: freeTextSize, around: start, avoiding: occupied, gap: gap) { return near }
+        if let start, let near = nearestFreePosition(size: freeTextSize, around: start, avoiding: occupied, within: visible, gap: gap) {
+            return near
+        }
         return freePosition(
             size: freeTextSize, avoiding: occupied, origin: start.map(clamped) ?? origin, step: step, columns: columns, gap: gap)
     }
@@ -388,17 +391,21 @@ public enum BoardLayout {
     /// fica na vaga mais perto dela (`nearestFreePosition`), centrado na âncora quando o lugar está livre. Sem âncora, ou sem vaga em
     /// volta, vale a grade (`freePosition`). Os cartões do lote têm o tamanho padrão do tipo; os que já estão no mural ocupam o tamanho
     /// que têm.
+    ///
+    /// `visible` é a parte do mural que a janela mostra sem nada por cima: com ela, vale a vaga mais perto em que o cartão cabe
+    /// INTEIRO ali, e só sem nenhuma assim a mais perto de fora. Sem ela, com o centro ocupado, a vaga mais perto podia ficar
+    /// debaixo da barra da janela, onde ninguém vê o cartão novo.
     public static func importPositions(
-        kinds: [ItemKind], anchor: BoardPoint?, avoiding items: [BoardItem], gap: Double = 24
+        kinds: [ItemKind], anchor: BoardPoint?, avoiding items: [BoardItem], within visible: BoardRect? = nil, gap: Double = 24
     ) -> [BoardPoint] {
-        importPositions(sizes: kinds.map { cardSize(for: $0) }, anchor: anchor, avoiding: items, gap: gap)
+        importPositions(sizes: kinds.map { cardSize(for: $0) }, anchor: anchor, avoiding: items, within: visible, gap: gap)
     }
 
     /// O mesmo de `importPositions(kinds:anchor:avoiding:gap:)` com o tamanho de cada cartão do lote (`cardSize(for:)` do item).
     /// `extra` são outros elementos do mural que também ocupam lugar (textos livres, diagramas), com o canto e o tamanho de cada um.
     public static func importPositions(
         sizes: [(width: Double, height: Double)], anchor: BoardPoint?, avoiding items: [BoardItem],
-        alsoAvoiding extra: [(BoardPoint, (width: Double, height: Double))] = [], gap: Double = 24
+        alsoAvoiding extra: [(BoardPoint, (width: Double, height: Double))] = [], within visible: BoardRect? = nil, gap: Double = 24
     ) -> [BoardPoint] {
         var occupied: [(BoardPoint, (width: Double, height: Double))] = extra
         occupied.reserveCapacity(items.count + extra.count + sizes.count)
@@ -410,6 +417,8 @@ public enum BoardLayout {
         // Por tamanho, onde a busca em anéis e a da grade pararam: com a mesma âncora e o mesmo tamanho, o que estava ocupado
         // continua ocupado, e cada cartão do lote retoma dali (soltar 300 fotos refazia o anel esgotado e a grade cheia para cada uma).
         var ringIndices: [BoardSize: Int] = [:]
+        // A volta sem a área, quando dentro dela não sobrou vaga: o índice próprio, porque o da área pulou lugares livres de fora.
+        var outsideRingIndices: [BoardSize: Int] = [:]
         var gridCells: [BoardSize: GridCell] = [:]
         for newSize in sizes {
             let key = BoardSize(width: newSize.width, height: newSize.height)
@@ -419,10 +428,15 @@ public enum BoardLayout {
                 // A posição guardada é o canto: a primeira vaga tentada centra o cartão na âncora.
                 let start = BoardPoint(x: anchor.x - newSize.width / 2, y: anchor.y - newSize.height / 2)
                 var ringIndex = ringIndices[key] ?? 0
-                position =
-                    nearestFreePosition(size: newSize, around: start, avoiding: occupied, gap: gap, from: &ringIndex)
-                    ?? freePosition(size: newSize, avoiding: occupied, origin: clamped(start), gap: gap, from: &cell)
+                var found = nearestFreePosition(
+                    size: newSize, around: start, avoiding: occupied, within: visible, gap: gap, from: &ringIndex)
                 ringIndices[key] = ringIndex
+                if found == nil, visible != nil {
+                    var outsideIndex = outsideRingIndices[key] ?? 0
+                    found = nearestFreePosition(size: newSize, around: start, avoiding: occupied, gap: gap, from: &outsideIndex)
+                    outsideRingIndices[key] = outsideIndex
+                }
+                position = found ?? freePosition(size: newSize, avoiding: occupied, origin: clamped(start), gap: gap, from: &cell)
             } else {
                 position = freePosition(size: newSize, avoiding: occupied, origin: BoardPoint(x: 80, y: 80), gap: gap, from: &cell)
             }
@@ -452,20 +466,27 @@ public enum BoardLayout {
 
     /// A vaga mais perto de `start` (o canto que centra o elemento novo na âncora), em anéis cada vez maiores; `nil` se nenhuma
     /// posição até `ringRadius` passos está livre. Só os vizinhos ao alcance da busca entram na conta, para um mural grande não
-    /// pesar em cada cartão novo.
+    /// pesar em cada cartão novo. Com `visible`, a mais perto inteira dentro dela e, sem nenhuma, a mais perto de fora.
     private static func nearestFreePosition(
         size: (width: Double, height: Double), around start: BoardPoint,
-        avoiding occupied: [(BoardPoint, (width: Double, height: Double))], gap: Double
+        avoiding occupied: [(BoardPoint, (width: Double, height: Double))], within visible: BoardRect?, gap: Double
     ) -> BoardPoint? {
         var index = 0
+        if let inside = nearestFreePosition(size: size, around: start, avoiding: occupied, within: visible, gap: gap, from: &index) {
+            return inside
+        }
+        guard visible != nil else { return nil }
+        index = 0
         return nearestFreePosition(size: size, around: start, avoiding: occupied, gap: gap, from: &index)
     }
 
     /// A busca em anéis a partir do deslocamento `index`, que sai como o da vaga achada (ou o fim da lista, com o anel esgotado):
     /// como na grade, o lote retoma de onde o cartão anterior do mesmo tamanho parou, e um anel esgotado nem é varrido de novo.
+    /// Com `visible`, só conta a vaga em que o cartão cabe inteiro nela (o que ficou de fora continua de fora no lote).
     private static func nearestFreePosition(
         size: (width: Double, height: Double), around start: BoardPoint,
-        avoiding occupied: [(BoardPoint, (width: Double, height: Double))], gap: Double, from index: inout Int
+        avoiding occupied: [(BoardPoint, (width: Double, height: Double))], within visible: BoardRect? = nil, gap: Double,
+        from index: inout Int
     ) -> BoardPoint? {
         guard index < ringOffsets.count else { return nil }
         let reach = Double(ringRadius) * ringStep + gap
@@ -476,7 +497,12 @@ public enum BoardLayout {
         while index < ringOffsets.count {
             let offset = ringOffsets[index]
             let candidate = clamped(BoardPoint(x: start.x + offset.x, y: start.y + offset.y))
-            if !near.contains(where: { overlaps(candidate, size, $0.0, $0.1, gap: gap) }) { return candidate }
+            let fits =
+                visible.map {
+                    candidate.x >= $0.minX && candidate.y >= $0.minY && candidate.x + size.width <= $0.maxX
+                        && candidate.y + size.height <= $0.maxY
+                } ?? true
+            if fits, !near.contains(where: { overlaps(candidate, size, $0.0, $0.1, gap: gap) }) { return candidate }
             index += 1
         }
         return nil
