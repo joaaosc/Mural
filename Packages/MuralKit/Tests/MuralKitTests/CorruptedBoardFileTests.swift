@@ -35,6 +35,14 @@ enum EveryKindBoard {
         return data as Data
     }
 
+    /// O que o `ImageInspector` lê do PNG de exemplo: o mesmo que a importação grava, para o mural sair da ida e volta igual.
+    static let pngMetadata: ImageMetadata? = {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("MuralF03-\(UUID().uuidString).png")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try? pngData().write(to: url)
+        return ImageInspector.inspect(url)
+    }()
+
     private static func id(_ number: Int) -> UUID {
         UUID(uuidString: String(format: "00000000-0000-4000-8000-%012d", number))!
     }
@@ -49,7 +57,7 @@ enum EveryKindBoard {
             return BoardItem(
                 id: uuid, kind: kind, title: "Foto", createdAt: reference, parentID: parentID, position: position,
                 fileName: file("png"), caption: "Legenda da foto",
-                imageMetadata: ImageMetadata(pixelWidth: 2, pixelHeight: 2, fileSizeBytes: 70, colorProfile: "sRGB", palette: []),
+                imageMetadata: pngMetadata,
                 size: BoardSize(width: 240, height: 180), titleSetByUser: true)
         case .video:
             return BoardItem(
