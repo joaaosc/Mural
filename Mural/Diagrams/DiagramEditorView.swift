@@ -124,11 +124,12 @@ private struct DiagramNodeSection: View {
     let model: DiagramEditorModel
     let id: String
     @FocusState private var textFocused: Bool
+    @State private var selection: TextSelection?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Nó selecionado").font(.headline)
-            TextField("Texto", text: model.binding(id, \.label, default: ""))
+            TextField("Texto", text: model.binding(id, \.label, default: ""), selection: $selection)
                 .focused($textFocused)
                 // Return conclui o texto; sem isto, na folha ele acionava "Salvar" e fechava tudo.
                 .onKeyPress(.return) {
@@ -149,12 +150,21 @@ private struct DiagramNodeSection: View {
         // Pedido de foco (nó novo, duplo clique). Foco pedido durante a animação não pega: pede-se depois que ela assenta.
         // `textFocusHandled` evita que a seção, ao reaparecer por um simples clique, roube o foco de um pedido antigo.
         .task(id: model.textFocusRequest) {
-            guard model.textFocusRequest != model.textFocusHandled else { return }
-            model.textFocusHandled = model.textFocusRequest
-            try? await Task.sleep(for: .milliseconds(350))
-            textFocused = true
-            try? await Task.sleep(for: .milliseconds(50))
-            NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil)
+            let request = model.textFocusRequest
+            guard request != model.textFocusHandled else { return }
+            model.textFocusHandled = request
+            // `try`: se o pedido foi trocado ou a seção saiu da tela, a tarefa é cancelada e nada mais acontece.
+            do {
+                try await Task.sleep(for: .milliseconds(350))
+                // Quem já está digitando em outro campo (rótulo de conexão, nota) não perde o foco.
+                if !textFocused, NSApp.keyWindow?.firstResponder is NSText { return }
+                textFocused = true
+                try await Task.sleep(for: .milliseconds(50))
+            } catch { return }
+            guard request == model.textFocusRequest, textFocused else { return }
+            // Seleção do próprio campo, não ação global: não alcança outra janela nem outro campo.
+            let text = model.selectedNode?.label ?? ""
+            selection = TextSelection(range: text.startIndex..<text.endIndex)
         }
     }
 }
