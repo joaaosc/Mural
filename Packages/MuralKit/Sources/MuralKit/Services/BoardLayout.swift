@@ -337,16 +337,35 @@ public enum BoardLayout {
         columns: Int = 24,
         gap: Double = 24
     ) -> BoardPoint {
+        var cell = GridCell(row: 0, column: 0)
+        return freePosition(size: size, avoiding: occupied, origin: origin, step: step, columns: columns, gap: gap, from: &cell)
+    }
+
+    /// Uma célula da grade de `freePosition`, por linha e coluna.
+    private struct GridCell {
+        var row: Int
+        var column: Int
+    }
+
+    /// A busca da grade a partir de `cell`, que sai como a célula da vaga achada. Num lote, com o mesmo tamanho e a mesma origem,
+    /// as células antes dela continuam ocupadas (os ocupados só crescem): o cartão seguinte retoma dali com a mesma resposta da
+    /// busca do zero, sem varrer de novo as linhas cheias.
+    private static func freePosition(
+        size: (width: Double, height: Double),
+        avoiding occupied: [(BoardPoint, (width: Double, height: Double))],
+        origin: BoardPoint, step: Double = 40, columns: Int = 24, gap: Double = 24, from cell: inout GridCell
+    ) -> BoardPoint {
         // Depois das 200 primeiras linhas (a grade de reserva de um lote enorme), a busca continua a partir da linha do cartão mais
         // baixo, sempre dentro de `maximumCoordinate`, em vez de empilhar o resto sobreposto.
         // Só valores finitos e dentro do mural: um cartão com coordenada estranha (iCloud, arquivo de fora) derrubaria o `Int`.
         let lowestTop = withinLimits(BoardPoint(x: 0, y: occupied.lazy.map(\.0.y).filter(\.isFinite).max() ?? origin.y)).y
         let resumeRow = max(200, Int(((lowestTop - origin.y) / step).rounded(.down)))
         let lastRow = Int(((maximumCoordinate - size.height - origin.y) / step).rounded(.down))
-        var row = 0
+        var row = cell.row
+        var column = cell.column
         while row <= lastRow {
-            if row == 200 && resumeRow > 200 { row = resumeRow }
-            var column = 0
+            // As linhas entre a 200 e a do cartão mais baixo são puladas também ao retomar de uma célula guardada.
+            if row >= 200 && row < resumeRow { (row, column) = (resumeRow, 0) }
             while column < columns {
                 let candidate = BoardPoint(x: origin.x + Double(column) * step, y: origin.y + Double(row) * step)
                 // Ao bater num cartão, pula as colunas que ainda o cruzam (mesma linha, mesmo cartão): o resultado é o mesmo.
@@ -354,11 +373,14 @@ public enum BoardLayout {
                     let clearX = blocker.0.x + blocker.1.width + gap
                     column = max(column + 1, Int(((clearX - origin.x) / step).rounded(.up)))
                 } else {
+                    cell = GridCell(row: row, column: column)
                     return candidate
                 }
             }
             row += 1
+            column = 0
         }
+        cell = GridCell(row: row, column: 0)
         return BoardPoint(x: origin.x, y: origin.y + Double(occupied.count) * step)
     }
 
@@ -385,17 +407,26 @@ public enum BoardLayout {
         }
         var result: [BoardPoint] = []
         result.reserveCapacity(sizes.count)
+        // Por tamanho, onde a busca em anéis e a da grade pararam: com a mesma âncora e o mesmo tamanho, o que estava ocupado
+        // continua ocupado, e cada cartão do lote retoma dali (soltar 300 fotos refazia o anel esgotado e a grade cheia para cada uma).
+        var ringIndices: [BoardSize: Int] = [:]
+        var gridCells: [BoardSize: GridCell] = [:]
         for newSize in sizes {
+            let key = BoardSize(width: newSize.width, height: newSize.height)
+            var cell = gridCells[key] ?? GridCell(row: 0, column: 0)
             let position: BoardPoint
             if let anchor {
                 // A posição guardada é o canto: a primeira vaga tentada centra o cartão na âncora.
                 let start = BoardPoint(x: anchor.x - newSize.width / 2, y: anchor.y - newSize.height / 2)
+                var ringIndex = ringIndices[key] ?? 0
                 position =
-                    nearestFreePosition(size: newSize, around: start, avoiding: occupied, gap: gap)
-                    ?? freePosition(size: newSize, avoiding: occupied, origin: clamped(start), gap: gap)
+                    nearestFreePosition(size: newSize, around: start, avoiding: occupied, gap: gap, from: &ringIndex)
+                    ?? freePosition(size: newSize, avoiding: occupied, origin: clamped(start), gap: gap, from: &cell)
+                ringIndices[key] = ringIndex
             } else {
-                position = freePosition(size: newSize, avoiding: occupied, origin: BoardPoint(x: 80, y: 80), gap: gap)
+                position = freePosition(size: newSize, avoiding: occupied, origin: BoardPoint(x: 80, y: 80), gap: gap, from: &cell)
             }
+            gridCells[key] = cell
             result.append(position)
             occupied.append((position, newSize))
         }
@@ -426,14 +457,27 @@ public enum BoardLayout {
         size: (width: Double, height: Double), around start: BoardPoint,
         avoiding occupied: [(BoardPoint, (width: Double, height: Double))], gap: Double
     ) -> BoardPoint? {
+        var index = 0
+        return nearestFreePosition(size: size, around: start, avoiding: occupied, gap: gap, from: &index)
+    }
+
+    /// A busca em anéis a partir do deslocamento `index`, que sai como o da vaga achada (ou o fim da lista, com o anel esgotado):
+    /// como na grade, o lote retoma de onde o cartão anterior do mesmo tamanho parou, e um anel esgotado nem é varrido de novo.
+    private static func nearestFreePosition(
+        size: (width: Double, height: Double), around start: BoardPoint,
+        avoiding occupied: [(BoardPoint, (width: Double, height: Double))], gap: Double, from index: inout Int
+    ) -> BoardPoint? {
+        guard index < ringOffsets.count else { return nil }
         let reach = Double(ringRadius) * ringStep + gap
         let near = occupied.filter { other in
             other.0.x < start.x + size.width + reach && start.x - reach < other.0.x + other.1.width
                 && other.0.y < start.y + size.height + reach && start.y - reach < other.0.y + other.1.height
         }
-        for offset in ringOffsets {
+        while index < ringOffsets.count {
+            let offset = ringOffsets[index]
             let candidate = clamped(BoardPoint(x: start.x + offset.x, y: start.y + offset.y))
             if !near.contains(where: { overlaps(candidate, size, $0.0, $0.1, gap: gap) }) { return candidate }
+            index += 1
         }
         return nil
     }
@@ -475,11 +519,21 @@ public enum BoardLayout {
         return nil
     }
 
+    #if DEBUG
+    /// Quantos testes de colisão a busca de vaga fez, para um teste medir o trabalho dela. Vale só dentro de
+    /// `$overlapChecks.withValue(...)`, na tarefa de quem mede: os testes que rodam em paralelo não somam nele.
+    final class OverlapChecks: @unchecked Sendable { var count = 0 }
+    @TaskLocal static var overlapChecks: OverlapChecks?
+    #endif
+
     static func overlaps(
         _ a: BoardPoint, _ sa: (width: Double, height: Double),
         _ b: BoardPoint, _ sb: (width: Double, height: Double), gap: Double
     ) -> Bool {
-        a.x < b.x + sb.width + gap && b.x < a.x + sa.width + gap && a.y < b.y + sb.height + gap && b.y < a.y + sa.height + gap
+        #if DEBUG
+        overlapChecks?.count += 1
+        #endif
+        return a.x < b.x + sb.width + gap && b.x < a.x + sa.width + gap && a.y < b.y + sb.height + gap && b.y < a.y + sa.height + gap
     }
 
     // MARK: Proporções de uma foto

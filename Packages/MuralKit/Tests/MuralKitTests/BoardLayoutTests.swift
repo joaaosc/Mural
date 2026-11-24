@@ -113,6 +113,36 @@ struct BoardLayoutTests {
         }
     }
 
+    @Test("Lote de 300 fotos com âncora: as mesmas vagas de um cartão por vez, com pelo menos 5 vezes menos testes de colisão")
+    func batchResumesTheSearch() {
+        // Fotos de pé e deitadas, como um soltar de verdade; o mural já tem 20 cartões em volta da âncora.
+        let sizes = (0..<300).map { $0 % 3 == 0 ? (width: 180.0, height: 240.0) : (width: 240.0, height: 180.0) }
+        let anchor = BoardPoint(x: 2_000, y: 1_500)
+        let board = (0..<20).map { index in
+            BoardItem(
+                kind: .sticky, title: "\(index)",
+                position: BoardPoint(x: 1_500 + Double(index % 5) * 200, y: 1_100 + Double(index / 5) * 180))
+        }
+
+        let batchChecks = BoardLayout.OverlapChecks()
+        let batch = BoardLayout.$overlapChecks.withValue(batchChecks) {
+            BoardLayout.importPositions(sizes: sizes, anchor: anchor, avoiding: board)
+        }
+        // A referência: um cartão por vez, cada busca do zero, com o anterior já no mural.
+        let oneByOneChecks = BoardLayout.OverlapChecks()
+        var placed: [(BoardPoint, (width: Double, height: Double))] = []
+        let oneByOne = BoardLayout.$overlapChecks.withValue(oneByOneChecks) {
+            sizes.map { size in
+                let position = BoardLayout.importPositions(sizes: [size], anchor: anchor, avoiding: board, alsoAvoiding: placed)[0]
+                placed.append((position, size))
+                return position
+            }
+        }
+
+        #expect(batch == oneByOne)
+        #expect(batchChecks.count * 5 <= oneByOneChecks.count, "lote \(batchChecks.count) × um por vez \(oneByOneChecks.count)")
+    }
+
     @Test("Foto panorâmica sem tamanho gravado nunca fica com lado menor abaixo de 60 pt")
     func panoramaKeepsAMinimumSide() {
         func item(_ width: Int, _ height: Int) -> BoardItem {
