@@ -115,6 +115,7 @@ class VerifyAppStoreTests(unittest.TestCase):
                 "com.apple.security.automation.apple-events": True,
                 "com.apple.security.application-groups": [APP_GROUP],
                 "com.apple.developer.aps-environment": "production",
+                "com.apple.developer.icloud-container-environment": "Production",
                 "com.apple.developer.icloud-services": ["CloudKit", "CloudDocuments"],
                 "com.apple.developer.icloud-container-identifiers": ["iCloud.com.joaocosta.Mural"],
                 "com.apple.developer.ubiquity-container-identifiers": ["iCloud.com.joaocosta.Mural"],
@@ -306,6 +307,20 @@ class VerifyAppStoreTests(unittest.TestCase):
                     correct = {"com.apple.security.application-groups": [APP_GROUP]}
                 entitlements[key] = correct[key]
                 write_plist(path, entitlements)
+
+    def test_requires_production_icloud_environment(self):
+        path = self.app_resources / "test-entitlements.plist"
+        entitlements = plistlib.loads(path.read_bytes())
+        for value in ("Development", None):
+            with self.subTest(environment=value):
+                if value is None:
+                    entitlements.pop("com.apple.developer.icloud-container-environment", None)
+                else:
+                    entitlements["com.apple.developer.icloud-container-environment"] = value
+                write_plist(path, entitlements)
+                result = self.run_verifier()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('icloud-container-environment deveria ser "Production"', result.stderr)
 
     def test_requires_weatherkit_and_manifest_reasons_for_both_executables(self):
         app_entitlements_path = self.app_resources / "test-entitlements.plist"

@@ -132,8 +132,8 @@ check_forbidden_entitlements('Buvard.app', ent)
 # O arquivo de entitlements do projeto diz "development"; a exportação para a loja troca para "production".
 if ent.get('com.apple.developer.aps-environment') != 'production':
     errors.append('com.apple.developer.aps-environment deveria ser "production" na distribuição.')
-if ent.get('com.apple.developer.icloud-container-environment') == 'Development':
-    errors.append('O iCloud está no ambiente Development; a distribuição usa Production.')
+if ent.get('com.apple.developer.icloud-container-environment') != 'Production':
+    errors.append('com.apple.developer.icloud-container-environment deveria ser "Production" na distribuição.')
 app_groups = entitlement_strings('Buvard.app', ent, 'com.apple.security.application-groups')
 icloud_services = entitlement_strings('Buvard.app', ent, 'com.apple.developer.icloud-services')
 icloud_containers = entitlement_strings('Buvard.app', ent, 'com.apple.developer.icloud-container-identifiers')
