@@ -8,6 +8,7 @@ struct DiagramEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model: DiagramEditorModel
     @State private var saveError: String?
+    @State private var confirmsDiscard = false
     private let item: BoardDiagram
     private let title: String
     /// Grava a edição; `false` quando o mural não a aceitou.
@@ -22,7 +23,9 @@ struct DiagramEditorSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text(title).font(.headline).padding()
+            IntegrationSheetHeader(
+                symbol: "point.3.connected.trianglepath.dotted", title: title,
+                subtitle: "Nós, textos e ligações. Return salva, Esc cancela.")
             ScrollView {
                 DiagramEditorView(model: model, previewHeight: 320).padding([.horizontal, .bottom])
             }
@@ -37,7 +40,7 @@ struct DiagramEditorSheet: View {
                     .accessibilityIdentifier("diagram-editor-save-error")
             }
             HStack {
-                Button("Cancelar", role: .cancel) { dismiss() }
+                Button("Cancelar", role: .cancel) { cancel() }
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("diagram-editor-cancel")
                 Spacer()
@@ -54,7 +57,18 @@ struct DiagramEditorSheet: View {
             }
             .padding()
         }
-        .frame(minWidth: 520, minHeight: 640)
+        // Redimensionável como as outras folhas: faixa de tamanhos + `.fitted` (ver `integrationSheetSize`).
+        .frame(minWidth: 520, idealWidth: 560, maxWidth: 1_100, minHeight: 480, idealHeight: 640, maxHeight: 900)
+        .presentationSizing(.fitted)
+        .confirmationDialog("Descartar as mudanças do diagrama?", isPresented: $confirmsDiscard) {
+            Button("Descartar", role: .destructive) { dismiss() }
+            Button("Continuar editando", role: .cancel) {}
+        }
+    }
+
+    /// Esc e Cancelar: com o diagrama mudado, pergunta antes de jogar a edição fora.
+    private func cancel() {
+        if model.diagram == item.diagram { dismiss() } else { confirmsDiscard = true }
     }
 
     private func save() {
