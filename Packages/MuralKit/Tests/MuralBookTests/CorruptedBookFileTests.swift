@@ -223,14 +223,33 @@ struct CorruptedBookFileTests {
         let bomb = ZipBuilder([ZipBuilder.deflated("bomba.bin", zeros)]).build()
         #expect(bomb.count < 100_000)
         #expect(throws: ZipError.suspiciousCompressionRatio("bomba.bin")) { _ = try ZipArchive(data: bomb) }
-        // Várias entradas que somam mais que o teto total, cada uma abaixo do limite de uma entrada.
-        var oversized = (0..<11).map { ZipBuilder.stored("parte\($0).bin", Data(count: 1)) }
-        for index in oversized.indices { oversized[index].size = UInt32(ZipArchive.Limits.maxEntrySize) }
-        #expect(throws: ZipError.self) { _ = try ZipArchive(data: ZipBuilder(oversized).build()) }
-        // Um EPUB inteiro com um capítulo-bomba nunca chega a ser aberto.
+        // Várias entradas que somam mais que o teto total, cada uma DENTRO dos limites de uma entrada (tamanho no teto e razão de
+        // compressão abaixo de 100): só o total as barra. O dado de cada uma é preenchimento do tamanho que o diretório declara (a
+        // abertura só lê o diretório), e o teto de 512 MiB é uma fronteira exata: 8 entradas de 64 MiB abrem, a nona estoura.
+        func entries(_ count: Int) -> Data {
+            let items = (0..<count).map { index -> ZipBuilder.Item in
+                var item = ZipBuilder.deflated("parte\(index).bin", Data())
+                item.payload = Data(count: 700_000)
+                item.size = UInt32(ZipArchive.Limits.maxEntrySize)
+                return item
+            }
+            return ZipBuilder(items).build()
+        }
+        #expect(ZipArchive.Limits.maxEntrySize * 8 == ZipArchive.Limits.maxTotalSize)
+        #expect(try ZipArchive(data: entries(8)).entries.count == 8)
+        #expect(throws: ZipError.totalTooLarge) { _ = try ZipArchive(data: entries(9)) }
+        // A que mente no cabeçalho: o diretório diz 1000 bytes e o fluxo tem 4 MB. Abre (o diretório está dentro dos tetos), mas a
+        // extração para no tamanho declarado + 1 e recusa, sem alocar os 4 MB.
+        var liar = ZipBuilder.deflated("mentiroso.bin", Data(count: 4_000_000))
+        liar.size = 1_000
+        let liarArchive = try ZipArchive(data: ZipBuilder([liar]).build())
+        #expect(throws: ZipError.sizeMismatch("mentiroso.bin")) { _ = try liarArchive.data(named: "mentiroso.bin") }
+        // Um EPUB inteiro com um capítulo-bomba nunca chega a ser aberto: a bomba é recusada pelo próprio nome.
         let book = ZipBuilder(
             EpubFixture.epub3Files().map { ZipBuilder.deflated($0.0, $0.1) } + [ZipBuilder.deflated("OEBPS/Text/bomba.xhtml", zeros)]
         ).build()
-        #expect(throws: ZipError.self) { _ = try EpubPackage(archive: ZipArchive(data: book)) }
+        #expect(throws: ZipError.suspiciousCompressionRatio("OEBPS/Text/bomba.xhtml")) {
+            _ = try EpubPackage(archive: ZipArchive(data: book))
+        }
     }
 }
