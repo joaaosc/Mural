@@ -133,10 +133,10 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// Avisa quando o Buvard sai. O sistema não manda `didTerminateApplicationNotification` de apps em segundo plano, e o Buvard vira um
-/// deles quando fica só na barra de menus (sem janela, política `.accessory`); por isso observa a lista de apps abertos
-/// (`runningApplications`), que vale para todos, como a documentação do sistema indica. Só avisa quando o Buvard estava aberto e
-/// deixou de estar: com o auxiliar aberto sozinho (o Buvard fechado), nada acontece até o Buvard abrir e sair.
+/// Avisa quando a cópia do Buvard que contém o auxiliar sai. O sistema não manda `didTerminateApplicationNotification` de apps em
+/// segundo plano, e o Buvard vira um deles quando fica só na barra de menus (sem janela, política `.accessory`); por isso observa a
+/// lista de apps abertos (`runningApplications`). Só avisa quando essa cópia estava aberta e deixou de estar: com o auxiliar aberto
+/// sozinho, nada acontece até o Buvard hospedeiro abrir e sair.
 @MainActor
 final class MuralExitWatcher {
     private static let muralIdentifier = "com.joaocosta.Mural"
@@ -144,13 +144,14 @@ final class MuralExitWatcher {
     /// saber, numa falha, se o aviso da saída do Buvard chegou.
     static let logger = Logger(subsystem: "com.joaocosta.Mural.Editor", category: "Saída")
 
+    private let muralURL = MuralLink.containingMural()
     private var observation: NSKeyValueObservation?
     private var muralWasRunning = false
     private var onExit: (@MainActor () -> Void)?
 
     func start(onExit: @escaping @MainActor () -> Void) {
         self.onExit = onExit
-        muralWasRunning = Self.isMuralRunning()
+        muralWasRunning = isMuralRunning()
         Self.logger.notice("Acompanhando o Buvard (aberto agora: \(self.muralWasRunning))")
         observation = NSWorkspace.shared.observe(\.runningApplications) { [weak self] _, _ in
             Task { @MainActor in self?.runningApplicationsDidChange() }
@@ -158,7 +159,7 @@ final class MuralExitWatcher {
     }
 
     private func runningApplicationsDidChange() {
-        let isRunning = Self.isMuralRunning()
+        let isRunning = isMuralRunning()
         let exited = muralWasRunning && !isRunning
         Self.logger.debug("Lista de apps mudou (Buvard aberto: \(isRunning))")
         muralWasRunning = isRunning
@@ -168,7 +169,13 @@ final class MuralExitWatcher {
         }
     }
 
-    private static func isMuralRunning() -> Bool {
-        NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == muralIdentifier && !$0.isTerminated }
+    private func isMuralRunning() -> Bool {
+        let murals = NSWorkspace.shared.runningApplications.filter {
+            $0.bundleIdentifier == Self.muralIdentifier && !$0.isTerminated
+        }
+        // A compilação separada do auxiliar não tem bundle hospedeiro.
+        guard let muralURL else { return !murals.isEmpty }
+        let bundleURLs = murals.compactMap(\.bundleURL)
+        return MuralHostLifecyclePolicy.isHostRunning(muralURL, among: bundleURLs)
     }
 }
