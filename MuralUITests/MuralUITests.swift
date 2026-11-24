@@ -3139,7 +3139,7 @@ final class MuralUITests: XCTestCase {
             app.typeText("Recado meio")
             app.buttons["Voltar"].firstMatch.click()
             XCTAssertTrue(text.waitForNonExistence(timeout: 5), "voltou ao mural")
-            let sticker = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "cado")).firstMatch
+            let sticker = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "cado", "cado")).firstMatch
             XCTAssertTrue(sticker.waitForExistence(timeout: 5), "o sticker novo está no mural")
             XCTAssertTrue(sticker.isHittable, "o sticker novo dá para clicar sem rolar")
             XCTAssertTrue(window.frame.contains(sticker.frame), "sticker em \(sticker.frame), janela \(window.frame)")
