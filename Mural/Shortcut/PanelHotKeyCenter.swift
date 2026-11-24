@@ -20,7 +20,7 @@ enum PanelHotKeyFailure: Equatable, Sendable {
 
 /// O atalho de teclado que abre o painel da barra de menus de qualquer app: qual é, se está valendo e por quê não.
 ///
-/// Começa em ⌘` (``PanelHotKey/standard``) até a pessoa escolher outro nos Ajustes; tirar o atalho também fica guardado,
+/// Começa em ⌃⌥⌘M (``PanelHotKey/standard``) até a pessoa escolher outro nos Ajustes; tirar o atalho também fica guardado,
 /// para ele não voltar sozinho. Só a cópia do Buvard que é dona do ícone da barra de menus (mesmo com o ícone escondido) registra o atalho
 /// (``setOwner(_:)``, chamado por `MenuBarIconCoordinator`): com duas cópias abertas, as duas abririam um painel.
 ///
@@ -44,7 +44,7 @@ final class PanelHotKeyCenter {
     /// O atalho está registrado no sistema agora.
     private(set) var isActive = false
 
-    /// O atalho é o padrão (⌘`).
+    /// O atalho é o padrão (⌃⌥⌘M).
     var isStandard: Bool { hotKey == .standard }
 
     @ObservationIgnored private let preferences: UserDefaults
@@ -104,7 +104,7 @@ final class PanelHotKeyCenter {
         apply()
     }
 
-    /// Volta ao atalho padrão (⌘`).
+    /// Volta ao atalho padrão (⌃⌥⌘M).
     func restoreStandard() {
         update(to: .standard)
     }

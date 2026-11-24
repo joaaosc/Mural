@@ -44,9 +44,9 @@ struct PanelSettingsView: View {
                 Text("Atalho")
             } footer: {
                 Text(
-                    "Abre e fecha o painel de qualquer app. Se o macOS já usar a combinação (como o ⌘` de "
-                        + "\"Mover o foco para a próxima janela\", em Teclado › Atalhos de Teclado), desligue-a lá ou "
-                        + "escolha outra.")
+                    "Abre e fecha o painel de qualquer app, sem pedir permissão de Acessibilidade. O padrão é "
+                        + "\(PanelHotKey.standard.displayString): grave outra combinação ou remova o atalho no menu ao lado. "
+                        + "Se o macOS ou outro app já usar a combinação, escolha outra.")
             }
 
             Section {

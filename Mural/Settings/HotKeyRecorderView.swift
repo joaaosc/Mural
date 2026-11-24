@@ -56,7 +56,7 @@ struct HotKeyRecorderView: View {
                     .accessibilityHint(isRecording ? "Aperte a combinação nova, ou Esc para cancelar" : "Começa a gravar outra")
                     .accessibilityIdentifier("settings-hotkey-record")
                 Menu("Mais opções do atalho", systemImage: "ellipsis") {
-                    Button("Voltar para ⌘`", action: restoreStandard)
+                    Button("Voltar para \(PanelHotKey.standard.displayString)", action: restoreStandard)
                         .disabled(center.isStandard)
                     Button("Remover atalho", role: .destructive, action: remove)
                         .disabled(center.hotKey == nil)

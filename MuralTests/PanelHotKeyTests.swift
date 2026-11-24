@@ -29,12 +29,13 @@ private final class FakeRegistrar: HotKeyRegistrar {
 struct PanelHotKeyTests {
     // MARK: Combinação
 
-    @Test("O padrão é ⌘ com a tecla do acento grave")
-    func standardIsCommandGrave() {
-        #expect(PanelHotKey.standard.keyCode == UInt32(kVK_ANSI_Grave))
-        #expect(PanelHotKey.standard.flags == .command)
-        #expect(PanelHotKey.standard.carbonModifiers == UInt32(cmdKey))
-        #expect(PanelHotKey.standard.displayString.hasPrefix("⌘"))
+    @Test("O padrão é ⌃⌥⌘M, sem o ⌘` que o macOS usa para trocar de janela")
+    func standardIsControlOptionCommandM() {
+        #expect(PanelHotKey.standard.keyCode == UInt32(kVK_ANSI_M))
+        #expect(PanelHotKey.standard.flags == [.control, .option, .command])
+        #expect(PanelHotKey.standard.carbonModifiers == UInt32(controlKey | optionKey | cmdKey))
+        #expect(PanelHotKey.standard.modifierSymbols == "⌃⌥⌘")
+        #expect(PanelHotKey.standard != Self.commandGrave, "o ⌘` é o 'Mover o foco para a próxima janela' do sistema")
     }
 
     @Test("Precisa de ⌘ ou ⌃; só ⇧ ou ⌥, ou só um modificador, não é atalho")
@@ -153,6 +154,43 @@ struct PanelHotKeyTests {
         #expect(!PanelHotKeyCenter.isAllowedByEnvironment, "este próprio teste roda no ambiente dos testes do app")
     }
 
+    // MARK: Migração de quem já usava o app
+
+    @Test("Quem nunca gravou atalho (sem a chave) passa a ter o padrão novo, não o ⌘` antigo")
+    func missingKeyGetsTheNewStandard() throws {
+        let (preferences, suite) = try Self.makePreferences()
+        defer { preferences.removePersistentDomain(forName: suite) }
+        let expected = try #require(PanelHotKey(keyCode: UInt16(kVK_ANSI_M), modifiers: [.control, .option, .command]))
+
+        let center = PanelHotKeyCenter(preferences: preferences, isEnabled: false)
+
+        #expect(center.hotKey == expected)
+        #expect(center.hotKey != Self.commandGrave)
+        #expect(center.isStandard)
+    }
+
+    @Test("Quem gravou um atalho, inclusive o ⌘` de propósito, continua com o seu")
+    func storedHotKeyIsKept() throws {
+        let (preferences, suite) = try Self.makePreferences()
+        defer { preferences.removePersistentDomain(forName: suite) }
+        preferences.set(try JSONEncoder().encode(Self.commandGrave), forKey: PanelHotKeyCenter.hotKeyKey)
+        #expect(PanelHotKeyCenter(preferences: preferences, isEnabled: false).hotKey == Self.commandGrave)
+
+        let custom = try #require(PanelHotKey(keyCode: UInt16(kVK_ANSI_K), modifiers: [.command, .control]))
+        preferences.set(try JSONEncoder().encode(custom), forKey: PanelHotKeyCenter.hotKeyKey)
+        let center = PanelHotKeyCenter(preferences: preferences, isEnabled: false)
+        #expect(center.hotKey == custom)
+        #expect(!center.isStandard)
+    }
+
+    @Test("Quem removeu o atalho continua sem ele, mesmo sem nenhuma combinação guardada")
+    func removedStaysRemoved() throws {
+        let (preferences, suite) = try Self.makePreferences()
+        defer { preferences.removePersistentDomain(forName: suite) }
+        preferences.set(true, forKey: PanelHotKeyCenter.removedKey)
+        #expect(PanelHotKeyCenter(preferences: preferences, isEnabled: false).hotKey == nil)
+    }
+
     @Test("Um valor guardado que não se lê vale como o padrão")
     func unreadableValueFallsBackToStandard() throws {
         let (preferences, suite) = try Self.makePreferences()
@@ -160,6 +198,9 @@ struct PanelHotKeyTests {
         preferences.set(Data("não é json".utf8), forKey: PanelHotKeyCenter.hotKeyKey)
         #expect(PanelHotKeyCenter(preferences: preferences, isEnabled: false).hotKey == .standard)
     }
+
+    /// O ⌘` que era o padrão até a versão anterior: quem o gravou continua com ele.
+    private static let commandGrave = PanelHotKey(keyCode: UInt32(kVK_ANSI_Grave), modifierFlags: NSEvent.ModifierFlags.command.rawValue)
 
     private static func makePreferences() throws -> (UserDefaults, String) {
         let suite = "PanelHotKeyTests-\(UUID().uuidString)"

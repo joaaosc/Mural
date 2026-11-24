@@ -10,11 +10,15 @@ nonisolated struct PanelHotKey: Codable, Equatable, Sendable {
     /// O valor cru de `NSEvent.ModifierFlags`, só com os modificadores aceitos (⌘ ⌥ ⌃ ⇧).
     let modifierFlags: UInt
 
-    /// ⌘`: a tecla do acento grave, à esquerda do 1 nos teclados americanos (`kVK_ANSI_Grave`), com Command.
+    /// ⌃⌥⌘M: a tecla M com Control, Option e Command.
     ///
-    /// No macOS a mesma combinação é "Mover o foco para a próxima janela" (Ajustes do Sistema › Teclado › Atalhos de
-    /// Teclado); com aquele atalho ligado, o sistema pode ficar com ela, e os Ajustes do Buvard mostram o motivo.
-    static let standard = PanelHotKey(keyCode: UInt32(kVK_ANSI_Grave), modifierFlags: NSEvent.ModifierFlags.command.rawValue)
+    /// Não é atalho do macOS: nem os Atalhos de Teclado do sistema nem a lista das Human Interface Guidelines usam
+    /// ⌃⌥⌘M (só ⌘M e ⌥⌘M). O padrão anterior, ⌘`, é o "Mover o foco para a próxima janela" do sistema: se o Buvard vencesse o
+    /// registro, tiraria esse comportamento de todos os apps; se perdesse, o atalho anunciado não funcionaria. Quem gravou
+    /// uma combinação (inclusive o ⌘`) continua com ela: só quem nunca escolheu recebe este padrão.
+    static let standard = PanelHotKey(
+        keyCode: UInt32(kVK_ANSI_M),
+        modifierFlags: NSEvent.ModifierFlags([.control, .option, .command]).rawValue)
 
     /// Os modificadores que contam num atalho; o resto (Caps Lock, Fn) é ignorado.
     static let acceptedModifiers: NSEvent.ModifierFlags = [.command, .option, .control, .shift]
