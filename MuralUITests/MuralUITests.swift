@@ -1632,11 +1632,16 @@ final class MuralUITests: XCTestCase {
         let app = launch()
         let sticky = app.buttons["The idea is this"].firstMatch
         XCTAssertTrue(sticky.waitForExistence(timeout: 10))
-        // No rascunho, o post-it fica sobre um cartão de texto, que pegaria o arrasto da quina: leva o post-it para o vazio.
+        // Leva o post-it para o vazio à direita do vizinho, onde o canto tem espaço para crescer. O destino sai do quadro do
+        // vizinho, e não de um deslocamento fixo: com os cartões da régua nova, 700 pt punham o post-it fora da janela.
+        let neighbor = app.buttons["Don't forget"].firstMatch
+        XCTAssertTrue(neighbor.waitForExistence(timeout: 5))
         let grab = sticky.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
-        grab.click(forDuration: 0.3, thenDragTo: grab.withOffset(CGVector(dx: 700, dy: 120)))
+        let move = CGVector(dx: neighbor.frame.maxX + 40 - sticky.frame.minX, dy: neighbor.frame.minY - sticky.frame.minY)
+        grab.click(forDuration: 0.3, thenDragTo: grab.withOffset(move))
         Thread.sleep(forTimeInterval: 0.5)
         let before = sticky.frame
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(before), "o post-it tem de ficar na janela: \(before)")
         XCTAssertEqual(before.width, 120, accuracy: 2, "o teste supõe zoom 1: \(before)")
         dragCorner(of: sticky, from: CGVector(dx: 0.97, dy: 0.03), by: CGVector(dx: 30, dy: -30))
         let after = sticky.frame
