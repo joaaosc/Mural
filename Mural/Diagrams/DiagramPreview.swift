@@ -162,9 +162,9 @@ private struct DiagramNodeView: View {
             .gesture(TapGesture().onEnded { onSelect?(node.id) }, isEnabled: onSelect != nil)
             .simultaneousGesture(TapGesture(count: 2).onEnded { onEdit?(node.id) }, isEnabled: onEdit != nil)
             .modifier(
-                EditorAccessibility(enabled: onSelect != nil, node: node, shapeName: shapeName, isSelected: isSelected) {
-                    onSelect?(node.id)
-                })
+                EditorAccessibility(
+                    enabled: onSelect != nil, node: node, shapeName: shapeName, isSelected: isSelected,
+                    select: { onSelect?(node.id) }, onMove: onMove, onResize: onResize))
     }
 
     private var resizeHandle: some View {
@@ -191,6 +191,12 @@ private struct EditorAccessibility: ViewModifier {
     let shapeName: String
     let isSelected: Bool
     let select: () -> Void
+    let onMove: ((String, CGSize) -> Void)?
+    let onResize: ((String, CGSize) -> Void)?
+
+    // Uma gravação por ação; os passos são em pontos do diagrama.
+    private func move(_ dx: Double, _ dy: Double) { onMove?(node.id, CGSize(width: dx, height: dy)) }
+    private func grow(_ step: Double) { onResize?(node.id, CGSize(width: step, height: step)) }
 
     func body(content: Content) -> some View {
         if enabled {
@@ -200,6 +206,12 @@ private struct EditorAccessibility: ViewModifier {
                 .accessibilityIdentifier("diagram-editor-node-\(node.id)")
                 .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
                 .accessibilityAction(.default, select)
+                .accessibilityAction(named: "Mover para cima") { move(0, -DiagramEditorModel.keyboardStep) }
+                .accessibilityAction(named: "Mover para baixo") { move(0, DiagramEditorModel.keyboardStep) }
+                .accessibilityAction(named: "Mover para a esquerda") { move(-DiagramEditorModel.keyboardStep, 0) }
+                .accessibilityAction(named: "Mover para a direita") { move(DiagramEditorModel.keyboardStep, 0) }
+                .accessibilityAction(named: "Aumentar") { grow(DiagramEditorModel.keyboardStep) }
+                .accessibilityAction(named: "Diminuir") { grow(-DiagramEditorModel.keyboardStep) }
         } else {
             content
         }

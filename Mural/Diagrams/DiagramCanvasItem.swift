@@ -47,8 +47,16 @@ struct DiagramCanvasItem: View {
     /// A marcação vai no rótulo: o valor e os traços de um elemento que não é controle não chegam ao XCUITest.
     private var accessibilityText: String {
         let labels = item.diagram.nodes.map(\.label).filter { !$0.isEmpty }
+        let names = Dictionary(item.diagram.nodes.map { ($0.id, $0.label) }, uniquingKeysWith: { first, _ in first })
+        // As ligações entram no rótulo ("A para B"): só os nós não dizem como o diagrama se conecta.
+        let links = item.diagram.edges.compactMap { edge -> String? in
+            guard let from = names[edge.source], let to = names[edge.target], !from.isEmpty, !to.isEmpty else { return nil }
+            return "\(from) para \(to)"
+        }
         let name = isSelected ? "Diagrama marcado" : "Diagrama"
-        return labels.isEmpty ? name : name + ": " + labels.joined(separator: ", ")
+        var text = labels.isEmpty ? name : name + ": " + labels.joined(separator: ", ")
+        if !links.isEmpty { text += ". Ligações: " + links.joined(separator: ", ") }
+        return text
     }
 
     /// Escala o diagrama por igual (alça e ações de acessibilidade); a fonte acompanha. Sem efeito se passaria dos tetos.

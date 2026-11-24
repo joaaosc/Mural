@@ -167,6 +167,19 @@ struct DiagramEditorModelTests {
         #expect(model.diagram == before)
     }
 
+    @Test("Setas do teclado trocam o nó marcado, com volta ao começo")
+    func selectNeighborWraps() {
+        let model = DiagramEditorModel()
+        for _ in 0..<3 { model.addNode(.rectangle) }
+        model.selectedID = nil
+        model.selectNeighbor(1)
+        #expect(model.selectedID == "n1")
+        model.selectNeighbor(-1)
+        #expect(model.selectedID == "n3")
+        model.selectNeighbor(1)
+        #expect(model.selectedID == "n1")
+    }
+
     @Test("Nós novos da mesma forma recebem número para não ficarem com o mesmo nome")
     func newNodesGetDistinctNames() {
         let model = DiagramEditorModel()

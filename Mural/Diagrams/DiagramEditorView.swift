@@ -47,6 +47,7 @@ struct DiagramEditorView: View {
                 Button(shape.title, systemImage: shape.symbol) { model.addNode(shape) }
                     .labelStyle(.iconOnly)
                     .help("Adicionar \(shape.title.lowercased())")
+                    .accessibilityLabel("Adicionar \(shape.title.lowercased())")
                     .accessibilityIdentifier("diagram-editor-add-\(shape.rawValue)")
             }
             Spacer()
@@ -105,12 +106,35 @@ private struct DiagramEditorPreview: View {
         .onChange(of: model.textFocusRequest) { revealSelected() }
         // ⌫ com a prévia em foco apaga o nó marcado; campo de texto em edição fica com o ⌫ dele, e o mural, fora da barra, com o seu.
         .focusable()
-        .focusEffectDisabled()
         .onDeleteCommand { model.removeSelectedNode() }
+        // Sem ponteiro: setas trocam o nó marcado e ⌥+setas o movem (o foco da prévia mostra o anel do sistema).
+        .onKeyPress(phases: [.down, .repeat]) { press in handleKey(press) }
         .frame(height: height)
         .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 8))
         .overlay { RoundedRectangle(cornerRadius: 8).stroke(.separator) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Prévia do diagrama")
         .accessibilityIdentifier("diagram-editor-preview")
+    }
+
+    private func handleKey(_ press: KeyPress) -> KeyPress.Result {
+        let step = DiagramEditorModel.keyboardStep
+        let delta: CGSize
+        switch press.key {
+        case .upArrow: delta = CGSize(width: 0, height: -step)
+        case .downArrow: delta = CGSize(width: 0, height: step)
+        case .leftArrow: delta = CGSize(width: -step, height: 0)
+        case .rightArrow: delta = CGSize(width: step, height: 0)
+        default: return .ignored
+        }
+        if press.modifiers == .option, let id = model.selectedID {
+            model.move(id, by: delta)
+        } else if press.modifiers.isEmpty {
+            model.selectNeighbor(delta.width + delta.height > 0 ? 1 : -1)
+        } else {
+            return .ignored
+        }
+        return .handled
     }
 
     /// Rola até o nó selecionado se ele ficou fora da área visível (nó novo ou editado).
@@ -213,6 +237,7 @@ private struct DiagramEdgesSection: View {
                         .accessibilityIdentifier("diagram-editor-edge-remove-\(row.index)")
                     }
                     TextField("Rótulo da conexão", text: model.edgeLabelBinding(row.id))
+                        .accessibilityLabel("Rótulo da conexão de \(row.sourceName) para \(row.targetName)")
                         .accessibilityIdentifier("diagram-editor-edge-label-\(row.index)")
                 }
             }

@@ -9,6 +9,8 @@ import SwiftUI
 final class DiagramEditorModel {
     /// Menor lado de um nó ao redimensionar, em pontos do diagrama.
     nonisolated static let minimumSide = 40.0
+    /// Passo, em pontos do diagrama, das ações de teclado e de acessibilidade (mover e redimensionar um nó).
+    nonisolated static let keyboardStep = 20.0
 
     /// Uma conexão como a lista do editor a mostra. O id nasce do par ligado (não do índice), para a linha, o foco e o texto em
     /// edição não passarem para a vizinha quando uma conexão some.
@@ -145,6 +147,15 @@ final class DiagramEditorModel {
         guard removed else { return }
         selectedID = nil
         revalidate()
+    }
+
+    /// Troca o nó marcado pelo seguinte (ou anterior) da lista, com volta ao começo; sem marcado, o primeiro (ou o último).
+    func selectNeighbor(_ step: Int) {
+        guard !diagram.nodes.isEmpty else { return }
+        let count = diagram.nodes.count
+        let current = selectedID.flatMap { id in diagram.nodes.firstIndex { $0.id == id } }
+        let next = current.map { ($0 + step + count) % count } ?? (step > 0 ? 0 : count - 1)
+        selectedID = diagram.nodes[next].id
     }
 
     func move(_ id: String, by delta: CGSize) {
