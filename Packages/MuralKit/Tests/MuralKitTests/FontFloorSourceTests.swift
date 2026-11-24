@@ -18,7 +18,7 @@ struct FontFloorSourceTests {
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0..<5 { root.deleteLastPathComponent() }
         var files: [URL] = []
-        for folder in ["Mural/Cards", "Mural/Books"] {
+        for folder in ["Mural/Cards", "Mural/Books", "Mural/Detail"] {
             let url = root.appendingPathComponent(folder)
             files += try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)
                 .filter { $0.pathExtension == "swift" }

@@ -9,7 +9,7 @@ struct EmbeddedCardCompactRow: View {
 
     var body: some View {
         Label(title, systemImage: card.itemKind.creationSymbol)
-            .font(.system(size: 5.5))
+            .font(CardType.caption)
             .foregroundStyle(.secondary)
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
