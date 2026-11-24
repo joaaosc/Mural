@@ -1343,6 +1343,30 @@ struct TwoMacsTests {
         #expect(titles(await macs.guest.board) == ["Base", "Da convidada", "Do dono durante a busca"])
     }
 
+    @Test("Edição gravada enquanto o convidado recebe a permissão do mural que adotou continua na fila e chega ao dono")
+    func editWhileTheGrantedPermissionIsAppliedStaysPending() async throws {
+        let macs = try await TwoMacs.make(board: board(note("Base")), guestAdopts: true)
+        defer { macs.cleanUp() }
+        try await macs.owner.engine.sendChanges()
+
+        // Adotado só para leitura, o mural só é lido quando chega a permissão do iCloud (`startTracking`): o coordenador espera ali.
+        let gate = SyncTestGate()
+        await macs.guest.host.holdAfterReading(gate)
+        let fetching = Task { try await macs.guest.engine.fetchChanges() }
+        await gate.waitUntilHolding()
+        let edited = note("Da convidada durante a permissão", x: 300)
+        try await macs.guest.edit { $0.add(edited) }
+        let change = PendingChange.save(CloudRecordID(zone: macs.guestZone, name: edited.id.uuidString))
+        #expect(await macs.guest.engine.pending.contains(change), "a edição entrou na fila durante a espera")
+        await gate.release()
+        try await fetching.value
+
+        #expect(await macs.guest.engine.pending.contains(change), "o coordenador não viu a edição, e ela não sai da fila")
+        try await macs.settle()
+        await macs.expectConverged()
+        #expect(titles(await macs.owner.board) == ["Base", "Da convidada durante a permissão"])
+    }
+
     // MARK: Propriedade
 
     /// Uma edição pseudoaleatória: criar post-it, nota, pasta ou texto livre; editar texto; mover; levar ao topo; redimensionar;

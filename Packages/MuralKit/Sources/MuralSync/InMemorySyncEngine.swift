@@ -255,8 +255,9 @@ public actor InMemorySyncEngine {
         else { return }
         let info = BoardCloudInfo(
             database: .shared, zoneName: zone.name, zoneOwnerName: zone.ownerName, permission: Self.permission(of: granted))
+        let before = pending
         let resumed = try await coordinator.startTracking(id, cloud: info)
-        pending = pending.filter { $0.recordID.zone != zone }.union(resumed)
+        replacePending(in: zone, with: resumed, before: before)
         zonesAwaitingPermission.remove(zone)
     }
 
