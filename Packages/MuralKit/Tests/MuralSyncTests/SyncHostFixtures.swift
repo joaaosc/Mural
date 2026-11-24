@@ -64,6 +64,7 @@ actor SyncTestHost: BoardSyncHost {
 
     private var entries: [BoardID: Entry] = [:]
     private var gate: SyncTestGate?
+    private var readGate: SyncTestGate?
     private var failuresLeft = 0
     private var failure: any Error = CocoaError(.fileWriteOutOfSpace)
     /// Onde `adoptBoard` cria o `Items/` do mural adotado.
@@ -121,10 +122,21 @@ actor SyncTestHost: BoardSyncHost {
         self.gate = gate
     }
 
+    /// A próxima chamada de `localBoard` lê o mural e só o devolve depois de o teste liberar `gate`, como o host do app, que lê o
+    /// mural antes de esperar: quem perguntou segue com o mural de antes de uma edição feita na espera.
+    func holdAfterReading(_ gate: SyncTestGate) {
+        readGate = gate
+    }
+
     // MARK: BoardSyncHost
 
-    func localBoard(_ id: BoardID) -> LocalBoardSnapshot? {
-        entries[id].map { LocalBoardSnapshot(name: $0.name, board: $0.board, itemsDirectory: $0.itemsDirectory) }
+    func localBoard(_ id: BoardID) async -> LocalBoardSnapshot? {
+        let snapshot = entries[id].map { LocalBoardSnapshot(name: $0.name, board: $0.board, itemsDirectory: $0.itemsDirectory) }
+        if let readGate {
+            self.readGate = nil
+            await readGate.hold()
+        }
+        return snapshot
     }
 
     func applyRemote(_ id: BoardID, received changes: ReceivedChanges) async throws {

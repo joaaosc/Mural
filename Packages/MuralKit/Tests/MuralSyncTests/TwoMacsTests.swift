@@ -1308,6 +1308,41 @@ struct TwoMacsTests {
         #expect(await macs.orphanMediaFiles().isEmpty)
     }
 
+    // MARK: Edição durante a busca
+
+    @Test(
+        "Edição gravada enquanto o coordenador trata a busca (ou a busca completa) continua na fila e chega ao outro Mac",
+        arguments: [false, true])
+    func editDuringTheFetchStaysPending(fullFetch: Bool) async throws {
+        let macs = try await TwoMacs.make(board: board(note("Base")))
+        defer { macs.cleanUp() }
+        try await macs.settle()
+        try await macs.guest.edit { $0.add(note("Da convidada", x: 200)) }
+        try await macs.guest.engine.sendChanges()
+        if fullFetch {
+            // A gravação do que chegou falha: a próxima busca do dono traz a zona inteira.
+            await macs.owner.host.failNextApply()
+            try await macs.owner.engine.fetchChanges()
+        }
+
+        // O coordenador do dono lê o mural para calcular as pendências e fica esperando; a pessoa grava uma edição nesse meio-tempo.
+        let gate = SyncTestGate()
+        await macs.owner.host.holdAfterReading(gate)
+        let fetching = Task { try await macs.owner.engine.fetchChanges() }
+        await gate.waitUntilHolding()
+        let edited = note("Do dono durante a busca", x: 400)
+        try await macs.owner.edit { $0.add(edited) }
+        let change = PendingChange.save(CloudRecordID(zone: macs.ownerZone, name: edited.id.uuidString))
+        #expect(await macs.owner.engine.pending.contains(change), "a edição entrou na fila durante a espera")
+        await gate.release()
+        try await fetching.value
+
+        #expect(await macs.owner.engine.pending.contains(change), "o coordenador não viu a edição, e ela não sai da fila")
+        try await macs.settle()
+        await macs.expectConverged()
+        #expect(titles(await macs.guest.board) == ["Base", "Da convidada", "Do dono durante a busca"])
+    }
+
     // MARK: Propriedade
 
     /// Uma edição pseudoaleatória: criar post-it, nota, pasta ou texto livre; editar texto; mover; levar ao topo; redimensionar;

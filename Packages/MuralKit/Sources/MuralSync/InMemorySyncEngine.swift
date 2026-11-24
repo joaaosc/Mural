@@ -188,13 +188,14 @@ public actor InMemorySyncEngine {
             }
             if isFull {
                 // Desde o começo, os registros mudados são todos os que a zona tem agora.
+                let before = pending
                 let remaining = try await coordinator.handleFullFetch(zone, records: changes.saved)
-                pending = pending.filter { $0.recordID.zone != zone }.union(remaining)
+                replacePending(in: zone, with: remaining, before: before)
                 try await applyGrantedPermission(for: zone, id: id)
             } else if !changes.saved.isEmpty || !changes.deleted.isEmpty {
+                let before = pending
                 let remaining = try await coordinator.handleFetched(saved: changes.saved, deleted: changes.deleted)
-                // O coordenador calcula as pendências do mural com o estado novo: vale o que ele disse.
-                pending = pending.filter { $0.recordID.zone != zone }.union(remaining)
+                replacePending(in: zone, with: remaining, before: before)
             }
             tokens[zone] = changes.token
         }
@@ -207,6 +208,13 @@ public actor InMemorySyncEngine {
         tokens[zone] = nil
         pending = pending.filter { $0.recordID.zone != zone }
         zonesAwaitingPermission.remove(zone)
+    }
+
+    /// Troca as pendências da zona pelas que o coordenador calculou com o estado novo. Só sai o que já estava na fila antes de esperá-lo
+    /// (`before`): o motor aceita `add(_:)` durante a espera, e o coordenador pode ter lido o mural antes dessa gravação.
+    private func replacePending(in zone: CloudZoneID, with remaining: Set<PendingChange>, before: Set<PendingChange>) {
+        pending.subtract(before.filter { $0.recordID.zone == zone })
+        pending.formUnion(remaining)
     }
 
     /// Adota as zonas que esta pessoa vê e o coordenador não acompanha nem recusou. Um host que não cria pacotes de murais do iCloud
