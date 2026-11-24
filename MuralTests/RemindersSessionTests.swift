@@ -51,7 +51,7 @@ struct RemindersSessionTests {
     }
 
     private func firstSnapshot(_ fake: FakeReminders) async -> ReminderSnapshot {
-        await fake.reminders(inList: "casa", includingCompleted: false).first!
+        try! await fake.reminders(inList: "casa", includingCompleted: false).first!
     }
 
     // MARK: Sessão

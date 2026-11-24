@@ -35,7 +35,8 @@ protocol RemindersProviding: AnyObject {
     var changeCount: Int { get }
     func requestAccess() async -> RemindersAccess
     func lists() -> [ReminderList]
-    func reminders(inList listID: String, includingCompleted: Bool) async -> [ReminderSnapshot]
+    /// Lança quando o app Lembretes não responde (lista que sumiu, leitura que falhou): lista vazia é só lista vazia.
+    func reminders(inList listID: String, includingCompleted: Bool) async throws -> [ReminderSnapshot]
     func lookup(_ snapshot: ReminderSnapshot) async -> ReminderLookup
     func setCompleted(_ completed: Bool, for snapshot: ReminderSnapshot) async throws -> ReminderSnapshot
     func open(_ snapshot: ReminderSnapshot)

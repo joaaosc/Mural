@@ -61,7 +61,7 @@ struct ReminderPickerTests {
         try makeReady(session)
         let model = try #require(session.model)
         let snapshots = ReminderPickerFilter.visible(
-            await fake.reminders(inList: "casa", includingCompleted: true), query: "", showCompleted: true)
+            try await fake.reminders(inList: "casa", includingCompleted: true), query: "", showCompleted: true)
         let ids = session.addReminders(snapshots)
         #expect(ids.count == snapshots.count)
         #expect(model.reminderItems.count == snapshots.count)

@@ -48,16 +48,19 @@ final class EventKitReminders: RemindersProviding {
         }
     }
 
-    func reminders(inList listID: String, includingCompleted: Bool) async -> [ReminderSnapshot] {
-        guard access == .granted, let calendar = store.calendar(withIdentifier: listID) else { return [] }
+    func reminders(inList listID: String, includingCompleted: Bool) async throws -> [ReminderSnapshot] {
+        guard access == .granted else { return [] }
+        guard let calendar = store.calendar(withIdentifier: listID) else { throw ReminderNotFound() }
         let predicate = store.predicateForReminders(in: [calendar])
         let store = self.store
-        let all: [ReminderSnapshot] = await withCheckedContinuation { continuation in
+        let fetched: [ReminderSnapshot]? = await withCheckedContinuation { continuation in
             // O EventKit chama a closure numa fila de fundo: nada isolado ao Main Actor aqui.
             store.fetchReminders(matching: predicate) { @Sendable reminders in
-                continuation.resume(returning: (reminders ?? []).map { Self.snapshot(of: $0) })
+                continuation.resume(returning: reminders?.map { Self.snapshot(of: $0) })
             }
         }
+        // `nil` é leitura que falhou; sem lembretes o EventKit devolve lista vazia.
+        guard let all = fetched else { throw ReminderNotFound() }
         return includingCompleted ? all : all.filter { !$0.isCompleted }
     }
 

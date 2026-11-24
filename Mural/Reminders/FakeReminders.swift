@@ -12,6 +12,8 @@ final class FakeReminders: RemindersProviding {
     private(set) var changeCount = 0
     /// Quando `true`, `setCompleted` lança erro.
     var failsToComplete = false
+    /// Quando `true`, `reminders(inList:)` lança erro (leitura que falhou).
+    var failsToRead = false
     /// Quando `true`, `access` passa a `granted` ao pedir.
     var grantsOnRequest = true
 
@@ -84,8 +86,9 @@ final class FakeReminders: RemindersProviding {
 
     func lists() -> [ReminderList] { access == .granted ? storedLists : [] }
 
-    func reminders(inList listID: String, includingCompleted: Bool) async -> [ReminderSnapshot] {
+    func reminders(inList listID: String, includingCompleted: Bool) async throws -> [ReminderSnapshot] {
         guard access == .granted else { return [] }
+        if failsToRead { throw Failure() }
         return (storage[listID] ?? []).filter { includingCompleted || !$0.isCompleted }
     }
 

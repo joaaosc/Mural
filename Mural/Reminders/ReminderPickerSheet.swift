@@ -50,6 +50,10 @@ struct ReminderPickerSheet: View {
     @State private var query = ""
     /// Escolhidos, na ordem da marcação; vale entre listas.
     @State private var chosen: [ReminderSnapshot] = []
+    /// O `changeCount` do app Lembretes na última leitura: só uma mudança nova dispara outra.
+    @State private var seenChanges: Int
+    /// A última leitura da lista falhou (diferente de a lista estar vazia).
+    @State private var loadFailed = false
 
     /// A folha de um mural aberto: os escolhidos viram cartões de lembrete na pasta de quando ela abriu.
     init(session: BoardWindowSession, request: ReminderPickerRequest) {
@@ -61,6 +65,7 @@ struct ReminderPickerSheet: View {
         self.provider = provider
         self.onPick = onPick
         _access = State(initialValue: provider.access)
+        _seenChanges = State(initialValue: provider.changeCount)
     }
 
     /// O nome do app (não há `AppleApp` para ele, só para os que viram cartão de app).
@@ -92,9 +97,17 @@ struct ReminderPickerSheet: View {
             if selectedListID == nil { selectedListID = lists.first?.id }
         }
         .task(id: selectedListID) { await loadSelectedList() }
-        // Voltando dos Ajustes do Sistema, a permissão pode ter mudado.
+        // O que a pessoa criou ou mudou no app Lembretes aparece com a folha aberta. As mudanças chegam em rajada: espera um instante.
+        .task(id: provider.changeCount) {
+            guard provider.changeCount != seenChanges else { return }
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            await reload()
+        }
+        // Voltando dos Ajustes do Sistema ou do app Lembretes, a permissão e a lista podem ter mudado.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             access = provider.access
+            Task { await reload() }
         }
     }
 
@@ -201,13 +214,31 @@ struct ReminderPickerSheet: View {
             })
     }
 
+    /// Relê as listas e a lista escolhida, mantendo a marcação e a busca. Trocar `loaded` por outro array com os mesmos
+    /// identificadores não recria as linhas que não mudaram.
+    private func reload() async {
+        seenChanges = provider.changeCount
+        access = provider.access
+        guard access == .granted else { return }
+        lists = provider.lists()
+        // A lista escolhida pode ter sido apagada no app Lembretes.
+        if !lists.contains(where: { $0.id == selectedListID }) { selectedListID = lists.first?.id }
+        await loadSelectedList()
+    }
+
     private func loadSelectedList() async {
         guard access == .granted, let id = selectedListID else {
             loaded = []
             return
         }
-        let result = await provider.reminders(inList: id, includingCompleted: true)
-        guard !Task.isCancelled else { return }
-        loaded = result
+        do {
+            let result = try await provider.reminders(inList: id, includingCompleted: true)
+            guard !Task.isCancelled else { return }
+            loaded = result
+            loadFailed = false
+        } catch {
+            guard !Task.isCancelled else { return }
+            loadFailed = true
+        }
     }
 }
