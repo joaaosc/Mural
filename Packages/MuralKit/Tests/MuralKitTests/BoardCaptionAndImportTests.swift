@@ -74,7 +74,9 @@ struct BoardCaptionAndImportTests {
         }
 
         // Com o lugar livre, o cartão nasce centrado na âncora.
-        #expect(BoardLayout.importPositions(kinds: [.sticky], anchor: anchor, avoiding: []) == [BoardPoint(x: 445, y: 345)])
+        #expect(
+            BoardLayout.importPositions(kinds: [.sticky], anchor: anchor, avoiding: [])
+                == [BoardPoint(x: anchor.x - side.width / 2, y: anchor.y - side.height / 2)])
     }
 
     @Test("Fallback de importação respeita o tamanho real dos cartões existentes")
