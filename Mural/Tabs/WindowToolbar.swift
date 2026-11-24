@@ -443,8 +443,8 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
 
     private func newBoardItem() -> NSToolbarItem {
         let item = buttonItem(
-            .newBoard, title: "Novo Mural", symbol: "plus", accessibilityID: "new-board-button", help: "Novo mural (⌘N)",
-            action: #selector(newBoard))
+            .newBoard, title: "Novo Mural", symbol: "plus.rectangle.on.rectangle", accessibilityID: "new-board-button",
+            help: "Novo Mural (⌘N)", action: #selector(newBoard))
         item.visibilityPriority = .high
         return item
     }
