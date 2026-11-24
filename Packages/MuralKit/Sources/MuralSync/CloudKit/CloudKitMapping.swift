@@ -500,15 +500,24 @@ enum CloudKitMapping {
     /// Como trocar as pendências que o motor tem nas `zones` pelas que o coordenador devolveu (`changes`): o que sai da fila e o que
     /// entra. Só o que mudou, para não reiniciar o que o motor já tem agendado.
     ///
+    /// Só sai o que já estava na fila em `before`, quando o motor entregou o evento ao coordenador (`nil`: não houve espera, vale
+    /// `current`). Enquanto espera, o motor aceita outras chamadas, e a pendência que uma gravação da pessoa pôs na fila nesse
+    /// meio-tempo pode faltar em `changes`: o coordenador pode ter lido o mural antes dela.
+    ///
     /// O apagamento do convite da zona inteira não é do coordenador: quem o põe na fila é o convidado que sai do mural
     /// (`CloudKitSyncEngine.leaveZone(_:)`), depois de o coordenador esquecer o mural, e `changes` nunca o traz. A troca comum o tiraria
     /// da fila antes de ser enviado, e o convidado continuaria no convite. Por isso ele só sai se estiver em `settled`: o servidor já
     /// o aceitou, ou a zona deixou de existir e não há mais o que apagar.
+    ///
+    /// shortcut: a pendência que já estava em `before` e volta a ser acrescentada na espera (o mesmo registro editado de novo) não se
+    /// distingue da antiga e sai se `changes` não a trouxer, até a próxima gravação; marcar cada `add(_:)` se isso aparecer no uso.
     static func pendingReplacement(
-        current: Set<PendingChange>, in zones: Set<CloudZoneID>, with changes: Set<PendingChange>, settled: Set<CloudRecordID> = []
+        current: Set<PendingChange>, before: Set<PendingChange>? = nil, in zones: Set<CloudZoneID>, with changes: Set<PendingChange>,
+        settled: Set<CloudRecordID> = []
     ) -> (stale: Set<PendingChange>, new: Set<PendingChange>) {
+        let queued = before ?? current
         let stale = current.filter { change in
-            zones.contains(change.recordID.zone) && !changes.contains(change)
+            queued.contains(change) && zones.contains(change.recordID.zone) && !changes.contains(change)
                 && (!change.isZoneShareDeletion || settled.contains(change.recordID))
         }
         return (stale, changes.subtracting(current))

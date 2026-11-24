@@ -838,6 +838,21 @@ struct CloudKitConversionTests {
         #expect(otherZoneOnly.stale.isEmpty, "a saída de outra zona nem entra na troca")
     }
 
+    @Test("Pendência que entrou na fila enquanto o motor esperava o coordenador não sai na troca; só sai a que já estava antes")
+    func pendingReplacementKeepsWhatArrivedDuringTheWait() {
+        let zone = CloudZoneID(name: "mural-A")
+        let old = PendingChange.save(CloudRecordID(zone: zone, name: "antiga"))
+        let gone = PendingChange.save(CloudRecordID(zone: zone, name: "ja-saiu"))
+        let arrived = PendingChange.save(CloudRecordID(zone: zone, name: "editada-na-espera"))
+        let returned = PendingChange.delete(CloudRecordID(zone: zone, name: "devolvida"))
+
+        let replacement = CloudKitMapping.pendingReplacement(
+            current: [old, arrived], before: [old, gone], in: [zone], with: [returned])
+
+        #expect(replacement.stale == [old], "a edição gravada durante a espera fica, e o que já saiu da fila não sai de novo")
+        #expect(replacement.new == [returned])
+    }
+
     @Test("O apagamento do convite tem o nome do registro de convite da zona, e só ele é reconhecido como saída do mural")
     func zoneShareDeletionIsRecognizedByTheShareRecordName() {
         let zone = CloudZoneID(name: "mural-A", ownerName: "_dono")

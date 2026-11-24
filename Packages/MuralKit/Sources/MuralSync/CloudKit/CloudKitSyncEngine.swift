@@ -25,7 +25,9 @@ public enum CloudKitSyncEngineError: Error, Equatable, Sendable {
 /// o app. Nada aqui cria container, nem o `init`.
 ///
 /// **Pendências**: depois de cada evento que passa pelo coordenador (`fetchedRecordZoneChanges`, `sentRecordZoneChanges`), as
-/// pendências do motor nas zonas do evento são trocadas pelas que o coordenador devolveu, como faz o `InMemorySyncEngine`. Um
+/// pendências do motor nas zonas do evento são trocadas pelas que o coordenador devolveu, como faz o `InMemorySyncEngine`. Só sai
+/// o que já estava na fila quando o evento foi entregue ao coordenador: enquanto espera por ele, o motor aceita `add(_:)`, e a
+/// gravação feita nesse meio-tempo pode faltar no que ele devolveu. Um
 /// registro que o iCloud recusou por cota, permissão ou erro desconhecido não é reenviado na hora (seria um laço de recusas): volta na
 /// próxima chamada de `add(_:)`, que o app faz com `BoardSyncCoordinator.pendingChanges(for:)` ao gravar o mural e ao abrir. Uma
 /// falha passageira (sem rede, servidor ocupado) não é recusa: a pendência fica na fila e o motor tenta de novo. A troca poupa o apagamento
@@ -155,8 +157,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     /// - Throws: `CloudKitSyncEngineError.notStarted` antes de `start()`.
     public func add(_ changes: Set<PendingChange>) throws {
         let engine = try requireEngine()
-        let known = Set(engine.state.pendingRecordZoneChanges.compactMap { PendingChange($0) })
-        let new = changes.subtracting(known)
+        let new = changes.subtracting(Self.queued(in: engine))
         guard !new.isEmpty else { return }
         engine.state.add(pendingRecordZoneChanges: new.map(\.engineChange))
     }
@@ -363,8 +364,9 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             deletions: changes.deletions.map { (recordID: $0.recordID, recordType: $0.recordType) })
         if !outcome.saved.isEmpty || !outcome.deleted.isEmpty {
             do {
+                let before = Self.queued(in: engine)
                 let remaining = try await coordinator.handleFetched(saved: outcome.saved, deleted: outcome.deleted)
-                Self.replacePending(in: outcome.zones, with: remaining, engine: engine)
+                Self.replacePending(in: outcome.zones, with: remaining, before: before, engine: engine)
             } catch {
                 Logger.sync.error("Busca não tratada: \(String(describing: error), privacy: .public)")
             }
@@ -386,11 +388,13 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             failedDeletes: sent.failedRecordDeletes)
         batchLimit = CloudKitMapping.nextBatchLimit(after: outcome, current: batchLimit, maximum: Self.maximumBatchSize)
         do {
+            let before = Self.queued(in: engine)
             let remaining = try await coordinator.handleSent(saved: outcome.saved, deleted: outcome.deleted, failures: outcome.failures)
             let refused = outcome.refused
             // O servidor aceitou o apagamento do convite (a saída do mural): ele não fica na fila, mesmo que o motor ainda o tenha.
             Self.replacePending(
-                in: outcome.zones, with: remaining.filter { !refused.contains($0.recordID) }, settled: Set(outcome.deleted), engine: engine)
+                in: outcome.zones, with: remaining.filter { !refused.contains($0.recordID) }, settled: Set(outcome.deleted),
+                before: before, engine: engine)
             // Falha passageira: o motor tenta de novo; se ele a tirou da fila, ela volta.
             Self.keepPending(outcome.retriedByEngine, engine: engine)
         } catch {
@@ -431,8 +435,9 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             // A marca vem antes da rede: um evento que chegue enquanto a zona é lida invalida este instantâneo.
             let stamp = await coordinator.fullFetchStamp(for: zone)
             let fetched = try await Self.allRecords(in: zone.ckZoneID, database: engine.database, copyingAssetsTo: scratch)
+            let before = Self.queued(in: engine)
             let remaining = try await coordinator.handleFullFetch(zone, records: fetched.records, stamp: stamp)
-            Self.replacePending(in: [zone], with: remaining, engine: engine)
+            Self.replacePending(in: [zone], with: remaining, before: before, engine: engine)
             deliver(fetched.shares)
         } catch BoardSyncCoordinatorError.staleFullFetch {
             // As marcas continuam; depois da última repetição, a próxima chamada de `fetchNow()` tenta de novo.
@@ -509,21 +514,27 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
 
     /// Troca as pendências do motor nas `zones` pelas que o coordenador devolveu: tira as que não voltaram e põe as novas. Só mexe no
     /// que mudou, para não reiniciar o que o motor já tem agendado. O apagamento do convite da zona inteira (a saída do convidado) só
-    /// sai se estiver em `settled`: veja `CloudKitMapping.pendingReplacement`.
+    /// sai se estiver em `settled`, e quem esperou o coordenador passa em `before` a fila de antes da espera: veja
+    /// `CloudKitMapping.pendingReplacement`.
     private static func replacePending(
-        in zones: Set<CloudZoneID>, with changes: Set<PendingChange>, settled: Set<CloudRecordID> = [], engine: CKSyncEngine
+        in zones: Set<CloudZoneID>, with changes: Set<PendingChange>, settled: Set<CloudRecordID> = [],
+        before: Set<PendingChange>? = nil, engine: CKSyncEngine
     ) {
-        let current = Set(engine.state.pendingRecordZoneChanges.compactMap { PendingChange($0) })
-        let replacement = CloudKitMapping.pendingReplacement(current: current, in: zones, with: changes, settled: settled)
+        let current = queued(in: engine)
+        let replacement = CloudKitMapping.pendingReplacement(current: current, before: before, in: zones, with: changes, settled: settled)
         if !replacement.stale.isEmpty { engine.state.remove(pendingRecordZoneChanges: replacement.stale.map(\.engineChange)) }
         if !replacement.new.isEmpty { engine.state.add(pendingRecordZoneChanges: replacement.new.map(\.engineChange)) }
     }
 
     /// Garante que as pendências estão na fila do motor, sem repetir as que já estão.
     private static func keepPending(_ changes: Set<PendingChange>, engine: CKSyncEngine) {
-        let current = Set(engine.state.pendingRecordZoneChanges.compactMap { PendingChange($0) })
-        let missing = changes.subtracting(current)
+        let missing = changes.subtracting(queued(in: engine))
         if !missing.isEmpty { engine.state.add(pendingRecordZoneChanges: missing.map(\.engineChange)) }
+    }
+
+    /// As pendências que estão agora na fila do motor.
+    private static func queued(in engine: CKSyncEngine) -> Set<PendingChange> {
+        Set(engine.state.pendingRecordZoneChanges.compactMap { PendingChange($0) })
     }
 
     /// O registro de uma pendência de gravação. Quando o coordenador não o monta de vez, a pendência sai da fila do motor e o lote o
