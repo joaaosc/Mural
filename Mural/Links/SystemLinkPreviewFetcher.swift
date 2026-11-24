@@ -102,10 +102,11 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
     /// fica sem subrecursos (uma `og:image` da rede local que a busca própria pulou voltaria por aqui) e o resultado é jogado
     /// fora quando o destino final não é da internet pública (`metadata.url` traz o destino depois dos redirecionamentos).
     ///
-    /// shortcut: o pedido ao destino do redirecionamento já saiu quando `metadata.url` é conferido, e a API (`LPMetadataProvider`,
-    /// `LinkMetadata`) não oferece como recusar o salto (medido em 24/11: o servidor de destino recebeu o pedido). Só vale se
-    /// o servidor da página responder ao LinkPresentation diferente de como respondeu à busca própria; trocar por busca própria
-    /// do título, ou tirar a reserva, se isso passar a importar.
+    /// shortcut: um servidor hostil provoca o pedido às cegas quando quiser: responde sem `<title>` à busca própria e com 302
+    /// para a rede local ao LinkPresentation, que segue o salto sozinho e sem a política (a API não oferece como recusá-lo).
+    /// O resultado desse pedido nunca é usado (a conferência do destino final o descarta), mas o pedido já saiu. Medido em 24/11
+    /// com uma sonda local: servidor que responde 302 para um segundo servidor em loopback, e o segundo recebeu o pedido.
+    /// Trocar por busca própria do título, ou tirar a reserva, se isso passar a importar.
     static let systemFallback: Fallback = fallback(resolver: .system) { url in
         let metadata = try await LinkMetadata(fetching: url, timeout: .seconds(15), includeSubresources: false)
         return (url: metadata.url, title: metadata.title)
