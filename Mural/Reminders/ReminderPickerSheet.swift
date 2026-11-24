@@ -78,8 +78,10 @@ struct ReminderPickerSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             IntegrationSheetHeader(
-                symbol: "checklist.checked", title: "Adicionar do \(Self.appName)",
-                subtitle: "Marque os lembretes que viram cartões no mural.")
+                symbol: "checklist.checked", title: Self.appName,
+                subtitle:
+                    "Marque os lembretes que viram cartões. O cartão fica ligado ao app: concluir no cartão conclui lá, e o que mudar lá muda no cartão."
+            )
             Divider()
             switch access {
             case .notDetermined: notDetermined

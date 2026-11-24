@@ -48,8 +48,8 @@ struct CalendarEventPickerSheet: View {
         VStack(spacing: 0) {
             IntegrationSheetHeader(
                 symbol: AppleApp.calendar.symbol,
-                title: "Adicionar do \(AppleAppCatalog.shared.displayName(for: .calendar))",
-                subtitle: "Marque os eventos que viram cartões no mural.")
+                title: AppleAppCatalog.shared.displayName(for: .calendar),
+                subtitle: "Marque os eventos que viram cartões. O cartão fica ligado ao app: o que mudar no evento lá muda no cartão.")
             Divider()
             switch access {
             case .notDetermined:
