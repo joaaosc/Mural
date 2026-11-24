@@ -131,13 +131,16 @@ public actor BoardLibrary {
                 throw BoardLibraryError.unavailableRoute(.welcomeDraft(state.stableWelcomeID))
             }
         case .promoted:
+            // O mural promovido é um mural salvo como os outros: danificado, a listagem o relata entre os ilegíveis. Excluído
+            // (aqui ou por outro Mac), ele não pode prender a biblioteca: o estado passa a descartado, que as builds publicadas
+            // já conhecem.
+            var promotedExists = false
             if let promotedID = state.promotedBoardID {
-                try validateCompletePackage(await savedRepository.packageURL(for: promotedID))
+                promotedExists = FileManager.default.fileExists(atPath: await savedRepository.packageURL(for: promotedID).path)
             }
-            guard let promotedID = state.promotedBoardID,
-                try await savedRepository.load(promotedID) != nil
-            else {
-                throw BoardLibraryError.unavailableRoute(.saved(state.promotedBoardID ?? state.stableWelcomeID))
+            if !promotedExists {
+                state.lifecycle = .discarded
+                try saveState(state)
             }
         case .discarded:
             break

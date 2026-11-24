@@ -80,6 +80,45 @@ struct BoardDeletionTests {
         #expect(try await library.listSaved().map(\.manifest.name) == ["Teimoso"])
         #expect(try await library.open(route)?.manifest.name == "Teimoso")
     }
+
+    @Test("Excluir o mural salvo a partir do rascunho de exemplo não esconde os outros nem impede criar, mesmo reaberto")
+    func deletingPromotedDraftKeepsLibrary() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let discard: @Sendable (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
+        let library = BoardLibrary(rootDirectory: directory, discardPackage: discard)
+        _ = try await library.createNamedBoard("Outro mural")
+        let promoted = try await library.promoteWelcomeDraft(name: "Primeiro")
+
+        try await library.deleteBoard(promoted)
+
+        let listing = try await library.listReport()
+        #expect(listing.entries.map(\.manifest.name) == ["Outro mural"])
+        #expect(listing.unreadable.isEmpty, "o mural excluído não vira ilegível")
+        let created = try await library.createNamedBoard("Novo")
+        #expect(try await library.open(created)?.manifest.name == "Novo")
+        let reopened = BoardLibrary(rootDirectory: directory, discardPackage: discard)
+        #expect(try await reopened.listReport().entries.map(\.manifest.name) == ["Novo", "Outro mural"])
+        _ = try await reopened.createNamedBoard("Depois de reabrir")
+        #expect(try await reopened.lifecycleState()?.lifecycle == .discarded)
+    }
+
+    @Test("Biblioteca que já ficou presa ao mural promovido apagado volta ao abrir, sem passar pela exclusão")
+    func libraryStuckOnMissingPromotedBoardRecovers() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory, discardPackage: { _ in })
+        _ = try await library.createNamedBoard("Outro mural")
+        let promoted = try await library.promoteWelcomeDraft(name: "Primeiro")
+        guard case .saved(let id) = promoted else { throw CocoaError(.fileReadUnknown) }
+        // Como uma build anterior deixa a biblioteca: o estado aponta para um pacote que não existe mais.
+        try FileManager.default.removeItem(at: try await library.repository(for: promoted).packageURL(for: id))
+
+        let reopened = BoardLibrary(rootDirectory: directory, discardPackage: { _ in })
+        #expect(try await reopened.listReport().entries.map(\.manifest.name) == ["Outro mural"])
+        _ = try await reopened.createNamedBoard("Novo")
+        #expect(try await reopened.lifecycleState()?.lifecycle == .discarded)
+    }
 }
 
 /// Endereços recebidos pelo descarte (chamado fora do ator de teste).
