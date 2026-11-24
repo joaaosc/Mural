@@ -251,6 +251,33 @@ final class AppLinksUITests: XCTestCase {
         attach(app, "calendario-claro")
     }
 
+    /// As folhas de Lembretes e de Calendário têm o botão para criar no app nativo (nos testes ele só registra o pedido no falso).
+    @MainActor
+    private func checkNativeCreateButtons(dark: Bool) throws {
+        let app = launch(dark: dark)
+        let suffix = dark ? "escuro" : "claro"
+        app.buttons["Lembretes…"].firstMatch.click()
+        let reminders = app.buttons["reminder-picker-create"].firstMatch
+        XCTAssertTrue(reminders.waitForExistence(timeout: 10), "a folha de Lembretes tem Criar no Lembretes…")
+        reminders.click()
+        XCTAssertTrue(reminders.exists, "a folha segue aberta depois do pedido")
+        attach(app, "folha-lembretes-criar-\(suffix)")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(reminders.waitForNonExistence(timeout: 5))
+        app.buttons["create-calendar-button"].firstMatch.click()
+        let calendar = app.buttons["calendar-picker-create"].firstMatch
+        XCTAssertTrue(calendar.waitForExistence(timeout: 10), "a folha de Calendário tem Criar no Calendário…")
+        calendar.click()
+        XCTAssertTrue(calendar.exists, "a folha segue aberta depois do pedido")
+        attach(app, "folha-calendario-criar-\(suffix)")
+    }
+
+    @MainActor
+    func testPickerSheetsOfferCreatingInNativeApp() throws { try checkNativeCreateButtons(dark: false) }
+
+    @MainActor
+    func testPickerSheetsOfferCreatingInNativeAppDark() throws { try checkNativeCreateButtons(dark: true) }
+
     @MainActor
     func testShortcutPickerCreatesCard() throws {
         let app = launch()
