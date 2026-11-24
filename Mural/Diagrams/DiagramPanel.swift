@@ -26,7 +26,14 @@ struct DiagramPanel: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Diagramas").font(.headline)
+                HStack {
+                    Text("Diagramas").font(.headline)
+                    Spacer()
+                    // Recomeçar sem tirar nó a nó; "Desfazer" do editor traz o rascunho de volta.
+                    Button("Novo Diagrama", systemImage: "plus") { model.startOver() }
+                        .disabled(!model.hasNodes)
+                        .accessibilityIdentifier("diagram-editor-new")
+                }
                 if let count = session?.model?.unreadableDiagramCount, count > 0 {
                     UnreadableDiagramsNotice(count: count, onDiscard: discardUnreadableDiagrams)
                 }

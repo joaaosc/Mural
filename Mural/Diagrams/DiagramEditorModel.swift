@@ -215,6 +215,14 @@ final class DiagramEditorModel {
         return result
     }
 
+    /// Zera o rascunho do painel (o "Novo Diagrama"); entra no desfazer, então não pede confirmação.
+    func startOver() {
+        guard hasNodes else { return }
+        undoable("Novo diagrama") { diagram = Diagram() }
+        selectedID = nil
+        revalidate()
+    }
+
     func undo() {
         guard let before = undoSnapshot else { return }
         keepsSnapshot = true

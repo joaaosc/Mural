@@ -155,6 +155,18 @@ struct DiagramEditorModelTests {
         #expect(model.diagram == diagram && !model.canUndo)
     }
 
+    @Test("Novo Diagrama zera o rascunho e o desfazer o traz de volta")
+    func startOverClearsAndCanBeUndone() {
+        let model = DiagramEditorModel()
+        model.addNode(.rectangle)
+        model.addNode(.circle)
+        let before = model.diagram
+        model.startOver()
+        #expect(model.diagram.nodes.isEmpty && model.selectedID == nil && model.undoName == "Novo diagrama")
+        model.undo()
+        #expect(model.diagram == before)
+    }
+
     @Test("Nós novos da mesma forma recebem número para não ficarem com o mesmo nome")
     func newNodesGetDistinctNames() {
         let model = DiagramEditorModel()
