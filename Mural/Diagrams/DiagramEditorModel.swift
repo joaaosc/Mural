@@ -109,11 +109,18 @@ final class DiagramEditorModel {
     // MARK: Nós
 
     func addNode(_ shape: Diagram.Shape) {
-        let title: String
+        let base: String
         switch shape {
-        case .rectangle: title = "Retângulo"
-        case .diamond: title = "Losango"
-        case .circle: title = "Círculo"
+        case .rectangle: base = "Retângulo"
+        case .diamond: base = "Losango"
+        case .circle: base = "Círculo"
+        }
+        // Nomes iguais ficam indistinguíveis no menu "Ligar a…" e na lista de conexões: o repetido ganha número.
+        var title = base
+        var number = 2
+        while diagram.nodes.contains(where: { $0.label == title }) {
+            title = "\(base) \(number)"
+            number += 1
         }
         // Ao lado do nó selecionado; sem seleção, no centro da área visível; diagrama vazio, na grade a partir da origem.
         let anchor: (x: Double, y: Double)? =

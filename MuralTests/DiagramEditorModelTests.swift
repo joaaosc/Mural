@@ -155,6 +155,13 @@ struct DiagramEditorModelTests {
         #expect(model.diagram == diagram && !model.canUndo)
     }
 
+    @Test("Nós novos da mesma forma recebem número para não ficarem com o mesmo nome")
+    func newNodesGetDistinctNames() {
+        let model = DiagramEditorModel()
+        for _ in 0..<3 { model.addNode(.rectangle) }
+        #expect(model.diagram.nodes.map(\.label) == ["Retângulo", "Retângulo 2", "Retângulo 3"])
+    }
+
     @Test("Nó novo nasce ao lado do selecionado e o primeiro na origem")
     func newNodeStartsBesideTheSelected() throws {
         let model = DiagramEditorModel()
