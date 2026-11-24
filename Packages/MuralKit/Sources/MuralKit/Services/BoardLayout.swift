@@ -337,18 +337,24 @@ public enum BoardLayout {
         columns: Int = 24,
         gap: Double = 24
     ) -> BoardPoint {
+        // Depois das 200 primeiras linhas (a grade de reserva de um lote enorme), a busca continua a partir da linha do cartão mais
+        // baixo, sempre dentro de `maximumCoordinate`, em vez de empilhar o resto sobreposto.
+        let lowestTop = occupied.map(\.0.y).max() ?? origin.y
+        let resumeRow = max(200, Int(((lowestTop - origin.y) / step).rounded(.down)))
+        let lastRow = Int(((maximumCoordinate - size.height - origin.y) / step).rounded(.down))
         var row = 0
-        while row < 200 {
-            for column in 0..<columns {
+        while row <= lastRow {
+            if row == 200 && resumeRow > 200 { row = resumeRow }
+            var column = 0
+            while column < columns {
                 let candidate = BoardPoint(x: origin.x + Double(column) * step, y: origin.y + Double(row) * step)
-                var clear = true
-                for other in occupied {
-                    if overlaps(candidate, size, other.0, other.1, gap: gap) {
-                        clear = false
-                        break
-                    }
+                // Ao bater num cartão, pula as colunas que ainda o cruzam (mesma linha, mesmo cartão): o resultado é o mesmo.
+                if let blocker = occupied.first(where: { overlaps(candidate, size, $0.0, $0.1, gap: gap) }) {
+                    let clearX = blocker.0.x + blocker.1.width + gap
+                    column = max(column + 1, Int(((clearX - origin.x) / step).rounded(.up)))
+                } else {
+                    return candidate
                 }
-                if clear { return candidate }
             }
             row += 1
         }

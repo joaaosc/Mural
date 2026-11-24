@@ -100,6 +100,19 @@ struct BoardLayoutTests {
         #expect(extent.width == 100 + size.width && extent.height == 50 + size.height)
     }
 
+    @Test("Lote de 300 cartões cai sem nenhum par sobreposto, mesmo depois do disco e da grade de 200 linhas")
+    func hugeBatchNeverOverlaps() {
+        let sizes = Array(repeating: BoardLayout.cardSize(for: .text), count: 300)
+        let positions = BoardLayout.importPositions(sizes: sizes, anchor: BoardPoint(x: 500, y: 400), avoiding: [])
+        #expect(positions.count == 300)
+        for (index, position) in positions.enumerated() {
+            #expect(abs(position.y) <= BoardLayout.maximumCoordinate)
+            for other in positions[..<index] {
+                #expect(!BoardLayout.overlaps(position, sizes[index], other, sizes[index], gap: 0))
+            }
+        }
+    }
+
     @Test("Foto panorâmica sem tamanho gravado nunca fica com lado menor abaixo de 60 pt")
     func panoramaKeepsAMinimumSide() {
         func item(_ width: Int, _ height: Int) -> BoardItem {
