@@ -43,7 +43,7 @@ final class DetailZoomControllerTests {
         }
         #expect(DetailZoomTarget(kind: .image, isEditing: false) == .image)
         #expect(DetailZoomTarget(kind: .pdf, isEditing: false) == .pdf)
-        for kind in [ItemKind.sticky, .link, .video, .music, .folder] {  // post-it parado
+        for kind in [ItemKind.sticky, .link, .video, .music, .folder] {
             #expect(DetailZoomTarget(kind: kind, isEditing: false) == .none)
         }
     }
