@@ -341,14 +341,19 @@ public actor SearchIndex {
 
         let prefix = start > text.startIndex ? "…" : ""
         let suffix = end < text.endIndex ? "…" : ""
-        // Quebra de linha vira espaço, um caractere por um, para as posições continuarem batendo.
+        // Quebra de linha vira espaço, um caractere por um.
         let body = String(text[start..<end].map { $0.isNewline ? " " : $0 })
         let shown = prefix + body + suffix
-        let inside = matches.filter { $0.lowerBound >= start && $0.upperBound <= end }
-        let mapped = inside.map { range -> Range<String.Index> in
-            let from = prefix.count + text.distance(from: start, to: range.lowerBound)
-            let to = prefix.count + text.distance(from: start, to: range.upperBound)
-            return shown.index(shown.startIndex, offsetBy: from)..<shown.index(shown.startIndex, offsetBy: to)
+        // As posições são medidas em bytes (UTF-8) e aplicadas em `shown`: o espaço (ou a reticência) pode se fundir com um
+        // acento solto que vem depois e virar UM `Character`, então contar caracteres de `text` e andar em `shown` passava do fim.
+        let utf8 = shown.utf8
+        func shownIndex(of index: String.Index) -> String.Index? {
+            let bytes = text[start..<index].reduce(prefix.utf8.count) { $0 + ($1.isNewline ? 1 : String($1).utf8.count) }
+            return utf8.index(utf8.startIndex, offsetBy: bytes, limitedBy: utf8.endIndex)
+        }
+        let mapped = matches.filter { $0.lowerBound >= start && $0.upperBound <= end }.compactMap { range -> Range<String.Index>? in
+            guard let from = shownIndex(of: range.lowerBound), let to = shownIndex(of: range.upperBound) else { return nil }
+            return from..<to
         }
         return SearchSnippet(text: shown, matches: mapped)
     }
