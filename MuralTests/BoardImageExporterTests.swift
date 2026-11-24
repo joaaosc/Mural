@@ -28,6 +28,14 @@ struct BoardImageExporterTests {
         BoardItem(kind: .sticky, title: "Oi", position: BoardPoint(x: x, y: y), text: "Oi", stickyColor: .yellow)
     }
 
+    /// Lado, em pixels, da imagem de um post-it sozinho: (lado do post-it + 2 × margem) × escala. A conta parte do tamanho
+    /// padrão do tipo, para a expectativa acompanhar a régua dos cartões quando ela mudar.
+    private static var singleStickySide: Int {
+        let sticky = BoardLayout.cardSize(for: .sticky)
+        #expect(sticky.width == sticky.height, "o post-it padrão é quadrado")
+        return Int((CGFloat(sticky.width) + 2 * BoardImageExporter.margin) * BoardImageExporter.preferredScale)
+    }
+
     /// RGBA do pixel (x, y), em sRGB, de 0 a 255.
     private static func pixel(of image: CGImage, x: Int, y: Int) throws -> [UInt8] {
         let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
@@ -55,9 +63,9 @@ struct BoardImageExporterTests {
         let image = try #require(
             await BoardImageExporter.render(board: model.board, model: model, linkPreviewFiles: nil, colorScheme: .light))
 
-        // O post-it tem 110 × 110 pontos: (110 + 2 × 80) × 2 = 540 pixels de lado.
-        #expect(image.width == 540 && image.height == 540, "\(image.width) × \(image.height)")
-        let center = try Self.pixel(of: image, x: 270, y: 270)
+        let side = Self.singleStickySide
+        #expect(image.width == side && image.height == side, "\(image.width) × \(image.height)")
+        let center = try Self.pixel(of: image, x: side / 2, y: side / 2)
         #expect(abs(Int(center[0]) - 255) < 6 && abs(Int(center[1]) - 237) < 8 && abs(Int(center[2]) - 158) < 10, "centro: \(center)")
         let corner = try Self.pixel(of: image, x: 4, y: 4)
         #expect(corner != center && corner[3] == 255, "canto: \(corner)")
@@ -100,8 +108,8 @@ struct BoardImageExporterTests {
 
         let geometry = BoardImageExporter.geometry(for: layout)
 
-        // 9.110 + 160 = 9.270 pontos de largura.
-        #expect(geometry.size.width == 9_270)
+        // Do começo do primeiro ao fim do segundo (9.000 + lado do post-it), mais a margem dos dois lados.
+        #expect(geometry.size.width == 9_000 + CGFloat(BoardLayout.cardSize(for: .sticky).width) + 2 * BoardImageExporter.margin)
         #expect(geometry.scale < 2)
         #expect(geometry.size.width * geometry.scale <= 8_192.001)
     }
@@ -138,8 +146,8 @@ struct BoardImageExporterTests {
         #expect(url.lastPathComponent == "Meu Mural.png")
         let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
         let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
-        #expect(properties[kCGImagePropertyPixelWidth] as? Int == 540)
-        #expect(properties[kCGImagePropertyPixelHeight] as? Int == 540)
+        #expect(properties[kCGImagePropertyPixelWidth] as? Int == Self.singleStickySide)
+        #expect(properties[kCGImagePropertyPixelHeight] as? Int == Self.singleStickySide)
     }
 
     // MARK: Texto livre, foto, aparência escura e limite
