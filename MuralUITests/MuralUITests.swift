@@ -672,6 +672,24 @@ final class MuralUITests: XCTestCase {
         return total > 0 && Double(changed) / Double(total) > 0.1
     }
 
+    /// Digitar na folha de texto livre não pode apagar os espaços: o aparo só vale ao confirmar.
+    @MainActor
+    func testFreeTextKeepsTypedSpaces() throws {
+        let app = launch()
+        let button = app.buttons["Texto livre"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "o botão Texto livre deveria estar na barra de criação")
+        button.click()
+        let editor = app.sheets.firstMatch.textViews.firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 5), "a folha do texto livre deveria abrir")
+        editor.click()
+        editor.typeText("duas palavras e fim ")
+        XCTAssertEqual(editor.value as? String, "duas palavras e fim ", "o campo mantém os espaços digitados")
+        app.sheets.firstMatch.buttons["Salvar"].click()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["duas palavras e fim"].firstMatch.waitForExistence(timeout: 5),
+            "o texto criado mostra os espaços internos, sem o espaço final")
+    }
+
     @MainActor
     func testPhotosButtonAppearsOnBoardAndInsideFolder() throws {
         let app = launch()

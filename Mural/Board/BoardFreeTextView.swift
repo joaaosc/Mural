@@ -114,8 +114,10 @@ struct BoardFreeTextEditorView: View {
                 .font(.title3)
                 .frame(minHeight: 150)
                 .onChange(of: text) { _, value in
-                    let normalized = BoardFreeText.normalized(value)
-                    if normalized != value { text = normalized }
+                    // Só o teto: aparar a cada tecla engolia os espaços digitados; o aparo fica ao confirmar.
+                    if value.count > BoardFreeText.maximumCharacters {
+                        text = String(value.prefix(BoardFreeText.maximumCharacters))
+                    }
                 }
             HStack {
                 Text("\(text.count)/\(BoardFreeText.maximumCharacters)")
