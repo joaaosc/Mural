@@ -937,14 +937,17 @@ public final class BoardModel {
         guard !isReadOnly else { return refuseEdit(false) }
         guard var item = item(id: itemID) else { return false }
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Nome vazio tira a marca de "título da pessoa" e deixa o título automático como está.
+        // A marca de "título da pessoa" só é lida em foto e vídeo (o título deles aparece só depois que a pessoa o dá); nos
+        // outros cartões ela mudaria os bytes gravados sem efeito na tela.
+        let marksTitle = item.kind == .image || item.kind == .video
+        // Nome vazio tira a marca e deixa o título automático como está.
         if clean.isEmpty {
             guard item.titleSetByUser else { return false }
             item.titleSetByUser = false
         } else {
-            guard clean != item.title || !item.titleSetByUser else { return false }
+            guard clean != item.title || (marksTitle && !item.titleSetByUser) else { return false }
             item.title = clean
-            item.titleSetByUser = true
+            if marksTitle { item.titleSetByUser = true }
         }
         board.update(item)
         persist()

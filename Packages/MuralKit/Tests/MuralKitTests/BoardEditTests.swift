@@ -465,4 +465,29 @@ struct UserTitleTests {
     func markIsShared() {
         #expect(SharedFieldPolicy.scope(of: .titleSetByUser) == .shared)
     }
+
+    @Test("Desfazer o título dado a uma foto devolve também a marca, e o cartão volta a ser o de antes")
+    func undoRestoresTheMark() throws {
+        let (model, item) = photoModel()
+        let before = model.snapshot(itemIDs: [item.id])
+        #expect(model.renameItem(item.id, to: "Praia"))
+        let edit = try #require(model.edit(since: before))
+
+        #expect(model.revert(edit) != nil)
+        #expect(model.item(id: item.id) == item)
+    }
+
+    @Test("Só foto e vídeo ganham a marca: renomear outro cartão muda só o título")
+    func onlyMediaIsMarked() {
+        let note = BoardItem(kind: .text, title: "Nota", text: "Corpo")
+        let model = BoardModel(
+            board: Board(items: [note]),
+            store: BoardStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("MuralTitle-\(UUID().uuidString)")),
+            persistence: .deferred)
+
+        #expect(model.renameItem(note.id, to: "Lembrete"))
+        #expect(model.item(id: note.id)?.titleSetByUser == false)
+        #expect(!model.renameItem(note.id, to: "Lembrete"), "o mesmo nome não muda nada")
+        #expect(!model.renameItem(note.id, to: "  "), "nome vazio não apaga o título de uma nota")
+    }
 }
