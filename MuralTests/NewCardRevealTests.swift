@@ -121,4 +121,51 @@ struct NewCardRevealTests {
         #expect(undoManager.canUndo, "a criação entrou no desfazer")
         await session.handleWindowWillClose()
     }
+
+    /// Uma música e um lote de duas, cada caso num mural novo com a área útil tomada.
+    @Test(
+        "Música colada com a área útil tomada: o cartão, ou a caixa do lote, termina na área útil com o mural rolando até ele",
+        arguments: [1, 2])
+    func pastedMusicIsRevealedWhenTheUsableAreaIsFull(count: Int) async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MuralNewCard-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let session = try await makeReadySession(in: directory)
+        let undoManager = UndoManager()
+        session.undoManager = undoManager
+        let model = try #require(session.model)
+        let usable = try #require(session.visibleBoardRect)
+        // Post-its lado a lado, com o vão mínimo, cobrindo a área útil e uma borda em volta: nenhum cartão novo cabe nela.
+        let side = BoardLayout.cardSize(for: .sticky)
+        var y = usable.minY - side.height
+        while y < usable.maxY {
+            var x = usable.minX - side.width
+            while x < usable.maxX {
+                let card = try #require(model.importText("Vizinho", as: .sticky))
+                model.move(card.id, to: BoardPoint(x: x, y: y))
+                x += side.width + 24
+            }
+            y += side.height + 24
+        }
+
+        let before = session.zoom.scrollRequest
+        let drafts = [
+            MusicDraft(snapshot: MusicSnapshot(kind: .song, title: "Faixa", subtitle: "Artista")),
+            MusicDraft(snapshot: MusicSnapshot(kind: .playlist, libraryPlaylistName: "Lista", title: "Lista")),
+        ]
+        let ids = session.importMusic(
+            Array(drafts.prefix(count)), into: nil, at: session.visibleBoardAnchor, artwork: nil, animation: nil)
+        let frames = ids.compactMap { model.item(id: $0) }.map(SearchReveal.logicalFrame(of:))
+        let first = try #require(frames.first)
+        #expect(frames.count == count)
+        let box = frames.dropFirst().reduce(first) { $0.union($1) }
+        #expect(!usable.contains(box), "pré-condição: nasceu fora da área útil tomada")
+        #expect(session.zoom.scrollRequest != before, "fora da área útil e o mural não rolou")
+        // O mural centraliza a caixa: o meio dela fica na área útil, e ela inteira quando cabe.
+        let now = try #require(session.visibleBoardRect)
+        #expect(now.contains(CGPoint(x: box.midX, y: box.midY)), "\(box) longe da área útil depois de rolar \(now)")
+        if box.width <= now.width, box.height <= now.height { #expect(now.contains(box), "\(box) fora de \(now)") }
+        #expect(undoManager.canUndo, "a música colada entrou no desfazer")
+        await session.handleWindowWillClose()
+    }
 }

@@ -52,6 +52,8 @@ extension BoardWindowSession {
             model.addNoteAttachment(attachment, to: item.id)
         }
         if stored.contains(where: { $0.attachment == nil }) { model.lastError = "Uma imagem não pôde ser colada." }
+        // Já com o título e os anexos: desfazer tira o cartão pronto, e o mural vai até ele se nasceu fora da área útil.
+        recordCreation("Colar Nota", items: [item.id])
         captureBoardIfNeeded()
         return item.id
     }

@@ -23,6 +23,8 @@ extension BoardWindowSession {
                 else { continue }
                 artwork?.store(data, for: item.id)
             }
+            // Como os outros cartões colados: entra no desfazer e o mural vai até ele se nasceu fora da área útil.
+            recordCreation(created.count == 1 ? "Adicionar Música" : "Adicionar Músicas", items: Set(created.map(\.id)))
         }
         captureBoardIfNeeded()
         return created.map(\.id)

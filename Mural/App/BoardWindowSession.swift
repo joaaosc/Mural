@@ -2280,22 +2280,17 @@ final class BoardWindowSession {
         if reveals { revealNewCard(items: items, freeTexts: freeTexts) }
     }
 
-    /// Cartão ou texto novo, sozinho e solto na raiz com o mural na frente, que nasceu fora da área visível (a âncora não existia, ou
-    /// o lugar estava ocupado): o mural desliza até ele. Um lote (importar, colar) cai ao redor da âncora e não rola. A rolagem do
-    /// canvas nunca anima, então vale igual com Reduzir Movimento.
+    /// Cartões ou textos novos, soltos na raiz com o mural na frente, que nasceram fora da área útil (a âncora não existia, ou não
+    /// havia vaga nela): o mural desliza até eles. Um lote vale pela caixa que cobre todos, para nenhum sumir debaixo da barra. A
+    /// rolagem do canvas nunca anima, então vale igual com Reduzir Movimento.
     private func revealNewCard(items: Set<UUID>, freeTexts: Set<UUID>) {
-        guard path.isEmpty, items.count + freeTexts.count == 1, let model else { return }
-        let frame: CGRect
-        if let id = items.first, let item = model.item(id: id), item.parentID == nil {
-            frame = SearchReveal.logicalFrame(of: item)
-        } else if let id = freeTexts.first, let freeText = model.freeText(id: id) {
-            frame = SearchReveal.logicalFrame(of: freeText)
-        } else {
-            return
-        }
-        let visible = CanvasRenderCulling.logicalVisibleRect(
-            zoom.usableRect.offsetBy(dx: -zoom.canvasOrigin.x, dy: -zoom.canvasOrigin.y), zoom: zoom.zoom)
-        if let center = NewCardReveal.center(of: frame, visible: visible) { zoom.scroll(toCenter: center) }
+        guard path.isEmpty, let model, let visible = visibleBoardRect else { return }
+        let frames =
+            items.compactMap { model.item(id: $0) }.filter { $0.parentID == nil }.map(SearchReveal.logicalFrame(of:))
+            + freeTexts.compactMap { model.freeText(id: $0) }.map(SearchReveal.logicalFrame(of:))
+        guard let first = frames.first else { return }
+        let box = frames.dropFirst().reduce(first) { $0.union($1) }
+        if let center = NewCardReveal.center(of: box, visible: visible) { zoom.scroll(toCenter: center) }
     }
 
     /// As entradas "Desenhar" das formas que foram para as alças, cada uma com um alvo próprio na pilha: apagar a forma (⌫)
