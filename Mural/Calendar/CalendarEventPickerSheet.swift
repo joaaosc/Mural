@@ -152,7 +152,18 @@ struct CalendarEventPickerSheet: View {
         VStack(spacing: 0) {
             IntegrationSearchField(prompt: "Buscar por título", text: $query, identifier: "calendar-picker-search")
             if days.isEmpty {
-                ContentUnavailableView("Nenhum evento", systemImage: "calendar")
+                if events.isEmpty {
+                    ContentUnavailableView {
+                        Label("Nenhum evento", systemImage: "calendar")
+                    } description: {
+                        Text("Crie o evento no app Calendário; ele aparece aqui na hora. A lista mostra os próximos 60 dias.")
+                    } actions: {
+                        Button("Criar no Calendário…") { provider.openNativeApp() }
+                            .accessibilityIdentifier("calendar-picker-empty-create")
+                    }
+                } else {
+                    ContentUnavailableView("Nenhum evento", systemImage: "calendar")
+                }
             } else {
                 List {
                     ForEach(days) { day in

@@ -174,7 +174,7 @@ struct ReminderPickerSheet: View {
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
                 if visibleReminders.isEmpty {
-                    ContentUnavailableView("Nenhum lembrete", systemImage: "checklist")
+                    emptyState
                 } else {
                     List(visibleReminders, id: \.identifier) { snapshot in
                         Toggle(isOn: binding(for: snapshot)) {
@@ -187,6 +187,32 @@ struct ReminderPickerSheet: View {
                     .dissolvesAtBottomEdge()
                 }
             }
+        }
+    }
+
+    /// Lista sem lembretes a mostrar: leitura que falhou, lista vazia (com a saída para criar no app) ou só filtrada pela busca.
+    @ViewBuilder
+    private var emptyState: some View {
+        if loadFailed {
+            ContentUnavailableView {
+                Label("Não foi possível ler os lembretes", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text("O app \(Self.appName) não respondeu. Tente de novo.")
+            } actions: {
+                Button("Tentar de novo") { Task { await loadSelectedList() } }
+                    .accessibilityIdentifier("reminder-picker-retry")
+            }
+        } else if loaded.isEmpty {
+            ContentUnavailableView {
+                Label("Nenhum lembrete", systemImage: "checklist")
+            } description: {
+                Text("Crie o lembrete no app \(Self.appName); ele aparece aqui na hora.")
+            } actions: {
+                Button("Criar no \(Self.appName)…") { provider.openNativeApp() }
+                    .accessibilityIdentifier("reminder-picker-empty-create")
+            }
+        } else {
+            ContentUnavailableView("Nenhum lembrete", systemImage: "checklist")
         }
     }
 
