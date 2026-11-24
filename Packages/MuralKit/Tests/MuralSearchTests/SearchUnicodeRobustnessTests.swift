@@ -11,8 +11,8 @@ import Testing
 /// Fora desta lista de propósito: marca solta (acento, emoji modificado, VS16, ZWJ) ou marca "Prepend" encostada numa quebra de
 /// linha, num espaço ou nas reticências que o trecho põe nas pontas. O trecho troca a quebra por um espaço e acrescenta "…", e
 /// essas marcas se fundem com eles num `Character` só: a conta de posições do realce sai do texto mostrado e o processo cai. Os
-/// textos abaixo passam por `avoidingKnownSnippetCrash`, que tira esses casos; eles ficam cobertos pelos testes desligados no fim
-/// do arquivo (D2).
+/// textos abaixo passam por `avoidingKnownSnippetCrash`, que tira esses casos; eles ficam cobertos pelos testes do D2 no fim do
+/// arquivo.
 struct SearchHostileText: Sendable, CustomTestStringConvertible {
     let name: String
     let text: String
@@ -129,12 +129,6 @@ struct SearchHostileText: Sendable, CustomTestStringConvertible {
             .filter { !$0.isEmpty && $0.count < 40 && $0.allSatisfy { $0.isLetter || $0.isNumber } && $0 != "OU" && $0 != "OR" }
     }
 }
-
-/// Motivo dos testes do D2, que ficam desligados enquanto o trecho da busca não tiver a correção.
-private let d2DisabledReason: Comment = """
-    D2: derruba o processo enquanto o trecho da busca misturar posições de dois textos; \
-    religar quando a correção do trecho estiver nesta branch
-    """
 
 @Suite("Busca com texto hostil", .timeLimit(.minutes(2)))
 struct SearchUnicodeRobustnessTests {
@@ -325,7 +319,6 @@ struct SearchUnicodeRobustnessTests {
 
     @Test(
         "D2: o trecho da busca não cai com uma marca Prepend ou solta logo antes ou depois da quebra de linha",
-        .disabled(d2DisabledReason),
         arguments: ["ab\u{600}\ncd", "ab\u{110BD}\ncd", "ab\n\u{FE0F}cd", "ab\n\u{200D}cd", "ab\u{1F44D}\n\u{1F3FD}cd"])
     func snippetSurvivesLineBreakNextToJoiningMarks(_ text: String) async {
         let index = SearchIndex()
@@ -336,7 +329,6 @@ struct SearchUnicodeRobustnessTests {
 
     @Test(
         "D2: o trecho da busca não cai com marca solta no começo de um item de lista (o índice apara a tabulação e junta com quebra)",
-        .disabled(d2DisabledReason),
         arguments: ["\t\u{301}x", " \u{301}x", "\n\u{301}x"])
     func snippetSurvivesLooseMarkAtStartOfAListEntry(_ entry: String) async {
         // O campo da lista é "ab" + quebra + o item aparado: a tabulação some e o acento fica solto logo depois da quebra.
