@@ -36,6 +36,7 @@ struct DiagramPreviewTests {
 }
 
 @Suite("Arrasto na prévia com muitos nós")
+@MainActor
 struct DiagramPreviewDragCostTests {
     @Test("Em 20 passos de arrasto com 200 nós, só o nó arrastado muda de dados")
     func onlyTheDraggedNodeChanges() {
