@@ -1219,6 +1219,11 @@ final class MuralUITests: XCTestCase {
     @MainActor
     func testMinimapContextMenuHidesIt() throws {
         let app = launch()
+        // A preferência real pode estar desligada no Mac de quem roda: liga pelo menu e devolve o que encontrou ao fim.
+        if app.menuBars.menuBarItems.containing(.menuItem, identifier: "Mostrar Minimapa").firstMatch.waitForExistence(timeout: 3) {
+            addTeardownBlock { @MainActor in Self.restoreMenuCommand("Ocultar Minimapa", in: app) }
+            Self.restoreMenuCommand("Mostrar Minimapa", in: app)
+        }
         let menu = app.menuButtons["toolbar-zoom"].firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 10), "o menu de zoom deveria estar na barra")
         menu.click()

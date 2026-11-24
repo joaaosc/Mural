@@ -35,12 +35,26 @@ final class CardRulerUITests: XCTestCase {
         if sidebar.waitForExistence(timeout: 5), app.textFields["sidebar-search"].firstMatch.exists { sidebar.click() }
         let name = dark ? "escuro" : "claro"
         attach(app, "cartoes-\(name)-real")
-        // "Ajustar à Janela" na barra: mostra o mural inteiro de uma vez.
-        let fit = app.descendants(matching: .any)["toolbar-fit"].firstMatch
-        XCTAssertTrue(fit.waitForExistence(timeout: 5), "o botão Ajustar à Janela deveria estar na barra")
-        fit.click()
+        // Visualizar › Ajustar à Janela mostra o mural inteiro de uma vez (o botão da barra só existe na paleta de personalização).
+        chooseMenuCommand("Ajustar à Janela", in: app)
         Thread.sleep(forTimeInterval: 1.0)
         attach(app, "cartoes-\(name)-ajustado")
+    }
+
+    /// Escolhe um comando da barra de menus, achando o menu pelo comando. A barra fica oculta até o ponteiro chegar ao topo; o
+    /// item é procurado só no menu aberto, porque o menu de zoom da barra da janela tem um item de mesmo nome.
+    @MainActor
+    private func chooseMenuCommand(_ title: String, in app: XCUIApplication) {
+        app.activate()
+        let menuBar = app.menuBars.firstMatch
+        XCTAssertTrue(menuBar.waitForExistence(timeout: 5), "a barra de menus do app deveria existir")
+        menuBar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).hover()
+        let menu = app.menuBars.menuBarItems.containing(.menuItem, identifier: title).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "o comando \(title) deveria estar em um menu da barra")
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: menu)
+        XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 5), .completed, "o menu deveria aparecer no topo da tela")
+        menu.click()
+        menu.menuItems[title].firstMatch.click()
     }
 
     @MainActor
