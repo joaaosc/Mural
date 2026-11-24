@@ -37,6 +37,18 @@ import Testing
         #expect(abs(node.x - 1000) <= 400 && abs(node.y - 1000) <= 400, "perto do ponto pedido, não na grade a partir da origem")
     }
 
+    @Test func newNodeNearTheCoordinateLimitStaysValid() throws {
+        var diagram = Diagram()
+        let edge = Diagram.Limits.coordinate - 1
+        // O nó ocupa a âncora: o vizinho livre mais perto (de baixo, no empate) passaria do limite.
+        diagram.nodes = [Diagram.Node(id: "n1", label: "a", x: edge, y: edge)]
+        let added = diagram.addNode(shape: .rectangle, label: "b", near: (x: edge, y: edge))
+        let id = try #require(added)
+        let node = try #require(diagram.node(id: id))
+        #expect(abs(node.x) <= Diagram.Limits.coordinate && abs(node.y) <= Diagram.Limits.coordinate)
+        #expect(diagram.isValid)
+    }
+
     @Test func removingANodeRemovesItsEdges() throws {
         var diagram = Diagram()
         let a = try #require(Self.add(&diagram, .rectangle, "A"))

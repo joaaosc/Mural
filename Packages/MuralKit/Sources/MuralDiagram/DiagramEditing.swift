@@ -128,7 +128,11 @@ extension Diagram {
                 let l = lhs.dx * lhs.dx + lhs.dy * lhs.dy
                 let r = rhs.dx * rhs.dx + rhs.dy * rhs.dy
                 return l != r ? l < r : lhs.dy > rhs.dy
-            }.first { isFree(anchor.x + $0.dx, anchor.y + $0.dy) }
+            }.first {
+                // Perto do teto o candidato pode sair do limite e deixar o diagrama inválido.
+                abs(anchor.x + $0.dx) <= Limits.coordinate && abs(anchor.y + $0.dy) <= Limits.coordinate
+                    && isFree(anchor.x + $0.dx, anchor.y + $0.dy)
+            }
             if let best { return (anchor.x + best.dx, anchor.y + best.dy) }
         }
         for row in 0..<200 {
