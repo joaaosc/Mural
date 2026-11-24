@@ -108,8 +108,8 @@ private struct DiagramEditorPreview: View {
         .focusEffectDisabled()
         .onDeleteCommand { model.removeSelectedNode() }
         .frame(height: height)
-        .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 6))
-        .overlay { RoundedRectangle(cornerRadius: 6).stroke(.separator) }
+        .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 8))
+        .overlay { RoundedRectangle(cornerRadius: 8).stroke(.separator) }
         .accessibilityIdentifier("diagram-editor-preview")
     }
 

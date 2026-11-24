@@ -33,7 +33,7 @@ struct UnreadableDiagramsNotice: View {
                 }
         }
         .padding(10)
-        .background(.regularMaterial, in: .rect(cornerRadius: 8))
+        .background(Color.primary.opacity(0.07), in: .rect(cornerRadius: 8))
     }
 
     private func confirm() { isConfirming = true }

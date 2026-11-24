@@ -85,15 +85,20 @@ struct DiagramPanel: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("diagram-editor-insert-reason")
                 }
-            }.padding(18)
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, ScrollDissolve.restingTopInset + 4)
+            .padding(.bottom, ScrollDissolve.restingBottomInset)
         }
+        // Regras de vidro da barra lateral: o texto se dissolve sob o seletor e o rodapé, como no painel Desenhar.
+        .dissolvesUnderFixedBars()
     }
 
     /// Só dá para arrastar o que daria para inserir: esmaecer sem tirar o arrasto deixava soltar um diagrama vazio no mural.
     @ViewBuilder
     private var dragSource: some View {
         let label = Label("Arrastar para o mural", systemImage: "hand.draw")
-            .padding(8).background(.regularMaterial, in: .rect(cornerRadius: 8))
+            .padding(8).background(Color.primary.opacity(0.07), in: .rect(cornerRadius: 8))
             .accessibilityIdentifier("diagram-editor-drag")
         if canInsert {
             label.draggable(DiagramTransfer(diagram: model.finalDiagram))
