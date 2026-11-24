@@ -5,6 +5,8 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
     public var id: UUID
     public var kind: ItemKind
     public var title: String
+    /// Verdadeiro quando a pessoa deu o título (foto e vídeo só mostram o título assim; o automático vem do nome do arquivo).
+    public var titleSetByUser = false
     public var createdAt: Date
     /// Pasta (coleção) a que o cartão pertence; `nil` quando está solto no mural.
     public var parentID: UUID?
@@ -112,8 +114,10 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
         highlights: [PDFHighlight] = [],
         attachments: [NoteAttachment]? = nil,
         folderPosition: BoardPoint? = nil,
-        size: BoardSize? = nil
+        size: BoardSize? = nil,
+        titleSetByUser: Bool = false
     ) {
+        self.titleSetByUser = titleSetByUser
         self.id = id
         self.kind = kind
         self.title = title
@@ -171,7 +175,7 @@ extension BoardItem {
     private enum CodingKeys: String, CodingKey {
         case id, kind, title, createdAt, parentID, position, fileName, text, caption
         case checklist, stickyColor, imageMetadata, tag, keySentences, link, reminder, music, contact, fileReference, appLink
-        case colorTag, tags, highlights, attachments, folderPosition, size
+        case colorTag, tags, highlights, attachments, folderPosition, size, titleSetByUser
     }
 
     public init(from decoder: any Decoder) throws {
@@ -205,7 +209,8 @@ extension BoardItem {
             highlights: try container.decodeIfPresent(PDFHighlightList.self, forKey: .highlights)?.highlights ?? [],
             attachments: try container.decodeIfPresent([NoteAttachment].self, forKey: .attachments),
             folderPosition: try container.decodeIfPresent(BoardPoint.self, forKey: .folderPosition),
-            size: try container.decodeIfPresent(BoardSize.self, forKey: .size))
+            size: try container.decodeIfPresent(BoardSize.self, forKey: .size),
+            titleSetByUser: try container.decodeIfPresent(Bool.self, forKey: .titleSetByUser) ?? false)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -242,6 +247,8 @@ extension BoardItem {
         try container.encodeIfPresent(attachments, forKey: .attachments)
         try container.encodeIfPresent(folderPosition, forKey: .folderPosition)
         try container.encodeIfPresent(size, forKey: .size)
+        // Só gravada quando verdadeira: os demais cartões mantêm os mesmos bytes.
+        if titleSetByUser { try container.encode(true, forKey: .titleSetByUser) }
     }
 }
 
@@ -252,6 +259,7 @@ extension BoardItem {
         case kind, title, createdAt, parentID, position, fileName, text, caption
         case checklist, stickyColor, imageMetadata, tag, keySentences, link, reminder, music, contact, fileReference, appLink
         case colorTag, tags, highlights, attachments, folderPosition, size
+        case titleSetByUser
     }
 
     /// Os campos que diferem entre este cartão e `other`. O `id` não entra: é o que liga um cartão ao outro.
@@ -287,6 +295,7 @@ extension BoardItem {
         case .attachments: attachments != other.attachments
         case .folderPosition: folderPosition != other.folderPosition
         case .size: size != other.size
+        case .titleSetByUser: titleSetByUser != other.titleSetByUser
         }
     }
 }

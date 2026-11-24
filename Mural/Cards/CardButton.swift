@@ -83,7 +83,7 @@ struct CardButton: View {
                     // A legenda e as etiquetas dividem o canto de baixo: as etiquetas ficam acima da legenda.
                     VStack(alignment: .leading, spacing: 0) {
                         CardTagsRow(tags: item.tags)
-                        CardCaptionView(caption: item.caption)
+                        CardCaptionView(title: item.shownMediaTitle, caption: item.caption)
                     }
                 } else {
                     Color.clear
@@ -97,6 +97,7 @@ struct CardButton: View {
             .onPreferenceChange(CardAudioDurationKey.self) { audioDuration = $0 }
         }
         .buttonStyle(.plain)
+        .help(item.shownMediaTitle ?? "")
         // Só no botão do cartão: aplicado depois das sobreposições, o rótulo cobriria também o da bolinha.
         .accessibilityLabel(CardAccessibilityValue.label(for: item))
         .accessibilityValue(detail, isEnabled: !detail.isEmpty)

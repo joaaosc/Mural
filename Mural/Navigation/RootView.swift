@@ -1037,8 +1037,13 @@ private struct LoadedRootView: View {
                     onCancel: { isNewFolderPresented = false }, onConfirm: { createFolder(named: folderNameDraft) })
             }
             .sheet(item: $renamingCard) { request in
+                let kind = model.item(id: request.id)?.kind
+                let isMedia = kind == .image || kind == .video
                 NameSheet(
-                    title: "Renomear cartão", placeholder: "Nome do cartão", text: $cardNameDraft, actionTitle: "Renomear",
+                    title: isMedia ? (kind == .image ? "Título da foto" : "Título do vídeo") : "Renomear cartão",
+                    placeholder: isMedia ? "Título" : "Nome do cartão", text: $cardNameDraft,
+                    actionTitle: isMedia ? "Salvar" : "Renomear",
+                    hint: isMedia ? "O título aparece no cartão. Deixe em branco para tirar o título." : nil,
                     onCancel: { renamingCard = nil }, onConfirm: { renameCard(request.id) })
             }
             .sheet(item: $captioningCard) { request in
@@ -1334,7 +1339,10 @@ private struct LoadedRootView: View {
 
     /// Pede o nome novo de qualquer cartão, começando pelo atual.
     private func beginRenameCard(_ itemID: UUID) {
-        cardNameDraft = model.item(id: itemID)?.title ?? ""
+        let item = model.item(id: itemID)
+        // Foto e vídeo sem título da pessoa começam com o campo vazio: o nome do arquivo não é um título.
+        let isMedia = item?.kind == .image || item?.kind == .video
+        cardNameDraft = isMedia && item?.titleSetByUser != true ? "" : item?.title ?? ""
         renamingCard = CardRenameRequest(id: itemID)
     }
 

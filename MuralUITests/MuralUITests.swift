@@ -1941,6 +1941,40 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(resolution.waitForExistence(timeout: 5), "detalhe da imagem mostra a resolução lida do arquivo")
     }
 
+    /// Foto › Adicionar Título…: a folha pede o título, o menu passa a dizer Editar Título… e a faixa do cartão o mostra (captura anexada).
+    @MainActor
+    func testPhotoTitleIsAddedFromMenu() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        let url = try Self.makePNG(named: "foto-titulo", width: 200, height: 150)
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.writeObjects([url as NSURL])
+        app.typeKey("v", modifierFlags: .command)
+        let card = app.buttons["foto-titulo"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "⌘V com arquivo de imagem cria o cartão")
+
+        card.rightClick()
+        XCTAssertFalse(app.menuItems["Renomear…"].firstMatch.exists, "foto não oferece Renomear…")
+        app.menuItems["Adicionar Título…"].firstMatch.click()
+        let field = app.textFields["Título"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "a folha pede o título")
+        XCTAssertEqual(field.value as? String ?? "", "", "o nome do arquivo não vira o título")
+        field.click()
+        field.typeText("Praia de manhã\r")
+
+        let titled = app.buttons["Praia de manhã"].firstMatch
+        XCTAssertTrue(titled.waitForExistence(timeout: 5), "o cartão passa a ter o título dado")
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).hover()
+        let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        shot.name = "foto-com-titulo"
+        shot.lifetime = .keepAlways
+        add(shot)
+        titled.rightClick()
+        XCTAssertTrue(app.menuItems["Editar Título…"].firstMatch.waitForExistence(timeout: 5), "agora o menu diz Editar Título…")
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
     /// Ponteiro parado sobre um cartão de vídeo toca a prévia dentro dele; ao sair, ela some.
     @MainActor
     func testHoveringVideoCardPlaysPreview() async throws {

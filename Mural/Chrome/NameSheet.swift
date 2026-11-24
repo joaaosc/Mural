@@ -9,6 +9,8 @@ struct NameSheet: View {
     var placeholder: LocalizedStringKey = "Nome do mural"
     @Binding var text: String
     let actionTitle: LocalizedStringKey
+    /// Texto de ajuda embaixo do campo, quando houver.
+    var hint: LocalizedStringKey?
     /// Regra do nome, quando houver (hoje só o nome do mural tem); um problema bloqueia a ação.
     var validate: ((String) -> BoardName.Issue?)?
     let onCancel: () -> Void
@@ -24,6 +26,9 @@ struct NameSheet: View {
             TextField(placeholder, text: $text)
                 .textFieldStyle(.roundedBorder)
                 .focused($fieldHasFocus)
+            if let hint {
+                Text(hint).font(.callout).foregroundStyle(.secondary)
+            }
             if let issue {
                 Text(issue.message)
                     .font(.callout)

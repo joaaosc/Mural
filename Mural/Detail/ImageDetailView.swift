@@ -59,6 +59,12 @@ struct ImageDetailView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 28) {
+                if item.titleSetByUser {
+                    Text(item.title)
+                        .font(.title2.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 HStack(alignment: .top, spacing: ReadingLayout.imageColumnSpacing) {
                     PaletteColumn(colors: item.imageMetadata?.palette ?? [])
                         .frame(width: ReadingLayout.paletteWidth)

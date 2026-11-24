@@ -417,3 +417,52 @@ struct BoardEditTests {
         #expect(FileManager.default.fileExists(atPath: secondURL.path))
     }
 }
+
+@Suite("Título dado pela pessoa")
+@MainActor
+struct UserTitleTests {
+    private func photoModel() -> (BoardModel, BoardItem) {
+        let item = BoardItem(kind: .image, title: "IMG_0001")
+        let model = BoardModel(
+            board: Board(items: [item]),
+            store: BoardStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("MuralTitle-\(UUID().uuidString)")),
+            persistence: .deferred)
+        return (model, item)
+    }
+
+    @Test("Renomear liga a marca e título vazio a desliga, mantendo o título automático")
+    func renameTogglesTheMark() throws {
+        let (model, item) = photoModel()
+        #expect(model.item(id: item.id)?.titleSetByUser == false)
+        #expect(model.renameItem(item.id, to: "  Praia  "))
+        #expect(model.item(id: item.id)?.title == "Praia")
+        #expect(model.item(id: item.id)?.titleSetByUser == true)
+        #expect(model.renameItem(item.id, to: "   "))
+        #expect(model.item(id: item.id)?.titleSetByUser == false)
+        #expect(model.item(id: item.id)?.title == "Praia")
+        #expect(!model.renameItem(item.id, to: ""))
+    }
+
+    @Test("Dar como título o nome que o cartão já tem também marca o título como da pessoa")
+    func sameNameStillMarks() {
+        let (model, item) = photoModel()
+        #expect(model.renameItem(item.id, to: "IMG_0001"))
+        #expect(model.item(id: item.id)?.titleSetByUser == true)
+    }
+
+    @Test("A marca vai e volta no JSON, e cartão sem a chave lê como sem título da pessoa")
+    func jsonRoundTrip() throws {
+        var item = BoardItem(kind: .image, title: "Foto")
+        let plain = try JSONEncoder().encode(item)
+        #expect(!String(decoding: plain, as: UTF8.self).contains("titleSetByUser"))
+        #expect(try JSONDecoder().decode(BoardItem.self, from: plain).titleSetByUser == false)
+        item.titleSetByUser = true
+        let data = try JSONEncoder().encode(item)
+        #expect(try JSONDecoder().decode(BoardItem.self, from: data).titleSetByUser)
+    }
+
+    @Test("A marca é um campo local, fora do iCloud")
+    func markIsLocal() {
+        #expect(SharedFieldPolicy.scope(of: .titleSetByUser) == .local)
+    }
+}

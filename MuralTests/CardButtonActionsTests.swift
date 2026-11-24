@@ -148,6 +148,20 @@ struct CardButtonActionsTests {
         #expect(titles(folders) == ["Pasta de destino"])
     }
 
+    @Test("O menu de uma foto diz Adicionar Título… e, com título da pessoa, Editar Título…")
+    func photoTitleMenuAndLabel() async throws {
+        let fixture = makeFixture(BoardItem(kind: .image, title: "IMG_0042"))
+        defer { close(fixture) }
+        try await settle(fixture.view)
+        let shown = titles(try contextMenu(fixture))
+        #expect(shown.contains("Adicionar Título…") && !shown.contains("Renomear…"))
+
+        fixture.host.item.title = "Praia"
+        fixture.host.item.titleSetByUser = true
+        try await settle(fixture.view)
+        #expect(titles(try contextMenu(fixture)).contains("Editar Título…"))
+    }
+
     @Test("O menu chama o que o mural passou por último, mesmo depois de o cartão ser refeito")
     func menuUsesLatestActions() async throws {
         let fixture = makeNoteFixture()

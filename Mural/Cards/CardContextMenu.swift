@@ -50,10 +50,16 @@ struct CardContextMenu: View {
     @Environment(\.foldsNoteParagraphs) private var foldsByDefault
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
 
+    /// Foto e vídeo não "renomeiam": ganham um título, que só aparece no cartão depois que a pessoa o dá.
+    static func renameTitle(for item: BoardItem) -> LocalizedStringKey {
+        guard item.kind == .image || item.kind == .video else { return "Renomear…" }
+        return item.titleSetByUser ? "Editar Título…" : "Adicionar Título…"
+    }
+
     var body: some View {
         Button("Abrir") { actions.open() }
         if offers.rename {
-            Button("Renomear…") { actions.rename?(item.id) }
+            Button(Self.renameTitle(for: item)) { actions.rename?(item.id) }
         }
         if offers.editCaption {
             Button(item.caption == nil ? "Adicionar legenda…" : "Editar legenda…") { actions.editCaption?(item.id) }

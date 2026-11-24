@@ -68,7 +68,7 @@ private func fullItem() -> BoardItem {
         highlights: [PDFHighlight(id: id(35), page: 1, start: 2, length: 3, createdAt: date(35), text: "trecho")],
         attachments: [attachment(34)],
         folderPosition: BoardPoint(x: 3, y: 4),
-        size: BoardSize(width: 200, height: 150))
+        size: BoardSize(width: 200, height: 150), titleSetByUser: true)
 }
 
 // MARK: Campos
@@ -82,7 +82,7 @@ struct BoardItemFieldTests {
         let expected = Set(BoardItem.Field.allCases.map(\.rawValue)).union(["id"])
         let difference = Set(object.keys).symmetricDifference(expected)
         #expect(difference.isEmpty, "propriedade de BoardItem sem BoardItem.Field (ou o contrário): \(difference.sorted())")
-        #expect(BoardItem.Field.allCases.count == 25)
+        #expect(BoardItem.Field.allCases.count == 26)
     }
 
     @Test("Os nomes das propriedades guardadas também são o id e os campos, mesmo que o cartão do teste não as preencha")
@@ -135,6 +135,7 @@ struct BoardItemFieldTests {
         edit(.attachments) { $0.attachments = [] }
         edit(.folderPosition) { $0.folderPosition = nil }
         edit(.size) { $0.size = nil }
+        edit(.titleSetByUser) { $0.titleSetByUser = false }
 
         #expect(Set(edited.keys) == Set(BoardItem.Field.allCases), "falta um caso neste teste")
         for (field, item) in edited {

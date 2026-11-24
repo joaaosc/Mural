@@ -937,8 +937,15 @@ public final class BoardModel {
         guard !isReadOnly else { return refuseEdit(false) }
         guard var item = item(id: itemID) else { return false }
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !clean.isEmpty, clean != item.title else { return false }
-        item.title = clean
+        // Nome vazio tira a marca de "título da pessoa" e deixa o título automático como está.
+        if clean.isEmpty {
+            guard item.titleSetByUser else { return false }
+            item.titleSetByUser = false
+        } else {
+            guard clean != item.title || !item.titleSetByUser else { return false }
+            item.title = clean
+            item.titleSetByUser = true
+        }
         board.update(item)
         persist()
         return true

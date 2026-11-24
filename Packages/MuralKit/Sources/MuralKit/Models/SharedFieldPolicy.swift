@@ -17,7 +17,7 @@ public enum SharedFieldPolicy {
     /// O escopo de cada campo do cartão. O `switch` é exaustivo: um campo novo só compila depois de ganhar um escopo.
     public static func scope(of field: BoardItem.Field) -> Scope {
         switch field {
-        case .keySentences:
+        case .keySentences, .titleSetByUser:
             .local
         case .kind, .title, .createdAt, .parentID, .position, .fileName, .text, .caption, .checklist, .stickyColor, .imageMetadata,
             .tag, .link, .reminder, .music, .contact, .fileReference, .appLink, .colorTag, .tags, .highlights, .attachments,

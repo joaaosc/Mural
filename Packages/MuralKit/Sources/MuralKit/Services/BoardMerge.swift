@@ -392,6 +392,7 @@ public enum BoardMerge {
         case .attachments: target.attachments = source.attachments
         case .folderPosition: target.folderPosition = source.folderPosition
         case .size: target.size = source.size
+        case .titleSetByUser: target.titleSetByUser = source.titleSetByUser
         }
     }
 }
