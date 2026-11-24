@@ -480,6 +480,26 @@ struct SystemLinkPreviewFetcherTests {
         #expect(probe.urls.count == 1)
     }
 
+    @Test("Sem título, o que a página deu vale (ícone) e a reserva completa o que falta (título, site, resumo)")
+    func fallbackFillsTheMissingFieldsAndTheTitlelessPageKeepsItsIcon() async throws {
+        let server = StubServer()
+        let pageIcon = try TestImage.png(width: 64, height: 64)
+        server.respond("/artigo", html: StubPage.html(title: nil, description: nil, siteName: nil, icons: ["/icone.png"]))
+        server.respond("/icone.png", image: pageIcon)
+        let probe = FallbackProbe(
+            returning: FetchedLinkPreview(
+                title: "Título da reserva", siteName: "Site da reserva", summary: "Resumo da reserva",
+                iconData: try TestImage.png(width: 32, height: 32)))
+
+        let preview = try await makeFetcher(probe).fetchPreview(for: server.request("/artigo"))
+
+        #expect(preview.title == "Título da reserva")
+        #expect(preview.siteName == "Site da reserva")
+        #expect(preview.summary == "Resumo da reserva")
+        #expect(preview.iconData == pageIcon, "o ícone da página vale mais que o da reserva")
+        #expect(probe.urls == [server.url("/artigo")])
+    }
+
     @Test("A reserva também completa o ícone quando a página não deu nenhum")
     func fallbackFillsTheIconWhenThePageGivesNone() async throws {
         let server = StubServer()
