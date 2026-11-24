@@ -99,4 +99,23 @@ struct BoardLayoutTests {
         let extent = BoardLayout.extent(of: [link])
         #expect(extent.width == 100 + size.width && extent.height == 50 + size.height)
     }
+
+    @Test("Foto panorâmica sem tamanho gravado nunca fica com lado menor abaixo de 60 pt")
+    func panoramaKeepsAMinimumSide() {
+        func item(_ width: Int, _ height: Int) -> BoardItem {
+            var item = BoardItem(kind: .image, title: "p", position: .zero)
+            item.imageMetadata = ImageMetadata(pixelWidth: width, pixelHeight: height, fileSizeBytes: 1, colorProfile: nil, palette: [])
+            return item
+        }
+        let minimum = BoardLayout.minimumImageSize.width
+        for (width, height) in [(6000, 1000), (20_000, 1000), (1000, 20_000)] {
+            let shown = BoardLayout.cardSize(for: item(width, height))
+            #expect(min(shown.width, shown.height) >= minimum, "\(width):\(height) deu \(shown)")
+            #expect(max(shown.width, shown.height) == 240)
+            // Coerente: o tamanho padrão não é gravado como escolhido, e o mostrado é o mesmo.
+            let standard = BoardSize(width: shown.width, height: shown.height)
+            #expect(BoardLayout.normalizedSize(standard, for: .image, standard: shown) == nil)
+            #expect(BoardLayout.size(of: item(width, height)) == shown)
+        }
+    }
 }

@@ -44,7 +44,10 @@ public enum BoardLayout {
         if item.kind == .image, let meta = item.imageMetadata, meta.pixelWidth > 0, meta.pixelHeight > 0 {
             let longest = 240.0
             let ratio = Double(meta.pixelWidth) / Double(meta.pixelHeight)
-            return ratio >= 1 ? (longest, (longest / ratio).rounded()) : ((longest * ratio).rounded(), longest)
+            // O lado menor nunca passa abaixo do mínimo do redimensionar: uma panorâmica 20:1 não vira uma faixa de 12 pt.
+            let shortest = minimumImageSize.width
+            return ratio >= 1
+                ? (longest, max(shortest, (longest / ratio).rounded())) : (max(shortest, (longest * ratio).rounded()), longest)
         }
         guard item.kind == .appLink, let appLink = item.appLink else { return cardSize(for: item.kind) }
         switch appLink.app {
