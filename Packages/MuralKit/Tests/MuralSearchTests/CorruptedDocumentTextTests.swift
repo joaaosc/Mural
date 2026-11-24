@@ -1,5 +1,6 @@
 import Foundation
 import MuralKit
+import PDFKit
 import Testing
 
 @testable import MuralSearch
@@ -113,6 +114,32 @@ struct CorruptedDocumentTextTests {
             damaged[Int.random(in: 0..<damaged.count, using: &generator)] ^= UInt8.random(in: 1...255, using: &generator)
             let url = try write(damaged, named: "trocado-\(round).epub", in: folder)
             _ = extractNeverThrows(url, kind: .epub, "EPUB com byte trocado (rodada \(round))")
+        }
+    }
+
+    @Test("o PDF protegido por senha, ou que proíbe copiar, não dá texto nem erro; o mesmo PDF sem proteção dá")
+    func protectedPDF() throws {
+        let folder = try DocumentFixtures.makeDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let open = folder.appendingPathComponent("aberto.pdf")
+        let locked = folder.appendingPathComponent("com-senha.pdf")
+        let noCopy = folder.appendingPathComponent("sem-copiar.pdf")
+        DocumentFixtures.writePDF(["Texto que a busca pode ler"], to: open)
+        DocumentFixtures.writePDF(["Texto que a busca não pode ler"], to: locked, userPassword: "segredo")
+        DocumentFixtures.writePDF(["Texto que a busca não pode ler"], to: noCopy, allowsCopying: false)
+        // Controles: sem eles, "vazio" poderia ser só um PDF que não foi gerado direito.
+        #expect(PDFDocument(url: locked)?.isLocked == true, "o PDF de teste com senha não ficou protegido")
+        #expect(PDFDocument(url: noCopy)?.allowsCopying == false, "o PDF de teste sem cópia permite copiar")
+        #expect(extractNeverThrows(open, kind: .pdf, "PDF sem proteção")?.segments.count == 1)
+        #expect(extractNeverThrows(locked, kind: .pdf, "PDF com senha")?.segments.isEmpty == true)
+        #expect(extractNeverThrows(noCopy, kind: .pdf, "PDF sem cópia")?.segments.isEmpty == true)
+        // Protegido e estragado ao mesmo tempo: cortado em vários pontos continua sem texto, sem erro e sem queda.
+        let data = try Data(contentsOf: locked)
+        for length in Set((0..<20).map { data.count * $0 / 20 } + [data.count - 1]) {
+            let url = try write(data.prefix(length), named: "com-senha-cortado-\(length).pdf", in: folder)
+            #expect(
+                extractNeverThrows(url, kind: .pdf, "PDF com senha cortado em \(length)")?.segments.isEmpty == true,
+                "PDF com senha cortado em \(length) de \(data.count): deu texto")
         }
     }
 
