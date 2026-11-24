@@ -1,4 +1,4 @@
-# Mural
+# Buvard
 
 App de macOS 27 em SwiftUI para reunir referências visuais num mural: imagens, vídeos,
 PDFs, notas, post-its, listas e links. O conteúdo entra colando (⌘V), arrastando para a janela,
@@ -87,7 +87,7 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   mais. Murais com imagem em nota usam a versão 5 do formato.
 - **Salvar no Notas**, na pílula da página e no menu do cartão (nota, sticker e lista): abre o
   painel do próprio Notas já preenchido, com títulos, listas, tarefas e imagens. Cada vez cria uma
-  nota nova; o Mural não lê nem atualiza notas do Notas.
+  nota nova; o Buvard não lê nem atualiza notas do Notas.
 
 ## Marcar vários cartões
 
@@ -132,7 +132,7 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   página. Vale para Copiar Link, o endereço da barra e favoritos ou itens da Lista de Leitura
   copiados no Safari, que já trazem título, resumo e imagem; vários endereços, um por linha,
   viram um cartão cada.
-- **Página no detalhe**: abrir o cartão mostra a página dentro do Mural, com página anterior e
+- **Página no detalhe**: abrir o cartão mostra a página dentro do Buvard, com página anterior e
   próxima, Abrir no navegador, Copiar link e Usar como prévia (o trecho visível vira a imagem
   do cartão). Só `http` e `https` abrem dentro; e-mail, telefone, mensagem e FaceTime vão para
   o app do sistema.
@@ -147,19 +147,19 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   e ⌘V no mural, ou um link `music.apple.com` copiado (Compartilhar › Copiar Link), fazem o mesmo.
   A capa vem no próprio arrasto ou é baixada e guardada em `LinkPreviews/`.
 - **Tocar**: o botão sobre a capa (aparece com o ponteiro em cima), o menu do cartão ou a página
-  tocam pelo Apple Music dentro do Mural, um cartão por vez; o Tocando Agora do macOS mostra a faixa.
+  tocam pelo Apple Music dentro do Buvard, um cartão por vez; o Tocando Agora do macOS mostra a faixa.
   Na primeira vez o macOS pede acesso ao Apple Music. Sem assinatura, aparece a oferta da Apple;
   "Abrir no Música" leva ao app. Apagar o cartão ou fechar o mural para a música.
 - **Página**: capa grande, Tocar e Abrir no Música e, em álbuns e playlists, as faixas; clicar numa
   faixa toca a partir dela. Faixa copiada ou link colado sem capa ganham a capa do catálogo depois
   que o acesso é dado.
-- Uma playlist sua chega só com o nome: o Mural a procura na biblioteca ao tocar e avisa se houver
+- Uma playlist sua chega só com o nome: o Buvard a procura na biblioteca ao tocar e avisa se houver
   duas com o mesmo nome.
 - Murais com música usam a versão 8 do formato.
 
 ## Fotos e integrações nativas
 
-- **Fotos…**, na barra de criação, abre o seletor do sistema para imagens e vídeos. A seleção é múltipla, preserva a âncora e a pasta capturadas antes do seletor e não pede acesso global à biblioteca. O Mural recebe arquivos por staging cancelável dentro do sandbox, preserva HEIC/HEIF quando a representação fornece esse tipo e mostra falhas parciais sem desfazer os itens concluídos.
+- **Fotos…**, na barra de criação, abre o seletor do sistema para imagens e vídeos. A seleção é múltipla, preserva a âncora e a pasta capturadas antes do seletor e não pede acesso global à biblioteca. O Buvard recebe arquivos por staging cancelável dentro do sandbox, preserva HEIC/HEIF quando a representação fornece esse tipo e mostra falhas parciais sem desfazer os itens concluídos.
 - Arquivos, Lembretes e Apple Music seguem os caminhos públicos já implementados. Contatos continua como snapshot planejado. Mail, Mensagens e outros apps sem API pública de leitura geral só entram por copiar/colar, compartilhar, arrastar ou arquivos fornecidos pelo usuário.
 - **Cartões de apps da Apple**: a barra de criação tem Notas (título e link), Atalhos (abrir; "Rodar" só em mural próprio), Mapas (mapa e endereço), Calendário (evento escolhido, com permissão pedida só ao usar) e Tempo (previsão do WeatherKit, com a marca e as fontes de dados da Apple). Colar ou soltar o link do app também cria o cartão. Murais com esses cartões usam a versão 18 do formato.
 - **Referência a arquivo**: qualquer arquivo ou pasta de tipo não suportado vira um cartão que aponta para o original, sem copiá-lo; vale só neste Mac e mostra "não encontrado" (com botão para apagar) quando o arquivo some.
@@ -168,59 +168,59 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 
 ## Barra de menus
 
-- **Ícone do Mural na barra de menus**, enquanto o app está aberto (mesmo sem janela): abre um painel
+- **Ícone do Buvard na barra de menus**, enquanto o app está aberto (mesmo sem janela): abre um painel
   de vidro com a **vitrine dos murais**, em 3D como o Cover Flow, com reflexo. Cada capa mostra o mural
   inteiro, desenhada com os próprios cartões; as laterais ficam escurecidas, mais a cada passo para longe
   do centro, e a do centro, sem véu, é a escolhida. O centro começa no último mural usado pelo painel;
   senão, no da aba ativa; senão, no editado por último. ← → ou dois dedos trocam de mural, digitar
   letras procura pelo nome e Return abre o mural do centro. Visualizar › Abrir Painel de Murais abre o mesmo painel no meio da tela.
 - **⌘` de qualquer app** abre e fecha o painel (outra combinação, ou nenhuma, nos Ajustes). Com dois
-  Mural abertos, só o que mostra o ícone responde ao atalho.
+  Buvard abertos, só o que mostra o ícone responde ao atalho.
 - **Arrastar o painel** pelo fundo o muda de lugar, e ele reabre ali; nos Ajustes dá para desligar
   isso ou voltar o painel para junto do ícone.
 - **Editor de texto a um Tab**: sob a vitrine fica sempre a linha "Abrir editor de texto…". **Tab** a realça
-  e Return (ou um clique nela) abre o editor (o Editor do Mural, ver "Editor de texto" abaixo); Tab de novo, ⇧Tab ou Esc
+  e Return (ou um clique nela) abre o editor (o Editor do Buvard, ver "Editor de texto" abaixo); Tab de novo, ⇧Tab ou Esc
   voltam à vitrine (nela, Esc fecha o painel).
   Return na vitrine, um clique na capa do centro ou ⌘↩ abrem o mural no app. Quando há música tocando,
   a capa do mural de onde ela vem ganha um selo animado (parado se estiver pausada). As capas ficam em
   `BoardCovers/`, ao lado dos murais, e são refeitas quando o mural muda.
-- **Sem janela, fora do Dock**: com a janela fechada, o Mural sai do Dock e fica só o ícone na barra de
+- **Sem janela, fora do Dock**: com a janela fechada, o Buvard sai do Dock e fica só o ícone na barra de
   menus; abrir um mural pelo painel (ou o app pelo Finder) traz a janela, o Dock e os menus de volta.
-  Com mais de um Mural aberto (o instalado e uma cópia de desenvolvimento), só um mostra o ícone: o de
+  Com mais de um Buvard aberto (o instalado e uma cópia de desenvolvimento), só um mostra o ícone: o de
   Aplicativos e, entre cópias, o aberto há mais tempo.
-- **Ajustes** (a engrenagem do painel, ⌘, ou Mural › Ajustes…): na aba Geral, **Abrir ao Iniciar
-  Sessão** (começa desligado; também no menu Mural), com o qual o Mural fica só na barra de menus, sem
-  janela, e **Sair do Mural**; na aba Painel, o atalho e o lugar do painel. Se o macOS pedir,
+- **Ajustes** (a engrenagem do painel, ⌘, ou Buvard › Ajustes…): na aba Geral, **Abrir ao Iniciar
+  Sessão** (começa desligado; também no menu Buvard), com o qual o Buvard fica só na barra de menus, sem
+  janela, e **Sair do Buvard**; na aba Painel, o atalho e o lugar do painel. Se o macOS pedir,
   "Permitir nos Ajustes do Sistema…" leva aos Itens de Início de Sessão.
 
 ## Editor de texto
 
-- **Editor do Mural**: o editor de texto abre como um app próprio, com ícone no Dock, ⌘-Tab e menus (Arquivo › Novo e
-  Colar no Mural… ⌘↩, Editar com as formatações e Inserir, Formatar com negrito e itálico). Vai dentro do pacote do Mural
-  (`Mural.app/Contents/Helpers/Editor do Mural.app`), com sandbox e contêiner próprios, e só abre quando a pessoa pede: a
+- **Editor do Buvard**: o editor de texto abre como um app próprio, com ícone no Dock, ⌘-Tab e menus (Arquivo › Novo e
+  Colar no Mural… ⌘↩, Editar com as formatações e Inserir, Formatar com negrito e itálico). Vai dentro do pacote do Buvard
+  (`Buvard.app/Contents/Helpers/Editor do Buvard.app`), com sandbox e contêiner próprios, e só abre quando a pessoa pede: a
   linha "Abrir editor de texto…" do painel ou Janela › Abrir Editor de Texto (com ele aberto, só volta para a frente com o
-  texto que tinha). Fechar a janela fecha o editor; sair do Mural também (o editor guarda o texto sozinho, ver abaixo).
+  texto que tinha). Fechar a janela fecha o editor; sair do Buvard também (o editor guarda o texto sozinho, ver abaixo).
 - **Colar no Mural…** (⌘↩ ou o botão da barra): o texto (com as imagens coladas e os cartões embutidos) vai para a pasta do
-  grupo de apps (`Outbox/<id>/`), o editor abre `mural://paste?draft=<id>` no Mural que o contém e a galeria "Colar no
-  Mural" aparece no Mural. Com o Mural fechado, ele abre só com a galeria, sem a janela dos murais atrás (depois do colar
+  grupo de apps (`Outbox/<id>/`), o editor abre `mural://paste?draft=<id>` no Buvard que o contém e a galeria "Colar no
+  Mural" aparece no Buvard. Com o Buvard fechado, ele abre só com a galeria, sem a janela dos murais atrás (depois do colar
   fica sem janela, com o Dock e o ícone da barra de menus para abrir os murais). Ao colar, o editor mostra "Colado em
-  <mural>" e apaga a pasta; o texto continua no editor. Fechar a galeria sem colar mostra "Cancelado no Mural" no editor por
-  alguns segundos (o Mural grava `cancelled.json` ao lado do rascunho); voltar a escrever no editor também encerra a espera.
-  O Mural lê o rascunho fora da thread principal e copia as imagens para a pasta temporária dele (`MuralEditorDraft-<id>`,
+  <mural>" e apaga a pasta; o texto continua no editor. Fechar a galeria sem colar mostra "Cancelado no Buvard" no editor por
+  alguns segundos (o Buvard grava `cancelled.json` ao lado do rascunho); voltar a escrever no editor também encerra a espera.
+  O Buvard lê o rascunho fora da thread principal e copia as imagens para a pasta temporária dele (`MuralEditorDraft-<id>`,
   apagada quando a galeria fecha); vão até 50 imagens, 64 MB cada e 128 MB somadas. Um endereço de rascunho que não existe
   mais não mostra nada. Rascunhos esquecidos saem depois de um dia.
 - No editor separado não há "Lembrete…" (pediria acesso ao app Lembretes), e "Música…" procura no Apple Music pelo próprio
   editor (com rede; exige o serviço MusicKit ligado no portal para `com.joaocosta.Mural.Editor`). Os cartões embutidos
   aparecem numa tira simples; no mural ficam como sempre.
 - **Ajustes › Geral › Abrir o editor de texto como app separado** (ligado): desligado, o editor abre numa janela do próprio
-  Mural, como antes, com a tira dos cartões e os lembretes do Mural, e o Dock mostra um ícone só.
+  Buvard, como antes, com a tira dos cartões e os lembretes do Buvard, e o Dock mostra um ícone só.
 - **Texto guardado e encerramento**: o editor separado guarda o texto sozinho, com os cartões embutidos e as imagens, na pasta
   `Application Support/EditorAutosave` do contêiner dele (um segundo depois da última mudança, ao fechar a janela e ao sair) e o
-  restaura ao abrir. Fechar a janela e sair (⌘Q) não perguntam nada: gravam e saem. Quando o Mural sai (⌘Q ou Sair do Mural na
+  restaura ao abrir. Fechar a janela e sair (⌘Q) não perguntam nada: gravam e saem. Quando o Buvard sai (⌘Q ou Sair do Buvard na
   barra de menus), o editor grava o texto e sai junto (regra 2.4.5(iii) da revisão da App Store), sem perder nada; assim, há dois
-  ícones no Dock só enquanto a pessoa escreve (sem janela, o Mural já sai do Dock). Arquivo › Novo continua perguntando, porque
+  ícones no Dock só enquanto a pessoa escreve (sem janela, o Buvard já sai do Dock). Arquivo › Novo continua perguntando, porque
   apaga o texto guardado; texto vazio não deixa rascunho. Uma gravação que falha (imagens além dos tetos do rascunho, por
-  exemplo) mantém o rascunho anterior. O editor do próprio Mural (Ajustes desligados) não guarda o texto e continua perguntando
+  exemplo) mantém o rascunho anterior. O editor do próprio Buvard (Ajustes desligados) não guarda o texto e continua perguntando
   antes de descartar.
 
 ## Murais compartilhados pelo iCloud
@@ -232,7 +232,7 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   aparece em todos os Macs dela. Cada mural é uma zona do CloudKit, sincronizada pelo `CKSyncEngine`, sem
   servidor próprio e dentro do sandbox. Parar de compartilhar só tira as pessoas; **Tirar do iCloud…** deixa o
   mural só neste Mac; quem recebeu pode **Sair do mural compartilhado**.
-- **Cópias no iCloud Drive**: a pasta Mural do iCloud Drive guarda uma cópia (`.mural`) de cada mural da
+- **Cópias no iCloud Drive**: a pasta Buvard do iCloud Drive guarda uma cópia (`.mural`) de cada mural da
   pessoa; os recebidos de outras pessoas não. Só o Mac onde o mural mudou regrava a cópia, e ela só sai da
   pasta quando a pessoa exclui o mural. Abrir uma cópia pelo Finder abre o mural, se ele está no Mac. Dá para
   desligar em Ajustes › Geral (as cópias que já existem ficam).
@@ -257,7 +257,7 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 - Para o iCloud: o App ID com iCloud (CloudKit e iCloud Documents, container `iCloud.com.joaocosta.Mural`),
   e Push Notifications, e um perfil de provisionamento que inclua tudo (um build
   com `-allowProvisioningUpdates` os registra). Sem o entitlement do CloudKit, a sincronização fica desligada;
-  sem o do iCloud Documents, não há cópias no iCloud Drive. A pasta Mural só aparece no iCloud Drive depois
+  sem o do iCloud Documents, não há cópias no iCloud Drive. A pasta Buvard só aparece no iCloud Drive depois
   de o número da build subir (`CLOUD_BUILD_NUMBER`).
 
 ## Estrutura
@@ -265,8 +265,8 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 | Pasta | Conteúdo |
 | --- | --- |
 | `Packages/MuralKit` | Domínio sem interface: modelos, importação, gravação, paleta, estado observável, junção de edições, leitura da área de transferência (`MuralKit`) e sincronização com o iCloud (`MuralSync`). |
-| `Packages/MuralEditorKit` | O editor de texto compartilhado pelo Mural e pelo Editor do Mural: documento, campo de texto, barra, menus, rascunho (`TextEditorDraft`), caixa de saída do grupo (`EditorOutbox`) e o que cada app fornece (`EditorServices`). |
-| `Editor/` | O Editor do Mural, app auxiliar que vai em `Mural.app/Contents/Helpers`. |
+| `Packages/MuralEditorKit` | O editor de texto compartilhado pelo Buvard e pelo Editor do Buvard: documento, campo de texto, barra, menus, rascunho (`TextEditorDraft`), caixa de saída do grupo (`EditorOutbox`) e o que cada app fornece (`EditorServices`). |
+| `Editor/` | O Editor do Buvard, app auxiliar que vai em `Buvard.app/Contents/Helpers`. |
 | `Mural/` | App: telas organizadas por área (`Tabs`, `Board`, `Collection`, `Detail`, `Cards`, `Chrome`, `Navigation`, `Input`, `Media`, `Style`, `MenuBar` com o painel da barra de menus, `Covers` com as capas da vitrine e `Cloud` com a ligação ao iCloud). |
 | `MuralTests/` | Testes do app com Swift Testing. |
 | `MuralUITests/` | Testes de interface que abrem o app com um mural de teste isolado. |
@@ -286,7 +286,7 @@ UI=1 scripts/verify.sh     # inclui os testes de interface (exigem o modo de aut
 scripts/ui-tests.sh        # só os de interface; esperam o Mac ficar livre de outros testes
 swift test --package-path Packages/MuralKit
 swift test --package-path Packages/MuralEditorKit   # editor de texto, rascunho e caixa de saída
-xcodebuild -project Mural.xcodeproj -scheme Mural -destination 'platform=macOS' build
+xcodebuild -project Buvard.xcodeproj -scheme Buvard -destination 'platform=macOS' build
 swift format -i -r Mural MuralTests MuralUITests Packages/MuralKit/Sources Packages/MuralKit/Tests
 scripts/release.sh 1.1.0             # release: versão, tag e envio da main com a tag (pergunta antes de enviar)
 scripts/release.sh 1.0.6 --stable    # tag terminada em -stable; --check só confere, --no-push não envia

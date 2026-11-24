@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Faz um release do Mural num comando: sobe a versão em Config/Project.xcconfig, cria a tag e envia a main e a tag
+# Faz um release do Buvard num comando: sobe a versão em Config/Project.xcconfig, cria a tag e envia a main e a tag
 # juntas para o GitHub, onde o Xcode Cloud começa a build de release.
 #
 # Uso:
@@ -89,7 +89,7 @@ fi
 [[ "$branch" == main ]] || die "o release sai da main (agora: ${branch:-HEAD solto}); volte com: git switch main"
 git rev-parse --quiet --verify "refs/tags/$tag" >/dev/null && die "a tag $tag já existe"
 # Um número fixo no projeto passa por cima do xcconfig, aqui e no Xcode Cloud: todas as builds sairiam com ele.
-fixed="$(grep -E '"CURRENT_PROJECT_VERSION"' Mural.xcodeproj/project.xcproj | grep -v -F '"$(CLOUD_BUILD_NUMBER)"' || true)"
+fixed="$(grep -E '"CURRENT_PROJECT_VERSION"' Buvard.xcodeproj/project.xcproj | grep -v -F '"$(CLOUD_BUILD_NUMBER)"' || true)"
 [[ -z "$fixed" ]] || die "o projeto fixa CURRENT_PROJECT_VERSION; volte para \$(CLOUD_BUILD_NUMBER) com: xcrun xcodeproj setting set CURRENT_PROJECT_VERSION '\$(CLOUD_BUILD_NUMBER)' --target Mural"
 mural_release_tag_version "$tag" "$root" >/dev/null || exit 1
 git fetch --quiet "$remote" main || die "não deu para ler a main de $remote"
@@ -111,7 +111,7 @@ if [[ "$current" != "$version" ]]; then
 else
     git commit --quiet -m "Sobe a build local para $next_build" -- Config/Project.xcconfig
 fi
-git tag -a "$tag" -m "Mural $version (build $next_build)"
+git tag -a "$tag" -m "Buvard $version (build $next_build)"
 
 pending="$(git rev-list --count "$remote/main..main")"
 echo "Pronto: $tag, com $pending commits na main ainda não enviados para $remote:"

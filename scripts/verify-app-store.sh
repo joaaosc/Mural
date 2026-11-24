@@ -3,7 +3,7 @@
 # O .app dentro do archive normalmente ainda tem assinatura de desenvolvimento.
 set -euo pipefail
 if [[ $# != 1 || "$1" == --help ]]; then
-    echo 'Uso: scripts/verify-app-store.sh /caminho/Mural.pkg (ou Mural.app exportado)'
+    echo 'Uso: scripts/verify-app-store.sh /caminho/Buvard.pkg (ou Buvard.app exportado)'
     [[ "${1:-}" == --help ]] && exit 0
     exit 2
 fi
@@ -13,11 +13,11 @@ trap 'rm -rf "$work"' EXIT
 if [[ "$input" == *.pkg ]]; then
     pkgutil --check-signature "$input"
     pkgutil --expand-full "$input" "$work/package"
-    app="$(find "$work/package" -type d -name Mural.app -print -quit)"
+    app="$(find "$work/package" -type d -name Buvard.app -print -quit)"
 else
     app="$input"
 fi
-[[ -d "$app/Contents" ]] || { echo 'Mural.app não encontrado.' >&2; exit 1; }
+[[ -d "$app/Contents" ]] || { echo 'Buvard.app não encontrado.' >&2; exit 1; }
 # Imprime os diagnósticos mesmo se a validação falhar (inclusive o DR problemático).
 codesign -d --verbose=4 "$app" 2> "$work/signature.txt"
 cat "$work/signature.txt"
@@ -59,7 +59,7 @@ if ent.get('com.apple.developer.aps-environment') != 'production':
     errors.append('com.apple.developer.aps-environment deveria ser "production" na distribuição.')
 if ent.get('com.apple.developer.icloud-container-environment') == 'Development':
     errors.append('O iCloud está no ambiente Development; a distribuição usa Production.')
-# Murais compartilhados (CloudKit), cópias na pasta Mural do iCloud Drive (CloudDocuments).
+# Murais compartilhados (CloudKit), cópias na pasta Buvard do iCloud Drive (CloudDocuments).
 container = 'iCloud.com.joaocosta.Mural'
 for service in ('CloudKit', 'CloudDocuments'):
     if service not in (ent.get('com.apple.developer.icloud-services') or []):
@@ -81,8 +81,8 @@ for key in ('NSRemindersFullAccessUsageDescription', 'NSAppleMusicUsageDescripti
 if info.get('CKSharingSupported') is not True:
     errors.append('CKSharingSupported deveria ser YES: sem ele o convite do iCloud não abre o app.')
 drive = (info.get('NSUbiquitousContainers') or {}).get(container) or {}
-if drive.get('NSUbiquitousContainerIsDocumentScopePublic') is not True or drive.get('NSUbiquitousContainerName') != 'Mural':
-    errors.append('NSUbiquitousContainers sem a pasta pública "Mural" do iCloud Drive.')
+if drive.get('NSUbiquitousContainerIsDocumentScopePublic') is not True or drive.get('NSUbiquitousContainerName') != 'Buvard':
+    errors.append('NSUbiquitousContainers sem a pasta pública "Buvard" do iCloud Drive.')
 manifest = app / 'Contents/Resources/PrivacyInfo.xcprivacy'
 if not manifest.exists():
     errors.append('PrivacyInfo.xcprivacy não foi incluído no produto.')
@@ -93,7 +93,7 @@ else:
     for category, reason in [('UserDefaults', 'CA92.1'), ('FileTimestamp', 'C617.1'), ('DiskSpace', 'E174.1')]:
         if reason not in reasons.get('NSPrivacyAccessedAPICategory' + category, []):
             errors.append(f'Manifesto sem {category}: {reason}')
-# Auxiliar embutido (Editor do Mural): sandbox, mesmo App Group, manifesto e mesma versão do app.
+# Auxiliar embutido (Editor do Buvard): sandbox, mesmo App Group, manifesto e mesma versão do app.
 import subprocess
 helpers = sorted((app / 'Contents/Helpers').glob('*.app'))
 if not helpers:

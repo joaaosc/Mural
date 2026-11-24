@@ -33,7 +33,7 @@ APPLESCRIPT
 notify() {
     osascript - "$1" >/dev/null <<'APPLESCRIPT'
 on run argv
-    display notification (item 1 of argv) with title "Mural"
+    display notification (item 1 of argv) with title "Buvard"
 end run
 APPLESCRIPT
 }
@@ -50,7 +50,7 @@ suggested="${parts[1]}.${parts[2]}.$(( parts[3] + 1 ))"
 choice="$(osascript - "Versão do release (agora: $current)" "$suggested" "Cancelar" "Release" "Release estável" <<'APPLESCRIPT'
 on run argv
     activate
-    set reply to display dialog (item 1 of argv) default answer (item 2 of argv) buttons {item 3 of argv, item 4 of argv, item 5 of argv} default button (item 5 of argv) cancel button (item 3 of argv) with title "Mural"
+    set reply to display dialog (item 1 of argv) default answer (item 2 of argv) buttons {item 3 of argv, item 4 of argv, item 5 of argv} default button (item 5 of argv) cancel button (item 3 of argv) with title "Buvard"
     return (button returned of reply) & tab & (text returned of reply)
 end run
 APPLESCRIPT
@@ -73,7 +73,7 @@ O Xcode Cloud começa a build de release quando a tag chegar."
 osascript - "$question" "Cancelar" "Enviar" >/dev/null <<'APPLESCRIPT' || exit 0
 on run argv
     activate
-    display dialog (item 1 of argv) buttons {item 2 of argv, item 3 of argv} default button (item 3 of argv) cancel button (item 2 of argv) with title "Mural"
+    display dialog (item 1 of argv) buttons {item 2 of argv, item 3 of argv} default button (item 3 of argv) cancel button (item 2 of argv) with title "Buvard"
 end run
 APPLESCRIPT
 

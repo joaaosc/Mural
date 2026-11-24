@@ -50,7 +50,7 @@ run_capture_process() {
 }
 
 cat > "$REPORT" <<EOF
-# Mural performance audit
+# Buvard performance audit
 
 - Started: $(date -u '+%Y-%m-%dT%H:%M:%SZ')
 - Repository: $ROOT
@@ -86,7 +86,7 @@ run_logged domain-tests swift test --package-path Packages/MuralKit
 # source-code failure.
 run_logged focused-release-tests \
     mobilebuildmcp --style minimal macos test \
-    --scheme Mural --configuration Release \
+    --scheme Buvard --configuration Release \
     --derived-data-path "$OUT/DerivedData-Release-Tests" \
     --extra-args ENABLE_TESTABILITY=YES \
     '-only-testing:MuralTests/PerformanceBaselineTests' \
@@ -97,7 +97,7 @@ run_logged focused-release-tests \
 run_logged ui-test-idle-check scripts/check-tests-idle.sh ui
 run_logged ui-performance-tests \
     env TEST_RUNNER_MURAL_PERF=1 mobilebuildmcp --style minimal macos test \
-    --scheme Mural --configuration Release \
+    --scheme Buvard --configuration Release \
     --derived-data-path "$OUT/DerivedData-UI-Performance" \
     --extra-args ENABLE_TESTABILITY=YES \
     '-only-testing:MuralUITests/MuralUITests/testPerformanceFixtureScrollAndZoom'
@@ -153,14 +153,14 @@ fi
 # their instrumentation changes CPU, memory and time enough to invalidate benchmark values.
 run_logged address-sanitizer \
     mobilebuildmcp --style minimal macos test \
-    --scheme Mural --configuration Debug \
+    --scheme Buvard --configuration Debug \
     --derived-data-path "$OUT/DerivedData-ASan" \
     --extra-args ENABLE_TESTABILITY=YES -enableAddressSanitizer YES \
     '-only-testing:MuralTests/BoardModelTests' \
     '-only-testing:MuralTests/AppLaunchTests'
 run_logged thread-sanitizer \
     mobilebuildmcp --style minimal macos test \
-    --scheme Mural --configuration Debug \
+    --scheme Buvard --configuration Debug \
     --derived-data-path "$OUT/DerivedData-TSan" \
     --extra-args ENABLE_TESTABILITY=YES -enableThreadSanitizer YES \
     '-only-testing:MuralTests/AppLaunchTests' \
@@ -169,12 +169,12 @@ run_logged thread-sanitizer \
 
 run_logged release-build \
     mobilebuildmcp --style minimal macos build \
-    --scheme Mural --configuration Release \
+    --scheme Buvard --configuration Release \
     --derived-data-path "$OUT/DerivedData-Release-App"
-APP="$OUT/DerivedData-Release-App/Build/Products/Release/Mural.app"
+APP="$OUT/DerivedData-Release-App/Build/Products/Release/Buvard.app"
 if [ -d "$APP" ]; then
     record release-app verified
-    printf 'Release app: [Mural.app](%s) (verified)\n\n' "$APP" >> "$REPORT"
+    printf 'Release app: [Buvard.app](%s) (verified)\n\n' "$APP" >> "$REPORT"
 else
     record release-app inconclusive
     printf 'Release app was not produced (inconclusive).\n\n' >> "$REPORT"
@@ -184,7 +184,7 @@ PID=""
 if [ -d "$APP" ]; then
     open -n "$APP" --args -manualTesting -performanceFixture >"$OUT/launch.log" 2>&1
     sleep 5
-    PID=$(pgrep -n -f "$APP/Contents/MacOS/Mural" 2>/dev/null || true)
+    PID=$(pgrep -n -f "$APP/Contents/MacOS/Buvard" 2>/dev/null || true)
 fi
 
 cat >> "$REPORT" <<EOF
@@ -206,7 +206,7 @@ if [ -n "$PID" ]; then
             xcrun xctrace toc --input "$trace" >"$OUT/$slug-toc.txt" 2>&1 || true
         fi
         if [ "$instrument" = "Time Profiler" ] && [ -e "$trace" ]; then
-            track="Mural ($PID)"
+            track="Buvard ($PID)"
             xcrun xctrace show --input "$trace" --track "$track" \
                 --summary 'Summary: CPU Usage' >"$OUT/time-profiler-cpu-summary.txt" 2>&1
             summary_code=$?
@@ -228,7 +228,7 @@ if [ -n "$PID" ]; then
     run_capture_process leaks "$PID" leaks
     run_capture_process heap "$PID" heap
     run_capture_process vmmap "$PID" vmmap -summary
-    log show --last 10m --style compact --predicate 'process == "Mural"' >"$OUT/mural-log-show.txt" 2>&1
+    log show --last 10m --style compact --predicate 'process == "Buvard"' >"$OUT/mural-log-show.txt" 2>&1
     code=$?
     if [ "$code" -eq 0 ]; then result=verified; else result=inconclusive; fi
     record unified-log "$result"
@@ -251,7 +251,7 @@ else
     printf 'The Release fixture app did not yield a process PID; Time Profiler, Allocations, Leaks, heap, vmmap and runtime logs are inconclusive.\n\n' >> "$REPORT"
 fi
 
-find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 1 -type f -name 'Mural*' -newer "$START_MARKER" -print >"$OUT/recent-crash-reports.txt" 2>/dev/null || true
+find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 1 -type f -name 'Buvard*' -newer "$START_MARKER" -print >"$OUT/recent-crash-reports.txt" 2>/dev/null || true
 record crash-report-scan verified
 printf 'Recent DiagnosticReports listing: [recent-crash-reports.txt](%s). An empty file means no matching report was found after audit start.\n\n' "$OUT/recent-crash-reports.txt" >> "$REPORT"
 

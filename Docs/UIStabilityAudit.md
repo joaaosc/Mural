@@ -105,19 +105,19 @@ O registro local `panic-full-2026-10-29-231558.0002.panic` contém:
 - 14 arquivos de swap e indicação de pouco espaço disponível para swap.
 - `xctrace`, PID 87547, com 16.352.737.608 bytes de memória residente, o maior consumidor listado no momento da falha. É o PID da captura desta rodada.
 
-Essa evidência sustenta que o perfilamento contribuiu fortemente para a pressão de recursos. Não prova, sozinho, a causa única do kernel panic, nem permite atribuir a falha ao código do Mural. Não existe traço legível para identificar a view responsável pelos atrasos. Não repetir a mesma captura sem um procedimento com limites de recursos e preservação do diagnóstico.
+Essa evidência sustenta que o perfilamento contribuiu fortemente para a pressão de recursos. Não prova, sozinho, a causa única do kernel panic, nem permite atribuir a falha ao código do Buvard. Não existe traço legível para identificar a view responsável pelos atrasos. Não repetir a mesma captura sem um procedimento com limites de recursos e preservação do diagnóstico.
 
-Na primeira conferência após o reinício, os dois commits continuavam intactos; não havia processos de teste/perfilamento ativos. A sessão normal do Mural foi preservada. O sistema ainda apresentava carga muito alta, por isso os testes foram adiados até a retomada descrita abaixo.
+Na primeira conferência após o reinício, os dois commits continuavam intactos; não havia processos de teste/perfilamento ativos. A sessão normal do Buvard foi preservada. O sistema ainda apresentava carga muito alta, por isso os testes foram adiados até a retomada descrita abaixo.
 
 ### Disponibilidade das evidências
 
 Os resultados e capturas da rodada estavam em `/tmp/mural-ui-audit-*`. Esse diretório temporário foi limpo no reinício, inclusive o relatório preliminar e a captura SwiftUI. Os números e resultados acima foram obtidos e conferidos antes da interrupção, mas os bundles e imagens não estão mais disponíveis para nova inspeção. Este documento é o registro persistente; não apresentar os caminhos temporários antigos como evidência ainda acessível.
 
-Há registros locais anteriores de CPU do Mural em execução de testes, inclusive um relatório de 22:19 com aproximadamente 97% de CPU por 93 s. Ele precede esta auditoria e não demonstra regressão causada por estes commits.
+Há registros locais anteriores de CPU do Buvard em execução de testes, inclusive um relatório de 22:19 com aproximadamente 97% de CPU por 93 s. Ele precede esta auditoria e não demonstra regressão causada por estes commits.
 
 ## Verificação final após a retomada
 
-Com o sistema recuperado, a instância normal do Mural foi encerrada pelo comando normal do aplicativo, sem encerramento forçado. O verificador de exclusividade de testes liberou a execução. Não foi iniciada outra captura com Instruments nem repetida a carga de 2.000 cartões.
+Com o sistema recuperado, a instância normal do Buvard foi encerrada pelo comando normal do aplicativo, sem encerramento forçado. O verificador de exclusividade de testes liberou a execução. Não foi iniciada outra captura com Instruments nem repetida a carga de 2.000 cartões.
 
 Foram realizadas duas execuções sequenciais em Debug, com destino explícito `platform=macOS` e `-parallel-testing-enabled NO`:
 

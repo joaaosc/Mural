@@ -1,9 +1,9 @@
 #!/bin/sh
 # Espera o Mac ficar livre de outros testes antes de começar os nossos: os testes do app abrem uma
-# janela do Mural e os de interface tomam a tela e o mouse, então duas rodadas juntas se derrubam.
+# janela do Buvard e os de interface tomam a tela e o mouse, então duas rodadas juntas se derrubam.
 # Conta como ocupado: xcodebuild rodando testes, executor de testes de interface (*-Runner.app) e
-# cópia de teste do Mural (-uiTesting, -manualTesting ou dentro de test-products). Com o argumento
-# "ui", qualquer Mural aberto também conta, porque a cópia de teste tem o mesmo identificador.
+# cópia de teste do Buvard (-uiTesting, -manualTesting ou dentro de test-products). Com o argumento
+# "ui", qualquer Buvard aberto também conta, porque a cópia de teste tem o mesmo identificador.
 # Libera depois de 5 s seguidos sem nada disso. Espera até IDLE_WAIT segundos (padrão 20) e, se
 # continuar ocupado, lista os processos e sai com erro.
 set -eu
@@ -33,7 +33,7 @@ busy() {
                 esac
                 ;;
             *"-Runner.app/Contents/MacOS/"*) ;;
-            *"/Mural.app/Contents/MacOS/Mural"*)
+            *"/Buvard.app/Contents/MacOS/Buvard"* | *"/Mural.app/Contents/MacOS/Mural"*)
                 if [ "$MODE" != ui ]; then
                     case "$args" in
                         *-uiTesting* | *-manualTesting* | */test-products/*) ;;
@@ -58,7 +58,7 @@ while :; do
     else
         quiet=0
         if [ "$waited" -ge "$WAIT" ]; then
-            echo "Outro teste está usando o Mac (ou há um Mural aberto). Espere terminar ou feche e rode de novo:" >&2
+            echo "Outro teste está usando o Mac (ou há um Buvard aberto). Espere terminar ou feche e rode de novo:" >&2
             echo "$found" >&2
             exit 1
         fi

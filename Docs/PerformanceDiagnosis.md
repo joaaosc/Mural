@@ -137,7 +137,7 @@ Para repetir a verificação do recorte sem abrir o Xcode:
 
 ```sh
 scripts/check-tests-idle.sh ui
-rtk xcodebuild -project Mural.xcodeproj -scheme Mural \
+rtk xcodebuild -project Buvard.xcodeproj -scheme Buvard \
   -configuration Release ENABLE_TESTABILITY=YES \
   -destination 'platform=macOS' -parallel-testing-enabled NO \
   -only-testing:MuralTests/CanvasRenderCullingTests test \

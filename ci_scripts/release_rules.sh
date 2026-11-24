@@ -1,4 +1,4 @@
-# Regras de versão do Mural, num lugar só: o Xcode Cloud (ci_pre_xcodebuild.sh) e o release local (scripts/release.sh)
+# Regras de versão do Buvard, num lugar só: o Xcode Cloud (ci_pre_xcodebuild.sh) e o release local (scripts/release.sh)
 # usam estas funções, para as duas pontas nunca discordarem sobre qual tag vira build de release.
 #
 # Arquivo para `source` em zsh; não é um dos scripts que o Xcode Cloud roda sozinho (esses têm nome fixo).
