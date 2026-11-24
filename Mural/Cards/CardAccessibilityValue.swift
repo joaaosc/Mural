@@ -72,6 +72,8 @@ enum CardAccessibilityValue {
             if let due = item.reminder?.dueDescription(now: now, calendar: calendar) {
                 parts.append(due.isOverdue ? "Atrasado, prazo: \(due.text)" : "Prazo: \(due.text)")
             }
+            if item.reminder?.isMissing == true { parts.append("apagado no Lembretes") }
+            if item.reminder?.isDetached == true { parts.append("importado") }
             if item.reminder?.isDetached == false, let accessNotice { parts.append(accessNotice.lowercasedFirst) }
         case .music:
             parts += item.music?.spokenDetails ?? []
@@ -82,6 +84,7 @@ enum CardAccessibilityValue {
         case .appLink:
             if let snapshot = item.appLink, snapshot.app == .calendar, let event = snapshot.event {
                 parts += CalendarEventFormat.spokenParts(event, locale: locale, timeZone: timeZone)
+                if event.identifier.isEmpty { parts.append("importado") }
                 if !event.identifier.isEmpty, let accessNotice { parts.append(accessNotice.lowercasedFirst) }
             } else {
                 parts += item.appLink?.spokenDetails ?? []

@@ -16,7 +16,7 @@ struct CardAccessibilityValueTests {
         let reminder = BoardItem(kind: .reminder, title: "Ligar", reminder: ReminderSnapshot(identifier: "a", title: "Ligar"))
         #expect(CardAccessibilityValue.text(for: reminder, accessNotice: "Sem acesso ao Lembretes") == "sem acesso ao Lembretes")
         let detached = BoardItem(kind: .reminder, title: "Ligar", reminder: ReminderSnapshot(identifier: "", title: "Ligar"))
-        #expect(CardAccessibilityValue.text(for: detached, accessNotice: "Sem acesso ao Lembretes") == "")
+        #expect(CardAccessibilityValue.text(for: detached, accessNotice: "Sem acesso ao Lembretes") == "importado")
         func event(_ id: String) -> BoardItem {
             let info = EventInfo(identifier: id, start: now, end: now.addingTimeInterval(3_600))
             let snapshot = AppLinkSnapshot(app: .calendar, url: URL(string: "ical://")!, title: "Reunião", event: info)
@@ -24,7 +24,20 @@ struct CardAccessibilityValueTests {
         }
         let spoken = CardAccessibilityValue.text(for: event("x"), accessNotice: "Sem acesso ao Calendário")
         #expect(spoken.hasSuffix("sem acesso ao Calendário"))
-        #expect(!CardAccessibilityValue.text(for: event(""), accessNotice: "Sem acesso ao Calendário").contains("sem acesso"))
+        let imported = CardAccessibilityValue.text(for: event(""), accessNotice: "Sem acesso ao Calendário")
+        #expect(!imported.contains("sem acesso"))
+        #expect(imported.hasSuffix("importado"))
+    }
+
+    @Test("Lembrete e evento apagados no app de origem dizem isso")
+    func missingTargetIsSpoken() {
+        let reminder = ReminderSnapshot(identifier: "a", title: "Ligar", isMissing: true)
+        #expect(CardAccessibilityValue.text(for: BoardItem(kind: .reminder, title: "Ligar", reminder: reminder)) == "apagado no Lembretes")
+        var info = EventInfo(identifier: "x", start: now, end: now.addingTimeInterval(3_600))
+        info.isMissing = true
+        let snapshot = AppLinkSnapshot(app: .calendar, url: URL(string: "ical://")!, title: "Reunião", event: info)
+        let item = BoardItem(kind: .appLink, title: "Reunião", appLink: snapshot)
+        #expect(CardAccessibilityValue.text(for: item).hasSuffix("apagado no Calendário"))
     }
 
     @Test("Cartão de texto sem legenda nem cor não tem valor")

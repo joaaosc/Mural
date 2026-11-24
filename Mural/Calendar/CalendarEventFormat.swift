@@ -109,7 +109,7 @@ enum CalendarEventFormat {
         parts.append(dayHeader(info.start, locale: locale, timeZone: zone(for: info, default: timeZone)))
         parts.append(timeText(info, locale: locale, timeZone: timeZone))
         if let place = info.location, !place.isEmpty { parts.append(place) }
-        if info.isMissing { parts.append("não encontrado") }
+        if info.isMissing { parts.append("apagado no Calendário") }
         return parts
     }
 }
