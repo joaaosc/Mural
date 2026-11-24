@@ -297,9 +297,10 @@ struct NoteBodyEditor: NSViewRepresentable {
         let canStyle = !textView.hasMarkedText() && !textView.isWritingToolsActive
         let fontsChanged = coordinator.appliedFonts != fonts && canStyle
         let anchor = fontsChanged ? ReadingAnchor(textView) : nil
+        // A fonte nova chega pelo estilizador, que já põe uma fonte em cada trecho do texto e a de digitar: pôr antes a fonte base
+        // (`textView.font`) reescreveria o documento inteiro uma vez a mais a cada passo do zoom.
         if fontsChanged {
             coordinator.appliedFonts = fonts
-            textView.font = fonts.body
             needsStyle = true
         }
         if textView.string != text {
@@ -364,11 +365,14 @@ private struct ReadingAnchor {
             textView.scrollRangeToVisible(textView.selectedRange())
             return
         }
-        guard let layout = textView.textLayoutManager, let content = layout.textContentManager else { return }
-        layout.ensureLayout(for: layout.documentRange)
-        guard
+        guard let layout = textView.textLayoutManager, let content = layout.textContentManager,
             let location = content.location(content.documentRange.location, offsetBy: topCharacter),
-            let fragment = layout.textLayoutFragment(for: location), let clip = textView.enclosingScrollView?.contentView
+            let upToAnchor = NSTextRange(location: content.documentRange.location, end: location)
+        else { return }
+        // Só do começo até o trecho do alto: a altura dele depende só do que vem antes, e diagramar o resto de uma nota longa a
+        // cada passo do zoom era o custo.
+        layout.ensureLayout(for: upToAnchor)
+        guard let fragment = layout.textLayoutFragment(for: location), let clip = textView.enclosingScrollView?.contentView
         else { return }
         clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: fragment.layoutFragmentFrame.minY + textView.textContainerOrigin.y))
         textView.enclosingScrollView?.reflectScrolledClipView(clip)

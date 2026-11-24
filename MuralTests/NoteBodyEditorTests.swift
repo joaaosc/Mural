@@ -191,6 +191,45 @@ struct NoteBodyEditorTests {
         }
     }
 
+    /// O zoom de uma nota longa lida do começo: a letra nova chega ao texto todo e a diagramação vai só até o trecho do alto,
+    /// sem diagramar o documento inteiro.
+    @Test func zoomOfALongNoteTouchesOnlyWhatItNeeds() throws {
+        let text = (0..<3_000).map { "linha \($0) com algum texto para ocupar espaço" }.joined(separator: "\n")
+        let scrollView = NSScrollView(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
+        let textView = MarkdownSourceTextView(usingTextLayoutManager: true)
+        textView.autoresizingMask = [.width]
+        textView.isVerticallyResizable = true
+        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        textView.textContainer?.widthTracksTextView = true
+        textView.isRichText = false
+        scrollView.documentView = textView
+        let window = NSWindow(
+            contentRect: NSRect(x: -10_000, y: -10_000, width: 300, height: 200), styleMask: [.titled],
+            backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.contentView = scrollView
+        func editor(_ fonts: EditorFonts) -> NoteBodyEditor {
+            NoteBodyEditor(text: .constant(text), controller: NoteBodyEditorController(), fonts: fonts, onImages: { _ in }, onEscape: {})
+        }
+        let coordinator = NoteBodyEditor.Coordinator(editor(EditorFonts(design: .system, size: .medium)))
+        editor(EditorFonts(design: .system, size: .medium)).sync(scrollView, coordinator: coordinator)
+        let zoomed = EditorFonts(design: .system, size: .medium, scale: 2)
+
+        editor(zoomed).sync(scrollView, coordinator: coordinator)
+
+        // A letra nova chega ao texto todo pelo estilizador, sem a fonte base posta antes por cima de tudo.
+        let storage = try #require(textView.textStorage)
+        #expect((storage.attribute(.font, at: storage.length - 1, effectiveRange: nil) as? NSFont) == zoomed.body)
+        #expect(textView.typingAttributes[.font] as? NSFont == zoomed.body)
+        let layout = try #require(textView.textLayoutManager)
+        var last: NSTextLayoutFragment?
+        layout.enumerateTextLayoutFragments(from: layout.documentRange.endLocation, options: [.reverse]) { fragment in
+            last = fragment
+            return false
+        }
+        #expect(last?.state != .layoutAvailable, "o fim da nota foi diagramado no zoom")
+    }
+
     @Test func replacePendingSwapsMarkerAndMissingTokenFails() {
         let (textView, controller, _) = makeEditor()
         let token = UUID()
