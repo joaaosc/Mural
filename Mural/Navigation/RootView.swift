@@ -130,6 +130,7 @@ private struct LoadedRootView: View {
     var body: some View {
         withSystemSync(withDialogs(withSelection(withDetailZoom(boardContent))))
             .environment(\.boardActions, session.actions)
+            .environment(\.systemProviders, SystemProviders(reminders: session.reminders, calendar: session.calendar))
             .environment(\.foldsNoteParagraphs, foldsNoteParagraphs)
             .musicSubscriptionOffer(
                 isPresented: musicOfferBinding,

@@ -8,6 +8,7 @@ struct ReminderDetailView: View {
     let item: BoardItem
     @Environment(\.readingLayout) private var layout
     @Environment(\.detailTextScale) private var textScale
+    @Environment(\.systemProviders) private var providers
 
     var body: some View {
         let reminder = item.reminder
@@ -22,12 +23,11 @@ struct ReminderDetailView: View {
                     if reminder.isMissing {
                         Label("Apagado no Lembretes", systemImage: "exclamationmark.triangle")
                             .foregroundStyle(.secondary)
-                    } else if let notice = SystemAccessNotice.reminders(), !reminder.isDetached {
+                    } else if providers.reminders.access != .granted, !reminder.isDetached {
                         // O cartão só mostra o último estado: o caminho para religar o acesso está aqui.
-                        HStack {
-                            Label(notice, systemImage: "lock.fill").foregroundStyle(.secondary)
-                            Button("Abrir Ajustes do Sistema…") { SystemSettingsPane.reminders.open() }
-                        }
+                        SystemAccessPrompt(
+                            app: "Lembretes", access: providers.reminders.access, pane: .reminders,
+                            request: { _ = await providers.reminders.requestAccess() })
                     } else if reminder.isDetached {
                         Label("Importado", systemImage: "tray.and.arrow.down")
                             .foregroundStyle(.secondary)

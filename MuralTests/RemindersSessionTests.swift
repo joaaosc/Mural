@@ -165,8 +165,24 @@ struct RemindersSessionTests {
     func accessNotice() {
         #expect(SystemAccessNotice.text(app: "Lembretes", access: .denied) == "Sem acesso ao Lembretes")
         #expect(SystemAccessNotice.text(app: "Calendário", access: .restricted) == "Sem acesso ao Calendário")
-        #expect(SystemAccessNotice.text(app: "Lembretes", access: .notDetermined) == "Sem acesso ao Lembretes")
+        #expect(SystemAccessNotice.text(app: "Lembretes", access: .notDetermined) == nil)
         #expect(SystemAccessNotice.text(app: "Lembretes", access: .granted) == nil)
+    }
+
+    @Test("o aviso sai do provedor injetado, nos três estados de permissão")
+    func accessNoticeFollowsInjectedProvider() {
+        let reminders = FakeReminders(access: .notDetermined)
+        let calendar = FakeCalendar(access: .notDetermined)
+        #expect(SystemAccessNotice.reminders(reminders) == nil)
+        #expect(SystemAccessNotice.calendar(calendar) == nil)
+        reminders.access = .denied
+        calendar.access = .restricted
+        #expect(SystemAccessNotice.reminders(reminders) == "Sem acesso ao Lembretes")
+        #expect(SystemAccessNotice.calendar(calendar) == "Sem acesso ao Calendário")
+        reminders.access = .granted
+        calendar.access = .granted
+        #expect(SystemAccessNotice.reminders(reminders) == nil)
+        #expect(SystemAccessNotice.calendar(calendar) == nil)
     }
 
     @Test("refresh sem acesso não muda nada")

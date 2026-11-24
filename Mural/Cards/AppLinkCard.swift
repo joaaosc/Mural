@@ -11,6 +11,7 @@ struct AppLinkCard: View {
     var model: BoardModel?
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.systemProviders) private var providers
 
     var body: some View {
         switch snapshot.app {
@@ -20,7 +21,7 @@ struct AppLinkCard: View {
         case .weather: WeatherCard(snapshot: snapshot, title: title, itemID: itemID, model: model)
         case .calendar:
             if let event = snapshot.event {
-                CalendarEventCard(event: event, title: title, accessNotice: SystemAccessNotice.calendar())
+                CalendarEventCard(event: event, title: title, accessNotice: SystemAccessNotice.calendar(providers.calendar))
             } else {
                 generic
             }

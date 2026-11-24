@@ -1,5 +1,6 @@
 import Foundation
 import MuralKit
+import SwiftUI
 
 /// Situação da permissão de acesso ao app Lembretes.
 enum RemindersAccess: Equatable, Sendable {
@@ -19,14 +20,56 @@ struct ReminderList: Identifiable, Hashable, Sendable {
 }
 
 /// O aviso visível no cartão quando o Buvard não pode ler o app nativo: sem ele o cartão congelaria sem explicação.
+/// Só `.denied` e `.restricted`: antes de a pessoa ser perguntada (`.notDetermined`) o cartão não acusa nada; a página dele oferece
+/// "Permitir acesso".
 enum SystemAccessNotice {
     static func text(app: String, access: RemindersAccess) -> String? {
-        access == .granted ? nil : "Sem acesso ao \(app)"
+        switch access {
+        case .denied, .restricted: "Sem acesso ao \(app)"
+        case .notDetermined, .granted: nil
+        }
     }
 
-    /// Os dois avisos que as faces leem direto das pontes do app: o Observation as refaz quando a permissão muda.
-    static func reminders() -> String? { text(app: "Lembretes", access: RemindersCenter.shared.access) }
-    static func calendar() -> String? { text(app: "Calendário", access: CalendarCenter.shared.access) }
+    /// Os dois avisos, lidos do provedor DA SESSÃO (o que o teste injeta): o Observation refaz a face quando a permissão muda.
+    static func reminders(_ provider: any RemindersProviding) -> String? { text(app: "Lembretes", access: provider.access) }
+    static func calendar(_ provider: any CalendarProviding) -> String? { text(app: "Calendário", access: provider.access) }
+}
+
+/// As pontes da sessão que as faces dos cartões leem. A raiz do mural põe as da sessão; fora dela (capas, prévias) valem as globais.
+struct SystemProviders {
+    var reminders: any RemindersProviding
+    var calendar: any CalendarProviding
+}
+
+extension EnvironmentValues {
+    @Entry var systemProviders = SystemProviders(reminders: RemindersCenter.shared, calendar: CalendarCenter.shared)
+}
+
+/// O que a página de um lembrete ou de um evento mostra quando não há acesso ao app: o caminho para religá-lo.
+struct SystemAccessPrompt: View {
+    let app: String
+    let access: RemindersAccess
+    let pane: SystemSettingsPane
+    let request: () async -> Void
+
+    var body: some View {
+        switch access {
+        case .granted:
+            EmptyView()
+        case .notDetermined:
+            HStack {
+                Label("Permita o acesso ao \(app) para o cartão acompanhar o app.", systemImage: "lock.fill").foregroundStyle(.secondary)
+                Button("Permitir acesso") { Task { await request() } }
+            }
+        case .denied:
+            HStack {
+                Label("Sem acesso ao \(app)", systemImage: "lock.fill").foregroundStyle(.secondary)
+                Button("Abrir Ajustes do Sistema…") { pane.open() }
+            }
+        case .restricted:
+            Label("Sem acesso ao \(app)", systemImage: "lock.fill").foregroundStyle(.secondary)
+        }
+    }
 }
 
 /// Resultado de procurar de novo um lembrete já guardado num cartão.

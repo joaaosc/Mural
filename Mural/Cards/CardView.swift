@@ -11,6 +11,7 @@ struct CardView: View {
     /// A escolha de dobra da nota vem do mural (`boardActions`); sem ele (capa, imagem do mural, boas-vindas), vale o ajuste global.
     @Environment(\.boardActions) private var boardActions
     @Environment(\.foldsNoteParagraphs) private var foldsByDefault
+    @Environment(\.systemProviders) private var providers
 
     var body: some View {
         switch item.kind {
@@ -31,7 +32,7 @@ struct CardView: View {
                 .colorTagDot(item.colorTag)
         case .reminder:
             if let reminder = item.reminder {
-                ReminderCard(reminder: reminder, accessNotice: SystemAccessNotice.reminders())
+                ReminderCard(reminder: reminder, accessNotice: SystemAccessNotice.reminders(providers.reminders))
                     .colorTagDot(item.colorTag)
             }
         case .music:
