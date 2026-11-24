@@ -35,11 +35,12 @@ struct CardArrivalVisibilityTests {
     func lateOnChangeStillEndsVisible() async throws {
         let moments = CardMoments()
         let id = UUID()
-        // A chegada ainda vale por 30 ms no primeiro desenho do cartão; a mesma atualização da tela leva 150 ms (fechar uma página,
-        // remontar o mural), e o `onChange`, que roda depois dela, já recebe a chegada vencida.
+        // A chegada ainda vale por 0,5 s no primeiro desenho do cartão; a mesma atualização da tela leva 0,9 s (fechar uma página,
+        // remontar o mural), e o `onChange`, que roda depois dela, já recebe a chegada vencida. As folgas são largas de propósito:
+        // com a máquina carregada o primeiro desenho atrasa, e com 30 ms a chegada já nascia vencida e o teste não provava nada.
         let duration = CardMoments.Moment(kind: .arrival, serial: 0, startedAt: 0).duration
-        moments.start(.arrival, for: [id], now: ProcessInfo.processInfo.systemUptime - duration - CardMoments.Moment.slack + 0.03)
-        let red = try await Self.settledRed(moments: moments, id: id, slowSibling: 0.15)
+        moments.start(.arrival, for: [id], now: ProcessInfo.processInfo.systemUptime - duration - CardMoments.Moment.slack + 0.5)
+        let red = try await Self.settledRed(moments: moments, id: id, slowSibling: 0.9)
         #expect(red > 0.9, "vermelho \(red): o cartão ficou preso em opacidade 0 até o mural ser mexido")
     }
 
