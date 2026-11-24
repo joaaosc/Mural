@@ -183,6 +183,9 @@ final class InkToolbox {
     /// no instante em que uma ferramenta liga a partir de nenhuma: a view do aviso é recriada ao trocar de aba ou remontar a
     /// janela, e contar nela gastaria lembretes sem uma ativação nova.
     private(set) var showsHowToHint = false
+    /// A ferramenta que o fim de um gesto desligou sozinho (`finishGesture`); ligar a mesma de novo em seguida não gasta o
+    /// lembrete (senão 5 traços seguidos com a mesma caneta o esgotam). Qualquer outro caminho a esquece.
+    @ObservationIgnored private var autoDeactivated: Mode?
     /// A forma recém-desenhada, ainda nas alças; `nil` sem nenhuma. Muda a cada movimento de uma alça: só a prévia da camada
     /// de desenho a lê.
     private(set) var pendingShape: PendingInkShape?
@@ -273,12 +276,19 @@ final class InkToolbox {
 
     /// Só a passagem de nenhuma ferramenta para uma conta como ativação; trocar de ferramenta não gasta o lembrete.
     private func noteActivation(after previous: Mode?) {
+        let isRepeat = previous == nil && mode == autoDeactivated
+        autoDeactivated = nil
         guard previous == nil else { return }
+        if isRepeat {
+            showsHowToHint = false
+            return
+        }
         showsHowToHint = InkHowToHint.registerActivation(in: defaults)
     }
 
     func deactivate() {
         commitPendingShape()
+        autoDeactivated = nil
         guard mode != nil else { return }
         mode = nil
     }
@@ -288,7 +298,9 @@ final class InkToolbox {
     /// sem efeito (clique sem arrastar, traço recusado) não chama isto.
     func finishGesture(keepingTool: Bool) {
         guard !keepingTool else { return }
+        let ended = mode
         deactivate()
+        autoDeactivated = ended
     }
 
     /// Conclui a forma nas alças por uma ação da pessoa (Return, clique fora, Esc, teclado que saiu do mural). É o fim do gesto

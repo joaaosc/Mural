@@ -247,6 +247,30 @@ struct InkToolboxTests {
         #expect(InkStyle.highlighterBlendMode(for: .dark) == .normal)
     }
 
+    @Test("Repetir a ferramenta que o fim do gesto desligou não gasta o lembrete; outra ferramenta ou desligar à mão gasta")
+    func howToHintIgnoresRepeatAfterAutomaticOff() throws {
+        let (defaults, name) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let toolbox = InkToolbox(defaults: defaults)
+        let key = InkHowToHint.defaultsKey
+
+        toolbox.select(.pen)
+        for _ in 0..<6 {
+            toolbox.finishGesture(keepingTool: false)
+            toolbox.select(.pen)
+        }
+        #expect(defaults.integer(forKey: key) == 1)
+
+        toolbox.finishGesture(keepingTool: false)
+        toolbox.select(.marker)
+        #expect(defaults.integer(forKey: key) == 2)
+
+        toolbox.finishGesture(keepingTool: false)
+        toolbox.deactivate()
+        toolbox.select(.marker)
+        #expect(defaults.integer(forKey: key) == 3)
+    }
+
     @Test("O lembrete de manter pressionado só conta quando uma ferramenta liga a partir de nenhuma, e para no limite")
     func howToHintCountsRealActivations() throws {
         let (defaults, name) = try makeDefaults()
