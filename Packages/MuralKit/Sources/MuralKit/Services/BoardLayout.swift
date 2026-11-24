@@ -14,43 +14,45 @@ public enum BoardLayout {
     // precisar de mais espaço à esquerda e acima.
     public static let minimumCoordinate = -4_096.0 / 2.5
 
-    /// Lado do quadrado padrão de um texto livre no mural, usado enquanto a pessoa não escolhe outro tamanho
+    /// Tamanho padrão de um texto livre no mural, usado enquanto a pessoa não escolhe outro tamanho
     /// (`BoardFreeText.size`). Textos livres nunca herdam a proporção de cartões.
-    public static let freeTextSide: Double = 180
+    public static let freeTextSize: (width: Double, height: Double) = (width: 240, height: 120)
 
-    /// Tamanho padrão de um texto livre. O de um texto que já existe vem de `size(of:)`.
-    public static var freeTextSize: (width: Double, height: Double) {
-        (width: freeTextSide, height: freeTextSide)
-    }
+    /// A régua dos cartões: larguras só de 120 ou 240 pt e alturas de 120, 180 ou 240 (as mesmas do cartão de evento do
+    /// Calendário). Um tamanho padrão novo escolhe um desses valores, para dois cartões lado a lado nunca terem medidas sem relação.
+    public static let rulerWidths: [Double] = [120, 240]
+    public static let rulerHeights: [Double] = [120, 180, 240]
 
     /// Tamanho padrão de um cartão no mural, por tipo (largura, altura). O de um cartão que já existe vem de `size(of:)`,
     /// que leva em conta o tamanho escolhido pela pessoa.
     public static func cardSize(for kind: ItemKind) -> (width: Double, height: Double) {
         switch kind {
-        case .image, .video: (150, 190)
-        case .audio: (240, 88)
-        case .text, .checklist, .pdf: (120, 150)
-        case .book: (150, 225)
-        case .sticky: (110, 110)
-        case .link: (150, 170)
-        case .reminder, .contact: (160, 96)
-        case .fileReference: (280, 72)
-        case .appLink: (240, 120)
-        case .music: (150, 210)
-        case .folder: (120, 160)
+        // Sem a proporção do arquivo (`cardSize(for: item)` a usa), a foto e o vídeo partem de um quadrado de lado 240.
+        case .image, .video: (240, 240)
+        case .audio, .reminder, .contact, .fileReference, .appLink: (240, 120)
+        case .text, .checklist, .pdf, .link: (240, 240)
+        case .book: (120, 180)
+        case .sticky, .folder: (120, 120)
+        case .music: (120, 240)
         }
     }
 
-    /// Tamanho padrão de um cartão que já existe: o do tipo, menos no cartão de app, que muda com o app (o mapa pede mais espaço, e
-    /// o livro da loja tem o tamanho do livro de arquivo: uma capa em pé 2:3).
+    /// Tamanho padrão de um cartão que já existe: o do tipo, menos na foto, que segue a proporção do arquivo (lado maior de 240), e
+    /// no cartão de app, que muda com o app (o mapa pede mais espaço, e o livro da loja tem o tamanho do livro de arquivo: uma capa
+    /// em pé 2:3).
     public static func cardSize(for item: BoardItem) -> (width: Double, height: Double) {
+        if item.kind == .image, let meta = item.imageMetadata, meta.pixelWidth > 0, meta.pixelHeight > 0 {
+            let longest = 240.0
+            let ratio = Double(meta.pixelWidth) / Double(meta.pixelHeight)
+            return ratio >= 1 ? (longest, (longest / ratio).rounded()) : ((longest * ratio).rounded(), longest)
+        }
         guard item.kind == .appLink, let appLink = item.appLink else { return cardSize(for: item.kind) }
         switch appLink.app {
-        // O tamanho muda quando o lugar é resolvido (240 × 120 → 300 × 300, quadrado, ~2,5 cartões de 120 pt): o cartão ganha espaço
+        // O tamanho muda quando o lugar é resolvido (240 × 120 → 240 × 240, quadrado, o dobro): o cartão ganha espaço
         // para o mapa só quando há o que mostrar, e um link que nunca resolve não ocupa a área de um mapa vazio. Aceito: o cartão
         // cresce uma vez, sobre o vizinho.
-        case .maps where appLink.place != nil: return (300, 300)
-        case .weather: return (240, 160)
+        case .maps where appLink.place != nil: return (240, 240)
+        case .weather: return cardSize(for: .appLink)
         case .books: return cardSize(for: .book)
         default: return cardSize(for: .appLink)
         }
@@ -79,13 +81,15 @@ public enum BoardLayout {
     /// inteira. O limite de caracteres (`BoardFreeText.maximumCharacters`) não muda com o tamanho.
     public static let maximumFreeTextSize = BoardSize(width: 720, height: 540)
 
-    /// Lados dos tamanhos quadrados oferecidos para um post-it, do menor ao maior. O segundo é o padrão (110).
+    /// Lados dos tamanhos quadrados oferecidos para um post-it, do menor ao maior. O primeiro é o padrão (120).
     /// Os nomes mostrados na tela ficam no app.
-    public static let stickyPresetSides: [Double] = [80, 110, 160, 220]
+    public static let stickyPresetSides: [Double] = [120, 180, 240]
 
-    /// Lados dos tamanhos quadrados oferecidos para um texto livre, do menor ao maior. O segundo é o padrão (180).
-    /// Os nomes mostrados na tela ficam no app.
-    public static let freeTextPresetSides: [Double] = [120, 180, 260, 360]
+    /// Tamanhos oferecidos para um texto livre, do menor ao maior: larguras de 120, 240 e 360 pt, todos de 120 de altura (cabe
+    /// o texto de partida). O segundo é o padrão. Os nomes mostrados na tela ficam no app.
+    public static let freeTextPresetSizes: [BoardSize] = [
+        BoardSize(width: 120, height: 120), BoardSize(width: 240, height: 120), BoardSize(width: 360, height: 120),
+    ]
 
     /// Se a pessoa pode mudar o tamanho de um cartão solto deste tipo.
     public static func isResizable(_ kind: ItemKind) -> Bool {
@@ -121,17 +125,21 @@ public enum BoardLayout {
     /// inválido, NaN ou infinito, vira o mínimo). `nil` quando o tamanho é o padrão do tipo, para o mural não passar a exigir
     /// um formato novo (`Board.currentFormatVersion`) sem que ninguém tenha escolhido nada, ou quando o tipo não muda de tamanho.
     public static func normalizedSize(_ size: BoardSize?, for kind: ItemKind) -> BoardSize? {
+        normalizedSize(size, for: kind, standard: cardSize(for: kind))
+    }
+
+    /// O padrão de uma foto depende do arquivo (`cardSize(for: item)`): quem guarda o tamanho de um cartão que existe compara com ele.
+    static func normalizedSize(_ size: BoardSize?, for kind: ItemKind, standard: (width: Double, height: Double)) -> BoardSize? {
         guard let limits = limits(for: kind), let size else { return nil }
         let result = bounded(size, kind: kind, limits: limits)
-        let standard = cardSize(for: kind)
         return result.width == standard.width && result.height == standard.height ? nil : result
     }
 
-    /// O mesmo de `normalizedSize(_:for:)` para um texto livre, cujo padrão é o quadrado de `freeTextSide`.
+    /// O mesmo de `normalizedSize(_:for:)` para um texto livre, cujo padrão é `freeTextSize`.
     public static func normalizedFreeTextSize(_ size: BoardSize?) -> BoardSize? {
         guard let size else { return nil }
         let result = limited(size, minimum: minimumFreeTextSize, maximum: maximumFreeTextSize)
-        return result.width == freeTextSide && result.height == freeTextSide ? nil : result
+        return result.width == freeTextSize.width && result.height == freeTextSize.height ? nil : result
     }
 
     /// Tamanho de um post-it depois de a pessoa arrastar o canto inferior direito dele: o canto de cima, à esquerda, fica parado, e
@@ -239,7 +247,7 @@ public enum BoardLayout {
         for freeText in freeTexts {
             occupied.append((freeText.position, size(of: freeText)))
         }
-        let start = anchor.map { BoardPoint(x: $0.x - freeTextSide / 2, y: $0.y - freeTextSide / 2) }
+        let start = anchor.map { BoardPoint(x: $0.x - freeTextSize.width / 2, y: $0.y - freeTextSize.height / 2) }
         if let start, let near = nearestFreePosition(size: freeTextSize, around: start, avoiding: occupied, gap: gap) { return near }
         return freePosition(
             size: freeTextSize, avoiding: occupied, origin: start.map(clamped) ?? origin, step: step, columns: columns, gap: gap)

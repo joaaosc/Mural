@@ -127,7 +127,7 @@ struct ReminderCardTests {
     @Test("O cartão de lembrete é baixo e largo, e nunca está em branco")
     func layoutAndBlank() {
         let size = BoardLayout.cardSize(for: .reminder)
-        #expect(size.width == 160 && size.height == 96)
+        #expect(size.width == 240 && size.height == 120)
         let item = BoardItem(kind: .reminder, title: "", reminder: snapshot())
         #expect(BoardLayout.aspectRatio(for: item) == 1.6)
         #expect(!item.isBlank)

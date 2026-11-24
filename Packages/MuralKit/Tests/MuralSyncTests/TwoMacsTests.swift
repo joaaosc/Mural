@@ -1383,8 +1383,8 @@ struct TwoMacsTests {
             board.moveFreeText(id: freeTexts[index(among: freeTexts.count)].id, to: point)
         case ..<81:
             guard !freeTexts.isEmpty else { return addSticky() }
-            let side = BoardLayout.freeTextPresetSides[pickB % BoardLayout.freeTextPresetSides.count]
-            board.resizeFreeText(id: freeTexts[index(among: freeTexts.count)].id, to: BoardSize(width: side, height: side))
+            let preset = BoardLayout.freeTextPresetSizes[pickB % BoardLayout.freeTextPresetSizes.count]
+            board.resizeFreeText(id: freeTexts[index(among: freeTexts.count)].id, to: preset)
         case ..<85:
             guard !freeTexts.isEmpty else { return addSticky() }
             board.removeFreeText(id: freeTexts[index(among: freeTexts.count)].id)

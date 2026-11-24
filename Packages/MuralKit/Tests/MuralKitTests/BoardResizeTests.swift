@@ -111,8 +111,8 @@ struct BoardResizeTests {
         #expect(decoded == board)
         #expect(decodedItem.size == nil)
         #expect(decodedText.size == nil)
-        #expect(BoardLayout.size(of: decodedItem) == (width: 110, height: 110))
-        #expect(BoardLayout.size(of: decodedText) == (width: 180, height: 180))
+        #expect(BoardLayout.size(of: decodedItem) == (width: 120, height: 120))
+        #expect(BoardLayout.size(of: decodedText) == (width: 240, height: 120))
     }
 
     @Test("O tamanho escolhido sobrevive a gravar e ler, nos dois tipos")
@@ -168,12 +168,12 @@ struct BoardResizeTests {
 
     @Test("Tamanho igual ao padrão vira nil, para o mural não subir de versão à toa")
     func defaultSizeBecomesNil() {
-        #expect(BoardLayout.normalizedSize(square(110), for: .sticky) == nil)
-        #expect(BoardLayout.normalizedSize(size(110.4, 109.6), for: .sticky) == nil, "arredonda para o padrão")
+        #expect(BoardLayout.normalizedSize(square(120), for: .sticky) == nil)
+        #expect(BoardLayout.normalizedSize(size(120.4, 119.6), for: .sticky) == nil, "arredonda para o padrão")
         #expect(BoardLayout.normalizedSize(nil, for: .sticky) == nil)
-        #expect(BoardLayout.normalizedFreeTextSize(square(180)) == nil)
+        #expect(BoardLayout.normalizedFreeTextSize(size(240, 120)) == nil)
         #expect(BoardLayout.normalizedFreeTextSize(nil) == nil)
-        #expect(BoardLayout.normalizedSize(size(110, 111), for: .sticky) != nil, "só o quadrado exato é o padrão")
+        #expect(BoardLayout.normalizedSize(size(120, 121), for: .sticky) != nil, "só o quadrado exato é o padrão")
     }
 
     @Test("NaN e infinito viram o tamanho mínimo")
@@ -200,14 +200,14 @@ struct BoardResizeTests {
         edited.size = square(5_000)
         board.update(edited)
         #expect(board.freeText(id: text.id)?.size == size(720, 540), "update normaliza o tamanho")
-        edited.size = square(180)
+        edited.size = size(240, 120)
         board.update(edited)
         #expect(board.freeText(id: text.id)?.size == nil, "update com o padrão tira o tamanho")
 
         let added = freeText(x: 500, size: square(10))
         board.add(added)
         #expect(board.freeText(id: added.id)?.size == size(100, 60), "add normaliza o tamanho")
-        let addedDefault = freeText(x: 900, size: square(180))
+        let addedDefault = freeText(x: 900, size: size(240, 120))
         board.add(addedDefault)
         #expect(board.freeText(id: addedDefault.id)?.size == nil)
     }
@@ -245,11 +245,11 @@ struct BoardResizeTests {
             ("resize para o tamanho que já tinha", { $0.resize(id: sized.id, to: square(200)) }),
             ("resize para um tamanho que arredonda para o que já tinha", { $0.resize(id: sized.id, to: size(200.3, 199.8)) }),
             ("resize para o padrão de um post-it que já estava nele", { $0.resize(id: plain.id, to: nil) }),
-            ("resize para o quadrado padrão de um post-it sem tamanho", { $0.resize(id: plain.id, to: square(110)) }),
+            ("resize para o quadrado padrão de um post-it sem tamanho", { $0.resize(id: plain.id, to: square(120)) }),
             ("resizeFreeText de id desconhecido", { $0.resizeFreeText(id: UUID(), to: square(200)) }),
             ("resizeFreeText para o tamanho que já tinha", { $0.resizeFreeText(id: text.id, to: square(300)) }),
             ("resizeFreeText para o padrão de um texto que já estava nele", { $0.resizeFreeText(id: plainText.id, to: nil) }),
-            ("resizeFreeText para o quadrado padrão de um texto sem tamanho", { $0.resizeFreeText(id: plainText.id, to: square(180)) }),
+            ("resizeFreeText para o quadrado padrão de um texto sem tamanho", { $0.resizeFreeText(id: plainText.id, to: size(240, 120)) }),
         ]
         for call in calls {
             var board = before
@@ -330,21 +330,23 @@ struct BoardResizeTests {
         #expect(BoardLayout.size(of: freeText(size: size(0, 10_000))) == (width: 100, height: 540))
     }
 
-    @Test("As predefinições são quadradas, crescentes, dentro dos limites e incluem o tamanho padrão")
+    @Test("As predefinições são crescentes, dentro dos limites e incluem o tamanho padrão")
     func presets() {
-        #expect(BoardLayout.stickyPresetSides == [80, 110, 160, 220])
-        #expect(BoardLayout.freeTextPresetSides == [120, 180, 260, 360])
+        #expect(BoardLayout.stickyPresetSides == [120, 180, 240])
+        #expect(BoardLayout.freeTextPresetSizes == [size(120, 120), size(240, 120), size(360, 120)])
         let stickyDefault = BoardLayout.cardSize(for: .sticky).width
-        let textDefault = BoardLayout.freeTextSide
-        #expect(BoardLayout.stickyPresetSides.contains(stickyDefault) && BoardLayout.freeTextPresetSides.contains(textDefault))
+        let textDefault = BoardLayout.freeTextSize
+        #expect(BoardLayout.stickyPresetSides.contains(stickyDefault))
+        #expect(BoardLayout.freeTextPresetSizes.contains(size(textDefault.width, textDefault.height)))
         #expect(BoardLayout.stickyPresetSides == BoardLayout.stickyPresetSides.sorted())
-        #expect(BoardLayout.freeTextPresetSides == BoardLayout.freeTextPresetSides.sorted())
+        #expect(BoardLayout.freeTextPresetSizes.map(\.width) == BoardLayout.freeTextPresetSizes.map(\.width).sorted())
         for side in BoardLayout.stickyPresetSides {
             // O padrão vira nil; as outras predefinições ficam como são, sem serem presas.
             #expect(BoardLayout.normalizedSize(square(side), for: .sticky) == (side == stickyDefault ? nil : square(side)))
         }
-        for side in BoardLayout.freeTextPresetSides {
-            #expect(BoardLayout.normalizedFreeTextSize(square(side)) == (side == textDefault ? nil : square(side)))
+        for preset in BoardLayout.freeTextPresetSizes {
+            let isDefault = preset.width == textDefault.width && preset.height == textDefault.height
+            #expect(BoardLayout.normalizedFreeTextSize(preset) == (isDefault ? nil : preset))
         }
     }
 
@@ -354,7 +356,7 @@ struct BoardResizeTests {
     func extentAndBoundsUseTheChosenSize() {
         let item = sticky(x: 100, y: 50, size: size(200, 160))
         #expect(BoardLayout.extent(of: [item]) == (width: 300, height: 210))
-        #expect(BoardLayout.extent(of: [sticky(x: 100, y: 50)]) == (width: 210, height: 160), "controle: o padrão")
+        #expect(BoardLayout.extent(of: [sticky(x: 100, y: 50)]) == (width: 220, height: 170), "controle: o padrão")
 
         let text = freeText(x: 10, y: 20, size: size(720, 540))
         #expect(BoardLayout.extent(of: [item], freeTexts: [text]) == (width: 730, height: 560))
@@ -453,17 +455,17 @@ struct BoardResizeTests {
 
     @Test("Arrastar o canto soma o deslocamento ao tamanho atual do post-it")
     func resizedSizeAddsTheDrag() {
-        #expect(BoardLayout.resizedSize(of: sticky(), deltaWidth: 50, deltaHeight: 30) == size(160, 140))
-        #expect(BoardLayout.resizedSize(of: sticky(), deltaWidth: -20, deltaHeight: 0) == size(90, 110))
+        #expect(BoardLayout.resizedSize(of: sticky(), deltaWidth: 50, deltaHeight: 30) == size(170, 150))
+        #expect(BoardLayout.resizedSize(of: sticky(), deltaWidth: -20, deltaHeight: 0) == size(100, 120))
         #expect(BoardLayout.resizedSize(of: sticky(size: size(200, 150)), deltaWidth: 10, deltaHeight: -50) == size(210, 100))
-        #expect(BoardLayout.resizedSize(of: sticky(), deltaWidth: 0, deltaHeight: 0) == square(110))
+        #expect(BoardLayout.resizedSize(of: sticky(), deltaWidth: 0, deltaHeight: 0) == square(120))
     }
 
     @Test("O tamanho arrastado é arredondado e preso aos limites")
     func resizedSizeIsRoundedAndClamped() {
         let item = sticky()
-        #expect(BoardLayout.resizedSize(of: item, deltaWidth: 0.4, deltaHeight: -0.4) == square(110))
-        #expect(BoardLayout.resizedSize(of: item, deltaWidth: 0.6, deltaHeight: 0.6) == square(111))
+        #expect(BoardLayout.resizedSize(of: item, deltaWidth: 0.4, deltaHeight: -0.4) == square(120))
+        #expect(BoardLayout.resizedSize(of: item, deltaWidth: 0.6, deltaHeight: 0.6) == square(121))
         #expect(BoardLayout.resizedSize(of: item, deltaWidth: 1_000, deltaHeight: 1_000) == BoardLayout.maximumStickySize)
         #expect(BoardLayout.resizedSize(of: item, deltaWidth: -1_000, deltaHeight: -1_000) == square(60))
         #expect(BoardLayout.resizedSize(of: item, deltaWidth: 1_000, deltaHeight: -1_000) == size(480, 60))
@@ -506,12 +508,12 @@ struct BoardResizeTests {
     @Test("O texto livre arrastado respeita os limites dele e a proporção")
     func resizedSizeOfFreeText() {
         let text = freeText()
-        #expect(BoardLayout.resizedSize(of: text, deltaWidth: 100, deltaHeight: 0) == size(280, 180))
-        #expect(BoardLayout.resizedSize(of: text, deltaWidth: 100, deltaHeight: 0, keepingProportion: true) == size(280, 280))
-        #expect(BoardLayout.resizedSize(of: text, deltaWidth: 2_000, deltaHeight: 0) == size(720, 180))
-        #expect(BoardLayout.resizedSize(of: text, deltaWidth: 2_000, deltaHeight: 0, keepingProportion: true) == size(540, 540))
+        #expect(BoardLayout.resizedSize(of: text, deltaWidth: 100, deltaHeight: 0) == size(340, 120))
+        #expect(BoardLayout.resizedSize(of: text, deltaWidth: 100, deltaHeight: 0, keepingProportion: true) == size(340, 170))
+        #expect(BoardLayout.resizedSize(of: text, deltaWidth: 2_000, deltaHeight: 0) == size(720, 120))
+        #expect(BoardLayout.resizedSize(of: text, deltaWidth: 2_000, deltaHeight: 0, keepingProportion: true) == size(720, 360))
         #expect(BoardLayout.resizedSize(of: text, deltaWidth: -500, deltaHeight: -500) == size(100, 60))
-        #expect(BoardLayout.resizedSize(of: text, deltaWidth: -500, deltaHeight: -500, keepingProportion: true) == size(100, 100))
+        #expect(BoardLayout.resizedSize(of: text, deltaWidth: -500, deltaHeight: -500, keepingProportion: true) == size(120, 60))
         #expect(BoardLayout.resizedSize(of: freeText(size: size(300, 200)), deltaWidth: 20, deltaHeight: 20) == size(320, 220))
     }
 
@@ -572,7 +574,7 @@ struct BoardResizeTests {
         #expect(model.item(id: note.id)?.size == nil)
 
         #expect(model.resize(postIt.id, to: nil))
-        #expect(model.resizeFreeText(text.id, to: square(180)), "o padrão tira o tamanho")
+        #expect(model.resizeFreeText(text.id, to: size(240, 120)), "o padrão tira o tamanho")
         let restored = BoardModel(store: store, seedIfEmpty: false)
         #expect(restored.item(id: postIt.id)?.size == nil)
         #expect(restored.freeText(id: text.id)?.size == nil)

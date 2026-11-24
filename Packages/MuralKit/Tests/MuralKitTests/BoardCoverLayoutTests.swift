@@ -62,17 +62,17 @@ struct BoardCoverLayoutTests {
 
     @Test("Um post-it numa capa de 320x200 com margem 12 vai a 0,6 e fica centralizado em (127, 67)")
     func singleStickyIsCentered() {
-        #expect(BoardLayout.cardSize(for: .sticky) == (110, 110), "controle: o tamanho do post-it")
+        #expect(BoardLayout.cardSize(for: .sticky) == (120, 120), "controle: o tamanho do post-it")
         let sticky = card(.sticky, x: 0, y: 0)
 
         let result = layout(Board(items: [sticky]))
 
         #expect(!result.isEmpty)
         #expect(result.items == [sticky])
-        #expect(result.itemSizes == [BoardSize(width: 110, height: 110)])
+        #expect(result.itemSizes == [BoardSize(width: 120, height: 120)])
         #expect(result.scale == 0.6, "um mural pequeno não é ampliado")
         #expect(result.contentOrigin == .zero)
-        #expect(isClose(result.coverOrigin, BoardPoint(x: 127, y: 67)))
+        #expect(isClose(result.coverOrigin, BoardPoint(x: 124, y: 64)))
     }
 
     @Test("O cartão pode estar longe da origem: a origem do conteúdo é a posição dele e a centralização não muda")
@@ -80,60 +80,64 @@ struct BoardCoverLayoutTests {
         let result = layout(Board(items: [card(.sticky, x: 500, y: 300)]))
 
         #expect(result.contentOrigin == BoardPoint(x: 500, y: 300))
-        #expect(isClose(result.coverOrigin, BoardPoint(x: 127, y: 67)))
-        #expect(isClose(result.coverPoint(for: BoardPoint(x: 500, y: 300)), BoardPoint(x: 127, y: 67)))
-        // O canto oposto do post-it (110 x 110 a 0,6 = 66 x 66).
-        #expect(isClose(result.coverPoint(for: BoardPoint(x: 610, y: 410)), BoardPoint(x: 193, y: 133)))
+        #expect(isClose(result.coverOrigin, BoardPoint(x: 124, y: 64)))
+        #expect(isClose(result.coverPoint(for: BoardPoint(x: 500, y: 300)), BoardPoint(x: 124, y: 64)))
+        // O canto oposto do post-it (120 x 120 a 0,6 = 72 x 72).
+        #expect(isClose(result.coverPoint(for: BoardPoint(x: 620, y: 420)), BoardPoint(x: 196, y: 136)))
     }
 
     @Test("Um mural grande é reduzido até caber na área útil, a capa menos a margem de cada lado")
     func largeBoardIsScaledToFit() {
-        // Dois post-its: o conteúdo vai de x 0 a 4110 e de y 0 a 110, e a largura é que limita.
+        // Dois post-its: o conteúdo vai de x 0 a 4120 e de y 0 a 120, e a largura é que limita.
         let wide = layout(Board(items: [card(x: 0), card(x: 4_000)]))
-        #expect(isClose(wide.scale, 296.0 / 4_110.0))
+        #expect(isClose(wide.scale, 296.0 / 4_120.0))
         #expect(isClose(wide.coverOrigin.x, 12), "ocupa a largura útil inteira, de 12 a 308")
 
         // Dois post-its um sobre o outro na vertical: a altura é que limita (área útil de 176).
         let tall = layout(Board(items: [card(x: 0, y: 0), card(x: 0, y: 1_000)]))
-        #expect(isClose(tall.scale, 176.0 / 1_110.0))
+        #expect(isClose(tall.scale, 176.0 / 1_120.0))
         #expect(isClose(tall.coverOrigin.y, 12))
     }
 
     // MARK: Vários cartões
 
-    @Test("Dois post-its em x 0 e 2000: escala 296/2110 e o ponto (2000, 0) cai no lugar certo")
+    @Test("Dois post-its em x 0 e 2000: escala 296/2120 e o ponto (2000, 0) cai no lugar certo")
     func twoStickiesFarApart() {
         let result = layout(Board(items: [card(x: 0), card(x: 2_000)]))
-        let scale = 296.0 / 2_110.0
+        let scale = 296.0 / 2_120.0
 
         #expect(isClose(result.scale, scale))
         #expect(result.contentOrigin == .zero)
-        #expect(isClose(result.coverOrigin, BoardPoint(x: 12, y: (200 - 110 * scale) / 2)))
-        #expect(isClose(result.coverPoint(for: BoardPoint(x: 2_000, y: 0)), BoardPoint(x: 12 + 2_000 * scale, y: (200 - 110 * scale) / 2)))
+        #expect(isClose(result.coverOrigin, BoardPoint(x: 12, y: (200 - 120 * scale) / 2)))
+        #expect(isClose(result.coverPoint(for: BoardPoint(x: 2_000, y: 0)), BoardPoint(x: 12 + 2_000 * scale, y: (200 - 120 * scale) / 2)))
         // A borda direita do segundo post-it encosta na margem direita da capa.
-        #expect(isClose(result.coverPoint(for: BoardPoint(x: 2_110, y: 0)).x, 308))
+        #expect(isClose(result.coverPoint(for: BoardPoint(x: 2_120, y: 0)).x, 308))
     }
 
     @Test("A origem mínima pode ser maior que zero: o conteúdo é medido a partir do menor x e do menor y")
     func minimumOriginAboveZero() {
-        // Post-it em (400, 300) e nota (120 x 150) em (700, 500): o conteúdo vai de 400 a 820 e de 300 a 650.
+        // Post-it em (400, 300) e texto (240 x 240) em (700, 500): o conteúdo vai de 400 a 940 e de 300 a 740.
         let result = layout(Board(items: [card(.sticky, x: 400, y: 300), card(.text, x: 700, y: 500)]))
-        let scale = 176.0 / 350.0
+        let scale = 176.0 / 440.0
 
         #expect(result.contentOrigin == BoardPoint(x: 400, y: 300))
-        #expect(isClose(result.scale, scale), "limita a altura: 350 pontos de conteúdo em 176 de área útil")
-        #expect(isClose(result.coverOrigin, BoardPoint(x: (320 - 420 * scale) / 2, y: 12)))
+        #expect(isClose(result.scale, scale), "limita a altura: 440 pontos de conteúdo em 176 de área útil")
+        #expect(isClose(result.coverOrigin, BoardPoint(x: (320 - 540 * scale) / 2, y: 12)))
         #expect(result.coverPoint(for: result.contentOrigin) == result.coverOrigin)
     }
 
     @Test("O retângulo de cada tipo de cartão usa o tamanho de BoardLayout.cardSize")
     func contentUsesEachKindSize() {
         let image = BoardLayout.cardSize(for: .image)
+        let reminder = BoardLayout.cardSize(for: .reminder)
         let board = Board(items: [card(.reminder, x: 0, y: 0), card(.image, x: 1_000, y: 2_000)])
 
         let result = layout(board)
 
-        #expect(result.itemSizes == [BoardSize(width: 160, height: 96), BoardSize(width: image.width, height: image.height)])
+        #expect(
+            result.itemSizes == [
+                BoardSize(width: reminder.width, height: reminder.height), BoardSize(width: image.width, height: image.height),
+            ])
         // O conteúdo termina no canto inferior direito da imagem, que é o cartão mais distante.
         let contentWidth = 1_000 + image.width
         let contentHeight = 2_000 + image.height
@@ -157,9 +161,9 @@ struct BoardCoverLayoutTests {
     func hugePaddingKeepsOnePointOfUsableArea() {
         let result = BoardCoverLayout.make(for: Board(items: [card()]), coverWidth: width, coverHeight: height, padding: 200)
 
-        #expect(isClose(result.scale, 1.0 / 110.0))
+        #expect(isClose(result.scale, 1.0 / 120.0))
         #expect(result.scale > 0)
-        #expect(isClose(result.coverOrigin, BoardPoint(x: (320 - 110 * result.scale) / 2, y: (200 - 110 * result.scale) / 2)))
+        #expect(isClose(result.coverOrigin, BoardPoint(x: (320 - 120 * result.scale) / 2, y: (200 - 120 * result.scale) / 2)))
     }
 
     @Test("A escala máxima também pode ser trocada")
@@ -167,16 +171,16 @@ struct BoardCoverLayoutTests {
         let board = Board(items: [card()])
 
         #expect(BoardCoverLayout.make(for: board, coverWidth: width, coverHeight: height, maximumScale: 0.3).scale == 0.3)
-        // A capa pequena limita antes da escala máxima: a área útil é de 76 x 76 e o post-it tem 110.
+        // A capa pequena limita antes da escala máxima: a área útil é de 76 x 76 e o post-it tem 120.
         let small = BoardCoverLayout.make(for: board, coverWidth: 100, coverHeight: 100, maximumScale: 5)
-        #expect(isClose(small.scale, 76.0 / 110.0))
+        #expect(isClose(small.scale, 76.0 / 120.0))
     }
 
     // MARK: Textos livres
 
-    @Test("Só texto livre: o quadrado fixo de 180 pontos faz o conteúdo")
+    @Test("Só texto livre: a caixa fixa de 240 × 120 pontos faz o conteúdo")
     func freeTextOnly() {
-        #expect(BoardLayout.freeTextSide == 180, "controle: o lado do texto livre")
+        #expect(BoardLayout.freeTextSize == (width: 240, height: 120), "controle: o tamanho do texto livre")
         let text = freeText(x: 50, y: 70)
 
         let result = layout(Board(freeTexts: [text]))
@@ -184,35 +188,36 @@ struct BoardCoverLayoutTests {
         #expect(!result.isEmpty)
         #expect(result.items.isEmpty)
         #expect(result.freeTexts == [text])
-        #expect(result.freeTextSizes == [BoardSize(width: 180, height: 180)])
+        #expect(result.freeTextSizes == [BoardSize(width: 240, height: 120)])
         #expect(result.scale == 0.6)
         #expect(result.contentOrigin == BoardPoint(x: 50, y: 70))
-        #expect(isClose(result.coverOrigin, BoardPoint(x: 106, y: 46)))
+        #expect(isClose(result.coverOrigin, BoardPoint(x: 88, y: 64)))
     }
 
     @Test("O texto livre alto numa capa baixa é limitado pela altura")
     func freeTextLimitedByHeight() {
-        let result = BoardCoverLayout.make(for: Board(freeTexts: [freeText(x: 0, y: 0)]), coverWidth: 320, coverHeight: 100)
+        let result = BoardCoverLayout.make(for: Board(freeTexts: [freeText(x: 0, y: 0)]), coverWidth: 320, coverHeight: 80)
 
-        #expect(isClose(result.scale, 76.0 / 180.0))
-        #expect(isClose(result.coverOrigin, BoardPoint(x: 122, y: 12)))
+        // Área útil de 56 de altura para 120 de conteúdo (a largura útil, 296, sobraria: 296 / 240).
+        #expect(isClose(result.scale, 56.0 / 120.0))
+        #expect(isClose(result.coverOrigin, BoardPoint(x: (320 - 240 * 56.0 / 120.0) / 2, y: 12)))
     }
 
     @Test("Cartões e textos livres entram juntos no mesmo retângulo de conteúdo")
     func itemsAndFreeTextsShareTheBounds() {
-        // O cartão vai de (0, 0) a (110, 110); o texto, de (300, 200) a (480, 380).
+        // O cartão vai de (0, 0) a (120, 120); o texto, de (300, 200) a (540, 320).
         let sticky = card(.sticky, x: 0, y: 0)
         let text = freeText(x: 300, y: 200)
 
         let result = layout(Board(items: [sticky], freeTexts: [text]))
-        let scale = 176.0 / 380.0
+        let scale = 296.0 / 540.0
 
         #expect(result.items == [sticky] && result.freeTexts == [text])
-        #expect(result.itemSizes == [BoardSize(width: 110, height: 110)])
-        #expect(result.freeTextSizes == [BoardSize(width: 180, height: 180)])
+        #expect(result.itemSizes == [BoardSize(width: 120, height: 120)])
+        #expect(result.freeTextSizes == [BoardSize(width: 240, height: 120)])
         #expect(result.contentOrigin == .zero)
         #expect(isClose(result.scale, scale))
-        #expect(isClose(result.coverOrigin, BoardPoint(x: (320 - 480 * scale) / 2, y: 12)))
+        #expect(isClose(result.coverOrigin, BoardPoint(x: (320 - 540 * scale) / 2, y: (200 - 320 * scale) / 2)))
     }
 
     @Test("O texto livre à esquerda do cartão puxa a origem do conteúdo")

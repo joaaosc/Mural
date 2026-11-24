@@ -47,23 +47,25 @@ struct ImageProportionTests {
 
     @Test("Perto da proporção da foto, o arrasto encaixa nela e o lado que mais andou manda")
     func snapsToOriginal() {
-        let result = BoardLayout.resizedImageSize(of: photo(), deltaWidth: 100, deltaHeight: 0)
+        let result = BoardLayout.resizedImageSize(of: photo(), deltaWidth: 100, deltaHeight: 70)
+        // Partida 240 × 180 (4:3); 340 × 250 dá 1,36, dentro dos 5% de 4:3; a largura andou mais (42% × 39%) e a altura se ajusta: 340 / (4/3) = 255.
         #expect(result.proportion == .original)
-        #expect(result.size == size(250, 188))
+        #expect(result.size == size(340, 255))
     }
 
     @Test("Com a altura andando mais, a largura é que se ajusta ao encaixe")
     func heightLeadsTheSnap() {
-        let result = BoardLayout.resizedImageSize(of: photo(), deltaWidth: 0, deltaHeight: -40)
+        let result = BoardLayout.resizedImageSize(of: photo(), deltaWidth: 0, deltaHeight: 60)
+        // 240 × 240 é 1:1; só a altura andou (33%), então ela manda e a largura continua em 240 × 1.
         #expect(result.proportion == .fixed(width: 1, height: 1))
-        #expect(result.size == size(150, 150))
+        #expect(result.size == size(240, 240))
     }
 
     @Test("Longe de qualquer proporção, o canto acompanha o ponteiro")
     func freeBetweenProportions() {
         let result = BoardLayout.resizedImageSize(of: photo(), deltaWidth: 60, deltaHeight: 60)
         #expect(result.proportion == nil)
-        #expect(result.size == size(210, 250))
+        #expect(result.size == size(300, 240))
     }
 
     @Test("Com Shift vale a proporção do tamanho de partida, sem encaixe")
@@ -103,16 +105,17 @@ struct ImageProportionTests {
     @Test("A proporção do menu mantém o lado maior do tamanho atual")
     func menuSizeKeepsLongestSide() {
         let item = photo()
-        #expect(BoardLayout.imageSize(for: item, in: .original) == size(190, 143))
-        #expect(BoardLayout.imageSize(for: item, in: .fixed(width: 1, height: 1)) == size(190, 190))
-        #expect(BoardLayout.imageSize(for: item, in: .fixed(width: 9, height: 16)) == size(107, 190))
+        #expect(BoardLayout.imageSize(for: item, in: .original) == size(240, 180))
+        #expect(BoardLayout.imageSize(for: item, in: .fixed(width: 1, height: 1)) == size(240, 240))
+        #expect(BoardLayout.imageSize(for: item, in: .fixed(width: 9, height: 16)) == size(135, 240))
         #expect(BoardLayout.imageSize(for: BoardItem(kind: .sticky, title: "Post-it"), in: .original) == nil)
     }
 
-    @Test("A proporção atual é reconhecida apesar do arredondamento, e o tamanho padrão não tem nenhuma")
+    @Test("A proporção atual é reconhecida apesar do arredondamento, e o tamanho padrão já é o da própria foto")
     func currentProportion() {
         #expect(BoardLayout.imageProportion(of: photo(size: size(190, 143))) == .original)
         #expect(BoardLayout.imageProportion(of: photo(size: size(160, 90))) == .fixed(width: 16, height: 9))
-        #expect(BoardLayout.imageProportion(of: photo()) == nil)
+        // O padrão de uma foto com medidas segue a proporção do arquivo (240 × 180 para 4000 × 3000).
+        #expect(BoardLayout.imageProportion(of: photo()) == .original)
     }
 }

@@ -31,35 +31,35 @@ public enum SampleBoard {
     )
 
     public static func make(now: Date = .now) -> Board {
-        let cottage = BoardItem(kind: .folder, title: "The Cottage", createdAt: now, position: BoardPoint(x: 420, y: 80), tag: "CLIENT 001")
-        let street = BoardItem(kind: .folder, title: "44th Street", createdAt: now, position: BoardPoint(x: 420, y: 270), tag: "CLIENT 002")
-        let acme = BoardItem(kind: .folder, title: "ACME Premises", createdAt: now, position: BoardPoint(x: 420, y: 460), tag: "CLIENT 003")
+        let cottage = BoardItem(kind: .folder, title: "The Cottage", createdAt: now, position: BoardPoint(x: 608, y: 80), tag: "CLIENT 001")
+        let street = BoardItem(kind: .folder, title: "44th Street", createdAt: now, position: BoardPoint(x: 800, y: 80), tag: "CLIENT 002")
+        let acme = BoardItem(kind: .folder, title: "ACME Premises", createdAt: now, position: BoardPoint(x: 992, y: 80), tag: "CLIENT 003")
 
         var items: [BoardItem] = [
             BoardItem(
-                kind: .text, title: "Design Philosophy", createdAt: now, position: BoardPoint(x: 160, y: 80),
+                kind: .text, title: "Design Philosophy", createdAt: now, position: BoardPoint(x: 80, y: 80),
                 text:
                     "A design philosophy is a set of values that guides choices. Clarity before ornament. Light before furniture. Every object earns its place."
             ),
             BoardItem(
-                kind: .text, title: "Alpha", createdAt: now, position: BoardPoint(x: 300, y: 80),
+                kind: .text, title: "Alpha", createdAt: now, position: BoardPoint(x: 344, y: 80),
                 text: "Site visit on Monday. Measure the north wall. Check the sun path at 16h. Bring the fabric samples and the paint fan."
             ),
             BoardItem(
-                kind: .text, title: "Today", createdAt: now, position: BoardPoint(x: 160, y: 250),
+                kind: .text, title: "Today", createdAt: now, position: BoardPoint(x: 80, y: 344),
                 text: "Call the carpenter. Order the pendant lights. Review the floor plan with the client. Reply to the tile supplier."),
             BoardItem(
-                kind: .text, title: "Running list of stuff", createdAt: now, position: BoardPoint(x: 300, y: 250),
+                kind: .text, title: "Running list of stuff", createdAt: now, position: BoardPoint(x: 344, y: 344),
                 text: "Running list of stuff that needs doing: fix the latch, repaint the hallway, replace the door handle, find a rug."),
             BoardItem(
-                kind: .checklist, title: thingsINeed.title, createdAt: now, position: BoardPoint(x: 160, y: 420), checklist: thingsINeed),
+                kind: .checklist, title: thingsINeed.title, createdAt: now, position: BoardPoint(x: 608, y: 344), checklist: thingsINeed),
             cottage, street, acme,
-            // Post-its por último: ficam por cima das folhas e pastas, como no conceito.
+            // Post-its por último, em vagas livres: nenhum cartão cobre outro.
             BoardItem(
-                kind: .sticky, title: "The idea is this", createdAt: now, position: BoardPoint(x: 80, y: 110),
+                kind: .sticky, title: "The idea is this", createdAt: now, position: BoardPoint(x: 872, y: 344),
                 text: "The idea is this: make every room feel like the garden is inside it.", stickyColor: .pink),
             BoardItem(
-                kind: .sticky, title: "Don't forget", createdAt: now, position: BoardPoint(x: 400, y: 560),
+                kind: .sticky, title: "Don't forget", createdAt: now, position: BoardPoint(x: 1016, y: 344),
                 text: "Don't forget: the client prefers warm light, nothing above 3000K.", stickyColor: .orange),
         ]
 

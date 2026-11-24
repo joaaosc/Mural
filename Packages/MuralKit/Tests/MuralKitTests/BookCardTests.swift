@@ -233,10 +233,10 @@ struct BookCardTests {
         #expect(try JSONDecoder().decode(BoardItem.self, from: data) == book)
     }
 
-    @Test("O cartão de livro mede 150 × 225, na proporção 2:3")
+    @Test("O cartão de livro mede 120 × 180, na proporção 2:3")
     func bookSize() {
         let size = BoardLayout.cardSize(for: .book)
-        #expect(size.width == 150 && size.height == 225)
+        #expect(size.width == 120 && size.height == 180)
         let item = BoardItem(kind: .book, title: "Livro", fileName: "a.epub")
         #expect(abs(BoardLayout.aspectRatio(for: item) - 2.0 / 3.0) < 0.000_1)
         #expect(abs(size.width / size.height - BoardLayout.aspectRatio(for: item)) < 0.000_1)

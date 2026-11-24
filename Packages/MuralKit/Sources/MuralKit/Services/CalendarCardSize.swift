@@ -60,7 +60,7 @@ extension BoardLayout {
             guard let size, let step = CardSizeStep.allCases.first(where: { Self.size(of: $0, for: item) == size }) else { return nil }
             return step == .normal ? nil : size
         }
-        guard isCalendarEventCard(item) else { return normalizedSize(size, for: item.kind) }
+        guard isCalendarEventCard(item) else { return normalizedSize(size, for: item.kind, standard: cardSize(for: item)) }
         guard let size else { return nil }
         let preset = CalendarCardSize.nearest(to: size)
         return preset == .medium ? nil : preset.size

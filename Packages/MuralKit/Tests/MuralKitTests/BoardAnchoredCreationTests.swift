@@ -43,7 +43,7 @@ struct BoardAnchoredCreationTests {
     func freeTextIsCentered() {
         let model = makeModel()
         let first = model.createFreeText("a", anchor: anchor)
-        #expect(first.position == BoardPoint(x: 910, y: 710))
+        #expect(first.position == BoardPoint(x: 880, y: 740))
         let second = model.createFreeText("b", anchor: anchor)
         #expect(second.position != first.position)
     }

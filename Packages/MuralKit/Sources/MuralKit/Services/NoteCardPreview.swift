@@ -3,7 +3,7 @@ import StretchText
 
 /// Quanto de uma nota cabe na miniatura do cartão, estimado só pelo texto.
 ///
-/// A miniatura tem o quadro que o layout dá ao cartão (120 × 150 pt no mural), e uma nota longa não pode vazar dele nem obrigar
+/// A miniatura tem o quadro que o layout dá ao cartão (240 × 240 pt no mural), e uma nota longa não pode vazar dele nem obrigar
 /// o app a montar o Markdown inteiro só para recortar o excesso. `measure` diz quantos blocos aparecem no quadro e quantas linhas
 /// ficam de fora; o cartão dobra só o começo do texto (`Measure.headBlocks`) e mostra o selo "+N linhas".
 ///
@@ -34,16 +34,16 @@ public enum NoteCardPreview {
         /// encolhe com a fração do título (`"50%"`), nunca abaixo de `minimumImageHeight`.
         var imageHeight: Double
         /// Piso da altura da imagem encolhida: abaixo disso a miniatura deixa de ser legível.
-        var minimumImageHeight: Double = 14
+        var minimumImageHeight: Double = 28
 
-        /// O desenho de `PaperCard` com `StretchMarkdownStyle.paperCard`: corpo de 5,5 pt (linha de 7 pt, medida no desenho),
-        /// título de 9 pt semibold (linha de 11 pt) com no máximo 2 linhas, títulos do texto de 7 pt (linha de 9 pt).
-        /// A largura de caractere é a média medida em prosa, já com a perda de fim de linha: cerca de 0,65 em.
+        /// O desenho de `PaperCard` com `StretchMarkdownStyle.paperCard`: corpo de 10 pt (linha de 13 pt, medida no desenho),
+        /// título de 11 pt semibold (linha de 14 pt) com no máximo 2 linhas, títulos do texto também de 11 pt semibold.
+        /// A largura de caractere é a média medida em prosa, já com a perda de fim de linha: cerca de 0,64 em.
         static let miniature = Metrics(
-            titleLineHeight: 11, titleCharacterWidth: 5.9, titleMaximumLines: 2, titleSpacing: 5,
-            bodyLineHeight: 7, bodyCharacterWidth: 3.5,
-            headingLineHeight: 9, headingCharacterWidth: 4.6,
-            blockSpacing: 3, listItemSpacing: 1, listIndent: 12, imageHeight: 48)
+            titleLineHeight: 14, titleCharacterWidth: 7.2, titleMaximumLines: 2, titleSpacing: 5,
+            bodyLineHeight: 13, bodyCharacterWidth: 6.4,
+            headingLineHeight: 14, headingCharacterWidth: 7.2,
+            blockSpacing: 5, listItemSpacing: 2, listIndent: 16, imageHeight: 96)
     }
 
     /// O resultado da estimativa para um quadro.

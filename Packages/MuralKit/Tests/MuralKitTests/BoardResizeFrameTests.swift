@@ -35,7 +35,7 @@ struct BoardResizeFrameTests {
         var inside = sticky(x: 0, y: 0)
         inside.parentID = folder.id
         var board = Board(items: [item, folder, inside])
-        let reset = board.setFrame(id: item.id, origin: BoardPoint(x: 100, y: 100), size: size(110, 110))
+        let reset = board.setFrame(id: item.id, origin: BoardPoint(x: 100, y: 100), size: size(120, 120))
         #expect(reset)
         #expect(board.item(id: item.id)?.size == nil)
         let onFolder = board.setFrame(id: folder.id, origin: BoardPoint(x: 0, y: 0), size: size(300, 300))

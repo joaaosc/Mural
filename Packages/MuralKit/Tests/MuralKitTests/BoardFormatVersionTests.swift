@@ -247,7 +247,7 @@ struct BoardFormatVersionTests {
             ("resize para o padrão de um post-it sem tamanho", { $0.resize(id: child.id, to: nil) }),
             ("resizeFreeText de id desconhecido", { $0.resizeFreeText(id: UUID(), to: BoardSize(width: 300, height: 200)) }),
             ("resizeFreeText para o padrão de um texto sem tamanho", { $0.resizeFreeText(id: freeText.id, to: nil) }),
-            ("resizeFreeText com o quadrado padrão", { $0.resizeFreeText(id: freeText.id, to: BoardSize(width: 180, height: 180)) }),
+            ("resizeFreeText com o quadrado padrão", { $0.resizeFreeText(id: freeText.id, to: BoardSize(width: 240, height: 120)) }),
         ]
         for call in calls {
             let older = try olderBoard()

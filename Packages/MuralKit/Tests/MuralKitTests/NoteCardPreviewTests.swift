@@ -6,7 +6,7 @@ import Testing
 
 @Suite("Teto da nota na miniatura do cartão")
 struct NoteCardPreviewTests {
-    /// Quadro de uma nota de 120 × 150 pt, sem o respiro de 10 pt do papel.
+    /// Quadro de teste de 100 × 130 pt, menor que o do cartão (240 × 240 pt), para a nota longa cortar cedo.
     static let width = 100.0
     static let height = 130.0
     /// Altura que cabe qualquer texto dos testes: serve para contar as linhas de uma nota inteira.
@@ -77,7 +77,8 @@ struct NoteCardPreviewTests {
     @Test("Imagem conta como um bloco de altura fixa")
     func imageIsAFixedHeightBlock() {
         let text = "![](a.png)\n\nTexto depois."
-        let fits = Self.measure(text)
+        // Título (14 + 5) + imagem (96) + espaço entre blocos (5) + uma linha de corpo (13) = 133 pt: cabe em 150, não em 130.
+        let fits = Self.measure(text, height: 150)
         #expect(fits.totalBlocks == 2)
         #expect(fits.visibleBlocks == 2)
         #expect(!fits.isCut)
@@ -150,8 +151,8 @@ struct NoteCardPreviewTests {
         let whole = outline.measure(title: "", width: Self.width, height: Self.unlimited, metrics: .miniature)
         #expect(whole.visibleLines == 3)
         #expect(whole.hiddenLines == 0)
-        // Um quadro com lugar para uma linha de corpo (7 pt) deixa as outras duas para o selo "+2 linhas".
-        let one = outline.measure(title: "", width: Self.width, height: 7, metrics: .miniature)
+        // Um quadro com lugar para uma linha de corpo (13 pt) deixa as outras duas para o selo "+2 linhas".
+        let one = outline.measure(title: "", width: Self.width, height: 13, metrics: .miniature)
         #expect(one.visibleLines == 1)
         #expect(one.hiddenLines == 2)
         // Com a dobra, nada muda: as três linhas viram uma corrida só.

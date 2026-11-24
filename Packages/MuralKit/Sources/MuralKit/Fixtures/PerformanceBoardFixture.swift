@@ -68,7 +68,7 @@ public enum PerformanceBoardFixture {
             InkColor(red: 0xFF, green: 0xD6, blue: 0x0A, alpha: 0x80),
         ]
         // A mesma altura que as linhas de cartões ocupam (`position(for:)`), com um mínimo para murais pequenos.
-        let height = max(Double(itemCount / 25 + 1) * 136, 400)
+        let height = max(Double(itemCount / 25 + 1) * 264, 400)
         var strokes: [InkStroke] = []
         strokes.reserveCapacity(count)
         for index in 0..<count {
@@ -379,8 +379,8 @@ public enum PerformanceBoardFixture {
 
     private static func position(for index: Int) -> BoardPoint {
         BoardPoint(
-            x: 24 + Double(index % 25) * 152,
-            y: 24 + Double(index / 25) * 136
+            x: 24 + Double(index % 25) * 264,
+            y: 24 + Double(index / 25) * 264
         )
     }
 

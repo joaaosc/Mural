@@ -30,7 +30,7 @@ public struct BoardCoverLayout: Equatable, Sendable {
     /// Calcula o enquadramento de `board` numa capa de `coverWidth` × `coverHeight` pontos.
     ///
     /// O retângulo de cada cartão e de cada texto livre é a posição mais o tamanho de `BoardLayout.size(of:)`: o padrão do
-    /// tipo (para o texto livre, o quadrado de `BoardLayout.freeTextSide`) ou o que a pessoa escolheu. A escala cabe o conteúdo
+    /// tipo (para o texto livre, `BoardLayout.freeTextSize`) ou o que a pessoa escolheu. A escala cabe o conteúdo
     /// na capa menos `padding` em cada lado (no mínimo 1 ponto de área útil) e nunca passa de `maximumScale`, para um mural
     /// pequeno não ser ampliado. A tinta entra pela caixa dela, com a largura dos traços: um mural só com tinta tem capa. Um
     /// mural vazio fica com `maximumScale` e as duas origens em zero.

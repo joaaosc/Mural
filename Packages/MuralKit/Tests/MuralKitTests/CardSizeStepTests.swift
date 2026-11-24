@@ -28,8 +28,8 @@ struct CardSizeStepTests {
                 #expect(abs(size.width - standard.width * factor) <= 0.5 && abs(size.height - standard.height * factor) <= 0.5)
             }
         }
-        #expect(BoardLayout.size(of: .large, for: BoardItem(kind: .text, title: "n")) == BoardSize(width: 150, height: 188))
-        #expect(BoardLayout.size(of: .extraLarge, for: BoardItem(kind: .book, title: "l")) == BoardSize(width: 225, height: 338))
+        #expect(BoardLayout.size(of: .large, for: BoardItem(kind: .text, title: "n")) == BoardSize(width: 300, height: 300))
+        #expect(BoardLayout.size(of: .extraLarge, for: BoardItem(kind: .book, title: "l")) == BoardSize(width: 180, height: 270))
     }
 
     @Test("Tipos sem passos continuam sem eles, e nenhum ganha alças")
@@ -46,13 +46,13 @@ struct CardSizeStepTests {
     @Test("size(of:) respeita o passo gravado; tamanho que não é um passo volta ao padrão só naquele cartão")
     func storedSizeIsTolerant() {
         var note = BoardItem(kind: .text, title: "n")
-        #expect(sides(BoardLayout.size(of: note)) == [120, 150])
+        #expect(sides(BoardLayout.size(of: note)) == [240, 240])
         note.size = BoardLayout.size(of: .large, for: note)
-        #expect(sides(BoardLayout.size(of: note)) == [150, 188])
+        #expect(sides(BoardLayout.size(of: note)) == [300, 300])
         #expect(BoardLayout.sizeStep(of: note) == .large)
         for invalid in [BoardSize(width: 140, height: 170), BoardSize(width: 0, height: 0), BoardSize(width: .nan, height: .infinity)] {
             note.size = invalid
-            #expect(sides(BoardLayout.size(of: note)) == [120, 150])
+            #expect(sides(BoardLayout.size(of: note)) == [240, 240])
             #expect(BoardLayout.sizeStep(of: note) == .normal)
         }
     }
@@ -63,7 +63,7 @@ struct CardSizeStepTests {
         var board = Board(items: [note])
         let r1 = board.resize(id: note.id, to: BoardLayout.size(of: .extraLarge, for: note))
         #expect(r1)
-        #expect(board.items[0].size == BoardSize(width: 180, height: 225))
+        #expect(board.items[0].size == BoardSize(width: 360, height: 360))
         #expect(board.requiredFormatVersion >= 11)
         let r2 = board.resize(id: note.id, to: BoardLayout.size(of: .extraLarge, for: note))
         #expect(!r2, "mesmo tamanho não muda nada")

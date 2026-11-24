@@ -38,11 +38,10 @@ struct BoardFreeTextTests {
     @Test("Geometria quadrada, extent, hit-test e posição livre")
     func squareGeometry() {
         let text = BoardFreeText(text: "x", position: BoardPoint(x: 100, y: 50))
-        #expect(BoardLayout.freeTextSide == 180)
-        #expect(BoardLayout.freeTextSize == (width: 180, height: 180))
-        #expect(BoardLayout.extent(of: [], freeTexts: [text]) == (width: 280, height: 230))
+        #expect(BoardLayout.freeTextSize == (width: 240, height: 120))
+        #expect(BoardLayout.extent(of: [], freeTexts: [text]) == (width: 340, height: 170))
         #expect(BoardLayout.freeTextID(at: BoardPoint(x: 100, y: 50), among: [text]) == text.id)
-        #expect(BoardLayout.freeTextID(at: BoardPoint(x: 280, y: 230), among: [text]) == nil)
+        #expect(BoardLayout.freeTextID(at: BoardPoint(x: 340, y: 170), among: [text]) == nil)
         let next = BoardLayout.freeTextPosition(avoiding: [], freeTexts: [text])
         #expect(!BoardLayout.overlaps(next, BoardLayout.freeTextSize, text.position, BoardLayout.freeTextSize, gap: 0))
     }
