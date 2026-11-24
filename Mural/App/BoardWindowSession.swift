@@ -1250,6 +1250,9 @@ final class BoardWindowSession {
     @ObservationIgnored private var checkedReminderChanges: Int?
     /// O contador de mudanças do Calendário na última conferência.
     @ObservationIgnored var checkedCalendarChanges: Int?
+    /// Uma passagem de conferência por vez, por app (ver `SystemSyncGate`).
+    @ObservationIgnored let reminderGate = SystemSyncGate()
+    @ObservationIgnored let calendarGate = SystemSyncGate()
 
     /// O app Lembretes avisou alguma mudança depois da última conferência.
     var hasUncheckedReminderChanges: Bool { checkedReminderChanges != reminders.changeCount }
@@ -1276,30 +1279,37 @@ final class BoardWindowSession {
     /// fundo, janela fechada) e o cartão não pode ficar diferente do app Lembretes; a rede de segurança de 60 s deixou de valer.
     func refreshRemindersOnReturn() async { await refreshReminders() }
 
-    /// Confere cada cartão de lembrete com o app Lembretes e atualiza o que mudou ou sumiu.
+    /// Confere cada cartão de lembrete com o app Lembretes e atualiza o que mudou ou sumiu. Uma passagem por vez (`SystemSyncGate`).
     func refreshReminders() async {
+        await reminderGate.run { await performReminderRefresh() }
+    }
+
+    private func performReminderRefresh() async {
         guard let model, !isClosed else { return }
         checkedReminderChanges = reminders.changeCount
         let epoch = presentationEpoch
-        var results: [(UUID, ReminderLookup)] = []
-        for item in model.reminderItems {
-            // Lembrete importado não está ligado ao app Lembretes: fica com o último estado e não conta como apagado.
-            guard let snapshot = item.reminder, !snapshot.isDetached else { continue }
-            results.append((item.id, await reminders.lookup(snapshot)))
-        }
-        guard !isClosed, presentationEpoch == epoch else { return }
+        // Lembrete importado não está ligado ao app Lembretes: fica com o último estado e não conta como apagado.
+        let items = model.reminderItems.compactMap { item in item.reminder.flatMap { $0.isDetached ? nil : (item.id, $0) } }
         var changed = false
-        for (id, lookup) in results {
-            switch lookup {
-            case .found(let snapshot):
-                if model.updateReminder(id, with: snapshot) { changed = true }
-            case .missing:
-                if model.item(id: id)?.reminder?.isMissing == false {
-                    model.markReminderMissing(id)
-                    changed = true
+        for (index, (id, read)) in items.enumerated() {
+            let lookup = await reminders.lookup(read)
+            guard !isClosed, presentationEpoch == epoch else { return }
+            // O cartão pode ter mudado durante a consulta (concluído pela pessoa, outra passagem): resultado velho não vale.
+            if model.item(id: id)?.reminder == read {
+                switch lookup {
+                case .found(let snapshot):
+                    if model.updateReminder(id, with: snapshot) { changed = true }
+                case .missing:
+                    if read.isMissing == false {
+                        model.markReminderMissing(id)
+                        changed = true
+                    }
+                case .unavailable:
+                    break
                 }
-            case .unavailable:
-                break
+            }
+            if items.count > SystemSyncGate.yieldsAbove, index % SystemSyncGate.batchSize == SystemSyncGate.batchSize - 1 {
+                await Task.yield()
             }
         }
         if changed { captureBoardIfNeeded() }

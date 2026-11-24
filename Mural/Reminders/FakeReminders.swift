@@ -16,6 +16,8 @@ final class FakeReminders: RemindersProviding {
     var failsToRead = false
     /// Atraso por lista na leitura (`reminders(inList:)`), para os testes terminarem uma leitura fora de ordem.
     var readDelays: [String: Duration] = [:]
+    /// Atraso em `lookup`, para as passagens de conferência se sobreporem nos testes.
+    var lookupDelay: Duration?
     /// Quando `true`, `access` passa a `granted` ao pedir.
     var grantsOnRequest = true
 
@@ -59,6 +61,9 @@ final class FakeReminders: RemindersProviding {
     /// Todos os lembretes, de todas as listas.
     var all: [ReminderSnapshot] { storedLists.flatMap { storage[$0.id] ?? [] } }
 
+    /// Acrescenta um lembrete a uma lista, sem avisar mudança.
+    func add(_ snapshot: ReminderSnapshot, toList listID: String = "casa") { storage[listID, default: []].append(snapshot) }
+
     /// Simula uma mudança feita no app Lembretes.
     func simulateChange() { changeCount += 1 }
 
@@ -100,9 +105,17 @@ final class FakeReminders: RemindersProviding {
 
     func lookup(_ snapshot: ReminderSnapshot) async -> ReminderLookup {
         lookupCalls += 1
-        guard access == .granted else { return .unavailable }
-        if let found = all.first(where: { $0.identifier == snapshot.identifier }) { return .found(found) }
-        return .missing
+        let result: ReminderLookup
+        if access != .granted {
+            result = .unavailable
+        } else if let found = all.first(where: { $0.identifier == snapshot.identifier }) {
+            result = .found(found)
+        } else {
+            result = .missing
+        }
+        // O estado é lido antes de esperar, como numa consulta real que demora.
+        if let lookupDelay { try? await Task.sleep(for: lookupDelay) }
+        return result
     }
 
     func setCompleted(_ completed: Bool, for snapshot: ReminderSnapshot) async throws -> ReminderSnapshot {

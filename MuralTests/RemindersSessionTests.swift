@@ -144,6 +144,39 @@ struct RemindersSessionTests {
         #expect(fake.lookupCalls == 2)
     }
 
+    @Test("três gatilhos juntos fazem no máximo duas passagens (uma em voo e uma pendente), não três")
+    func triggersCoalesce() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, fake) = try await makeSession(directory: directory)
+        let snapshots = (0..<25).map { ReminderSnapshot(identifier: "m-\($0)", title: "Lembrete \($0)", listTitle: "Casa") }
+        for snapshot in snapshots { fake.add(snapshot) }
+        _ = session.addReminders(snapshots)
+        fake.lookupDelay = .milliseconds(2)
+        let triggers = (0..<3).map { _ in Task { await session.refreshRemindersOnReturn() } }
+        for trigger in triggers { await trigger.value }
+        #expect(fake.lookupCalls >= 25)
+        #expect(fake.lookupCalls <= 50, "consultas: \(fake.lookupCalls)")
+    }
+
+    @Test("resultado lido antes de a pessoa concluir o cartão não desfaz a conclusão")
+    func staleResultDoesNotOverwrite() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, fake) = try await makeSession(directory: directory)
+        let model = try #require(session.model)
+        let snapshot = await firstSnapshot(fake)
+        let id = try #require(session.addReminders([snapshot]).first)
+        fake.lookupDelay = .milliseconds(150)
+        let pass = Task { await session.refreshReminders() }
+        await Task.yield()
+        var done = snapshot
+        done.isCompleted = true
+        model.updateReminder(id, with: done)
+        await pass.value
+        #expect(model.item(id: id)?.reminder?.isCompleted == true)
+    }
+
     @Test("concluir com erro devolve o cartão ao estado do app Lembretes")
     func toggleFailureResyncs() async throws {
         let directory = try root()

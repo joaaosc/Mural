@@ -97,3 +97,29 @@ protocol RemindersProviding: AnyObject {
     /// Abre o app Lembretes, para a pessoa criar o lembrete lá (não há API pública que abra "novo lembrete").
     func openNativeApp()
 }
+
+/// Uma passagem de conferência dos cartões por vez: quem chega com uma em curso deixa UMA pendente (a que roda logo depois) e
+/// volta na hora. Ao voltar ao app, "ficar pronto", `didBecomeActive` e `changeCount` disparam juntos, e cada passagem custa uma
+/// consulta por cartão.
+@MainActor
+final class SystemSyncGate {
+    private var running = false
+    private var pending = false
+
+    func run(_ pass: () async -> Void) async {
+        if running {
+            pending = true
+            return
+        }
+        running = true
+        defer { running = false }
+        repeat {
+            pending = false
+            await pass()
+        } while pending
+    }
+
+    /// Passagens com mais cartões que isto cedem a linha principal a cada `batchSize` consultas.
+    static let batchSize = 10
+    static let yieldsAbove = 20
+}

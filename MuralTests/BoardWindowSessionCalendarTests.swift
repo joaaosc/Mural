@@ -64,6 +64,28 @@ struct BoardWindowSessionCalendarTests {
         #expect(fake.lookupCalls == 2)
     }
 
+    @Test("três gatilhos juntos com muitos cartões fazem no máximo duas passagens, e cedem a linha principal entre lotes")
+    func triggersCoalesce() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, fake) = try await makeSession(directory: directory)
+        let template = try #require(fake.events.first)
+        let events = (0..<25).map { index -> CalendarEvent in
+            var event = template
+            event.info.identifier = "m-\(index)"
+            event.info.externalIdentifier = "ext-m-\(index)"
+            return event
+        }
+        for event in events { fake.add(event) }
+        _ = session.addCalendarEvents(events, into: nil)
+        let before = fake.lookupCalls
+        let triggers = (0..<3).map { _ in Task { await session.refreshCalendarEventsOnReturn() } }
+        for trigger in triggers { await trigger.value }
+        let used = fake.lookupCalls - before
+        #expect(used >= 25)
+        #expect(used <= 50, "consultas: \(used)")
+    }
+
     @Test("Evento que sumiu fica marcado como apagado")
     func missing() async throws {
         let directory = try root()

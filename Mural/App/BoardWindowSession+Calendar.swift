@@ -24,26 +24,35 @@ extension BoardWindowSession {
     /// aba de fundo, janela fechada). A consulta é síncrona na linha principal, uma por cartão de evento.
     func refreshCalendarEventsOnReturn() async { await refreshCalendarEvents() }
 
-    /// Confere cada cartão de evento com o Calendário e atualiza o que mudou ou sumiu.
+    /// Confere cada cartão de evento com o Calendário e atualiza o que mudou ou sumiu. Uma passagem por vez (`SystemSyncGate`).
     func refreshCalendarEvents() async {
+        await calendarGate.run { await performCalendarRefresh() }
+    }
+
+    private func performCalendarRefresh() async {
         guard let model, !isClosed else { return }
         checkedCalendarChanges = calendar.changeCount
         let epoch = presentationEpoch
-        var results: [(UUID, EventLookup)] = []
-        for item in model.board.items {
-            guard let event = item.appLink?.event, !event.identifier.isEmpty else { continue }
-            results.append((item.id, calendar.lookup(event)))
+        let items = model.board.items.compactMap { item in
+            item.appLink?.event.flatMap { $0.identifier.isEmpty ? nil : (item.id, $0) }
         }
-        guard !isClosed, presentationEpoch == epoch else { return }
         var changed = false
-        for (id, lookup) in results {
-            switch lookup {
-            case .found(let info, let title):
-                if model.updateCalendarEvent(itemID: id, event: info, title: title) { changed = true }
-            case .missing:
-                if model.markCalendarEventMissing(id) { changed = true }
-            case .unavailable:
-                break
+        for (index, (id, read)) in items.enumerated() {
+            let lookup = calendar.lookup(read)
+            guard !isClosed, presentationEpoch == epoch else { return }
+            // Só vale se o cartão ainda é o que foi consultado (a passagem cede a linha principal entre lotes).
+            if model.item(id: id)?.appLink?.event == read {
+                switch lookup {
+                case .found(let info, let title):
+                    if model.updateCalendarEvent(itemID: id, event: info, title: title) { changed = true }
+                case .missing:
+                    if model.markCalendarEventMissing(id) { changed = true }
+                case .unavailable:
+                    break
+                }
+            }
+            if items.count > SystemSyncGate.yieldsAbove, index % SystemSyncGate.batchSize == SystemSyncGate.batchSize - 1 {
+                await Task.yield()
             }
         }
         if changed { captureBoardIfNeeded() }
