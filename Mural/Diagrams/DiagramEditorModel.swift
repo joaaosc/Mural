@@ -31,15 +31,16 @@ final class DiagramEditorModel {
     /// refeita a cada mudança, e sim só depois das operações que não se validam sozinhas (`revalidate`).
     private(set) var diagram: Diagram {
         didSet {
-            // Qualquer outra edição depois de "Reorganizar" encerra a volta atrás: restaurar jogaria a edição fora.
+            // Qualquer outra edição depois de uma ação desfazível encerra a volta atrás: restaurar jogaria a edição fora.
             if !keepsSnapshot, undoSnapshot != nil { undoSnapshot = nil }
             refreshDerived()
         }
     }
-    /// O diagrama de antes de "Reorganizar" (um nível só).
+    /// O diagrama de antes da última ação desfazível (reorganizar, remover nó, desligar conexão; um nível só) e o nome dela.
     private(set) var undoSnapshot: Diagram?
+    private(set) var undoName = ""
     @ObservationIgnored private var keepsSnapshot = false
-    var canUndoReorganize: Bool { undoSnapshot != nil }
+    var canUndo: Bool { undoSnapshot != nil }
     private(set) var isValid: Bool
     /// Valores derivados do diagrama, guardados e só gravados quando mudam: as views-folha leem estes e não `diagram`, e assim
     /// digitar o texto de um nó não refaz a lista de conexões nem o resto do editor.
@@ -132,7 +133,9 @@ final class DiagramEditorModel {
     }
 
     func removeSelectedNode() {
-        guard let id = selectedID, diagram.removeNode(id: id) else { return }
+        guard let id = selectedID else { return }
+        let removed = undoable("Remoção do nó") { diagram.removeNode(id: id) }
+        guard removed else { return }
         selectedID = nil
         revalidate()
     }
@@ -172,7 +175,7 @@ final class DiagramEditorModel {
 
     func removeEdge(_ rowID: String) {
         guard let index = index(ofEdge: rowID) else { return }
-        diagram.removeEdge(at: index)
+        undoable("Desligar conexão") { diagram.removeEdge(at: index) }
         revalidate()
     }
 
@@ -186,20 +189,33 @@ final class DiagramEditorModel {
 
     /// Refaz as posições na direção que o diagrama já tem (a do Mermaid de origem, ou de cima para baixo).
     func reorganize() {
-        let before = diagram
-        keepsSnapshot = true
-        diagram.reorganize(direction: diagram.direction)
-        keepsSnapshot = false
-        undoSnapshot = before
+        undoable("Reorganização") { diagram.reorganize(direction: diagram.direction) }
         revalidate()
     }
 
-    func undoReorganize() {
+    /// Roda a mudança guardando o diagrama de antes para o "Desfazer". Se nada mudou (reorganizar de novo dá o mesmo arranjo),
+    /// o instantâneo anterior fica, em vez de ser trocado por um estado igual ao atual.
+    @discardableResult
+    private func undoable<Result>(_ name: String, _ change: () -> Result) -> Result {
+        let before = diagram
+        keepsSnapshot = true
+        let result = change()
+        keepsSnapshot = false
+        if diagram != before {
+            undoSnapshot = before
+            undoName = name
+        }
+        return result
+    }
+
+    func undo() {
         guard let before = undoSnapshot else { return }
         keepsSnapshot = true
         diagram = before
         keepsSnapshot = false
         undoSnapshot = nil
+        // O nó marcado pode ter deixado de existir (ou voltado): a seleção só fica se o nó está lá.
+        if selectedID != nil, selectedNode == nil { selectedID = nil }
         revalidate()
     }
 }

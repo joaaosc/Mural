@@ -32,9 +32,9 @@ struct DiagramEditorView: View {
                 Button("Reorganizar") { model.reorganize() }
                     .help("Refazer as posições dos nós")
                     .accessibilityIdentifier("diagram-editor-reorganize")
-                if model.canUndoReorganize {
-                    Button("Desfazer reorganização") { model.undoReorganize() }
-                        .help("Voltar às posições de antes")
+                if model.canUndo {
+                    Button("Desfazer \(model.undoName.lowercased())") { model.undo() }
+                        .help("Voltar ao diagrama de antes")
                         .accessibilityIdentifier("diagram-editor-undo-reorganize")
                 }
             }

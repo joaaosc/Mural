@@ -124,12 +124,35 @@ struct DiagramEditorModelTests {
         diagram.updateNode(id: "n2") { $0.x = 700 }
         let model = DiagramEditorModel(diagram: diagram)
         model.reorganize()
-        #expect(model.diagram != diagram && model.canUndoReorganize)
-        model.undoReorganize()
-        #expect(model.diagram == diagram && !model.canUndoReorganize)
+        #expect(model.diagram != diagram && model.canUndo)
+        model.undo()
+        #expect(model.diagram == diagram && !model.canUndo)
         model.reorganize()
         model.move("n1", by: CGSize(width: 5, height: 5))
-        #expect(!model.canUndoReorganize, "depois de editar, restaurar jogaria a edição fora")
+        #expect(!model.canUndo, "depois de editar, restaurar jogaria a edição fora")
+    }
+
+    @Test("Reorganizar duas vezes não perde a volta; remover nó e desligar conexão também se desfazem")
+    func undoCoversReorganizeTwiceRemoveNodeAndEdge() throws {
+        var diagram = Diagram()
+        for name in ["A", "B", "C"] { diagram.addNode(shape: .rectangle, label: name) }
+        diagram.connect(from: "n1", to: "n2")
+        diagram.connect(from: "n2", to: "n3")
+        diagram.updateNode(id: "n3") { $0.x = 900 }
+        let model = DiagramEditorModel(diagram: diagram)
+        model.reorganize()
+        model.reorganize()
+        model.undo()
+        #expect(model.diagram == diagram, "a segunda reorganização não sobrescreve o instantâneo")
+        model.removeEdge(try #require(model.edgeRows.first?.id))
+        #expect(model.undoName == "Desligar conexão" && model.diagram.edges.count == 1)
+        model.undo()
+        #expect(model.diagram == diagram)
+        model.selectedID = "n2"
+        model.removeSelectedNode()
+        #expect(model.diagram.nodes.count == 2 && model.canUndo)
+        model.undo()
+        #expect(model.diagram == diagram && !model.canUndo)
     }
 
     @Test("Nó novo nasce ao lado do selecionado e o primeiro na origem")
