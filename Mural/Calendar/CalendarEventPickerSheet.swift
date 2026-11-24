@@ -27,6 +27,14 @@ struct CalendarEventPickerSheet: View {
 
     private var calendarID: String? { Self.calendarID(for: calendarSelection) }
 
+    /// Tira da marcação o que a releitura não traz mais (evento apagado ou movido no Calendário). Com um calendário filtrado, só
+    /// os marcados DELE entram na conta: os dos outros não foram relidos.
+    /// shortcut: o evento que sai da janela de 60 dias ou do corte de 500 também sai da marcação, aceitável enquanto a janela ficar fixa.
+    static func pruned(_ chosen: [CalendarEvent], keeping events: [CalendarEvent], calendarID: String?) -> [CalendarEvent] {
+        let alive = Set(events.map(\.id))
+        return chosen.filter { alive.contains($0.id) || (calendarID != nil && $0.calendarID != calendarID) }
+    }
+
     /// O que dispara a releitura: a permissão e o calendário escolhido.
     private struct ReloadKey: Equatable {
         var access: RemindersAccess
@@ -101,6 +109,7 @@ struct CalendarEventPickerSheet: View {
         guard access == .granted else { return }
         events = provider.upcomingEvents(days: 60, calendarID: calendarID)
         calendars = provider.calendars()
+        chosen = Self.pruned(chosen, keeping: events, calendarID: calendarID)
         // O calendário filtrado pode ter sido apagado no app Calendário: volta para "Todos".
         if calendarID != nil, !calendars.contains(where: { $0.id == calendarSelection }) { calendarSelection = Self.allCalendars }
     }

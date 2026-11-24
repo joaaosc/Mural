@@ -19,6 +19,19 @@ struct CalendarEventPickerTests {
             title: title, info: EventInfo(identifier: id, start: start, end: start.addingTimeInterval(5_400), isAllDay: allDay))
     }
 
+    @Test("A marcação perde o evento que sumiu; com calendário filtrado, só os marcados dele entram na conta")
+    func pruningChosen() {
+        var a = event("a", "A", hour: 9, day: 5)
+        a.calendarID = "trabalho"
+        var b = event("b", "B", hour: 10, day: 5)
+        b.calendarID = "casa"
+        var c = event("c", "C", hour: 11, day: 5)
+        c.calendarID = "trabalho"
+        let chosen = [a, b, c]
+        #expect(CalendarEventPickerSheet.pruned(chosen, keeping: [c], calendarID: nil).map(\.title) == ["C"])
+        #expect(CalendarEventPickerSheet.pruned(chosen, keeping: [c], calendarID: "trabalho").map(\.title) == ["B", "C"])
+    }
+
     @Test("A lista agrupa por dia, na ordem recebida")
     func grouping() {
         let all = [event("1", "A", hour: 9, day: 6), event("2", "B", hour: 14, day: 6), event("3", "C", hour: 10, day: 7)]
