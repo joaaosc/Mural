@@ -15,5 +15,12 @@ SWIFT_OPTIMIZATION_LEVEL[config=Debug] = -Onone
 SWIFT_ACTIVE_COMPILATION_CONDITIONS[config=Debug] = DEBUG $(inherited)
 ONLY_ACTIVE_ARCH[config=Debug] = YES
 
+// A distribuição remove símbolos do executável; o dSYM separado preserva o diagnóstico de crashes.
+SWIFT_OPTIMIZATION_LEVEL[config=Release] = -O
+DEAD_CODE_STRIPPING[config=Release] = YES
+STRIP_INSTALLED_PRODUCT[config=Release] = YES
+STRIP_SWIFT_SYMBOLS[config=Release] = YES
+ENABLE_TESTABILITY[config=Release] = NO
+
 // O Xcode Cloud escreve a versão do tag neste arquivo temporário no clone da build.
 #include? "CloudVersion.xcconfig"
