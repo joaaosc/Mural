@@ -19,6 +19,10 @@ struct DiagramPreview: View {
     /// A capa desenha só formas e linhas: texto pequeno demais para ler custa desenho sem informação.
     var showsText = true
     var onSelect: ((String) -> Void)? = nil
+    /// Clique no vazio da prévia.
+    var onClear: (() -> Void)? = nil
+    /// Duplo clique no nó.
+    var onEdit: ((String) -> Void)? = nil
     var onMove: ((String, CGSize) -> Void)? = nil
     var onResize: ((String, CGSize) -> Void)? = nil
 
@@ -40,6 +44,9 @@ struct DiagramPreview: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
+            if let onClear {
+                Color.clear.contentShape(Rectangle()).onTapGesture(perform: onClear).accessibilityHidden(true)
+            }
             Canvas { context, _ in
                 // Um dicionário por desenho: procurar o nó de cada aresta na lista custaria nós × arestas.
                 let nodesByID = Dictionary(diagram.nodes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -69,8 +76,12 @@ struct DiagramPreview: View {
                 DiagramNodeView(
                     node: node, scale: scale, isSelected: selected == node.id, showsText: showsText,
                     dragOffset: drag?.id == node.id ? drag!.offset : .zero,
-                    onSelect: onSelect, onMove: onMove, onResize: onResize,
-                    onDrag: { id, offset in drag = offset.map { (id, $0) } })
+                    onSelect: onSelect, onEdit: onEdit, onMove: onMove, onResize: onResize,
+                    onDrag: { id, offset in
+                        // Arrastar também seleciona, ao começar.
+                        if drag == nil, offset != nil { onSelect?(id) }
+                        drag = offset.map { (id, $0) }
+                    })
             }
         }
         // Os gestos do nó medem aqui, num espaço que não anda: o da própria alça andava com o nó que ela faz crescer.
@@ -90,6 +101,7 @@ private struct DiagramNodeView: View {
     let showsText: Bool
     let dragOffset: CGSize
     let onSelect: ((String) -> Void)?
+    let onEdit: ((String) -> Void)?
     let onMove: ((String, CGSize) -> Void)?
     let onResize: ((String, CGSize) -> Void)?
     /// Avisa a prévia do arrasto em curso (`nil` ao soltar), para as setas acompanharem.
@@ -140,6 +152,7 @@ private struct DiagramNodeView: View {
                 isEnabled: onMove != nil
             )
             .gesture(TapGesture().onEnded { onSelect?(node.id) }, isEnabled: onSelect != nil)
+            .simultaneousGesture(TapGesture(count: 2).onEnded { onEdit?(node.id) }, isEnabled: onEdit != nil)
             .modifier(
                 EditorAccessibility(enabled: onSelect != nil, node: node, shapeName: shapeName, isSelected: isSelected) {
                     onSelect?(node.id)

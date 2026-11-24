@@ -16,6 +16,10 @@ final class DiagramEditorModel {
     private(set) var isValid: Bool
     var selectedID: String?
     var zoom = 1.0
+    /// A área visível da prévia em pontos do diagrama; a view a atualiza ao rolar. Fora da observação: muda a cada quadro.
+    @ObservationIgnored var visibleRect = CGRect.zero
+    /// Pedidos de foco no campo "Texto" (nó novo, duplo clique): contador, para a view tratar cada um uma vez.
+    private(set) var textFocusRequest = 0
 
     init(diagram: Diagram = Diagram()) {
         self.diagram = diagram
@@ -40,7 +44,19 @@ final class DiagramEditorModel {
         case .diamond: title = "Losango"
         case .circle: title = "Círculo"
         }
-        if let id = diagram.addNode(shape: shape, label: title) { selectedID = id }
+        // Perto do nó selecionado (logo abaixo dele); sem seleção, no centro da área visível.
+        let anchor: (x: Double, y: Double) =
+            selectedNode.map { ($0.x, $0.y + $0.height + 40) } ?? (visibleRect.midX - 80, visibleRect.midY - 40)
+        if let id = diagram.addNode(shape: shape, label: title, near: anchor) {
+            selectedID = id
+            textFocusRequest += 1
+        }
+    }
+
+    /// Duplo clique num nó: seleciona e pede o foco no texto.
+    func edit(_ id: String) {
+        selectedID = id
+        textFocusRequest += 1
     }
 
     func removeSelectedNode() {

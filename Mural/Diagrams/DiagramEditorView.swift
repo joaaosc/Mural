@@ -9,6 +9,9 @@ struct DiagramEditorView: View {
     /// Altura da prévia que rola: menor na barra lateral, maior na folha.
     var previewHeight: CGFloat = 220
 
+    @FocusState private var textFocused: Bool
+    @State private var scroll = ScrollPosition()
+
     private static let shapes: [Diagram.Shape] = [.rectangle, .diamond, .circle]
 
     var body: some View {
@@ -28,6 +31,16 @@ struct DiagramEditorView: View {
             Button("Reorganizar") { model.reorganize() }
                 .help("Refazer as posições dos nós")
                 .accessibilityIdentifier("diagram-editor-reorganize")
+        }
+        // Foco pedido durante a animação (barra lateral, folha) não pega: pede-se depois que ela assenta.
+        .onChange(of: model.textFocusRequest) {
+            revealSelected()
+            Task {
+                try? await Task.sleep(for: .milliseconds(350))
+                textFocused = true
+                try? await Task.sleep(for: .milliseconds(50))
+                NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil)
+            }
         }
     }
 
@@ -57,6 +70,8 @@ struct DiagramEditorView: View {
             DiagramPreview(
                 diagram: model.diagram, scale: zoom, selected: model.selectedID,
                 onSelect: { model.selectedID = $0 },
+                onClear: { model.selectedID = nil },
+                onEdit: { model.edit($0) },
                 onMove: { model.move($0, by: $1) },
                 onResize: { model.resize($0, by: $1) }
             )
@@ -65,10 +80,28 @@ struct DiagramEditorView: View {
             // E uma folga em volta: o traço de um nó encostado na borda não é cortado pela rolagem.
             .padding(8)
         }
+        .scrollPosition($scroll)
+        .onScrollGeometryChange(for: CGRect.self) {
+            CGRect(origin: $0.contentOffset, size: $0.containerSize)
+        } action: { _, visible in
+            // Em pontos do diagrama: tira a folga de 8 pt da prévia e o zoom.
+            let zoom = CGFloat(model.zoom)
+            model.visibleRect = CGRect(
+                x: (visible.minX - 8) / zoom, y: (visible.minY - 8) / zoom, width: visible.width / zoom, height: visible.height / zoom)
+        }
         .frame(height: previewHeight)
         .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 6))
         .overlay { RoundedRectangle(cornerRadius: 6).stroke(.separator) }
         .accessibilityIdentifier("diagram-editor-preview")
+    }
+
+    /// Rola até o nó selecionado se ele ficou fora da área visível (nó novo ou editado).
+    private func revealSelected() {
+        guard let node = model.selectedNode else { return }
+        let rect = CGRect(x: node.x, y: node.y, width: node.width, height: node.height)
+        guard !model.visibleRect.insetBy(dx: -1, dy: -1).contains(rect) else { return }
+        let zoom = CGFloat(model.zoom)
+        scroll.scrollTo(point: CGPoint(x: max(0, node.x * zoom - 16), y: max(0, node.y * zoom - 16)))
     }
 
     private var zoomRow: some View {
@@ -86,6 +119,12 @@ struct DiagramEditorView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Nó selecionado").font(.headline)
             TextField("Texto", text: model.binding(id, \.label, default: ""))
+                .focused($textFocused)
+                // Return conclui o texto; sem isto, na folha ele acionava "Salvar" e fechava tudo.
+                .onKeyPress(.return) {
+                    textFocused = false
+                    return .handled
+                }
                 .accessibilityIdentifier("diagram-editor-node-text")
             // Só os ícones, para caber na barra lateral; os nomes ficam no rótulo de cada segmento, para a leitura de tela.
             Picker("Forma", selection: model.binding(id, \.shape, default: .rectangle)) {
