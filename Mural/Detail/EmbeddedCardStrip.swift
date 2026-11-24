@@ -131,11 +131,12 @@ private struct EmbeddedLinkTile: View {
         if let name = link.previewImageFile, let url = files?.existingURL(for: name) {
             ThumbnailView(url: url, kind: .image, maxPixelSize: maxPixelSize)
         } else {
-            Color(hue: LinkMonogram.hue(for: link.displayHost), saturation: 0.35, brightness: 0.82)
+            let background = Color(hue: LinkMonogram.hue(for: link.displayHost), saturation: 0.35, brightness: 0.82)
+            background
                 .overlay {
                     Text(LinkMonogram.letter(for: link.displayHost))
                         .font(.title2.weight(.semibold))
-                        .foregroundStyle(.white)
+                        .glyphColor(on: background)
                         .accessibilityHidden(true)
                 }
         }

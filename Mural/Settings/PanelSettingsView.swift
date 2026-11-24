@@ -27,11 +27,12 @@ struct PanelSettingsView: View {
                         "O atalho, o botão da barra da janela, o menu Janela e o ícone na Dock abrem sempre o painel; "
                             + "só o clique no ícone da barra de menus segue a escolha acima.")
                     if iconHidden, hotKeys.hotKey == nil || hotKeys.failure != nil {
-                        Label(
-                            "Sem o ícone e sem um atalho valendo, restam o botão da janela, o menu Janela e a Dock.",
-                            systemImage: "exclamationmark.triangle"
-                        )
-                        .foregroundStyle(.orange)
+                        Label {
+                            Text("Sem o ícone e sem um atalho valendo, restam o botão da janela, o menu Janela e a Dock.")
+                                .foregroundStyle(.secondary)
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
+                        }
                         .accessibilityIdentifier("settings-no-hotkey-warning")
                     }
                 }

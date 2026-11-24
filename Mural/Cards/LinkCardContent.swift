@@ -67,13 +67,15 @@ struct LinkCardContent: View {
         }
     }
 
-    /// Sem imagem: a inicial do site em branco sobre uma cor que só depende do host.
+    /// Sem imagem: a inicial do site (branca ou escura, a que se lê melhor) sobre uma cor que só depende do host.
+    @ViewBuilder
     private var monogram: some View {
-        Color(hue: LinkMonogram.hue(for: host), saturation: 0.35, brightness: 0.82)
+        let background = Color(hue: LinkMonogram.hue(for: host), saturation: 0.35, brightness: 0.82)
+        background
             .overlay {
                 Text(LinkMonogram.letter(for: host))
                     .font(.system(size: 30, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .glyphColor(on: background)
                     .accessibilityHidden(true)
             }
     }

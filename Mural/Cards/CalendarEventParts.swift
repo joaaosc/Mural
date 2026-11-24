@@ -22,7 +22,7 @@ struct CalendarEventDateBlock: View {
         VStack(alignment: alignment, spacing: 0) {
             Text(caption)
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(isPast ? Color.secondary : Color(nsColor: .systemRed))
+                .foregroundStyle(isPast ? Color.secondary : Color.primary)
             Text(day)
                 .font(dayFont)
                 .foregroundStyle(isPast ? Color.secondary : Color.primary)
