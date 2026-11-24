@@ -406,6 +406,20 @@ struct NoteMarkdownExportTests {
         }
     }
 
+    @Test("item numerado que não começa em 1 depois da citação ou da tabela o padrão já mantém fora delas")
+    func numberedItemAfterQuoteOrTableNeedsNoSeparator() throws {
+        let table = "| a | b |\n|---|---|\n| 1 | 2 |"
+        for (text, number) in [("> a\n2. x", 2), ("> a\n10. x", 10), (table + "\n2. x", 2), (table + "\n10. x", 10)] {
+            // A regra do CommonMark diria que "2." não interrompe o parágrafo, mas o interpretador do sistema abre lista própria
+            // fora da citação e da tabela: não há o que separar e os bytes ficam como estão.
+            let markdown = export(note(text))
+            #expect(markdown == text + "\n", "\(text.debugDescription)")
+            #expect(
+                try blocks(around: "x", in: markdown) == ["paragraph", "listItem \(number)", "orderedList"],
+                "\(text.debugDescription)")
+        }
+    }
+
     @Test("título setext colado à citação ou à tabela sai como título, fora delas")
     func setextHeadingAfterQuoteOrTableStaysOutside() throws {
         let table = "| a | b |\n|---|---|\n| 1 | 2 |"
@@ -438,6 +452,19 @@ struct NoteMarkdownExportTests {
         // Cabeçalho com `|`: o Mural já o lê como linha da primeira tabela (um bloco só), como o padrão; nada a separar.
         let same = table + "\nh1 | h2\n---|---\nc | d"
         #expect(export(note(same)) == same + "\n")
+    }
+
+    @Test("lista de três níveis: a exportação põe dois espaços nas linhas internas e o padrão lê a mesma lista")
+    func threeLevelListKeepsReading() throws {
+        let text = "- a\n  - b\n    - c\n      - d"
+        let markdown = export(note(text))
+        // O segmentador chama "    - c" de continuação de "  - b" (4 colunas não abrem item): a quebra explícita vale nas duas linhas
+        // internas do bloco. O interpretador lê a lista igual com ou sem esses espaços; os bytes ficam fixos aqui de propósito.
+        #expect(markdown == "- a\n  - b  \n    - c  \n      - d\n")
+        for letter in ["a", "b", "c", "d"] {
+            #expect(try blocks(around: letter, in: markdown) == blocks(around: letter, in: text + "\n"), "\(letter)")
+        }
+        #expect(try blocks(around: "d", in: markdown).filter { $0.hasPrefix("listItem") }.count == 4)
     }
 
     // MARK: Item numerado com continuação recuada
