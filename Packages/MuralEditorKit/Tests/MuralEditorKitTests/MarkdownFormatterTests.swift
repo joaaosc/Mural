@@ -119,6 +119,24 @@ struct MarkdownFormatterTests {
         #expect(format(input, .paragraph(style)) == expected)
     }
 
+    // Uma linha só de espaços (ou tabs) sozinha é o alvo da citação: o marcador entra no lugar dos espaços e fica à espera do texto.
+    // Antes, a linha era trocada duas vezes (a segunda com posições velhas): derrubava o app no fim do texto e comia a quebra no meio.
+    @Test("Citação numa linha só de espaços, no fim do texto, vira o marcador à espera do texto")
+    func quoteOnWhitespaceOnlyLineAtEnd() {
+        #expect(format("abc\n   ‸", .paragraph(.quote)) == "abc\n> ‸")
+    }
+
+    @Test("Citação numa linha só de espaços ou tabs, no meio do texto, deixa a quebra e o texto de baixo intactos")
+    func quoteOnWhitespaceOnlyLineInMiddle() {
+        #expect(format("abc\n   ‸\ndef", .paragraph(.quote)) == "abc\n> ‸\ndef")
+        #expect(format("abc\n\t\t‸\ndef", .paragraph(.quote)) == "abc\n> ‸\ndef")
+    }
+
+    @Test("Citação numa linha vazia no fim do texto põe um marcador só")
+    func quoteOnEmptyLineAtEnd() {
+        #expect(format("abc\n‸", .paragraph(.quote)) == "abc\n> ‸")
+    }
+
     @Test("Corpo numa linha sem marcador não muda nada")
     func bodyOnPlainLine() {
         #expect(format("te‸xto", .paragraph(.body)) == nil)

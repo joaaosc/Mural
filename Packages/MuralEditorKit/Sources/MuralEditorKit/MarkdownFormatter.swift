@@ -262,8 +262,9 @@ public nonisolated enum MarkdownFormatter {
             edits.replace(line.start..<line.markerEnd, with: marker)
         }
         if style == .quote, !alreadyApplied, let first = targets.first, let last = targets.last {
-            // Linhas em branco no meio continuam dentro da mesma citação.
-            for index in first...last where source.lines[index].isBlank {
+            // Linhas em branco no meio continuam dentro da mesma citação; a que já é alvo (linha em branco sozinha) já ganhou o
+            // marcador acima, e uma segunda troca no mesmo trecho usaria posições velhas.
+            for index in first...last where source.lines[index].isBlank && !targets.contains(index) {
                 edits.replace(source.lines[index].start..<source.lines[index].end, with: [MarkdownUnits.greaterThan])
             }
         }
