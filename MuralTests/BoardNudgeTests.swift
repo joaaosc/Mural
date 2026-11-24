@@ -67,4 +67,21 @@ struct BoardNudgeTests {
         #expect(session.nudgeSelection(by: CGSize(width: -10, height: 0)) == true, "no limite, a seta não move, mas a tecla é dela")
         #expect(model.item(id: card.id)?.position == BoardPoint(x: -1_638, y: -1_638))
     }
+
+    @Test("Com dois cartões marcados, as setas param o grupo inteiro no limite, sem deformá-lo")
+    func nudgeKeepsGroupShapeAtTheLimit() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MuralNudge-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let session = try await makeSession(directory)
+        let model = try #require(session.model)
+        let left = try #require(model.importText("Esquerda", as: .text))
+        let right = try #require(model.importText("Direita", as: .text))
+        model.arrange([left.id: BoardPoint(x: -1_600, y: 0), right.id: BoardPoint(x: -1_400, y: 0)])
+        session.select([left.id, right.id])
+
+        #expect(session.nudgeSelection(by: CGSize(width: -100, height: 0)))
+        #expect(model.item(id: left.id)?.position == BoardPoint(x: -1_638, y: 0))
+        #expect(model.item(id: right.id)?.position == BoardPoint(x: -1_438, y: 0))
+    }
 }

@@ -2564,7 +2564,12 @@ final class BoardWindowSession {
             if let position = model.item(id: id)?.position { result[id] = position }
         }
         guard !origins.isEmpty else { return false }
-        let positions = origins.mapValues { BoardPoint(x: $0.x + delta.width, y: $0.y + delta.height) }
+        // O grupo inteiro para quando o cartão mais à esquerda/acima chega ao limite, como no arrasto (senão o grupo se deforma).
+        let minX = origins.values.map(\.x).min() ?? 0
+        let minY = origins.values.map(\.y).min() ?? 0
+        let dx = max(min(0, (BoardLayout.minimumCoordinate - minX).rounded(.up)), delta.width.rounded())
+        let dy = max(min(0, (BoardLayout.minimumCoordinate - minY).rounded(.up)), delta.height.rounded())
+        let positions = origins.mapValues { BoardPoint(x: $0.x + dx, y: $0.y + dy) }
         moveGroup(from: origins, to: positions)
         return true
     }
