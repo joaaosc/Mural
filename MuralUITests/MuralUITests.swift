@@ -1531,7 +1531,7 @@ final class MuralUITests: XCTestCase {
         XCTAssertEqual(before.width / before.height, 4.0 / 3.0, accuracy: 0.02, "proporção do arquivo: \(before)")
         attachScreenshot(of: app, named: "Foto antes do arrasto")
         dragCorner(of: card, by: CGVector(dx: 60, dy: 60))
-        let after = card.frame
+        let after = settledFrame(of: card)
         attachScreenshot(of: app, named: "Foto depois do arrasto livre")
         XCTAssertEqual(after.minX, before.minX, accuracy: 2, "antes: \(before), depois: \(after)")
         XCTAssertEqual(after.minY, before.minY, accuracy: 2, "antes: \(before), depois: \(after)")
@@ -1557,7 +1557,7 @@ final class MuralUITests: XCTestCase {
         XCTAssertEqual(before.height, 180, accuracy: 2, "o teste supõe zoom 1: \(before)")
         // 240 × 180 + 40 × 28 dá 280 × 208, a 1% de 4:3: a largura anda mais (17 % contra 16 %) e encaixa em 280 × 210.
         dragCorner(of: card, by: CGVector(dx: 40, dy: 28))
-        let snapped = card.frame
+        let snapped = settledFrame(of: card)
         attachScreenshot(of: app, named: "Foto encaixada em 4:3")
         XCTAssertEqual(snapped.width / snapped.height, 4.0 / 3.0, accuracy: 0.01, "encaixe: \(snapped)")
         XCTAssertEqual(snapped.width, before.width + 40, accuracy: 4, "encaixe: \(snapped)")
@@ -1565,7 +1565,7 @@ final class MuralUITests: XCTestCase {
         XCTAssertEqual(snapped.minY, before.minY, accuracy: 2)
         // 280 × 210 + 40 × 28 dá 320 × 238, a 0,6% de 4:3: encaixa em 320 × 240.
         dragCorner(of: card, by: CGVector(dx: 40, dy: 28))
-        let repeated = card.frame
+        let repeated = settledFrame(of: card)
         attachScreenshot(of: app, named: "Foto depois do segundo arrasto")
         XCTAssertEqual(repeated.width, snapped.width + 40, accuracy: 4, "segundo arrasto: \(repeated)")
         XCTAssertEqual(repeated.width / repeated.height, 4.0 / 3.0, accuracy: 0.01, "segundo arrasto: \(repeated)")
@@ -1585,7 +1585,7 @@ final class MuralUITests: XCTestCase {
         XCTAssertEqual(before.height, 240 * 1.25, accuracy: 3, "o teste supõe zoom 1,25: \(before)")
         XCTAssertEqual(before.width / before.height, 3.0 / 4.0, accuracy: 0.02, "proporção do arquivo: \(before)")
         dragCorner(of: card, by: CGVector(dx: 37.5, dy: 62.5))
-        let after = card.frame
+        let after = settledFrame(of: card)
         attachScreenshot(of: app, named: "Foto em pé encaixada em 3:4 com zoom")
         XCTAssertEqual(after.width / after.height, 3.0 / 4.0, accuracy: 0.01, "encaixe: \(after)")
         XCTAssertEqual(after.height, before.height + 62.5, accuracy: 4, "encaixe: \(after)")
@@ -1599,12 +1599,18 @@ final class MuralUITests: XCTestCase {
         named name: String, pixels: (width: Int, height: Int) = (40, 30), in app: XCUIApplication
     ) throws -> XCUIElement {
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        let window = app.windows.firstMatch
         let url = try Self.makePNG(named: name, width: pixels.width, height: pixels.height)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.writeObjects([url as NSURL])
         app.typeKey("v", modifierFlags: .command)
         let card = app.buttons[name].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 5))
+        let frame = settledFrame(of: card)
+        // No mural de exemplo a foto nasce encostada na borda direita (a única vaga livre da vista): o canto que cresce sai
+        // da janela e o arrasto seguinte cai fora dela. Sem folga, o teste para aqui, com os quadros na mensagem.
+        XCTAssertTrue(
+            window.frame.insetBy(dx: 150, dy: 100).contains(frame), "a foto precisa de folga na janela: \(frame) em \(window.frame)")
         return card
     }
 
@@ -1618,7 +1624,7 @@ final class MuralUITests: XCTestCase {
         attachScreenshot(of: app, named: "Foto antes do arrasto pelo canto de cima")
         // -60 × -60 dá 300 × 240 (1,25), fora da faixa de encaixe de 4:3; com -40 daria 280 × 220, que encaixaria.
         dragCorner(of: card, from: CGVector(dx: 0.03, dy: 0.03), by: CGVector(dx: -60, dy: -60))
-        let after = card.frame
+        let after = settledFrame(of: card)
         attachScreenshot(of: app, named: "Foto depois do arrasto pelo canto de cima")
         XCTAssertEqual(after.minX, before.minX - 60, accuracy: 4, "antes: \(before), depois: \(after)")
         XCTAssertEqual(after.minY, before.minY - 60, accuracy: 4, "antes: \(before), depois: \(after)")
@@ -3140,12 +3146,14 @@ final class MuralUITests: XCTestCase {
             app.buttons["Sticker"].firstMatch.click()
             let text = app.textViews["Texto do post-it"]
             XCTAssertTrue(text.waitForExistence(timeout: 5))
-            // "cado" no meio: o digitar do executor às vezes perde a primeira letra.
+            // O digitar do executor às vezes perde uma letra ("Reado meio"): o teste procura pela segunda palavra.
             app.typeText("Recado meio")
             app.buttons["Voltar"].firstMatch.click()
             XCTAssertTrue(text.waitForNonExistence(timeout: 5), "voltou ao mural")
-            let sticker = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "cado", "cado")).firstMatch
-            XCTAssertTrue(sticker.waitForExistence(timeout: 5), "o sticker novo está no mural")
+            let sticker = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "meio", "cado")).firstMatch
+            XCTAssertTrue(
+                sticker.waitForExistence(timeout: 5),
+                "o sticker novo está no mural; botões: \(app.buttons.allElementsBoundByIndex.prefix(60).map(\.label))")
             XCTAssertTrue(sticker.isHittable, "o sticker novo dá para clicar sem rolar")
             XCTAssertTrue(window.frame.contains(sticker.frame), "sticker em \(sticker.frame), janela \(window.frame)")
 
