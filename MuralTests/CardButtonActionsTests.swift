@@ -119,6 +119,18 @@ struct CardButtonActionsTests {
         return found
     }
 
+    /// Se algum elemento da árvore tem rótulo: é o sinal de que o SwiftUI montou a acessibilidade da janela.
+    private func hasLabeledElement(in root: Any, depth: Int = 0) -> Bool {
+        guard depth < 30 else { return false }
+        let selector = NSSelectorFromString("accessibilityLabel")
+        if let object = root as? NSObject, object.responds(to: selector),
+            let label = object.perform(selector)?.takeUnretainedValue() as? String, !label.isEmpty
+        {
+            return true
+        }
+        return accessibilityList(root, "accessibilityChildren").contains { hasLabeledElement(in: $0, depth: depth + 1) }
+    }
+
     /// A ordem em que o AppKit entrega as ações de mover ao VoiceOver hoje (a inversa da lista de `NudgeDirection`).
     private static let nudgeTitles = ["Mover para baixo", "Mover para cima", "Mover para a direita", "Mover para a esquerda"]
 
@@ -210,6 +222,15 @@ struct CardButtonActionsTests {
         defer { close(fixture) }
         try await settle(fixture.view)
         let elements = elementsWithActions(in: fixture.view)
+        // O SwiftUI só monta a árvore de acessibilidade com um leitor ligado ao processo (VoiceOver, Controle por Voz ou
+        // outro cliente de acessibilidade): sem ele a janela não expõe nem o rótulo do cartão, e não há o que conferir aqui.
+        // Com o cartão na árvore e sem as ações, o teste falha de verdade.
+        if elements.isEmpty, !hasLabeledElement(in: fixture.view) {
+            withKnownIssue("árvore de acessibilidade não montada: nenhum leitor de acessibilidade ligado ao processo") {
+                Issue.record("sem a árvore de acessibilidade não dá para conferir as ações de mover")
+            }
+            return
+        }
         let card = try #require(elements.first, "o cartão deveria oferecer ações próprias")
         let actions = customActions(card)
         #expect(actions.map(\.name) == Self.nudgeTitles)
