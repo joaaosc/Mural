@@ -379,7 +379,9 @@ struct CanvasGeometryGridTests {
         let middle = metrics(insets, zoom: 1, place: .middle)
         drive(session, middle)
         let anchor = point(try #require(session.visibleBoardAnchor))
-        #expect(close(anchor, CanvasWorkspaceMath.logicalCenter(of: middle, zoom: 1, origin: origin)))
+        // O meio da área útil, meia barra de criar acima.
+        let center = CanvasWorkspaceMath.logicalCenter(of: middle, zoom: 1, origin: origin)
+        #expect(close(anchor, CGPoint(x: center.x, y: center.y - MinimapOverlay.creationBarClearance / 2)))
         let drop = CGPoint(x: 25, y: 40)
         #expect(
             close(

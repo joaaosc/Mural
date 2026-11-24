@@ -3030,6 +3030,48 @@ final class MuralUITests: XCTestCase {
         waitForExpectations(timeout: 5)
     }
 
+    /// Sticker e texto livre novos, criados pela barra de criar, nascem perto do meio da janela e já à vista: dá para clicar neles
+    /// sem rolar o mural, também com o sticker novo ocupando o centro quando o texto livre nasce. Capturas no claro e no escuro.
+    @MainActor
+    func testNewStickerAndFreeTextAppearWithoutScrolling() throws {
+        for appearance in ["light", "dark"] {
+            let app = launch(preferences: ["-appAppearance", appearance])
+            XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+            let window = app.windows.firstMatch
+
+            app.buttons["Sticker"].firstMatch.click()
+            let text = app.textViews["Texto do post-it"]
+            XCTAssertTrue(text.waitForExistence(timeout: 5))
+            // "cado" no meio: o digitar do executor às vezes perde a primeira letra.
+            app.typeText("Recado meio")
+            app.buttons["Voltar"].firstMatch.click()
+            XCTAssertTrue(text.waitForNonExistence(timeout: 5), "voltou ao mural")
+            let sticker = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "cado")).firstMatch
+            XCTAssertTrue(sticker.waitForExistence(timeout: 5), "o sticker novo está no mural")
+            XCTAssertTrue(sticker.isHittable, "o sticker novo dá para clicar sem rolar")
+            XCTAssertTrue(window.frame.contains(sticker.frame), "sticker em \(sticker.frame), janela \(window.frame)")
+
+            app.buttons["Texto livre"].firstMatch.click()
+            let sheet = app.sheets.firstMatch
+            XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+            sheet.textViews.firstMatch.click()
+            app.typeText("Nota solta")
+            sheet.buttons["Salvar"].click()
+            XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+            let freeText = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "solta")).firstMatch
+            XCTAssertTrue(freeText.waitForExistence(timeout: 5), "o texto livre novo está no mural")
+            XCTAssertTrue(freeText.isHittable, "o texto livre novo dá para clicar sem rolar")
+            XCTAssertTrue(window.frame.contains(freeText.frame), "texto em \(freeText.frame), janela \(window.frame)")
+            XCTAssertFalse(freeText.frame.intersects(sticker.frame), "o texto livre não nasce por cima do sticker")
+
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).hover()
+            let shot = XCTAttachment(screenshot: window.screenshot())
+            shot.name = "cartao-novo-\(appearance)"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+    }
+
     /// Na página da nota, clicar na tarefa marca a caixa no texto, e a marca fica ao reabrir.
     @MainActor
     func testClickingTaskInNoteTogglesIt() throws {

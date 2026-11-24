@@ -1446,12 +1446,14 @@ final class BoardWindowSession {
         captureBoardIfNeeded()
     }
 
-    /// Centro da área útil (sem a barra e a lista por cima), em coordenadas lógicas do mural, para colagem e
-    /// importação abertas por um painel do sistema.
+    /// Centro da área útil (sem a barra e a lista por cima), em coordenadas lógicas do mural, para o cartão novo, a colagem e
+    /// a importação abertas por um painel do sistema. Com a barra de criar à mostra, o centro do que ela deixa livre: meia faixa
+    /// dela acima do meio.
     var visibleBoardAnchor: BoardPoint? {
         guard zoom.zoom > 0, !zoom.usableRect.isEmpty else { return nil }
         let center = CanvasWorkspaceMath.logicalCenter(of: zoom.metrics, zoom: zoom.zoom, origin: zoom.canvasOrigin)
-        return BoardPoint(x: center.x, y: center.y)
+        let creationBar = acceptsNewContent ? MinimapOverlay.creationBarClearance / 2 / zoom.zoom : 0
+        return BoardPoint(x: center.x, y: center.y - creationBar)
     }
 
     /// O ponto do mural sob um soltar, medido no quadro do `boardContent` (`CanvasScrollMetrics.contentPoint(atLocal:)`).

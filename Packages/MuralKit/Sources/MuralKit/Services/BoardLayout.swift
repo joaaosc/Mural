@@ -223,10 +223,11 @@ public enum BoardLayout {
         return extent
     }
 
-    /// Primeira posição de uma grade que não encosta em cartões nem em outros textos livres. O texto novo tem o tamanho padrão;
-    /// quem já está no mural ocupa o tamanho que tem.
+    /// Lugar de um texto livre novo, que não encosta em cartões nem em outros textos livres. Com `anchor`, a vaga mais perto dela,
+    /// como a dos cartões (`importPositions`); sem âncora, ou sem vaga em volta, a primeira célula livre da grade a partir de `origin`
+    /// (ou do lugar centrado na âncora). O texto novo tem o tamanho padrão; quem já está no mural ocupa o tamanho que tem.
     public static func freeTextPosition(
-        avoiding items: [BoardItem], freeTexts: [BoardFreeText],
+        avoiding items: [BoardItem], freeTexts: [BoardFreeText], anchor: BoardPoint? = nil,
         origin: BoardPoint = BoardPoint(x: 80, y: 80), step: Double = 40,
         columns: Int = 24, gap: Double = 24
     ) -> BoardPoint {
@@ -238,22 +239,10 @@ public enum BoardLayout {
         for freeText in freeTexts {
             occupied.append((freeText.position, size(of: freeText)))
         }
-        var row = 0
-        while row < 200 {
-            for column in 0..<columns {
-                let candidate = BoardPoint(x: origin.x + Double(column) * step, y: origin.y + Double(row) * step)
-                var clear = true
-                for other in occupied {
-                    if overlaps(candidate, freeTextSize, other.0, other.1, gap: gap) {
-                        clear = false
-                        break
-                    }
-                }
-                if clear { return candidate }
-            }
-            row += 1
-        }
-        return BoardPoint(x: origin.x, y: origin.y + Double(items.count + freeTexts.count) * step)
+        let start = anchor.map { BoardPoint(x: $0.x - freeTextSide / 2, y: $0.y - freeTextSide / 2) }
+        if let start, let near = nearestFreePosition(size: freeTextSize, around: start, avoiding: occupied, gap: gap) { return near }
+        return freePosition(
+            size: freeTextSize, avoiding: occupied, origin: start.map(clamped) ?? origin, step: step, columns: columns, gap: gap)
     }
 
     /// Texto livre sob um ponto; em sobreposição, vale o último da lista.
@@ -354,10 +343,10 @@ public enum BoardLayout {
         return BoardPoint(x: origin.x, y: origin.y + Double(occupied.count) * step)
     }
 
-    /// Distribui um lote perto da âncora indicada, usando o centro da janela ou
-    /// o ponto real de drop como referência. A posição guardada é o canto do
-    /// cartão; por isso a primeira vaga é centralizada no ponto recebido.
-    /// Os cartões do lote têm o tamanho padrão do tipo; os que já estão no mural ocupam o tamanho que têm.
+    /// Distribui um lote perto da âncora indicada, usando o centro da janela ou o ponto real de drop como referência: cada cartão
+    /// fica na vaga mais perto dela (`nearestFreePosition`), centrado na âncora quando o lugar está livre. Sem âncora, ou sem vaga em
+    /// volta, vale a grade (`freePosition`). Os cartões do lote têm o tamanho padrão do tipo; os que já estão no mural ocupam o tamanho
+    /// que têm.
     public static func importPositions(
         kinds: [ItemKind], anchor: BoardPoint?, avoiding items: [BoardItem], gap: Double = 24
     ) -> [BoardPoint] {
@@ -368,21 +357,6 @@ public enum BoardLayout {
     public static func importPositions(
         sizes: [(width: Double, height: Double)], anchor: BoardPoint?, avoiding items: [BoardItem], gap: Double = 24
     ) -> [BoardPoint] {
-        guard let anchor else {
-            var occupied: [(BoardPoint, (width: Double, height: Double))] = []
-            occupied.reserveCapacity(items.count + sizes.count)
-            for item in items {
-                occupied.append((item.position, size(of: item)))
-            }
-            var result: [BoardPoint] = []
-            result.reserveCapacity(sizes.count)
-            for newSize in sizes {
-                let position = freePosition(size: newSize, avoiding: occupied, origin: BoardPoint(x: 80, y: 80), gap: gap)
-                result.append(position)
-                occupied.append((position, newSize))
-            }
-            return result
-        }
         var occupied: [(BoardPoint, (width: Double, height: Double))] = []
         occupied.reserveCapacity(items.count + sizes.count)
         for item in items {
@@ -390,39 +364,57 @@ public enum BoardLayout {
         }
         var result: [BoardPoint] = []
         result.reserveCapacity(sizes.count)
-        for (index, newSize) in sizes.enumerated() {
-            let candidates = importCandidates(anchor: anchor, size: newSize, index: index)
-            var position: BoardPoint?
-            for candidate in candidates {
-                var clear = true
-                for other in occupied {
-                    if overlaps(candidate, newSize, other.0, other.1, gap: gap) {
-                        clear = false
-                        break
-                    }
-                }
-                if clear {
-                    position = candidate
-                    break
-                }
+        for newSize in sizes {
+            let position: BoardPoint
+            if let anchor {
+                // A posição guardada é o canto: a primeira vaga tentada centra o cartão na âncora.
+                let start = BoardPoint(x: anchor.x - newSize.width / 2, y: anchor.y - newSize.height / 2)
+                position =
+                    nearestFreePosition(size: newSize, around: start, avoiding: occupied, gap: gap)
+                    ?? freePosition(size: newSize, avoiding: occupied, origin: clamped(start), gap: gap)
+            } else {
+                position = freePosition(size: newSize, avoiding: occupied, origin: BoardPoint(x: 80, y: 80), gap: gap)
             }
-            let resolvedPosition = position ?? freePosition(size: newSize, avoiding: occupied, origin: anchor)
-            result.append(resolvedPosition)
-            occupied.append((resolvedPosition, newSize))
+            result.append(position)
+            occupied.append((position, newSize))
         }
         return result
     }
 
-    private static func importCandidates(anchor: BoardPoint, size: (width: Double, height: Double), index: Int) -> [BoardPoint] {
-        let center = BoardPoint(x: anchor.x - size.width / 2, y: anchor.y - size.height / 2)
-        guard index > 0 else { return [clamped(center)] }
-        let ring = Double((index + 1) / 2) * 1.25
-        let angle = Double(index) * (.pi / 3)
-        return [
-            clamped(BoardPoint(x: center.x + cos(angle) * size.width * ring, y: center.y + sin(angle) * size.height * ring)),
-            clamped(BoardPoint(x: center.x + size.width * Double(index), y: center.y)),
-            clamped(BoardPoint(x: center.x, y: center.y + size.height * Double(index))),
-        ]
+    /// Passo da busca em anéis, em pontos do mural: o mesmo da grade.
+    private static let ringStep = 40.0
+    /// Até quantos passos a busca em anéis vai: 30 × 40 = 1 200 pt, mais que meia janela no zoom 100 %.
+    private static let ringRadius = 30
+    /// Os deslocamentos da busca em anéis, do centro para fora (o mais perto primeiro). Na mesma distância, o mais perto da
+    /// horizontal vem antes, depois o da direita e o de cima, para o mural crescer como se lê e para longe da barra de criar.
+    private static let ringOffsets: [(x: Double, y: Double)] = {
+        var steps: [(x: Int, y: Int)] = []
+        for y in -ringRadius...ringRadius {
+            for x in -ringRadius...ringRadius where x * x + y * y <= ringRadius * ringRadius {
+                steps.append((x, y))
+            }
+        }
+        return steps.sorted { ($0.x * $0.x + $0.y * $0.y, abs($0.y), -$0.x, $0.y) < ($1.x * $1.x + $1.y * $1.y, abs($1.y), -$1.x, $1.y) }
+            .map { (x: Double($0.x) * ringStep, y: Double($0.y) * ringStep) }
+    }()
+
+    /// A vaga mais perto de `start` (o canto que centra o elemento novo na âncora), em anéis cada vez maiores; `nil` se nenhuma
+    /// posição até `ringRadius` passos está livre. Só os vizinhos ao alcance da busca entram na conta, para um mural grande não
+    /// pesar em cada cartão novo.
+    private static func nearestFreePosition(
+        size: (width: Double, height: Double), around start: BoardPoint,
+        avoiding occupied: [(BoardPoint, (width: Double, height: Double))], gap: Double
+    ) -> BoardPoint? {
+        let reach = Double(ringRadius) * ringStep + gap
+        let near = occupied.filter { other in
+            other.0.x < start.x + size.width + reach && start.x - reach < other.0.x + other.1.width
+                && other.0.y < start.y + size.height + reach && start.y - reach < other.0.y + other.1.height
+        }
+        for offset in ringOffsets {
+            let candidate = clamped(BoardPoint(x: start.x + offset.x, y: start.y + offset.y))
+            if !near.contains(where: { overlaps(candidate, size, $0.0, $0.1, gap: gap) }) { return candidate }
+        }
+        return nil
     }
 
     /// Arredonda a posição de um cartão ou texto solto no mural e a mantém depois de `minimumCoordinate`, à esquerda e acima da

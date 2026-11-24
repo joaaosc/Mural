@@ -1080,17 +1080,13 @@ public final class BoardModel {
 
     // MARK: Alterações
 
-    /// Cria um texto livre diretamente no mural, em uma posição livre da grade.
+    /// Cria um texto livre diretamente no mural, numa posição livre (perto da âncora, quando há uma).
     /// Num mural só para ver (`isReadOnly`) devolve o texto sem pô-lo no mural: as telas não chamam este método nesse caso.
     @discardableResult
     public func createFreeText(_ text: String = "", at position: BoardPoint? = nil, anchor: BoardPoint? = nil) -> BoardFreeText {
-        // Com âncora, o texto nasce centrado nela; se o lugar está ocupado, a grade segue dali (`freeTextPosition`).
-        let start = anchor.map {
-            BoardPoint(x: $0.x - BoardLayout.freeTextSide / 2, y: $0.y - BoardLayout.freeTextSide / 2)
-        }
-        let origin = start.map(BoardLayout.clamped) ?? BoardPoint(x: 80, y: 80)
+        // Com âncora, o texto nasce centrado nela; se o lugar está ocupado, na vaga mais perto em volta (`freeTextPosition`).
         let position = BoardLayout.clamped(
-            position ?? BoardLayout.freeTextPosition(avoiding: board.rootItems, freeTexts: board.freeTexts, origin: origin)
+            position ?? BoardLayout.freeTextPosition(avoiding: board.rootItems, freeTexts: board.freeTexts, anchor: anchor)
         )
         let freeText = BoardFreeText(text: text, position: position)
         guard !isReadOnly else { return refuseEdit(freeText) }

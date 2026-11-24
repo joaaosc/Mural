@@ -202,13 +202,17 @@ struct CardMomentEffect: ViewModifier {
     @Environment(\.visualEffectsLevel) private var level
     @State private var plays = 0
     @State private var playing: CardMoments.Moment?
+    /// O momento que o `onChange` recebeu já vencido e não tocou.
+    @State private var skippedSerial: Int?
 
     func body(content: Content) -> some View {
         let animates = isEnabled && level != .off
         let moment = animates ? moments?.slot(for: id).moment : nil
         // O primeiro `body` do cartão que nasce roda antes do `onChange` marcar `playing`: o momento atual já vale aqui, para a
-        // chegada começar em opacidade 0 em vez de piscar o cartão inteiro por um quadro.
-        let pending = moment.flatMap { $0.shouldPlay(afterSerial: nil, at: ProcessInfo.processInfo.systemUptime) ? $0 : nil }
+        // chegada começar em opacidade 0 em vez de piscar o cartão inteiro por um quadro. O que o `onChange` pulou deixa de valer.
+        let pending = moment.flatMap {
+            $0.serial != skippedSerial && $0.shouldPlay(afterSerial: nil, at: ProcessInfo.processInfo.systemUptime) ? $0 : nil
+        }
         let kind = (playing ?? pending)?.kind
         let duration = playing?.duration ?? 0.3
         // Sem animação, o cartão que se desfaz some na hora: ele só espera o canvas tirá-lo.
@@ -226,7 +230,13 @@ struct CardMomentEffect: ViewModifier {
                 }
             }
             .onChange(of: moment, initial: true) { _, new in
-                guard let new, new.shouldPlay(afterSerial: playing?.serial, at: ProcessInfo.processInfo.systemUptime) else { return }
+                guard let new else { return }
+                guard new.shouldPlay(afterSerial: playing?.serial, at: ProcessInfo.processInfo.systemUptime) else {
+                    // Vencido aqui, mas fresco no primeiro `body` (a tela levou mais que a folga para entregar o `onChange`): o
+                    // cartão ficou em opacidade 0 e nada mais o redesenharia até o mural ser mexido. Pular redesenha já sem ele.
+                    if new.serial != playing?.serial { skippedSerial = new.serial }
+                    return
+                }
                 playing = new
                 plays &+= 1
             }

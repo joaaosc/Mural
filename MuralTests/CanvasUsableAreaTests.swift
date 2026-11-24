@@ -255,14 +255,16 @@ struct CanvasUsableAreaTests {
         await session.handleWindowWillClose()
     }
 
-    @Test("Cartão novo nasce no meio da área útil, e o soltar mede a partir do canto dela")
+    @Test("Cartão novo nasce no meio da área útil que a barra de criar deixa livre, e o soltar mede a partir do canto dela")
     func newCardsAndDropsUseTheUsableArea() async throws {
         let directory = try root()
         defer { try? FileManager.default.removeItem(at: directory) }
         let session = try await makeReadySession(in: directory, named: "Cartão novo")
 
         drive(session, metrics(offset: scrolled))
-        #expect(close(point(try #require(session.visibleBoardAnchor)), usableCenter(offset: scrolled, zoom: 1)))
+        let center = usableCenter(offset: scrolled, zoom: 1)
+        let aboveBar = CGPoint(x: center.x, y: center.y - MinimapOverlay.creationBarClearance / 2)
+        #expect(close(point(try #require(session.visibleBoardAnchor)), aboveBar))
         let drop = CGPoint(x: 10, y: 20)
         #expect(close(point(session.dropAnchor(localPoint: drop)), muralPoint(under: drop, offset: scrolled, zoom: 1)))
         await session.handleWindowWillClose()

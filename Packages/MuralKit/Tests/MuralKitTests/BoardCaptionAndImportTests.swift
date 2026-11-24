@@ -45,6 +45,38 @@ struct BoardCaptionAndImportTests {
         }
     }
 
+    @Test("Com 8 cartões em volta da âncora, o cartão novo e o texto livre ficam na vaga mais perto, a até 1,5 lado dela")
+    func crowdedAnchorUsesTheNearestGap() {
+        let anchor = BoardPoint(x: 500, y: 400)
+        let side = BoardLayout.cardSize(for: .sticky)
+        // Duas fileiras de 4 post-its a partir da âncora, para a direita e para baixo (o primeiro centrado nela).
+        let crowd = (0..<8).map { index in
+            BoardItem(
+                kind: .sticky, title: "Vizinho \(index)",
+                position: BoardPoint(
+                    x: anchor.x - side.width / 2 + Double(index % 4) * (side.width + 24),
+                    y: anchor.y - side.height / 2 + Double(index / 4) * (side.height + 24)))
+        }
+        func distance(from position: BoardPoint, size: (width: Double, height: Double)) -> Double {
+            hypot(position.x + size.width / 2 - anchor.x, position.y + size.height / 2 - anchor.y)
+        }
+
+        let card = BoardLayout.importPositions(kinds: [.sticky], anchor: anchor, avoiding: crowd)[0]
+        #expect(distance(from: card, size: side) <= 1.5 * side.width, "vaga em \(card)")
+        for other in crowd {
+            #expect(!BoardLayout.overlaps(card, side, other.position, side, gap: 24))
+        }
+
+        let text = BoardLayout.freeTextPosition(avoiding: crowd, freeTexts: [], anchor: anchor)
+        #expect(distance(from: text, size: BoardLayout.freeTextSize) <= 1.5 * BoardLayout.freeTextSide, "vaga em \(text)")
+        for other in crowd {
+            #expect(!BoardLayout.overlaps(text, BoardLayout.freeTextSize, other.position, side, gap: 24))
+        }
+
+        // Com o lugar livre, o cartão nasce centrado na âncora.
+        #expect(BoardLayout.importPositions(kinds: [.sticky], anchor: anchor, avoiding: []) == [BoardPoint(x: 445, y: 345)])
+    }
+
     @Test("Fallback de importação respeita o tamanho real dos cartões existentes")
     func importFallbackPreservesOccupiedSizes() {
         let anchor = BoardPoint(x: 500, y: 400)
