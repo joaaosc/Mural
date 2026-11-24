@@ -1369,8 +1369,12 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(peek.waitForExistence(timeout: 5))
         let peekFrame = settledFrame(of: peek)
         attachScreenshot(of: app, named: "Prévia à esquerda da pasta perto da borda direita")
-        XCTAssertLessThanOrEqual(peekFrame.maxX, folderFrame.minX, "a prévia abre à esquerda: pasta \(folderFrame), prévia \(peekFrame)")
+        // Com os cartões maiores a prévia mede cerca de 600 pt e a esquerda da pasta é cheia de cartões: o layout (`FolderPeekLayout`)
+        // pode preferir embaixo ou em cima, sem cobrir ninguém. O que vale é não ir para a direita, não cobrir a pasta e caber.
+        XCTAssertFalse(peekFrame.intersects(folderFrame), "a prévia não cobre a pasta: pasta \(folderFrame), prévia \(peekFrame)")
+        XCTAssertLessThanOrEqual(peekFrame.minX, folderFrame.minX, "a prévia não vai para a direita: \(folderFrame), \(peekFrame)")
         XCTAssertGreaterThanOrEqual(peekFrame.minX, window.frame.minX, "e cabe na janela: \(peekFrame)")
+        XCTAssertLessThanOrEqual(peekFrame.maxX, window.frame.maxX, "e cabe na janela: \(peekFrame)")
     }
 
     /// Sete fotos numa pasta aparecem na prévia em grade de células iguais (3 × 3), e não numa fileira de sete que sairia da janela.
