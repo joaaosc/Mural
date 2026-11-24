@@ -278,4 +278,85 @@ struct BoardLibraryTests {
         }
         #expect(try await library.listSaved().isEmpty)
     }
+
+    /// Estragos que só o pacote do rascunho de exemplo sofreu.
+    enum DraftDamage: CaseIterable, Sendable {
+        case unreadableBoard, futureFormat, missingItems
+
+        func apply(to package: URL) throws {
+            let board = package.appendingPathComponent("board.json")
+            switch self {
+            case .unreadableBoard: try Data("{".utf8).write(to: board)
+            case .futureFormat: try Data(#"{"formatVersion":99}"#.utf8).write(to: board)
+            case .missingItems: try FileManager.default.removeItem(at: package.appendingPathComponent("Items", isDirectory: true))
+            }
+        }
+    }
+
+    /// Caminho relativo → bytes de cada arquivo do pacote (as pastas entram vazias).
+    private func contents(of package: URL) throws -> [String: Data] {
+        let paths = try FileManager.default.subpathsOfDirectory(atPath: package.path)
+        return Dictionary(uniqueKeysWithValues: paths.map { ($0, (try? Data(contentsOf: package.appendingPathComponent($0))) ?? Data()) })
+    }
+
+    @Test(
+        "Rascunho de exemplo danificado vira um ilegível: os salvos aparecem, criar funciona e o rascunho fica como está",
+        arguments: DraftDamage.allCases)
+    func damagedDraftDoesNotHideLibrary(_ damage: DraftDamage) async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        _ = try await library.createNamedBoard("Salvo")
+        let state = try await library.bootstrap()
+        let draft = (await library.draftsDirectory).appendingPathComponent("Welcome.mural", isDirectory: true)
+        try damage.apply(to: draft)
+        let before = try contents(of: draft)
+
+        let listing = try await library.listReport()
+        #expect(listing.entries.map(\.manifest.name) == ["Salvo"])
+        // Com o id no nome, como os outros pacotes: o app não poda favoritos nem prévias de um mural que só não abriu.
+        #expect(listing.unreadable.map(\.packageName) == ["\(state.stableWelcomeID.rawValue.uuidString).mural"])
+        _ = try await library.createNamedBoard("Novo")
+        #expect(try await BoardLibrary(rootDirectory: directory).listReport().entries.map(\.manifest.name) == ["Novo", "Salvo"])
+        #expect(try await library.lifecycleState()?.lifecycle == .draft, "não abrir não é ter sido descartado")
+        #expect(try contents(of: draft) == before)
+    }
+
+    /// `LibraryState.json` que esta build não consegue ler: estragado ou gravado por uma build mais nova.
+    enum StateDamage: CaseIterable, Sendable {
+        case notJSON, futureSchemaVersion, unknownLifecycle
+
+        func damaged(_ original: Data) throws -> Data {
+            guard self != .notJSON else { return Data("não é JSON".utf8) }
+            guard var object = try JSONSerialization.jsonObject(with: original) as? [String: Any] else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            if self == .futureSchemaVersion {
+                object["schemaVersion"] = LibraryState.currentSchemaVersion + 1
+            } else {
+                object["lifecycle"] = "arquivado"
+            }
+            return try JSONSerialization.data(withJSONObject: object)
+        }
+    }
+
+    @Test(
+        "LibraryState.json ilegível ou de build mais nova: os salvos aparecem, criar funciona e o arquivo não é regravado",
+        arguments: StateDamage.allCases)
+    func unreadableStateDoesNotHideLibrary(_ damage: StateDamage) async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        _ = try await library.createNamedBoard("Salvo")
+        let stateURL = await library.libraryStateURL
+        let damaged = try damage.damaged(Data(contentsOf: stateURL))
+        try damaged.write(to: stateURL)
+
+        let listing = try await library.listReport()
+        #expect(listing.entries.map(\.manifest.name) == ["Salvo"])
+        #expect(listing.unreadable.count == 1, "o estado que não abriu é relatado")
+        _ = try await library.createNamedBoard("Novo")
+        #expect(try await BoardLibrary(rootDirectory: directory).listReport().entries.map(\.manifest.name) == ["Novo", "Salvo"])
+        #expect(try Data(contentsOf: stateURL) == damaged, "não consegui ler não é não existe")
+    }
 }

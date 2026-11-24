@@ -219,18 +219,29 @@ public actor BoardLibrary {
         try await listReport().entries
     }
 
-    /// Murais salvos, o rascunho de exemplo (quando existe) e os packages ilegíveis.
+    /// Murais salvos, o rascunho de exemplo (quando existe) e os packages ilegíveis. Um problema só do rascunho ou do
+    /// `LibraryState.json` vira mais um ilegível: não esconde os murais salvos, e nada é regravado por isso.
     public func listReport() async throws -> BoardLibraryListing {
         let saved = try await listSavedReport()
-        let state = try await bootstrap()
-        guard state.lifecycle == .draft else { return saved }
-        guard let result = try await draftRepository.load(state.stableWelcomeID) else {
-            throw BoardLibraryError.unavailableRoute(.welcomeDraft(state.stableWelcomeID))
+        do {
+            let state = try await bootstrap()
+            guard state.lifecycle == .draft else { return saved }
+            guard let result = try await draftRepository.load(state.stableWelcomeID) else {
+                throw BoardLibraryError.unavailableRoute(.welcomeDraft(state.stableWelcomeID))
+            }
+            return BoardLibraryListing(
+                entries: saved.entries
+                    + [BoardLibraryEntry(manifest: result.snapshot.manifest, route: .welcomeDraft(state.stableWelcomeID))],
+                unreadable: saved.unreadable)
+        } catch {
+            // Entrada ilegível, e não omitida: com ela o app não poda favoritos nem pastas. O nome leva o id do rascunho, como o
+            // dos outros pacotes, para o app guardar as prévias dele; sem estado legível o id é desconhecido e vale o nome do
+            // arquivo de estado (só as prévias do rascunho, cache refazível, ficam sem essa proteção).
+            let name = (try? loadState()).map { "\($0.stableWelcomeID.rawValue.uuidString).mural" } ?? libraryStateURL.lastPathComponent
+            return BoardLibraryListing(
+                entries: saved.entries,
+                unreadable: saved.unreadable + [BoardLibraryIssue(packageName: name, reason: error.localizedDescription)])
         }
-        return BoardLibraryListing(
-            entries: saved.entries
-                + [BoardLibraryEntry(manifest: result.snapshot.manifest, route: .welcomeDraft(state.stableWelcomeID))],
-            unreadable: saved.unreadable)
     }
 
     /// O tema próprio de um mural sem abri-lo (ver `BoardRepository.readThemePalette(_:)`); `nil` para `.library` e
@@ -249,7 +260,8 @@ public actor BoardLibrary {
     /// - Throws: `BoardLibraryError.invalidName` se o nome tiver o que o macOS não aceita num nome de arquivo; nada é criado.
     public func createNamedBoard(_ name: String) async throws -> BoardRoute {
         if let issue = BoardName.issue(in: name) { throw BoardLibraryError.invalidName(issue) }
-        _ = try await bootstrap()
+        // O mural novo não depende do rascunho de exemplo nem do `LibraryState.json`: um problema neles não impede criar.
+        _ = try? await bootstrap()
         let id = BoardID()
         let snapshot = BoardRepositorySnapshot(
             manifest: BoardManifest(id: id, name: name),
@@ -265,7 +277,7 @@ public actor BoardLibrary {
     /// no manifesto (schema 2); o conteúdo e o nome verdadeiros chegam depois, pela sincronização.
     /// - Returns: a rota do mural novo, ou `nil`, sem tocar em nada, se já existe um pacote com esse `id`.
     public func createBoard(id: BoardID, name: String, cloud: BoardCloudInfo?) async throws -> BoardRoute? {
-        _ = try await bootstrap()
+        _ = try? await bootstrap()  // como em `createNamedBoard`
         let package = await savedRepository.packageURL(for: id)
         guard !FileManager.default.fileExists(atPath: package.path) else { return nil }
         let snapshot = BoardRepositorySnapshot(
