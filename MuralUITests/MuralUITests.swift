@@ -1515,15 +1515,16 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(reopened.buttons["Alpha"].waitForExistence(timeout: 5))
     }
 
-    /// O quadro do cartão de foto é o do cartão, e não o da foto deitada que o preenche (40 × 30 num cartão de 150 × 190): a
-    /// sobra recortada não recebe clique nem entra na acessibilidade. O arrasto do canto aumenta o cartão sem tirá-lo do lugar,
-    /// livre entre as proporções da lista, e o tamanho volta igual ao reabrir o mural.
+    /// O cartão de foto nasce na proporção do arquivo (40 × 30, 4:3) com o lado maior em 240, ou seja, 240 × 180: o quadro dele
+    /// não tem sobra. O arrasto do canto aumenta o cartão sem tirá-lo do lugar, livre entre as proporções da lista (300 × 240
+    /// é 1,25, a 6,5 % de 4:3, fora da faixa de encaixe de 5 %), e o tamanho volta igual ao reabrir o mural.
     @MainActor
     func testImageResizeGrowsFromCornerAndPersists() throws {
         let app = launch()
         let card = try pasteImage(named: "foto-redimensionar", in: app)
         let before = card.frame
-        XCTAssertEqual(before.width / before.height, 150.0 / 190.0, accuracy: 0.02, "o quadro inclui a sobra da foto: \(before)")
+        XCTAssertEqual(before.width, 240, accuracy: 2, "o teste supõe zoom 1: \(before)")
+        XCTAssertEqual(before.width / before.height, 4.0 / 3.0, accuracy: 0.02, "proporção do arquivo: \(before)")
         attachScreenshot(of: app, named: "Foto antes do arrasto")
         dragCorner(of: card, by: CGVector(dx: 60, dy: 60))
         let after = card.frame
@@ -1543,23 +1544,23 @@ final class MuralUITests: XCTestCase {
     }
 
     /// Passando perto da proporção da foto (4:3), o canto encaixa nela; um segundo arrasto, a partir do tamanho novo, continua
-    /// encaixando. Supõe o zoom 1 do rascunho de exemplo, conferido pela altura padrão de 190.
+    /// encaixando. Supõe o zoom 1 do rascunho de exemplo, conferido pela altura padrão de 180 (240 × 180).
     @MainActor
     func testImageResizeSnapsToPhotoProportionAndRepeats() throws {
         let app = launch()
         let card = try pasteImage(named: "foto-encaixe", in: app)
         let before = card.frame
-        XCTAssertEqual(before.height, 190, accuracy: 2, "o teste supõe zoom 1: \(before)")
-        // 150 × 190 + 100 na largura dá 250 × 190, a 1,3% de 4:3: encaixa em 250 × 188.
-        dragCorner(of: card, by: CGVector(dx: 100, dy: 0))
+        XCTAssertEqual(before.height, 180, accuracy: 2, "o teste supõe zoom 1: \(before)")
+        // 240 × 180 + 40 × 28 dá 280 × 208, a 1% de 4:3: a largura anda mais (17 % contra 16 %) e encaixa em 280 × 210.
+        dragCorner(of: card, by: CGVector(dx: 40, dy: 28))
         let snapped = card.frame
         attachScreenshot(of: app, named: "Foto encaixada em 4:3")
         XCTAssertEqual(snapped.width / snapped.height, 4.0 / 3.0, accuracy: 0.01, "encaixe: \(snapped)")
-        XCTAssertEqual(snapped.width, before.width + 100, accuracy: 4, "encaixe: \(snapped)")
+        XCTAssertEqual(snapped.width, before.width + 40, accuracy: 4, "encaixe: \(snapped)")
         XCTAssertEqual(snapped.minX, before.minX, accuracy: 2)
         XCTAssertEqual(snapped.minY, before.minY, accuracy: 2)
-        // 250 × 188 + 40 × 30 dá 290 × 218, ainda perto de 4:3.
-        dragCorner(of: card, by: CGVector(dx: 40, dy: 30))
+        // 280 × 210 + 40 × 28 dá 320 × 238, a 0,6% de 4:3: encaixa em 320 × 240.
+        dragCorner(of: card, by: CGVector(dx: 40, dy: 28))
         let repeated = card.frame
         attachScreenshot(of: app, named: "Foto depois do segundo arrasto")
         XCTAssertEqual(repeated.width, snapped.width + 40, accuracy: 4, "segundo arrasto: \(repeated)")
@@ -1568,7 +1569,8 @@ final class MuralUITests: XCTestCase {
     }
 
     /// Com zoom, o encaixe é medido em pontos do mural: a foto em pé (30 × 40) encaixa na proporção dela, 3:4. A 1,25×, 37,5 × 62,5
-    /// pontos de tela são +30 × +50 no mural, e 150 × 190 vira 180 × 240, exatamente 3:4.
+    /// pontos de tela são +30 × +50 no mural: 180 × 240 + 30 × 50 dá 210 × 290, a 3,5 % de 3:4, e a altura, que anda mais, fica em
+    /// 290 com a largura em 217,5.
     @MainActor
     func testImageResizeWithZoomSnapsPortraitPhoto() throws {
         let app = launch()
@@ -1576,8 +1578,8 @@ final class MuralUITests: XCTestCase {
         app.typeKey("=", modifierFlags: .command)
         Thread.sleep(forTimeInterval: 1.0)
         let before = card.frame
-        XCTAssertEqual(before.height, 190 * 1.25, accuracy: 3, "o teste supõe zoom 1,25: \(before)")
-        XCTAssertEqual(before.width / before.height, 150.0 / 190.0, accuracy: 0.02, "o quadro inclui a sobra da foto: \(before)")
+        XCTAssertEqual(before.height, 240 * 1.25, accuracy: 3, "o teste supõe zoom 1,25: \(before)")
+        XCTAssertEqual(before.width / before.height, 3.0 / 4.0, accuracy: 0.02, "proporção do arquivo: \(before)")
         dragCorner(of: card, by: CGVector(dx: 37.5, dy: 62.5))
         let after = card.frame
         attachScreenshot(of: app, named: "Foto em pé encaixada em 3:4 com zoom")
@@ -1608,13 +1610,14 @@ final class MuralUITests: XCTestCase {
         let app = launch()
         let card = try pasteImage(named: "foto-canto-cima", in: app)
         let before = card.frame
-        XCTAssertEqual(before.height, 190, accuracy: 2, "o teste supõe zoom 1: \(before)")
+        XCTAssertEqual(before.height, 180, accuracy: 2, "o teste supõe zoom 1: \(before)")
         attachScreenshot(of: app, named: "Foto antes do arrasto pelo canto de cima")
-        dragCorner(of: card, from: CGVector(dx: 0.03, dy: 0.03), by: CGVector(dx: -40, dy: -40))
+        // -60 × -60 dá 300 × 240 (1,25), fora da faixa de encaixe de 4:3; com -40 daria 280 × 220, que encaixaria.
+        dragCorner(of: card, from: CGVector(dx: 0.03, dy: 0.03), by: CGVector(dx: -60, dy: -60))
         let after = card.frame
         attachScreenshot(of: app, named: "Foto depois do arrasto pelo canto de cima")
-        XCTAssertEqual(after.minX, before.minX - 40, accuracy: 4, "antes: \(before), depois: \(after)")
-        XCTAssertEqual(after.minY, before.minY - 40, accuracy: 4, "antes: \(before), depois: \(after)")
+        XCTAssertEqual(after.minX, before.minX - 60, accuracy: 4, "antes: \(before), depois: \(after)")
+        XCTAssertEqual(after.minY, before.minY - 60, accuracy: 4, "antes: \(before), depois: \(after)")
         XCTAssertEqual(after.maxX, before.maxX, accuracy: 2, "antes: \(before), depois: \(after)")
         XCTAssertEqual(after.maxY, before.maxY, accuracy: 2, "antes: \(before), depois: \(after)")
     }
@@ -1630,7 +1633,7 @@ final class MuralUITests: XCTestCase {
         grab.click(forDuration: 0.3, thenDragTo: grab.withOffset(CGVector(dx: 700, dy: 120)))
         Thread.sleep(forTimeInterval: 0.5)
         let before = sticky.frame
-        XCTAssertEqual(before.width, 110, accuracy: 2, "o teste supõe zoom 1: \(before)")
+        XCTAssertEqual(before.width, 120, accuracy: 2, "o teste supõe zoom 1: \(before)")
         dragCorner(of: sticky, from: CGVector(dx: 0.97, dy: 0.03), by: CGVector(dx: 30, dy: -30))
         let after = sticky.frame
         attachScreenshot(of: app, named: "Post-it depois do arrasto pelo canto de cima, à direita")
