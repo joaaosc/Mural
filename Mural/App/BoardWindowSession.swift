@@ -641,10 +641,11 @@ final class BoardWindowSession {
         {
             targetCenter = center
         } else if workspace.contentRevision > 0 && workspace.canvas.isAtOrigin {
-            // O começo só vale se a vista dele alcança o conteúdo; com tudo antes da origem seria uma tela vazia.
-            let startCenter = CGPoint(x: metrics.containerSize.width / 2 / zoom.zoom, y: metrics.containerSize.height / 2 / zoom.zoom)
-            let startReachesContent = geometry?.isInView(center: startCenter, viewport: metrics.containerSize, zoom: zoom.zoom) != false
-            targetCenter = startReachesContent ? nil : geometry?.center
+            // O começo vale enquanto o conteúdo está nele ou depois dele (à direita e abaixo da origem, onde rolar para a frente
+            // chega); com tudo antes da origem, à esquerda ou acima, a vista do começo seria uma tela vazia sem caminho à vista.
+            // Mural vazio (sem geometria) abre no começo.
+            let allBeforeOrigin = geometry.map { $0.bounds.maxX <= 0 || $0.bounds.maxY <= 0 } ?? false
+            targetCenter = allBeforeOrigin ? geometry?.center : nil
         } else {
             targetCenter = geometry?.center
         }
