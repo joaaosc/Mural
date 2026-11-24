@@ -20,12 +20,12 @@ struct AudioCardFace: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(CardType.title)
                         .lineLimit(2)
                         .truncationMode(.middle)
                     if let duration {
                         Text(NowPlayingTime.format(duration))
-                            .font(.system(size: 9).monospacedDigit())
+                            .font(CardType.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -55,11 +55,11 @@ private struct AudioCardFacePreview: View {
     var body: some View {
         VStack(spacing: 20) {
             AudioCardFace(title: "Reunião de projeto", duration: 187, peaks: previewPeaks)
-                .frame(width: 240, height: 88)
+                .frame(width: 240, height: 120)
             AudioCardFace(title: "Entrevista com a equipe de produto, versão final revisada", duration: 3_725, peaks: previewPeaks)
-                .frame(width: 240, height: 88)
+                .frame(width: 240, height: 120)
             AudioCardFace(title: "Calculando ou ilegível", duration: 42, peaks: nil)
-                .frame(width: 240, height: 88)
+                .frame(width: 240, height: 120)
         }
         .padding(30)
         .background(Theme.canvas)

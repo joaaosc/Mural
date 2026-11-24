@@ -13,7 +13,7 @@ struct StickyCard: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 8 * contentScale, design: .monospaced))
+            .font(.system(size: CardType.bodySize * contentScale, design: .monospaced))
             .foregroundStyle(Theme.stickyInk)
             .padding(10 * contentScale)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

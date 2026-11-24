@@ -46,14 +46,14 @@ extension StretchMarkdownStyle {
             markColor: readingMark)
     }
 
-    /// Miniatura do cartão: fontes fixas e pequenas, porque o cartão é uma
+    /// Miniatura do cartão: fontes fixas, nas fichas de `CardType` (corpo de 10 pt, títulos de 11 pt), porque o cartão é uma
     /// miniatura da página, não texto para leitura.
     static let paperCard = StretchMarkdownStyle(
-        body: .system(size: 5.5),
-        headings: [.system(size: 7, weight: .semibold), .system(size: 6.5, weight: .semibold), .system(size: 6, weight: .semibold)],
-        code: .system(size: 5.5, design: .monospaced),
-        blockSpacing: 3,
-        indent: 6,
+        body: CardType.body,
+        headings: [CardType.title, CardType.title, CardType.title],
+        code: .system(size: CardType.bodySize, design: .monospaced),
+        blockSpacing: 5,
+        indent: 10,
         markColor: readingMark)
 
     // MARK: Marca-texto e achados da busca

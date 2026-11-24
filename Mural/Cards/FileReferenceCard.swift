@@ -17,12 +17,12 @@ struct FileReferenceCard: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(reference.displayName)
-                    .font(.system(size: 11.5, weight: .semibold))
+                    .font(CardType.title)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 if let path = reference.path {
                     Text(Self.displayPath(path))
-                        .font(.system(size: 9))
+                        .font(CardType.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -30,7 +30,7 @@ struct FileReferenceCard: View {
                 // Com a faixa de aviso embaixo, a linha de tamanho não cabe (e o aviso já diz o essencial).
                 if !reference.isMissing {
                     Text(Self.sizeText(for: reference))
-                        .font(.system(size: 9))
+                        .font(CardType.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -95,7 +95,7 @@ struct FileReferenceCard: View {
             displayName: "Relatório anual com um nome bem comprido.pdf", byteCount: 2_400_000,
             typeIdentifier: "com.adobe.pdf", path: NSHomeDirectory() + "/Documents/Relatórios/2026")
     )
-    .frame(width: 280, height: 72)
+    .frame(width: 240, height: 120)
     .padding(20)
 }
 #endif

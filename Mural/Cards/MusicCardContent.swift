@@ -37,17 +37,17 @@ struct MusicCardContent: View {
             VStack(alignment: .leading, spacing: 4) {
                 kindRow
                 Text(title)
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(CardType.title)
                     .foregroundStyle(primary)
                     .lineLimit(2)
                 if let subtitle = music.subtitle, !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(.system(size: 7.5))
+                        .font(CardType.caption)
                         .foregroundStyle(secondary)
                         .lineLimit(1)
                 }
             }
-            .padding(8)
+            .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -67,9 +67,9 @@ struct MusicCardContent: View {
     private var kindRow: some View {
         HStack(spacing: 3) {
             Image(systemName: music.kind.symbol)
-                .font(.system(size: 6.5))
+                .font(CardType.caption)
             Text(music.detailLine)
-                .font(.system(size: 6.5, weight: .medium))
+                .font(CardType.caption.weight(.medium))
                 .lineLimit(1)
         }
         .foregroundStyle(secondary)

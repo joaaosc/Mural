@@ -97,7 +97,7 @@ struct ReminderCard: View {
             checkmark
             VStack(alignment: .leading, spacing: 3) {
                 Text(reminder.title)
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(CardType.title)
                     .strikethrough(reminder.isCompleted)
                     .foregroundStyle(reminder.isCompleted ? .secondary : .primary)
                     .lineLimit(2)
@@ -117,21 +117,21 @@ struct ReminderCard: View {
             .background(Circle().fill(reminder.isCompleted && !reminder.isMissing ? reminder.listColor : .clear))
             .overlay {
                 if reminder.isCompleted {
-                    Image(systemName: "checkmark").font(.system(size: 5, weight: .bold)).foregroundStyle(.white)
+                    Image(systemName: "checkmark").font(.system(size: 7, weight: .bold)).foregroundStyle(.white)
                 }
             }
-            .frame(width: 10, height: 10)
+            .frame(width: 14, height: 14)
             .accessibilityHidden(true)
     }
 
     @ViewBuilder
     private var status: some View {
         if reminder.isMissing {
-            Text("Apagado no Lembretes").font(.system(size: 6.5, weight: .medium)).foregroundStyle(.secondary)
+            Text("Apagado no Lembretes").font(CardType.caption.weight(.medium)).foregroundStyle(.secondary)
         } else {
             HStack(spacing: 3) {
                 if reminder.isDetached {
-                    Text("Importado").font(.system(size: 6.5, weight: .medium)).foregroundStyle(.secondary)
+                    Text("Importado").font(CardType.caption.weight(.medium)).foregroundStyle(.secondary)
                 }
                 if let due = reminder.dueDescription(now: now) {
                     // O atraso é dito pelo ícone, não só pela cor: o vermelho sobre o papel não alcança o contraste.
@@ -141,10 +141,10 @@ struct ReminderCard: View {
                         }
                         Text(due.text).foregroundStyle(due.isOverdue ? .primary : .secondary)
                     }
-                    .font(.system(size: 6.5, weight: .medium))
+                    .font(CardType.caption.weight(.medium))
                 }
                 if let mark = reminder.priorityMark {
-                    Text(mark).font(.system(size: 6.5, weight: .bold)).foregroundStyle(.primary)
+                    Text(mark).font(CardType.caption.weight(.bold)).foregroundStyle(.primary)
                 }
             }
         }
@@ -154,8 +154,8 @@ struct ReminderCard: View {
     private var listRow: some View {
         if !reminder.listTitle.isEmpty {
             HStack(spacing: 3) {
-                Circle().fill(reminder.listColor).frame(width: 4, height: 4)
-                Text(reminder.listTitle).font(.system(size: 6)).foregroundStyle(.secondary).lineLimit(1)
+                Circle().fill(reminder.listColor).frame(width: 6, height: 6)
+                Text(reminder.listTitle).font(CardType.caption).foregroundStyle(.secondary).lineLimit(1)
             }
         }
     }
@@ -183,7 +183,7 @@ private struct ReminderCardRow: View {
     var body: some View {
         HStack(spacing: 16) {
             ForEach(ReminderPreviewData.all, id: \.identifier) { reminder in
-                ReminderCard(reminder: reminder, now: ReminderPreviewData.now).frame(width: 160, height: 96)
+                ReminderCard(reminder: reminder, now: ReminderPreviewData.now).frame(width: 240, height: 120)
             }
         }
         .padding(24)

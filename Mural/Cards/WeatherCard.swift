@@ -36,12 +36,12 @@ struct WeatherCard: View {
                 AppLinkHeader(
                     app: .weather, foreground: data == nil ? .primary : .white,
                     capsule: data == nil ? nil : AppLinkHeader.onGradient)
-                Text(city).font(.headline).lineLimit(1)
+                Text(city).font(CardType.title).lineLimit(1)
                 if let data {
                     forecastBody(data)
                 } else {
                     Spacer(minLength: 0)
-                    Text(status.text).font(.caption).foregroundStyle(.secondary)
+                    Text(status.text).font(CardType.caption).foregroundStyle(.secondary)
                     Spacer(minLength: 0)
                 }
             }
@@ -89,8 +89,8 @@ struct WeatherCard: View {
                     .font(.system(size: 28))
                     .accessibilityHidden(true)
             }
-            Text(data.condition).font(.caption).lineLimit(1)
-            Text("Máx. \(WeatherFormat.degrees(data.high)) Mín. \(WeatherFormat.degrees(data.low))").font(.caption2).lineLimit(1)
+            Text(data.condition).font(CardType.caption).lineLimit(1)
+            Text("Máx. \(WeatherFormat.degrees(data.high)) Mín. \(WeatherFormat.degrees(data.low))").font(CardType.caption).lineLimit(1)
             Spacer(minLength: 0)
             attribution(data.attribution)
         }
@@ -103,7 +103,7 @@ struct WeatherCard: View {
         if let mark {
             Image(nsImage: mark).resizable().scaledToFit().frame(height: 10).frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            Text(data.serviceName).font(.system(size: 9, weight: .medium)).frame(maxWidth: .infinity, alignment: .leading)
+            Text(data.serviceName).font(CardType.caption.weight(.medium)).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

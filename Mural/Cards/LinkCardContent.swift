@@ -22,17 +22,17 @@ struct LinkCardContent: View {
             VStack(alignment: .leading, spacing: 4) {
                 siteRow
                 Text(title)
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(CardType.title)
                     .lineLimit(2)
                 if let summary = link.summary, !summary.isEmpty {
                     Text(summary)
-                        .font(.system(size: 5.5))
+                        .font(CardType.body)
                         .foregroundStyle(.secondary)
-                        .lineLimit(3)
+                        .lineLimit(2)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(8)
+            .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -84,7 +84,7 @@ struct LinkCardContent: View {
         HStack(spacing: 3) {
             siteIcon
             Text(link.displaySiteName)
-                .font(.system(size: 6.5, weight: .medium))
+                .font(CardType.caption.weight(.medium))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
@@ -95,13 +95,13 @@ struct LinkCardContent: View {
     private var siteIcon: some View {
         if let name = link.iconFile, let url = files?.existingURL(for: name) {
             ThumbnailView(url: url, kind: .image, maxPixelSize: LinkCard.iconMaxPixelSize, contentMode: .fit)
-                .frame(width: 10, height: 10)
+                .frame(width: 12, height: 12)
                 .clipShape(.rect(cornerRadius: Theme.iconCorner))
         } else {
             Image(systemName: "globe")
-                .font(.system(size: 8))
+                .font(CardType.caption)
                 .foregroundStyle(.secondary)
-                .frame(width: 10, height: 10)
+                .frame(width: 12, height: 12)
         }
     }
 }

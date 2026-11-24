@@ -24,10 +24,10 @@ struct ContactCard: View {
                 ContactAvatar(contact: contact, diameter: 36)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(contact.displayName)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(CardType.title)
                         .lineLimit(2)
                     if let organization {
-                        Text(organization).font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1)
+                        Text(organization).font(CardType.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
             }
@@ -82,7 +82,7 @@ private struct ContactCardRow: View {
         HStack(spacing: 16) {
             ForEach(contacts, id: \.dedupeKey) { contact in
                 ContactCard(contact: contact)
-                    .frame(width: 160, height: 96)
+                    .frame(width: 240, height: 120)
                     .overlay(alignment: .bottomLeading) { ContactCardActions(contact: contact, onFailure: { _ in }) }
             }
         }

@@ -24,7 +24,7 @@ struct PaperCard: View {
             let folded = preview(proxy.size)
             VStack(alignment: .leading, spacing: 5) {
                 Text(title)
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(CardType.title)
                     .lineLimit(2)
                 if let folded {
                     NoteBody(folded: folded)
@@ -63,8 +63,8 @@ private struct NoteBody: View {
 private struct BottomFade: ViewModifier {
     let isCut: Bool
 
-    /// Altura do degradê: as três últimas linhas do corpo de 5,5 pt.
-    private static let fadeHeight: CGFloat = 21
+    /// Altura do degradê: as três últimas linhas do corpo de 10 pt (linha de 13).
+    private static let fadeHeight: CGFloat = 39
 
     func body(content: Content) -> some View {
         if isCut {
@@ -89,10 +89,10 @@ private struct NoteMoreLinesSeal: View {
 
     var body: some View {
         Text(hiddenLines == 1 ? "+1 linha" : "+\(hiddenLines) linhas")
-            .font(.system(size: 6.5, weight: .medium))
+            .font(CardType.caption.weight(.medium))
             .foregroundStyle(.secondary)
-            .padding(.horizontal, 4)
-            .padding(.vertical, 1.5)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
             .background {
                 ThemeFill(\.paper, in: Capsule())
                     .overlay {
@@ -130,7 +130,7 @@ private func previewFold(_ text: String, hiddenLines: Int = 0) -> (CGSize) -> No
                 - [ ] Revisar a planta
                 """))
     }
-    .frame(width: 270, height: 150)
+    .frame(width: 510, height: 240)
     .padding(40)
     .background(Theme.canvas)
 }
@@ -141,9 +141,9 @@ private let longNote = (1...14).map { "Parágrafo \($0) com texto razoável. Mai
 #Preview("Nota longa", traits: .fixedLayout(width: 360, height: 220)) {
     HStack(spacing: 24) {
         PaperCard(title: "Diário de obra", preview: previewFold(longNote, hiddenLines: 31))
-            .frame(width: 120, height: 150)
+            .frame(width: 240, height: 240)
         PaperCard(title: "Diário de obra", tint: .blue, preview: previewFold(longNote, hiddenLines: 1))
-            .frame(width: 120, height: 150)
+            .frame(width: 240, height: 240)
     }
     .padding(40)
     .background(Theme.canvas)
@@ -159,7 +159,7 @@ private struct TintedPaperCards: View {
                     tint: color,
                     preview: previewFold("Clarity before ornament. Light before furniture.")
                 )
-                .frame(width: 130, height: 110)
+                .frame(width: 240, height: 240)
             }
         }
         .padding(24)

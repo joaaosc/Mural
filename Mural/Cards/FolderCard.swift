@@ -82,13 +82,13 @@ struct FolderCard: View {
                 .frame(width: 28, height: 8)
             Spacer(minLength: 0)
             Text(folder.tag ?? "Pasta")
-                .font(.system(size: 7, weight: .medium))
+                .font(CardType.caption.weight(.medium))
                 .foregroundStyle(.secondary)
             Text(folder.title)
-                .font(.system(size: 10, weight: .semibold))
+                .font(CardType.title)
                 .lineLimit(2)
             Text(itemCount == 1 ? "1 item" : "\(itemCount) itens")
-                .font(.system(size: 8))
+                .font(CardType.caption)
                 .foregroundStyle(.secondary)
         }
         .paperSheet(tint: folder.colorTag?.color)
@@ -122,7 +122,7 @@ private struct FolderCardGallery: View {
                     itemCount: column.peeks.count,
                     peeks: column.peeks
                 )
-                .frame(width: 120, height: 160)
+                .frame(width: 120, height: 120)
             }
         }
         .padding(40)
@@ -159,7 +159,7 @@ private struct TintedFolderCards: View {
                     itemCount: 1,
                     peeks: [note]
                 )
-                .frame(width: 110, height: 150)
+                .frame(width: 120, height: 120)
             }
         }
         .padding(40)

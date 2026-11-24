@@ -23,9 +23,9 @@ struct MapPlaceCard: View {
     /// A última tentativa de localizar não deu (falha passageira) ou foi adiada: sem spinner até a próxima aparição ou "Atualizar".
     @State private var gaveUp = false
 
-    private static let mapHeight: CGFloat = 190
+    private static let mapHeight: CGFloat = 140
     /// A largura do cartão no mural (`BoardLayout.cardSize`): o mapa vai de borda a borda. O teste confere que as duas contas não se separam.
-    static let mapWidth: CGFloat = 300
+    static let mapWidth: CGFloat = 240
     /// Recuo do texto embaixo do mapa: o mesmo do papel dos outros cartões.
     private static let textInset: CGFloat = 10
 
@@ -45,9 +45,9 @@ struct MapPlaceCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 mapArea
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(place.name ?? title).font(.headline).lineLimit(2)
+                    Text(place.name ?? title).font(CardType.title).lineLimit(2)
                     if let address = place.address ?? snapshot.subtitle {
-                        Text(address).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        Text(address).font(CardType.caption).foregroundStyle(.secondary).lineLimit(2)
                     }
                     Spacer(minLength: 0)
                     appFooter
@@ -64,18 +64,18 @@ struct MapPlaceCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 AppLinkHeader(app: app)
                 Spacer(minLength: 0)
-                Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(2)
+                Text(title).font(CardType.title).lineLimit(2)
                 if snapshot.subtitle == MapLinkResolver.failureSubtitle {
-                    Text(MapLinkResolver.failureSubtitle).font(.system(size: 9)).foregroundStyle(.secondary)
+                    Text(MapLinkResolver.failureSubtitle).font(CardType.caption).foregroundStyle(.secondary)
                 } else if needsResolution && !gaveUp {
                     HStack(spacing: 4) {
                         LoadingIndicator()
-                        Text("Localizando…").font(.system(size: 9)).foregroundStyle(.secondary)
+                        Text("Localizando…").font(CardType.caption).foregroundStyle(.secondary)
                     }
                 } else {
                     // Sem spinner quando nada está sendo feito: sem permissão, mural só leitura ou tentativa que não deu.
                     Text(remoteContentAllowed ? "Sem localização" : "Permita buscas na internet")
-                        .font(.system(size: 9)).foregroundStyle(.secondary)
+                        .font(CardType.caption).foregroundStyle(.secondary)
                 }
             }
             .paperSheet()
@@ -176,7 +176,7 @@ struct MapPlaceCard: View {
             place: PlaceInfo(latitude: -23.5505, longitude: -46.6333, name: "Praça da Sé", address: "Praça da Sé, São Paulo, SP, Brasil")),
         title: "Centro", itemID: UUID(), model: nil
     )
-    .frame(width: 300, height: 300)
+    .frame(width: 240, height: 240)
     .padding(20)
 }
 #endif

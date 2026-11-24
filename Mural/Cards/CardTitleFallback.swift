@@ -7,7 +7,7 @@ struct CardTitleFallback: View {
 
     var body: some View {
         Text(title)
-            .font(.system(size: 9, weight: .semibold))
+            .font(CardType.title)
             .lineLimit(2)
             .padding(8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

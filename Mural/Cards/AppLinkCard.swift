@@ -35,10 +35,10 @@ struct AppLinkCard: View {
             AppLinkHeader(app: appleApp)
             Spacer(minLength: 0)
             Text(title)
-                .font(.system(size: 13, weight: .semibold))
+                .font(CardType.title)
                 .lineLimit(2)
             Text(snapshot.subtitle ?? "Abrir no \(AppleAppCatalog.shared.displayName(for: appleApp))")
-                .font(.system(size: 9))
+                .font(CardType.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
@@ -62,7 +62,7 @@ struct AppLinkCard: View {
                     .font(.system(size: 20, weight: .semibold))
                     .accessibilityHidden(true)
                 Text(title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(CardType.title)
                     .lineLimit(2)
             }
             .foregroundStyle(.white)
@@ -80,10 +80,10 @@ struct AppLinkCard: View {
             AppLinkHeader(app: appleApp)
             Spacer(minLength: 0)
             Text(title)
-                .font(.system(size: 13, weight: .semibold))
+                .font(CardType.title)
                 .lineLimit(2)
             if let subtitle = snapshot.subtitle {
-                Text(subtitle).font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(2)
+                Text(subtitle).font(CardType.caption).foregroundStyle(.secondary).lineLimit(2)
             }
         }
         .paperSheet()
@@ -145,8 +145,8 @@ private struct WeatherBadgeOnGradient: View {
             WeatherSymbolStyle.gradient(.clear, isDaylight: true)
             VStack(alignment: .leading, spacing: 4) {
                 AppLinkHeader(app: .weather, foreground: .white, capsule: AppLinkHeader.onGradient)
-                Text("São Paulo").font(.headline)
-                Text("Parcialmente nublado").font(.caption)
+                Text("São Paulo").font(CardType.title)
+                Text("Parcialmente nublado").font(CardType.caption)
             }
             .foregroundStyle(.white)
             .padding(10)

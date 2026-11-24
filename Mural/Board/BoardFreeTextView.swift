@@ -21,16 +21,16 @@ struct BoardFreeTextView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isConfirmingDelete = false
 
-    /// Letra do texto no quadrado padrão.
+    /// Letra do texto na caixa padrão.
     private static let standardFontSize: CGFloat = 20
 
-    /// Tamanho da letra de um texto livre mostrado em `size`: 20 pontos no quadrado padrão e, a partir daí, proporcional ao tamanho
+    /// Tamanho da letra de um texto livre mostrado em `size`: 20 pontos na caixa padrão e, a partir daí, proporcional ao tamanho
     /// (`BoardLayout.contentScale`). A capa usa a mesma conta para desenhar o texto como o mural.
     static func fontSize(for size: BoardSize) -> CGFloat {
         standardFontSize
             * BoardLayout.contentScale(
                 width: size.width, height: size.height,
-                defaultWidth: BoardLayout.freeTextSide, defaultHeight: BoardLayout.freeTextSide)
+                defaultWidth: BoardLayout.freeTextSize.width, defaultHeight: BoardLayout.freeTextSize.height)
     }
 
     var body: some View {
@@ -80,7 +80,7 @@ struct BoardFreeTextView: View {
                 Button("Editar", systemImage: "pencil", action: onEdit)
                 if let onResize {
                     BoardSizeMenu(
-                        sides: BoardLayout.freeTextPresetSides,
+                        sizes: BoardLayout.freeTextPresetSizes,
                         isStandard: size.width == BoardLayout.freeTextSize.width && size.height == BoardLayout.freeTextSize.height,
                         systemImage: "arrow.up.left.and.arrow.down.right",
                         onSelect: onResize)

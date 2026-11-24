@@ -81,7 +81,7 @@ struct BoardLayoutTests {
         func sides(_ size: (width: Double, height: Double)) -> [Double] { [size.width, size.height] }
         #expect(sides(BoardLayout.cardSize(for: map)) == [240, 240] && sides(BoardLayout.size(of: map)) == [240, 240])
         #expect(sides(BoardLayout.cardSize(for: search)) == [240, 120], "sem lugar, o mapa não aparece")
-        #expect(sides(BoardLayout.cardSize(for: weather)) == [240, 120])
+        #expect(sides(BoardLayout.cardSize(for: weather)) == [240, 240])
         #expect(sides(BoardLayout.cardSize(for: note)) == [240, 120] && sides(BoardLayout.cardSize(for: .appLink)) == [240, 120])
         #expect(sides(BoardLayout.cardSize(for: book)) == [120, 180], "livro: capa em pé")
         #expect(sides(BoardLayout.size(of: book)) == [120, 180])

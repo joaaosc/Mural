@@ -63,11 +63,11 @@ extension EnvironmentValues {
 #Preview("Cartão de livro", traits: .fixedLayout(width: 540, height: 280)) {
     HStack(spacing: 24) {
         BookCard(title: "Dom Casmurro", author: "Machado de Assis", origin: .store(nil))
-            .frame(width: 150, height: 225)
+            .frame(width: 120, height: 180)
         BookCard(title: "Um Título Muito Longo Que Não Cabe em Uma Linha Só da Capa de Tecido", origin: .store(nil))
-            .frame(width: 150, height: 225)
+            .frame(width: 120, height: 180)
         BookCard(title: "Memórias Póstumas de Brás Cubas", author: "Machado de Assis", origin: .store(nil))
-            .frame(width: 100, height: 150)
+            .frame(width: 80, height: 120)
     }
     .padding(24)
     .background(Theme.canvas)

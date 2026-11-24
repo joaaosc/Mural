@@ -7,10 +7,10 @@ struct ChecklistCard: View {
     /// Cor da tag do cartão; tinge o papel sem deixá-lo transparente.
     var tint: TagColor? = nil
 
-    /// Linhas mostradas num cartão de 150 pt de altura (o tamanho Normal). Nos tamanhos Grande e Extra o cartão ganha espaço, e
-    /// cabem mais linhas na mesma proporção: a letra não cresce.
-    private static let normalHeight: CGFloat = 150
-    private static let normalEntryCount = 9
+    /// Linhas mostradas num cartão de 240 pt de altura (o tamanho Normal): 10 pt de margem, título de 2 linhas e linhas de 12 pt
+    /// com vão de 3. Nos tamanhos Grande e Extra o cartão ganha espaço, e cabem mais linhas na mesma proporção: a letra não cresce.
+    private static let normalHeight: CGFloat = 240
+    private static let normalEntryCount = 11
 
     private func previewEntries(height: CGFloat) -> [ChecklistEntry] {
         let limit = max(Self.normalEntryCount, Int(CGFloat(Self.normalEntryCount) * height / Self.normalHeight))
@@ -29,17 +29,17 @@ struct ChecklistCard: View {
         GeometryReader { proxy in
             VStack(alignment: .leading, spacing: 3) {
                 Text(document.title)
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(CardType.title)
                     .lineLimit(2)
                     .padding(.bottom, 3)
                 ForEach(previewEntries(height: proxy.size.height)) { entry in
-                    HStack(spacing: 3) {
+                    HStack(spacing: 5) {
                         Circle()
                             .strokeBorder(.secondary, lineWidth: 0.5)
                             .background(Circle().fill(entry.isDone ? Color.accentColor : .clear))
-                            .frame(width: 5, height: 5)
+                            .frame(width: 7, height: 7)
                         Text(entry.text)
-                            .font(.system(size: 5.5))
+                            .font(CardType.body)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
@@ -54,15 +54,15 @@ struct ChecklistCard: View {
 
 #Preview {
     ChecklistCard(document: SampleBoard.thingsINeed)
-        .frame(width: 120, height: 150)
+        .frame(width: 240, height: 240)
         .padding(40)
         .background(Theme.canvas)
 }
 
 #Preview("Grande e Extra") {
     HStack(spacing: 24) {
-        ChecklistCard(document: SampleBoard.thingsINeed).frame(width: 150, height: 188)
-        ChecklistCard(document: SampleBoard.thingsINeed).frame(width: 180, height: 225)
+        ChecklistCard(document: SampleBoard.thingsINeed).frame(width: 300, height: 300)
+        ChecklistCard(document: SampleBoard.thingsINeed).frame(width: 360, height: 360)
     }
     .padding(40)
     .background(Theme.canvas)
@@ -74,7 +74,7 @@ private struct TintedChecklistCards: View {
         HStack(spacing: 16) {
             ForEach([TagColor.green, .purple, .orange]) { color in
                 ChecklistCard(document: SampleBoard.thingsINeed, tint: color)
-                    .frame(width: 120, height: 150)
+                    .frame(width: 240, height: 240)
             }
         }
         .padding(24)
@@ -82,11 +82,11 @@ private struct TintedChecklistCards: View {
     }
 }
 
-#Preview("Com cor", traits: .fixedLayout(width: 460, height: 200)) {
+#Preview("Com cor", traits: .fixedLayout(width: 860, height: 300)) {
     TintedChecklistCards()
 }
 
-#Preview("Com cor no escuro", traits: .fixedLayout(width: 460, height: 200)) {
+#Preview("Com cor no escuro", traits: .fixedLayout(width: 860, height: 300)) {
     TintedChecklistCards()
         .preferredColorScheme(.dark)
 }

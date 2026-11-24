@@ -52,7 +52,8 @@ public enum BoardLayout {
         // para o mapa só quando há o que mostrar, e um link que nunca resolve não ocupa a área de um mapa vazio. Aceito: o cartão
         // cresce uma vez, sobre o vizinho.
         case .maps where appLink.place != nil: return (240, 240)
-        case .weather: return cardSize(for: .appLink)
+        // A previsão empilha cabeçalho, cidade, temperatura, condição, máxima e mínima e a marca: não cabe em 120 pt de altura.
+        case .weather: return (240, 240)
         case .books: return cardSize(for: .book)
         default: return cardSize(for: .appLink)
         }

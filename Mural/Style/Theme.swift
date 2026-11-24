@@ -257,6 +257,24 @@ extension Theme {
 }
 #endif
 
+/// A escala de letra da face de um cartão no tamanho Normal: três fichas só, para dois cartões lado a lado nunca terem letras sem
+/// relação entre si. Nada fica abaixo de `floor` (o mínimo da HIG no macOS). O tamanho Grande/Extra e o zoom do mural escalam a
+/// face inteira por cima; a escala própria do post-it multiplica a ficha de corpo.
+enum CardType {
+    /// Título do cartão (semibold).
+    static let titleSize: CGFloat = 11
+    /// Corpo do texto.
+    static let bodySize: CGFloat = 10
+    /// Legenda e metadado, em cor secundária.
+    static let captionSize: CGFloat = 10
+    /// O menor tamanho de letra permitido numa face de cartão.
+    static let floor: CGFloat = 10
+
+    static var title: Font { .system(size: titleSize, weight: .semibold) }
+    static var body: Font { .system(size: bodySize) }
+    static var caption: Font { .system(size: captionSize) }
+}
+
 extension Font {
     /// Texto corrido das notas e legendas.
     static let reading = Font.system(.body, design: .serif)
