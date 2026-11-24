@@ -352,6 +352,60 @@ struct NoteMarkdownExportTests {
         #expect(String(reopened.characters).split(whereSeparator: \.isNewline).map(String.init) == ["linha1", "linha2"])
     }
 
+    // MARK: Continuação preguiçosa (citação e tabela seguidas de linha colada)
+
+    /// Os blocos que envolvem o trecho `text` quando `markdown` é reaberto pelo padrão (CommonMark com tabelas), do mais interno ao mais
+    /// externo; vazio se o trecho não existe.
+    private func blocks(around text: String, in markdown: String) throws -> [String] {
+        let reopened = try AttributedString(markdown: markdown, options: .init(interpretedSyntax: .full))
+        let run = reopened.runs.first { String(reopened[$0.range].characters) == text }
+        return run?.presentationIntent?.components.map { String(describing: $0.kind) } ?? []
+    }
+
+    @Test("linha colada depois da citação sai em parágrafo próprio, fora da citação")
+    func lineAfterQuoteStaysOutside() throws {
+        // Controle: sem a linha em branco o padrão junta "b" à citação.
+        #expect(try blocks(around: "b", in: "> a\nb\n") == ["paragraph", "blockQuote"])
+        let markdown = export(note("> a\nb"))
+        #expect(markdown == "> a\n\nb\n")
+        #expect(try blocks(around: "b", in: markdown) == ["paragraph"])
+        #expect(export(note("> a\n> b\nc\nd")) == "> a  \n> b\n\nc  \nd\n")
+        #expect(export(note("> a\r\nb\r\n")) == "> a\r\n\r\nb\r\n")
+    }
+
+    @Test("imagem, código recuado e linha de tabela coladas à citação também saem dela")
+    func otherBlocksAfterQuoteStayOutside() throws {
+        let image = "![Foto](\(photo) \"50%\")"
+        #expect(export(note("> a\n\(image)")) == "> a\n\n![Foto](imagens/\(photo))\n")
+        #expect(export(note("> a\n    b")) == "> a\n\n    b\n")
+        #expect(export(note("> a\n| x | y |\n|---|---|\n| 1 | 2 |")) == "> a\n\n| x | y |\n|---|---|\n| 1 | 2 |\n")
+    }
+
+    @Test("linha colada depois da tabela sai em parágrafo próprio, fora da tabela")
+    func lineAfterTableStaysOutside() throws {
+        let table = "| a | b |\n|---|---|\n| 1 | 2 |"
+        // Controle: sem a linha em branco o padrão faz de "texto" uma linha da tabela.
+        let glued = try blocks(around: "texto", in: table + "\ntexto\n")
+        #expect(glued.contains { $0.hasPrefix("tableRow") })
+        let markdown = export(note(table + "\ntexto"))
+        #expect(markdown == table + "\n\ntexto\n")
+        #expect(try blocks(around: "texto", in: markdown) == ["paragraph"])
+        #expect(export(note(table + "\n![Foto](\(photo) \"50%\")")) == table + "\n\n![Foto](imagens/\(photo))\n")
+        let crlf = table.replacingOccurrences(of: "\n", with: "\r\n")
+        #expect(export(note(crlf + "\r\ntexto")) == crlf + "\r\n\r\ntexto\n")
+    }
+
+    @Test("citação e tabela que já têm linha em branco, ou que o padrão já separa, saem como estão")
+    func quoteAndTableAlreadySeparatedAreIntact() {
+        let table = "| a | b |\n|---|---|\n| 1 | 2 |"
+        for text in [
+            "> a\n\nb\n", "> a\n\n\nb\n", "> a\n- b\n", "> a\n# t\n", "> a\n---\n", "> a\n```\nc\n```\n",
+            table + "\n\nb\n", table + "\n- b\n", table + "\n# t\n", table + "\n> q\n", "> a\n", table + "\n",
+        ] {
+            #expect(export(note(text)) == text, "\(text.debugDescription)")
+        }
+    }
+
     @Test("CLAUDE.md e README.md saem literais, sem escape")
     func markdownFileNamesStayLiteral() {
         // O arquivo fica fiel à nota: ".md" é domínio da Moldávia e alguns editores o destacam como link, mas isso é escolha do leitor.

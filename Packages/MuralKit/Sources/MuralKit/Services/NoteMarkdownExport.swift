@@ -95,8 +95,12 @@ public enum NoteMarkdownExport {
                 result += hardBreaks(in: segment.text, last: joinsImage(segments, after: index))
             case .listItem, .blockQuote:
                 // shortcut: item ou citação que pode ter código dentro fica intacto, trocar se alguém misturar código e texto no mesmo item.
-                result += mayHoldCode(segment.text) ? segment.text : hardBreaks(in: segment.text, last: joinsImage(segments, after: index))
-            case .heading, .codeBlock, .table, .thematicBreak, .blank:
+                let last = joinsImage(segments, after: index) && !absorbsNext(segments, after: index)
+                result += mayHoldCode(segment.text) ? segment.text : hardBreaks(in: segment.text, last: last)
+            case .blank:
+                // A linha em branco que falta entre a citação ou a tabela e a linha colada (a mesma quebra, repetida).
+                result += segment.text + (index > 0 && absorbsNext(segments, after: index - 1) ? segment.text : "")
+            case .heading, .codeBlock, .table, .thematicBreak:
                 result += segment.text
             }
         }
@@ -115,6 +119,20 @@ public enum NoteMarkdownExport {
             if index > 0 || base == 0, columns >= base + 4 { return true }
         }
         return false
+    }
+
+    /// O bloco `index` é citação ou tabela e o seguinte, em linha colada (uma quebra só entre eles), é do tipo que o CommonMark e o GFM
+    /// puxam para dentro dela: a continuação preguiçosa. No Mural cada um é um bloco; a exportação põe a linha em branco entre eles.
+    private static func absorbsNext(_ segments: [Segment], after index: Int) -> Bool {
+        guard index + 2 < segments.count, ["\n", "\r\n", "\r"].contains(segments[index + 1].text) else { return false }
+        let next = segments[index + 2]
+        switch segments[index].kind {
+        case .blockQuote:
+            let indentedCode = next.kind == .codeBlock && (next.text.hasPrefix("    ") || next.text.hasPrefix("\t"))
+            return indentedCode || [.paragraph, .image, .table].contains(next.kind)
+        case .table: return next.kind == .paragraph || next.kind == .image
+        default: return false
+        }
     }
 
     /// O bloco `index` e o seguinte estão em linhas coladas (uma quebra só entre eles) e uma delas é imagem: no Mural a imagem é um bloco
