@@ -54,10 +54,9 @@ struct NewCardRevealTests {
         return session
     }
 
-    /// A área útil em pontos do mural, como o revelar a mede.
+    /// A área útil em pontos do mural, como a busca de vaga e o revelar a medem (sem a barra de criar).
     private func usableMuralRect(_ session: BoardWindowSession) -> CGRect {
-        CanvasRenderCulling.logicalVisibleRect(
-            session.zoom.usableRect.offsetBy(dx: -session.zoom.canvasOrigin.x, dy: -session.zoom.canvasOrigin.y), zoom: session.zoom.zoom)
+        session.visibleBoardRect ?? .zero
     }
 
     @Test("Com 8 cartões em volta do centro, cada cartão novo (barra de criar, colar, pasta, texto) nasce na área útil, sem rolar")
@@ -72,11 +71,10 @@ struct NewCardRevealTests {
         let model = try #require(session.model)
         #expect(session.restorationPhase == .ready)
         let anchor = try #require(session.visibleBoardAnchor)
-        // Duas fileiras de 4 post-its a partir do centro, para a direita e para cima: o lugar livre mais perto fica ao lado. Para
-        // cima, e não para baixo, por conta: a nota (240) que foge da fileira do centro precisa de meio post-it + vão + a nota
-        // = 60 + 24 + 240 = 324 pt do lado livre, que a busca de passo 40 a partir da nota centrada arredonda para 360. Em cima
-        // da âncora há 374 − 34 (meia barra de criar) = 340 pt; embaixo, 374 + 34 = 408. Com as fileiras para baixo a nota
-        // subia e passava 20 pt da borda: a área útil desta janela não comporta, na grade da busca, a nota em cima dos vizinhos.
+        // Duas fileiras de 4 post-its a partir do centro, para a direita e para cima: o lugar livre mais perto fica ao lado. A nota
+        // (240) que foge da fileira do centro precisa de meio post-it + vão + a nota = 60 + 24 + 240 = 324 pt do lado livre, que a
+        // busca de passo 40 a partir da nota centrada arredonda para 360. A área útil, já sem a barra de criar, tem 340 pt em cima e
+        // embaixo da âncora e 500 de cada lado: a nota só cabe à esquerda, por isso vem antes do post-it, que tomaria esse lugar.
         let side = BoardLayout.cardSize(for: .sticky)
         for index in 0..<8 {
             let card = try #require(model.importText("Vizinho \(index)", as: .sticky))
@@ -98,7 +96,7 @@ struct NewCardRevealTests {
             #expect(session.zoom.scrollRequest == scrolledBefore, "\(label): nasceu fora e o mural precisou rolar")
         }
 
-        for kind in [ItemKind.sticky, .text] {
+        for kind in [ItemKind.text, .sticky] {
             let before = session.zoom.scrollRequest
             let id = try #require(session.createCard(kind))
             session.setNoteDraft(NoteDraft(title: "Novo", text: "Escrito"), for: id)
