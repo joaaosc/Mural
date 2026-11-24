@@ -50,7 +50,8 @@ struct ItemDetailView: View {
         case .image:
             ImageDetailView(item: item, model: model, session: session)
         case .video:
-            VideoDetailView(url: model.fileURL(for: item), title: item.title)
+            VideoDetailView(
+                url: model.fileURL(for: item), title: item.title, shownTitle: item.shownMediaTitle)
         case .audio:
             AudioDetailView(itemID: item.id, url: model.fileURL(for: item), title: item.title, owner: ObjectIdentifier(model))
         case .fileReference:

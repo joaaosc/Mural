@@ -7,6 +7,9 @@ extension BoardItem {
         guard titleSetByUser, kind == .image || kind == .video, !title.isEmpty else { return nil }
         return title
     }
+
+    /// A faixa do cartão (título dado pela pessoa e/ou legenda) está à mostra: o selo de vídeo sai de baixo dela.
+    var hasCaptionStrip: Bool { shownMediaTitle != nil || caption?.isEmpty == false }
 }
 
 /// Legenda independente do nome do cartão, usada em qualquer cartão que tenha

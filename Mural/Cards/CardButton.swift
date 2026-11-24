@@ -98,7 +98,7 @@ struct CardButton: View {
             .onPreferenceChange(CardAudioDurationKey.self) { audioDuration = $0 }
         }
         .buttonStyle(.plain)
-        .help(item.shownMediaTitle ?? "")
+        .helpIfPresent(item.shownMediaTitle)
         // Só no botão do cartão: aplicado depois das sobreposições, o rótulo cobriria também o da bolinha.
         .accessibilityLabel(CardAccessibilityValue.label(for: item))
         .accessibilityValue(detail, isEnabled: !detail.isEmpty)
@@ -324,6 +324,12 @@ private struct ReminderToggleButton: View {
 }
 
 extension View {
+    /// Dica de ponteiro só quando há texto: sem ele nenhuma dica vazia é posta (e a dos filhos continua valendo).
+    @ViewBuilder
+    func helpIfPresent(_ text: String?) -> some View {
+        if let text { help(text) } else { self }
+    }
+
     /// O fundo dos botões redondos de dentro do cartão: material comum (o vidro fica na camada de controles, não no conteúdo) e um
     /// contorno fino, sem o qual o círculo some sobre papel escuro ou sobre uma foto da mesma luminância. O material desenha
     /// também sob o shader de esmaecer do mural (medido nos três botões, no claro e no escuro).

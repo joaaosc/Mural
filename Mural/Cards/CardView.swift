@@ -71,8 +71,10 @@ struct CardView: View {
             let url = model.fileURL(for: item)
             // A foto sempre preenche o cartão. No tamanho com a proporção do arquivo ("Foto inteira"), preencher já mostra a
             // imagem toda; em qualquer outro, o recorte é o mesmo durante o arrasto do canto e depois dele.
-            MediaCard(url: url, kind: item.kind, previewVideoURL: item.kind == .video ? url : nil)
-                .colorTagDot(item.colorTag)
+            MediaCard(
+                url: url, kind: item.kind, previewVideoURL: item.kind == .video ? url : nil, hasCaptionStrip: item.hasCaptionStrip
+            )
+            .colorTagDot(item.colorTag)
         case .folder:
             let children = model.children(of: item.id)
             FolderCard(

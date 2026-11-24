@@ -9,6 +9,8 @@ struct MediaCard: View {
     let kind: ItemKind
     /// Vídeo da prévia. Hoje é o próprio arquivo do cartão de vídeo; uma foto com vídeo junto (Live Photo) passaria o dela.
     var previewVideoURL: URL? = nil
+    /// Há faixa de título ou legenda na base do cartão: o selo de vídeo vai para o alto, para não ficar coberto.
+    var hasCaptionStrip = false
 
     @Environment(\.hoverVideoPreviewEnabled) private var previewEnabled
     @Environment(\.cardIsDimmed) private var isDimmed
@@ -47,7 +49,7 @@ struct MediaCard: View {
                         .accessibilityHidden(true)
                 }
             }
-            .overlay(alignment: .bottomLeading) {
+            .overlay(alignment: hasCaptionStrip ? .topLeading : .bottomLeading) {
                 if kind == .video { VideoBadge() }
             }
             // O estado da prévia sobe até o cartão, que o diz no valor de acessibilidade; só o vídeo informa.

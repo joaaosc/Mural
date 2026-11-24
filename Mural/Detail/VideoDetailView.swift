@@ -7,12 +7,28 @@ import SwiftUI
 struct VideoDetailView: View {
     let url: URL?
     let title: String
+    /// Título dado pela pessoa (como na página da foto); `nil` quando o título é o automático do arquivo.
+    var shownTitle: String? = nil
 
     @State private var player: AVPlayer?
     /// O arquivo existe, mas o sistema não conseguiu preparar o vídeo (corrompido ou formato sem suporte).
     @State private var failed = false
 
     var body: some View {
+        VStack(spacing: 0) {
+            if let shownTitle {
+                Text(shownTitle)
+                    .font(.title2.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 110)
+                    .padding(.top, 40)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            content
+        }
+    }
+
+    private var content: some View {
         Group {
             if url == nil {
                 ContentUnavailableView("Vídeo não encontrado", systemImage: "exclamationmark.triangle")
@@ -30,7 +46,7 @@ struct VideoDetailView: View {
         }
         .clipShape(.rect(cornerRadius: Theme.mediaCorner))
         .padding(.horizontal, 110)
-        .padding(.top, 70)
+        .padding(.top, shownTitle == nil ? 70 : 16)
         .padding(.bottom, 80)
         .accessibilityLabel("Vídeo \(title)")
         .task(id: url) {
