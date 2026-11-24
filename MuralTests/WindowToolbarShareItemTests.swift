@@ -63,4 +63,27 @@ struct WindowToolbarShareItemTests {
         #expect(try !addedItem().isHidden, "com um mural salvo na aba o botão aparece")
         await env.finish()
     }
+
+    @Test("Itens do » (Minimapa, grade e lista) levam a marca de ligado e o habilitado do botão")
+    func overflowMenuItemsMirrorTheButtons() async throws {
+        let env = try SyncEnvironment()
+        defer { env.removeFiles() }
+        let bar = WindowToolbar(tabs: env.tabs, undoState: UndoState())
+        func menuItem(_ id: NSToolbarItem.Identifier) throws -> NSMenuItem {
+            let item = try #require(bar.toolbar(bar.toolbar, itemForItemIdentifier: id, willBeInsertedIntoToolbar: true))
+            return try #require(item.menuFormRepresentation)
+        }
+        let minimap = try menuItem(.minimap)
+        let grid = try menuItem(.galleryGrid)
+        // Sem mural à frente a galeria está à mostra: grade e lista valem, o minimapa não.
+        #expect(!bar.validateMenuItem(minimap))
+        #expect(bar.validateMenuItem(grid))
+        let shown = UserDefaults.standard.object(forKey: MinimapPreference.storageKey) as? Bool ?? true
+        #expect(minimap.state == (shown ? .on : .off))
+        let id = try await env.seed(items: [])
+        _ = try #require(env.tabs.open(.saved(id), title: "Aberto"))
+        #expect(bar.validateMenuItem(minimap))
+        #expect(!bar.validateMenuItem(grid))
+        await env.finish()
+    }
 }

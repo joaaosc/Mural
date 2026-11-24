@@ -610,6 +610,20 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             let current = AppAppearance.stored(in: AppearancePreferences.store)
             menuItem.state = (menuItem.representedObject as? String) == current.rawValue ? .on : .off
         }
+        // O item do » é uma cópia do botão: leva a marca de ligado e o mesmo habilitado (o `validate` do botão não chega a ele).
+        switch menuItem.action {
+        case #selector(toggleMinimap):
+            menuItem.state = Self.showsMinimap ? .on : .off
+            return tabs.hasVisibleBoard
+        case #selector(toggleGalleryGrid):
+            menuItem.state = tabs.isGalleryShown(as: .grid, stored: MuralTabs.storedGalleryLayout) ? .on : .off
+            return !tabs.hasVisibleBoard
+        case #selector(toggleGalleryList):
+            menuItem.state = tabs.isGalleryShown(as: .list, stored: MuralTabs.storedGalleryLayout) ? .on : .off
+            return !tabs.hasVisibleBoard
+        default:
+            break
+        }
         return true
     }
 
