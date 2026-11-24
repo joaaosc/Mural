@@ -324,10 +324,13 @@ private struct ReminderToggleButton: View {
 }
 
 extension View {
-    /// Dica de ponteiro só quando há texto: sem ele nenhuma dica vazia é posta (e a dos filhos continua valendo).
-    @ViewBuilder
+    /// Dica de ponteiro só quando há texto: sem ele nenhuma dica vazia é posta (e a dos filhos continua valendo). A dica mora num
+    /// fundo à parte, e não num `if` em volta da view: trocar de ramo remontaria o cartão (ponteiro em cima, prévia do vídeo,
+    /// miniatura) ao dar ou tirar o título.
     func helpIfPresent(_ text: String?) -> some View {
-        if let text { help(text) } else { self }
+        background {
+            if let text { Color.clear.help(text) }
+        }
     }
 
     /// O fundo dos botões redondos de dentro do cartão: material comum (o vidro fica na camada de controles, não no conteúdo) e um
