@@ -376,7 +376,7 @@ final class InkCanvasState {
     /// O último ponto onde o apagador encostou no arrasto atual: o próximo trecho parte dele. Nenhuma view o mostra, então não
     /// é observado.
     @ObservationIgnored var lastEraserPoint: CGPoint?
-    /// O Shift no último movimento do arrasto da forma (o soltar usa o mesmo, sem reler o teclado).
+    /// O Shift no último movimento do arrasto, de qualquer ferramenta (o soltar usa o mesmo, sem reler o teclado).
     @ObservationIgnored var shapeConstrained = false
     /// O que o arrasto de agora faz com uma forma, decidido no primeiro movimento; `nil` fora de um arrasto de forma.
     @ObservationIgnored var shapeDrag: ShapeDrag?

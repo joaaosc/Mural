@@ -192,11 +192,12 @@ struct InkInputLayer: View {
             .onChanged { value in
                 // A ferramenta mudou com o botão apertado: o resto deste arrasto não desenha nem apaga.
                 guard !state.isGestureInvalidated else { return }
+                // O Shift vale como estava no último movimento, em todas as ferramentas: soltá-lo um instante antes do botão não
+                // muda a forma que a prévia mostrou nem desliga a ferramenta mantida.
+                state.shapeConstrained = NSEvent.modifierFlags.contains(.shift)
                 switch mode {
                 case .draw: state.extendStroke(from: value.startLocation, to: value.location, zoom: zoom)
                 case .shape(let kind):
-                    // O Shift vale como estava no último movimento: soltá-lo antes do botão não muda a forma que a prévia mostrou.
-                    state.shapeConstrained = NSEvent.modifierFlags.contains(.shift)
                     dragShape(kind, value)
                 case .erase: erase(from: value.startLocation, to: value.location)
                 // Ligar cartões tem camada própria (`ConnectorInputLayer`): esta nem aparece com essa ferramenta.
@@ -211,13 +212,17 @@ struct InkInputLayer: View {
                 switch mode {
                 case .draw(let tool):
                     state.extendStroke(from: value.startLocation, to: value.location, zoom: zoom)
-                    if finishStroke(tool: tool) { ink.finishGesture(keepingTool: Self.isShiftDown) }
+                    let keepsTool = state.shapeConstrained
+                    state.shapeConstrained = false
+                    if finishStroke(tool: tool) { ink.finishGesture(keepingTool: keepsTool) }
                 case .shape(let kind):
                     dragShape(kind, value)
                     finishShape()
                 case .erase:
                     erase(from: value.startLocation, to: value.location)
-                    if finishErasing() { ink.finishGesture(keepingTool: Self.isShiftDown) }
+                    let keepsTool = state.shapeConstrained
+                    state.shapeConstrained = false
+                    if finishErasing() { ink.finishGesture(keepingTool: keepsTool) }
                 case .connect:
                     state.endGesture()
                 }
@@ -238,9 +243,6 @@ struct InkInputLayer: View {
         onAddStroke(stroke)
         return model.board.ink.count > before
     }
-
-    /// O Shift como está ao soltar o botão: mantém a ferramenta ligada para o próximo gesto (`InkToolbox.finishGesture`).
-    private static var isShiftDown: Bool { NSEvent.modifierFlags.contains(.shift) }
 
     // MARK: Formas
 
