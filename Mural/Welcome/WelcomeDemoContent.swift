@@ -50,13 +50,6 @@ enum WelcomeDemoScenario {
                 summary: "Princípios e padrões para criar apps que parecem do Mac.", preview: .ready(fetchedAt: .now)))
     }
 
-    private static func shoppingList(at x: Double, _ y: Double) -> BoardItem {
-        let entries = ["Luminária de piso", "Tapete de lã", "Cortinas de linho"].map { ChecklistEntry(text: $0) }
-        return BoardItem(
-            kind: .checklist, title: "Para comprar", position: BoardPoint(x: x, y: y),
-            checklist: ChecklistDocument(title: "Para comprar", sections: [ChecklistSection(title: "Sala", entries: entries)]))
-    }
-
     private static func makeModel(_ board: Board) -> BoardModel {
         // Uma pasta que nunca é criada: com a gravação adiada o modelo não escreve nada, e nenhum cartão tem arquivo.
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
@@ -67,20 +60,21 @@ enum WelcomeDemoScenario {
     // MARK: Páginas
 
     private static func gatherContent() -> WelcomeDemoContent {
-        let arriving = sticky(at: 548, 129, text: "Ligar para o marceneiro amanhã.", color: .yellow)
-        let board = Board(items: [note(at: 40, 109), link(at: 196, 99), shoppingList(at: 386, 109), arriving])
+        // Cartões de 240 pt: na área de 696 pt da demonstração cabem dois e um post-it, sem um cobrir o outro.
+        let arriving = sticky(at: 548, 28, text: "Ligar para o marceneiro amanhã.", color: .yellow)
+        let board = Board(items: [note(at: 16, 28), link(at: 272, 28), arriving])
         return WelcomeDemoContent(
             model: makeModel(board), arrivalID: arriving.id,
-            summary: "Mural de exemplo com uma nota, um link, uma lista e um post-it, que podem ser arrastados.")
+            summary: "Mural de exemplo com uma nota, um link e um post-it, que podem ser arrastados.")
     }
 
     private static func organizeContent() -> WelcomeDemoContent {
-        let folder = BoardItem(kind: .folder, title: "Fim de semana", position: BoardPoint(x: 56, y: 104))
+        let folder = BoardItem(kind: .folder, title: "Fim de semana", position: BoardPoint(x: 24, y: 28))
         let inside = BoardItem(
             kind: .text, title: "Roteiro", parentID: folder.id,
             text: "Sábado: feira de manhã e almoço no parque. Domingo: museu depois do café.")
         let board = Board(items: [
-            folder, inside, note(at: 364, 109), sticky(at: 520, 129, text: "Reservar a mesa para as oito.", color: .pink),
+            folder, inside, note(at: 292, 28), sticky(at: 548, 28, text: "Reservar a mesa para as oito.", color: .pink),
         ])
         return WelcomeDemoContent(
             model: makeModel(board), folderID: folder.id,
@@ -88,13 +82,13 @@ enum WelcomeDemoScenario {
     }
 
     private static func connectContent() -> WelcomeDemoContent {
-        let origin = note(at: 84, 109)
-        let target = sticky(at: 450, 129, text: "Decidir até sexta.", color: .orange)
+        let origin = note(at: 60, 28)
+        let target = sticky(at: 460, 60, text: "Decidir até sexta.", color: .orange)
         let model = makeModel(Board(items: [origin, target]))
         // Um sublinhado à mão livre sob o post-it.
         let underline = (0...22).map { step -> BoardPoint in
-            let x = 448 + Double(step) * 5.2
-            return BoardPoint(x: x, y: 263 + 4 * sin(Double(step) * 1.1))
+            let x = 458 + Double(step) * 5.2
+            return BoardPoint(x: x, y: 200 + 4 * sin(Double(step) * 1.1))
         }
         model.addStroke(
             InkStroke(points: underline, width: 3, color: InkColor(red: 214, green: 48, blue: 49), tool: .pen))
