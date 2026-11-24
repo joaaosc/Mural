@@ -15,13 +15,50 @@ nonisolated struct DiagramTransfer: Codable, Transferable, Sendable {
     }
 }
 
+/// Por que "Inserir" e "Arrastar" estão apagados (ou `ready`), no molde do `InkPanelAvailability`.
+nonisolated enum DiagramInsertAvailability: Equatable {
+    case ready
+    case noBoard
+    case unavailable
+    case empty
+    case invalid
+
+    init(hasSelectedTab: Bool, showsGallery: Bool, canDraw: Bool, hasNodes: Bool, isValid: Bool) {
+        if !hasSelectedTab || showsGallery {
+            self = .noBoard
+        } else if !canDraw {
+            self = .unavailable
+        } else if !hasNodes {
+            self = .empty
+        } else {
+            self = isValid ? .ready : .invalid
+        }
+    }
+
+    var message: String? {
+        switch self {
+        case .ready: nil
+        case .noBoard: "Abra um mural para inserir o diagrama."
+        case .unavailable: "O diagrama entra no mural, fora de pastas e páginas, e só com permissão de edição."
+        case .empty: "Adicione um nó para inserir o diagrama."
+        case .invalid: "O diagrama passa dos limites do mural."
+        }
+    }
+}
+
 /// O painel da barra lateral: o editor de diagramas e as duas formas de pôr o resultado no mural.
 struct DiagramPanel: View {
     let tabs: MuralTabs
 
     private var model: DiagramEditorModel { tabs.diagramEditor }
     private var session: BoardWindowSession? { tabs.selected?.session }
-    private var canInsert: Bool { model.hasNodes && model.isValid && session?.canDraw == true }
+    @State private var insertError: String?
+    private var availability: DiagramInsertAvailability {
+        DiagramInsertAvailability(
+            hasSelectedTab: session != nil, showsGallery: tabs.showsGallery, canDraw: session?.canDraw ?? false,
+            hasNodes: model.hasNodes, isValid: model.isValid)
+    }
+    private var canInsert: Bool { availability == .ready }
 
     var body: some View {
         ScrollView {
@@ -43,6 +80,11 @@ struct DiagramPanel: View {
                     .disabled(!canInsert)
                     .accessibilityIdentifier("diagram-editor-insert")
                 dragSource
+                if let reason = insertError ?? availability.message {
+                    Text(reason).font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("diagram-editor-insert-reason")
+                }
             }.padding(18)
         }
     }
@@ -66,10 +108,18 @@ struct DiagramPanel: View {
 
     /// Põe o diagrama no centro da área visível, como os cartões novos.
     private func insert() {
-        guard let session, let anchor = session.visibleBoardAnchor else { return }
+        insertError = nil
+        guard let session, let anchor = session.visibleBoardAnchor else {
+            return fail("Não há área visível do mural para inserir o diagrama.")
+        }
         let diagram = model.finalDiagram
         let size = diagram.extent
         let position = BoardPoint(x: anchor.x - size.width / 2, y: anchor.y - size.height / 2)
-        _ = session.addDiagram(diagram, at: position)
+        if !session.addDiagram(diagram, at: position) { fail("O mural não aceitou o diagrama; ele não foi inserido.") }
+    }
+
+    private func fail(_ message: String) {
+        insertError = message
+        AccessibilityNotification.Announcement(message).post()
     }
 }
