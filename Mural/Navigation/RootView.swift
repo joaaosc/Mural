@@ -130,6 +130,9 @@ private struct LoadedRootView: View {
     }
 
     var body: some View {
+        #if DEBUG
+        let _ = RootView.noteLoadedEvaluation()
+        #endif
         withSystemSync(withDialogs(withSelection(withDetailZoom(boardContent))))
             .environment(\.boardActions, session.actions)
             .environment(\.systemProviders, SystemProviders(reminders: session.reminders, calendar: session.calendar))
@@ -839,11 +842,13 @@ private struct LoadedRootView: View {
                 await session.refreshRemindersOnReturn()
             }
             // Mudanças no app Lembretes chegam em rajada: espera um instante e confere uma vez só.
-            .task(id: session.reminders.changeCount) {
-                guard session.restorationPhase == .ready else { return }
-                try? await Task.sleep(for: .milliseconds(500))
-                guard !Task.isCancelled, !model.reminderItems.isEmpty, session.hasUncheckedReminderChanges else { return }
-                await session.refreshReminders()
+            .background {
+                SystemChangeTask(changeCount: { session.reminders.changeCount }) {
+                    guard session.restorationPhase == .ready else { return }
+                    try? await Task.sleep(for: .milliseconds(500))
+                    guard !Task.isCancelled, !model.reminderItems.isEmpty, session.hasUncheckedReminderChanges else { return }
+                    await session.refreshReminders()
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 guard session.restorationPhase == .ready, !model.reminderItems.isEmpty else { return }
@@ -859,11 +864,13 @@ private struct LoadedRootView: View {
                 guard session.restorationPhase == .ready, session.hasCalendarEventCards else { return }
                 await session.refreshCalendarEventsOnReturn()
             }
-            .task(id: session.calendar.changeCount) {
-                guard session.restorationPhase == .ready else { return }
-                try? await Task.sleep(for: .milliseconds(500))
-                guard !Task.isCancelled, session.hasCalendarEventCards, session.hasUncheckedCalendarChanges else { return }
-                await session.refreshCalendarEvents()
+            .background {
+                SystemChangeTask(changeCount: { session.calendar.changeCount }) {
+                    guard session.restorationPhase == .ready else { return }
+                    try? await Task.sleep(for: .milliseconds(500))
+                    guard !Task.isCancelled, session.hasCalendarEventCards, session.hasUncheckedCalendarChanges else { return }
+                    await session.refreshCalendarEvents()
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 guard session.restorationPhase == .ready, session.hasCalendarEventCards else { return }
@@ -1409,6 +1416,26 @@ private struct LoadedRootView: View {
         isCanvasFocused = true
     }
 }
+
+/// Espera os avisos de mudança de um app do sistema (Lembretes, Calendário) numa folha sem conteúdo: o contador é lido só aqui
+/// (pelo `changeCount` chamado no corpo desta folha), e cada aviso refaz esta folha, não a raiz do mural com o mural inteiro.
+private struct SystemChangeTask: View {
+    let changeCount: () -> Int
+    let action: () async -> Void
+
+    var body: some View {
+        Color.clear.task(id: changeCount()) { await action() }
+    }
+}
+
+#if DEBUG
+extension RootView {
+    /// Os testes provam com esta contagem que um aviso do Lembretes ou do Calendário não refaz a raiz do mural aberto.
+    private(set) static var loadedEvaluations = 0
+
+    static func noteLoadedEvaluation() { loadedEvaluations += 1 }
+}
+#endif
 
 /// Folha que antecede o painel de salvar uma cópia: explica o que a cópia leva e deixa a pessoa decidir sobre a localização.
 /// O interruptor começa desligado a cada abertura, porque a folha é criada de novo cada vez que aparece.

@@ -13,17 +13,26 @@ final class EventKitReminders: RemindersProviding {
     @ObservationIgnored private let store = EKEventStore()
     @ObservationIgnored private var observer: NotificationCenter.ObservationToken?
     private(set) var changeCount = 0
+    /// A permissão como o último aviso do app a deixou, e o que quem lê `access` (as faces dos cartões) acompanha: muda só quando
+    /// a permissão muda. O contador sobe a cada lembrete mexido, e lido ali refazia os cartões a cada aviso.
+    private var observedAccess: RemindersAccess
 
     init() {
+        observedAccess = Self.map(EKEventStore.authorizationStatus(for: .reminder))
         observer = NotificationCenter.default.addObserver(of: store, for: .changed) { [weak self] _ in
-            self?.changeCount += 1
+            self?.noteChange()
         }
     }
 
     var access: RemindersAccess {
-        // Lê o contador para a observação reavaliar depois de uma mudança.
-        _ = changeCount
+        _ = observedAccess
         return Self.map(EKEventStore.authorizationStatus(for: .reminder))
+    }
+
+    private func noteChange() {
+        changeCount += 1
+        let current = Self.map(EKEventStore.authorizationStatus(for: .reminder))
+        if current != observedAccess { observedAccess = current }
     }
 
     private static func map(_ status: EKAuthorizationStatus) -> RemindersAccess {
@@ -37,7 +46,7 @@ final class EventKitReminders: RemindersProviding {
 
     func requestAccess() async -> RemindersAccess {
         _ = try? await store.requestFullAccessToReminders()
-        changeCount += 1
+        noteChange()
         return access
     }
 

@@ -11,27 +11,39 @@ final class EventKitCalendar: CalendarProviding {
     @ObservationIgnored private let store = EKEventStore()
     @ObservationIgnored private var observer: NotificationCenter.ObservationToken?
     private(set) var changeCount = 0
+    /// A permissão como o último aviso do app a deixou (ver `EventKitReminders`): só ela é acompanhada pelas faces.
+    private var observedAccess: RemindersAccess
 
     init() {
+        observedAccess = Self.currentAccess
         observer = NotificationCenter.default.addObserver(of: store, for: .changed) { [weak self] _ in
-            self?.changeCount += 1
+            self?.noteChange()
         }
     }
 
     var access: RemindersAccess {
-        // Lê o contador para a observação reavaliar depois de uma mudança.
-        _ = changeCount
+        _ = observedAccess
+        return Self.currentAccess
+    }
+
+    private static var currentAccess: RemindersAccess {
         switch EKEventStore.authorizationStatus(for: .event) {
-        case .fullAccess: return .granted
-        case .notDetermined: return .notDetermined
-        case .restricted: return .restricted
-        default: return .denied
+        case .fullAccess: .granted
+        case .notDetermined: .notDetermined
+        case .restricted: .restricted
+        default: .denied
         }
+    }
+
+    private func noteChange() {
+        changeCount += 1
+        let current = Self.currentAccess
+        if current != observedAccess { observedAccess = current }
     }
 
     func requestAccess() async -> RemindersAccess {
         _ = try? await store.requestFullAccessToEvents()
-        changeCount += 1
+        noteChange()
         return access
     }
 

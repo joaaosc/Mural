@@ -36,9 +36,13 @@ enum SystemAccessNotice {
 }
 
 /// As pontes da sessão que as faces dos cartões leem. A raiz do mural põe as da sessão; fora dela (capas, prévias) valem as globais.
-struct SystemProviders {
+/// Igualdade por identidade: a raiz refeita por outro motivo cria outro valor com as mesmas pontes, e o ambiente não pode passar
+/// a "mudado" para os cartões que o leem (todos, pelo aviso de acesso).
+struct SystemProviders: Equatable {
     var reminders: any RemindersProviding
     var calendar: any CalendarProviding
+
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.reminders === rhs.reminders && lhs.calendar === rhs.calendar }
 }
 
 extension EnvironmentValues {
