@@ -1,4 +1,5 @@
 import AppKit
+import MuralDiagram
 import MuralKit
 import MusicKit
 import PhotosUI
