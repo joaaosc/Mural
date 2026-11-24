@@ -33,11 +33,11 @@ struct InkToolsPanelTests {
 
     @Test("O aviso no mural diz a ferramenta e o Shift, e lembra de manter pressionado só nas primeiras vezes")
     func statusHint() {
-        #expect(InkWording.statusHint(for: .draw(.pen), showsHowTo: false) == "Lápis · ⇧ mantém a ferramenta")
-        #expect(InkWording.statusHint(for: .shape(.curve), showsHowTo: false) == "Curva · ⇧ mantém a ferramenta")
+        #expect(InkWording.statusHint(for: .draw(.pen), showsHowTo: false) == "Lápis · desliga ao soltar · ⇧ mantém")
+        #expect(InkWording.statusHint(for: .shape(.curve), showsHowTo: false) == "Curva · desliga ao soltar · ⇧ mantém")
         #expect(
-            InkWording.statusHint(for: .draw(.pen), showsHowTo: true) == "Lápis · ⇧ mantém a ferramenta · mantenha pressionado e arraste")
-        #expect(InkWording.statusHint(for: .erase, showsHowTo: false) == "Apagador · ⇧ mantém a ferramenta")
+            InkWording.statusHint(for: .draw(.pen), showsHowTo: true) == "Lápis · desliga ao soltar · ⇧ mantém · mantenha pressionado e arraste")
+        #expect(InkWording.statusHint(for: .erase, showsHowTo: false) == "Apagador · desliga ao soltar · ⇧ mantém")
         #expect(InkWording.statusHint(for: .connect, showsHowTo: false, pending: "solte sobre outro cartão").hasSuffix("outro cartão"))
     }
 

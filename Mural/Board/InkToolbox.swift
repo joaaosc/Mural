@@ -513,7 +513,7 @@ enum InkWording {
     /// Fim das instruções de quem desenha: como sair da ferramenta.
     static let escapeHint = "Depois de cada gesto a ferramenta desliga; Shift ao soltar a mantém. Esc sai."
     /// O trecho do aviso no mural que ensina a manter a ferramenta.
-    static let keepToolHint = "⇧ mantém a ferramenta"
+    static let keepToolHint = "desliga ao soltar · ⇧ mantém"
 
     /// O que fazer com a forma recém-desenhada, ainda nas alças: o aviso no mural acrescenta isto.
     static let pendingShapeHint = "Arraste as alças · Return conclui · ⌫ apaga"
@@ -563,7 +563,7 @@ enum InkWording {
 
     static let howToSuffix = "mantenha pressionado e arraste"
 
-    /// O aviso pequeno sobre o mural com uma ferramenta ligada: “Lápis · ⇧ mantém a ferramenta”. Nas primeiras ativações lembra também de
+    /// O aviso pequeno sobre o mural com uma ferramenta ligada: “Lápis · desliga ao soltar · ⇧ mantém”. Nas primeiras ativações lembra também de
     /// manter o botão pressionado. `pending` é o ponto de entrada para o texto de uma forma já começada (a frente das formas
     /// o preenche); vazio, nada é acrescentado.
     static func statusHint(for mode: InkToolbox.Mode, showsHowTo: Bool, pending: String? = nil) -> String {

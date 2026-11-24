@@ -49,7 +49,7 @@ struct TextDetailView: View {
             }
             .frame(maxWidth: layout.stickySide, maxHeight: layout.stickySide)
             .aspectRatio(1, contentMode: .fit)
-            .background(Theme.sticky(item.stickyColor), in: .rect(cornerRadius: 6))
+            .background(Theme.sticky(item.stickyColor), in: Theme.shape(for: .sticky))
             .cardShadow()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {

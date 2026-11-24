@@ -184,7 +184,7 @@ struct InkPendingShapeTests {
     func pendingTexts() {
         #expect(
             InkWording.statusHint(for: .shape(.rectangle), showsHowTo: false, pending: InkWording.pendingShapeHint)
-                == "Retângulo · ⇧ mantém a ferramenta · Arraste as alças · Return conclui · ⌫ apaga")
+                == "Retângulo · desliga ao soltar · ⇧ mantém · Arraste as alças · Return conclui · ⌫ apaga")
         #expect(
             InkWording.statusHint(for: .shape(.curve), showsHowTo: false, pending: InkWording.pendingCurveHint)
                 == "Curva · Arraste as alças · Return continua · Esc conclui · ⌫ apaga")

@@ -1,7 +1,7 @@
 import MuralKit
 import SwiftUI
 
-/// O aviso pequeno no centro de baixo do mural enquanto uma ferramenta de desenho está ligada: “Lápis · ⇧ mantém a ferramenta”. O ponteiro
+/// O aviso pequeno no centro de baixo do mural enquanto uma ferramenta de desenho está ligada: “Lápis · desliga ao soltar · ⇧ mantém”. O ponteiro
 /// muda de papel sem nada no mural dizer isso, e quem acabou de escolher a ferramenta não sabe como sair dela nem que é preciso
 /// manter o botão pressionado.
 ///

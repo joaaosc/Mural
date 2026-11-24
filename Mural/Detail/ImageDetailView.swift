@@ -69,7 +69,7 @@ struct ImageDetailView: View {
                     PaletteColumn(colors: item.imageMetadata?.palette ?? [])
                         .frame(width: ReadingLayout.paletteWidth)
                     photo
-                        .clipShape(.rect(cornerRadius: 4))
+                        .clipShape(Theme.shape(for: .image))
                     // Em página estreita a foto ganha o lugar dos metadados (`ReadingLayout.showsMetadataColumn`).
                     if layout.showsMetadataColumn {
                         MetadataColumn(rows: rows)

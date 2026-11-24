@@ -28,7 +28,7 @@ struct StickyEditorView: View {
                 .padding(30)
                 .frame(maxWidth: layout.stickySide, maxHeight: layout.stickySide)
                 .aspectRatio(1, contentMode: .fit)
-                .background(Theme.sticky(draft.color), in: .rect(cornerRadius: 6))
+                .background(Theme.sticky(draft.color), in: Theme.shape(for: .sticky))
                 .cardShadow()
                 .accessibilityLabel("Texto do post-it")
             StickyColorPicker(selection: $draft.color)
