@@ -8,14 +8,15 @@ extension Diagram {
 
     public func node(id: String) -> Node? { nodes.first { $0.id == id } }
 
-    /// Acrescenta um nó no primeiro lugar livre de uma grade e devolve o id novo; `nil` se o teto de nós foi atingido.
+    /// Acrescenta um nó no lugar livre mais perto de `anchor` (ou, sem ele, no primeiro de uma grade) e devolve o id novo; `nil`
+    /// se o teto de nós foi atingido.
     @discardableResult
-    public mutating func addNode(shape: Shape, label: String) -> String? {
+    public mutating func addNode(shape: Shape, label: String, near anchor: (x: Double, y: Double)? = nil) -> String? {
         guard nodes.count < Limits.maximumNodes else { return nil }
         var number = nodes.count + 1
         while nodes.contains(where: { $0.id == "n\(number)" }) { number += 1 }
         var node = Node(id: "n\(number)", label: label, shape: shape)
-        let spot = freeSpot(width: node.width, height: node.height)
+        let spot = freeSpot(width: node.width, height: node.height, near: anchor)
         node.x = spot.x
         node.y = spot.y
         nodes.append(node)
@@ -113,16 +114,28 @@ extension Diagram {
         return max(0.2, 1 + (dragX * width + dragY * height) / diagonal)
     }
 
-    /// O primeiro lugar de uma grade de varredura (por linhas) em que um nó `width` × `height` não encosta em nenhum outro.
-    public func freeSpot(width: Double, height: Double) -> (x: Double, y: Double) {
+    /// Com `anchor` (canto de cima à esquerda desejado), o lugar livre mais perto dele, preferindo o de baixo no empate; sem ele,
+    /// o primeiro lugar de uma grade de varredura (por linhas) em que um nó `width` × `height` não encosta em nenhum outro.
+    public func freeSpot(width: Double, height: Double, near anchor: (x: Double, y: Double)? = nil) -> (x: Double, y: Double) {
+        func isFree(_ x: Double, _ y: Double) -> Bool {
+            !nodes.contains { x < $0.x + $0.width && $0.x < x + width && y < $0.y + $0.height && $0.y < y + height }
+        }
+        if let anchor, anchor.x.isFinite, anchor.y.isFinite, abs(anchor.x) < Limits.coordinate, abs(anchor.y) < Limits.coordinate {
+            let stepX = (width + Self.gap) / 2
+            let stepY = (height + Self.gap) / 2
+            let offsets = (-12...12).flatMap { row in (-12...12).map { (dx: Double($0) * stepX, dy: Double(row) * stepY) } }
+            let best = offsets.sorted { lhs, rhs in
+                let l = lhs.dx * lhs.dx + lhs.dy * lhs.dy
+                let r = rhs.dx * rhs.dx + rhs.dy * rhs.dy
+                return l != r ? l < r : lhs.dy > rhs.dy
+            }.first { isFree(anchor.x + $0.dx, anchor.y + $0.dy) }
+            if let best { return (anchor.x + best.dx, anchor.y + best.dy) }
+        }
         for row in 0..<200 {
             for column in 0..<20 {
                 let x = Double(column) * (width + Self.gap)
                 let y = Double(row) * (height + Self.gap)
-                let free = !nodes.contains {
-                    x < $0.x + $0.width && $0.x < x + width && y < $0.y + $0.height && $0.y < y + height
-                }
-                if free { return (x, y) }
+                if isFree(x, y) { return (x, y) }
             }
         }
         return (0, 0)

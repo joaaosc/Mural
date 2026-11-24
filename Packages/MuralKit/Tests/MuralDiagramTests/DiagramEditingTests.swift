@@ -24,6 +24,19 @@ import Testing
         #expect(diagram.isValid)
     }
 
+    @Test func newNodeLandsNearTheAnchorWithoutCoveringOthers() throws {
+        var diagram = Diagram()
+        diagram.nodes = [Diagram.Node(id: "n1", label: "a", x: 1000, y: 1000)]
+        let free = diagram.freeSpot(width: 160, height: 80, near: (x: 5000, y: 5000))
+        #expect(free.x == 5000 && free.y == 5000)
+        let added = diagram.addNode(shape: .rectangle, label: "b", near: (x: 1000, y: 1000))
+        let id = try #require(added)
+        let node = try #require(diagram.node(id: id))
+        let overlaps = node.x < 1160 && 1000 < node.x + 160 && node.y < 1080 && 1000 < node.y + 80
+        #expect(!overlaps)
+        #expect(abs(node.x - 1000) <= 400 && abs(node.y - 1000) <= 400, "perto do ponto pedido, não na grade a partir da origem")
+    }
+
     @Test func removingANodeRemovesItsEdges() throws {
         var diagram = Diagram()
         let a = try #require(Self.add(&diagram, .rectangle, "A"))
