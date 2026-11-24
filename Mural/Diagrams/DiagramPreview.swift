@@ -89,7 +89,10 @@ struct DiagramPreview: View {
                     dragOffset: drag?.id == node.id ? drag!.offset : .zero,
                     growOffset: grow?.id == node.id ? grow!.offset : .zero,
                     drag: $drag, grow: $grow,
-                    onSelect: onSelect, onEdit: onEdit, onMove: onMove, onResize: onResize)
+                    onSelect: onSelect, onEdit: onEdit, onMove: onMove, onResize: onResize
+                )
+                // Só os dados decidem refazer o nó (os fechos não mudam de efeito): no arrasto, só o nó arrastado reavalia.
+                .equatable()
             }
         }
         // Os gestos do nó medem aqui, num espaço que não anda: o da própria alça andava com o nó que ela faz crescer.
@@ -101,8 +104,25 @@ struct DiagramPreview: View {
 /// O espaço dos gestos do editor, o da `ZStack` da prévia (capas e PNG não têm gestos: lá ele não faz nada).
 private let diagramSpace = "diagram-preview"
 
+/// Tudo o que muda o desenho de um nó. Fora daqui só há fechos e estados de gesto, que não mudam o que o nó mostra.
+struct DiagramNodeInput: Equatable {
+    let node: Diagram.Node
+    let scale: CGFloat
+    let isSelected: Bool
+    let showsText: Bool
+    let dragOffset: CGSize
+    let growOffset: CGSize
+}
+
 /// Um nó: forma, texto e, no editor, o arrasto e a alça de tamanho que acompanham o ponteiro enquanto o gesto dura.
-private struct DiagramNodeView: View {
+private struct DiagramNodeView: View, Equatable {
+    static func == (a: Self, b: Self) -> Bool { a.input == b.input }
+
+    private var input: DiagramNodeInput {
+        DiagramNodeInput(
+            node: node, scale: scale, isSelected: isSelected, showsText: showsText, dragOffset: dragOffset, growOffset: growOffset)
+    }
+
     let node: Diagram.Node
     let scale: CGFloat
     let isSelected: Bool

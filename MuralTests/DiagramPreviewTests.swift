@@ -34,3 +34,21 @@ struct DiagramPreviewTests {
         #expect(minimum.end == CGPoint(x: 440, y: 240))
     }
 }
+
+@Suite("Arrasto na prévia com muitos nós")
+struct DiagramPreviewDragCostTests {
+    @Test("Em 20 passos de arrasto com 200 nós, só o nó arrastado muda de dados")
+    func onlyTheDraggedNodeChanges() {
+        let nodes = (0..<200).map { Diagram.Node(id: "n\($0)", label: "N\($0)", x: Double($0 * 10), y: 0, width: 100, height: 60) }
+        func inputs(step: Int) -> [DiagramNodeInput] {
+            nodes.map {
+                DiagramNodeInput(
+                    node: $0, scale: 1, isSelected: false, showsText: true,
+                    dragOffset: $0.id == "n7" ? CGSize(width: Double(step), height: 0) : .zero, growOffset: .zero)
+            }
+        }
+        var reevaluated = 0
+        for step in 1...20 { reevaluated += zip(inputs(step: step - 1), inputs(step: step)).filter { $0 != $1 }.count }
+        #expect(reevaluated == 20)
+    }
+}
