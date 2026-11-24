@@ -62,12 +62,12 @@ Apple app cards and file references:
 - Shared boards are view-only: invitations and public links never allow editing.
 
 Global shortcut for the menu bar panel:
-- Control-Option-Command-M (default) opens and closes the boards panel from any app. It does not collide with a standard
-  macOS shortcut. It is registered with the public Carbon API RegisterEventHotKey, which works inside the App Sandbox
+- Control-Option-Command-M (default) opens and closes the boards panel from any app. The default was checked against the
+  standard macOS keyboard shortcuts. It is registered with the public Carbon API RegisterEventHotKey, which works inside the App Sandbox
   and does not ask for the Accessibility or Input Monitoring permission. Buvard never observes the keyboard of other apps;
-  the recorder in Settings listens only inside Buvard windows, only after the user clicks "Gravar".
-- The user can record another combination or remove the shortcut in "Buvard" > "Ajustes..." > "Painel". If the macOS or
-  another app already uses the combination, the pane says so. The panel also opens from the menu bar icon, the window
+  the recorder in Settings listens only inside Buvard windows, only after the user clicks the shortcut button in Settings ▸ Panel (it shows the current shortcut, or "Gravar atalho" when none is set).
+- The user can record another combination or remove the shortcut in "Buvard" > "Ajustes..." > "Painel". If another app has
+  already registered the same combination, Settings ▸ Panel says so, and the user can record another shortcut or remove it. The panel also opens from the menu bar icon, the window
   toolbar button, the "Janela" menu and the Dock icon.
 
 No account, login or server of our own is used; all data stays in the user's iCloud.
