@@ -557,7 +557,7 @@ public struct Board: Codable, Equatable, Sendable {
     }
 
     /// Muda posição e tamanho de um cartão solto numa só alteração (arrastar um canto que não é o de baixo à direita). O tamanho
-    /// é normalizado como em `resize(id:to:)` e a posição é arredondada e presa a 0 como em `BoardModel.move`, mas a ordem da lista
+    /// é normalizado como em `resize(id:to:)` e a posição passa por `BoardLayout.clamped` como em `BoardModel.move`, mas a ordem da lista
     /// não muda: o cartão não vai para cima dos outros.
     /// - Returns: `false`, sem alterar nada, se o cartão não existe, não muda de tamanho, está numa pasta ou já estava assim.
     @discardableResult
@@ -575,13 +575,16 @@ public struct Board: Codable, Equatable, Sendable {
     }
 
     /// Muda a posição de vários cartões soltos de uma vez (organizar), sem mexer na ordem da lista:
-    /// quem estava por cima continua por cima. Ids desconhecidos e cartões de pasta são ignorados.
+    /// quem estava por cima continua por cima. Ids desconhecidos e cartões de pasta são ignorados. Cada posição passa por
+    /// `BoardLayout.clamped`, o mesmo limite de mover um cartão sozinho (as setas e o arrasto do grupo chegam aqui).
     /// - Returns: quantos cartões mudaram de lugar.
     @discardableResult
     public mutating func setPositions(_ positions: [UUID: BoardPoint]) -> Int {
         var changed = 0
         for index in items.indices where items[index].parentID == nil {
-            guard let position = positions[items[index].id], items[index].position != position else { continue }
+            guard let requested = positions[items[index].id] else { continue }
+            let position = BoardLayout.clamped(requested)
+            guard items[index].position != position else { continue }
             items[index].position = position
             changed += 1
         }

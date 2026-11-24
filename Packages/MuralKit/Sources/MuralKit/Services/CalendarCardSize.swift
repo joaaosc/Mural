@@ -78,8 +78,8 @@ extension BoardLayout {
             width: max(start.width + (corner.isLeading ? -deltaWidth : deltaWidth), 1),
             height: max(start.height + (corner.isTop ? -deltaHeight : deltaHeight), 1))
         let fitting = CalendarCardSize.allCases.filter { preset in
-            (!corner.isLeading || item.position.x + start.width - preset.size.width >= 0)
-                && (!corner.isTop || item.position.y + start.height - preset.size.height >= 0)
+            (!corner.isLeading || item.position.x + start.width - preset.size.width >= minimumCoordinate)
+                && (!corner.isTop || item.position.y + start.height - preset.size.height >= minimumCoordinate)
         }
         let chosen = CalendarCardSize.nearest(to: wanted, among: fitting.isEmpty ? [current] : fitting, keeping: keeping).size
         let origin = BoardPoint(

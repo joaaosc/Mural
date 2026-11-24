@@ -43,10 +43,9 @@ struct InkInputLayer: View {
     /// (a suavização é feita no desenho, depois).
     static let simplifyTolerance = 0.5
 
-    /// O ponto mais à esquerda e acima onde um traço chega, em pontos do mural: a folga antes da origem que existe em qualquer
-    /// zoom (`CanvasZoom.slack` na tela com o mural ampliado ao máximo). Com o mural reduzido a folga é maior, mas um traço
-    /// gravado nela sairia da área que dá para rolar ao ampliar de novo.
-    static let minimumCoordinate: CGFloat = -CanvasZoom.slack / CanvasZoom.range.upperBound
+    /// O ponto mais à esquerda e acima onde um traço chega, em pontos do mural: o mesmo limite dos cartões
+    /// (`BoardLayout.minimumCoordinate`, a folga antes da origem que existe em qualquer zoom).
+    static let minimumCoordinate = CGFloat(BoardLayout.minimumCoordinate)
     /// O ponto mais à direita e abaixo: o mesmo teto dos cartões (`BoardLayout.maximumCoordinate`).
     static let maximumCoordinate = CGFloat(BoardLayout.maximumCoordinate)
 

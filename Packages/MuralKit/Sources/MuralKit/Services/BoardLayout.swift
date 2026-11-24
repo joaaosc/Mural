@@ -7,6 +7,13 @@ public enum BoardLayout {
     /// de fora, e é a mesma na importação e na tinta.
     public static let maximumCoordinate = 1_000_000.0
 
+    /// O ponto mais à esquerda e acima onde a pessoa põe um cartão, um texto livre ou um traço: a folga antes da origem que o
+    /// mural tem em QUALQUER zoom (4 096 pt de tela com o mural ampliado ao máximo, 250 %). Com o mural reduzido a folga é maior,
+    /// mas o que ficasse nela sairia da área que dá para rolar ao ampliar de novo. O app confere que vale `CanvasZoom.slack` ÷ 2,5.
+    // shortcut: o limite é fixo porque a origem do mural não anda; trocar por uma origem que acompanha o conteúdo se a pessoa
+    // precisar de mais espaço à esquerda e acima.
+    public static let minimumCoordinate = -4_096.0 / 2.5
+
     /// Lado do quadrado padrão de um texto livre no mural, usado enquanto a pessoa não escolhe outro tamanho
     /// (`BoardFreeText.size`). Textos livres nunca herdam a proporção de cartões.
     public static let freeTextSide: Double = 180
@@ -418,12 +425,14 @@ public enum BoardLayout {
         ]
     }
 
-    /// Arredonda a posição e a mantém dentro do mural, que começa em (0, 0).
+    /// Arredonda a posição de um cartão ou texto solto no mural e a mantém depois de `minimumCoordinate`, à esquerda e acima da
+    /// origem. É o limite de mover, arrastar o grupo, as setas, criar e mudar de tamanho: o cartão sozinho e o grupo param no mesmo lugar.
     public static func clamped(_ point: BoardPoint) -> BoardPoint {
-        let x = point.x.rounded()
-        let y = point.y.rounded()
-        // `> 0` no lugar de `max` também troca -0 e valores inválidos (NaN) por 0.
-        return BoardPoint(x: x > 0 ? x : 0, y: y > 0 ? y : 0)
+        func limited(_ value: Double) -> Double {
+            // NaN vira 0, e `+ 0` troca -0 por 0, para o arquivo nunca gravar "-0".
+            value.isNaN ? 0 : max(value, minimumCoordinate).rounded() + 0
+        }
+        return BoardPoint(x: limited(point.x), y: limited(point.y))
     }
 
     /// Pasta solta sob o ponto, para receber um cartão solto nela. Com pastas sobrepostas vale a de cima (a última da lista).
@@ -506,7 +515,7 @@ public enum BoardLayout {
     /// Posição e tamanho de um cartão depois de a pessoa arrastar um dos quatro cantos. O canto oposto fica parado: nos cantos da
     /// esquerda e de cima o deslocamento entra com o sinal trocado e a origem anda o que o tamanho mudou. O tamanho segue as contas
     /// de `resizedSize(of:deltaWidth:deltaHeight:keepingProportion:)` e, numa foto, o encaixe de `resizedImageSize`, qualquer que
-    /// seja o canto. O mural começa em (0, 0): se o tamanho pedido levasse a origem para fora dele, o tamanho é que fica menor, e
+    /// seja o canto. O mural vai até `minimumCoordinate`: se o tamanho pedido levasse a origem para antes disso, o tamanho é que fica menor, e
     /// o canto oposto continua onde estava.
     /// - Parameters:
     ///   - deltaWidth: quanto o ponteiro andou na horizontal, em pontos do mural (para a direita é positivo, em qualquer canto).
@@ -601,11 +610,12 @@ public enum BoardLayout {
     }
 
     /// O maior tamanho que ainda deixa a origem dentro do mural: nos cantos da esquerda e de cima, a borda oposta fica parada e
-    /// o elemento só cresce até (0, 0). Nunca fica abaixo do mínimo.
+    /// o elemento só cresce até `minimumCoordinate`. Nunca fica abaixo do mínimo.
     private static func cappedMaximum(
         _ maximum: BoardSize, minimum: BoardSize, start: BoardSize, origin: BoardPoint, corner: ResizeCorner
     ) -> BoardSize {
-        let room = BoardSize(width: max(origin.x, 0) + start.width, height: max(origin.y, 0) + start.height)
+        let room = BoardSize(
+            width: max(origin.x - minimumCoordinate, 0) + start.width, height: max(origin.y - minimumCoordinate, 0) + start.height)
         return BoardSize(
             width: corner.isLeading ? max(min(maximum.width, room.width), minimum.width) : maximum.width,
             height: corner.isTop ? max(min(maximum.height, room.height), minimum.height) : maximum.height)
@@ -614,8 +624,8 @@ public enum BoardLayout {
     /// A origem que mantém o canto oposto parado quando o tamanho vai de `start` para `size`.
     private static func frameOrigin(_ origin: BoardPoint, from start: BoardSize, to size: BoardSize, corner: ResizeCorner) -> BoardPoint {
         BoardPoint(
-            x: corner.isLeading ? max(origin.x + start.width - size.width, 0) : origin.x,
-            y: corner.isTop ? max(origin.y + start.height - size.height, 0) : origin.y)
+            x: corner.isLeading ? max(origin.x + start.width - size.width, minimumCoordinate) : origin.x,
+            y: corner.isTop ? max(origin.y + start.height - size.height, minimumCoordinate) : origin.y)
     }
 
     /// Aumenta ou diminui os dois lados juntos, sem mudar a proporção, até caberem entre o mínimo e o máximo. Uma proporção que

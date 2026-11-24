@@ -45,7 +45,7 @@ struct CalendarCardSizeTests {
         #expect(odd.width == 240 && odd.height == 240)
     }
 
-    @Test("Arrastar um canto escolhe o tamanho pronto mais parecido, com o canto oposto parado e a origem nunca negativa")
+    @Test("Arrastar um canto escolhe o tamanho pronto mais parecido, com o canto oposto parado e a origem nunca antes do limite")
     func cornerDragSnapsToPresets() {
         let growDown = BoardLayout.resizedFrame(of: Self.calendarItem(), corner: .bottomTrailing, deltaWidth: 0, deltaHeight: 120)
         #expect(growDown.size == BoardSize(width: 240, height: 240) && growDown.origin == BoardPoint(x: 500, y: 500))
@@ -54,10 +54,14 @@ struct CalendarCardSizeTests {
         let shrinkFromLeft = BoardLayout.resizedFrame(of: Self.calendarItem(), corner: .topLeading, deltaWidth: 120, deltaHeight: 0)
         #expect(shrinkFromLeft.size == BoardSize(width: 120, height: 120) && shrinkFromLeft.origin == BoardPoint(x: 620, y: 500))
 
-        // No começo do mural, crescer para cima levaria a origem a y < 0: o grande fica de fora e o cartão continua médio.
+        // No começo do mural, crescer para cima levaria a origem para antes do limite: o grande fica de fora e o cartão continua médio.
         let atStart = BoardLayout.resizedFrame(
+            of: Self.calendarItem(x: -1_638, y: -1_638), corner: .topLeading, deltaWidth: -120, deltaHeight: -120)
+        #expect(atStart.size == BoardSize(width: 240, height: 120) && atStart.origin == BoardPoint(x: -1_638, y: -1_638))
+        // Na origem 0 ainda há folga acima: o grande cabe.
+        let atZero = BoardLayout.resizedFrame(
             of: Self.calendarItem(x: 0, y: 0), corner: .topLeading, deltaWidth: -120, deltaHeight: -120)
-        #expect(atStart.size == BoardSize(width: 240, height: 120) && atStart.origin == BoardPoint(x: 0, y: 0))
+        #expect(atZero.size == BoardSize(width: 240, height: 240) && atZero.origin == BoardPoint(x: 0, y: -120))
     }
 
     @Test("Durante o arrasto o tamanho mostrado só troca com folga: o ponteiro na metade do caminho não fica trocando")

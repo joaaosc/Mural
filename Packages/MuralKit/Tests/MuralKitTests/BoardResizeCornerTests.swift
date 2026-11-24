@@ -63,24 +63,31 @@ struct BoardResizeCornerTests {
 
     // MARK: Limite no começo do mural
 
-    @Test("O crescimento para a esquerda e para cima para na origem 0, sem mover o canto oposto")
+    /// O começo do mural à esquerda e acima: a folga de qualquer zoom antes da origem.
+    private let edge = BoardLayout.minimumCoordinate
+
+    @Test("O crescimento para a esquerda e para cima para no limite do mural, sem mover o canto oposto")
     func growthStopsAtCanvasOrigin() {
-        let item = sticky(x: 40, y: 20, size: size(100, 100))
+        let item = sticky(x: edge + 40, y: edge + 20, size: size(100, 100))
         let frame = BoardLayout.resizedFrame(of: item, corner: .topLeading, deltaWidth: -300, deltaHeight: -300)
-        #expect(frame.origin == BoardPoint(x: 0, y: 0))
+        #expect(frame.origin == BoardPoint(x: edge, y: edge))
         #expect(frame.size == size(140, 120))
-        #expect(edges((frame.origin, frame.size)).maxX == 140)
-        #expect(edges((frame.origin, frame.size)).maxY == 120)
+        #expect(edges((frame.origin, frame.size)).maxX == edge + 140)
+        #expect(edges((frame.origin, frame.size)).maxY == edge + 120)
+        // Antes da origem, mas longe do limite, o canto cresce até o máximo do post-it.
+        let free = BoardLayout.resizedFrame(
+            of: sticky(x: -300, y: -200, size: size(100, 100)), corner: .topLeading, deltaWidth: -100, deltaHeight: -50)
+        #expect(free.origin == BoardPoint(x: -400, y: -250) && free.size == size(200, 150))
     }
 
     @Test("Com a proporção mantida, o limite do mural também vale para os dois lados")
     func proportionKeptRespectsCanvasOrigin() {
-        let item = sticky(x: 40, y: 400, size: size(100, 100))
+        let item = sticky(x: edge + 40, y: 400, size: size(100, 100))
         let frame = BoardLayout.resizedFrame(
             of: item, corner: .bottomLeading, deltaWidth: -300, deltaHeight: 300, keepingProportion: true)
-        #expect(frame.origin.x >= 0)
+        #expect(frame.origin.x >= edge)
         #expect(frame.size.width == frame.size.height)
-        #expect(edges((frame.origin, frame.size)).maxX == 140)
+        #expect(edges((frame.origin, frame.size)).maxX == edge + 140)
         #expect(edges((frame.origin, frame.size)).minY == 400)
     }
 
@@ -221,8 +228,9 @@ struct BoardResizeCornerTests {
         #expect(top.size == size(240, 120))
         #expect(top.origin == BoardPoint(x: 60, y: 30))
 
-        let capped = BoardLayout.resizedFrame(of: text, corner: .topLeading, deltaWidth: -999, deltaHeight: -999)
-        #expect(capped.origin == BoardPoint(x: 0, y: 0))
+        let nearEdge = BoardFreeText(text: "Texto", position: BoardPoint(x: edge + 100, y: edge + 50), size: size(200, 100))
+        let capped = BoardLayout.resizedFrame(of: nearEdge, corner: .topLeading, deltaWidth: -999, deltaHeight: -999)
+        #expect(capped.origin == BoardPoint(x: edge, y: edge))
         #expect(capped.size == size(300, 150))
 
         let trailing = BoardLayout.resizedFrame(of: text, corner: .topTrailing, deltaWidth: 30, deltaHeight: -10)

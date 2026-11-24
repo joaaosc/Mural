@@ -444,18 +444,46 @@ struct BoardModelTests {
         #expect(reopened.board.items.map(\.position) == model.board.items.map(\.position))
     }
 
-    @Test("Posição negativa é limitada a 0 e a fracionária é arredondada")
+    @Test("Posição antes da origem vale até o limite, e a fracionária é arredondada")
     func moveClampsPosition() throws {
         let store = makeStore()
         let model = BoardModel(store: store)
         let card = try #require(model.rootItems.first { $0.kind == .sticky })
         model.move(card.id, to: BoardPoint(x: -75.5, y: -3))
-        #expect(model.item(id: card.id)?.position == .zero)
+        #expect(model.item(id: card.id)?.position == BoardPoint(x: -76, y: -3))
 
         model.move(card.id, to: BoardPoint(x: 120.6, y: -0.2))
         #expect(model.item(id: card.id)?.position == BoardPoint(x: 121, y: 0))
         let reopened = BoardModel(store: store)
         #expect(reopened.item(id: card.id)?.position == BoardPoint(x: 121, y: 0))
+    }
+
+    @Test("Cartão, texto livre, grupo e setas vão para antes da origem e param no mesmo limite")
+    func negativePositionsShareTheLimit() throws {
+        let card = BoardItem(kind: .sticky, title: "Sozinho", position: BoardPoint(x: 400, y: 400))
+        let left = BoardItem(kind: .text, title: "Grupo 1", position: BoardPoint(x: 600, y: 400))
+        let right = BoardItem(kind: .text, title: "Grupo 2", position: BoardPoint(x: 900, y: 500))
+        let model = BoardModel(board: Board(items: [card, left, right]), store: makeStore(), persistence: .deferred)
+        let text = model.createFreeText("Solto", at: BoardPoint(x: 200, y: 200))
+        let target = BoardPoint(x: -300, y: -200)
+        let limit = BoardPoint(x: -1_638, y: -1_638)
+
+        model.move(card.id, to: target)
+        #expect(model.item(id: card.id)?.position == target)
+        #expect(model.moveFreeText(text.id, to: target))
+        #expect(model.freeText(id: text.id)?.position == target)
+
+        model.move(card.id, to: BoardPoint(x: -5_000, y: -5_000))
+        #expect(model.item(id: card.id)?.position == limit)
+        #expect(model.moveFreeText(text.id, to: BoardPoint(x: -5_000, y: -5_000)))
+        #expect(model.freeText(id: text.id)?.position == limit)
+        let created = model.createFreeText("Novo", at: BoardPoint(x: -9_000, y: -250.4))
+        #expect(created.position == BoardPoint(x: -1_638, y: -250))
+
+        // O arrasto do grupo e as setas gravam por `arrange`: o mesmo limite, para cada cartão do grupo.
+        model.arrange([left.id: target, right.id: BoardPoint(x: -5_000, y: -5_000)])
+        #expect(model.item(id: left.id)?.position == target)
+        #expect(model.item(id: right.id)?.position == limit)
     }
 
     @Test("Guardar em pasta grava e o cartão reaparece dentro da pasta ao reabrir")

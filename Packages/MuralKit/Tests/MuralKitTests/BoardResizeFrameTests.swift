@@ -21,10 +21,10 @@ struct BoardResizeFrameTests {
         let changed = board.setFrame(id: first.id, origin: BoardPoint(x: 270.4, y: -5), size: size(140.2, 5_000))
         #expect(changed)
         #expect(board.items.map(\.id) == [first.id, second.id])
-        #expect(board.item(id: first.id)?.position == BoardPoint(x: 270, y: 0))
+        #expect(board.item(id: first.id)?.position == BoardPoint(x: 270, y: -5))
         #expect(board.item(id: first.id)?.size == size(140, BoardLayout.maximumStickySize.height))
         #expect(board.formatVersion == 11)
-        let again = board.setFrame(id: first.id, origin: BoardPoint(x: 270, y: 0), size: size(140, BoardLayout.maximumStickySize.height))
+        let again = board.setFrame(id: first.id, origin: BoardPoint(x: 270, y: -5), size: size(140, BoardLayout.maximumStickySize.height))
         #expect(!again, "igual não conta como mudança")
     }
 
@@ -52,7 +52,7 @@ struct BoardResizeFrameTests {
         let unknown = board.setFreeTextFrame(id: UUID(), origin: .zero, size: nil)
         #expect(changed)
         #expect(!unknown)
-        #expect(board.freeText(id: text.id)?.position == BoardPoint(x: 0, y: 81))
+        #expect(board.freeText(id: text.id)?.position == BoardPoint(x: -20, y: 81))
         #expect(board.freeText(id: text.id)?.size == size(BoardLayout.maximumFreeTextSize.width, 60))
     }
 

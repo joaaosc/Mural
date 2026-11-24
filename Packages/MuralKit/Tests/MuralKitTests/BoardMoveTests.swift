@@ -136,12 +136,14 @@ struct BoardMoveTests {
 
     // MARK: BoardLayout.clamped
 
-    @Test("Posição é arredondada e nunca fica abaixo da origem do mural")
-    func clampedRoundsAndFloorsAtZero() {
-        #expect(BoardLayout.clamped(BoardPoint(x: -40, y: -3)) == .zero)
+    @Test("Posição é arredondada, vale antes da origem e para no limite de qualquer zoom (−1 638)")
+    func clampedRoundsAndFloorsAtTheMinimum() {
+        #expect(BoardLayout.minimumCoordinate == -1_638.4)
+        #expect(BoardLayout.clamped(BoardPoint(x: -40, y: -3)) == BoardPoint(x: -40, y: -3))
         #expect(BoardLayout.clamped(BoardPoint(x: 10.4, y: 10.5)) == BoardPoint(x: 10, y: 11))
-        #expect(BoardLayout.clamped(BoardPoint(x: -7.6, y: 25.6)) == BoardPoint(x: 0, y: 26))
-        #expect(BoardLayout.clamped(BoardPoint(x: 0, y: 300)) == BoardPoint(x: 0, y: 300))
+        #expect(BoardLayout.clamped(BoardPoint(x: -7.6, y: 25.6)) == BoardPoint(x: -8, y: 26))
+        #expect(BoardLayout.clamped(BoardPoint(x: -5_000, y: -1_639)) == BoardPoint(x: -1_638, y: -1_638))
+        #expect(BoardLayout.clamped(BoardPoint(x: -.infinity, y: 300)) == BoardPoint(x: -1_638, y: 300))
     }
 
     @Test("Posição com -0 ou valor inválido vira 0 positivo")

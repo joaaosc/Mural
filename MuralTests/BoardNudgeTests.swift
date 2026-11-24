@@ -49,4 +49,22 @@ struct BoardNudgeTests {
         model.isReadOnly = true
         #expect(session.nudgeSelection(by: delta) == false, "somente leitura recusa")
     }
+
+    @Test("As setas levam a marcação para antes da origem e param no limite do mural, o mesmo do cartão sozinho")
+    func nudgeStopsAtTheBoardLimit() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MuralNudge-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let session = try await makeSession(directory)
+        let model = try #require(session.model)
+        let card = try #require(model.importText("Primeiro", as: .text))
+        session.select([card.id])
+
+        #expect(session.nudgeSelection(by: CGSize(width: -card.position.x - 300, height: -card.position.y - 200)))
+        #expect(model.item(id: card.id)?.position == BoardPoint(x: -300, y: -200))
+        #expect(session.nudgeSelection(by: CGSize(width: -9_000, height: -9_000)))
+        #expect(model.item(id: card.id)?.position == BoardPoint(x: -1_638, y: -1_638))
+        #expect(session.nudgeSelection(by: CGSize(width: -10, height: 0)) == true, "no limite, a seta não move, mas a tecla é dela")
+        #expect(model.item(id: card.id)?.position == BoardPoint(x: -1_638, y: -1_638))
+    }
 }

@@ -1160,7 +1160,7 @@ private struct HoveredResizeHandle: ViewModifier {
     }
 }
 
-private struct CardDrag {
+struct CardDrag {
     var id: UUID
     var translation: CGSize
     /// Ponteiro em pontos do mural; é para onde os cartões encolhem sobre uma pasta.
@@ -1171,11 +1171,15 @@ private struct CardDrag {
     /// Pastas soltas já filtradas para não reconstruir a lista a cada evento de ponteiro.
     var acceptedRootItems: [BoardItem]
 
+    /// O deslocamento do grupo marcado, que para quando o cartão mais à esquerda (ou mais acima) chega ao limite do mural
+    /// (`BoardLayout.minimumCoordinate`), o mesmo do cartão sozinho. Um cartão que já estava além do limite não empurra o grupo.
     func groupTranslation(_ translation: CGSize) -> CGSize {
         guard !origins.isEmpty else { return translation }
         let minX = origins.values.map(\.x).min() ?? 0
         let minY = origins.values.map(\.y).min() ?? 0
-        return CGSize(width: max(-minX, translation.width.rounded()), height: max(-minY, translation.height.rounded()))
+        let floorX = min(0, (BoardLayout.minimumCoordinate - minX).rounded(.up))
+        let floorY = min(0, (BoardLayout.minimumCoordinate - minY).rounded(.up))
+        return CGSize(width: max(floorX, translation.width.rounded()), height: max(floorY, translation.height.rounded()))
     }
 }
 

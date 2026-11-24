@@ -1188,7 +1188,7 @@ public final class BoardModel {
         persist()
     }
 
-    /// Muda a posição de um cartão solto (arredondada e nunca abaixo de 0) e o leva para cima dos outros.
+    /// Muda a posição de um cartão solto (arredondada e nunca antes de `BoardLayout.minimumCoordinate`) e o leva para cima dos outros.
     public func move(_ itemID: UUID, to position: BoardPoint) {
         guard !isReadOnly else { return refuseEdit() }
         guard board.move(id: itemID, to: BoardLayout.clamped(position)) else { return }
