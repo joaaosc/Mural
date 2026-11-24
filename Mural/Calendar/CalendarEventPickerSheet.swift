@@ -171,7 +171,7 @@ struct CalendarEventPickerSheet: View {
                             .accessibilityIdentifier("calendar-picker-empty-create")
                     }
                 } else {
-                    ContentUnavailableView("Nenhum evento", systemImage: "calendar")
+                    ContentUnavailableView.search(text: query)
                 }
             } else {
                 List {

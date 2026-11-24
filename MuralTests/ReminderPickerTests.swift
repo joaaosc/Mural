@@ -12,6 +12,21 @@ struct ReminderPickerTests {
         ReminderSnapshot(identifier: id, title: title, isCompleted: done, listTitle: "Casa")
     }
 
+    @Test("Lista vazia por busca, por concluídos ocultos ou de verdade")
+    func emptyReasons() {
+        let all = [snap("1", "A", done: true), snap("2", "B", done: true)]
+        #expect(ReminderPickerFilter.emptyReason(all, query: "zzz", showCompleted: false) == .search)
+        #expect(ReminderPickerFilter.emptyReason(all, query: "", showCompleted: false) == .completedHidden(2))
+        #expect(ReminderPickerFilter.emptyReason(all, query: "", showCompleted: true) == .none)
+        #expect(ReminderPickerFilter.emptyReason([], query: "", showCompleted: false) == .none)
+    }
+
+    @Test("Concluído entra no rótulo falado da linha")
+    func spokenTitle() {
+        #expect(ReminderPickerFilter.spokenTitle(snap("1", "A", done: true)) == "A, concluído")
+        #expect(ReminderPickerFilter.spokenTitle(snap("2", "B")) == "B")
+    }
+
     /// Conclui a restauração do mural, como faz a tela, para a sessão aceitar conteúdo.
     private func makeReady(_ session: BoardWindowSession) throws {
         let metrics = CanvasScrollMetrics(

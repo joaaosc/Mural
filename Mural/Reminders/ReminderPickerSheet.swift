@@ -24,6 +24,27 @@ enum ReminderPickerFilter {
         }
         return pending + completed
     }
+
+    /// Por que a lista visível ficou vazia, havendo lembretes lidos.
+    enum EmptyReason: Equatable {
+        /// A busca não achou nada.
+        case search
+        /// Só há concluídos e eles estão ocultos: quantos.
+        case completedHidden(Int)
+        case none
+    }
+
+    static func emptyReason(_ snapshots: [ReminderSnapshot], query: String, showCompleted: Bool) -> EmptyReason {
+        guard !snapshots.isEmpty else { return .none }
+        if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .search }
+        let hidden = showCompleted ? 0 : snapshots.filter(\.isCompleted).count
+        return hidden > 0 ? .completedHidden(hidden) : .none
+    }
+
+    /// Rótulo falado da linha: o risco no título não chega à voz, então o estado entra no texto.
+    static func spokenTitle(_ snapshot: ReminderSnapshot) -> String {
+        snapshot.isCompleted ? "\(snapshot.title), concluído" : snapshot.title
+    }
 }
 
 /// O pedido da folha de Lembretes. A pasta é a de quando a folha abriu, como nas folhas dos outros apps (`AppSourceRequest`): a
@@ -184,6 +205,9 @@ struct ReminderPickerSheet: View {
             returnTask = Task { await reload() }
         }
         .onDisappear { returnTask?.cancel() }
+        .onChange(of: loader.loadFailed) { _, failed in
+            if failed { AccessibilityNotification.Announcement("Não foi possível ler os lembretes").post() }
+        }
     }
 
     // MARK: Sem acesso
@@ -249,7 +273,10 @@ struct ReminderPickerSheet: View {
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
                 if loader.loadFailed && !loader.loaded.isEmpty { staleListNotice }
-                if visibleReminders.isEmpty {
+                if loader.loadedListID != loader.selectedListID {
+                    // Antes da primeira leitura da lista: sem isto aparecia "Nenhum lembrete".
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if visibleReminders.isEmpty {
                     emptyState
                 } else {
                     List(visibleReminders, id: \.identifier) { snapshot in
@@ -257,7 +284,7 @@ struct ReminderPickerSheet: View {
                             Text(snapshot.title).strikethrough(snapshot.isCompleted)
                         }
                         .toggleStyle(.checkbox)
-                        .accessibilityLabel(snapshot.title)
+                        .accessibilityLabel(ReminderPickerFilter.spokenTitle(snapshot))
                     }
                     .scrollContentBackground(.hidden)
                     .dissolvesAtBottomEdge()
@@ -303,7 +330,19 @@ struct ReminderPickerSheet: View {
                     .accessibilityIdentifier("reminder-picker-empty-create")
             }
         } else {
-            ContentUnavailableView("Nenhum lembrete", systemImage: "checklist")
+            switch ReminderPickerFilter.emptyReason(loader.loaded, query: query, showCompleted: showCompleted) {
+            case .search:
+                ContentUnavailableView.search(text: query)
+            case .completedHidden(let count):
+                ContentUnavailableView {
+                    Label(count == 1 ? "1 concluído oculto" : "\(count) concluídos ocultos", systemImage: "checklist.checked")
+                } actions: {
+                    Button("Mostrar concluídos") { showCompleted = true }
+                        .accessibilityIdentifier("reminder-picker-show-completed")
+                }
+            case .none:
+                ContentUnavailableView("Nenhum lembrete", systemImage: "checklist")
+            }
         }
     }
 
