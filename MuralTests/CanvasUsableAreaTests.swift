@@ -255,6 +255,35 @@ struct CanvasUsableAreaTests {
         await session.handleWindowWillClose()
     }
 
+    @Test("Reabrir um mural gravado no começo, com todo o conteúdo antes da origem, centraliza no conteúdo")
+    func reopeningWithContentOnlyBeforeTheOriginCentersOnIt() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Antes da origem")
+        let first = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
+        first.restorationTimeout = .seconds(60)
+        await first.load()
+        drive(first, metrics(offset: origin))
+        for _ in 0..<3 where first.restorationPhase != .ready {
+            drive(first, metrics(offset: first.restoreTarget ?? origin))
+        }
+        let model = try #require(first.model)
+        let card = try #require(model.importText("Longe", as: .text))
+        model.arrange([card.id: BoardPoint(x: -1_500, y: -1_500)])
+        await first.handleWindowWillClose()
+
+        let second = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
+        second.restorationTimeout = .seconds(60)
+        await second.load()
+        #expect(second.workspace.contentRevision > 0 && second.workspace.canvas.isAtOrigin, "pré-condição do cenário")
+        drive(second, metrics(offset: origin))
+        let target = try #require(second.restoreTarget)
+        let center = usableCenter(offset: target, zoom: second.zoom.zoom)
+        #expect(abs(center.x - -1_450) < 200 && abs(center.y - -1_450) < 200, "a vista cai sobre o cartão, não numa tela vazia")
+        await second.handleWindowWillClose()
+    }
+
     @Test("Cartão novo nasce no meio da área útil que a barra de criar deixa livre, e o soltar mede a partir do canto dela")
     func newCardsAndDropsUseTheUsableArea() async throws {
         let directory = try root()

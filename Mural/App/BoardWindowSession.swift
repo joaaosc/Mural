@@ -641,7 +641,10 @@ final class BoardWindowSession {
         {
             targetCenter = center
         } else if workspace.contentRevision > 0 && workspace.canvas.isAtOrigin {
-            targetCenter = nil
+            // O começo só vale se a vista dele alcança o conteúdo; com tudo antes da origem seria uma tela vazia.
+            let startCenter = CGPoint(x: metrics.containerSize.width / 2 / zoom.zoom, y: metrics.containerSize.height / 2 / zoom.zoom)
+            let startReachesContent = geometry?.isInView(center: startCenter, viewport: metrics.containerSize, zoom: zoom.zoom) != false
+            targetCenter = startReachesContent ? nil : geometry?.center
         } else {
             targetCenter = geometry?.center
         }
