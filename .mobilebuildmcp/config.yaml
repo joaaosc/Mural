@@ -3,5 +3,5 @@ schemaVersion: 1
 sentryDisabled: true
 incrementalBuildsEnabled: true
 sessionDefaults:
-  projectPath: Mural.xcodeproj
-  scheme: Mural
+  projectPath: Buvard.xcodeproj
+  scheme: Buvard
