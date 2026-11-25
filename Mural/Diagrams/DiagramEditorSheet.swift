@@ -94,6 +94,13 @@ struct DiagramEditorSheet: View {
         }
     }
 
+    /// O diagrama a gravar: o do mural (id e posição) com o conteúdo que a folha editou.
+    static func edited(_ item: BoardDiagram, with diagram: Diagram) -> BoardDiagram {
+        var edited = item
+        edited.diagram = diagram
+        return edited
+    }
+
     /// Esc e Cancelar: com o diagrama mudado, pergunta antes de jogar a edição fora.
     private func cancel() {
         if model.diagram == item.diagram { dismiss() } else { confirmsDiscard = true }
@@ -101,8 +108,7 @@ struct DiagramEditorSheet: View {
 
     private func save() {
         guard model.isValid, model.hasNodes, !isMissing else { return }
-        var saved = item
-        saved.diagram = model.finalDiagram
+        let saved = Self.edited(item, with: model.finalDiagram)
         guard saved.isValid else { return refuse("O diagrama passa dos limites do mural e não foi salvo.") }
         guard onSave(saved) else {
             return refuse("O diagrama não foi salvo: o mural ficou somente leitura.")
@@ -113,8 +119,7 @@ struct DiagramEditorSheet: View {
     /// O diagrama apagado em outro Mac volta ao mural como um diagrama novo (id novo), com o que a folha tem agora.
     private func insertAsNew() {
         guard let onInsertAsNew, model.isValid, model.hasNodes else { return }
-        var edited = item
-        edited.diagram = model.finalDiagram
+        let edited = Self.edited(item, with: model.finalDiagram)
         guard edited.isValid else { return refuse("O diagrama passa dos limites do mural e não foi inserido.") }
         guard onInsertAsNew(edited) else { return refuse("O diagrama não foi inserido: o mural não aceitou um diagrama novo.") }
         dismiss()

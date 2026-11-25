@@ -36,16 +36,20 @@ struct DiagramEditSheetHost: ViewModifier {
     }
 }
 
-private struct DiagramEditSheetContent: View {
+struct DiagramEditSheetContent: View {
     let editing: DiagramEditing
     let model: BoardModel
     let item: BoardDiagram
     let onUpdate: ((BoardDiagram, DiagramChange) -> Void)?
     let onInsertCopy: ((BoardDiagram) -> Void)?
 
+    /// O diagrama que a folha recebe: o do mural agora, e não a foto de quando ela abriu. Senão Salvar desfaria a posição que
+    /// outro Mac deu ao diagrama com a folha aberta (o conteúdo que a folha edita continua sendo o dela). Apagado, vale o da abertura.
+    var sheetItem: BoardDiagram { model.board.diagrams.first { $0.id == item.id } ?? item }
+
     var body: some View {
         DiagramEditorSheet(
-            item: item, isMissing: editing.isMissing(in: model.board), onSave: save, onInsertAsNew: insertAction)
+            item: sheetItem, isMissing: editing.isMissing(in: model.board), onSave: save, onInsertAsNew: insertAction)
     }
 
     private var insertAction: ((BoardDiagram) -> Bool)? {
@@ -55,14 +59,14 @@ private struct DiagramEditSheetContent: View {
 
     // shortcut: `onUpdate` não devolve se o mural gravou; só o diagrama apagado é tratado (a folha fica aberta, ver `isMissing`).
     // Trocar o tipo para devolver `Bool` quando `RootView` e a sessão puderem mudar.
-    private func save(_ saved: BoardDiagram) -> Bool {
+    func save(_ saved: BoardDiagram) -> Bool {
         guard let onUpdate else { return false }
         onUpdate(saved, .edit)
         return true
     }
 
     /// Vale quando o mural ganhou o diagrama (o teto de diagramas ou o mural só leitura recusam sem erro).
-    private func insertAsNew(_ edited: BoardDiagram) -> Bool {
+    func insertAsNew(_ edited: BoardDiagram) -> Bool {
         guard let onInsertCopy else { return false }
         let before = model.board.diagrams.count
         onInsertCopy(edited)

@@ -332,4 +332,32 @@ struct DiagramSessionTests {
         #expect(inserted.id != original.id, "é um diagrama novo")
         #expect(inserted.diagram == edited.diagram)
     }
+
+    @Test("Salvar com a folha aberta mantém a posição que outro Mac deu ao diagrama enquanto isso")
+    func savingKeepsThePositionChangedMeanwhile() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        grouped(fixture) { _ = session.addDiagram(Diagram(nodes: [.init(id: "A", label: "A")]), at: BoardPoint(x: 10, y: 10)) }
+        let original = try #require(fixture.model.board.diagrams.first)
+        let editing = DiagramEditing()
+        editing.item = original
+        var written: [(BoardDiagram, DiagramChange)] = []
+        let content = DiagramEditSheetContent(
+            editing: editing, model: fixture.model, item: original, onUpdate: { written.append(($0, $1)) }, onInsertCopy: nil)
+
+        // Com a folha aberta, outro Mac move o diagrama.
+        var moved = original
+        moved.position = BoardPoint(x: 300, y: 400)
+        grouped(fixture) { session.updateDiagram(moved, change: .move) }
+
+        // A pessoa edita e salva: a folha entrega ao mural o diagrama de agora com o conteúdo editado.
+        let edited = Diagram(nodes: [.init(id: "A", label: "A editado")])
+        #expect(content.save(DiagramEditorSheet.edited(content.sheetItem, with: edited)))
+        let result = try #require(written.first)
+        #expect(result.1 == .edit)
+        #expect(result.0.id == original.id)
+        #expect(result.0.position == BoardPoint(x: 300, y: 400), "a posição nova não é desfeita pelo Salvar")
+        #expect(result.0.diagram == edited)
+    }
 }
