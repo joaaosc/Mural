@@ -3239,10 +3239,12 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Comprar pão"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Pagar a luz"].firstMatch.exists)
 
-        let toggle = app.buttons["Marcar como concluído"].firstMatch
+        // O rótulo do botão leva o título do lembrete ("Marcar Comprar pão como concluído"): acha-se pelo id e pelo começo do rótulo.
+        let toggle = app.buttons["reminder-toggle"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         toggle.click()
-        XCTAssertTrue(app.buttons["Reabrir"].firstMatch.waitForExistence(timeout: 5))
+        let reopen = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Reabrir")).firstMatch
+        XCTAssertTrue(reopen.waitForExistence(timeout: 5))
     }
 
     /// ⌘V com um álbum no formato que o app Música põe ao arrastar (dados sintéticos) cria o cartão de música, que
@@ -3276,7 +3278,7 @@ final class MuralUITests: XCTestCase {
         let toggle = app.buttons["music-toggle"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 5), "o botão de tocar deveria aparecer com o ponteiro sobre o cartão")
         toggle.click()
-        let playing = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Pausar"), object: toggle)
+        let playing = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH %@", "Pausar"), object: toggle)
         XCTAssertEqual(XCTWaiter().wait(for: [playing], timeout: 5), .completed, "tocar deveria trocar o botão para Pausar")
 
         card.click()

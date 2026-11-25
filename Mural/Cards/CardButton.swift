@@ -168,7 +168,7 @@ struct CardButton: View {
     @ViewBuilder
     private var reminderToggle: some View {
         if item.kind == .reminder, let reminder = item.reminder, !reminder.isDetached, let onToggleReminder, selection?.isActive != true {
-            ReminderToggleButton(itemID: item.id, isCompleted: reminder.isCompleted, action: onToggleReminder)
+            ReminderToggleButton(itemID: item.id, title: item.title, isCompleted: reminder.isCompleted, action: onToggleReminder)
         }
     }
 
@@ -176,7 +176,7 @@ struct CardButton: View {
     @ViewBuilder
     private var musicToggle: some View {
         if item.kind == .music, let onToggleMusic, selection?.isActive != true, isHovering || musicPhase != .idle {
-            MusicToggleButton(itemID: item.id, phase: musicPhase, action: onToggleMusic)
+            MusicToggleButton(itemID: item.id, title: item.title, phase: musicPhase, action: onToggleMusic)
         }
     }
 
@@ -187,7 +187,7 @@ struct CardButton: View {
         if item.kind == .audio, rendersContent, !isMediaMissing, selection != nil, selection?.isActive != true,
             let url = model.fileURL(for: item)
         {
-            AudioToggleButton(itemID: item.id, url: url, model: model)
+            AudioToggleButton(itemID: item.id, title: item.title, url: url, model: model)
         }
     }
 
@@ -300,10 +300,24 @@ struct CardButton: View {
     }
 }
 
+/// Os rótulos de acessibilidade dos botões sobre o cartão. Dizem de QUAL cartão falam ("Tocar Faixa"): com o VoiceOver ou o
+/// Controle por Voz, vários cartões iguais ficam na tela e "Tocar" sozinho não aponta nenhum. Sem título, só a ação.
+enum CardButtonLabel {
+    static func action(_ verb: String, title: String) -> String {
+        title.isEmpty ? verb : "\(verb) \(title)"
+    }
+
+    static func reminderToggle(title: String, isCompleted: Bool) -> String {
+        if isCompleted { return action("Reabrir", title: title) }
+        return title.isEmpty ? "Marcar como concluído" : "Marcar \(title) como concluído"
+    }
+}
+
 /// Área de clique da bolinha do lembrete. Tem o piso de 20 pt na tela (não mais): com o mural longe, uma área maior faria o clique
 /// que abre o cartão marcar o lembrete por engano. Só esta view lê o zoom, para a mudança dele não refazer os outros cartões.
 private struct ReminderToggleButton: View {
     let itemID: UUID
+    let title: String
     let isCompleted: Bool
     let action: (UUID) -> Void
 
@@ -318,7 +332,7 @@ private struct ReminderToggleButton: View {
         }
         .buttonStyle(.plain)
         .padding(4)
-        .accessibilityLabel(isCompleted ? "Reabrir" : "Marcar como concluído")
+        .accessibilityLabel(CardButtonLabel.reminderToggle(title: title, isCompleted: isCompleted))
         .accessibilityIdentifier("reminder-toggle")
     }
 }
@@ -346,6 +360,7 @@ extension View {
 /// preso ao canto de cima à esquerda, sem mudar o desenho com o mural no zoom normal.
 private struct MusicToggleButton: View {
     let itemID: UUID
+    let title: String
     let phase: MusicCardPhase
     let action: (UUID) -> Void
 
@@ -354,7 +369,7 @@ private struct MusicToggleButton: View {
     private static let side: CGFloat = 26
 
     var body: some View {
-        let title = phase == .playing ? "Pausar" : phase == .loading ? "Carregando" : "Tocar"
+        let verb = phase == .playing ? "Pausar" : phase == .loading ? "Carregando" : "Tocar"
         Button {
             action(itemID)
         } label: {
@@ -373,9 +388,9 @@ private struct MusicToggleButton: View {
         .buttonStyle(.plain)
         .scaleEffect(max(1, 20 / (Self.side * canvasZoom)), anchor: .topLeading)
         .padding(6)
-        .accessibilityLabel(title)
+        .accessibilityLabel(CardButtonLabel.action(verb, title: title))
         .accessibilityIdentifier("music-toggle")
-        .help(title)
+        .help(verb)
     }
 }
 
@@ -407,6 +422,7 @@ private struct ShortcutRunButton: View {
 /// Tocar/pausar do cartão de áudio. Segue o tocador único do app (`AudioPlaybackController`): tocar este para o outro.
 private struct AudioToggleButton: View {
     let itemID: UUID
+    let title: String
     let url: URL
     let model: BoardModel
 
@@ -416,7 +432,7 @@ private struct AudioToggleButton: View {
     var body: some View {
         let player = AudioPlaybackController.shared
         let playing = player.isPlaying(itemID)
-        let title = playing ? "Pausar" : "Tocar"
+        let verb = playing ? "Pausar" : "Tocar"
         Button {
             player.toggle(itemID: itemID, url: url, owner: ObjectIdentifier(model)) { [model] in
                 model.lastError = "Não foi possível tocar este áudio."
@@ -431,8 +447,8 @@ private struct AudioToggleButton: View {
         .buttonStyle(.plain)
         .scaleEffect(max(1, 20 / (Self.side * canvasZoom)), anchor: .trailing)
         .padding(8)
-        .accessibilityLabel(title)
+        .accessibilityLabel(CardButtonLabel.action(verb, title: title))
         .accessibilityIdentifier("audio-toggle")
-        .help(title)
+        .help(verb)
     }
 }
