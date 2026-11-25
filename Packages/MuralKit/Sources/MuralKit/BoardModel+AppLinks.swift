@@ -10,6 +10,8 @@ extension BoardModel {
     @discardableResult
     public func importAppLinks(_ drafts: [AppLinkDraft], into parentID: UUID? = nil, at anchor: BoardPoint? = nil) -> [UUID] {
         guard !isReadOnly else { return refuseEdit([]) }
+        // Pasta que sumiu: os cartões vão soltos para o mural (regra de `insertBatch`), então a conferência de repetidos olha o mural.
+        let parentID = parentID.flatMap { item(id: $0)?.kind == .folder ? $0 : nil }
         var seen = Set(board.items.filter { $0.parentID == parentID }.compactMap { $0.appLink?.dedupeKey })
         let now = Date.now
         var pending: [BoardItem] = []

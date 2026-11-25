@@ -94,6 +94,19 @@ struct BoardIntegrityTests {
         try await validate(model.board)
     }
 
+    @Test("App já presente no mural, importado para uma pasta apagada, é reconhecido como repetido")
+    func appLinkAlreadyOnBoardIsSkippedWhenFolderIsGone() throws {
+        let model = makeModel()
+        let folder = model.createFolder(named: "Pasta")
+        #expect(model.importAppLinks([appLink]).count == 1)
+        model.delete(folder.id)
+
+        let again = model.importAppLinks([appLink], into: folder.id)
+
+        #expect(again.isEmpty, "o aviso \"Este item já está no mural.\" depende de nada ser criado")
+        #expect(model.board.items.filter { $0.kind == .appLink }.count == 1)
+    }
+
     // MARK: Ids repetidos
 
     @Test("Organizar com ids repetidos no mural não derruba o app; vale o primeiro de cada id")
