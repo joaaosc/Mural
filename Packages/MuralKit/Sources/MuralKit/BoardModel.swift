@@ -1241,11 +1241,12 @@ public final class BoardModel {
     @discardableResult
     public func arrange(_ positions: [UUID: BoardPoint]) -> [UUID: BoardPoint] {
         guard !isReadOnly else { return refuseEdit([:]) }
+        // Ids repetidos (mural lido de arquivo ou do iCloud) não derrubam o app: vale o primeiro cartão de cada id.
         let previous = Dictionary(
-            uniqueKeysWithValues: board.rootItems.compactMap { item -> (UUID, BoardPoint)? in
+            board.rootItems.compactMap { item -> (UUID, BoardPoint)? in
                 guard let position = positions[item.id], position != item.position else { return nil }
                 return (item.id, item.position)
-            })
+            }, uniquingKeysWith: { first, _ in first })
         guard board.setPositions(positions) > 0 else { return [:] }
         persist()
         return previous

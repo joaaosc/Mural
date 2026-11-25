@@ -738,7 +738,8 @@ struct BoardCanvasView: View {
                         ? model.rootItems.filter { selected.contains($0.id) } : []
                     let origins =
                         group.count > 1
-                        ? Dictionary(uniqueKeysWithValues: group.map { ($0.id, $0.position) }) : [:]
+                        // `uniquingKeysWith`: id repetido num mural lido de arquivo ou do iCloud não pode derrubar o arrasto.
+                        ? Dictionary(group.map { ($0.id, $0.position) }, uniquingKeysWith: { first, _ in first }) : [:]
                     let movingIDs = origins.isEmpty ? [item.id] : Array(origins.keys)
                     let accepted = movingIDs.dropFirst().reduce(Set(model.folderDestinations(for: movingIDs[0]).map(\.id))) {
                         $0.intersection(model.folderDestinations(for: $1).map(\.id))

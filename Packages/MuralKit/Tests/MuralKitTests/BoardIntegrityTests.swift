@@ -81,4 +81,26 @@ struct BoardIntegrityTests {
         #expect(placed.map(\.parentID) == [nil, folder.id])
         try await validate(model.board)
     }
+
+    // MARK: Ids repetidos
+
+    @Test("Organizar com ids repetidos no mural não derruba o app; vale o primeiro de cada id")
+    func arrangeWithRepeatedIDsDoesNotCrash() throws {
+        let id = UUID()
+        let first = BoardItem(id: id, kind: .text, title: "Primeiro", position: BoardPoint(x: 10, y: 10))
+        let second = BoardItem(id: id, kind: .text, title: "Segundo", position: BoardPoint(x: 20, y: 20))
+        let model = makeModel(Board(items: [first, second]))
+
+        let previous = model.arrange([id: BoardPoint(x: 500, y: 500)])
+
+        #expect(previous == [id: first.position])
+    }
+
+    @Test("Inserir numa pasta de id repetido não derruba o app e usa a primeira")
+    func insertIntoFolderWithRepeatedIDDoesNotCrash() throws {
+        let id = UUID()
+        let model = makeModel(Board(items: [BoardItem(id: id, kind: .folder, title: "A"), BoardItem(id: id, kind: .folder, title: "B")]))
+        let created = model.importContacts([ContactSnapshot(organization: "Empresa")], into: id)
+        #expect(created[0].parentID == id)
+    }
 }
