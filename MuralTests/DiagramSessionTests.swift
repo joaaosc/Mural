@@ -305,4 +305,31 @@ struct DiagramSessionTests {
         session.selectConnector(nil)
         #expect(session.selectedDiagramID == nil, "o clique no fundo tira a marcação do diagrama")
     }
+
+    @Test("Diagrama apagado em outro Mac com a folha aberta: a folha acusa a falta e a edição entra como diagrama novo")
+    func editedDiagramDeletedElsewhereCanBeInsertedAsNew() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        grouped(fixture) { _ = session.addDiagram(Diagram(nodes: [.init(id: "A", label: "A")]), at: BoardPoint(x: 10, y: 10)) }
+        let original = try #require(fixture.model.board.diagrams.first)
+        let editing = DiagramEditing()
+        #expect(!editing.isMissing(in: fixture.model.board), "sem folha aberta não há o que faltar")
+        editing.item = original
+        #expect(!editing.isMissing(in: fixture.model.board), "o diagrama está no mural")
+
+        // Outro Mac apaga o diagrama e o mural recebe a mudança.
+        #expect(fixture.model.deleteDiagram(id: original.id))
+        #expect(editing.isMissing(in: fixture.model.board), "a folha aberta passa a acusar a falta")
+        #expect(editing.item == original, "a edição não é descartada")
+
+        // "Inserir como Novo Diagrama": o mesmo caminho do Duplicar, com o conteúdo editado.
+        var edited = original
+        edited.diagram = Diagram(nodes: [.init(id: "A", label: "A editado")])
+        grouped(fixture) { session.duplicateDiagram(edited) }
+        let inserted = try #require(fixture.model.board.diagrams.first)
+        #expect(fixture.model.board.diagrams.count == 1)
+        #expect(inserted.id != original.id, "é um diagrama novo")
+        #expect(inserted.diagram == edited.diagram)
+    }
 }

@@ -73,6 +73,8 @@ struct BoardCanvasView: View {
     @State private var peekCache = FolderPeekCache()
     /// Cartão arrastado e quanto andou, em pontos do mural (sem zoom).
     @State private var drag: CardDrag?
+    /// A folha de editar diagrama mora aqui, e não no diagrama, para não fechar com a edição quando ele some do mural.
+    @State private var diagramEditing = DiagramEditing()
     /// Texto livre arrastado e quanto andou, em pontos do mural (sem zoom).
     @State private var freeTextDrag: FreeTextDrag?
     /// Post-it, foto ou texto livre com o ponteiro em cima: é quando a alça de redimensionar aparece. Fica fora do estado do mural,
@@ -260,8 +262,8 @@ struct BoardCanvasView: View {
                 ForEach(rendered.diagrams) { diagram in
                     DiagramCanvasItem(
                         item: diagram, coordinateSpace: Self.space, onUpdate: onDiagramUpdate, onDelete: onDiagramDelete,
-                        onDuplicate: onDiagramDuplicate, isSelected: selectedDiagramID == diagram.id, onSelect: onDiagramSelect,
-                        zoom: CGFloat(zoom.zoom)
+                        onDuplicate: onDiagramDuplicate, onEdit: { diagramEditing.item = $0 },
+                        isSelected: selectedDiagramID == diagram.id, onSelect: onDiagramSelect, zoom: CGFloat(zoom.zoom)
                     )
                     .offset(x: diagram.position.x, y: diagram.position.y)
                     .zIndex(BoardFocus.diagramLayer)
@@ -458,6 +460,9 @@ struct BoardCanvasView: View {
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: colorFilter)
         // O minimapa e a barra de criar ficam fora do mural (`RootView`).
         .withoutNowPlayingObstacles()
+        .modifier(
+            DiagramEditSheetHost(
+                editing: diagramEditing, model: model, onUpdate: onDiagramUpdate, onInsertCopy: onDiagramDuplicate))
     }
 
     // MARK: Desenhar

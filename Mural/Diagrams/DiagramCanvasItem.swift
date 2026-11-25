@@ -20,11 +20,12 @@ struct DiagramCanvasItem: View {
     let onUpdate: ((BoardDiagram, DiagramChange) -> Void)?
     let onDelete: ((UUID) -> Void)?
     var onDuplicate: ((BoardDiagram) -> Void)? = nil
+    /// Abre a folha de edição, que mora no mural (`DiagramEditSheetHost`) para sobreviver a este item.
+    var onEdit: ((BoardDiagram) -> Void)? = nil
     var isSelected = false
     var onSelect: ((UUID) -> Void)? = nil
     /// Zoom do mural: a alça desfaz a ampliação e fica do mesmo tamanho na tela, como a dos post-its e das fotos.
     var zoom: CGFloat = 1
-    @State private var editing = false
     @GestureState private var translation = CGSize.zero
     @GestureState private var resizing = CGSize.zero
 
@@ -100,10 +101,10 @@ struct DiagramCanvasItem: View {
                     .updating($translation) { value, state, _ in state = value.translation }
                     .onEnded { value in nudge(by: value.translation) }
             )
-            .onTapGesture(count: 2) { if canEdit { editing = true } }
+            .onTapGesture(count: 2) { edit() }
             .onTapGesture { onSelect?(item.id) }
             .contextMenu {
-                if canEdit { Button("Editar Diagrama") { editing = true } }
+                if canEdit { Button("Editar Diagrama") { edit() } }
                 // Copiar não edita: fica também no mural só leitura, onde as outras ações somem.
                 Button("Copiar como Mermaid") { Self.copyMermaid(of: item.diagram) }
                 if let onDuplicate { Button("Duplicar Diagrama") { onDuplicate(item) } }
@@ -113,14 +114,13 @@ struct DiagramCanvasItem: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityText)
             .accessibilityIdentifier("diagram-\(item.id.uuidString)")
-            .accessibilityAction(named: "Editar diagrama") { if canEdit { editing = true } }
+            .accessibilityAction(named: "Editar diagrama") { edit() }
             // Sem arrasto: as mesmas quatro ações de mover dos cartões (só com permissão de edição).
             .nudgeActions(canEdit ? { nudge(by: $0) } : nil)
             .accessibilityAction(named: "Aumentar diagrama") { resize(by: 1.25, announces: true) }
             .accessibilityAction(named: "Diminuir diagrama") { resize(by: 0.8, announces: true) }
             .accessibilityAction(named: "Copiar como Mermaid") { Self.copyMermaid(of: item.diagram) }
             .accessibilityAction(named: "Apagar diagrama") { onDelete?(item.id) }
-            .sheet(isPresented: $editing) { DiagramEditorSheet(item: item, onSave: saveEdit) }
     }
 
     /// O texto Mermaid do diagrama na área de transferência. A conversão relê o texto para conferir: num diagrama nos tetos passa
@@ -143,13 +143,8 @@ struct DiagramCanvasItem: View {
     /// gravaria por cima da cópia feita depois.
     private static var copyTask: Task<Void, Never>?
 
-    /// Sem `onUpdate` o mural deixou de aceitar edição com a folha aberta (ficou só leitura): a folha fica aberta e avisa.
-    // shortcut: `onUpdate` não devolve se o mural gravou; a recusa do modelo com ele presente (diagrama apagado em outro Mac)
-    // ainda fecha a folha. Trocar o tipo para devolver `Bool` quando `BoardCanvasView` e `RootView` puderem mudar.
-    private func saveEdit(_ saved: BoardDiagram) -> Bool {
-        guard let onUpdate else { return false }
-        onUpdate(saved, .edit)
-        return true
+    private func edit() {
+        if canEdit { onEdit?(item) }
     }
 
     private var resizeHandle: some View {
