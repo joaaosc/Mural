@@ -53,6 +53,8 @@ struct DiagramEditorSheet: View {
                 .font(.callout)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding([.horizontal, .top])
+                // Sem `.contain` o identificador iria para cada filho (aviso e botão), e o grupo não teria elemento próprio.
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("diagram-editor-missing")
             }
             if let saveError {
