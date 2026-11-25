@@ -5,6 +5,10 @@ import Foundation
 actor FakeWeather: WeatherProviding {
     struct Failure: Error {}
 
+    /// Imagem determinística para a previsão falsa e os testes; não representa a marca oficial.
+    nonisolated static let fixturePNG = Data(
+        base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=")!
+
     private(set) var calls = 0
     private(set) var locations: [CLLocation] = []
     var fails = false

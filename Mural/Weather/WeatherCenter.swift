@@ -11,7 +11,7 @@ import Observation
 final class WeatherCenter {
     static let shared = WeatherCenter(
         provider: LaunchConfiguration.isUITesting ? FakeWeather() : WeatherKitService(),
-        loadImage: LaunchConfiguration.isUITesting ? WeatherCenter.noImage : WeatherCenter.downloadImage)
+        loadImage: LaunchConfiguration.isUITesting ? { @Sendable _ in FakeWeather.fixturePNG } : WeatherCenter.downloadImage)
 
     struct Key: Hashable {
         var latitude: Int
@@ -104,7 +104,12 @@ final class WeatherCenter {
         if let failed = failures[key], now().timeIntervalSince(failed) < Self.failureBackoff { return nil }
         let provider = self.provider
         let location = CLLocation(latitude: place.latitude, longitude: place.longitude)
-        let task = Task { try? await provider.forecast(for: location) }
+        let task = Task { () -> WeatherCardData? in
+            guard let data = try? await provider.forecast(for: location),
+                await mark(at: data.attribution.markDarkURL) != nil
+            else { return nil }
+            return data
+        }
         inFlight[key] = task
         let data = await task.value
         inFlight[key] = nil
@@ -174,8 +179,6 @@ final class WeatherCenter {
         var image: NSImage?
     }
 
-    nonisolated static let noImage: @Sendable (URL) async -> Data? = { _ in nil }
-
     static let markFailureBackoff: TimeInterval = 60
     nonisolated static let maximumMarkBytes = 512 * 1_024
 
@@ -183,20 +186,23 @@ final class WeatherCenter {
     nonisolated static func downloadImage(_ url: URL) async -> Data? {
         guard url.scheme?.lowercased() == "https" else { return nil }
         let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.urlCredentialStorage = nil
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         configuration.timeoutIntervalForRequest = 10
         configuration.timeoutIntervalForResource = 10
         let session = URLSession(configuration: configuration)
         defer { session.finishTasksAndInvalidate() }
-        guard let (bytes, response) = try? await session.bytes(from: url), (response as? HTTPURLResponse)?.statusCode == 200,
-            response.expectedContentLength <= Int64(maximumMarkBytes)
-        else { return nil }
-        var data = Data()
         do {
-            for try await byte in bytes {
-                data.append(byte)
-                if data.count > maximumMarkBytes { return nil }
+            let output = try await BoundedDownload.load(URLRequest(url: url), using: session) { response in
+                guard response.statusCode == 200 else { throw URLError(.badServerResponse) }
+                return BoundedDownload.Plan(maximumBytes: maximumMarkBytes, failsAboveMaximum: true)
             }
-        } catch { return nil }
-        return data
+            return output.data
+        } catch {
+            return nil
+        }
     }
 }

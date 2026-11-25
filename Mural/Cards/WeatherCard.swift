@@ -18,18 +18,23 @@ struct WeatherCard: View {
 
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
     @State private var mark: NSImage?
+    @State private var loadedMarkURL: URL?
     /// A busca do lugar falhou de forma passageira (sem rede); "Atualizar" tenta de novo.
     @State private var gaveUp = false
 
     private var city: String { snapshot.place?.name ?? title }
     private var forecast: WeatherCardData? { snapshot.place.flatMap { center.cached(for: $0) } }
+    private var displayedForecast: WeatherCardData? {
+        guard let forecast, mark != nil, loadedMarkURL == forecast.attribution.markDarkURL else { return nil }
+        return forecast
+    }
 
     private var needsResolution: Bool {
         MapLinkResolver.needsResolution(snapshot, remoteAllowed: remoteContentAllowed, isReadOnly: model?.isReadOnly ?? true)
     }
 
     var body: some View {
-        let data = forecast
+        let data = displayedForecast
         ZStack(alignment: .topLeading) {
             background(data)
             VStack(alignment: .leading, spacing: 4) {
@@ -55,13 +60,22 @@ struct WeatherCard: View {
         .task(id: PlaceKey(place: snapshot.place, allowed: remoteContentAllowed, refresh: center.refreshRevision)) {
             await keepForecastFresh()
         }
-        // A marca segue a previsão do lugar (observada em `center.cached`), sem laço próprio do cartão.
-        .task(id: data?.attribution.markDarkURL) {
-            guard let url = data?.attribution.markDarkURL else { return }
-            mark = await center.mark(at: url)
+        // Observa a previsão bruta para carregar sua marca; a apresentação depende da imagem já decodificada.
+        .task(id: forecast?.attribution.markDarkURL) {
+            guard let url = forecast?.attribution.markDarkURL else {
+                mark = nil
+                loadedMarkURL = nil
+                return
+            }
+            let image = await center.mark(at: url)
+            guard !Task.isCancelled else { return }
+            mark = image
+            loadedMarkURL = image == nil ? nil : url
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(data.map { WeatherFormat.spoken($0, city: city) } ?? WeatherFormat.spoken(status, city: city))
+        .accessibilityLabel(
+            data.map { "\(WeatherFormat.spoken($0, city: city)), fonte: \($0.attribution.serviceName)" }
+                ?? WeatherFormat.spoken(status, city: city))
     }
 
     private var status: WeatherStatus {
@@ -96,14 +110,16 @@ struct WeatherCard: View {
         }
     }
 
-    /// A marca é baixada uma vez no `WeatherCenter`; sem ela, o nome do serviço em texto. O link das fontes está na página e no
-    /// menu do cartão (o cartão inteiro já é um botão).
+    /// A marca baixada pelo `WeatherCenter`; o link das fontes está na página e no menu do cartão.
     @ViewBuilder
     private func attribution(_ data: WeatherAttributionData) -> some View {
-        if let mark {
-            Image(nsImage: mark).resizable().scaledToFit().frame(height: 10).frame(maxWidth: .infinity, alignment: .leading)
-        } else {
-            Text(data.serviceName).font(CardType.caption.weight(.medium)).frame(maxWidth: .infinity, alignment: .leading)
+        if let mark, loadedMarkURL == data.markDarkURL {
+            Image(nsImage: mark)
+                .resizable()
+                .scaledToFit()
+                .frame(height: 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(data.serviceName)
         }
     }
 

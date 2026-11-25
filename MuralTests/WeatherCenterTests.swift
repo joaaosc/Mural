@@ -1,3 +1,4 @@
+import AppKit
 import CoreLocation
 import Foundation
 import MuralKit
@@ -16,7 +17,9 @@ struct WeatherCenterTests {
     private func make() -> (WeatherCenter, FakeWeather, Clock) {
         let fake = FakeWeather()
         let clock = Clock()
-        return (WeatherCenter(provider: fake, now: { clock.now }), fake, clock)
+        return (
+            WeatherCenter(provider: fake, now: { clock.now }, loadImage: { _ in FakeWeather.fixturePNG }), fake, clock
+        )
     }
 
     private let saoPaulo = PlaceInfo(latitude: -23.5505, longitude: -46.6333)
@@ -97,7 +100,7 @@ struct WeatherCenterTests {
 
     @Test("Uma renovação por lugar, que para quando o último cartão do lugar sai")
     func renewalIsPerPlace() async {
-        let (center, fake, _) = make()
+        let (center, _, _) = make()
         let rio = PlaceInfo(latitude: -22.9, longitude: -43.2)
         center.watch(saoPaulo)
         center.watch(saoPaulo)
@@ -154,5 +157,86 @@ struct WeatherCenterTests {
         async let b = center.forecast(for: saoPaulo)
         _ = await (a, b)
         #expect(await fake.calls == 1)
+    }
+
+    @Test("Marca PNG válida permite guardar a previsão")
+    func validMarkAllowsForecast() async {
+        let (center, _, _) = make()
+        #expect(NSImage(data: FakeWeather.fixturePNG) != nil)
+        let forecast = await center.forecast(for: saoPaulo)
+        #expect(forecast != nil)
+        #expect(center.cached(for: saoPaulo) == forecast)
+        #expect(center.attribution?.serviceName == "Apple Weather")
+    }
+
+    @Test("Falha ao baixar a marca impede cachear a previsão")
+    func missingMarkPreventsForecast() async {
+        let fake = FakeWeather()
+        let center = WeatherCenter(provider: fake, loadImage: { _ in nil })
+
+        #expect(await center.forecast(for: saoPaulo) == nil)
+        #expect(center.cached(for: saoPaulo) == nil)
+        #expect(center.failed(for: saoPaulo))
+        #expect(await fake.calls == 1)
+    }
+
+    @Test("Marca inválida impede cachear a previsão")
+    func invalidMarkPreventsForecast() async {
+        let fake = FakeWeather()
+        let center = WeatherCenter(provider: fake, loadImage: { _ in Data("not an image".utf8) })
+
+        #expect(await center.forecast(for: saoPaulo) == nil)
+        #expect(center.cached(for: saoPaulo) == nil)
+        #expect(center.failed(for: saoPaulo))
+        #expect(await fake.calls == 1)
+    }
+
+    @Test("Pedidos iguais coalescem enquanto a marca está carregando")
+    func coalesceIncludesMarkLoading() async {
+        let fake = FakeWeather()
+        let loader = SuspendedImageLoader()
+        let center = WeatherCenter(provider: fake, loadImage: { url in await loader.load(url) })
+        let first = Task { await center.forecast(for: saoPaulo) }
+        await loader.waitUntilCalled()
+
+        #expect(await fake.calls == 1)
+        #expect(center.cached(for: saoPaulo) == nil)
+        let second = Task { await center.forecast(for: saoPaulo) }
+        await Task.yield()
+        await loader.resume(with: FakeWeather.fixturePNG)
+
+        let results = await (first.value, second.value)
+        #expect(results.0 != nil && results.1 != nil)
+        #expect(await fake.calls == 1)
+        #expect(await loader.calls == 1)
+    }
+}
+
+private actor SuspendedImageLoader {
+    private var continuation: CheckedContinuation<Data?, Never>?
+    private let started: AsyncStream<Void>
+    private let startSignal: AsyncStream<Void>.Continuation
+    private(set) var calls = 0
+
+    init() {
+        let signal = AsyncStream<Void>.makeStream()
+        started = signal.stream
+        startSignal = signal.continuation
+    }
+
+    func load(_ url: URL) async -> Data? {
+        calls += 1
+        startSignal.yield(())
+        return await withCheckedContinuation { continuation in self.continuation = continuation }
+    }
+
+    func waitUntilCalled() async {
+        var iterator = started.makeAsyncIterator()
+        _ = await iterator.next()
+    }
+
+    func resume(with data: Data?) {
+        continuation?.resume(returning: data)
+        continuation = nil
     }
 }
