@@ -343,6 +343,15 @@ struct MuralCommands: Commands {
             // Sem atalho: as combinações livres com L não dizem "ligar" a ninguém, e o menu basta para uma ação de dois cartões.
             Button("Ligar Marcados") { actions?.connectMarked() }
                 .disabled(!(actions?.canConnectMarked ?? false))
+            // Os marcados também vão para uma pasta sem arrasto (VoiceOver, Controle por Voz); sem marcados ou sem pasta que os aceite
+            // o item fica apagado.
+            let folders = actions?.markedFolderDestinations ?? []
+            Menu("Mover Marcados para a Pasta") {
+                ForEach(folders) { folder in
+                    Button(folder.title) { actions?.moveMarked(to: folder) }
+                }
+            }
+            .disabled(folders.isEmpty)
         }
         CommandMenu("Desenhar") {
             DrawMenuContent(actions: actions)

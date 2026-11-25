@@ -280,6 +280,21 @@ final class FocusedBoardActions {
         session?.connectMarked()
     }
 
+    /// As pastas que aceitam todos os cartões marcados (Cartão › Mover Marcados para a Pasta); vazio desabilita o item.
+    var markedFolderDestinations: [FolderDestination] {
+        session?.markedFolderDestinations ?? []
+    }
+
+    /// Guarda os marcados na pasta e diz o resultado em voz alta: quem usa o menu pelo VoiceOver não vê o cartão sumir do mural.
+    func moveMarked(to destination: FolderDestination) {
+        let moved = session?.moveMarkedIntoFolder(destination.id) ?? 0
+        let message =
+            moved == 0
+            ? "Não foi possível mover os cartões marcados para \(destination.title)."
+            : moved == 1 ? "1 cartão movido para \(destination.title)." : "\(moved) cartões movidos para \(destination.title)."
+        AccessibilityNotification.Announcement(message).post()
+    }
+
     func deactivateInk() {
         session?.ink.deactivate()
     }
