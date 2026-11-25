@@ -40,8 +40,10 @@ fi
 codesign -d --verbose=4 "$app" 2> "$work/signature.txt"
 cat "$work/signature.txt"
 codesign -d -r- "$app"
-if ! codesign --verify --deep --strict --all-architectures --verbose=4 "$app"; then
+if ! codesign --verify --deep --strict --all-architectures --verbose=4 \
+    -R '=anchor apple generic and certificate leaf[subject.OU] = "33FPG9442W"' "$app"; then
     echo 'ERRO: a assinatura não passa na verificação estrita.' >&2
+    echo 'O requisito externo exige certificado emitido pela Apple para a equipe 33FPG9442W.' >&2
     echo 'Se a mensagem for "does not satisfy its designated Requirement", compare acima o nome do certificado' >&2
     echo '(Authority=) com o subject.CN do requisito: nomes com acento podem vir em formas Unicode diferentes.' >&2
     exit 1
@@ -181,6 +183,12 @@ if not helpers:
     errors.append('Nenhum auxiliar em Contents/Helpers.')
 for helper in helpers:
     label = helper.name
+    validity = subprocess.run([
+        'codesign', '--verify', '--strict', '--all-architectures', '-R',
+        f'=anchor apple generic and certificate leaf[subject.OU] = "{team}"', str(helper),
+    ], capture_output=True, text=True)
+    if validity.returncode:
+        errors.append(f'{label}: assinatura sem origem Apple/equipe esperada ou inválida: {validity.stderr.strip()}')
     hsignature = subprocess.run(['codesign', '-d', '--verbose=4', str(helper)], capture_output=True, text=True)
     check_signature(label, hsignature.stderr + hsignature.stdout, 'com.joaocosta.Mural.Editor')
     out = subprocess.run(['codesign', '-d', '--entitlements', '-', '--xml', str(helper)], capture_output=True)

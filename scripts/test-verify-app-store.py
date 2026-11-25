@@ -72,9 +72,16 @@ class VerifyAppStoreTests(unittest.TestCase):
             #!/usr/bin/python3
             import pathlib, sys
             args = sys.argv[1:]
-            if args and args[0] == '--verify':
-                raise SystemExit(0)
             target = pathlib.Path(args[-1])
+            if args and args[0] == '--verify':
+                if '-R' in args:
+                    requirement = args[args.index('-R') + 1]
+                    if requirement != '=anchor apple generic and certificate leaf[subject.OU] = "33FPG9442W"':
+                        raise SystemExit(2)
+                    if (target / 'Contents/Resources/test-untrusted').exists():
+                        sys.stderr.write('Assinatura não foi emitida pela Apple.')
+                        raise SystemExit(1)
+                raise SystemExit(0)
             if '--entitlements' in args:
                 sys.stdout.buffer.write((target / 'Contents/Resources/test-entitlements.plist').read_bytes())
             elif '--verbose=4' in args:
@@ -199,6 +206,16 @@ class VerifyAppStoreTests(unittest.TestCase):
         result = self.run_verifier()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("não comprovam o comportamento de privacidade", result.stdout)
+
+    def test_rejects_untrusted_app_and_helper_despite_matching_certificate_names(self):
+        for bundle in (self.app, self.helper):
+            with self.subTest(bundle=bundle.name):
+                marker = bundle / "Contents/Resources/test-untrusted"
+                marker.touch()
+                result = self.run_verifier()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("não foi emitida pela Apple", result.stderr)
+                marker.unlink()
 
     def test_accepts_app_store_installer_certificate_for_pkg(self):
         package = self.write_package("3rd Party Mac Developer Installer: Fixture (33FPG9442W)")
