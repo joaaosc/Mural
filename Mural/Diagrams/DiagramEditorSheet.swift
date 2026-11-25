@@ -43,8 +43,7 @@ struct DiagramEditorSheet: View {
             Divider()
             if isMissing {
                 VStack(alignment: .leading, spacing: 6) {
-                    ErrorMessageLabel(
-                        "Este diagrama foi apagado em outro Mac. A edição continua aqui: dá para inseri-la como um diagrama novo.")
+                    ErrorMessageLabel(Self.missingMessage(canInsertAsNew: onInsertAsNew != nil))
                     if onInsertAsNew != nil {
                         Button("Inserir como Novo Diagrama") { insertAsNew() }
                             .disabled(!Self.canInsertAsNew(isValid: model.isValid, hasNodes: model.hasNodes))
@@ -86,12 +85,18 @@ struct DiagramEditorSheet: View {
         .presentationSizing(.fitted)
         .onChange(of: isMissing) { _, missing in
             guard missing else { return }
-            AccessibilityNotification.Announcement("Este diagrama foi apagado em outro Mac. A edição continua na folha.").post()
+            AccessibilityNotification.Announcement(Self.missingMessage(canInsertAsNew: onInsertAsNew != nil)).post()
         }
         .confirmationDialog("Descartar as mudanças do diagrama?", isPresented: $confirmsDiscard) {
             Button("Descartar", role: .destructive) { dismiss() }
             Button("Continuar editando", role: .cancel) {}
         }
+    }
+
+    /// O aviso do diagrama apagado. Só promete inserir como diagrama novo quando o botão existe.
+    static func missingMessage(canInsertAsNew: Bool) -> String {
+        let base = "Este diagrama foi apagado em outro Mac. A edição continua aqui"
+        return canInsertAsNew ? base + ": dá para inseri-la como um diagrama novo." : base + "."
     }
 
     /// Salvar vale com diagrama válido, com nós e ainda no mural: apagado em outro Mac, só resta inseri-lo como um diagrama novo.

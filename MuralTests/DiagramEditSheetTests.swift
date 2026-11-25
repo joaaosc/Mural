@@ -24,4 +24,12 @@ struct DiagramEditSheetTests {
         #expect(!DiagramEditorSheet.canInsertAsNew(isValid: true, hasNodes: false))
         #expect(!DiagramEditorSheet.canInsertAsNew(isValid: false, hasNodes: true))
     }
+
+    @Test("O aviso do diagrama apagado só promete inserir como novo quando o botão existe")
+    func missingMessagePromisesOnlyWhatExists() {
+        #expect(DiagramEditorSheet.missingMessage(canInsertAsNew: true).contains("diagrama novo"))
+        let without = DiagramEditorSheet.missingMessage(canInsertAsNew: false)
+        #expect(!without.contains("novo") && !without.contains("inseri"))
+        #expect(without.contains("apagado em outro Mac"))
+    }
 }
