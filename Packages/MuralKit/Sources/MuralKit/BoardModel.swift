@@ -736,6 +736,8 @@ public final class BoardModel {
         var reasons: [String] = []
         failures.reserveCapacity(urls.count)
         for url in urls {
+            // Cancelada (a pessoa ou a janela fechando): para aqui; os já copiados voltam e quem chamou os descarta.
+            guard !Task.isCancelled else { break }
             do {
                 items.append(try importer.importFile(at: url, parentID: parentID))
             } catch {

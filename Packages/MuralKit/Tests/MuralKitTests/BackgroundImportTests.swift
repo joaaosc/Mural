@@ -144,4 +144,25 @@ struct BackgroundImportTests {
         #expect(model.board.items.isEmpty)
         #expect(!FileManager.default.fileExists(atPath: itemsDirectory.path))
     }
+
+    @Test("Cancelar a preparação de vários arquivos para a cópia e não deixa arquivo em Items/")
+    func cancelledFilePreparationStopsCopying() async throws {
+        let root = try directory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let package = root.appendingPathComponent("Board.mural", isDirectory: true)
+        let model = BoardModel(board: Board(), store: BoardStore(directory: package), persistence: .deferred)
+        let urls = try (1...3).map { try source(in: root, named: "arquivo-\($0).txt", bytes: 64) }
+
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await model.prepareFiles(urls)
+        }
+        let prepared = await task.value
+        model.discard(prepared)
+
+        #expect(prepared.items.isEmpty)
+        #expect(model.board.items.isEmpty)
+        let leftovers = (try? FileManager.default.contentsOfDirectory(atPath: package.appendingPathComponent("Items").path)) ?? []
+        #expect(leftovers.isEmpty)
+    }
 }
