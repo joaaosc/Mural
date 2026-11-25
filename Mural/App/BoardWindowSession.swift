@@ -980,7 +980,8 @@ final class BoardWindowSession {
         }
         let created = model.commit(prepared, into: destination.folderID, at: destination.anchor)
         recordCreation("Importar Arquivos", items: Set(created.map(\.id)))
-        AccessibilityNotification.Announcement("Importação concluída").post()
+        // Sem cartão novo (tudo falhou, mural só para ver) o aviso de erro já fala; "concluída" contradiria.
+        if !created.isEmpty { AccessibilityNotification.Announcement("Importação concluída").post() }
         captureBoardIfNeeded()
     }
 
@@ -1119,7 +1120,7 @@ final class BoardWindowSession {
             model.commit(prepared, into: destination.folderID, at: destination.anchor)
         }
         recordCreation("Importar Fotos", items: Set(created.map(\.id)))
-        AccessibilityNotification.Announcement("Importação concluída").post()
+        if !created.isEmpty { AccessibilityNotification.Announcement("Importação concluída").post() }
         let allFailures = failures + prepared.failures
         if !allFailures.isEmpty {
             // As falhas anteriores já trazem o motivo no próprio texto.
