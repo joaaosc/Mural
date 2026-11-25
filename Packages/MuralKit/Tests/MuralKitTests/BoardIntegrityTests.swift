@@ -82,6 +82,18 @@ struct BoardIntegrityTests {
         try await validate(model.board)
     }
 
+    @Test("Pasta que vai solta leva o conteúdo do lote junto, com o filho antes ou depois dela", arguments: [true, false])
+    func detachedFolderKeepsItsBatchContent(childFirst: Bool) async throws {
+        let model = makeModel()
+        let folder = BoardItem(kind: .folder, title: "Pasta", parentID: UUID())
+        let child = BoardItem(kind: .text, title: "Filho", parentID: folder.id)
+        let placed = model.insertBatch(childFirst ? [child, folder] : [folder, child])
+        let byID = Dictionary(uniqueKeysWithValues: placed.map { ($0.id, $0) })
+        #expect(byID[folder.id]?.parentID == nil, "a pasta sem pai vai solta para o mural")
+        #expect(byID[child.id]?.parentID == folder.id, "o filho continua dentro dela")
+        try await validate(model.board)
+    }
+
     // MARK: Ids repetidos
 
     @Test("Organizar com ids repetidos no mural não derruba o app; vale o primeiro de cada id")

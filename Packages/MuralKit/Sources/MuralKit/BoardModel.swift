@@ -1458,10 +1458,25 @@ public final class BoardModel {
         var placed = items
         if placed.contains(where: { $0.parentID != nil }) {
             // `uniquingKeysWith`: o mural lido de arquivo ou do iCloud pode trazer ids repetidos e `uniqueKeysWithValues` cai com eles.
-            let byID = Dictionary((board.items + placed).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            for index in placed.indices where placed[index].parentID != nil && !Board.hasValidParentChain(placed[index], in: byID) {
+            var byID = Dictionary((board.items + placed).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            // Pais antes dos filhos (menos pais acima, no mural e no lote): a pasta que vai solta leva o conteúdo junto, então o
+            // filho só é conferido depois de `byID` já mostrar o pai solto. O teto evita laço num ciclo de dado corrompido.
+            func parentsAbove(_ item: BoardItem) -> Int {
+                var count = 0
+                var next = item.parentID
+                while count <= Board.maximumFolderDepth, let id = next, let parent = byID[id] {
+                    count += 1
+                    next = parent.parentID
+                }
+                return count
+            }
+            let withParent = placed.indices.filter { placed[$0].parentID != nil }.sorted {
+                parentsAbove(placed[$0]) < parentsAbove(placed[$1])
+            }
+            for index in withParent where !Board.hasValidParentChain(placed[index], in: byID) {
                 placed[index].parentID = nil
                 placed[index].folderPosition = nil
+                byID[placed[index].id] = placed[index]
             }
         }
         let rootIndices = placed.indices.filter { placed[$0].parentID == nil }
