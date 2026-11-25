@@ -1422,6 +1422,36 @@ struct TwoMacsTests {
         #expect(titles(await macs.guest.board) == ["Base", "Gigante"])
     }
 
+    @Test("Gravação que a busca devolve como pendente enquanto o mesmo registro é montado continua na fila")
+    func pendingReturnedByAFetchWhileTheRecordIsBuiltStaysPending() async throws {
+        let macs = try await TwoMacs.make(board: board(note("Base")))
+        defer { macs.cleanUp() }
+        try await macs.settle()
+        let huge = note("Gigante", text: String(repeating: "x", count: CardRecordMapping.maximumFieldBytes + 100), x: 200)
+        try await macs.owner.edit { $0.add(huge) }
+        let save = PendingChange.save(CloudRecordID(zone: macs.ownerZone, name: huge.id.uuidString))
+        try await macs.guest.edit { $0.add(note("Da convidada", x: 400)) }
+        try await macs.guest.engine.sendChanges()
+
+        // O envio lê o mural com o cartão grande demais e espera. O cartão encolhe no disco e, antes de o app avisar o motor, uma
+        // busca chega: o coordenador lê o mural novo e devolve a gravação, que já estava na fila.
+        let gate = SyncTestGate()
+        await macs.owner.host.holdAfterReading(gate)
+        let sending = Task { try await macs.owner.engine.sendChanges() }
+        await gate.waitUntilHolding()
+        var shrunk = await macs.owner.host.board(macs.owner.boardID)
+        change(&shrunk, huge.id) { $0.text = "curto" }
+        await macs.owner.host.write(shrunk, for: macs.owner.boardID)
+        try await macs.owner.engine.fetchChanges()
+        await gate.release()
+        try await sending.value
+
+        #expect(await macs.owner.engine.pending.contains(save), "a busca a devolveu com o mural novo, e ela não sai da fila")
+        try await macs.settle()
+        await macs.expectConverged()
+        #expect(titles(await macs.guest.board) == ["Base", "Gigante", "Da convidada"])
+    }
+
     // MARK: Propriedade
 
     /// Uma edição pseudoaleatória: criar post-it, nota, pasta ou texto livre; editar texto; mover; levar ao topo; redimensionar;

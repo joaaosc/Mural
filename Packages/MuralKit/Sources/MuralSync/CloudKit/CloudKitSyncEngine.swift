@@ -186,7 +186,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
         let engine = try requireEngine()
         guard scope == .private else { throw CloudKitSyncEngineError.notOwner }
         let zone = CloudZoneID(name: CloudSchema.zoneName(for: boardID))
-        Self.replacePending(in: [zone], with: [], engine: engine)
+        replacePending(in: [zone], with: [], engine: engine)
         engine.state.add(pendingDatabaseChanges: [.deleteZone(zone.ckZoneID)])
     }
 
@@ -199,7 +199,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     public func leaveZone(_ zone: CloudZoneID) throws {
         let engine = try requireEngine()
         guard scope == .shared else { throw CloudKitSyncEngineError.notGuest }
-        Self.replacePending(in: [zone], with: [], engine: engine)
+        replacePending(in: [zone], with: [], engine: engine)
         let leaving = PendingChange.delete(CloudKitMapping.zoneShareRecordID(in: zone))
         guard !engine.state.pendingRecordZoneChanges.contains(leaving.engineChange) else { return }
         engine.state.add(pendingRecordZoneChanges: [leaving.engineChange])
@@ -353,7 +353,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             let reason = CloudKitMapping.removalReason(for: deletion.reason, in: scope)
             Logger.sync.notice("Zona apagada: \(zone.name, privacy: .public) (\(String(describing: reason), privacy: .public))")
             // A zona já não existe, nem o convite que o convidado ia apagar para sair dela.
-            Self.replacePending(in: [zone], with: [], settled: [CloudKitMapping.zoneShareRecordID(in: zone)], engine: engine)
+            replacePending(in: [zone], with: [], settled: [CloudKitMapping.zoneShareRecordID(in: zone)], engine: engine)
             do {
                 try await coordinator.handleZoneDeleted(zone, reason: reason)
             } catch {
@@ -370,7 +370,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             do {
                 let before = Self.queued(in: engine)
                 let remaining = try await coordinator.handleFetched(saved: outcome.saved, deleted: outcome.deleted)
-                Self.replacePending(in: outcome.zones, with: remaining, before: before, engine: engine)
+                replacePending(in: outcome.zones, with: remaining, before: before, engine: engine)
             } catch {
                 Logger.sync.error("Busca não tratada: \(String(describing: error), privacy: .public)")
             }
@@ -396,11 +396,11 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             let remaining = try await coordinator.handleSent(saved: outcome.saved, deleted: outcome.deleted, failures: outcome.failures)
             let refused = outcome.refused
             // O servidor aceitou o apagamento do convite (a saída do mural): ele não fica na fila, mesmo que o motor ainda o tenha.
-            Self.replacePending(
+            replacePending(
                 in: outcome.zones, with: remaining.filter { !refused.contains($0.recordID) }, settled: Set(outcome.deleted),
                 before: before, engine: engine)
             // Falha passageira: o motor tenta de novo; se ele a tirou da fila, ela volta.
-            Self.keepPending(outcome.retriedByEngine, engine: engine)
+            keepPending(outcome.retriedByEngine, engine: engine)
         } catch {
             Logger.sync.error("Envio não tratado: \(String(describing: error), privacy: .public)")
         }
@@ -441,7 +441,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             let fetched = try await Self.allRecords(in: zone.ckZoneID, database: engine.database, copyingAssetsTo: scratch)
             let before = Self.queued(in: engine)
             let remaining = try await coordinator.handleFullFetch(zone, records: fetched.records, stamp: stamp)
-            Self.replacePending(in: [zone], with: remaining, before: before, engine: engine)
+            replacePending(in: [zone], with: remaining, before: before, engine: engine)
             deliver(fetched.shares)
         } catch BoardSyncCoordinatorError.staleFullFetch {
             // As marcas continuam; depois da última repetição, a próxima chamada de `fetchNow()` tenta de novo.
@@ -450,7 +450,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             )
             return true
         } catch let error as CKError where error.code == .zoneNotFound || error.code == .userDeletedZone {
-            Self.replacePending(in: [zone], with: [], settled: [CloudKitMapping.zoneShareRecordID(in: zone)], engine: engine)
+            replacePending(in: [zone], with: [], settled: [CloudKitMapping.zoneShareRecordID(in: zone)], engine: engine)
             do {
                 let reason = CloudKitMapping.removalReason(forMissingZone: error.code, in: scope)
                 try await coordinator.handleZoneDeleted(zone, reason: reason)
@@ -519,20 +519,23 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     /// Troca as pendências do motor nas `zones` pelas que o coordenador devolveu: tira as que não voltaram e põe as novas. Só mexe no
     /// que mudou, para não reiniciar o que o motor já tem agendado. O apagamento do convite da zona inteira (a saída do convidado) só
     /// sai se estiver em `settled`, e quem esperou o coordenador passa em `before` a fila de antes da espera: veja
-    /// `CloudKitMapping.pendingReplacement`.
-    private static func replacePending(
+    /// `CloudKitMapping.pendingReplacement`. O que o coordenador devolveu também conta como reposto para a montagem em curso
+    /// (`saveBuilds`): ele pode ter lido o mural depois de quem está montando.
+    private func replacePending(
         in zones: Set<CloudZoneID>, with changes: Set<PendingChange>, settled: Set<CloudRecordID> = [],
         before: Set<PendingChange>? = nil, engine: CKSyncEngine
     ) {
-        let current = queued(in: engine)
+        saveBuilds.noteQueued(changes)
+        let current = Self.queued(in: engine)
         let replacement = CloudKitMapping.pendingReplacement(current: current, before: before, in: zones, with: changes, settled: settled)
         if !replacement.stale.isEmpty { engine.state.remove(pendingRecordZoneChanges: replacement.stale.map(\.engineChange)) }
         if !replacement.new.isEmpty { engine.state.add(pendingRecordZoneChanges: replacement.new.map(\.engineChange)) }
     }
 
-    /// Garante que as pendências estão na fila do motor, sem repetir as que já estão.
-    private static func keepPending(_ changes: Set<PendingChange>, engine: CKSyncEngine) {
-        let missing = changes.subtracting(queued(in: engine))
+    /// Garante que as pendências estão na fila do motor, sem repetir as que já estão, e as conta como repostas (`saveBuilds`).
+    private func keepPending(_ changes: Set<PendingChange>, engine: CKSyncEngine) {
+        saveBuilds.noteQueued(changes)
+        let missing = changes.subtracting(Self.queued(in: engine))
         if !missing.isEmpty { engine.state.add(pendingRecordZoneChanges: missing.map(\.engineChange)) }
     }
 

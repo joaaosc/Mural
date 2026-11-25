@@ -138,6 +138,7 @@ public actor InMemorySyncEngine {
         let remaining = try await coordinator.handleSent(saved: result.saved, deleted: result.deleted, failures: result.failures)
         // O coordenador devolve o que continua pendente dos murais do envio: vale o que ele disse, no lugar do que foi tentado.
         pending.subtract(attempted.filter { zones.contains($0.recordID.zone) })
+        saveBuilds.noteQueued(remaining)
         pending.formUnion(remaining)
         return true
     }
@@ -214,8 +215,10 @@ public actor InMemorySyncEngine {
     }
 
     /// Troca as pendências da zona pelas que o coordenador calculou com o estado novo. Só sai o que já estava na fila antes de esperá-lo
-    /// (`before`): o motor aceita `add(_:)` durante a espera, e o coordenador pode ter lido o mural antes dessa gravação.
+    /// (`before`): o motor aceita `add(_:)` durante a espera, e o coordenador pode ter lido o mural antes dessa gravação. O que ele
+    /// devolveu conta como reposto para a montagem em curso (`saveBuilds`), como no `CloudKitSyncEngine`.
     private func replacePending(in zone: CloudZoneID, with remaining: Set<PendingChange>, before: Set<PendingChange>) {
+        saveBuilds.noteQueued(remaining)
         pending.subtract(before.filter { $0.recordID.zone == zone })
         pending.formUnion(remaining)
     }
