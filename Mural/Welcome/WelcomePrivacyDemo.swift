@@ -7,14 +7,14 @@ struct WelcomePrivacyDemo: View {
         VStack(spacing: 24) {
             HStack(alignment: .top, spacing: 24) {
                 fact(
-                    "internaldrive", title: "Tudo fica no seu Mac",
-                    text: "Os murais são guardados neste computador, só com você.")
+                    "internaldrive", title: "Murais no seu Mac",
+                    text: "Os murais são salvos neste computador e podem ter cópias no iCloud.")
                 fact(
-                    "icloud", title: "O iCloud é opcional",
-                    text: "Ligue só se quiser ver os murais em outros Macs. Desligado, nada sai daqui.")
+                    "icloud", title: "Sincronização pelo iCloud",
+                    text: "Os murais sincronizados ou compartilhados usam sua conta do iCloud.")
                 fact(
-                    "hand.raised", title: "A rede, só com permissão",
-                    text: "O que vem de fora só é buscado na rede depois que você permitir.")
+                    "hand.raised", title: "Conteúdo da internet",
+                    text: "Prévias de links, mapas, livros, música e tempo consultam serviços online.")
             }
             VStack(spacing: 12) {
                 Text("Escolha um tema, se quiser").font(.headline)
