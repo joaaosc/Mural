@@ -70,6 +70,15 @@ struct DiagramCanvasItem: View {
         if announces { AccessibilityNotification.Announcement("Diagrama redimensionado").post() }
     }
 
+    /// Move o diagrama por `delta` pontos do mural: o fim do arrasto e as ações de acessibilidade gravam pelo mesmo caminho, com o
+    /// nome "Mover Diagrama" no desfazer. Sem `onUpdate` (mural só leitura) não faz nada.
+    func nudge(by delta: CGSize) {
+        guard let onUpdate else { return }
+        var changed = item
+        changed.position = BoardPoint(x: item.position.x + delta.width, y: item.position.y + delta.height)
+        onUpdate(changed, .move)
+    }
+
     var body: some View {
         let live = shown
         let extent = live.extent
@@ -89,13 +98,7 @@ struct DiagramCanvasItem: View {
             .gesture(
                 DragGesture(coordinateSpace: .named(coordinateSpace))
                     .updating($translation) { value, state, _ in state = value.translation }
-                    .onEnded { value in
-                        guard let onUpdate else { return }
-                        var changed = item
-                        changed.position = BoardPoint(
-                            x: item.position.x + value.translation.width, y: item.position.y + value.translation.height)
-                        onUpdate(changed, .move)
-                    }
+                    .onEnded { value in nudge(by: value.translation) }
             )
             .onTapGesture(count: 2) { if canEdit { editing = true } }
             .onTapGesture { onSelect?(item.id) }
@@ -111,6 +114,8 @@ struct DiagramCanvasItem: View {
             .accessibilityLabel(accessibilityText)
             .accessibilityIdentifier("diagram-\(item.id.uuidString)")
             .accessibilityAction(named: "Editar diagrama") { if canEdit { editing = true } }
+            // Sem arrasto: as mesmas quatro ações de mover dos cartões (só com permissão de edição).
+            .nudgeActions(canEdit ? { nudge(by: $0) } : nil)
             .accessibilityAction(named: "Aumentar diagrama") { resize(by: 1.25, announces: true) }
             .accessibilityAction(named: "Diminuir diagrama") { resize(by: 0.8, announces: true) }
             .accessibilityAction(named: "Copiar como Mermaid") { Self.copyMermaid(of: item.diagram) }
