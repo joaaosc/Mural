@@ -431,10 +431,29 @@ private struct LoadedRootView: View {
         }
     }
 
-    /// Faixa discreta, sem botão: o mural espera o iCloud ou só pode ser visto. É a mesma regra de `canEdit`/`isAwaitingCloud`.
+    /// Faixa discreta: o andamento de uma importação (com Cancelar) ou de uma exportação, ou o mural que espera o iCloud ou só
+    /// pode ser visto. É a mesma regra de `canEdit`/`isAwaitingCloud`.
     @ViewBuilder
     private var editStatusBanner: some View {
-        if let progress = session.exportProgress {
+        if let progress = session.importProgress {
+            HStack(spacing: 10) {
+                ProgressView {
+                    Text(progress).font(.callout)
+                }
+                .controlSize(.small)
+                Button("Cancelar", action: session.cancelImport)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .accessibilityIdentifier("import-cancel")
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .glassEffect(.regular, in: .rect(cornerRadius: 20))
+            // Por fora do vidro: o grupo leva o andamento no rótulo e mantém o Cancelar como filho.
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(progress)
+            .accessibilityIdentifier("import-progress")
+        } else if let progress = session.exportProgress {
             ProgressView {
                 Text(progress).font(.callout)
             }
@@ -747,7 +766,7 @@ private struct LoadedRootView: View {
     private func importFilesResult(_ result: Result<[URL], any Error>) {
         switch result {
         case .success(let urls):
-            Task { await session.importFiles(from: urls) }
+            session.startFileImport(urls)
         case .failure(let error):
             if !error.isFileImporterCancellation { model.lastError = error.localizedDescription }
         }
@@ -963,8 +982,8 @@ private struct LoadedRootView: View {
                         onNewFolder: newFolderAction,
                         onAddFiles: { session.beginFileImport(folderID: currentFolderID) },
                         onAddPhotos: {
-                            session.beginPhotoImport(folderID: currentFolderID)
-                            isPhotoPickerPresented = true
+                            // Com outra importação em curso o seletor não abre: a sessão já avisou.
+                            if session.beginPhotoImport(folderID: currentFolderID) { isPhotoPickerPresented = true }
                         },
                         onAddReminders: { openReminderPicker() },
                         onAddCalendar: { openAppSource(.calendar) },

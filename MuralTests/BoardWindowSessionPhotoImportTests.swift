@@ -1,0 +1,157 @@
+import AppKit
+import Foundation
+import MuralKit
+import Testing
+import UniformTypeIdentifiers
+
+@testable import Mural
+
+/// A porta que segura os itens falsos do seletor: enquanto fechada, o item espera como o download de um original do iCloud Fotos.
+@MainActor
+final class PhotoImportGate {
+    var arrivals = 0
+    var isOpen = false
+    /// As cópias entregues à sessão, para conferir que nenhuma sobra no disco.
+    var delivered: [URL] = []
+}
+
+/// Item do seletor que entrega uma imagem local quando a porta abre e respeita o cancelamento como o `PhotosPickerItem`.
+@MainActor
+struct GatedPhotoSource: PhotoImportSource {
+    let image: URL
+    let gate: PhotoImportGate
+    var supportedContentTypes: [UTType] { [.png] }
+
+    func loadFileURL() async throws -> URL? {
+        gate.arrivals += 1
+        while !gate.isOpen { try await Task.sleep(for: .milliseconds(5)) }
+        let copy = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.copyItem(at: image, to: copy)
+        gate.delivered.append(copy)
+        return copy
+    }
+}
+
+@MainActor
+@Suite("Importação de Fotos na sessão: uma por vez, andamento e cancelar")
+struct BoardWindowSessionPhotoImportTests {
+    private struct Fixture {
+        let directory: URL
+        let session: BoardWindowSession
+        let model: BoardModel
+        let undo: UndoManager
+        let image: URL
+
+        func photos(_ count: Int, gate: PhotoImportGate) -> [GatedPhotoSource] {
+            Array(repeating: GatedPhotoSource(image: image, gate: gate), count: count)
+        }
+    }
+
+    private func makeFixture() async throws -> Fixture {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("photo-import-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Fotos")
+        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
+        await session.load()
+        let model = try #require(session.model)
+        let undo = UndoManager()
+        session.undoManager = undo
+        let bitmap = try #require(
+            NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4, bitsPerSample: 8, samplesPerPixel: 4,
+                hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        let image = directory.appendingPathComponent("foto.png")
+        try #require(bitmap.representation(using: .png, properties: [:])).write(to: image)
+        return Fixture(directory: directory, session: session, model: model, undo: undo, image: image)
+    }
+
+    @Test("uma segunda importação durante a primeira não a cancela nem perde o que ela trouxe")
+    func secondImportKeepsTheFirst() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let first = PhotoImportGate()
+        fixture.session.beginPhotoImport()
+        fixture.session.startPhotoImport(fixture.photos(2, gate: first))
+        await waitUntil("a primeira importação começou a baixar") { first.arrivals == 1 }
+
+        let second = PhotoImportGate()
+        second.isOpen = true
+        fixture.session.beginPhotoImport()
+        fixture.session.startPhotoImport(fixture.photos(1, gate: second))
+        first.isOpen = true
+
+        await waitUntil("as duas fotos da primeira importação entraram") { fixture.model.board.items.count == 2 }
+        #expect(fixture.model.board.items.count == 2)
+        #expect(second.arrivals == 0)
+        #expect(fixture.session.error != nil, "a segunda importação é recusada com um aviso, não em silêncio")
+    }
+
+    @Test("trocar de aba durante a importação não descarta o que ela trouxe")
+    func tabSwitchKeepsTheImport() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let gate = PhotoImportGate()
+        fixture.session.beginPhotoImport()
+        fixture.session.startPhotoImport(fixture.photos(2, gate: gate))
+        await waitUntil("a importação começou a baixar") { gate.arrivals == 1 }
+
+        fixture.session.invalidatePresentation()
+        gate.isOpen = true
+
+        await waitUntil("as duas fotos entraram no mural") { fixture.model.board.items.count == 2 }
+        #expect(fixture.model.board.items.count == 2)
+    }
+
+    @Test("a faixa mostra o andamento, some no fim, e a importação inteira é uma entrada do desfazer")
+    func progressAppearsAndClears() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let gate = PhotoImportGate()
+        #expect(fixture.session.beginPhotoImport())
+        fixture.session.startPhotoImport(fixture.photos(3, gate: gate))
+        await waitUntil("a importação começou a baixar") { gate.arrivals == 1 }
+        #expect(fixture.session.importProgress == "Importando 1 de 3 fotos…")
+
+        // Com uma em curso, nem Fotos nem Arquivos abrem o painel.
+        #expect(!fixture.session.beginPhotoImport())
+        fixture.session.beginFileImport()
+        #expect(!fixture.session.isImporterPresented)
+
+        gate.isOpen = true
+        await waitUntil("a faixa sumiu") { fixture.session.importProgress == nil }
+        await waitUntil("as três fotos entraram no mural") { fixture.model.board.items.count == 3 }
+        #expect(fixture.undo.undoActionName == "Importar Fotos")
+        fixture.undo.undo()
+        #expect(fixture.model.board.items.isEmpty)
+        #expect(!fixture.undo.canUndo)
+        // Terminada, a próxima importação abre de novo.
+        #expect(fixture.session.beginPhotoImport())
+    }
+
+    @Test("cancelar não acrescenta nada, não deixa entrada de desfazer e apaga as cópias já recebidas")
+    func cancelLeavesBoardCoherent() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let arrived = PhotoImportGate()
+        arrived.isOpen = true
+        let pending = PhotoImportGate()
+        fixture.session.beginPhotoImport()
+        fixture.session.startPhotoImport(
+            [GatedPhotoSource(image: fixture.image, gate: arrived), GatedPhotoSource(image: fixture.image, gate: pending)])
+        await waitUntil("a segunda foto começou a baixar") { pending.arrivals == 1 }
+        #expect(arrived.delivered.count == 1)
+
+        fixture.session.cancelImport()
+        #expect(fixture.session.importProgress == "Cancelando a importação…")
+        await waitUntil("a faixa sumiu") { fixture.session.importProgress == nil }
+
+        #expect(fixture.model.board.items.isEmpty)
+        #expect(!fixture.undo.canUndo)
+        await waitUntil("a cópia recebida foi apagada") {
+            arrived.delivered.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) }
+        }
+        #expect(fixture.session.beginPhotoImport(), "depois de cancelar, a próxima importação abre")
+    }
+}

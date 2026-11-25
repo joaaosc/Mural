@@ -160,6 +160,9 @@ final class BoardWindowSession {
     /// Frase de progresso da exportação ou do envio de imagem e de cópia ("Preparando imagem…"); `nil` sem nada em andamento.
     /// Mostrada numa faixa discreta no topo da janela; também bloqueia uma segunda exportação ou envio.
     var exportProgress: String?
+    /// Andamento da importação de Fotos ou de Arquivos em curso ("Importando 3 de 10 fotos…"); `nil` sem nenhuma. A faixa do topo
+    /// o mostra com Cancelar (`cancelImport`).
+    private(set) var importProgress: String?
     /// Aviso leve depois de uma exportação (mural grande, miniaturas em cinza); some sozinho.
     var exportWarning: String?
     private(set) var isFinishingExport = false
@@ -230,6 +233,7 @@ final class BoardWindowSession {
     /// Prazo para esperar o fechamento de outra janela do mesmo mural antes de carregar; passou dele, erro em vez do mural velho.
     private static let closingWaitDeadline = Duration.seconds(15)
     @ObservationIgnored private var exportTask: Task<Void, Never>?
+    /// A importação em curso, de Fotos ou de Arquivos (`startImport`). Uma por vez: a segunda é recusada.
     @ObservationIgnored private var photoImportTask: Task<Void, Never>?
     @ObservationIgnored private var photoImportOperationID: UUID?
     @ObservationIgnored private let cleanupTransferOperation: @Sendable (URL) async throws -> Void
@@ -853,7 +857,7 @@ final class BoardWindowSession {
         folderID: UUID? = nil, types: [UTType] = PasteboardImporter.importableTypes, anchor: BoardPoint? = nil,
         asContacts: Bool = false
     ) {
-        guard !isClosed else { return }
+        guard !isClosed, !refusesImportWhileBusy() else { return }
         importContentTypes = types
         importsContacts = asContacts
         importDestination = BoardImportDestination(
@@ -868,41 +872,67 @@ final class BoardWindowSession {
     /// Captures the same destination contract for the Photos picker. The
     /// picker may outlive the current folder view, so its result is never
     /// routed using `currentFolderID` after presentation.
-    func beginPhotoImport(folderID: UUID? = nil) {
-        guard !isClosed else { return }
+    /// Devolve `false` quando não há o que abrir: janela fechada ou outra importação em curso (o aviso já foi dado).
+    @discardableResult
+    func beginPhotoImport(folderID: UUID? = nil) -> Bool {
+        guard !isClosed, !refusesImportWhileBusy() else { return false }
         importDestination = BoardImportDestination(
             route: route,
             boardID: boardID,
             presentationEpoch: presentationEpoch,
             folderID: folderID,
             anchor: visibleBoardAnchor)
+        return true
     }
 
     /// Invalidates callbacks belonging to a panel/session that is no longer
     /// current without coupling that decision to autosave revisions.
+    /// A importação já em curso não é cancelada aqui: o destino dela foi conferido quando o seletor fechou, e o modelo continua
+    /// na sessão com a aba no fundo, então o que ela copiou entra no mural mesmo assim. Só o fechamento da janela a cancela.
     func invalidatePresentation() {
-        photoImportTask?.cancel()
-        photoImportTask = nil
-        photoImportOperationID = nil
         presentationEpoch = UUID()
     }
 
-    /// Keeps ownership of the PhotosPicker task in the session so a tab switch
-    /// or window close can cancel it before staging more files.
+    /// A sessão é dona da tarefa: o fechamento da janela a cancela e espera, e a faixa do topo mostra o andamento.
     func startPhotoImport(_ items: [some PhotoImportSource], animation: Animation? = nil) {
-        photoImportTask?.cancel()
+        startImport { [weak self] in await self?.importPhotos(items, animation: animation) }
+    }
+
+    func startFileImport(_ urls: [URL]) {
+        startImport { [weak self] in await self?.importFiles(from: urls) }
+    }
+
+    private func startImport(_ operation: @escaping @MainActor () async -> Void) {
+        // Antes, uma importação nova cancelava a anterior e jogava fora em silêncio o que ela já tinha copiado.
+        guard !refusesImportWhileBusy() else { return }
         let operationID = UUID()
         photoImportOperationID = operationID
         photoImportTask = Task { @MainActor [weak self] in
-            guard let self else { return }
             defer {
-                if self.photoImportOperationID == operationID {
-                    self.photoImportTask = nil
-                    self.photoImportOperationID = nil
+                if self?.photoImportOperationID == operationID {
+                    self?.photoImportTask = nil
+                    self?.photoImportOperationID = nil
                 }
             }
-            await importPhotos(items, animation: animation)
+            await operation()
         }
+    }
+
+    /// Uma importação por vez: com outra em curso, avisa e devolve `true`. Recusar no começo (antes de abrir o painel) evita que a
+    /// pessoa escolha arquivos que não seriam importados.
+    private func refusesImportWhileBusy() -> Bool {
+        guard photoImportTask != nil else { return false }
+        error = "Uma importação já está em andamento. Espere ela terminar ou cancele-a antes de importar de novo."
+        return true
+    }
+
+    /// Cancelar da faixa do topo. Tudo ou nada: o que já foi copiado é apagado e nada entra no mural, então não há entrada de
+    /// desfazer pela metade nem cartão de uma seleção que a pessoa desistiu de trazer. As fotos continuam no Fotos.
+    func cancelImport() {
+        guard let photoImportTask, !photoImportTask.isCancelled else { return }
+        photoImportTask.cancel()
+        importProgress = "Cancelando a importação…"
+        AccessibilityNotification.Announcement("Importação cancelada").post()
     }
 
     /// Importa os arquivos escolhidos no painel; a importação inteira é uma entrada do desfazer ("Importar Arquivos").
@@ -930,17 +960,27 @@ final class BoardWindowSession {
             return
         }
 
+        let progress = urls.count == 1 ? "Importando 1 arquivo…" : "Importando \(urls.count) arquivos…"
+        importProgress = progress
+        AccessibilityNotification.Announcement(progress).post()
+        defer { importProgress = nil }
         // O escopo de segurança fica aberto durante toda a cópia, que roda fora do Main Actor.
         let prepared = await SecurityScopedAccess.withAccess(to: urls) {
             await model.prepareFiles(urls, parentID: destination.folderID)
         }
-        guard !isClosed, boardID == destination.boardID, presentationEpoch == destination.presentationEpoch else {
+        // Cancelada (pela pessoa ou pelo fechamento da janela): tudo ou nada, como nas Fotos. A troca de aba não descarta.
+        guard !Task.isCancelled else {
+            model.discard(prepared)
+            return
+        }
+        guard !isClosed, boardID == destination.boardID else {
             model.discard(prepared)
             error = "A importação foi descartada porque o mural mudou enquanto o painel estava aberto."
             return
         }
         let created = model.commit(prepared, into: destination.folderID, at: destination.anchor)
         recordCreation("Importar Arquivos", items: Set(created.map(\.id)))
+        AccessibilityNotification.Announcement("Importação concluída").post()
         captureBoardIfNeeded()
     }
 
@@ -964,6 +1004,8 @@ final class BoardWindowSession {
             return
         }
 
+        AccessibilityNotification.Announcement(items.count == 1 ? "Importando 1 foto" : "Importando \(items.count) fotos").post()
+        defer { importProgress = nil }
         let operationID = UUID()
         let stagingDirectory: URL
         do {
@@ -993,6 +1035,7 @@ final class BoardWindowSession {
         for (index, pickerItem) in items.enumerated() {
             do {
                 try Task.checkCancellation()
+                importProgress = items.count == 1 ? "Importando 1 foto…" : "Importando \(index + 1) de \(items.count) fotos…"
                 guard
                     let contentType = pickerItem.supportedContentTypes.first(where: {
                         ContentClassifier.kind(for: $0) == .image || ContentClassifier.kind(for: $0) == .video
@@ -1044,6 +1087,7 @@ final class BoardWindowSession {
                 }
                 alreadyReservedBytes = updatedReservation
             } catch is CancellationError {
+                // Tudo ou nada (`cancelImport`): os `defer` acima apagam as cópias já recebidas e a pasta de preparo.
                 return
             } catch {
                 let reason = PhotoImportDiagnostics.reason(for: error)
@@ -1055,9 +1099,9 @@ final class BoardWindowSession {
         }
 
         guard !Task.isCancelled else { return }
+        // Sem conferir `presentationEpoch`: trocar de aba durante a cópia não descarta o que já chegou (`invalidatePresentation`).
         guard !isClosed,
             boardID == destination.boardID,
-            presentationEpoch == destination.presentationEpoch,
             let model = self.model
         else {
             return
@@ -1067,10 +1111,7 @@ final class BoardWindowSession {
             model.discard(prepared)
             return
         }
-        guard !isClosed,
-            boardID == destination.boardID,
-            presentationEpoch == destination.presentationEpoch
-        else {
+        guard !isClosed, boardID == destination.boardID else {
             model.discard(prepared)
             return
         }
@@ -1078,6 +1119,7 @@ final class BoardWindowSession {
             model.commit(prepared, into: destination.folderID, at: destination.anchor)
         }
         recordCreation("Importar Fotos", items: Set(created.map(\.id)))
+        AccessibilityNotification.Announcement("Importação concluída").post()
         let allFailures = failures + prepared.failures
         if !allFailures.isEmpty {
             // As falhas anteriores já trazem o motivo no próprio texto.
