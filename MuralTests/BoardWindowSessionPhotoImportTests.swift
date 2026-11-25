@@ -145,6 +145,9 @@ struct BoardWindowSessionPhotoImportTests {
 
         fixture.session.cancelImport()
         #expect(fixture.session.importProgress == "Cancelando a importação…")
+        // Enquanto o cancelamento termina, a recusa pede para esperar, não para cancelar de novo.
+        #expect(!fixture.session.beginPhotoImport())
+        #expect(fixture.session.error?.contains("sendo cancelada") == true)
         await waitUntil("a faixa sumiu") { fixture.session.importProgress == nil }
 
         #expect(fixture.model.board.items.isEmpty)

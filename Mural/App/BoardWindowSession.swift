@@ -921,8 +921,12 @@ final class BoardWindowSession {
     /// Uma importação por vez: com outra em curso, avisa e devolve `true`. Recusar no começo (antes de abrir o painel) evita que a
     /// pessoa escolha arquivos que não seriam importados.
     private func refusesImportWhileBusy() -> Bool {
-        guard photoImportTask != nil else { return false }
-        error = "Uma importação já está em andamento. Espere ela terminar ou cancele-a antes de importar de novo."
+        guard let photoImportTask else { return false }
+        // Já cancelada, ela só espera o item em curso voltar: pedir para cancelar de novo não ajudaria.
+        error =
+            photoImportTask.isCancelled
+            ? "A importação anterior ainda está sendo cancelada. Espere um instante e tente de novo."
+            : "Uma importação já está em andamento. Espere ela terminar ou cancele-a antes de importar de novo."
         return true
     }
 
