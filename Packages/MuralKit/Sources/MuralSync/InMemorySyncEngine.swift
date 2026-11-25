@@ -29,6 +29,9 @@ public actor InMemorySyncEngine {
     /// O que este Mac ainda precisa enviar, como o `CKSyncEngine` o guarda: o coordenador diz o que é pendente, o motor decide quando
     /// enviar.
     public private(set) var pending = Set<PendingChange>()
+    /// As gravações cujo registro o coordenador está montando em `sendOnce()`, com `true` quando `add(_:)` as pôs de novo na espera,
+    /// como no `CloudKitSyncEngine`: num conjunto, a pendência reposta não se distingue da que já estava.
+    private var savesBeingBuilt: [CloudRecordID: Bool] = [:]
     /// Quem recebe os convites que cada busca traz; sem ninguém ligado, eles são descartados, como no `CloudKitSyncEngine`.
     private var shareHandler: (@Sendable ([ShareSummary]) -> Void)?
 
@@ -50,6 +53,7 @@ public actor InMemorySyncEngine {
 
     /// Acrescenta pendências, como o app faz com o que `BoardSyncCoordinator.pendingChanges(for:)` devolve depois de gravar o mural.
     public func add(_ changes: Set<PendingChange>) {
+        for case .save(let id) in changes where savesBeingBuilt[id] != nil { savesBeingBuilt[id] = true }
         pending.formUnion(changes)
     }
 
@@ -108,24 +112,23 @@ public actor InMemorySyncEngine {
         let attempted = pending.sorted(by: Self.isOrdered)
         var records: [CloudRecord] = []
         var deletions: [CloudRecordID] = []
-        var dropped = Set<PendingChange>()
         for change in attempted {
             switch change {
             case .save(let id):
+                savesBeingBuilt[id] = false
+                defer { savesBeingBuilt[id] = nil }
                 do {
                     if let record = try await coordinator.record(for: id) {
                         records.append(record)
-                    } else {
-                        dropped.insert(change)
+                        continue
                     }
-                } catch CardRecordMappingError.recordTooLarge {
-                    dropped.insert(change)
-                }
+                } catch CardRecordMappingError.recordTooLarge {}
+                // Fica na fila se a pessoa a gravou de novo enquanto o coordenador montava: ele pode ter lido o mural antes dela.
+                if savesBeingBuilt[id] != true { pending.remove(change) }
             case .delete(let id):
                 deletions.append(id)
             }
         }
-        pending.subtract(dropped)
         guard !records.isEmpty || !deletions.isEmpty else { return false }
 
         let result = await cloud.send(saving: records, deleting: deletions, as: user)

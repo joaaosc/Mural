@@ -1367,6 +1367,31 @@ struct TwoMacsTests {
         #expect(titles(await macs.owner.board) == ["Base", "Da convidada durante a permissão"])
     }
 
+    @Test("Edição gravada enquanto o coordenador monta o registro do mesmo cartão continua na fila, mesmo se o que ele leu não é enviado")
+    func editWhileTheRecordIsBuiltStaysPending() async throws {
+        let macs = try await TwoMacs.make(board: board(note("Base")))
+        defer { macs.cleanUp() }
+        try await macs.settle()
+        let huge = note("Gigante", text: String(repeating: "x", count: CardRecordMapping.maximumFieldBytes + 100), x: 200)
+        try await macs.owner.edit { $0.add(huge) }
+        let save = PendingChange.save(CloudRecordID(zone: macs.ownerZone, name: huge.id.uuidString))
+        #expect(await macs.owner.engine.pending == [save])
+
+        // O coordenador lê o mural com o cartão grande demais e fica esperando; a pessoa o encurta nesse meio-tempo.
+        let gate = SyncTestGate()
+        await macs.owner.host.holdAfterReading(gate)
+        let sending = Task { try await macs.owner.engine.sendChanges() }
+        await gate.waitUntilHolding()
+        try await macs.owner.edit { change(&$0, huge.id) { $0.text = "curto" } }
+        await gate.release()
+        try await sending.value
+
+        #expect(await macs.owner.engine.pending.contains(save), "o registro recusado era o de antes da edição, e ela não sai da fila")
+        try await macs.settle()
+        await macs.expectConverged()
+        #expect(titles(await macs.guest.board) == ["Base", "Gigante"])
+    }
+
     // MARK: Propriedade
 
     /// Uma edição pseudoaleatória: criar post-it, nota, pasta ou texto livre; editar texto; mover; levar ao topo; redimensionar;
