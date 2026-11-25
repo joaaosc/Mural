@@ -889,7 +889,7 @@ final class BoardWindowSession {
 
     /// Keeps ownership of the PhotosPicker task in the session so a tab switch
     /// or window close can cancel it before staging more files.
-    func startPhotoImport(_ items: [PhotosPickerItem], animation: Animation? = nil) {
+    func startPhotoImport(_ items: [some PhotoImportSource], animation: Animation? = nil) {
         photoImportTask?.cancel()
         let operationID = UUID()
         photoImportOperationID = operationID
@@ -947,7 +947,7 @@ final class BoardWindowSession {
     /// Loads selected PhotosPicker items through file-backed transfer, stages
     /// them inside the app container, then commits typed files in selection
     /// order. A failed item is reported while successful items remain usable.
-    func importPhotos(_ items: [PhotosPickerItem], animation: Animation? = nil) async {
+    func importPhotos(_ items: [some PhotoImportSource], animation: Animation? = nil) async {
         guard !items.isEmpty, let destination = importDestination else { return }
         importDestination = nil
         isImporterPresented = false
@@ -1006,19 +1006,19 @@ final class BoardWindowSession {
                 }
                 PhotoImportDiagnostics.log.info(
                     "Item \(index + 1, privacy: .public): carregando \(contentType.identifier, privacy: .public)")
-                guard let loaded = try await pickerItem.loadTransferable(type: PhotoPickerFile.self) else {
+                guard let loadedURL = try await pickerItem.loadFileURL() else {
                     PhotoImportDiagnostics.log.error(
                         "Item \(index + 1, privacy: .public): loadTransferable devolveu nil para \(contentType.identifier, privacy: .public)"
                     )
                     failures.append(PhotoImportDiagnostics.label(forItemAt: index, reason: .noRepresentation))
                     continue
                 }
-                PhotoImportCleanup.register(loaded.fileURL)
-                receivedFiles.append(loaded.fileURL)
+                PhotoImportCleanup.register(loadedURL)
+                receivedFiles.append(loadedURL)
                 let fileSize: Int64
                 do {
                     fileSize = try PhotoImportCapacityPolicy.validate(
-                        fileAt: loaded.fileURL,
+                        fileAt: loadedURL,
                         alreadyReservedBytes: alreadyReservedBytes)
                 } catch let capacityError as PhotoImportCapacityError {
                     failures.append(PhotoImportCapacityPolicy.message(for: capacityError))
@@ -1026,7 +1026,7 @@ final class BoardWindowSession {
                 }
                 try Task.checkCancellation()
                 let stagedURL = try await PhotoImportStaging.copy(
-                    loaded.fileURL,
+                    loadedURL,
                     to: stagingDirectory,
                     index: index,
                     contentTypeIdentifier: contentType.identifier)

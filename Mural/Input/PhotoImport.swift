@@ -1,5 +1,7 @@
 import CoreTransferable
 import Foundation
+import PhotosUI
+import SwiftUI
 import Synchronization
 import UniformTypeIdentifiers
 import os
@@ -46,6 +48,20 @@ struct PhotoPickerFile: Transferable, Sendable {
         let destination = directory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.copyItem(at: source, to: destination)
         self.fileURL = destination
+    }
+}
+
+/// O que a importação de Fotos usa de um item do seletor: os tipos que ele oferece e o arquivo já copiado para o app. Os testes
+/// da sessão entregam um arquivo local no lugar do `PhotosPickerItem`, que só carrega com a fototeca de verdade.
+protocol PhotoImportSource: Sendable {
+    var supportedContentTypes: [UTType] { get }
+    /// A cópia do arquivo numa pasta do app, ou `nil` quando o item não tem a representação pedida.
+    func loadFileURL() async throws -> URL?
+}
+
+extension PhotosPickerItem: PhotoImportSource {
+    func loadFileURL() async throws -> URL? {
+        try await loadTransferable(type: PhotoPickerFile.self)?.fileURL
     }
 }
 
