@@ -28,11 +28,14 @@ extension BoardWindowSession {
         return true
     }
 
-    /// Uma cópia do diagrama, um pouco deslocada, como entrada única de desfazer.
+    /// Uma cópia do diagrama, um pouco deslocada, como entrada única de desfazer. Se o diagrama já não está no mural (a folha de
+    /// edição o devolve depois de apagado em outro Mac), não é cópia: entra onde estava, como "Inserir Diagrama".
     func duplicateDiagram(_ item: BoardDiagram) {
-        let offset = 40.0
+        let isReturning = model?.board.diagrams.contains { $0.id == item.id } != true
+        let offset = isReturning ? 0.0 : 40.0
         _ = addDiagram(
-            item.diagram, at: BoardPoint(x: item.position.x + offset, y: item.position.y + offset), undoName: "Duplicar Diagrama")
+            item.diagram, at: BoardPoint(x: item.position.x + offset, y: item.position.y + offset),
+            undoName: isReturning ? "Inserir Diagrama" : "Duplicar Diagrama")
     }
 
     func deleteDiagram(_ id: UUID) {

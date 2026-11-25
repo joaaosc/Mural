@@ -385,4 +385,31 @@ struct DiagramSessionTests {
         fixture.model.isReadOnly = true
         #expect(!content.insertAsNew(edited), "mural só leitura não ganha diagrama: a folha avisa em vez de fechar")
     }
+
+    @Test("Duplicar desloca 40 pt; inserir o diagrama apagado entra onde estava, com o mesmo tamanho e o nome \"Inserir Diagrama\"")
+    func duplicateShiftsButReturningDoesNot() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        let source = Diagram(nodes: [.init(id: "A", label: "A"), .init(id: "B", label: "B", x: 200)])
+        grouped(fixture) { _ = session.addDiagram(source, at: BoardPoint(x: 120, y: 80)) }
+        let original = try #require(fixture.model.board.diagrams.first)
+
+        // Duplicar um diagrama que está no mural: cópia deslocada, "Duplicar Diagrama".
+        grouped(fixture) { session.duplicateDiagram(original) }
+        let copy = try #require(fixture.model.board.diagrams.first { $0.id != original.id })
+        #expect(copy.position == BoardPoint(x: 160, y: 120))
+        #expect(fixture.undo.undoActionName == "Duplicar Diagrama")
+
+        // Outro Mac apaga o original; a folha o devolve com o conteúdo editado.
+        #expect(fixture.model.deleteDiagram(id: original.id))
+        var edited = original
+        edited.diagram = Diagram(nodes: [.init(id: "A", label: "A"), .init(id: "B", label: "B", x: 400)])
+        grouped(fixture) { session.duplicateDiagram(edited) }
+        let returned = try #require(fixture.model.board.diagrams.first { $0.id != copy.id })
+        #expect(returned.id != original.id)
+        #expect(returned.position == original.position, "volta onde estava, sem o deslocamento da cópia")
+        #expect(returned.diagram.extent == edited.diagram.extent, "o tamanho é o do diagrama editado")
+        #expect(fixture.undo.undoActionName == "Inserir Diagrama")
+    }
 }
