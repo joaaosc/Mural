@@ -412,4 +412,28 @@ struct DiagramSessionTests {
         #expect(returned.diagram.extent == edited.diagram.extent, "o tamanho é o do diagrama editado")
         #expect(fixture.undo.undoActionName == "Inserir Diagrama")
     }
+
+    @Test("Mover o diagrama sem arrastar grava pela sessão como \"Mover Diagrama\"; sem permissão de edição o mural fica como estava")
+    func nudgeThroughTheSession() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        grouped(fixture) { _ = session.addDiagram(Diagram(nodes: [.init(id: "A", label: "A")]), at: BoardPoint(x: 10, y: 10)) }
+        let original = try #require(fixture.model.board.diagrams.first)
+        let step = NudgeDirection.right.offset(step: NudgeDirection.accessibilityStep)
+
+        // Sem `onUpdate` (mural só leitura) o item não grava nada.
+        DiagramCanvasItem(item: original, coordinateSpace: "teste", onUpdate: nil, onDelete: nil).nudge(by: step)
+        #expect(fixture.model.board.diagrams.first?.position == original.position)
+        #expect(!fixture.undo.canUndo || fixture.undo.undoActionName != "Mover Diagrama")
+
+        // Com a ação da sessão, a mesma chamada move o diagrama e entra no desfazer.
+        let editable = DiagramCanvasItem(
+            item: original, coordinateSpace: "teste", onUpdate: session.diagramUpdateAction, onDelete: nil)
+        grouped(fixture) { editable.nudge(by: step) }
+        #expect(fixture.model.board.diagrams.first?.position == BoardPoint(x: 50, y: 10))
+        #expect(fixture.undo.undoActionName == "Mover Diagrama")
+        fixture.undo.undo()
+        #expect(fixture.model.board.diagrams.first?.position == original.position)
+    }
 }

@@ -32,10 +32,4 @@ struct DiagramNudgeTests {
         #expect(received.allSatisfy { $0.1 == .move && $0.1.undoName == "Mover Diagrama" })
         #expect(received.allSatisfy { $0.0.id == original.id && $0.0.diagram == original.diagram }, "só a posição muda")
     }
-
-    @Test("Sem permissão de edição nada é gravado")
-    func readOnlyDoesNothing() {
-        let item = makeItem(BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "A")])), onUpdate: nil)
-        item.nudge(by: CGSize(width: 40, height: 0))
-    }
 }
