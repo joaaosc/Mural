@@ -1448,9 +1448,21 @@ public final class BoardModel {
 
     /// Insere um lote calculando as vagas livres uma única vez contra o snapshot atual dos cartões raiz.
     /// Itens que já pertencem a uma pasta não participam do posicionamento do mural.
+    ///
+    /// Cartão cujo pai deixou de ser uma pasta válida (apagada em outro Mac enquanto a folha estava aberta, por exemplo) entra
+    /// solto no mural: um cartão sem pai é invisível e a validação do pacote recusa o mural inteiro por causa dele. A regra mora
+    /// aqui, no funil, para valer para todo chamador, e o lote continua sendo uma única entrada de desfazer.
     func insertBatch(_ items: [BoardItem], anchor: BoardPoint? = nil) -> [BoardItem] {
         guard !items.isEmpty else { return [] }
         var placed = items
+        if placed.contains(where: { $0.parentID != nil }) {
+            // `uniquingKeysWith`: o mural lido de arquivo ou do iCloud pode trazer ids repetidos e `uniqueKeysWithValues` cai com eles.
+            let byID = Dictionary((board.items + placed).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            for index in placed.indices where placed[index].parentID != nil && !Board.hasValidParentChain(placed[index], in: byID) {
+                placed[index].parentID = nil
+                placed[index].folderPosition = nil
+            }
+        }
         let rootIndices = placed.indices.filter { placed[$0].parentID == nil }
         if !rootIndices.isEmpty {
             // Texto livre e diagrama do mural solto também ocupam lugar: o cartão novo não nasce por cima deles.
