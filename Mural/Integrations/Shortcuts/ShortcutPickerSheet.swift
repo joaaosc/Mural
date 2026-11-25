@@ -35,9 +35,8 @@ struct ShortcutPickerSheet: View {
             Divider()
             content
             if let errorMessage {
-                Text(errorMessage)
+                ErrorMessageLabel(errorMessage)
                     .font(.callout)
-                    .foregroundStyle(.red)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 12)
                     .accessibilityIdentifier("shortcut-picker-error")

@@ -31,10 +31,8 @@ struct DiagramEditorSheet: View {
             }
             Divider()
             if let saveError {
-                Label(saveError, systemImage: "exclamationmark.triangle.fill")
+                ErrorMessageLabel(saveError)
                     .font(.callout)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding([.horizontal, .top])
                     .accessibilityIdentifier("diagram-editor-save-error")

@@ -27,9 +27,8 @@ struct VoiceMemoSheet: View {
                 onDrop: handleDrop,
                 onAudioProviders: handleProviders)
             if let errorMessage {
-                Text(errorMessage)
+                ErrorMessageLabel(errorMessage)
                     .font(.callout)
-                    .foregroundStyle(.red)
                     .padding(.horizontal, 12)
                     .accessibilityIdentifier("voice-memo-error")
             }

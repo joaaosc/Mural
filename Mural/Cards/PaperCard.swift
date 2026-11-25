@@ -19,6 +19,10 @@ struct PaperCard: View {
     /// tem corpo. Recebe o tamanho porque quanto cabe depende do quadro, e só se dobra o começo que cabe nele.
     let preview: (CGSize) -> NoteCardPreview.Folded?
 
+    /// A cor do papel tingido só chega pela tinta: com "Diferenciar sem cor" entra a bolinha com o símbolo da cor (a dos outros
+    /// cartões, `ColorTagDot`).
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+
     var body: some View {
         GeometryReader { proxy in
             let folded = preview(proxy.size)
@@ -38,6 +42,7 @@ struct PaperCard: View {
             }
         }
         .paperSheet(tint: tint?.color)
+        .colorTagDot(differentiateWithoutColor ? tint : nil)
     }
 }
 

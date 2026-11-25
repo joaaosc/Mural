@@ -19,9 +19,8 @@ struct SidebarOrganizationNotice: View {
                 .accessibilityLabel(Self.message)
                 .accessibilityIdentifier("sidebar-organization-readonly")
             if organization.startOverFailed {
-                Text(Self.failureMessage)
+                ErrorMessageLabel(Self.failureMessage)
                     .font(.caption)
-                    .foregroundStyle(.red)
                     .accessibilityIdentifier("sidebar-organization-reset-failed")
             }
             // O alvo de clique de 28 pt vai DENTRO do rótulo: um `frame` por fora do botão não aumenta a área clicável.

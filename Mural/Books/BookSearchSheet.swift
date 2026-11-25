@@ -46,9 +46,8 @@ private struct BookSearchContent: View {
                 preview.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             if let message = errorMessage ?? model.statusMessage {
-                Text(message)
+                ErrorMessageLabel(message)
                     .font(.callout)
-                    .foregroundStyle(.red)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 12)
                     .accessibilityIdentifier("book-search-error")
