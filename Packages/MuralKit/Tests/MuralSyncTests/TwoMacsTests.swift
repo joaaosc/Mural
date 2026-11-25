@@ -1392,6 +1392,36 @@ struct TwoMacsTests {
         #expect(titles(await macs.guest.board) == ["Base", "Gigante"])
     }
 
+    @Test("Duas montagens do mesmo registro ao mesmo tempo: a que termina primeiro não apaga a marca da edição gravada na espera")
+    func editWhileTheSameRecordIsBuiltTwiceStaysPending() async throws {
+        let macs = try await TwoMacs.make(board: board(note("Base")))
+        defer { macs.cleanUp() }
+        try await macs.settle()
+        let huge = note("Gigante", text: String(repeating: "x", count: CardRecordMapping.maximumFieldBytes + 100), x: 200)
+        try await macs.owner.edit { $0.add(huge) }
+        let save = PendingChange.save(CloudRecordID(zone: macs.ownerZone, name: huge.id.uuidString))
+
+        // Dois envios montam o mesmo cartão grande demais; cada um lê o mural e fica esperando. A pessoa o encurta nesse meio-tempo.
+        let first = SyncTestGate()
+        await macs.owner.host.holdAfterReading(first)
+        let firstSending = Task { try await macs.owner.engine.sendChanges() }
+        await first.waitUntilHolding()
+        let second = SyncTestGate()
+        await macs.owner.host.holdAfterReading(second)
+        let secondSending = Task { try await macs.owner.engine.sendChanges() }
+        await second.waitUntilHolding()
+        try await macs.owner.edit { change(&$0, huge.id) { $0.text = "curto" } }
+        await second.release()
+        try await secondSending.value
+        await first.release()
+        try await firstSending.value
+
+        #expect(await macs.owner.engine.pending.contains(save), "a montagem que terminou antes não apaga a marca da outra")
+        try await macs.settle()
+        await macs.expectConverged()
+        #expect(titles(await macs.guest.board) == ["Base", "Gigante"])
+    }
+
     // MARK: Propriedade
 
     /// Uma edição pseudoaleatória: criar post-it, nota, pasta ou texto livre; editar texto; mover; levar ao topo; redimensionar;

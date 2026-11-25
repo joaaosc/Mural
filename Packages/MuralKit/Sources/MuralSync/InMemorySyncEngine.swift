@@ -29,9 +29,9 @@ public actor InMemorySyncEngine {
     /// O que este Mac ainda precisa enviar, como o `CKSyncEngine` o guarda: o coordenador diz o que é pendente, o motor decide quando
     /// enviar.
     public private(set) var pending = Set<PendingChange>()
-    /// As gravações cujo registro o coordenador está montando em `sendOnce()`, com `true` quando `add(_:)` as pôs de novo na espera,
-    /// como no `CloudKitSyncEngine`: num conjunto, a pendência reposta não se distingue da que já estava.
-    private var savesBeingBuilt: [CloudRecordID: Bool] = [:]
+    /// As gravações cujo registro o coordenador está montando em `sendOnce()` e as que voltaram à fila na espera, como no
+    /// `CloudKitSyncEngine`: num conjunto, a pendência reposta não se distingue da que já estava.
+    private var saveBuilds = PendingSaveBuilds()
     /// Quem recebe os convites que cada busca traz; sem ninguém ligado, eles são descartados, como no `CloudKitSyncEngine`.
     private var shareHandler: (@Sendable ([ShareSummary]) -> Void)?
 
@@ -53,7 +53,7 @@ public actor InMemorySyncEngine {
 
     /// Acrescenta pendências, como o app faz com o que `BoardSyncCoordinator.pendingChanges(for:)` devolve depois de gravar o mural.
     public func add(_ changes: Set<PendingChange>) {
-        for case .save(let id) in changes where savesBeingBuilt[id] != nil { savesBeingBuilt[id] = true }
+        saveBuilds.noteQueued(changes)
         pending.formUnion(changes)
     }
 
@@ -115,8 +115,8 @@ public actor InMemorySyncEngine {
         for change in attempted {
             switch change {
             case .save(let id):
-                savesBeingBuilt[id] = false
-                defer { savesBeingBuilt[id] = nil }
+                saveBuilds.begin(id)
+                defer { saveBuilds.end(id) }
                 do {
                     if let record = try await coordinator.record(for: id) {
                         records.append(record)
@@ -124,7 +124,7 @@ public actor InMemorySyncEngine {
                     }
                 } catch CardRecordMappingError.recordTooLarge {}
                 // Fica na fila se a pessoa a gravou de novo enquanto o coordenador montava: ele pode ter lido o mural antes dela.
-                if savesBeingBuilt[id] != true { pending.remove(change) }
+                if !saveBuilds.wasRequeued(id) { pending.remove(change) }
             case .delete(let id):
                 deletions.append(id)
             }

@@ -59,10 +59,9 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     /// Gravações cujo registro não foi montado neste envio por um erro que pode passar (`CloudKitMapping.dropsPendingSave`): ficam na
     /// fila do motor, mas fora dos lotes até o envio acabar (`didSendChanges`), senão o motor pediria o mesmo lote sem fim.
     private var deferredSaves: Set<CKRecord.ID> = []
-    /// As gravações cujo registro o coordenador está montando (`record(for:engine:)`), com `true` quando `add(_:)` as pôs na fila de
-    /// novo durante a espera. O `CKSyncEngine` guarda uma pendência por registro, e o retrato da fila de antes da espera (o da troca
-    /// de pendências) não distingue a reposta da que já estava.
-    private var savesBeingBuilt: [CloudRecordID: Bool] = [:]
+    /// As gravações cujo registro o coordenador está montando (`record(for:engine:)`) e as que voltaram à fila na espera. O retrato da
+    /// fila de antes da espera (o da troca de pendências) não serve aqui: a gravação reposta é igual à que já estava.
+    private var saveBuilds = PendingSaveBuilds()
     /// O tamanho do lote agora (`CloudKitMapping.nextBatchLimit`): cai à metade a cada recusa por tamanho (`limitExceeded`), até 1,
     /// como o CloudKit pede (sem isso o motor reenviaria o mesmo lote grande sem fim), e dobra, até o máximo, a cada envio aceito.
     private var batchLimit = CloudKitSyncEngine.maximumBatchSize
@@ -161,7 +160,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     /// - Throws: `CloudKitSyncEngineError.notStarted` antes de `start()`.
     public func add(_ changes: Set<PendingChange>) throws {
         let engine = try requireEngine()
-        for case .save(let id) in changes where savesBeingBuilt[id] != nil { savesBeingBuilt[id] = true }
+        saveBuilds.noteQueued(changes)
         let new = changes.subtracting(Self.queued(in: engine))
         guard !new.isEmpty else { return }
         engine.state.add(pendingRecordZoneChanges: new.map(\.engineChange))
@@ -547,8 +546,8 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     /// que a pessoa fez enquanto o coordenador montava o registro também fica: ele pode ter lido o mural antes dela.
     private func record(for recordID: CKRecord.ID, engine: CKSyncEngine) async -> CKRecord? {
         let id = CloudRecordID(recordID)
-        savesBeingBuilt[id] = false
-        defer { savesBeingBuilt[id] = nil }
+        saveBuilds.begin(id)
+        defer { saveBuilds.end(id) }
         do {
             if let record = try await coordinator.record(for: id) { return try CloudKitMapping.recordToSend(record) }
         } catch {
@@ -560,7 +559,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
                 return nil
             }
         }
-        if savesBeingBuilt[id] != true { engine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)]) }
+        if !saveBuilds.wasRequeued(id) { engine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)]) }
         return nil
     }
 
