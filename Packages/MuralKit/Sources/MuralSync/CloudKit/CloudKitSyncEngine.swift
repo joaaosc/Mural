@@ -62,6 +62,11 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     /// As gravações cujo registro o coordenador está montando (`record(for:engine:)`) e as que voltaram à fila na espera. O retrato da
     /// fila de antes da espera (o da troca de pendências) não serve aqui: a gravação reposta é igual à que já estava.
     private var saveBuilds = PendingSaveBuilds()
+    /// Um lote deixou de fora uma gravação que ficou na fila pela marca de `saveBuilds`: no fim do envio (`didSendChanges`), um envio
+    /// novo é pedido. A documentação de `nextRecordZoneChangeBatch` diz que o motor pede lotes até receber `nil`, e a de
+    /// `State.add(pendingRecordZoneChanges:)` que ele agenda um envio quando não há outro agendado; nenhuma garante um envio novo
+    /// para a pendência que já estava na fila e não mudou (`add(_:)` não a repete), então a edição esperaria a próxima gravação.
+    private var needsSendAfterBatch = false
     /// O tamanho do lote agora (`CloudKitMapping.nextBatchLimit`): cai à metade a cada recusa por tamanho (`limitExceeded`), até 1,
     /// como o CloudKit pede (sem isso o motor reenviaria o mesmo lote grande sem fim), e dobra, até o máximo, a cada envio aceito.
     private var batchLimit = CloudKitSyncEngine.maximumBatchSize
@@ -143,6 +148,18 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
                 try await self?.fetchNow()
             } catch {
                 Logger.sync.error("Busca depois da adoção falhou: \(String(describing: error), privacy: .public)")
+            }
+        }
+    }
+
+    /// Pede um envio novo fora de `handleEvent`, como a Apple pede: pela documentação, `sendChanges(_:)` só volta depois de o delegado
+    /// tratar os eventos do envio, então chamá-lo de dentro do evento esperaria pelo próprio evento.
+    private func scheduleSendAfterBatch() {
+        Task { [weak self] in
+            do {
+                try await self?.sendNow()
+            } catch {
+                Logger.sync.error("Envio depois do lote falhou: \(String(describing: error), privacy: .public)")
             }
         }
     }
@@ -257,6 +274,10 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
         case .willSendChanges: note("willSendChanges")
         case .didSendChanges:
             deferredSaves.removeAll()
+            if needsSendAfterBatch {
+                needsSendAfterBatch = false
+                scheduleSendAfterBatch()
+            }
             note("didSendChanges")
         @unknown default: note("evento desconhecido")
         }
@@ -562,7 +583,11 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
                 return nil
             }
         }
-        if !saveBuilds.wasRequeued(id) { engine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)]) }
+        if saveBuilds.wasRequeued(id) {
+            needsSendAfterBatch = true
+        } else {
+            engine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
+        }
         return nil
     }
 

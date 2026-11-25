@@ -32,6 +32,9 @@ public actor InMemorySyncEngine {
     /// As gravações cujo registro o coordenador está montando em `sendOnce()` e as que voltaram à fila na espera, como no
     /// `CloudKitSyncEngine`: num conjunto, a pendência reposta não se distingue da que já estava.
     private var saveBuilds = PendingSaveBuilds()
+    /// A passada deixou de fora uma gravação que ficou na fila pela marca de `saveBuilds`: `sendChanges()` faz outra, como o
+    /// `CloudKitSyncEngine` pede um envio novo no fim do lote.
+    private var needsAnotherPass = false
     /// Quem recebe os convites que cada busca traz; sem ninguém ligado, eles são descartados, como no `CloudKitSyncEngine`.
     private var shareHandler: (@Sendable ([ShareSummary]) -> Void)?
 
@@ -92,7 +95,8 @@ public actor InMemorySyncEngine {
 
     /// Envia o que está pendente: pede cada registro ao coordenador, grava no iCloud, entrega o resultado a `handleSent` e repete
     /// com o que voltar pendente, até esvaziar ou o conjunto não mudar mais (uma recusa que se repete deixa a pendência para a
-    /// próxima chamada). Pendência cujo registro o coordenador não monta (`nil`, ou cartão grande demais) sai do conjunto.
+    /// próxima chamada). Pendência cujo registro o coordenador não monta (`nil`, ou cartão grande demais) sai do conjunto, menos a
+    /// que voltou à fila durante a montagem: fica e ganha outra passada.
     /// - Returns: quantas vezes o iCloud foi chamado.
     /// - Throws: `InMemorySyncEngineError.sendDidNotSettle` se o conjunto não para de mudar.
     @discardableResult
@@ -101,8 +105,9 @@ public actor InMemorySyncEngine {
         for _ in 0..<Self.maximumSendPasses {
             guard !pending.isEmpty else { return passes }
             let before = pending
+            needsAnotherPass = false
             if try await sendOnce() { passes += 1 }
-            if pending == before { return passes }
+            if pending == before && !needsAnotherPass { return passes }
         }
         throw InMemorySyncEngineError.sendDidNotSettle
     }
@@ -124,7 +129,7 @@ public actor InMemorySyncEngine {
                     }
                 } catch CardRecordMappingError.recordTooLarge {}
                 // Fica na fila se a pessoa a gravou de novo enquanto o coordenador montava: ele pode ter lido o mural antes dela.
-                if !saveBuilds.wasRequeued(id) { pending.remove(change) }
+                if saveBuilds.wasRequeued(id) { needsAnotherPass = true } else { pending.remove(change) }
             case .delete(let id):
                 deletions.append(id)
             }

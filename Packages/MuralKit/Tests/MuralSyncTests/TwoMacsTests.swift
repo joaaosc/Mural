@@ -1386,7 +1386,10 @@ struct TwoMacsTests {
         await gate.release()
         try await sending.value
 
-        #expect(await macs.owner.engine.pending.contains(save), "o registro recusado era o de antes da edição, e ela não sai da fila")
+        // O registro recusado era o de antes da edição: ela fica na fila e vai num envio novo, sem esperar outra gravação.
+        #expect(await !macs.owner.engine.pending.contains(save))
+        try await macs.guest.engine.fetchChanges()
+        #expect(titles(await macs.guest.board).contains("Gigante"), "a edição chegou ao outro Mac com o envio que já estava em curso")
         try await macs.settle()
         await macs.expectConverged()
         #expect(titles(await macs.guest.board) == ["Base", "Gigante"])
@@ -1399,7 +1402,6 @@ struct TwoMacsTests {
         try await macs.settle()
         let huge = note("Gigante", text: String(repeating: "x", count: CardRecordMapping.maximumFieldBytes + 100), x: 200)
         try await macs.owner.edit { $0.add(huge) }
-        let save = PendingChange.save(CloudRecordID(zone: macs.ownerZone, name: huge.id.uuidString))
 
         // Dois envios montam o mesmo cartão grande demais; cada um lê o mural e fica esperando. A pessoa o encurta nesse meio-tempo.
         let first = SyncTestGate()
@@ -1416,7 +1418,8 @@ struct TwoMacsTests {
         await first.release()
         try await firstSending.value
 
-        #expect(await macs.owner.engine.pending.contains(save), "a montagem que terminou antes não apaga a marca da outra")
+        try await macs.guest.engine.fetchChanges()
+        #expect(titles(await macs.guest.board).contains("Gigante"), "a montagem que terminou antes não apaga a marca da outra")
         try await macs.settle()
         await macs.expectConverged()
         #expect(titles(await macs.guest.board) == ["Base", "Gigante"])
@@ -1429,7 +1432,6 @@ struct TwoMacsTests {
         try await macs.settle()
         let huge = note("Gigante", text: String(repeating: "x", count: CardRecordMapping.maximumFieldBytes + 100), x: 200)
         try await macs.owner.edit { $0.add(huge) }
-        let save = PendingChange.save(CloudRecordID(zone: macs.ownerZone, name: huge.id.uuidString))
         try await macs.guest.edit { $0.add(note("Da convidada", x: 400)) }
         try await macs.guest.engine.sendChanges()
 
@@ -1446,7 +1448,8 @@ struct TwoMacsTests {
         await gate.release()
         try await sending.value
 
-        #expect(await macs.owner.engine.pending.contains(save), "a busca a devolveu com o mural novo, e ela não sai da fila")
+        try await macs.guest.engine.fetchChanges()
+        #expect(titles(await macs.guest.board).contains("Gigante"), "a busca a devolveu com o mural novo, e ela não sai da fila")
         try await macs.settle()
         await macs.expectConverged()
         #expect(titles(await macs.guest.board) == ["Base", "Gigante", "Da convidada"])
