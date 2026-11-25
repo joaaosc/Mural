@@ -2,6 +2,7 @@
 import os
 import pathlib
 import plistlib
+import shutil
 import subprocess
 import tempfile
 import textwrap
@@ -42,6 +43,16 @@ def write_manifest(path, reasons):
         "NSPrivacyTracking": False,
         "NSPrivacyTrackingDomains": [],
     })
+
+
+def collected_data_entry(data_type="NSPrivacyCollectedDataTypeContacts", tracking=False,
+                        purpose="NSPrivacyCollectedDataTypePurposeAppFunctionality"):
+    return {
+        "NSPrivacyCollectedDataType": data_type,
+        "NSPrivacyCollectedDataTypeLinked": False,
+        "NSPrivacyCollectedDataTypeTracking": tracking,
+        "NSPrivacyCollectedDataTypePurposes": [purpose],
+    }
 
 
 def distribution_signature(bundle_id, team=TEAM, runtime=True):
@@ -276,6 +287,12 @@ class VerifyAppStoreTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Bundle ID deveria ser com.joaocosta.Mural.Editor", result.stderr)
 
+    def test_rejects_duplicate_helpers(self):
+        shutil.copytree(self.helper, self.app / "Contents/Helpers/EditorCopy.app")
+        result = self.run_verifier()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("exatamente um auxiliar", result.stderr)
+
     def test_rejects_forbidden_entitlements_in_app_and_helper(self):
         for bundle, key in (
             (self.app, "com.apple.security.get-task-allow"),
@@ -354,6 +371,153 @@ class VerifyAppStoreTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Buvard.app: PrivacyInfo.xcprivacy sem NSPrivacyAccessedAPICategorySystemBootTime: 35F9.1", result.stderr)
         self.assertIn("Editor.app: PrivacyInfo.xcprivacy sem NSPrivacyAccessedAPICategoryFileTimestamp", result.stderr)
+
+    def test_rejects_permissive_or_malformed_ats_for_app_and_helper(self):
+        original_info = {
+            bundle: plistlib.loads((bundle / "Contents/Info.plist").read_bytes())
+            for bundle in (self.app, self.helper)
+        }
+        cases = (
+            (self.app, {"NSAllowsArbitraryLoads": True}, "política ATS do projeto"),
+            (self.helper, {"NSAllowsArbitraryLoadsInWebContent": True}, "política ATS do projeto"),
+            (self.app, {"NSExceptionDomains": {"api.example.com": {"NSExceptionAllowsInsecureHTTPLoads": True}}}, "HTTP inseguro"),
+            (self.helper, {"NSExceptionDomains": {"api.example.com": {"NSExceptionMinimumTLSVersion": "TLSv1.1"}}}, "TLSv1.1"),
+            (self.app, "not-a-dictionary", "NSAppTransportSecurity deve ser um dicionário"),
+            (self.helper, {"NSExceptionDomains": "not-a-dictionary"}, "NSExceptionDomains deve ser um dicionário"),
+            (self.app, {"UnknownATSKey": True}, "chave ATS desconhecida"),
+            (self.helper, {"NSPinnedDomains": {"api.example.com": {}}}, "precisa de identidades de certificado"),
+            (self.app, {"NSPinnedDomains": {"api.example.com": {"NSPinnedLeafIdentities": "invalid"}}}, "deve ser uma lista não vazia"),
+            (self.helper, {"NSPinnedDomains": {"api.example.com": {"NSPinnedLeafIdentities": [{"SPKI-SHA256-BASE64": "bad"}]}}}, "identidade inválida"),
+        )
+        for bundle, ats, expected in cases:
+            with self.subTest(bundle=bundle.name, ats=ats):
+                info_path = bundle / "Contents/Info.plist"
+                for candidate, baseline in original_info.items():
+                    write_plist(candidate / "Contents/Info.plist", baseline)
+                info = plistlib.loads(plistlib.dumps(original_info[bundle]))
+                info["NSAppTransportSecurity"] = ats
+                write_plist(info_path, info)
+                result = self.run_verifier()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(expected, result.stderr)
+
+    def test_accepts_secure_domain_specific_ats_exceptions(self):
+        for bundle in (self.app, self.helper):
+            info_path = bundle / "Contents/Info.plist"
+            info = plistlib.loads(info_path.read_bytes())
+            info["NSAppTransportSecurity"] = {
+                "NSExceptionDomains": {
+                    "api.example.com": {
+                        "NSIncludesSubdomains": False,
+                        "NSExceptionMinimumTLSVersion": "TLSv1.3",
+                    },
+                },
+                "NSPinnedDomains": {
+                    "api.example.com": {
+                        "NSIncludesSubdomains": False,
+                        "NSPinnedLeafIdentities": [{"SPKI-SHA256-BASE64": "A" * 43 + "="}],
+                    },
+                },
+            }
+            write_plist(info_path, info)
+        result = self.run_verifier()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_accepts_valid_extra_api_reasons_and_collection_declaration(self):
+        manifest_path = self.app_resources / "PrivacyInfo.xcprivacy"
+        manifest = plistlib.loads(manifest_path.read_bytes())
+        manifest["NSPrivacyAccessedAPITypes"].append({
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryActiveKeyboards",
+            "NSPrivacyAccessedAPITypeReasons": ["54BD.1"],
+        })
+        manifest["NSPrivacyCollectedDataTypes"] = [
+            collected_data_entry(data_type="NSPrivacyCollectedDataTypeEmailAddress"),
+        ]
+        write_plist(manifest_path, manifest)
+        result = self.run_verifier()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_rejects_malformed_manifest_schema_and_invalid_api_reasons(self):
+        manifest_path = self.app_resources / "PrivacyInfo.xcprivacy"
+        original = manifest_path.read_bytes()
+
+        def change(key, value):
+            return lambda manifest: manifest.__setitem__(key, value) or manifest
+
+        cases = (
+            ("root", lambda _: [], "raiz de PrivacyInfo.xcprivacy deve ser um dicionário"),
+            ("tracking type", change("NSPrivacyTracking", "false"), "NSPrivacyTracking deve ser booleano"),
+            ("project tracking policy", change("NSPrivacyTracking", True), "política de privacidade do projeto exige NSPrivacyTracking=false"),
+            ("domains type", change("NSPrivacyTrackingDomains", "tracker.example"), "NSPrivacyTrackingDomains deve ser uma lista"),
+            ("collection type", change("NSPrivacyCollectedDataTypes", "contacts"), "NSPrivacyCollectedDataTypes deve ser uma lista"),
+            ("collection entry", change("NSPrivacyCollectedDataTypes", [{}]), "exatamente as quatro chaves oficiais"),
+            ("invalid collected data type", change("NSPrivacyCollectedDataTypes", [collected_data_entry(data_type="INVALID_TYPE")]), "NSPrivacyCollectedDataType desconhecido"),
+            ("invalid collection purpose", change("NSPrivacyCollectedDataTypes", [collected_data_entry(purpose="INVALID_PURPOSE")]), "finalidade inválida ou desconhecida"),
+            ("item tracking with global false", change("NSPrivacyCollectedDataTypes", [collected_data_entry(tracking=True)]), "inconsistente com NSPrivacyTracking=false"),
+            ("API extra key", lambda m: m["NSPrivacyAccessedAPITypes"][0].update({"Extra": True}) or m, "exatamente as duas chaves oficiais"),
+            ("unknown category", lambda m: m["NSPrivacyAccessedAPITypes"].append({"NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUnknown", "NSPrivacyAccessedAPITypeReasons": ["CA92.1"]}) or m, "categoria de API desconhecida"),
+            ("reason/category mismatch", lambda m: next(e for e in m["NSPrivacyAccessedAPITypes"] if e["NSPrivacyAccessedAPIType"].endswith("FileTimestamp" )).__setitem__("NSPrivacyAccessedAPITypeReasons", ["35F9.1"]) or m, "motivo não aprovado para NSPrivacyAccessedAPICategoryFileTimestamp"),
+        )
+        for name, mutate, expected in cases:
+            with self.subTest(name=name):
+                manifest = plistlib.loads(original)
+                write_plist(manifest_path, mutate(manifest))
+                result = self.run_verifier()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(expected, result.stderr)
+        write_plist(manifest_path, plistlib.loads(original))
+
+    def test_allows_resource_bundle_and_rejects_unverified_executable_code(self):
+        resource_bundle = self.app_resources / "Theme.bundle"
+        write_plist(resource_bundle / "Info.plist", {"CFBundleIdentifier": "com.joaocosta.Mural.Theme"})
+        result = self.run_verifier()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        empty_framework = self.app / "Contents/Frameworks/Empty.framework"
+        empty_framework.mkdir(parents=True)
+        result = self.run_verifier()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Código embutido sem política de verificação", result.stderr)
+        shutil.rmtree(empty_framework.parent)
+
+        empty_app = self.app / "Contents/PlugIns/Empty.app"
+        empty_app.mkdir(parents=True)
+        result = self.run_verifier()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Código embutido sem política de verificação", result.stderr)
+        shutil.rmtree(empty_app.parent)
+
+        write_plist(resource_bundle / "Info.plist", {"CFBundleExecutable": "Theme"})
+        (resource_bundle / "Contents/MacOS").mkdir(parents=True)
+        (resource_bundle / "Contents/MacOS/Theme").write_bytes(b"fixture executable")
+        result = self.run_verifier()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Código embutido sem política de verificação", result.stderr)
+        shutil.rmtree(resource_bundle)
+
+        extension = self.app / "Contents/PlugIns/Fixture.appex"
+        write_plist(extension / "Contents/Info.plist", {"CFBundleExecutable": "Fixture"})
+        (extension / "Contents/MacOS").mkdir(parents=True)
+        (extension / "Contents/MacOS/Fixture").write_bytes(b"fixture executable")
+        result = self.run_verifier()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Código embutido sem política de verificação", result.stderr)
+        shutil.rmtree(extension.parent)
+
+        framework = self.app / "Contents/Frameworks/Fixture.framework/Versions/A"
+        write_plist(framework / "Resources/Info.plist", {"CFBundleExecutable": "Fixture"})
+        (framework / "Fixture").write_bytes(b"fixture executable")
+        result = self.run_verifier()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Código embutido sem política de verificação", result.stderr)
+        shutil.rmtree(framework.parents[2])
+
+        library = self.app / "Contents/Frameworks/Fixture.dylib"
+        library.parent.mkdir(parents=True)
+        library.write_bytes(b"fixture library")
+        result = self.run_verifier()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Biblioteca dinâmica sem política de verificação", result.stderr)
 
 
 if __name__ == "__main__":

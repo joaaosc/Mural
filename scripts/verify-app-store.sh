@@ -95,26 +95,225 @@ def entitlement_strings(label, executable_entitlements, key):
         return []
     return value
 
+def check_ats(label, info):
+    ats = info.get('NSAppTransportSecurity', {})
+    if not isinstance(ats, dict):
+        errors.append(f'{label}: NSAppTransportSecurity deve ser um dicionário.')
+        return
+    global_types = {
+        'NSAllowsArbitraryLoads': bool,
+        'NSAllowsArbitraryLoadsForMedia': bool,
+        'NSAllowsArbitraryLoadsInWebContent': bool,
+        'NSAllowsLocalNetworking': bool,
+        'NSRequiresCertificateTransparency': bool,
+        'NSRequiresNIAPTLSPackageVersion': str,
+        'NSPinnedDomains': dict,
+        'NSExceptionDomains': dict,
+    }
+    for key in ats.keys() - global_types.keys():
+        errors.append(f'{label}: chave ATS desconhecida: {key}.')
+    for key, expected_type in global_types.items():
+        if key in ats and not isinstance(ats[key], expected_type):
+            if key == 'NSExceptionDomains':
+                errors.append(f'{label}: NSExceptionDomains deve ser um dicionário.')
+            else:
+                errors.append(f'{label}: NSAppTransportSecurity.{key} tem tipo inválido.')
+        elif key in ats and ats[key] is True and key.startswith('NSAllows'):
+            errors.append(f'{label}: política ATS do projeto (não regra geral da Mac App Store) rejeita {key}=YES.')
+    domains = ats.get('NSExceptionDomains', {})
+    if not isinstance(domains, dict):
+        return
+    domain_types = {
+        'NSIncludesSubdomains': bool,
+        'NSExceptionAllowsInsecureHTTPLoads': bool,
+        'NSExceptionMinimumTLSVersion': str,
+        'NSExceptionRequiresForwardSecrecy': bool,
+        'NSRequiresCertificateTransparency': bool,
+        'NSExceptionRequiresNIAPTLSPackageVersion': str,
+    }
+    tls_versions = {'TLSv1.0', 'TLSv1.1', 'TLSv1.2', 'TLSv1.3'}
+    for domain, settings in domains.items():
+        if not isinstance(domain, str) or not domain or domain != domain.lower() or domain.startswith('*.'):
+            errors.append(f'{label}: NSExceptionDomains contém um domínio inválido.')
+        if not isinstance(settings, dict):
+            errors.append(f'{label}: NSExceptionDomains.{domain} deve ser um dicionário.')
+            continue
+        for key in settings.keys() - domain_types.keys():
+            errors.append(f'{label}: NSExceptionDomains.{domain} contém chave ATS desconhecida: {key}.')
+        for key, value in settings.items():
+            expected_type = domain_types.get(key)
+            if expected_type and not isinstance(value, expected_type):
+                errors.append(f'{label}: NSExceptionDomains.{domain}.{key} tem tipo inválido.')
+            elif key == 'NSExceptionAllowsInsecureHTTPLoads' and value is True:
+                errors.append(f'{label}: política ATS do projeto (não regra geral da Mac App Store) rejeita HTTP inseguro em {domain}.')
+            elif key == 'NSExceptionRequiresForwardSecrecy' and value is False:
+                errors.append(f'{label}: política ATS do projeto (não regra geral da Mac App Store) rejeita Forward Secrecy desativado em {domain}.')
+            elif key == 'NSExceptionMinimumTLSVersion' and isinstance(value, str):
+                if value not in tls_versions:
+                    errors.append(f'{label}: NSExceptionDomains.{domain}.{key} tem valor inválido.')
+                elif value in ('TLSv1.0', 'TLSv1.1'):
+                    errors.append(f'{label}: política ATS do projeto (não regra geral da Mac App Store) rejeita {value} em {domain}.')
+    pinned_domains = ats.get('NSPinnedDomains', {})
+    if isinstance(pinned_domains, dict):
+        pin_keys = {'NSPinnedCAIdentities', 'NSPinnedLeafIdentities'}
+        for domain, settings in pinned_domains.items():
+            if not isinstance(domain, str) or not domain or domain != domain.lower() or domain.startswith('*.'):
+                errors.append(f'{label}: NSPinnedDomains contém um domínio inválido.')
+            if not isinstance(settings, dict):
+                errors.append(f'{label}: NSPinnedDomains.{domain} deve ser um dicionário.')
+                continue
+            if settings.keys() - (pin_keys | {'NSIncludesSubdomains'}):
+                errors.append(f'{label}: NSPinnedDomains.{domain} contém chave desconhecida.')
+            if 'NSIncludesSubdomains' in settings and not isinstance(settings['NSIncludesSubdomains'], bool):
+                errors.append(f'{label}: NSPinnedDomains.{domain}.NSIncludesSubdomains deve ser booleano.')
+            identity_keys = settings.keys() & pin_keys
+            if not identity_keys:
+                errors.append(f'{label}: NSPinnedDomains.{domain} precisa de identidades de certificado.')
+            for key in identity_keys:
+                identities = settings[key]
+                if not isinstance(identities, list) or not identities:
+                    errors.append(f'{label}: NSPinnedDomains.{domain}.{key} deve ser uma lista não vazia.')
+                    continue
+                for identity in identities:
+                    digest = identity.get('SPKI-SHA256-BASE64') if isinstance(identity, dict) and set(identity) == {'SPKI-SHA256-BASE64'} else None
+                    if not isinstance(digest, str) or not re.fullmatch(r'[A-Za-z0-9+/]{43}=', digest):
+                        errors.append(f'{label}: NSPinnedDomains.{domain}.{key} contém identidade inválida.')
+
+def has_bundle_executable(bundle):
+    info_paths = (
+        bundle / 'Contents/Info.plist', bundle / 'Info.plist',
+        bundle / 'Resources/Info.plist', bundle / 'Versions/A/Resources/Info.plist',
+    )
+    for info_path in info_paths:
+        try:
+            bundle_info = plistlib.loads(info_path.read_bytes())
+        except (OSError, plistlib.InvalidFileException):
+            continue
+        executable = bundle_info.get('CFBundleExecutable') if isinstance(bundle_info, dict) else None
+        if not isinstance(executable, str) or not executable or pathlib.Path(executable).name != executable:
+            continue
+        candidates = (
+            bundle / 'Contents/MacOS' / executable, bundle / executable,
+            bundle / 'Versions/A' / executable, bundle / 'Versions/Current' / executable,
+        )
+        if any(candidate.is_file() for candidate in candidates):
+            return True
+    return False
+
+def check_unverified_code(app, verified_bundles):
+    for suffix in ('.app', '.appex', '.xpc', '.framework', '.bundle'):
+        for bundle in app.rglob('*' + suffix):
+            if bundle.resolve() in verified_bundles:
+                continue
+            if suffix in ('.app', '.appex', '.xpc', '.framework') or has_bundle_executable(bundle):
+                errors.append(f'Código embutido sem política de verificação: {bundle.relative_to(app)}.')
+    for library in app.rglob('*.dylib'):
+        errors.append(f'Biblioteca dinâmica sem política de verificação: {library.relative_to(app)}.')
+
+# shortcut: atualizar a tabela quando Apple acrescentar categorias ou razões oficiais.
+api_reason_codes = {
+    'NSPrivacyAccessedAPICategoryActiveKeyboards': {'3EC4.1', '54BD.1'},
+    'NSPrivacyAccessedAPICategoryDiskSpace': {'85F4.1', 'E174.1', '7D9E.1', 'B728.1'},
+    'NSPrivacyAccessedAPICategoryFileTimestamp': {'DDA9.1', 'C617.1', '3B52.1', '0A2A.1'},
+    'NSPrivacyAccessedAPICategorySystemBootTime': {'35F9.1', '8FFB.1', '3D61.1'},
+    'NSPrivacyAccessedAPICategoryUserDefaults': {'CA92.1', '1C8F.1', 'C56D.1', 'AC6B.1'},
+}
+collected_data_types = {
+    'NSPrivacyCollectedDataTypeName', 'NSPrivacyCollectedDataTypeEmailAddress',
+    'NSPrivacyCollectedDataTypePhoneNumber', 'NSPrivacyCollectedDataTypePhysicalAddress',
+    'NSPrivacyCollectedDataTypeOtherUserContactInfo', 'NSPrivacyCollectedDataTypeHealth',
+    'NSPrivacyCollectedDataTypeFitness', 'NSPrivacyCollectedDataTypePaymentInfo',
+    'NSPrivacyCollectedDataTypeCreditInfo', 'NSPrivacyCollectedDataTypeOtherFinancialInfo',
+    'NSPrivacyCollectedDataTypePreciseLocation', 'NSPrivacyCollectedDataTypeCoarseLocation',
+    'NSPrivacyCollectedDataTypeSensitiveInfo', 'NSPrivacyCollectedDataTypeContacts',
+    'NSPrivacyCollectedDataTypeEmailsOrTextMessages', 'NSPrivacyCollectedDataTypePhotosorVideos',
+    'NSPrivacyCollectedDataTypeAudioData', 'NSPrivacyCollectedDataTypeGameplayContent',
+    'NSPrivacyCollectedDataTypeCustomerSupport', 'NSPrivacyCollectedDataTypeOtherUserContent',
+    'NSPrivacyCollectedDataTypeBrowsingHistory', 'NSPrivacyCollectedDataTypeSearchHistory',
+    'NSPrivacyCollectedDataTypeUserID', 'NSPrivacyCollectedDataTypeDeviceID',
+    'NSPrivacyCollectedDataTypePurchaseHistory', 'NSPrivacyCollectedDataTypeProductInteraction',
+    'NSPrivacyCollectedDataTypeAdvertisingData', 'NSPrivacyCollectedDataTypeOtherUsageData',
+    'NSPrivacyCollectedDataTypeCrashData', 'NSPrivacyCollectedDataTypePerformanceData',
+    'NSPrivacyCollectedDataTypeOtherDiagnosticData', 'NSPrivacyCollectedDataTypeEnvironmentScanning',
+    'NSPrivacyCollectedDataTypeHands', 'NSPrivacyCollectedDataTypeHead',
+    'NSPrivacyCollectedDataTypeOtherDataTypes',
+}
+collected_data_purposes = {
+    'NSPrivacyCollectedDataTypePurposeThirdPartyAdvertising',
+    'NSPrivacyCollectedDataTypePurposeDeveloperAdvertising',
+    'NSPrivacyCollectedDataTypePurposeAnalytics',
+    'NSPrivacyCollectedDataTypePurposeProductPersonalization',
+    'NSPrivacyCollectedDataTypePurposeAppFunctionality', 'NSPrivacyCollectedDataTypePurposeOther',
+}
+
 def check_privacy_manifest(label, path, required_reasons):
     try:
         privacy = plistlib.loads(path.read_bytes())
     except (OSError, plistlib.InvalidFileException) as error:
         errors.append(f'{label}: PrivacyInfo.xcprivacy ausente ou ilegível ({error}).')
         return
+    if not isinstance(privacy, dict):
+        errors.append(f'{label}: raiz de PrivacyInfo.xcprivacy deve ser um dicionário.')
+        return
+    tracking = privacy.get('NSPrivacyTracking', False)
+    if not isinstance(tracking, bool):
+        errors.append(f'{label}: NSPrivacyTracking deve ser booleano.')
+        tracking = False
+    elif tracking:
+        errors.append(f'{label}: política de privacidade do projeto exige NSPrivacyTracking=false; revisão explícita necessária.')
+    domains = privacy.get('NSPrivacyTrackingDomains', [])
+    if not isinstance(domains, list) or not all(isinstance(domain, str) and domain for domain in domains):
+        errors.append(f'{label}: NSPrivacyTrackingDomains deve ser uma lista de domínios não vazios.')
+        domains = []
+    if not tracking and domains:
+        errors.append(f'{label}: NSPrivacyTrackingDomains contém domínios com NSPrivacyTracking=false.')
+    collected = privacy.get('NSPrivacyCollectedDataTypes', [])
+    if not isinstance(collected, list):
+        errors.append(f'{label}: NSPrivacyCollectedDataTypes deve ser uma lista.')
+        collected = []
+    collected_keys = {
+        'NSPrivacyCollectedDataType', 'NSPrivacyCollectedDataTypeLinked',
+        'NSPrivacyCollectedDataTypeTracking', 'NSPrivacyCollectedDataTypePurposes',
+    }
+    for item in collected:
+        if not isinstance(item, dict) or set(item) != collected_keys:
+            errors.append(f'{label}: cada entrada NSPrivacyCollectedDataTypes deve conter exatamente as quatro chaves oficiais.')
+            continue
+        data_type = item['NSPrivacyCollectedDataType']
+        data_tracking = item['NSPrivacyCollectedDataTypeTracking']
+        if not isinstance(data_type, str) or data_type not in collected_data_types:
+            errors.append(f'{label}: NSPrivacyCollectedDataType desconhecido ou inválido: {data_type}.')
+        if not isinstance(item['NSPrivacyCollectedDataTypeLinked'], bool) or not isinstance(data_tracking, bool):
+            errors.append(f'{label}: os indicadores Linked e Tracking de dados coletados devem ser booleanos.')
+        elif data_tracking and not tracking:
+            errors.append(f'{label}: NSPrivacyCollectedDataTypeTracking=true é inconsistente com NSPrivacyTracking=false.')
+        purposes = item['NSPrivacyCollectedDataTypePurposes']
+        if not isinstance(purposes, list) or not purposes or any(
+            not isinstance(purpose, str) or purpose not in collected_data_purposes for purpose in purposes
+        ):
+            errors.append(f'{label}: NSPrivacyCollectedDataTypePurposes contém finalidade inválida ou desconhecida.')
     reasons = {}
     entries = privacy.get('NSPrivacyAccessedAPITypes', [])
     if not isinstance(entries, list):
         errors.append(f'{label}: NSPrivacyAccessedAPITypes inválido no PrivacyInfo.xcprivacy.')
         return
+    api_keys = {'NSPrivacyAccessedAPIType', 'NSPrivacyAccessedAPITypeReasons'}
     for item in entries:
-        if not isinstance(item, dict):
-            errors.append(f'{label}: entrada inválida no PrivacyInfo.xcprivacy.')
+        if not isinstance(item, dict) or set(item) != api_keys:
+            errors.append(f'{label}: cada entrada NSPrivacyAccessedAPITypes deve conter exatamente as duas chaves oficiais.')
             continue
         category = item.get('NSPrivacyAccessedAPIType')
         values = item.get('NSPrivacyAccessedAPITypeReasons')
-        if not isinstance(category, str) or not isinstance(values, list) or \
+        if not isinstance(category, str) or not isinstance(values, list) or not values or \
            not all(isinstance(value, str) for value in values) or category in reasons:
             errors.append(f'{label}: categorias ou razões inválidas/duplicadas no PrivacyInfo.xcprivacy.')
+            continue
+        if category not in api_reason_codes:
+            errors.append(f'{label}: categoria de API desconhecida no PrivacyInfo.xcprivacy: {category}.')
+            continue
+        invalid = set(values) - api_reason_codes[category]
+        if invalid:
+            errors.append(f'{label}: motivo não aprovado para {category}: {", ".join(sorted(invalid))}.')
             continue
         reasons[category] = values
     for category, required in required_reasons.items():
@@ -152,6 +351,7 @@ if container not in icloud_containers:
 if container not in ubiquity_containers:
     errors.append(f'com.apple.developer.ubiquity-container-identifiers deveria trazer {container}.')
 info = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
+check_ats('Buvard.app', info)
 if info.get('CFBundleIdentifier') != 'com.joaocosta.Mural':
     errors.append('Bundle ID diferente do projeto.')
 for key in ('NSRemindersFullAccessUsageDescription', 'NSAppleMusicUsageDescription',
@@ -179,8 +379,8 @@ check_privacy_manifest('Buvard.app', app / 'Contents/Resources/PrivacyInfo.xcpri
 # Auxiliar embutido (Editor do Buvard): sandbox, mesmo App Group, manifesto e mesma versão do app.
 import subprocess
 helpers = sorted((app / 'Contents/Helpers').glob('*.app'))
-if not helpers:
-    errors.append('Nenhum auxiliar em Contents/Helpers.')
+if len(helpers) != 1:
+    errors.append('Política do Buvard exige exatamente um auxiliar em Contents/Helpers.')
 for helper in helpers:
     label = helper.name
     validity = subprocess.run([
@@ -212,10 +412,12 @@ for helper in helpers:
         hinfo = {}
     if hinfo.get('CFBundleIdentifier') != 'com.joaocosta.Mural.Editor':
         errors.append(f'{label}: Bundle ID deveria ser com.joaocosta.Mural.Editor.')
+    check_ats(label, hinfo)
     for key in ('CFBundleShortVersionString', 'CFBundleVersion'):
         if hinfo.get(key) != info.get(key):
             errors.append(f'{label}: {key} {hinfo.get(key)} diferente do app ({info.get(key)}).')
     check_privacy_manifest(label, helper / 'Contents/Resources/PrivacyInfo.xcprivacy', helper_reasons)
+check_unverified_code(app, {app.resolve(), *(helper.resolve() for helper in helpers)})
 if ent.get('com.apple.developer.weatherkit') is not True:
     errors.append('com.apple.developer.weatherkit ausente; o cartão de Tempo ficará sem dados.')
 for error in errors:
