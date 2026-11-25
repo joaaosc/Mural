@@ -47,7 +47,7 @@ struct DiagramEditorSheet: View {
                         "Este diagrama foi apagado em outro Mac. A edição continua aqui: dá para inseri-la como um diagrama novo.")
                     if onInsertAsNew != nil {
                         Button("Inserir como Novo Diagrama") { insertAsNew() }
-                            .disabled(!model.isValid || !model.hasNodes)
+                            .disabled(!Self.canInsertAsNew(isValid: model.isValid, hasNodes: model.hasNodes))
                             .accessibilityIdentifier("diagram-editor-insert-as-new")
                     }
                 }
@@ -76,7 +76,7 @@ struct DiagramEditorSheet: View {
                     .accessibilityHidden(true)
                 Button("Salvar") { save() }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(!model.isValid || !model.hasNodes || isMissing)
+                    .disabled(!Self.canSave(isValid: model.isValid, hasNodes: model.hasNodes, isMissing: isMissing))
                     .accessibilityIdentifier("diagram-editor-save")
             }
             .padding()
@@ -94,6 +94,16 @@ struct DiagramEditorSheet: View {
         }
     }
 
+    /// Salvar vale com diagrama válido, com nós e ainda no mural: apagado em outro Mac, só resta inseri-lo como um diagrama novo.
+    static func canSave(isValid: Bool, hasNodes: Bool, isMissing: Bool) -> Bool {
+        isValid && hasNodes && !isMissing
+    }
+
+    /// "Inserir como Novo Diagrama" vale com diagrama válido e com nós.
+    static func canInsertAsNew(isValid: Bool, hasNodes: Bool) -> Bool {
+        isValid && hasNodes
+    }
+
     /// O diagrama a gravar: o do mural (id e posição) com o conteúdo que a folha editou.
     static func edited(_ item: BoardDiagram, with diagram: Diagram) -> BoardDiagram {
         var edited = item
@@ -107,7 +117,7 @@ struct DiagramEditorSheet: View {
     }
 
     private func save() {
-        guard model.isValid, model.hasNodes, !isMissing else { return }
+        guard Self.canSave(isValid: model.isValid, hasNodes: model.hasNodes, isMissing: isMissing) else { return }
         let saved = Self.edited(item, with: model.finalDiagram)
         guard saved.isValid else { return refuse("O diagrama passa dos limites do mural e não foi salvo.") }
         guard onSave(saved) else {
@@ -118,7 +128,7 @@ struct DiagramEditorSheet: View {
 
     /// O diagrama apagado em outro Mac volta ao mural como um diagrama novo (id novo), com o que a folha tem agora.
     private func insertAsNew() {
-        guard let onInsertAsNew, model.isValid, model.hasNodes else { return }
+        guard let onInsertAsNew, Self.canInsertAsNew(isValid: model.isValid, hasNodes: model.hasNodes) else { return }
         let edited = Self.edited(item, with: model.finalDiagram)
         guard edited.isValid else { return refuse("O diagrama passa dos limites do mural e não foi inserido.") }
         guard onInsertAsNew(edited) else { return refuse("O diagrama não foi inserido: o mural não aceitou um diagrama novo.") }

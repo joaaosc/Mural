@@ -360,4 +360,29 @@ struct DiagramSessionTests {
         #expect(result.0.position == BoardPoint(x: 300, y: 400), "a posição nova não é desfeita pelo Salvar")
         #expect(result.0.diagram == edited)
     }
+
+    @Test("Inserir como novo, com o diagrama apagado: o mural ganha um diagrama com o conteúdo editado, e só leitura recusa")
+    func insertAsNewAgainstTheModel() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        grouped(fixture) { _ = session.addDiagram(Diagram(nodes: [.init(id: "A", label: "A")]), at: BoardPoint(x: 10, y: 10)) }
+        let original = try #require(fixture.model.board.diagrams.first)
+        let editing = DiagramEditing()
+        editing.item = original
+        let content = DiagramEditSheetContent(
+            editing: editing, model: fixture.model, item: original, onUpdate: nil, onInsertCopy: session.diagramDuplicateAction)
+        #expect(fixture.model.deleteDiagram(id: original.id), "outro Mac apaga o diagrama")
+
+        let edited = DiagramEditorSheet.edited(content.sheetItem, with: Diagram(nodes: [.init(id: "A", label: "A editado")]))
+        fixture.undo.beginUndoGrouping()
+        #expect(content.insertAsNew(edited), "o mural aceitou o diagrama novo")
+        fixture.undo.endUndoGrouping()
+        let inserted = try #require(fixture.model.board.diagrams.first)
+        #expect(fixture.model.board.diagrams.count == 1 && inserted.id != original.id)
+        #expect(inserted.diagram == edited.diagram)
+
+        fixture.model.isReadOnly = true
+        #expect(!content.insertAsNew(edited), "mural só leitura não ganha diagrama: a folha avisa em vez de fechar")
+    }
 }
