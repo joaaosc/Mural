@@ -71,11 +71,14 @@ nonisolated final class BoundedDownload: NSObject, URLSessionDataDelegate, Senda
     /// O erro de quando um redirecionamento é recusado por apontar para fora da internet pública.
     static var refusedRedirectError: URLError { URLError(.redirectToNonExistentLocation) }
 
+    /// O pedido inicial não é HTTPS, não é público ou contém credenciais na URL.
+    static var refusedRequestError: URLError { URLError(.unsupportedURL) }
+
     private let makePlan: @Sendable (HTTPURLResponse) throws -> Plan?
     private let resolver: HostResolver
     private let state = Mutex(State())
 
-    private init(resolver: HostResolver, makePlan: @escaping @Sendable (HTTPURLResponse) throws -> Plan?) {
+    init(resolver: HostResolver, makePlan: @escaping @Sendable (HTTPURLResponse) throws -> Plan?) {
         self.resolver = resolver
         self.makePlan = makePlan
         super.init()
@@ -84,13 +87,20 @@ nonisolated final class BoundedDownload: NSObject, URLSessionDataDelegate, Senda
     /// Baixa a resposta de `request`.
     /// - Parameter plan: recebe a resposta assim que o cabeçalho chega e decide o que ler do corpo. Devolver
     ///   `nil` encerra a transferência sem ler o corpo (`data` vem vazio); lançar um erro faz o download falhar.
-    /// - Parameter resolver: consultado antes de cada redirecionamento (`NetworkAddressPolicy`); injetável nos testes.
+    /// - Parameter resolver: consultado antes da requisição inicial e de cada redirecionamento (`NetworkAddressPolicy`); injetável nos testes.
     /// - Throws: `CancellationError` se a tarefa for cancelada; o erro de `plan`; `URLError` de rede ou de limite;
-    ///   `refusedRedirectError` se um redirecionamento apontava para fora da internet pública.
+    ///   `refusedRequestError` se o pedido inicial não passar pela política; `refusedRedirectError` se um salto for recusado.
     static func load(
         _ request: URLRequest, using session: URLSession, resolver: HostResolver = .system,
         plan: @escaping @Sendable (HTTPURLResponse) throws -> Plan?
     ) async throws -> Output {
+        try Task.checkCancellation()
+        guard let url = request.url else { throw URLError(.badURL) }
+        guard isHTTPS(url) else { throw refusedRequestError }
+        let isPublic = await NetworkAddressPolicy.isPublicWebAddress(url, resolver: resolver)
+        try Task.checkCancellation()
+        guard isPublic else { throw refusedRequestError }
+
         let download = BoundedDownload(resolver: resolver, makePlan: plan)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Output, any Error>) in
@@ -132,6 +142,17 @@ nonisolated final class BoundedDownload: NSObject, URLSessionDataDelegate, Senda
     // MARK: URLSessionDataDelegate
 
     func urlSession(
+        _ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+    ) {
+        let disposition: URLSession.AuthChallengeDisposition =
+            challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust
+            ? .performDefaultHandling
+            : .cancelAuthenticationChallenge
+        completionHandler(disposition, nil)
+    }
+
+    func urlSession(
         _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
         completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
     ) {
@@ -167,25 +188,35 @@ nonisolated final class BoundedDownload: NSObject, URLSessionDataDelegate, Senda
         completionHandler(disposition)
     }
 
-    /// Segue o redirecionamento só se o destino também for da internet pública, inclusive pelo que o NOME aponta (um nome
-    /// público registrado para 10.0.0.5 ou 127.0.0.1 é recusado): uma página pública não pode mandar a busca para a rede local.
-    /// A consulta do nome sai da fila de callbacks da sessão e da thread principal (`Task` fora de qualquer ator). Recusado, a
-    /// resposta do redirecionamento chega marcada (`refusedRedirect`) e o download falha com `refusedRedirectError`.
+    /// Só segue destino HTTPS público, sem credenciais na URL, inclusive pelo que o NOME aponta. O resolver roda fora da fila
+    /// de callbacks da sessão; antes de autorizar, verifica também se o download foi cancelado enquanto a consulta esperava.
     func urlSession(
         _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
         newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void
     ) {
-        guard let url = request.url else {
-            state.withLock { $0.refusedRedirect = true }
+        guard let url = request.url, Self.isHTTPS(url) else {
+            refuseRedirect()
             completionHandler(nil)
             return
         }
         let resolver = resolver
         Task {
-            if await NetworkAddressPolicy.isPublicWebAddress(url, resolver: resolver) {
+            guard !state.withLock({ $0.isCancelled }) else {
+                completionHandler(nil)
+                return
+            }
+            let isPublic = await NetworkAddressPolicy.isPublicWebAddress(url, resolver: resolver)
+            let shouldFollow = state.withLock { state -> Bool in
+                guard !state.isCancelled else { return false }
+                guard isPublic else {
+                    state.refusedRedirect = true
+                    return false
+                }
+                return true
+            }
+            if shouldFollow {
                 completionHandler(request)
             } else {
-                state.withLock { $0.refusedRedirect = true }
                 completionHandler(nil)
             }
         }
@@ -252,5 +283,15 @@ nonisolated final class BoundedDownload: NSObject, URLSessionDataDelegate, Senda
 
     private static func lowercased(_ byte: UInt8) -> UInt8 {
         (UInt8(ascii: "A")...UInt8(ascii: "Z")).contains(byte) ? byte + 32 : byte
+    }
+
+    private static func isHTTPS(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == "https"
+    }
+
+    private func refuseRedirect() {
+        state.withLock { state in
+            if !state.isCancelled { state.refusedRedirect = true }
+        }
     }
 }

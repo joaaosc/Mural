@@ -1,5 +1,6 @@
 import Foundation
 import MuralKit
+import Synchronization
 import Testing
 
 @testable import Mural
@@ -142,6 +143,28 @@ struct SystemLinkPreviewFetcherTests {
     func refusedRedirectIsStopped(_ location: String) async throws {
         let server = StubServer()
         server.respond("/curto", StubServer.Reply(status: 302, contentType: nil, headers: ["Location": location]))
+        await #expect(throws: LinkPreviewFetchError.redirectRefused) {
+            try await makeFetcher().fetchPreview(for: server.request("/curto"))
+        }
+        #expect(server.requestedPaths == ["/curto"])
+    }
+
+    @Test("Redirecionamento HTTPS para HTTP é recusado antes do salto")
+    func redirectToHTTPIsRefused() async throws {
+        let server = StubServer()
+        server.respond("/curto", StubServer.Reply(redirect: "http://\(server.host)/sem-tls"))
+
+        await #expect(throws: LinkPreviewFetchError.redirectRefused) {
+            try await makeFetcher().fetchPreview(for: server.request("/curto"))
+        }
+        #expect(server.requestedPaths == ["/curto"])
+    }
+
+    @Test("Redirecionamento com credenciais embutidas é recusado")
+    func redirectWithUserInfoIsRefused() async throws {
+        let server = StubServer()
+        server.respond("/curto", StubServer.Reply(redirect: "https://user:secret@\(server.host)/privado"))
+
         await #expect(throws: LinkPreviewFetchError.redirectRefused) {
             try await makeFetcher().fetchPreview(for: server.request("/curto"))
         }
@@ -643,6 +666,29 @@ struct SystemLinkPreviewFetcherTests {
         #expect(target.requestedPaths.first == "/final", "o salto foi seguido até o destino público")
     }
 
+    @Test("Cancelar durante a consulta do destino não autoriza o redirecionamento")
+    func cancellationDuringRedirectLookupDoesNotFollow() async {
+        let page = StubServer()
+        let target = StubServer()
+        page.respond("/curto", StubServer.Reply(redirect: target.url("/final").absoluteString))
+        target.respond("/final", html: StubPage.html(title: "Não deve ser buscado"))
+        let gate = SuspendedHostResolver()
+        let resolver = HostResolver { host in
+            if host == target.host { return await gate.resolve() }
+            return .addresses(["93.184.216.34"])
+        }
+        let configuration = SystemLinkPreviewFetcher.defaultConfiguration(languages: [])
+        let fetcher = SystemLinkPreviewFetcher(session: StubURLProtocol.session(configuration: configuration), resolver: resolver)
+        let task = Task { try await fetcher.fetchPreview(for: page.request("/curto")) }
+
+        await gate.waitUntilStarted()
+        task.cancel()
+        gate.resume(with: .addresses(["93.184.216.34"]))
+
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(target.requests.isEmpty)
+    }
+
     // MARK: Apoio
 
     /// O buscador sobre uma sessão que só fala com os servidores falsos, com prazo curto para um erro não travar o teste.
@@ -654,6 +700,43 @@ struct SystemLinkPreviewFetcherTests {
             .addresses([privateHosts.contains(host) ? "10.0.0.7" : "93.184.216.34"])
         }
         return SystemLinkPreviewFetcher(session: StubURLProtocol.session(configuration: configuration), resolver: resolver)
+    }
+}
+
+private final class SuspendedHostResolver: @unchecked Sendable {
+    private struct State {
+        var continuation: CheckedContinuation<HostResolver.Resolution, Never>?
+    }
+
+    private let state = Mutex(State())
+    private let startedStream: AsyncStream<Void>
+    private let startedContinuation: AsyncStream<Void>.Continuation
+
+    init() {
+        let signal = AsyncStream<Void>.makeStream()
+        startedStream = signal.stream
+        startedContinuation = signal.continuation
+    }
+
+    func resolve() async -> HostResolver.Resolution {
+        await withCheckedContinuation { continuation in
+            state.withLock { $0.continuation = continuation }
+            startedContinuation.yield(())
+        }
+    }
+
+    func waitUntilStarted() async {
+        var iterator = startedStream.makeAsyncIterator()
+        _ = await iterator.next()
+    }
+
+    func resume(with resolution: HostResolver.Resolution) {
+        let continuation = state.withLock { state -> CheckedContinuation<HostResolver.Resolution, Never>? in
+            let continuation = state.continuation
+            state.continuation = nil
+            return continuation
+        }
+        continuation?.resume(returning: resolution)
     }
 }
 

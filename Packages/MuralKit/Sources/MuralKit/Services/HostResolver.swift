@@ -9,7 +9,7 @@ public struct HostResolver: Sendable {
     public enum Resolution: Sendable, Equatable {
         /// Os endereços numéricos do nome ("93.184.216.34", "2606:2800::1").
         case addresses([String])
-        /// O nome não resolve (não existe, sem rede): a conexão falha sozinha, então não há o que vigiar.
+        /// O nome não resolveu; a política falha fechada porque não pode conferir o endereço da conexão.
         case unresolved
         /// O prazo acabou sem resposta. Não vale como "não resolve": o sistema guarda a resposta que chegar depois e a conexão
         /// que vier em seguida usaria exatamente ela.

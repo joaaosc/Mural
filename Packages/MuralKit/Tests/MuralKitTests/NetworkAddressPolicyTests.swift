@@ -170,10 +170,16 @@ struct NetworkAddressPolicyTests {
         #expect(await isPublic("https://www.example.com/a", resolving: table))
     }
 
-    @Test("Nome que não resolve segue como antes: a conexão falha sozinha")
-    func unresolvedNameStillPasses() async {
+    @Test("Nome que não resolve é recusado porque o endereço não pode ser conferido")
+    func unresolvedNameIsRefused() async {
         let table = Table([:])
-        #expect(await isPublic("https://nao-existe.example.com/", resolving: table))
+        #expect(await !isPublic("https://nao-existe.example.com/", resolving: table))
+    }
+
+    @Test("Lista vazia de endereços é recusada")
+    func emptyAddressListIsRefused() async {
+        let table = Table(["vazio.example.com": .addresses([])])
+        #expect(await !isPublic("https://vazio.example.com/", resolving: table))
     }
 
     @Test("Prazo estourado na consulta recusa: o sistema guardaria a resposta tardia para a conexão seguinte")
@@ -205,6 +211,13 @@ struct NetworkAddressPolicyTests {
         let table = Table(["exemplo.com": .addresses(["93.184.216.34"])])
         #expect(await isPublic("https://EXEMPLO.com./x", resolving: table))
         #expect(table.asked == ["exemplo.com"])
+    }
+
+    @Test("URL com credenciais embutidas é recusada antes da consulta DNS")
+    func embeddedCredentialsAreRefused() async {
+        let table = Table(["example.com": .addresses(["93.184.216.34"])])
+        #expect(await !isPublic("https://user:secret@example.com/", resolving: table))
+        #expect(table.asked.isEmpty)
     }
 
     @Test("Nome Unicode chega ao resolvedor já em ASCII (punycode), e o que ele aponta para dentro da rede é recusado")

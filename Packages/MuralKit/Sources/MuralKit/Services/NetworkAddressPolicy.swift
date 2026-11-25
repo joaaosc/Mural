@@ -11,8 +11,8 @@ public enum NetworkAddressPolicy {
 
     /// Como `isPublicWebAddress(_:)`, e além disso, para um NOME (não um número), consulta o que ele aponta: se QUALQUER endereço
     /// devolvido não for público pela mesma política (um nome público registrado para 10.0.0.5 ou 127.0.0.1), recusa. Chamar antes
-    /// de cada salto da busca (página, imagem, ícone, redirecionamento).
-    /// - Nome que não resolve segue como na versão simples: a conexão falha sozinha. Prazo estourado recusa (ver `HostResolver`).
+    /// de cada requisição e redirecionamento.
+    /// - Nome sem endereços ou sem resposta recusa. Prazo estourado também recusa (ver `HostResolver`).
     /// - Limite que resta: o sistema resolve o nome DE NOVO ao conectar, e um servidor de nomes hostil pode responder outra
     ///   coisa na segunda vez (DNS rebinding). Fechar isso exigiria conectar direto ao endereço já conferido, o que o
     ///   `URLSession` não permite sem perder o certificado do nome; a conferência aqui cobre o caso comum (nome fixo para dentro
@@ -22,9 +22,9 @@ public enum NetworkAddressPolicy {
         // Endereço numérico já foi conferido acima; só nome tem o que consultar.
         guard parseIPv4(host) == nil, parseIPv6(host) == nil else { return true }
         switch await resolver.resolve(host) {
-        case .unresolved: return true
+        case .unresolved: return false
         case .timedOut: return false
-        case .addresses(let addresses): return addresses.allSatisfy(isPublicAddress)
+        case .addresses(let addresses): return !addresses.isEmpty && addresses.allSatisfy(isPublicAddress)
         }
     }
 
@@ -37,7 +37,9 @@ public enum NetworkAddressPolicy {
 
     /// O nome do servidor como o resolvedor (IDNA) o vê, ou `nil` se o endereço nem é de web.
     private static func canonicalHost(of url: URL) -> String? {
-        guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+            let scheme = components.scheme?.lowercased(), scheme == "http" || scheme == "https",
+            components.user == nil, components.password == nil,
             var host = url.host(percentEncoded: false), !host.isEmpty
         else { return nil }
         // Como o resolvedor (IDNA) vê o nome: letras e dígitos de largura total viram ASCII e o ponto ideográfico vira ponto,

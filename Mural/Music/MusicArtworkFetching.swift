@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import MuralKit
 import UniformTypeIdentifiers
 
 /// Por que o download de uma capa não deu nada.
@@ -35,10 +36,10 @@ nonisolated struct SystemMusicArtworkFetcher: MusicArtworkFetching {
     }()
 
     func fetchArtwork(at url: URL) async throws -> Data {
-        guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+        guard let secureURL = WebLink.secureVariant(of: url) else {
             throw MusicArtworkFetchError.unsupportedAddress
         }
-        var request = URLRequest(url: url)
+        var request = URLRequest(url: secureURL)
         request.setValue("image/*,*/*;q=0.8", forHTTPHeaderField: "Accept")
         let output = try await BoundedDownload.load(request, using: Self.session) { response in
             guard (200..<300).contains(response.statusCode) else { throw MusicArtworkFetchError.badStatus(response.statusCode) }
