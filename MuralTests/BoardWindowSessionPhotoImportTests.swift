@@ -175,6 +175,7 @@ struct BoardWindowSessionPhotoImportTests {
         }
         fixture.session.exportProgress = nil
         let importOnly = height()
+        #expect(importOnly > 20, "a faixa de importação aparece sozinha: importOnly=\(importOnly)")
         fixture.session.exportProgress = "Preparando imagem…"
         let both = height()
         #expect(both > importOnly + 20, "importOnly=\(importOnly) both=\(both)")

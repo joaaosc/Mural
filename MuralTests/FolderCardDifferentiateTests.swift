@@ -22,6 +22,8 @@ struct FolderCardDifferentiateTests {
 
     @Test("Com a opção ligada a pasta colorida desenha a bolinha; desligada, não muda nada")
     func coloredFolderGetsTheDot() throws {
+        // A primeira renderização do processo prepara fontes e caches e pode sair alguns pixels diferente: descartada.
+        _ = try render(tag: .red, differentiate: false)
         let plain = try render(tag: .red, differentiate: false)
         let differentiated = try render(tag: .red, differentiate: true)
         #expect(plain != differentiated, "ligar \"Diferenciar sem cor\" muda o desenho da pasta colorida")
@@ -29,6 +31,8 @@ struct FolderCardDifferentiateTests {
 
     @Test("Pasta sem cor não ganha bolinha com a opção ligada")
     func uncoloredFolderStaysTheSame() throws {
+        // A primeira renderização do processo prepara fontes e caches e pode sair alguns pixels diferente: descartada.
+        _ = try render(tag: nil, differentiate: false)
         let plain = try render(tag: nil, differentiate: false)
         let differentiated = try render(tag: nil, differentiate: true)
         #expect(plain == differentiated)
@@ -50,6 +54,8 @@ struct FolderEditorDifferentiateTests {
 
     @Test("Com a opção ligada a fileira de cores desenha os símbolos")
     func colorRowGetsSymbols() throws {
+        // A primeira renderização do processo prepara fontes e caches e pode sair alguns pixels diferente: descartada.
+        _ = try render(differentiate: false)
         let plain = try render(differentiate: false)
         let differentiated = try render(differentiate: true)
         #expect(plain != differentiated)
