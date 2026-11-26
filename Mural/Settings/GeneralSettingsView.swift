@@ -95,7 +95,10 @@ struct GeneralSettingsView: View {
                 Text("O tutorial continua em Ajuda › Ajuda do Buvard.")
             }
 
-            AppPurchaseSection()
+            // Só quando a compra não foi validada ou foi reembolsada: com tudo certo a seção não tem o que dizer.
+            if AppPurchaseVerification.shared.status.needsAttention {
+                AppPurchaseSection()
+            }
 
             Section {
                 Button("Sair do Buvard", action: quit)

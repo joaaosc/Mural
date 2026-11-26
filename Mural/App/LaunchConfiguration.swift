@@ -26,6 +26,12 @@ enum LaunchConfiguration {
         isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingShortcutsDenied")
     }
 
+    /// `-uiTestingPurchaseUnverified` (junto de `-uiTesting`): a verificação de compra começa "não validada", para conferir a seção
+    /// "App Store" dos Ajustes, que sem problema não aparece.
+    static var showsUnverifiedPurchase: Bool {
+        isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingPurchaseUnverified")
+    }
+
     /// Execuções de teste (de interface, manuais ou de desempenho) não restauram a janela do lançamento anterior: o tamanho
     /// guardado por capturas ou conferências manuais faria cada rodada começar com um quadro diferente.
     static var restoresWindows: Bool {

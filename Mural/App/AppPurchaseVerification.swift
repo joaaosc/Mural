@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 import Observation
 import StoreKit
@@ -20,9 +19,14 @@ final class AppPurchaseVerification {
             case .unavailable: "A verificação está indisponível. Confira sua conexão e sua conta na App Store."
             }
         }
+
+        /// Só a compra não validada ou reembolsada pede a atenção da pessoa; os demais estados não aparecem nos Ajustes.
+        var needsAttention: Bool { self == .unverified || self == .revoked }
     }
 
-    private(set) var status: Status = .notChecked
+    /// Nos testes de interface a consulta real não roda: `-uiTestingPurchaseUnverified` começa o estado em "não validada" para
+    /// conferir a seção dos Ajustes.
+    private(set) var status: Status = LaunchConfiguration.showsUnverifiedPurchase ? .unverified : .notChecked
     private(set) var isChecking = false
     @ObservationIgnored private let read: (Bool) async throws -> Status
 
@@ -52,21 +56,15 @@ final class AppPurchaseVerification {
         } else {
             result = try await AppTransaction.shared
         }
+        // `.verified` já é a conferência da App Store (assinatura da transação); repetir à mão a prova do aparelho só criaria
+        // um jeito de uma compra legítima ser tratada como inválida.
         guard case .verified(let transaction) = result else { return .unverified }
         return evaluate(
-            bundleID: transaction.bundleID, environment: transaction.environment,
-            revocationDate: transaction.revocationDate, nonce: transaction.deviceVerificationNonce,
-            deviceID: AppStore.deviceVerificationID, deviceVerification: transaction.deviceVerification)
+            bundleID: transaction.bundleID, environment: transaction.environment, revocationDate: transaction.revocationDate)
     }
 
-    static func evaluate(
-        bundleID: String, environment: AppStore.Environment, revocationDate: Date?,
-        nonce: UUID, deviceID: UUID?, deviceVerification: Data
-    ) -> Status {
+    static func evaluate(bundleID: String, environment: AppStore.Environment, revocationDate: Date?) -> Status {
         guard bundleID == "com.joaocosta.Mural" else { return .unverified }
-        guard let deviceID else { return .unavailable }
-        let input = nonce.uuidString.lowercased() + deviceID.uuidString.lowercased()
-        guard Data(SHA384.hash(data: Data(input.utf8))) == deviceVerification else { return .unverified }
         if revocationDate != nil { return .revoked }
         if environment == .production { return .verified }
         if environment == .sandbox { return .testing }

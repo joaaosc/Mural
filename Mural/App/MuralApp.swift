@@ -22,7 +22,7 @@ struct MuralApp: App {
     private static let log = Logger(subsystem: "com.joaocosta.Mural", category: "Sincronização")
 
     init() {
-        if !LaunchConfiguration.isUITesting && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+        if !WelcomePolicy.isRunningTests {
             Task { await AppPurchaseVerification.shared.check() }
         }
         LaunchConfiguration.preparePerformanceFixtureIfRequested()
