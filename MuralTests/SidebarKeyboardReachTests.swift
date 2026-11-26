@@ -1,0 +1,137 @@
+import AppKit
+import Carbon.HIToolbox
+import Foundation
+import MuralKit
+import SwiftUI
+import Testing
+
+@testable import Mural
+
+/// O Tab percorre a janela real (barra da janela, lista de murais, galeria) e passa pelos botões da lista.
+///
+/// A janela fica fora da tela e o app não é ativado: o Tab é dado dentro do processo, sem tomar o teclado de ninguém. Quem diz
+/// onde está o foco é a acessibilidade do próprio app: com o foco num botão da lista, o elemento focado é a rolagem dela, com a
+/// largura da barra lateral.
+@Suite("Tab na lista de murais")
+@MainActor
+struct SidebarKeyboardReachTests {
+    @Test("Cada volta do Tab passa por pelo menos um botão da lista")
+    func tabReachesTheSidebarList() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MuralSidebarTab-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        _ = try await library.createNamedBoard("A")
+        _ = try await library.createNamedBoard("B")
+        let tabs = MuralTabs(registry: BoardSessionRegistry(library: library))
+        // Sem trocar a política de ativação do processo de teste.
+        tabs.dockPresence = { _ in }
+        let organization = LibraryOrganizationModel(directory: directory)
+        await organization.load()
+        tabs.organization = organization
+        tabs.search = LibrarySearchModel(library: library)
+
+        let window = OffscreenKeyWindow(
+            contentRect: NSRect(x: -9_000, y: -9_000, width: 1_000, height: 700),
+            styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: MuralWindowView(tabs: tabs))
+        window.setFrameOrigin(NSPoint(x: -9_000, y: -9_000))
+        window.orderBack(nil)
+        window.makeKey()
+        defer {
+            window.orderOut(nil)
+            window.contentView = nil
+        }
+
+        // A barra da janela só é instalada quando a janela vira a principal; a lista aparece depois de lida.
+        try await waitUntil {
+            window.toolbar != nil && tabs.sidebarLibrary.isLoaded && tabs.sidebarLibrary.entries.count >= 2
+        }
+        try await settle(window)
+
+        var path: [Stop] = []
+        for _ in 0..<100 {
+            path.append(Stop(window: window))
+            try pressTab(in: window)
+            try await settle(window, frames: 2)
+        }
+        // A primeira parada é o foco inicial da janela, que o ciclo não repete.
+        let cycle = Array(path.dropFirst())
+        let period = Self.period(of: cycle.map(\.description)) ?? cycle.count
+        let lap = cycle.prefix(period)
+        let listStops = lap.filter(\.isInSidebarList).count
+        let trace = lap.map(\.description).joined(separator: "\n")
+        #expect(listStops >= 1, "\(period) paradas por volta, \(listStops) na lista:\n\(trace)")
+    }
+
+    /// Dá o Tab como o teclado daria: o monitor do app vê a tecla antes da janela (`KeyboardNavigation`), e o laço de teclas da
+    /// janela anda. Com um campo de texto ativo quem tem o teclado é o editor de campo, e o Tab dele sai do campo.
+    private func pressTab(in window: NSWindow) throws {
+        let event = try #require(
+            NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, characters: "\t", charactersIgnoringModifiers: "\t",
+                isARepeat: false, keyCode: UInt16(kVK_Tab)))
+        KeyboardNavigation.shared.observe(event)
+        if let editor = window.firstResponder as? NSTextView, editor.isFieldEditor {
+            editor.insertTab(nil)
+        } else {
+            window.selectNextKeyView(nil)
+        }
+    }
+
+    /// O menor período com que a sequência se repete a partir do começo (ao menos duas voltas inteiras observadas).
+    static func period(of sequence: [String]) -> Int? {
+        guard sequence.count > 2 else { return nil }
+        return (1...(sequence.count / 2)).first { candidate in
+            (0..<(sequence.count - candidate)).allSatisfy { sequence[$0] == sequence[$0 + candidate] }
+        }
+    }
+
+    /// Uma parada do Tab: quem tem o teclado no AppKit e o elemento que a acessibilidade dá como focado.
+    @MainActor
+    private struct Stop {
+        let description: String
+        let isInSidebarList: Bool
+
+        init(window: NSWindow) {
+            let responder = window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil"
+            let element = NSApp.accessibilityFocusedUIElement as? NSObject
+            let kind = element.map { String(describing: type(of: $0)) } ?? "nil"
+            let frame = (element as? NSAccessibilityElementProtocol)?.accessibilityFrame() ?? .zero
+            let identifier = (element?.value(forKey: "accessibilityIdentifier") as? String) ?? ""
+            description = "\(responder) | \(kind)[\(identifier)] x=\(Int(frame.minX)) w=\(Int(frame.width))"
+            isInSidebarList = kind.contains("ScrollView") && abs(frame.width - MuralsSidebar.width) < 1
+        }
+    }
+
+    private func waitUntil(_ condition: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(10)
+        while !condition() {
+            guard ContinuousClock.now < deadline else {
+                Issue.record("a janela não ficou pronta a tempo")
+                throw CancellationError()
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
+    /// Deixa a janela desenhar alguns quadros, para o foco do SwiftUI assentar.
+    private func settle(_ window: NSWindow, frames: Int = 10) async throws {
+        for _ in 0..<frames {
+            window.contentView?.layoutSubtreeIfNeeded()
+            window.displayIfNeeded()
+            try await Task.sleep(for: .milliseconds(30))
+        }
+    }
+}
+
+/// Janela que se declara chave sem o app vir para a frente: o foco do SwiftUI só anda numa janela chave.
+private final class OffscreenKeyWindow: NSWindow {
+    // Sem isto o AppKit traz a janela com barra de título de volta para dentro da tela.
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+    override var isKeyWindow: Bool { true }
+    override var canBecomeKey: Bool { true }
+}

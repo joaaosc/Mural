@@ -52,7 +52,9 @@ struct MuralsSidebar: View {
         ZStack(alignment: .top) {
             switch tabs.sidebarMode {
             case .murals:
-                if let search = tabs.search, search.isActive || isSearchFocused {
+                // As sugestões no lugar da lista só para quem chegou ao campo pelo mouse: com o Tab, o próximo Tab sai do campo
+                // e a lista precisa estar montada nesse momento, senão o teclado pula todos os murais e cai no rodapé.
+                if let search = tabs.search, search.isActive || (isSearchFocused && !KeyboardNavigation.shared.isActive) {
                     SearchResultsView(search: search, entries: entries, isFieldFocused: isSearchFocused)
                 } else {
                     muralList(sections: sections)
