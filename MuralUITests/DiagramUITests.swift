@@ -10,11 +10,11 @@ final class DiagramUITests: XCTestCase {
 
     /// Abre o rascunho de exemplo pela barra lateral e a deixa aberta: é nela que fica o editor de diagramas.
     @MainActor
-    private func launch() -> XCUIApplication {
+    private func launch(extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
         // O par vem antes de "-uiTesting": depois dele, o macOS o leria como valor daquele argumento.
-        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"]
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"] + extraArguments
         app.launch()
         app.activate()
         let draftEntry = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
@@ -174,6 +174,27 @@ final class DiagramUITests: XCTestCase {
         XCTAssertEqual(
             XCTWaiter.wait(for: [copied], timeout: 5), .completed,
             "a área de transferência tem o texto Mermaid: \(NSPasteboard.general.string(forType: .string) ?? "nada")")
+    }
+
+    /// Com a folha de editar aberta, o diagrama some do mural (outro Mac): Salvar fica apagado e "Inserir como Novo Diagrama" traz
+    /// a edição de volta como um diagrama novo.
+    @MainActor
+    func testInsertAsNewDiagramAfterTheEditedDiagramVanishes() throws {
+        let app = launch(extraArguments: ["-uiTestingRemoveEditedDiagram"])
+        prepareTwoNodes(in: app)
+        let diagram = insertDiagram(in: app)
+        diagram.rightClick()
+        let edit = app.menuItems["Editar Diagrama"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 5), "o menu do diagrama tem Editar Diagrama")
+        edit.click()
+
+        XCTAssertTrue(element("diagram-editor-missing", in: app).waitForExistence(timeout: 10), "o aviso aparece quando o diagrama some")
+        XCTAssertFalse(element("diagram-editor-save", in: app).isEnabled, "sem o diagrama, Salvar fica apagado")
+        let insert = element("diagram-editor-insert-as-new", in: app)
+        XCTAssertTrue(insert.waitForExistence(timeout: 5))
+        insert.click()
+        XCTAssertTrue(boardDiagrams(in: app).firstMatch.waitForExistence(timeout: 5), "o diagrama novo entra no mural")
+        attach(app, "diagrama-inserido-como-novo")
     }
 
     /// Nó novo ganha o foco no campo Texto com o nome todo marcado (digitar substitui); depois de ligar os dois e arrastar um,

@@ -49,7 +49,14 @@ struct DiagramEditSheetContent: View {
 
     var body: some View {
         DiagramEditorSheet(
-            item: sheetItem, isMissing: editing.isMissing(in: model.board), onSave: save, onInsertAsNew: insertAction)
+            item: sheetItem, isMissing: editing.isMissing(in: model.board), onSave: save, onInsertAsNew: insertAction
+        )
+        .task {
+            // Só com `-uiTesting` e o argumento próprio: simula o outro Mac apagando o diagrama com a folha aberta.
+            guard LaunchConfiguration.removesEditedDiagram else { return }
+            try? await Task.sleep(for: .seconds(1))
+            model.deleteDiagram(id: item.id)
+        }
     }
 
     private var insertAction: ((BoardDiagram) -> Bool)? {
