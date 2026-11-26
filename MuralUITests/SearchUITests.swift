@@ -66,6 +66,21 @@ final class SearchUITests: XCTestCase {
     }
 
     @MainActor
+    func testMuralOpensFromTheListWhileSuggestionsAreShown() {
+        let app = launch()
+        let field = searchField(in: app)
+        field.click()
+        XCTAssertTrue(
+            element("search-suggestion-type-foto", in: app).waitForExistence(timeout: 10), "com o campo em foco aparecem as sugestões")
+
+        // As sugestões empurram a lista para baixo: a linha tem de continuar no lugar até o clique terminar.
+        element("welcome-draft-entry", in: app).click()
+        XCTAssertTrue(
+            app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10), "com as sugestões à mostra, o clique na linha abre o mural"
+        )
+    }
+
+    @MainActor
     func testEscapeClearsTextAndTokensAndBringsBackTheList() {
         let app = launch()
         let field = searchField(in: app)
