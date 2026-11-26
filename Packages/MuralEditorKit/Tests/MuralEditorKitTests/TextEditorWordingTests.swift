@@ -26,4 +26,39 @@ struct TextEditorWordingTests {
         #expect(shortcuts == ["k", "u"])
         #expect(TextEditorWording.shortcut(for: .bulletList) == nil && TextEditorWording.shortcut(for: .tidy) == nil)
     }
+
+    @Test("O aviso e a pergunta do rascunho: nenhum quando tudo foi guardado, singular e plural, e a gravação que falhou")
+    func draftWarningAndCloseQuestion() {
+        #expect(TextEditorWording.draftWarning(.saved) == nil)
+        #expect(TextEditorWording.closeQuestion(for: .saved) == nil)
+
+        #expect(
+            TextEditorWording.draftWarning(.imagesLeftOut(1))
+                == "1 imagem ficou fora do rascunho guardado. Tire imagens do texto para guardar tudo.")
+        #expect(
+            TextEditorWording.draftWarning(.imagesLeftOut(3))
+                == "3 imagens ficaram fora do rascunho guardado. Tire imagens do texto para guardar tudo.")
+        #expect(
+            TextEditorWording.draftWarning(.notSaved)
+                == "As últimas mudanças não foram guardadas no rascunho. Encurte o texto ou libere espaço no disco.")
+
+        let limits = "O rascunho guarda até 50 imagens e 128 MB. Ao abrir de novo, o texto volta sem "
+        let one = TextEditorWording.closeQuestion(for: .imagesLeftOut(1))
+        #expect(
+            one
+                == TextEditorCloseQuestion(
+                    title: "Fechar sem 1 imagem?", message: limits + "ela.", confirmTitle: "Fechar sem a imagem", discardsText: false))
+        let many = TextEditorWording.closeQuestion(for: .imagesLeftOut(2))
+        #expect(
+            many
+                == TextEditorCloseQuestion(
+                    title: "Fechar sem 2 imagens?", message: limits + "elas.", confirmTitle: "Fechar sem as imagens",
+                    discardsText: false))
+        #expect(
+            TextEditorWording.closeQuestion(for: .notSaved)
+                == TextEditorCloseQuestion(
+                    title: "Fechar sem guardar as últimas mudanças?",
+                    message: "O rascunho não pôde ser gravado. Ao abrir de novo, volta a versão guardada antes.",
+                    confirmTitle: "Fechar sem guardar", discardsText: false))
+    }
 }

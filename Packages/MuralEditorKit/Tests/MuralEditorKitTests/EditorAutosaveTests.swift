@@ -244,6 +244,47 @@ struct EditorAutosaveTests {
         #expect(try entries(of: autosave.store.root) == ["Draft"])
     }
 
+    @Test("O resultado da gravação conta as imagens que ficaram de fora e volta a \"guardado\" sem elas")
+    func saveResultCountsImagesLeftOut() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let autosave = makeAutosave(in: place)
+        let document = TextEditorDocument()
+        let tokens = (0...TextEditorDraft.maximumImageCount).map { _ in UUID() }
+        for token in tokens { document.images[token] = .data(png(), fileExtension: "png") }
+        document.text = tokens.map(NoteImageMarkup.pendingLine(token:)).joined(separator: "\n\n")
+        await autosave.saveNow(document)
+        #expect(autosave.lastSave == .imagesLeftOut(1))
+
+        document.text = "Só texto"
+        await autosave.saveNow(document)
+        #expect(autosave.lastSave == .saved)
+    }
+
+    @Test("O resultado da gravação diz quando nada foi guardado, por erro ou por texto grande demais")
+    func saveResultReportsWritesThatFail() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let autosave = makeAutosave(in: place)
+        let document = TextEditorDocument()
+        document.text = "Versão boa"
+        await autosave.saveNow(document)
+        #expect(autosave.lastSave == .saved)
+
+        let broken = TextEditorDocument()
+        broken.insertCards([.music(MusicSnapshot(kind: .song, title: "Faixa", duration: .nan))])
+        await autosave.saveNow(broken)
+        #expect(autosave.lastSave == .notSaved)
+
+        document.text = String(repeating: "a", count: TextEditorDraft.maximumBytes)
+        await autosave.saveNow(document)
+        #expect(autosave.lastSave == .notSaved)
+
+        document.text = "Versão boa"
+        await autosave.saveNow(document)
+        #expect(autosave.lastSave == .saved)
+    }
+
     @Test("Mais de 50 imagens não param a gravação: o texto escrito depois volta, a imagem já guardada fica e a nova sai com a linha")
     func tooManyImagesStillSaveText() async throws {
         let place = try place()

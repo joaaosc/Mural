@@ -1,5 +1,6 @@
 import Foundation
 import OSLog
+import Observation
 
 /// O rascunho que o Editor do Buvard guarda sozinho, para o texto sobreviver ao fim do app: o auxiliar fecha junto com o Buvard
 /// (regra 2.4.5(iii) da App Store) e, ao abrir de novo, o texto volta. Sem isso, o texto só existia na memória e sair o perdia.
@@ -22,7 +23,7 @@ import OSLog
 /// - `restore(into:)` lê o rascunho (leitura estrita, com os tetos de `TextEditorDraft`; arquivo estragado vira "sem rascunho", ou só o texto quando o draft.json se lê; a pasta ruim vai para `Unreadable/`) e
 ///   segura as gravações até acabar: um documento ainda vazio, antes de o texto voltar, apagaria o rascunho que ia voltar.
 ///   As imagens voltam copiadas para `Restored/`, porque a próxima gravação troca `Draft/` e levaria as originais embora.
-@MainActor
+@MainActor @Observable
 public final class EditorAutosave {
     /// O nome da pasta, dentro de `Application Support`.
     public static let folderName = "EditorAutosave"
@@ -42,14 +43,23 @@ public final class EditorAutosave {
     let store: Store
     private let delay: Duration
     /// A espera do próximo `scheduleSave` (e a gravação que vem depois dela).
-    private var waiting: Task<Void, Never>?
+    @ObservationIgnored private var waiting: Task<Void, Never>?
     /// A última gravação pedida: a próxima só começa quando ela acaba.
-    private var lastWrite: Task<Void, Never>?
-    private var isRestoring = false
+    @ObservationIgnored private var lastWrite: Task<Void, Never>?
+    @ObservationIgnored private var isRestoring = false
     /// O `Draft` ilegível não saiu do lugar: um documento vazio não pode apagá-lo até uma gravação com texto o trocar.
-    private var protectsDraft = false
+    @ObservationIgnored private var protectsDraft = false
     /// Quantas gravações acabaram. Para os testes.
-    private(set) var writeCount = 0
+    @ObservationIgnored private(set) var writeCount = 0
+
+    /// O que a última gravação guardou: tudo, tudo menos algumas imagens (ilegíveis ou além dos tetos), ou nada (o anterior ficou).
+    nonisolated public enum SaveResult: Equatable, Sendable {
+        case saved
+        case imagesLeftOut(Int)
+        case notSaved
+    }
+    /// O resultado da última gravação que acabou; o Editor mostra o aviso e pergunta ao fechar a partir dele.
+    public private(set) var lastSave = SaveResult.saved
 
     /// - Parameters:
     ///   - root: a pasta do rascunho (criada na primeira gravação).
@@ -87,7 +97,7 @@ public final class EditorAutosave {
         let store = store
         let task = Task {
             await previous?.value
-            await store.save(snapshot)
+            self.lastSave = await store.save(snapshot)
         }
         lastWrite = task
         await task.value
@@ -155,7 +165,7 @@ public final class EditorAutosave {
         var restoredFolder: URL { root.appending(path: "Restored", directoryHint: .isDirectory) }
 
         @concurrent
-        func save(_ snapshot: Snapshot) async {
+        func save(_ snapshot: Snapshot) async -> SaveResult {
             switch snapshot {
             case .empty:
                 do {
@@ -165,6 +175,8 @@ public final class EditorAutosave {
                 } catch {
                     Self.logger.error("Rascunho antigo não apagado: \(String(describing: error), privacy: .public)")
                 }
+                // Documento vazio não tem o que perder.
+                return .saved
             case .contents(let contents):
                 let writing = root.appending(path: "Writing-\(UUID().uuidString)", directoryHint: .isDirectory)
                 do {
@@ -173,10 +185,15 @@ public final class EditorAutosave {
                         contents, to: writing, skippingUnreadableImages: true, reusingFrom: draftFolder)
                     try install(writing)
                     let leftOut = contents.images.count - draft.images.count
-                    if leftOut > 0 { Self.logger.notice("Rascunho gravado sem \(leftOut) imagens: ilegíveis ou além dos tetos") }
+                    if leftOut > 0 {
+                        Self.logger.notice("Rascunho gravado sem \(leftOut) imagens: ilegíveis ou além dos tetos")
+                        return .imagesLeftOut(leftOut)
+                    }
+                    return .saved
                 } catch {
                     try? FileManager.default.removeItem(at: writing)
                     Self.logger.error("Rascunho não gravado: \(String(describing: error), privacy: .public)")
+                    return .notSaved
                 }
             }
         }
