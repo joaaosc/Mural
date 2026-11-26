@@ -2,6 +2,7 @@ import AppKit
 import CoreLocation
 import Foundation
 import MuralKit
+import OSLog
 import Observation
 
 /// Busca e guarda a previsão em memória. A coordenada é arredondada a 0,01° (cerca de 1 km): lugares próximos dividem o cache.
@@ -9,6 +10,8 @@ import Observation
 @MainActor
 @Observable
 final class WeatherCenter {
+    /// Só o texto do erro entra no log: a coordenada do lugar é dado da pessoa e fica de fora.
+    nonisolated private static let log = Logger(subsystem: "com.joaocosta.Mural", category: "Tempo")
     static let shared = WeatherCenter(
         provider: LaunchConfiguration.isUITesting ? FakeWeather() : WeatherKitService(),
         loadImage: LaunchConfiguration.isUITesting ? { @Sendable _ in FakeWeather.fixturePNG } : WeatherCenter.downloadImage)
@@ -115,8 +118,14 @@ final class WeatherCenter {
         let location = CLLocation(latitude: place.latitude, longitude: place.longitude)
         // A marca não entra aqui: sem a imagem o cartão mostra o nome do serviço em texto e a previsão continua valendo.
         let task = Task { () -> WeatherCardData? in
-            guard let data = try? await provider.forecast(for: location), !Task.isCancelled else { return nil }
-            return data
+            do {
+                let data = try await provider.forecast(for: location)
+                return Task.isCancelled ? nil : data
+            } catch {
+                // Cancelar a busca (troca de lugar, janela fechada) não é falha do serviço.
+                if !Task.isCancelled { Self.log.error("Previsão não obtida: \(error.localizedDescription, privacy: .public)") }
+                return nil
+            }
         }
         inFlight[key] = task
         let data = await task.value
@@ -212,6 +221,7 @@ final class WeatherCenter {
             }
             return output.data
         } catch {
+            log.error("Marca do serviço não baixada: \(error.localizedDescription, privacy: .public)")
             return nil
         }
     }
