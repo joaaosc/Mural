@@ -282,11 +282,7 @@ struct SearchUnicodeRobustnessTests {
         let query = SearchQuery(parsing: Array(repeating: "casa", count: 20).joined(separator: " "))
         let results = await index.search(query)
         let snippet = try #require(results.groups.first?.hits.first?.snippet)
-        withKnownIssue(
-            "D3: com um lado só, os termos repetidos não são unidos; o realce sai repetido e o custo cresce com palavras da consulta × ocorrências"
-        ) {
-            #expect(Set(snippet.matches).count == snippet.matches.count)
-        }
+        #expect(Set(snippet.matches).count == snippet.matches.count)
     }
 
     @Test("o texto de teste não tem marca solta nem marca Prepend em nenhum recorte, nem depois de aparado nas pontas")

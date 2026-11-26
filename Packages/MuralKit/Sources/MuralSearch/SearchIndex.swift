@@ -169,9 +169,10 @@ public actor SearchIndex {
         let total = matched.count
         // Os realces só são calculados para quem sobrou depois do corte.
         let hits = matched.prefix(max(limit, 0)).map { match in
-            // Realça o que veio dos lados que casaram. Com um lado só é a lista exata de sempre; com vários, sem repetir palavra.
+            // Realça o que veio dos lados que casaram, sem repetir palavra (uma palavra repetida na consulta realçaria cada ocorrência
+            // várias vezes, e o custo cresceria com palavras da consulta × ocorrências).
             var seen = Set<Needle>()
-            let terms = match.sides.flatMap { positives[$0] }.filter { query.alternatives.count == 1 || seen.insert($0).inserted }
+            let terms = match.sides.flatMap { positives[$0] }.filter { seen.insert($0).inserted }
             return Self.hit(match.entry, score: match.score, terms: terms)
         }
 
