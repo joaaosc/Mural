@@ -55,4 +55,25 @@ struct SidebarLibraryTests {
         await sidebar.refresh(revision: tabs.libraryRevision, tabs: tabs)
         #expect(sidebar.entries.count == count + 1)
     }
+
+    @Test("O aviso de ilegíveis não chama o arquivo de estado da biblioteca de mural")
+    func unreadableNoticeDoesNotCallTheLibraryStateABoard() async throws {
+        let (library, directory) = try makeLibrary()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        _ = try await library.createNamedBoard("A")
+        try Data("{".utf8).write(to: directory.appendingPathComponent("LibraryState.json"))
+        let tabs = MuralTabs(registry: BoardSessionRegistry(library: library))
+        let sidebar = tabs.sidebarLibrary
+        await sidebar.refresh(revision: tabs.libraryRevision, tabs: tabs)
+
+        #expect(sidebar.unreadable.map(\.packageName) == ["LibraryState.json"])
+        #expect(UnreadableNotice.title(for: sidebar.unreadable) == "Os dados da biblioteca não puderam ser lidos")
+
+        let board = BoardLibraryIssue(packageName: "x.mural", reason: "r")
+        let other = BoardLibraryIssue(packageName: "y.mural", reason: "r")
+        let state = BoardLibraryIssue(packageName: "LibraryState.json", reason: "r")
+        #expect(UnreadableNotice.title(for: [board]) == "1 mural não pôde ser lido")
+        #expect(UnreadableNotice.title(for: [board, other]) == "2 murais não puderam ser lidos")
+        #expect(UnreadableNotice.title(for: [board, state]) == "1 mural e os dados da biblioteca não puderam ser lidos")
+    }
 }

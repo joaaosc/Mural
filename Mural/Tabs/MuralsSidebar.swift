@@ -92,7 +92,7 @@ struct MuralsSidebar: View {
         }
         // A área inteira da lista recebe o clique, também onde não há botão: o mural que passa por baixo dela não.
         .contentShape(.rect)
-        .alert("Murais que não puderam ser lidos", isPresented: $isShowingUnreadable) {
+        .alert(UnreadableNotice.title(for: unreadable), isPresented: $isShowingUnreadable) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(unreadable.map { "\($0.packageName): \($0.reason)" }.joined(separator: "\n"))
@@ -181,10 +181,7 @@ struct MuralsSidebar: View {
                     Button {
                         isShowingUnreadable = true
                     } label: {
-                        Label(
-                            unreadable.count == 1
-                                ? "1 mural não pôde ser lido" : "\(unreadable.count) murais não puderam ser lidos",
-                            systemImage: "exclamationmark.triangle")
+                        Label(UnreadableNotice.title(for: unreadable), systemImage: "exclamationmark.triangle")
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)

@@ -68,3 +68,22 @@ final class SidebarLibrary {
         await tabs.refreshDraftAvailability()
     }
 }
+
+/// O texto do aviso de ilegíveis, o mesmo na barra lateral e na galeria. O arquivo de estado da biblioteca vem na mesma
+/// lista que os murais (`BoardLibrary.listReport`), mas não é um mural: contado como um, o aviso dizia "1 mural".
+enum UnreadableNotice {
+    /// O nome que `BoardLibrary` dá ao arquivo de estado ilegível (`libraryStateURL.lastPathComponent`).
+    static let libraryStateName = "LibraryState.json"
+
+    static func title(for issues: [BoardLibraryIssue]) -> String {
+        let boards = issues.filter { $0.packageName != libraryStateName }.count
+        let hasState = boards < issues.count
+        switch (boards, hasState) {
+        case (0, _): return "Os dados da biblioteca não puderam ser lidos"
+        case (1, false): return "1 mural não pôde ser lido"
+        case (_, false): return "\(boards) murais não puderam ser lidos"
+        case (1, true): return "1 mural e os dados da biblioteca não puderam ser lidos"
+        case (_, true): return "\(boards) murais e os dados da biblioteca não puderam ser lidos"
+        }
+    }
+}
