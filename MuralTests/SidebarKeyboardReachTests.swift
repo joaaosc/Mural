@@ -15,8 +15,13 @@ import Testing
 @Suite("Tab na lista de murais")
 @MainActor
 struct SidebarKeyboardReachTests {
-    @Test("Cada volta do Tab passa por pelo menos um botão da lista")
-    func tabReachesTheSidebarList() async throws {
+    /// Como o campo de busca recebeu o teclado: pelo Tab (navegação por teclado ligada) ou por um clique (desligada).
+    enum Arrival: String, CaseIterable {
+        case tab, click
+    }
+
+    @Test("Cada volta do Tab passa por pelo menos um botão da lista", .serialized, arguments: Arrival.allCases)
+    func tabReachesTheSidebarList(arrival: Arrival) async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("MuralSidebarTab-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -42,6 +47,8 @@ struct SidebarKeyboardReachTests {
         window.makeKey()
         defer {
             window.orderOut(nil)
+            // A barra da janela é revalidada por um temporizador depois do teste; sem ela a janela não deixa nada para validar.
+            window.toolbar = nil
             window.contentView = nil
         }
 
@@ -50,6 +57,39 @@ struct SidebarKeyboardReachTests {
             window.toolbar != nil && tabs.sidebarLibrary.isLoaded && tabs.sidebarLibrary.entries.count >= 2
         }
         try await settle(window)
+
+        // O estado da navegação por teclado é global: um clique zera o que o caso anterior deixou ligado.
+        let click = try #require(
+            NSEvent.mouseEvent(
+                with: .leftMouseDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        KeyboardNavigation.shared.observe(click)
+
+        switch arrival {
+        case .tab:
+            for _ in 0..<30 where !Self.isFieldEditor(window.firstResponder) {
+                try pressTab(in: window)
+                try await settle(window, frames: 2)
+            }
+        case .click:
+            guard let field = Self.findField(in: window.contentView) else {
+                Issue.record("o campo de busca não foi achado na janela")
+                return
+            }
+            window.makeFirstResponder(field)
+        }
+        try await settle(window)
+        #expect(Self.isFieldEditor(window.firstResponder), "o campo não recebeu o teclado (\(arrival.rawValue))")
+        let before = Self.identifiers(in: window.contentView)
+        #expect(before.contains { $0.hasPrefix("search-suggestion-type-") }, "sem sugestões (\(arrival.rawValue)): \(before)")
+        #expect(before.contains { $0.hasPrefix("saved-board-entry-") }, "sem a lista (\(arrival.rawValue)): \(before)")
+
+        // Um Tab sai do campo e cai na lista; o bloco de sugestões some com o foco.
+        try pressTab(in: window)
+        try await settle(window)
+        #expect(!Self.isFieldEditor(window.firstResponder))
+        #expect(Stop(window: window).isInSidebarList, "o Tab depois do campo não parou na lista: \(Stop(window: window).description)")
+        #expect(!Self.identifiers(in: window.contentView).contains { $0.hasPrefix("search-suggestion-") }, "o bloco não saiu")
 
         var path: [Stop] = []
         for _ in 0..<100 {
@@ -64,6 +104,34 @@ struct SidebarKeyboardReachTests {
         let listStops = lap.filter(\.isInSidebarList).count
         let trace = lap.map(\.description).joined(separator: "\n")
         #expect(listStops >= 1, "\(period) paradas por volta, \(listStops) na lista:\n\(trace)")
+    }
+
+    private static func isFieldEditor(_ responder: NSResponder?) -> Bool {
+        (responder as? NSTextView)?.isFieldEditor == true
+    }
+
+    /// O campo de busca: a view com o id `sidebar-search` ou, na falta dela, o primeiro `NSTextField` editável.
+    private static func findField(in view: NSView?) -> NSView? {
+        func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+        let views = view.map(all) ?? []
+        return views.first { $0.accessibilityIdentifier() == "sidebar-search" }
+            ?? views.first { ($0 as? NSTextField)?.isEditable == true }
+    }
+
+    /// Todos os ids de acessibilidade da árvore da janela (sem a barra de título, cujo elemento remoto trava a consulta) (até 40 níveis de profundidade).
+    private static func identifiers(in root: NSObject?) -> [String] {
+        var result: [String] = []
+        // Cada elemento é visitado uma vez: a árvore de acessibilidade tem ciclos e, sem isto, a busca não termina.
+        var visited: Set<ObjectIdentifier> = []
+        func walk(_ object: NSObject, depth: Int) {
+            guard depth < 40, visited.insert(ObjectIdentifier(object)).inserted else { return }
+            if let id = object.value(forKey: "accessibilityIdentifier") as? String, !id.isEmpty { result.append(id) }
+            for child in (object.value(forKey: "accessibilityChildren") as? [Any]) ?? [] {
+                if let child = child as? NSObject { walk(child, depth: depth + 1) }
+            }
+        }
+        if let root { walk(root, depth: 0) }
+        return result
     }
 
     /// Dá o Tab como o teclado daria: o monitor do app vê a tecla antes da janela (`KeyboardNavigation`), e o laço de teclas da
@@ -99,11 +167,21 @@ struct SidebarKeyboardReachTests {
         init(window: NSWindow) {
             let responder = window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil"
             let element = NSApp.accessibilityFocusedUIElement as? NSObject
-            let kind = element.map { String(describing: type(of: $0)) } ?? "nil"
+            let kind = element.map { String(describing: type(of: $0)).prefix(40).description } ?? "nil"
             let frame = (element as? NSAccessibilityElementProtocol)?.accessibilityFrame() ?? .zero
             let identifier = (element?.value(forKey: "accessibilityIdentifier") as? String) ?? ""
-            description = "\(responder) | \(kind)[\(identifier)] x=\(Int(frame.minX)) w=\(Int(frame.width))"
-            isInSidebarList = kind.contains("ScrollView") && abs(frame.width - MuralsSidebar.width) < 1
+            // O foco de acessibilidade pode ficar parado no elemento da janela (quando o campo recebeu o teclado por clique): o
+            // proxy de foco do AppKit tem o quadro de verdade, em coordenadas da janela.
+            let proxy = (window.firstResponder as? NSView).flatMap { $0.window == nil ? nil : $0.convert($0.bounds, to: nil) }
+            let inSidebarColumn = responder == "KeyViewProxy" && (proxy.map { $0.maxX <= MuralsSidebar.width + 40 } ?? false)
+            let proxyText = proxy.map { "\($0)" } ?? "-"
+            description = "\(responder) | \(kind)[\(identifier)] x=\(Int(frame.minX)) w=\(Int(frame.width)) proxy=\(proxyText)"
+            // A acessibilidade dá como focado ou a rolagem da lista (largura da barra) ou o elemento da própria linha.
+            isInSidebarList =
+                inSidebarColumn || (kind.contains("ScrollView") && abs(frame.width - MuralsSidebar.width) < 1)
+                || ["saved-board-entry-", "sidebar-section-", "sidebar-folder-", "welcome-draft-entry"].contains {
+                    identifier.hasPrefix($0)
+                }
         }
     }
 

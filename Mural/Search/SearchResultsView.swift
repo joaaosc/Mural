@@ -2,8 +2,8 @@ import MuralKit
 import MuralSearch
 import SwiftUI
 
-/// O corpo da barra lateral quando a busca está em uso: as sugestões com o campo em foco e vazio; senão os resultados, com os
-/// murais cujo nome bate numa seção própria e um grupo por mural para os cartões.
+/// O corpo da barra lateral com a busca em uso (texto ou fichas): os resultados, com os murais cujo nome bate numa seção
+/// própria e um grupo por mural para os cartões; com o campo em foco e vazio, as sugestões que faltam somar no alto.
 /// Botões numa `ScrollView`, e não uma `List` com seleção: a lista ficaria com o teclado e o ⌘V não chegaria ao mural.
 struct SearchResultsView: View {
     let search: LibrarySearchModel
@@ -27,17 +27,13 @@ struct SearchResultsView: View {
 
     @ViewBuilder
     private var content: some View {
-        if !search.isActive {
-            SearchSuggestionsView(search: search)
+        // Campo em foco e vazio, com fichas: só o que ainda falta somar, para somar outro filtro por clique.
+        if isFieldFocused, search.query.isEmpty {
+            SearchSuggestionsView(search: search, isCompact: true)
                 .padding(.horizontal, 8)
-        } else {
-            if isFieldFocused, search.query.isEmpty {
-                SearchSuggestionsView(search: search, isCompact: true)
-                    .padding(.horizontal, 8)
-                    .padding(.bottom, 8)
-            }
-            resultsBody
+                .padding(.bottom, 8)
         }
+        resultsBody
     }
 
     private func indexing(done: Int, total: Int) -> some View {

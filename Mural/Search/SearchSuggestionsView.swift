@@ -63,6 +63,9 @@ struct SearchSuggestionsView: View {
                     SearchChip(token: token, count: count, tagColor: tagColor(of: token))
                 }
                 .buttonStyle(.plain)
+                // Fora do Tab: o bloco só existe com o campo em foco; um botão dele com o teclado tiraria o foco do campo, o bloco sairia da
+                // árvore e o foco se perderia. Clique e VoiceOver continuam.
+                .focusable(false)
                 .accessibilityLabel(count.map { "\(token.title), \($0) cartões" } ?? token.title)
                 .accessibilityIdentifier("search-suggestion-\(token.kind.rawValue)-\(token.value)")
             }
@@ -88,6 +91,9 @@ struct SearchSuggestionsView: View {
             .padding(.top, 4)
         }
         .font(.subheadline)
+        // Fora do Tab: o bloco só existe com o campo em foco; um botão dele com o teclado tiraria o foco do campo, o bloco sairia da
+        // árvore e o foco se perderia. Clique e VoiceOver continuam.
+        .focusable(false)
         .accessibilityIdentifier("search-advanced")
     }
 

@@ -19,6 +19,8 @@ struct MuralsSidebar: View {
     /// O foco do campo de busca: com ele e o campo vazio a barra mostra as sugestões; ele também dispara a montagem do índice.
     /// Se o campo de busca tem o teclado; quem guarda o foco de verdade é o próprio campo (`SearchFieldView`).
     @State private var isSearchFocused = false
+    /// A posição da lista: ao focar o campo ela volta ao topo, onde as sugestões nascem.
+    @State private var listScroll = ScrollPosition(edge: .top)
     /// A pasta de murais aberta na folha de edição (nome, cor e ícone).
     @State private var editingFolder: BoardFolder?
     /// A pasta à espera da confirmação para ser apagada.
@@ -52,9 +54,9 @@ struct MuralsSidebar: View {
         ZStack(alignment: .top) {
             switch tabs.sidebarMode {
             case .murals:
-                // As sugestões no lugar da lista só para quem chegou ao campo pelo mouse: com o Tab, o próximo Tab sai do campo
-                // e a lista precisa estar montada nesse momento, senão o teclado pula todos os murais e cai no rodapé.
-                if let search = tabs.search, search.isActive || (isSearchFocused && !KeyboardNavigation.shared.isActive) {
+                // Com texto ou fichas, os resultados ocupam o lugar da lista. Sem eles a lista fica sempre montada, e com o campo em
+                // foco as sugestões entram no alto dela: o Tab que sai do campo precisa achar a lista na árvore, senão pula para o rodapé.
+                if let search = tabs.search, search.isActive {
                     SearchResultsView(search: search, entries: entries, isFieldFocused: isSearchFocused)
                 } else {
                     muralList(sections: sections)
@@ -130,17 +132,25 @@ struct MuralsSidebar: View {
         }
         // O índice de conteúdo é preguiçoso: só é construído quando o campo de busca ganha o foco.
         .onChange(of: isSearchFocused) { _, focused in
+            if focused { listScroll.scrollTo(edge: .top) }
             guard focused else { return }
             Task { await tabs.search?.prepareIndex(entries: entries, tabs: tabs) }
         }
     }
 
-    /// A lista de sempre: os murais em seções. Com a busca em uso, `SearchResultsView` ocupa o lugar dela.
+    /// A lista de sempre: os murais em seções, com as sugestões da busca no alto quando o campo está em foco. Com texto ou fichas,
+    /// `SearchResultsView` ocupa o lugar dela.
     @ViewBuilder
     private func muralList(sections: [SidebarSections.Section]) -> some View {
         let organization = tabs.organization
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 2) {
+                // As sugestões só existem com o campo em foco; os botões delas não entram no Tab (ver `SearchSuggestionsView`).
+                if isSearchFocused, let search = tabs.search {
+                    SearchSuggestionsView(search: search)
+                        .padding(.horizontal, 8)
+                        .padding(.bottom, 12)
+                }
                 if let organization, organization.showsReadOnlyNotice { SidebarOrganizationNotice(organization: organization) }
                 ForEach(sections) { section in
                     header(for: section)
@@ -195,6 +205,7 @@ struct MuralsSidebar: View {
             .padding(.top, ScrollDissolve.restingTopInset)
             .padding(.bottom, ScrollDissolve.restingBottomInset)
         }
+        .scrollPosition($listScroll)
         .dissolvesUnderFixedBars()
         .overlay { emptyState(sections: sections) }
     }
@@ -299,7 +310,7 @@ struct MuralsSidebar: View {
             } actions: {
                 Button("Tentar novamente") { Task { await refresh() } }
             }
-        } else if isLoaded, entries.isEmpty, unreadable.isEmpty {
+        } else if isLoaded, entries.isEmpty, unreadable.isEmpty, !isSearchFocused {
             ContentUnavailableView {
                 Label {
                     Text("Nenhum mural salvo")
