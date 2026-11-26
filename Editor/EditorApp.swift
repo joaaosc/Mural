@@ -153,7 +153,8 @@ final class MuralExitWatcher {
         self.onExit = onExit
         muralWasRunning = isMuralRunning()
         Self.logger.notice("Acompanhando o Buvard (aberto agora: \(self.muralWasRunning))")
-        observation = NSWorkspace.shared.observe(\.runningApplications) { [weak self] _, _ in
+        // A notificação inicial cobre uma saída entre a consulta acima e a inscrição.
+        observation = NSWorkspace.shared.observe(\.runningApplications, options: [.initial]) { [weak self] _, _ in
             Task { @MainActor in self?.runningApplicationsDidChange() }
         }
     }
