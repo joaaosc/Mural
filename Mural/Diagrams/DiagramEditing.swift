@@ -54,7 +54,7 @@ struct DiagramEditSheetContent: View {
         .task {
             // Só com `-uiTesting` e o argumento próprio: simula o outro Mac apagando o diagrama com a folha aberta.
             guard LaunchConfiguration.removesEditedDiagram else { return }
-            try? await Task.sleep(for: .seconds(1))
+            guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
             model.deleteDiagram(id: item.id)
         }
     }
