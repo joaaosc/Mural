@@ -292,7 +292,7 @@ private struct LoadedRootView: View {
         .overlay(alignment: .top) {
             VStack(spacing: 8) {
                 errorBanner
-                editStatusBanner
+                EditStatusBanner(session: session, model: model)
                 remoteContentBanner
             }
             .padding(12)
@@ -428,67 +428,6 @@ private struct LoadedRootView: View {
                 }
             }
             .allowsHitTesting(false)
-        }
-    }
-
-    /// Faixa discreta: o andamento de uma importação (com Cancelar) ou de uma exportação, ou o mural que espera o iCloud ou só
-    /// pode ser visto. É a mesma regra de `canEdit`/`isAwaitingCloud`.
-    @ViewBuilder
-    private var editStatusBanner: some View {
-        if let progress = session.importProgress {
-            HStack(spacing: 10) {
-                ProgressView {
-                    Text(progress).font(.callout)
-                }
-                .controlSize(.small)
-                Button("Cancelar", action: session.cancelImport)
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .accessibilityIdentifier("import-cancel")
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .glassEffect(.regular, in: .rect(cornerRadius: 20))
-            // Por fora do vidro: o grupo leva o andamento no rótulo e mantém o Cancelar como filho.
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(progress)
-            .accessibilityIdentifier("import-progress")
-        } else if let progress = session.exportProgress {
-            ProgressView {
-                Text(progress).font(.callout)
-            }
-            .controlSize(.small)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .glassEffect(.regular, in: .rect(cornerRadius: 20))
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("export-progress")
-        } else if let warning = session.exportWarning {
-            Label(warning, systemImage: "exclamationmark.circle")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .glassEffect(.regular, in: .rect(cornerRadius: 20))
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("export-warning")
-        } else if session.restorationPhase == .ready, session.isAwaitingCloud {
-            ProgressView {
-                Text("Baixando do iCloud…").font(.callout)
-            }
-            .controlSize(.small)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .glassEffect(.regular, in: .rect(cornerRadius: 20))
-            .accessibilityElement(children: .combine)
-        } else if session.restorationPhase == .ready, model.isReadOnly {
-            Label("Somente leitura", systemImage: "eye")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .glassEffect(.regular, in: .rect(cornerRadius: 20))
-                .accessibilityElement(children: .combine)
         }
     }
 
@@ -1554,5 +1493,71 @@ private struct FileExporter: View {
             } onCancellation: {
                 controller.finish()
             }
+    }
+}
+
+/// A faixa do topo numa view própria: o andamento muda a cada foto, e lido na raiz refaria a janela inteira a cada mudança.
+/// Mostra o andamento de uma importação (com Cancelar) ou de uma exportação, ou o mural que espera o iCloud ou só pode ser
+/// visto. É a mesma regra de `canEdit`/`isAwaitingCloud`.
+struct EditStatusBanner: View {
+    let session: BoardWindowSession
+    let model: BoardModel
+
+    var body: some View {
+        if let progress = session.importProgress {
+            HStack(spacing: 10) {
+                ProgressView {
+                    Text(progress).font(.callout)
+                }
+                .controlSize(.small)
+                Button("Cancelar", action: session.cancelImport)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .accessibilityIdentifier("import-cancel")
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .glassEffect(.regular, in: .rect(cornerRadius: 20))
+            // Por fora do vidro: o grupo leva o andamento no rótulo e mantém o Cancelar como filho.
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(progress)
+            .accessibilityIdentifier("import-progress")
+        } else if let progress = session.exportProgress {
+            ProgressView {
+                Text(progress).font(.callout)
+            }
+            .controlSize(.small)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .glassEffect(.regular, in: .rect(cornerRadius: 20))
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("export-progress")
+        } else if let warning = session.exportWarning {
+            Label(warning, systemImage: "exclamationmark.circle")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .glassEffect(.regular, in: .rect(cornerRadius: 20))
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("export-warning")
+        } else if session.restorationPhase == .ready, session.isAwaitingCloud {
+            ProgressView {
+                Text("Baixando do iCloud…").font(.callout)
+            }
+            .controlSize(.small)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .glassEffect(.regular, in: .rect(cornerRadius: 20))
+            .accessibilityElement(children: .combine)
+        } else if session.restorationPhase == .ready, model.isReadOnly {
+            Label("Somente leitura", systemImage: "eye")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .glassEffect(.regular, in: .rect(cornerRadius: 20))
+                .accessibilityElement(children: .combine)
+        }
     }
 }
