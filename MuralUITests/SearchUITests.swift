@@ -54,6 +54,10 @@ final class SearchUITests: XCTestCase {
         let suggestion = element("search-suggestion-type-foto", in: app)
         XCTAssertTrue(suggestion.waitForExistence(timeout: 10), "com o campo vazio em foco aparecem as sugestões")
         XCTAssertTrue(element("search-advanced", in: app).exists, "a busca avançada fica recolhida logo abaixo")
+        let layout = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        layout.name = "sugestoes-acima-da-lista"
+        layout.lifetime = .keepAlways
+        add(layout)
         suggestion.click()
 
         XCTAssertTrue(
