@@ -29,7 +29,10 @@ public enum TagName {
     }
 
     private static func cleaned(_ tag: String) -> String {
-        let words = tag.trimmingCharacters(in: .whitespacesAndNewlines).drop { $0 == "#" }.split(whereSeparator: \.isWhitespace)
+        // Separar por `CharacterSet` (escalar a escalar): `Character.isWhitespace` olha só o primeiro escalar, e um acento solto depois de
+        // uma quebra de linha grudava nela e sumia na segunda passada.
+        let words = tag.trimmingCharacters(in: .whitespacesAndNewlines).drop { $0 == "#" }
+            .components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
         // O corte pode cair logo depois de um espaço; aparar de novo evita duas grafias da mesma etiqueta.
         return String(words.joined(separator: " ").prefix(maximumLength)).trimmingCharacters(in: .whitespaces)
     }

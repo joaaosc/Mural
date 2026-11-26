@@ -289,7 +289,7 @@ struct UnicodeExportTests {
 @Suite("Texto hostil: etiquetas, listas, monograma e junção", .timeLimit(.minutes(2)))
 struct UnicodeSmallPiecesTests {
     /// Um espaço em branco logo antes de uma marca que se cola ao caractere anterior (acento combinante, variante de emoji, ZWJ).
-    /// É o que `TagName.normalize` não segura (D1, ver o teste logo abaixo); a propriedade abaixo pula esses textos.
+    /// Já foi o que `TagName.normalize` não segurava (D1, ver o teste logo abaixo); a propriedade abaixo continua pulando esses textos.
     private static func hasMarkAfterWhitespace(_ text: String) -> Bool {
         let scalars = Array(text.unicodeScalars)
         return zip(scalars, scalars.dropFirst()).contains { previous, next in
@@ -309,14 +309,10 @@ struct UnicodeSmallPiecesTests {
         #expect(TagName.normalize(once) == once, "\(sample.name): \(once.map(scalars)) -> \(TagName.normalize(once).map(scalars))")
     }
 
-    @Test("etiqueta com quebra de linha e acento solto logo depois muda ao ser normalizada de novo")
-    func tagWithMarkAfterLineBreakIsNotStable() {
+    @Test("etiqueta com quebra de linha e acento solto logo depois não muda ao ser normalizada de novo")
+    func tagWithMarkAfterLineBreakIsStable() {
         let once = TagName.normalize(["viagem\n\u{301}a", "ônibus\t\u{308}x"])
-        withKnownIssue(
-            "D1: `Character.isWhitespace` olha só o primeiro escalar; ao juntar com espaço, o acento solto gruda nele e a segunda passada o joga fora"
-        ) {
-            #expect(TagName.normalize(once) == once)
-        }
+        #expect(TagName.normalize(once) == once)
     }
 
     @Test("os itens da lista lida do texto não mudam quando ela é escrita e lida de novo", arguments: HostileText.all)
