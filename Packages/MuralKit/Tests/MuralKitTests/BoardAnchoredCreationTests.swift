@@ -48,6 +48,41 @@ struct BoardAnchoredCreationTests {
                 note.position, BoardLayout.size(of: note), BoardPoint(x: frame.x, y: frame.y), (frame.width, frame.height), gap: 0))
     }
 
+    @Test("Cartão que sai da pasta não cai por cima de texto livre nem de diagrama")
+    func movedOutOfFolderAvoidsFreeTextAndDiagram() throws {
+        // A pasta fica longe do canto, para a primeira vaga da grade (80, 80) continuar livre de cartões.
+        func stickyInFolder(_ model: BoardModel) -> BoardItem {
+            let folder = model.createFolder(named: "Pasta", anchor: BoardPoint(x: 5000, y: 5000))
+            return model.createSticky(into: folder.id)
+        }
+
+        let withText = makeModel()
+        let first = stickyInFolder(withText)
+        let text = withText.createFreeText("x", at: BoardPoint(x: 80, y: 80))
+        withText.moveToBoard(first.id)
+        let movedFirst = try #require(withText.item(id: first.id))
+        #expect(movedFirst.parentID == nil)
+        #expect(
+            !BoardLayout.overlaps(movedFirst.position, BoardLayout.size(of: movedFirst), text.position, BoardLayout.size(of: text), gap: 0))
+
+        let withDiagram = makeModel()
+        let second = stickyInFolder(withDiagram)
+        let diagram = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "Nó", x: 80, y: 80)]))
+        let frame = try #require(diagram.bounds)
+        #expect(withDiagram.addDiagram(diagram))
+        let diagramOrigin = BoardPoint(x: frame.x, y: frame.y)
+        // Prova de que o cenário é real: a busca que só olha os cartões soltos cairia em cima do diagrama.
+        let cardsOnly = BoardLayout.freePosition(for: second, avoiding: withDiagram.board.rootItems)
+        try #require(
+            BoardLayout.overlaps(cardsOnly, BoardLayout.size(of: second), diagramOrigin, (frame.width, frame.height), gap: 0))
+        withDiagram.moveToBoard(second.id)
+        let movedSecond = try #require(withDiagram.item(id: second.id))
+        #expect(movedSecond.parentID == nil)
+        #expect(
+            !BoardLayout.overlaps(
+                movedSecond.position, BoardLayout.size(of: movedSecond), diagramOrigin, (frame.width, frame.height), gap: 0))
+    }
+
     @Test("Com o lugar ocupado, o cartão abre espaço ao redor da âncora sem sobrepor")
     func collisionMovesAway() {
         let model = makeModel()
