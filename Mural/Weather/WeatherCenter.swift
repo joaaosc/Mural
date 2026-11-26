@@ -42,6 +42,7 @@ final class WeatherCenter {
     @ObservationIgnored private var entries: [Key: WeatherCardData] = [:]
     @ObservationIgnored private var failures: [Key: Date] = [:]
     @ObservationIgnored private var inFlight: [Key: Task<WeatherCardData?, Never>] = [:]
+    @ObservationIgnored private var generations: [Key: Int] = [:]
     @ObservationIgnored private var revisions: [Key: PlaceRevision] = [:]
     /// Quantos cartões na tela querem a previsão de cada lugar; a renovação do lugar só existe enquanto houver algum.
     @ObservationIgnored private var watchers: [Key: Int] = [:]
@@ -85,6 +86,8 @@ final class WeatherCenter {
     func refresh(_ place: PlaceInfo?) {
         if let place {
             let key = Key(place)
+            generations[key, default: 0] += 1
+            inFlight.removeValue(forKey: key)?.cancel()
             failures[key] = nil
             entries[key] = nil
             revision(for: key).value += 1
@@ -100,18 +103,25 @@ final class WeatherCenter {
         guard place.hasValidCoordinates else { return nil }
         if let data = cached(for: place) { return data }
         let key = Key(place)
-        if let task = inFlight[key] { return await task.value }
+        let generation = generations[key, default: 0]
+        if let task = inFlight[key] {
+            let data = await task.value
+            return generations[key, default: 0] == generation ? data : nil
+        }
         if let failed = failures[key], now().timeIntervalSince(failed) < Self.failureBackoff { return nil }
         let provider = self.provider
         let location = CLLocation(latitude: place.latitude, longitude: place.longitude)
         let task = Task { () -> WeatherCardData? in
             guard let data = try? await provider.forecast(for: location),
+                !Task.isCancelled,
                 await mark(at: data.attribution.markDarkURL) != nil
             else { return nil }
             return data
         }
         inFlight[key] = task
         let data = await task.value
+        // Atualizar invalida também o resultado atrasado, sem apagar a busca que o substituiu.
+        guard generations[key, default: 0] == generation else { return nil }
         inFlight[key] = nil
         if let data {
             entries[key] = data

@@ -201,8 +201,7 @@ struct WeatherCenterTests {
 
         #expect(await fake.calls == 1)
         #expect(center.cached(for: saoPaulo) == nil)
-        let second = Task { await center.forecast(for: saoPaulo) }
-        await Task.yield()
+        let second = Task.immediate { @MainActor in await center.forecast(for: saoPaulo) }
         await loader.resume(with: FakeWeather.fixturePNG)
 
         let results = await (first.value, second.value)
@@ -210,10 +209,64 @@ struct WeatherCenterTests {
         #expect(await fake.calls == 1)
         #expect(await loader.calls == 1)
     }
+
+    @Test("Atualizar durante a marca invalida o resultado antigo e seus interessados")
+    func refreshWhileLoadingMarkRejectsOldForecast() async {
+        let fake = FakeWeather()
+        let loader = SuspendedImageLoader()
+        let center = WeatherCenter(provider: fake, loadImage: { url in await loader.load(url) })
+        let first = Task { await center.forecast(for: saoPaulo) }
+        await loader.waitUntilCalled()
+        let joined = Task.immediate { @MainActor in await center.forecast(for: saoPaulo) }
+
+        center.refresh(saoPaulo)
+        await fake.setFails(true)
+        #expect(await center.forecast(for: saoPaulo) == nil)
+        #expect(await fake.calls == 2)
+        await loader.resume(with: FakeWeather.fixturePNG)
+
+        let results = await (first.value, joined.value)
+        #expect(results.0 == nil && results.1 == nil)
+        #expect(center.cached(for: saoPaulo) == nil)
+        #expect(center.failed(for: saoPaulo), "o resultado antigo não apaga a falha da nova busca")
+    }
+
+    @Test("Atualizar outro lugar preserva a previsão pendente")
+    func refreshingAnotherPlacePreservesPendingForecast() async {
+        let fake = FakeWeather()
+        let loader = SuspendedImageLoader()
+        let center = WeatherCenter(provider: fake, loadImage: { url in await loader.load(url) })
+        let pending = Task { await center.forecast(for: saoPaulo) }
+        await loader.waitUntilCalled()
+
+        center.refresh(PlaceInfo(latitude: -22.9, longitude: -43.2))
+        await loader.resume(with: FakeWeather.fixturePNG)
+
+        #expect(await pending.value != nil)
+        #expect(center.cached(for: saoPaulo) != nil)
+        #expect(await fake.calls == 1)
+    }
+
+    @Test("A marca de teste libera chamadas pendentes e posteriores sem perder continuações")
+    func imageLoaderReleasesEveryRequest() async {
+        let loader = SuspendedImageLoader()
+        let url = URL(string: "https://example.invalid/mark.png")!
+        async let first = loader.load(url)
+        async let second = loader.load(url)
+        await loader.waitUntilCalled()
+        await loader.waitUntilCalled()
+        await loader.resume(with: FakeWeather.fixturePNG)
+
+        let results = await (first, second)
+        #expect(results.0 == FakeWeather.fixturePNG && results.1 == FakeWeather.fixturePNG)
+        #expect(await loader.load(url) == FakeWeather.fixturePNG)
+        #expect(await loader.calls == 3)
+    }
 }
 
 private actor SuspendedImageLoader {
-    private var continuation: CheckedContinuation<Data?, Never>?
+    private var continuations: [CheckedContinuation<Data?, Never>] = []
+    private var releasedData: Data?
     private let started: AsyncStream<Void>
     private let startSignal: AsyncStream<Void>.Continuation
     private(set) var calls = 0
@@ -227,7 +280,8 @@ private actor SuspendedImageLoader {
     func load(_ url: URL) async -> Data? {
         calls += 1
         startSignal.yield(())
-        return await withCheckedContinuation { continuation in self.continuation = continuation }
+        if let releasedData { return releasedData }
+        return await withCheckedContinuation { continuations.append($0) }
     }
 
     func waitUntilCalled() async {
@@ -235,8 +289,10 @@ private actor SuspendedImageLoader {
         _ = await iterator.next()
     }
 
-    func resume(with data: Data?) {
-        continuation?.resume(returning: data)
-        continuation = nil
+    func resume(with data: Data) {
+        releasedData = data
+        let waiting = continuations
+        continuations.removeAll()
+        for continuation in waiting { continuation.resume(returning: data) }
     }
 }
