@@ -23,7 +23,9 @@ struct ConnectorInputLayer: View {
     let onConnect: (UUID, UUID) -> Void
 
     /// O arrasto em andamento, que começou num cartão; some quando o gesto acaba (e com a camada, ao trocar de ferramenta).
-    @State private var drag: ConnectorDrag?
+    /// `@GestureState` volta a `nil` também quando o sistema cancela o gesto, caso em que o `onEnded` não roda: com `@State` a linha
+    /// ficava na tela e o arrasto seguinte partia do cartão antigo.
+    @GestureState private var drag: ConnectorDrag?
 
     var body: some View {
         Color.clear
@@ -42,17 +44,17 @@ struct ConnectorInputLayer: View {
 
     private var gesture: some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .named(coordinateSpace))
-            .onChanged { value in
-                if let drag {
-                    self.drag = ConnectorDrag(start: drag.start, pointer: value.location)
+            .updating($drag) { value, state, _ in
+                if let current = state {
+                    state = ConnectorDrag(start: current.start, pointer: value.location)
                 } else if let start = target(at: value.startLocation) {
-                    drag = ConnectorDrag(start: start, pointer: value.location)
+                    state = ConnectorDrag(start: start, pointer: value.location)
                 }
             }
             .onEnded { value in
-                let start = drag?.start ?? target(at: value.startLocation)
-                drag = nil
-                guard let start, let end = target(at: value.location), end.id != start.id else { return }
+                guard let start = target(at: value.startLocation), let end = target(at: value.location), end.id != start.id else {
+                    return
+                }
                 onConnect(start.id, end.id)
             }
     }
