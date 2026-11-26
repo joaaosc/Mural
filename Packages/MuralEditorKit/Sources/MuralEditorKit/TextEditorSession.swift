@@ -34,7 +34,19 @@ public final class TextEditorSession {
     /// Abre a janela do editor (ou a traz para a frente). Ligado pelo app, que sabe abrir a cena.
     @ObservationIgnored public var openWindow: (@MainActor () -> Void)?
 
+    /// O rascunho automático do app, quando ele guarda o texto (`keepsTextOnClose`); o app liga. `lastSave` é observado pelo próprio
+    /// `EditorAutosave`.
+    @ObservationIgnored public var autosave: EditorAutosave?
+
     public init() {}
+
+    /// A pergunta ao fechar a janela: descartar, num app que não guarda o texto; fechar sem o que ficou fora do rascunho, num app
+    /// que guarda; nenhuma com o documento vazio ou tudo guardado.
+    public var closeQuestion: TextEditorCloseQuestion? {
+        guard !document.isEmpty else { return nil }
+        guard keepsTextOnClose else { return .discard }
+        return autosave.flatMap { TextEditorWording.closeQuestion(for: $0.lastSave) }
+    }
 
     /// Há texto a perder: fechar a janela ou sair do app pergunta antes. Nunca, se o app guarda o texto sozinho (`keepsTextOnClose`).
     public var shouldAskBeforeQuit: Bool {

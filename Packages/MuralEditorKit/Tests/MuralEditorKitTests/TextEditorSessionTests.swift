@@ -63,4 +63,30 @@ struct TextEditorSessionTests {
         session.openBlank()
         #expect(session.document.isEmpty)
     }
+
+    @Test("A pergunta ao fechar segue o rascunho guardado: nenhuma com tudo guardado, a do que ficou de fora, e descartar sem rascunho")
+    func closeQuestionFollowsTheSavedDraft() async throws {
+        let place = FileManager.default.temporaryDirectory.appending(path: "Sessão \(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: place) }
+        let session = TextEditorSession()
+        let autosave = EditorAutosave(root: place.appending(path: EditorAutosave.folderName, directoryHint: .isDirectory))
+        session.keepsTextOnClose = true
+        session.autosave = autosave
+        session.document.text = "Rascunho"
+        #expect(session.closeQuestion == nil)
+
+        session.document.insertCards([.music(MusicSnapshot(kind: .song, title: "Faixa", duration: .nan))])
+        await autosave.saveNow(session.document)
+        let question = try #require(session.closeQuestion)
+        #expect(question.title == "Fechar sem guardar as últimas mudanças?")
+        #expect(!question.discardsText)
+
+        session.document.clear()
+        #expect(session.closeQuestion == nil)
+
+        session.document.text = "Rascunho"
+        session.keepsTextOnClose = false
+        #expect(session.closeQuestion == .discard)
+    }
 }

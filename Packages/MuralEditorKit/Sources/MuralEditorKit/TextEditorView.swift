@@ -6,9 +6,10 @@ import SwiftUI
 /// o que se abre para inserir conteúdo (`TextEditorInsertionPresenter`). O texto começa no alto da janela e rola por baixo da barra,
 /// onde o vidro dos botões o refrata e ele se dissolve antes deles (`EditorScrollView`).
 ///
-/// Fechar a janela com texto pergunta antes (`dismissalConfirmationDialog`, que vale para o botão de fechar, ⌘W e o fechamento
-/// por código): "Descartar" limpa o documento e fecha, e o texto não fica guardado entre aberturas. Com o documento vazio, ou num
-/// app que guarda o texto sozinho (`TextEditorSession.keepsTextOnClose`), fecha direto. Esc não faz nada.
+/// Fechar a janela pergunta antes quando há o que perder (`TextEditorSession.closeQuestion`, por `dismissalConfirmationDialog`,
+/// que vale para o botão de fechar, ⌘W e o fechamento por código): num app que não guarda o texto, "Descartar" limpa o documento e
+/// fecha; num que guarda (`keepsTextOnClose`), só pergunta quando o rascunho guardado não tem tudo. Com o documento vazio, fecha
+/// direto. Esc não faz nada.
 ///
 /// O que depende do app (a tira dos cartões, a busca de música, os lembretes) vem do ambiente (`editorServices`).
 public struct TextEditorView: View {
@@ -36,6 +37,7 @@ public struct TextEditorView: View {
 
     public var body: some View {
         let document = session.document
+        let closeQuestion = session.closeQuestion
         editor(document)
             .frame(minWidth: 640, idealWidth: 1000, maxWidth: .infinity, minHeight: 320, idealHeight: 600, maxHeight: .infinity)
             .overlay(alignment: .bottomTrailing) {
@@ -56,8 +58,12 @@ public struct TextEditorView: View {
             .navigationTitle(title)
             .toolbar(removing: .title)
             .modifier(TextEditorInsertionPresenter(document: document, services: services, request: $insertion))
-            .dismissalConfirmationDialog("Descartar o texto?", shouldPresent: session.shouldAskBeforeQuit) {
-                Button("Descartar", role: .destructive) { document.clear() }
+            .dismissalConfirmationDialog(closeQuestion?.title ?? "", shouldPresent: closeQuestion != nil) {
+                Button(closeQuestion?.confirmTitle ?? "", role: .destructive) {
+                    if closeQuestion?.discardsText == true { document.clear() }
+                }
+            } message: {
+                if let message = closeQuestion?.message { Text(message) }
             }
             // Com um item de inserir aberto os comandos de menu do editor ficam desligados.
             .focusedSceneValue(\.textEditorActions, insertion == nil ? actions : nil)
