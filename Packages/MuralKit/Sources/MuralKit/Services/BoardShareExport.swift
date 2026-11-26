@@ -93,10 +93,6 @@ struct BoardShareExporter {
                 return attachment
             }
         }
-        if var music = copy.music, let name = item.music?.artworkFile, embedded.contains(name) {
-            music.artworkFile = name
-            copy.music = music
-        }
         if let name = copy.fileName, let size = sizes[name], var metadata = copy.imageMetadata, metadata.fileSizeBytes != size {
             metadata.fileSizeBytes = size
             copy.imageMetadata = metadata
@@ -193,14 +189,15 @@ struct BoardShareExporter {
 
     // MARK: Prévias
 
-    /// Copia para `directory` os arquivos de prévia e de capa que os cartões citam e que existem na pasta de prévias e cabem numa
+    /// Copia para `directory` os arquivos de prévia dos links que os cartões citam e que existem na pasta de prévias e cabem numa
     /// cópia. Devolve os nomes copiados; sem nenhum, a pasta nem é criada.
     private func embedPreviews(of board: Board, into directory: URL) throws -> Set<String> {
         guard let previewsDirectory else { return [] }
         let files = LinkPreviewFiles(directory: previewsDirectory)
         var embedded = Set<String>()
         for item in board.items {
-            for name in [item.link?.previewImageFile, item.link?.iconFile, item.music?.artworkFile].compactMap({ $0 }) {
+            // A capa do Apple Music não vai: é conteúdo do MusicKit; quem abre a cópia a busca sozinho.
+            for name in [item.link?.previewImageFile, item.link?.iconFile].compactMap({ $0 }) {
                 guard !embedded.contains(name), let source = files.existingURL(for: name), LinkPreviewFiles.isEmbeddable(at: source)
                 else { continue }
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

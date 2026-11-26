@@ -417,22 +417,23 @@ struct ShareExportTests {
         #expect(board.formatVersion == 13)
     }
 
-    @Test("As prévias citadas vão em Previews/ sem atributos, o manifesto pede o formato 3 e os cartões voltam a citá-las")
+    @Test("As prévias dos links vão em Previews/ sem atributos, a capa do Apple Music não vai e o cartão de música sai sem ela")
     func previewsAreEmbedded() async throws {
         let fixture = try await makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.root) }
-        setAttribute(locationKey, on: fixture.previews.appendingPathComponent("capa.png"))
+        setAttribute(locationKey, on: fixture.previews.appendingPathComponent("link-image.png"))
         // Um arquivo que nenhum cartão cita não vai.
         try writeImage(fixture.previews.appendingPathComponent("sobra.png"), type: .png, withIdentifyingMetadata: false)
 
         let package = try await fixture.library.exportPackage(
             fixture.route, profile: .share(includeLocation: false), previewsDirectory: fixture.previews)
         let embedded = try FileManager.default.contentsOfDirectory(atPath: package.appendingPathComponent("Previews").path).sorted()
-        #expect(embedded == ["capa.png", "link-icon.png", "link-image.png"])
+        #expect(embedded == ["link-icon.png", "link-image.png"])
         #expect(
-            attributeNames(of: package.appendingPathComponent("Previews/capa.png")).filter { !$0.hasPrefix("com.apple.provenance") }.isEmpty
+            attributeNames(of: package.appendingPathComponent("Previews/link-image.png")).filter { !$0.hasPrefix("com.apple.provenance") }
+                .isEmpty
         )
-        #expect(attributeNames(of: fixture.previews.appendingPathComponent("capa.png")).contains(locationKey))
+        #expect(attributeNames(of: fixture.previews.appendingPathComponent("link-image.png")).contains(locationKey))
 
         let manifest = try decodeJSON(BoardManifest.self, at: package.appendingPathComponent("manifest.json"))
         #expect(manifest.schemaVersion == 3 && manifest.previewsIncluded == true && manifest.cloud == nil)
@@ -440,7 +441,8 @@ struct ShareExportTests {
         let link = try #require(board.items.first { $0.id == fixture.linkItem }?.link)
         #expect(link.previewImageFile == "link-image.png" && link.iconFile == "link-icon.png")
         #expect(link.preview == .ready(fetchedAt: Date(timeIntervalSince1970: 5)))
-        #expect(board.items.first { $0.id == fixture.musicItem }?.music?.artworkFile == "capa.png")
+        #expect(board.items.first { $0.id == fixture.musicItem }?.music?.artworkFile == nil)
+        #expect(board.items.first { $0.id == fixture.musicItem }?.music?.catalogID == "1")
     }
 
     @Test("Sem pasta de prévias, ou com arquivos ausentes, nada é embutido e o link volta a pendente")
@@ -517,13 +519,14 @@ struct ShareExportTests {
             from: package, previewsDirectory: { target.appendingPathComponent($0.rawValue.uuidString, isDirectory: true) })
         let folder = target.appendingPathComponent(result.boardID.rawValue.uuidString, isDirectory: true)
         #expect(
-            try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted() == ["capa.png", "link-icon.png", "link-image.png"])
+            try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted() == ["link-icon.png", "link-image.png"])
 
         let snapshot = try #require(await fixture.library.open(result.route))
         #expect(snapshot.manifest.schemaVersion == 1 && snapshot.manifest.previewsIncluded == nil)
         let link = try #require(snapshot.board.items.first { $0.link != nil }?.link)
         #expect(link.previewImageFile == "link-image.png" && link.iconFile == "link-icon.png")
         #expect(LinkPreviewFiles(directory: folder).existingURL(for: "link-image.png") != nil)
+        #expect(snapshot.board.items.first { $0.music != nil }?.music?.artworkFile == nil)
         let reminder = try #require(snapshot.board.items.first { $0.reminder != nil }?.reminder)
         #expect(reminder.isDetached)
     }
