@@ -4,7 +4,8 @@ import SwiftUI
 
 /// Favoritos e pastas de murais para as telas. Envolve o `LibraryOrganizationStore` (arquivo na raiz da biblioteca) e
 /// avisa a interface quando algo muda. Cada operação aplica a mutação pura na memória na hora, para a tela reagir sem
-/// esperar o disco, e só então grava; falha de gravação não é propagada (no pior caso vale o último arquivo gravado).
+/// esperar o disco, e só então grava; falha de gravação não é propagada, mas acende `saveFailed` (a lista avisa; no pior caso vale
+/// o último arquivo gravado).
 @MainActor
 @Observable
 final class LibraryOrganizationModel {
@@ -17,10 +18,14 @@ final class LibraryOrganizationModel {
     private(set) var isLoaded = false
     /// "Recomeçar…" não conseguiu guardar o arquivo antigo ao lado: nada foi mexido e o índice segue somente leitura.
     private(set) var startOverFailed = false
+    /// A última gravação falhou (disco cheio, pasta sem permissão): a memória está certa, o arquivo não. A próxima mudança tenta
+    /// de novo, e o aviso some quando uma gravação passa.
+    private(set) var saveFailed = false
 
-    /// A lista de murais avisa que favoritos e pastas não puderam ser lidos. Só depois da leitura inicial: antes dela o valor
-    /// ainda é o de partida, e o aviso piscaria a cada abertura.
-    var showsReadOnlyNotice: Bool { isLoaded && isReadOnly }
+    /// A lista de murais avisa que favoritos e pastas não puderam ser lidos ou gravados. Só depois da leitura inicial: antes dela
+    /// o valor ainda é o de partida, e o aviso piscaria a cada abertura.
+    // shortcut: o nome diz só leitura mas cobre a falha de gravação; renomear junto com a MuralsSidebar.
+    var showsReadOnlyNotice: Bool { isLoaded && (isReadOnly || saveFailed) }
 
     @ObservationIgnored private let store: LibraryOrganizationStore
     @ObservationIgnored private var loadTask: Task<Void, Never>?
@@ -181,6 +186,11 @@ final class LibraryOrganizationModel {
         revision &+= 1
         // O arquivo pode já ter voltado a abrir numa releitura em curso: só ela libera a gravação, junto com a troca da memória.
         guard !isReadOnly else { return }
-        try? await store.save(updated)
+        do {
+            try await store.save(updated)
+            saveFailed = false
+        } catch {
+            saveFailed = true
+        }
     }
 }

@@ -83,6 +83,33 @@ struct LibraryOrganizationModelTests {
         #expect(try Data(contentsOf: url) == future)
     }
 
+    @Test("Falha ao gravar: o aviso aparece, a memória fica certa e a próxima mudança que grava apaga o aviso")
+    func saveFailureShowsTheNoticeAndKeepsMemory() async throws {
+        let directory = try root()
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let model = LibraryOrganizationModel(directory: directory)
+        await model.load()
+        let board = BoardID()
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directory.path)
+
+        await model.setFavorite(board, true)
+
+        #expect(model.showsReadOnlyNotice)
+        #expect(!model.isReadOnly, "o arquivo abriu; o que falhou foi a gravação")
+        #expect(model.isFavorite(board))
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
+        await model.toggleFavorite(board)
+        await model.toggleFavorite(board)
+
+        #expect(!model.showsReadOnlyNotice)
+        let saved = await LibraryOrganizationStore(rootDirectory: directory).load()
+        #expect(saved.favorites == [board])
+    }
+
     @Test("Favoritar sobe a revisão e grava no disco")
     func favoriteBumpsRevisionAndSaves() async throws {
         let directory = try root()
