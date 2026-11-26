@@ -163,6 +163,12 @@ final class BoardWindowSession {
     /// Andamento da importação de Fotos ou de Arquivos em curso ("Importando 3 de 10 fotos…"); `nil` sem nenhuma. A faixa do topo
     /// o mostra com Cancelar (`cancelImport`).
     private(set) var importProgress: String?
+    /// A pessoa pediu para cancelar e a tarefa ainda espera o item em curso voltar: a faixa apaga o Cancelar.
+    private(set) var isCancellingImport = false
+    /// Outra aba ou a galeria está na frente: os avisos falados da importação ficam calados (falariam de um mural fora de vista).
+    private(set) var isPresentationSuspended = false
+    /// Por onde saem os avisos falados da importação; os testes trocam para contar quais saíram.
+    @ObservationIgnored var postAnnouncement: (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
     /// Aviso leve depois de uma exportação (mural grande, miniaturas em cinza); some sozinho.
     var exportWarning: String?
     private(set) var isFinishingExport = false
@@ -595,6 +601,7 @@ final class BoardWindowSession {
     /// A aba saiu da frente: grava onde o mural estava e deixa de aceitar posição até voltar. O modelo, os
     /// rascunhos de nota e a edição em andamento continuam na sessão e voltam com a aba.
     func suspendPresentation() {
+        isPresentationSuspended = true
         // A forma nas alças é concluída no mural da aba que sai: a view dela sai de cena, e a aba nova não a mostraria.
         ink.commitPendingShape()
         // Antes da guarda: a aba que sai ainda carregando também deixa de ser uma troca em andamento.
@@ -624,6 +631,7 @@ final class BoardWindowSession {
 
     /// A aba voltou para a frente: o canvas novo restaura a posição gravada, como ao abrir o mural.
     func resumePresentation() {
+        isPresentationSuspended = false
         guard model != nil, !isClosed, restorationPhase == .loading else { return }
         presentationGeneration &+= 1
         restorationSignpost = MuralSignposts.restoration.beginInterval("Restaurar canvas")
@@ -902,6 +910,11 @@ final class BoardWindowSession {
         startImport { [weak self] in await self?.importFiles(from: urls) }
     }
 
+    private func announceImport(_ text: String) {
+        guard !isPresentationSuspended else { return }
+        postAnnouncement(text)
+    }
+
     private func startImport(_ operation: @escaping @MainActor () async -> Void) {
         // Antes, uma importação nova cancelava a anterior e jogava fora em silêncio o que ela já tinha copiado.
         guard !refusesImportWhileBusy() else { return }
@@ -913,8 +926,11 @@ final class BoardWindowSession {
                     self?.photoImportTask = nil
                     self?.photoImportOperationID = nil
                 }
+                self?.isCancellingImport = false
             }
             await operation()
+            // O aviso sai quando a tarefa de fato parou, não no clique; o fechamento da janela também cancela e não fala.
+            if Task.isCancelled, let self, !self.windowCloseHandled { self.announceImport("Importação cancelada") }
         }
     }
 
@@ -936,7 +952,7 @@ final class BoardWindowSession {
         guard let photoImportTask, !photoImportTask.isCancelled else { return }
         photoImportTask.cancel()
         importProgress = "Cancelando a importação…"
-        AccessibilityNotification.Announcement("Importação cancelada").post()
+        isCancellingImport = true
     }
 
     /// Importa os arquivos escolhidos no painel; a importação inteira é uma entrada do desfazer ("Importar Arquivos").
@@ -966,7 +982,7 @@ final class BoardWindowSession {
 
         let progress = urls.count == 1 ? "Importando 1 arquivo…" : "Importando \(urls.count) arquivos…"
         importProgress = progress
-        AccessibilityNotification.Announcement(progress).post()
+        announceImport(progress)
         defer { importProgress = nil }
         // O escopo de segurança fica aberto durante toda a cópia, que roda fora do Main Actor.
         let prepared = await SecurityScopedAccess.withAccess(to: urls) {
@@ -985,7 +1001,7 @@ final class BoardWindowSession {
         let created = model.commit(prepared, into: destination.folderID, at: destination.anchor)
         recordCreation("Importar Arquivos", items: Set(created.map(\.id)))
         // Sem cartão novo (tudo falhou, mural só para ver) o aviso de erro já fala; "concluída" contradiria.
-        if !created.isEmpty { AccessibilityNotification.Announcement("Importação concluída").post() }
+        if !created.isEmpty { announceImport("Importação concluída") }
         captureBoardIfNeeded()
     }
 
@@ -1009,7 +1025,7 @@ final class BoardWindowSession {
             return
         }
 
-        AccessibilityNotification.Announcement(items.count == 1 ? "Importando 1 foto" : "Importando \(items.count) fotos").post()
+        announceImport(items.count == 1 ? "Importando 1 foto" : "Importando \(items.count) fotos")
         defer { importProgress = nil }
         let operationID = UUID()
         let stagingDirectory: URL
@@ -1124,7 +1140,7 @@ final class BoardWindowSession {
             model.commit(prepared, into: destination.folderID, at: destination.anchor)
         }
         recordCreation("Importar Fotos", items: Set(created.map(\.id)))
-        if !created.isEmpty { AccessibilityNotification.Announcement("Importação concluída").post() }
+        if !created.isEmpty { announceImport("Importação concluída") }
         let allFailures = failures + prepared.failures
         if !allFailures.isEmpty {
             // As falhas anteriores já trazem o motivo no próprio texto.

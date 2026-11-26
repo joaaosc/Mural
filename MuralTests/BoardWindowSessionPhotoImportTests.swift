@@ -183,4 +183,47 @@ struct BoardWindowSessionPhotoImportTests {
         gate.isOpen = true
         await waitUntil("a faixa sumiu") { fixture.session.importProgress == nil }
     }
+
+    @Test("o aviso falado de cancelada sai só quando a importação para")
+    func cancelSpeaksOnlyWhenTheImportStops() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let spoken = Spoken()
+        fixture.session.postAnnouncement = { spoken.lines.append($0) }
+        let gate = PhotoImportGate()
+        fixture.session.beginPhotoImport()
+        fixture.session.startPhotoImport(fixture.photos(2, gate: gate))
+        await waitUntil("a importação começou a baixar") { gate.arrivals == 1 }
+
+        fixture.session.cancelImport()
+        #expect(fixture.session.isCancellingImport)
+        #expect(!spoken.lines.contains("Importação cancelada"))
+        await waitUntil("a faixa sumiu") { fixture.session.importProgress == nil }
+        await waitUntil("o aviso saiu") { spoken.lines.contains("Importação cancelada") }
+        #expect(spoken.lines.filter { $0 == "Importação cancelada" }.count == 1)
+        #expect(!fixture.session.isCancellingImport)
+    }
+
+    @Test("com a aba no fundo os avisos falados da importação ficam calados")
+    func backgroundTabStaysQuiet() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let spoken = Spoken()
+        fixture.session.postAnnouncement = { spoken.lines.append($0) }
+        let gate = PhotoImportGate()
+        fixture.session.beginPhotoImport()
+        fixture.session.startPhotoImport(fixture.photos(1, gate: gate))
+        await waitUntil("a importação começou a baixar") { gate.arrivals == 1 }
+
+        fixture.session.suspendPresentation()
+        gate.isOpen = true
+        await waitUntil("a foto entrou no mural") { fixture.model.board.items.count == 1 }
+        #expect(spoken.lines == ["Importando 1 foto"])
+    }
+}
+
+/// Guarda os avisos falados que a sessão teria enviado ao sistema.
+@MainActor
+final class Spoken {
+    var lines: [String] = []
 }

@@ -1513,6 +1513,7 @@ struct EditStatusBanner: View {
                 Button("Cancelar", action: session.cancelImport)
                     .buttonStyle(.bordered)
                     .controlSize(.small)
+                    .disabled(session.isCancellingImport)
                     .accessibilityIdentifier("import-cancel")
             }
             .padding(.horizontal, 16)
