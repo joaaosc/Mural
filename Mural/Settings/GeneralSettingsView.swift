@@ -17,6 +17,9 @@ struct GeneralSettingsView: View {
     /// Lida pelo mesmo leitor do lançador (`usesSeparateApp`), que entende também o "NO" dos argumentos de lançamento: o
     /// interruptor mostra o caminho que o painel e o menu Janela vão de fato seguir.
     @State private var editorAsSeparateApp = EditorHelperLauncher.usesSeparateApp()
+    /// Liga na primeira vez que a compra pede atenção e fica até a janela fechar: uma nova consulta sem rede (`unavailable`) não
+    /// pode tirar da tela a seção que a pessoa acabou de ver.
+    @State private var purchaseSectionAppeared = false
 
     var body: some View {
         @Bindable var loginItem = loginItem
@@ -96,7 +99,7 @@ struct GeneralSettingsView: View {
             }
 
             // Só quando a compra não foi validada ou foi reembolsada: com tudo certo a seção não tem o que dizer.
-            if AppPurchaseVerification.shared.status.needsAttention {
+            if purchaseSectionAppeared || AppPurchaseVerification.shared.status.needsAttention {
                 AppPurchaseSection()
             }
 
@@ -110,6 +113,9 @@ struct GeneralSettingsView: View {
         .formStyle(.grouped)
         // A pessoa pode ter mudado a opção nos Ajustes do Sistema desde a última vez.
         .onAppear(perform: loginItem.refresh)
+        .onChange(of: AppPurchaseVerification.shared.status.needsAttention, initial: true) { _, needsAttention in
+            if needsAttention { purchaseSectionAppeared = true }
+        }
     }
 
     private func quit() {

@@ -1,10 +1,12 @@
 import Foundation
+import OSLog
 import Observation
 import StoreKit
 
 @MainActor @Observable
 final class AppPurchaseVerification {
     static let shared = AppPurchaseVerification()
+    private static let logger = Logger(subsystem: "com.joaocosta.Mural", category: "Compra")
 
     enum Status: Equatable {
         case notChecked, verified, testing, unverified, revoked, unavailable
@@ -44,7 +46,10 @@ final class AppPurchaseVerification {
             status = result
         } catch is CancellationError {
             // Cancelar a tarefa não invalida o resultado anterior.
+        } catch StoreKitError.userCancelled {
+            // Quem cancela o pedido de senha da App Store não deu resposta nenhuma: o estado anterior continua valendo.
         } catch {
+            Self.logger.error("Verificação da compra indisponível: \(String(describing: error), privacy: .public)")
             status = .unavailable
         }
     }

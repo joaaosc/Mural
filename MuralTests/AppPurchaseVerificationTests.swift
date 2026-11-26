@@ -90,6 +90,20 @@ struct AppPurchaseVerificationTests {
         #expect(!verification.isChecking)
     }
 
+    @Test("Cancelar o pedido de senha da App Store mantém o estado anterior")
+    func keepsStatusWhenTheUserCancelsAuthentication() async {
+        var calls = 0
+        let verification = AppPurchaseVerification { _ in
+            calls += 1
+            if calls == 1 { return .unverified }
+            throw StoreKitError.userCancelled
+        }
+        await verification.check()
+        await verification.check(refresh: true)
+        #expect(verification.status == .unverified)
+        #expect(!verification.isChecking)
+    }
+
     private func evaluate(
         bundleID: String = "com.joaocosta.Mural", environment: AppStore.Environment = .production, revocationDate: Date? = nil
     ) -> AppPurchaseVerification.Status {
