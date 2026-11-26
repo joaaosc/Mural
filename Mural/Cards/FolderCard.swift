@@ -9,6 +9,9 @@ struct FolderCard: View {
     /// Os cartões mais recentes de dentro, do mais antigo ao mais novo: o último fica por cima dos outros.
     let peeks: [FolderPeekItem]
 
+    /// Com "Diferenciar sem cor", a bolinha com o símbolo da cor diz o que a tinta sozinha não diz.
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+
     /// Uma posição do leque.
     private struct FanSlot {
         /// Inclinação em graus; positivo gira no sentido horário.
@@ -92,6 +95,7 @@ struct FolderCard: View {
                 .foregroundStyle(.secondary)
         }
         .paperSheet(tint: folder.colorTag?.color)
+        .colorTagDot(differentiateWithoutColor ? folder.colorTag : nil)
     }
 }
 

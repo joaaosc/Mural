@@ -1,0 +1,36 @@
+import AppKit
+import MuralKit
+import SwiftUI
+import Testing
+
+@testable import Mural
+
+/// A pasta colorida mostra a cor só pela tinta; com "Diferenciar sem cor" ligado ela ganha a bolinha com o símbolo da cor.
+@Suite("Pasta colorida com Diferenciar sem cor")
+@MainActor
+struct FolderCardDifferentiateTests {
+    private func render(tag: TagColor?, differentiate: Bool) throws -> Data {
+        let folder = BoardItem(kind: .folder, title: "Viagem", colorTag: tag)
+        let card = FolderCard(folder: folder, itemCount: 0, peeks: [])
+            .frame(width: 200, height: 150)
+            .environment(\._accessibilityDifferentiateWithoutColor, differentiate)
+        let renderer = ImageRenderer(content: card)
+        renderer.scale = 1
+        let image = try #require(renderer.cgImage)
+        return try #require(NSBitmapImageRep(cgImage: image).tiffRepresentation)
+    }
+
+    @Test("Com a opção ligada a pasta colorida desenha a bolinha; desligada, não muda nada")
+    func coloredFolderGetsTheDot() throws {
+        let plain = try render(tag: .red, differentiate: false)
+        let differentiated = try render(tag: .red, differentiate: true)
+        #expect(plain != differentiated, "ligar \"Diferenciar sem cor\" muda o desenho da pasta colorida")
+    }
+
+    @Test("Pasta sem cor não ganha bolinha com a opção ligada")
+    func uncoloredFolderStaysTheSame() throws {
+        let plain = try render(tag: nil, differentiate: false)
+        let differentiated = try render(tag: nil, differentiate: true)
+        #expect(plain == differentiated)
+    }
+}
