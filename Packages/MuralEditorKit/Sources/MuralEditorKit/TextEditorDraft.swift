@@ -39,6 +39,8 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
         case tooManyImages(Int)
         /// As imagens, somadas, passam de `maximumTotalImageBytes`.
         case imagesTooLarge
+        /// `draft.json` passaria de `maximumBytes`, que a leitura recusa.
+        case textTooLarge
 
         /// A frase para quem escreveu ou vai colar o texto quando a pessoa pode resolver (tirar imagens); `nil` nas outras falhas.
         public var advice: String? {
@@ -47,6 +49,8 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
                 "O texto tem \(count) imagens; vão até \(TextEditorDraft.maximumImageCount) de uma vez."
             case .imagesTooLarge:
                 "As imagens passam de \(TextEditorDraft.maximumTotalImageBytes / 1_048_576) MB somadas."
+            case .textTooLarge:
+                "O texto passa de \(TextEditorDraft.maximumBytes / 1_048_576) MB; divida em partes."
             case .missing, .unreadable, .newerVersion, .invalidAttachment, .unreadableImage:
                 nil
             }
@@ -176,6 +180,8 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
             draft.text = removingOrphanPendingLines(from: draft.text, keeping: Set(draft.images.keys.compactMap(UUID.init(uuidString:))))
         }
         let data = try JSONEncoder().encode(draft)
+        // A leitura recusa draft.json acima do teto: gravá-lo faria o rascunho voltar vazio e levaria o anterior junto.
+        guard data.count <= maximumBytes else { throw Failure.textTooLarge }
         try data.write(to: folder.appending(path: fileName), options: .atomic)
         return draft
     }

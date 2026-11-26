@@ -229,6 +229,21 @@ struct EditorAutosaveTests {
         #expect(try #require(await makeAutosave(in: place).restore()).text == "Versão boa")
     }
 
+    @Test("Texto acima do teto de leitura não apaga o rascunho anterior")
+    func oversizedTextKeepsPreviousDraft() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let autosave = makeAutosave(in: place)
+        let document = TextEditorDocument()
+        document.text = "Versão boa"
+        await autosave.saveNow(document)
+        document.text = String(repeating: "a", count: TextEditorDraft.maximumBytes)
+        await autosave.saveNow(document)
+
+        #expect(try #require(await makeAutosave(in: place).restore()).text == "Versão boa")
+        #expect(try entries(of: autosave.store.root) == ["Draft"])
+    }
+
     @Test("Mais de 50 imagens não param a gravação: o texto escrito depois volta, a imagem já guardada fica e a nova sai com a linha")
     func tooManyImagesStillSaveText() async throws {
         let place = try place()

@@ -350,4 +350,14 @@ struct TextEditorDraftTests {
         }
         #expect(contents.makeDocument().hasImages)
     }
+
+    @Test("draft.json acima do teto de leitura não é gravado")
+    func oversizedDraftIsNotWritten() throws {
+        let place = try folder()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let contents = TextEditorDraft.Contents(text: String(repeating: "a", count: TextEditorDraft.maximumBytes))
+        #expect(throws: TextEditorDraft.Failure.self) { try TextEditorDraft.write(contents, to: place) }
+        #expect(throws: TextEditorDraft.Failure.self) { try TextEditorDraft.write(contents, to: place, skippingUnreadableImages: true) }
+        #expect(!FileManager.default.fileExists(atPath: place.appending(path: TextEditorDraft.fileName).path(percentEncoded: false)))
+    }
 }
