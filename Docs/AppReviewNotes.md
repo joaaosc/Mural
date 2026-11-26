@@ -30,7 +30,7 @@ Text editor helper app ("Editor do Buvard"):
   also saves the draft and quits. Nothing keeps running without a visible window and a Dock icon (guideline
   2.4.5(iii)).
 - "Colar no Mural..." (Command-Return) in the editor saves the text in the App Group container shared by the two
-  apps (33FPG9442W.com.joaocosta.Buvard) and opens the URL mural://paste?draft=<id> in the Buvard app that contains
+  apps (33FPG9442W.com.joaocosta.Mural) and opens the URL mural://paste?draft=<id> in the Buvard app that contains
   the editor. Buvard shows its "Colar no Mural" window, the user picks a board and the card is created. No data
   leaves the Mac; leftovers in the shared folder are deleted after one day.
 - To use the editor inside Buvard instead, turn off "Buvard" > "Ajustes..." > "Geral" > "Abrir o editor de texto
@@ -84,7 +84,7 @@ No account, login or server of our own is used; all data stays in the user's iCl
   Buvard e Sair do Buvard com o Buvard só na barra de menus (sem janela) fecham o auxiliar com a sandbox ligada, e o texto volta
   ao abrir o auxiliar de novo; o código usa a observação de `runningApplications` porque o sistema não manda
   `didTerminateApplicationNotification` de apps em segundo plano, e isso ainda não foi observado com os dois apps reais.
-- **Sandbox**: os dois apps têm App Sandbox, hardened runtime e o mesmo App Group (`33FPG9442W.com.joaocosta.Buvard`, coberto
+- **Sandbox**: os dois apps têm App Sandbox, hardened runtime e o mesmo App Group (`33FPG9442W.com.joaocosta.Mural`, coberto
   pelo perfil do time). O auxiliar tem ainda `com.apple.security.network.client` (busca do Apple Music) e arquivos escolhidos
   pela pessoa (só leitura, para o Inserir ▸ arquivo). Nada fora da pasta do grupo é compartilhado; o endereço `mural://` só leva o id do rascunho.
 - **Apple Music no auxiliar**: o identificador `com.joaocosta.Mural.Editor` precisa do serviço MusicKit ligado no portal
@@ -100,7 +100,7 @@ No account, login or server of our own is used; all data stays in the user's iCl
 
 ## Cartões de apps da Apple: o que conferir antes de enviar
 
-- **WeatherKit**: ligar o serviço no App ID `com.joaocosta.Buvard` no portal e recolocar `com.apple.developer.weatherkit` nos
+- **WeatherKit**: ligar o serviço no App ID `com.joaocosta.Mural` no portal e recolocar `com.apple.developer.weatherkit` nos
   entitlements (foi retirado porque o perfil atual não tem a capability; sem ela o cartão mostra "Previsão indisponível").
   A atribuição (marca e "Fontes de dados") já aparece no cartão.
 - **Calendário**: `NSCalendarsFullAccessUsageDescription` já está no `Info.plist`; a permissão só é pedida ao clicar em "Permitir acesso".
