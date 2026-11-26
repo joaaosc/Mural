@@ -10,8 +10,8 @@ import Testing
 /// O Tab percorre a janela real (barra da janela, lista de murais, galeria) e passa pelos botões da lista.
 ///
 /// A janela fica fora da tela e o app não é ativado: o Tab é dado dentro do processo, sem tomar o teclado de ninguém. Quem diz
-/// onde está o foco é a acessibilidade do próprio app: com o foco num botão da lista, o elemento focado é a rolagem dela, com a
-/// largura da barra lateral.
+/// onde está o foco é a acessibilidade do próprio app (o elemento focado, quando é uma linha da lista) e, quando ela fica parada
+/// na janela, o quadro do proxy de foco do AppKit, que tem de cruzar o quadro de uma linha da lista.
 @Suite("Tab na lista de murais")
 @MainActor
 struct SidebarKeyboardReachTests {
@@ -88,12 +88,13 @@ struct SidebarKeyboardReachTests {
         try pressTab(in: window)
         try await settle(window)
         #expect(!Self.isFieldEditor(window.firstResponder))
-        #expect(Stop(window: window).isInSidebarList, "o Tab depois do campo não parou na lista: \(Stop(window: window).description)")
+        let stop = Stop(window: window, rows: Self.listRowFrames(in: window.contentView))
+        #expect(stop.isInSidebarList, "o Tab depois do campo não parou na lista: \(stop.description)")
         #expect(!Self.identifiers(in: window.contentView).contains { $0.hasPrefix("search-suggestion-") }, "o bloco não saiu")
 
         var path: [Stop] = []
         for _ in 0..<100 {
-            path.append(Stop(window: window))
+            path.append(Stop(window: window, rows: Self.listRowFrames(in: window.contentView)))
             try pressTab(in: window)
             try await settle(window, frames: 2)
         }
@@ -118,14 +119,29 @@ struct SidebarKeyboardReachTests {
             ?? views.first { ($0 as? NSTextField)?.isEditable == true }
     }
 
-    /// Todos os ids de acessibilidade da árvore da janela (sem a barra de título, cujo elemento remoto trava a consulta) (até 40 níveis de profundidade).
-    private static func identifiers(in root: NSObject?) -> [String] {
-        var result: [String] = []
+    /// Os ids de acessibilidade da árvore da janela, até 40 níveis (sem a barra de título, cujo elemento remoto trava a consulta).
+    private static func identifiers(in root: NSObject?) -> [String] { elements(in: root).map(\.id) }
+
+    /// Os quadros das linhas da lista de murais e dos cabeçalhos das seções, em coordenadas da janela (origem embaixo, como o
+    /// AppKit). A acessibilidade dá o quadro em coordenadas de tela, que numa janela fora da tela não bate com `convertToScreen`:
+    /// por isso se mede a partir do quadro de acessibilidade da própria `contentView`.
+    private static func listRowFrames(in contentView: NSView?) -> [CGRect] {
+        let origin = contentView?.accessibilityFrame().origin ?? .zero
+        return elements(in: contentView).filter { element in listPrefixes.contains { element.id.hasPrefix($0) } }
+            .map { $0.frame.offsetBy(dx: -origin.x, dy: -origin.y) }
+    }
+
+    fileprivate static let listPrefixes = ["saved-board-entry-", "sidebar-section-", "sidebar-folder-", "welcome-draft-entry"]
+
+    private static func elements(in root: NSObject?) -> [(id: String, frame: CGRect)] {
+        var result: [(id: String, frame: CGRect)] = []
         // Cada elemento é visitado uma vez: a árvore de acessibilidade tem ciclos e, sem isto, a busca não termina.
         var visited: Set<ObjectIdentifier> = []
         func walk(_ object: NSObject, depth: Int) {
             guard depth < 40, visited.insert(ObjectIdentifier(object)).inserted else { return }
-            if let id = object.value(forKey: "accessibilityIdentifier") as? String, !id.isEmpty { result.append(id) }
+            if let id = object.value(forKey: "accessibilityIdentifier") as? String, !id.isEmpty {
+                result.append((id, (object.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue ?? .zero))
+            }
             for child in (object.value(forKey: "accessibilityChildren") as? [Any]) ?? [] {
                 if let child = child as? NSObject { walk(child, depth: depth + 1) }
             }
@@ -164,24 +180,29 @@ struct SidebarKeyboardReachTests {
         let description: String
         let isInSidebarList: Bool
 
-        init(window: NSWindow) {
+        private static func sameShape(_ a: CGRect, _ b: CGRect) -> Bool {
+            abs(a.minX - b.minX) < 1 && abs(a.width - b.width) < 1 && abs(a.height - b.height) < 1
+        }
+
+        init(window: NSWindow, rows: [CGRect]) {
             let responder = window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil"
             let element = NSApp.accessibilityFocusedUIElement as? NSObject
             let kind = element.map { String(describing: type(of: $0)).prefix(40).description } ?? "nil"
             let frame = (element as? NSAccessibilityElementProtocol)?.accessibilityFrame() ?? .zero
             let identifier = (element?.value(forKey: "accessibilityIdentifier") as? String) ?? ""
             // O foco de acessibilidade pode ficar parado no elemento da janela (quando o campo recebeu o teclado por clique): o
-            // proxy de foco do AppKit tem o quadro de verdade, em coordenadas da janela.
+            // proxy de foco do AppKit tem o quadro de verdade. Só conta como da lista se tem a posição horizontal e o tamanho de uma
+            // linha dela (os botões do rodapé são menores). A posição vertical não entra: medida, ela diverge entre o proxy
+            // e a acessibilidade (368 pt na janela de teste).
             let proxy = (window.firstResponder as? NSView).flatMap { $0.window == nil ? nil : $0.convert($0.bounds, to: nil) }
-            let inSidebarColumn = responder == "KeyViewProxy" && (proxy.map { $0.maxX <= MuralsSidebar.width + 40 } ?? false)
+            let inSidebarColumn =
+                responder == "KeyViewProxy" && (proxy.map { box in rows.contains { Self.sameShape($0, box) } } ?? false)
             let proxyText = proxy.map { "\($0)" } ?? "-"
             description = "\(responder) | \(kind)[\(identifier)] x=\(Int(frame.minX)) w=\(Int(frame.width)) proxy=\(proxyText)"
             // A acessibilidade dá como focado ou a rolagem da lista (largura da barra) ou o elemento da própria linha.
             isInSidebarList =
                 inSidebarColumn || (kind.contains("ScrollView") && abs(frame.width - MuralsSidebar.width) < 1)
-                || ["saved-board-entry-", "sidebar-section-", "sidebar-folder-", "welcome-draft-entry"].contains {
-                    identifier.hasPrefix($0)
-                }
+                || SidebarKeyboardReachTests.listPrefixes.contains { identifier.hasPrefix($0) }
         }
     }
 
