@@ -21,6 +21,9 @@ final class LibraryOrganizationModel {
     /// A última gravação falhou (disco cheio, pasta sem permissão): a memória está certa, o arquivo não. A próxima mudança tenta
     /// de novo, e o aviso some quando uma gravação passa.
     private(set) var saveFailed = false
+    /// O texto do aviso da lista e da fala: mora aqui porque é o modelo que anuncia, uma vez, quando a falha começa.
+    static let saveFailedMessage =
+        "Favoritos e pastas não foram gravados e podem se perder ao fechar o app. Confira o espaço em disco; a próxima mudança tenta de novo."
 
     /// A lista de murais avisa que favoritos e pastas não puderam ser lidos ou gravados. Só depois da leitura inicial: antes dela
     /// o valor ainda é o de partida, e o aviso piscaria a cada abertura.
@@ -190,6 +193,9 @@ final class LibraryOrganizationModel {
             try await store.save(updated)
             saveFailed = false
         } catch {
+            // Só na passagem para "falhou": a lista reconstrói o aviso ao rolar, buscar ou mudar de janela, e cada gravação
+            // seguinte que falha repetiria a fala sem a pessoa ter feito nada novo.
+            if !saveFailed { AccessibilityNotification.Announcement(Self.saveFailedMessage).post() }
             saveFailed = true
         }
     }

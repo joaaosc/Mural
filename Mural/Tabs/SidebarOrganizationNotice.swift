@@ -7,8 +7,7 @@ import SwiftUI
 struct SidebarOrganizationNotice: View {
     static let message = "Favoritos e pastas não puderam ser lidos; ficam como estão até recomeçar ou reabrir o app."
     static let failureMessage = "Não foi possível guardar o arquivo antigo; nada foi alterado."
-    static let saveFailedMessage =
-        "Favoritos e pastas não foram gravados e podem se perder ao fechar o app. Confira o espaço em disco; a próxima mudança tenta de novo."
+    private static let saveFailedMessage = LibraryOrganizationModel.saveFailedMessage
 
     let organization: LibraryOrganizationModel
     @State private var isConfirming = false
@@ -45,7 +44,6 @@ struct SidebarOrganizationNotice: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Self.saveFailedMessage)
                     .accessibilityIdentifier("sidebar-organization-save-failed")
-                    .onAppear { AccessibilityNotification.Announcement(Self.saveFailedMessage).post() }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
