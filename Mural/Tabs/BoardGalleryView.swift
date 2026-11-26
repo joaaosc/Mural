@@ -19,6 +19,8 @@ struct BoardGalleryView: View {
     @State private var entries: [BoardLibraryEntry] = []
     @State private var isLoaded = false
     @State private var error: String?
+    @State private var unreadable: [BoardLibraryIssue] = []
+    @State private var isShowingUnreadable = false
     /// O mural destacado pelo teclado.
     @State private var selection: BoardID?
     /// Murais com a célula na tela, para pedir só as capas visíveis. Fora da observação: ver `GalleryVisibleCells`.
@@ -71,6 +73,17 @@ struct BoardGalleryView: View {
                     case .grid: grid(shown)
                     case .list: list(shown)
                     }
+                    // O mesmo aviso da barra lateral: sem ele, a galeria escondia que há murais que não puderam ser lidos.
+                    if !unreadable.isEmpty {
+                        Button {
+                            isShowingUnreadable = true
+                        } label: {
+                            Label(UnreadableNotice.title(for: unreadable), systemImage: "exclamationmark.triangle")
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.secondary)
+                        .help("Ver quais murais não puderam ser lidos")
+                    }
                 }
                 .padding(20)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -82,6 +95,11 @@ struct BoardGalleryView: View {
             }
         }
         .overlay { emptyState(shown: shown, isSearching: isSearching) }
+        .alert(UnreadableNotice.title(for: unreadable), isPresented: $isShowingUnreadable) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(unreadable.map { "\($0.packageName): \($0.reason)" }.joined(separator: "\n"))
+        }
         // Uma folha lê a cor: lida aqui, mudar o tema refazia a galeria inteira.
         .background { ThemeFill(\.canvas, in: Rectangle()).ignoresSafeArea() }
         .focusable()
@@ -211,7 +229,7 @@ struct BoardGalleryView: View {
             } actions: {
                 Button("Tentar novamente") { Task { await refresh() } }
             }
-        } else if isLoaded, entries.isEmpty {
+        } else if isLoaded, entries.isEmpty, unreadable.isEmpty {
             ContentUnavailableView {
                 Label("Nenhum mural", systemImage: "rectangle.on.rectangle")
             } description: {
@@ -220,7 +238,8 @@ struct BoardGalleryView: View {
                 Button("Novo mural") { tabs.requestNewBoard() }
                     .accessibilityIdentifier("gallery-new-board")
             }
-        } else if isLoaded, shown.isEmpty {
+        } else if isLoaded, shown.isEmpty, !entries.isEmpty {
+            // Sem nenhum mural legível, quem fala é o aviso de ilegíveis; o vazio de filtro não vale.
             if !isSearching {
                 ContentUnavailableView {
                     Label("Nenhum mural aqui", systemImage: "rectangle.on.rectangle")
@@ -255,6 +274,7 @@ struct BoardGalleryView: View {
         do {
             let report = try await tabs.registry.library.listReport()
             entries = report.entries
+            unreadable = report.unreadable
             error = nil
         } catch let loadError {
             error = loadError.localizedDescription
