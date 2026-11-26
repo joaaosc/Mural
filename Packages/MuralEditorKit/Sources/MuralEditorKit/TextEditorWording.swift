@@ -45,7 +45,7 @@ public nonisolated enum TextEditorWording {
         case .saved: nil
         case .imagesLeftOut(let count):
             "\(count == 1 ? "1 imagem ficou" : "\(count) imagens ficaram") fora do rascunho guardado. Tire imagens do texto para guardar tudo."
-        case .notSaved: "As últimas mudanças não foram guardadas no rascunho. Encurte o texto ou libere espaço no disco."
+        case .notSaved: "As últimas mudanças não foram guardadas no rascunho."
         }
     }
 
@@ -62,7 +62,7 @@ public nonisolated enum TextEditorWording {
         case .notSaved:
             TextEditorCloseQuestion(
                 title: "Fechar sem guardar as últimas mudanças?",
-                message: "O rascunho não pôde ser gravado. Ao abrir de novo, volta a versão guardada antes.",
+                message: "O rascunho não pôde ser gravado. Ao abrir de novo, volta o que estava guardado antes, se havia algo.",
                 confirmTitle: "Fechar sem guardar", discardsText: false)
         }
     }

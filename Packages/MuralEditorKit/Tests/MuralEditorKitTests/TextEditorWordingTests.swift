@@ -40,7 +40,7 @@ struct TextEditorWordingTests {
                 == "3 imagens ficaram fora do rascunho guardado. Tire imagens do texto para guardar tudo.")
         #expect(
             TextEditorWording.draftWarning(.notSaved)
-                == "As últimas mudanças não foram guardadas no rascunho. Encurte o texto ou libere espaço no disco.")
+                == "As últimas mudanças não foram guardadas no rascunho.")
 
         let limits = "O rascunho guarda até 50 imagens e 128 MB. Ao abrir de novo, o texto volta sem "
         let one = TextEditorWording.closeQuestion(for: .imagesLeftOut(1))
@@ -58,7 +58,7 @@ struct TextEditorWordingTests {
             TextEditorWording.closeQuestion(for: .notSaved)
                 == TextEditorCloseQuestion(
                     title: "Fechar sem guardar as últimas mudanças?",
-                    message: "O rascunho não pôde ser gravado. Ao abrir de novo, volta a versão guardada antes.",
+                    message: "O rascunho não pôde ser gravado. Ao abrir de novo, volta o que estava guardado antes, se havia algo.",
                     confirmTitle: "Fechar sem guardar", discardsText: false))
     }
 }
