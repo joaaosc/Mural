@@ -13,7 +13,7 @@ struct SystemLinkPreviewFetcherTests {
 
     // MARK: Página
 
-    @Test("Uma página com og: dá título, resumo, site, imagem e ícone")
+    @Test("Uma página com og: dá título, resumo, site, imagem e ícone, e a reserva não é chamada")
     func openGraphPageGivesEverything() async throws {
         let server = StubServer()
         let image = try TestImage.png(width: 400, height: 210)
@@ -21,7 +21,9 @@ struct SystemLinkPreviewFetcherTests {
         server.respond("/artigo", html: StubPage.html(image: "/capa.png", icons: ["/icone.png"]))
         server.respond("/capa.png", image: image)
         server.respond("/icone.png", image: icon)
-        let preview = try await makeFetcher().fetchPreview(for: server.request("/artigo"))
+        let probe = FallbackProbe()
+
+        let preview = try await makeFetcher(probe).fetchPreview(for: server.request("/artigo"))
 
         #expect(preview.title == "Título da página")
         #expect(preview.summary == "Resumo da página")
@@ -29,6 +31,7 @@ struct SystemLinkPreviewFetcherTests {
         #expect(preview.imageData == image)
         #expect(preview.remoteImageURL == server.url("/capa.png"))
         #expect(preview.iconData == icon)
+        #expect(probe.urls.isEmpty, "com título e imagem a reserva não é chamada")
         #expect(server.requestedPaths == ["/artigo", "/capa.png", "/icone.png"])
     }
 
@@ -94,16 +97,18 @@ struct SystemLinkPreviewFetcherTests {
         await waitUntil("a transferência da página ser interrompida") { server.interruptedPaths.contains("/artigo") }
     }
 
-    @Test("Uma página que não é HTML nem imagem é ignorada e não dá uma prévia")
+    @Test("Uma página que não é HTML nem imagem não é lida; a reserva completa")
     func otherContentTypesAreSkipped() async throws {
         let server = StubServer()
         var reply = StubServer.Reply(contentType: "application/pdf", body: Data("%PDF-1.7".utf8))
         reply.staysOpen = true
         server.respond("/documento.pdf", reply)
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva"))
 
-        await #expect(throws: LinkPreviewFetchError.nothingUseful) {
-            try await makeFetcher().fetchPreview(for: server.request("/documento.pdf"))
-        }
+        let preview = try await makeFetcher(probe).fetchPreview(for: server.request("/documento.pdf"))
+
+        #expect(preview.title == "Título da reserva")
+        #expect(probe.urls == [server.url("/documento.pdf")])
         await waitUntil("a transferência do PDF ser interrompida") { server.interruptedPaths.contains("/documento.pdf") }
     }
 
@@ -117,78 +122,100 @@ struct SystemLinkPreviewFetcherTests {
             html: StubPage.html(image: "http://\(server.host)/capa.png", icons: ["http://\(server.host)/icone.png"]))
         server.respond("/capa.png", image: try TestImage.png(width: 400, height: 210))
         server.respond("/icone.png", image: try TestImage.png(width: 64, height: 64))
-        let preview = try await makeFetcher().fetchPreview(for: server.request("/artigo", scheme: "http"))
+        let probe = FallbackProbe()
+
+        let preview = try await makeFetcher(probe).fetchPreview(for: server.request("/artigo", scheme: "http"))
 
         #expect(preview.title == "Título da página")
         #expect(preview.imageData != nil && preview.iconData != nil)
         #expect(preview.remoteImageURL == server.url("/capa.png"))
         #expect(server.requestedPaths == ["/artigo", "/capa.png", "/icone.png"])
         #expect(server.requests.allSatisfy { $0.url.scheme == "https" }, "nenhuma requisição saiu por http")
+        #expect(probe.urls.isEmpty)
     }
 
-    @Test("Se a página só existe em http, a busca por https preserva o erro de rede")
-    func httpOnlyPagePreservesTheSecureRequestError() async {
+    @Test("Se a página só existe em http, a reserva recebe o endereço https, nunca o http original, e, sem resultado, a busca falha")
+    func httpOnlyPageGivesTheFallbackTheSecureAddress() async throws {
         let server = StubServer()
         server.respond("/antiga", StubServer.Reply(failure: .cannotConnectToHost))
+        let secure = server.url("/antiga", scheme: "https")
+
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva"))
+        let preview = try await makeFetcher(probe).fetchPreview(for: server.request("/antiga", scheme: "http"))
+        #expect(preview.title == "Título da reserva")
+        #expect(probe.urls == [secure])
+
+        let emptyProbe = FallbackProbe()
         let error = await #expect(throws: URLError.self) {
-            try await makeFetcher().fetchPreview(for: server.request("/antiga", scheme: "http"))
+            try await makeFetcher(emptyProbe).fetchPreview(for: server.request("/antiga", scheme: "http"))
         }
         #expect(error?.code == .cannotConnectToHost)
+        #expect(emptyProbe.urls == [secure])
         #expect(server.requests.allSatisfy { $0.url.scheme == "https" }, "nenhuma requisição saiu por http")
     }
 
     @Test(
-        "Página que redireciona para a rede local é recusada antes do salto",
+        "Página que redireciona para a rede local: o salto recusado não chega à reserva, que seguiria o redirecionamento sozinha",
         arguments: ["http://192.168.1.10/painel", "https://127.0.0.1:8080/", "https://nas.local/"])
-    func refusedRedirectIsStopped(_ location: String) async throws {
+    func refusedRedirectSkipsTheFallback(_ location: String) async throws {
         let server = StubServer()
         server.respond("/curto", StubServer.Reply(status: 302, contentType: nil, headers: ["Location": location]))
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva"))
+
         await #expect(throws: LinkPreviewFetchError.redirectRefused) {
-            try await makeFetcher().fetchPreview(for: server.request("/curto"))
+            try await makeFetcher(probe).fetchPreview(for: server.request("/curto"))
         }
+        #expect(probe.urls.isEmpty)
         #expect(server.requestedPaths == ["/curto"])
     }
 
-    @Test("Redirecionamento HTTPS para HTTP é recusado antes do salto")
+    @Test("Redirecionamento HTTPS para HTTP é recusado antes do salto e não chega à reserva")
     func redirectToHTTPIsRefused() async throws {
         let server = StubServer()
         server.respond("/curto", StubServer.Reply(redirect: "http://\(server.host)/sem-tls"))
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva"))
 
         await #expect(throws: LinkPreviewFetchError.redirectRefused) {
-            try await makeFetcher().fetchPreview(for: server.request("/curto"))
+            try await makeFetcher(probe).fetchPreview(for: server.request("/curto"))
         }
+        #expect(probe.urls.isEmpty)
         #expect(server.requestedPaths == ["/curto"])
     }
 
-    @Test("Redirecionamento com credenciais embutidas é recusado")
+    @Test("Redirecionamento com credenciais embutidas é recusado e não chega à reserva")
     func redirectWithUserInfoIsRefused() async throws {
         let server = StubServer()
         server.respond("/curto", StubServer.Reply(redirect: "https://user:secret@\(server.host)/privado"))
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva"))
 
         await #expect(throws: LinkPreviewFetchError.redirectRefused) {
-            try await makeFetcher().fetchPreview(for: server.request("/curto"))
+            try await makeFetcher(probe).fetchPreview(for: server.request("/curto"))
         }
+        #expect(probe.urls.isEmpty)
         #expect(server.requestedPaths == ["/curto"])
     }
 
-    @Test("Um 3xx público que não foi seguido mantém o erro de status")
-    func publicRedirectStatusIsRejected() async {
+    @Test("Um 3xx para outro endereço público não é salto recusado: a reserva continua valendo")
+    func publicRedirectStatusKeepsTheFallback() async throws {
         let server = StubServer()
         server.respond("/curto", StubServer.Reply(status: 302, contentType: nil, headers: ["Location": "https://example.com/"]))
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva"))
 
-        await #expect(throws: LinkPreviewFetchError.badStatus(302)) {
-            try await makeFetcher().fetchPreview(for: server.request("/curto"))
-        }
-        #expect(server.requestedPaths == ["/curto"])
+        let preview = try await makeFetcher(probe).fetchPreview(for: server.request("/curto"))
+
+        #expect(preview.title == "Título da reserva")
+        #expect(probe.urls == [server.url("/curto")])
     }
 
     @Test("Um endereço que não é da web é recusado sem requisição")
     func nonWebAddressIsRejected() async {
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva"))
         let request = LinkPreviewRequest(itemID: UUID(), url: URL(string: "ftp://example.com/arquivo")!)
 
         await #expect(throws: LinkPreviewFetchError.unsupportedAddress) {
-            try await makeFetcher().fetchPreview(for: request)
+            try await makeFetcher(probe).fetchPreview(for: request)
         }
+        #expect(probe.urls.isEmpty)
     }
 
     // MARK: Imagem
@@ -210,7 +237,7 @@ struct SystemLinkPreviewFetcherTests {
     }
 
     @Test("Se a imagem do Safari falha, vale a og:image")
-    func openGraphImageFollowsInvalidSafariImage() async throws {
+    func openGraphImageIsTheFallbackOfTheSafariImage() async throws {
         let server = StubServer()
         let openGraph = try TestImage.png(width: 400, height: 210)
         server.respond("/artigo", html: StubPage.html(image: "/og.png"))
@@ -302,12 +329,14 @@ struct SystemLinkPreviewFetcherTests {
         let server = StubServer()
         let image = try TestImage.png(width: 400, height: 210)
         server.respond("/foto.png", image: image)
+        let probe = FallbackProbe()
 
-        let preview = try await makeFetcher().fetchPreview(for: server.request("/foto.png"))
+        let preview = try await makeFetcher(probe).fetchPreview(for: server.request("/foto.png"))
 
         #expect(preview.imageData == image)
         #expect(preview.remoteImageURL == server.url("/foto.png"))
         #expect(preview.title == nil)
+        #expect(probe.urls == [server.url("/foto.png")], "sem título a reserva é chamada")
         #expect(server.requestedPaths == ["/foto.png", "/favicon.ico"])
     }
 
@@ -440,57 +469,164 @@ struct SystemLinkPreviewFetcherTests {
         #expect(server.requestedPaths == expected)
     }
 
-    // MARK: Busca própria
+    // MARK: Reserva
 
-    @Test("Uma imagem da página ainda vale quando falta o título")
-    func pageImageSurvivesAMissingTitle() async throws {
+    @Test("Com título e sem imagem, a reserva não é chamada: ela só devolve título e seguiria redirecionamentos à toa")
+    func titledPageWithoutImageDoesNotCallTheFallback() async throws {
+        let server = StubServer()
+        let pageIcon = try TestImage.png(width: 64, height: 64)
+        server.respond("/artigo", html: StubPage.html(siteName: nil, icons: ["/icone.png"]))
+        server.respond("/icone.png", image: pageIcon)
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva", siteName: "Site da reserva"))
+
+        let preview = try await makeFetcher(probe).fetchPreview(for: server.request("/artigo"))
+
+        #expect(preview.title == "Título da página")
+        #expect(preview.summary == "Resumo da página")
+        #expect(preview.siteName == nil)
+        #expect(preview.imageData == nil)
+        #expect(preview.iconData == pageIcon)
+        #expect(probe.urls.isEmpty, "a reserva fez um segundo pedido, que segue redirecionamentos sem a política, para nada")
+    }
+
+    @Test("Com imagem e sem título, a reserva dá o título e a imagem da página fica")
+    func fallbackFillsTheTitleWhenOnlyTheTitleIsMissing() async throws {
         let server = StubServer()
         let pageImage = try TestImage.png(width: 400, height: 210)
         server.respond("/artigo", html: StubPage.html(title: nil, image: "/capa.png"))
         server.respond("/capa.png", image: pageImage)
+        let probe = FallbackProbe(
+            returning: FetchedLinkPreview(title: "  Título da reserva  ", imageData: try TestImage.png(width: 300, height: 200)))
 
-        let preview = try await makeFetcher().fetchPreview(for: server.request("/artigo"))
+        let preview = try await makeFetcher(probe).fetchPreview(for: server.request("/artigo"))
 
-        #expect(preview.title == nil)
+        #expect(preview.title == "Título da reserva")
         #expect(preview.imageData == pageImage)
         #expect(preview.remoteImageURL == server.url("/capa.png"))
+        #expect(probe.urls.count == 1)
     }
 
-    @Test("Sem título nem resumo, um ícone da própria página ainda forma uma prévia")
-    func pageIconSurvivesMissingTitleAndSummary() async throws {
+    @Test("Sem título, o que a página deu vale (ícone) e a reserva completa o que falta (título, site, resumo)")
+    func fallbackFillsTheMissingFieldsAndTheTitlelessPageKeepsItsIcon() async throws {
         let server = StubServer()
         let pageIcon = try TestImage.png(width: 64, height: 64)
         server.respond("/artigo", html: StubPage.html(title: nil, description: nil, siteName: nil, icons: ["/icone.png"]))
         server.respond("/icone.png", image: pageIcon)
+        let probe = FallbackProbe(
+            returning: FetchedLinkPreview(
+                title: "Título da reserva", siteName: "Site da reserva", summary: "Resumo da reserva",
+                iconData: try TestImage.png(width: 32, height: 32)))
 
-        let preview = try await makeFetcher().fetchPreview(for: server.request("/artigo"))
+        let preview = try await makeFetcher(probe).fetchPreview(for: server.request("/artigo"))
+
+        #expect(preview.title == "Título da reserva")
+        #expect(preview.siteName == "Site da reserva")
+        #expect(preview.summary == "Resumo da reserva")
+        #expect(preview.iconData == pageIcon, "o ícone da página vale mais que o da reserva")
+        #expect(probe.urls == [server.url("/artigo")])
+    }
+
+    @Test("A reserva também completa o ícone quando a página não deu nenhum")
+    func fallbackFillsTheIconWhenThePageGivesNone() async throws {
+        let server = StubServer()
+        server.respond("/artigo", html: StubPage.html(title: nil))
+        let fallbackIcon = try TestImage.png(width: 32, height: 32)
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva", iconData: fallbackIcon))
+
+        let preview = try await makeFetcher(probe).fetchPreview(for: server.request("/artigo"))
+
+        #expect(preview.iconData == fallbackIcon)
+    }
+
+    @Test("Imagem da reserva acima de 5 MB e ícone acima de 512 KB são descartados; o título dela fica")
+    func oversizedFallbackMediaIsDiscarded() async throws {
+        let server = StubServer()
+        server.respond("/artigo", html: StubPage.html(title: nil))
+        let probe = FallbackProbe(
+            returning: FetchedLinkPreview(
+                title: "Título da reserva", imageData: Data(count: Self.imageLimit + 1), iconData: Data(count: Self.iconLimit + 1)))
+
+        let preview = try await makeFetcher(probe).fetchPreview(for: server.request("/artigo"))
+
+        #expect(preview.title == "Título da reserva")
+        #expect(preview.imageData == nil && preview.remoteImageURL == nil)
+        #expect(preview.iconData == nil)
+    }
+
+    @Test("Imagem da reserva de exatamente 5 MB e ícone de exatamente 512 KB ainda são aceitos")
+    func fallbackMediaAtTheLimitIsAccepted() async throws {
+        let server = StubServer()
+        server.respond("/artigo", html: StubPage.html(title: nil))
+        let image = Data(count: Self.imageLimit)
+        let icon = Data(count: Self.iconLimit)
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva", imageData: image, iconData: icon))
+
+        let preview = try await makeFetcher(probe).fetchPreview(for: server.request("/artigo"))
+
+        #expect(preview.imageData == image)
+        #expect(preview.iconData == icon)
+    }
+
+    @Test("A mídia grande da reserva é descartada sem tirar o ícone que a página deu")
+    func oversizedFallbackMediaKeepsThePageIcon() async throws {
+        let server = StubServer()
+        let icon = try TestImage.png(width: 64, height: 64)
+        server.respond("/artigo", html: StubPage.html(title: nil, icons: ["/icone.png"]))
+        server.respond("/icone.png", image: icon)
+        let probe = FallbackProbe(
+            returning: FetchedLinkPreview(
+                title: "Título da reserva", imageData: Data(count: Self.imageLimit + 1), iconData: Data(count: Self.iconLimit + 1)))
+
+        let preview = try await makeFetcher(probe).fetchPreview(for: server.request("/artigo"))
+
+        #expect(preview.iconData == icon)
+        #expect(preview.imageData == nil)
+    }
+
+    @Test("A reserva que falha não derruba o que a página deu")
+    func failingFallbackKeepsThePageData() async throws {
+        let server = StubServer()
+        server.respond("/artigo", html: StubPage.html(title: nil))
+        let probe = FallbackProbe(throwing: URLError(.timedOut))
+
+        let preview = try await makeFetcher(probe).fetchPreview(for: server.request("/artigo"))
 
         #expect(preview.title == nil)
-        #expect(preview.summary == nil)
-        #expect(preview.siteName == nil)
-        #expect(preview.iconData == pageIcon)
+        #expect(preview.summary == "Resumo da página")
+        #expect(probe.urls.count == 1)
     }
 
     // MARK: Falhas
 
-    @Test("Sem título, resumo, imagem ou ícone, a busca falha")
+    @Test("Sem nenhum dado útil a busca falha, mesmo que a reserva traga só o nome do site")
     func nothingUsefulIsAnError() async {
         let server = StubServer()
-        server.respond("/vazia", html: StubPage.html(title: nil, description: nil, siteName: "Só o nome"))
+        server.respond("/vazia", html: "<html><head></head><body></body></html>")
 
-        await #expect(throws: LinkPreviewFetchError.nothingUseful) {
-            try await makeFetcher().fetchPreview(for: server.request("/vazia"))
+        for probe in [
+            FallbackProbe(), FallbackProbe(returning: FetchedLinkPreview()),
+            FallbackProbe(returning: FetchedLinkPreview(siteName: "Só o nome")), FallbackProbe(throwing: URLError(.timedOut)),
+        ] {
+            await #expect(throws: LinkPreviewFetchError.nothingUseful) {
+                try await makeFetcher(probe).fetchPreview(for: server.request("/vazia"))
+            }
         }
     }
 
-    @Test("Status 404 preserva o erro sem pedir imagem nem ícone à origem")
-    func notFoundPreservesTheStatusError() async {
+    @Test("Status 404 falha sem pedir imagem nem ícone à origem, e a reserva ainda pode salvar a busca")
+    func notFoundFailsUnlessTheFallbackHelps() async throws {
         let server = StubServer()
+        let probe = FallbackProbe()
 
         await #expect(throws: LinkPreviewFetchError.badStatus(404)) {
-            try await makeFetcher().fetchPreview(for: server.request("/inexistente"))
+            try await makeFetcher(probe).fetchPreview(for: server.request("/inexistente"))
         }
         #expect(server.requestedPaths == ["/inexistente"], "nem o /favicon.ico foi pedido")
+        #expect(probe.urls == [server.url("/inexistente")])
+
+        let helping = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva"))
+        let preview = try await makeFetcher(helping).fetchPreview(for: server.request("/inexistente"))
+        #expect(preview.title == "Título da reserva")
     }
 
     @Test("A imagem do Safari ainda vale quando a página falha")
@@ -507,11 +643,12 @@ struct SystemLinkPreviewFetcherTests {
 
     // MARK: Cancelamento
 
-    @Test("Cancelar durante a página interrompe a transferência")
+    @Test("Cancelar durante a página interrompe a transferência e não chama a reserva")
     func cancellationDuringThePage() async {
         let server = StubServer()
         server.respond("/lenta", StubServer.Reply(neverAnswers: true))
-        let fetcher = makeFetcher()
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva"))
+        let fetcher = makeFetcher(probe)
         let request = server.request("/lenta")
 
         let task = Task { try await fetcher.fetchPreview(for: request) }
@@ -524,14 +661,16 @@ struct SystemLinkPreviewFetcherTests {
         }
         #expect(elapsed < .seconds(3), "o cancelamento deveria interromper a transferência, não esperar o prazo")
         await waitUntil("a transferência ser interrompida") { server.interruptedPaths == ["/lenta"] }
+        #expect(probe.urls.isEmpty)
     }
 
-    @Test("Cancelar durante a imagem não pede ícone")
+    @Test("Cancelar durante a imagem não pede ícone nem chama a reserva")
     func cancellationBetweenSteps() async {
         let server = StubServer()
         server.respond("/artigo", html: StubPage.html(image: "/capa.png", icons: ["/icone.png"]))
         server.respond("/capa.png", StubServer.Reply(neverAnswers: true))
-        let fetcher = makeFetcher()
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva"))
+        let fetcher = makeFetcher(probe)
         let request = server.request("/artigo")
 
         let task = Task { try await fetcher.fetchPreview(for: request) }
@@ -543,6 +682,7 @@ struct SystemLinkPreviewFetcherTests {
         }
         #expect(elapsed < .seconds(3), "o cancelamento deveria interromper a transferência, não esperar o prazo")
         #expect(server.requestedPaths == ["/artigo", "/capa.png"], "nem o ícone nem o /favicon.ico foram pedidos")
+        #expect(probe.urls.isEmpty)
     }
 
     @Test("Uma tarefa já cancelada não faz requisição")
@@ -613,11 +753,13 @@ struct SystemLinkPreviewFetcherTests {
     func pageNameResolvingToPrivateAddressIsRefused() async throws {
         let server = StubServer()
         server.respond("/painel", html: StubPage.html())
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva"))
 
         await #expect(throws: LinkPreviewFetchError.unsupportedAddress) {
-            try await makeFetcher(privateHosts: [server.host]).fetchPreview(for: server.request("/painel"))
+            try await makeFetcher(probe, privateHosts: [server.host]).fetchPreview(for: server.request("/painel"))
         }
         #expect(server.requests.isEmpty, "nada saiu para o endereço de dentro da rede")
+        #expect(probe.urls.isEmpty)
     }
 
     @Test("og:image e ícone cujo nome resolve para a rede local são pulados; os públicos seguem")
@@ -633,7 +775,9 @@ struct SystemLinkPreviewFetcherTests {
         page.respond("/favicon.ico", status: 404)
         inside.respond("/capa.png", image: image)
         inside.respond("/icone.png", image: icon)
-        let preview = try await makeFetcher(privateHosts: [inside.host]).fetchPreview(for: page.request("/artigo"))
+        let probe = FallbackProbe()
+
+        let preview = try await makeFetcher(probe, privateHosts: [inside.host]).fetchPreview(for: page.request("/artigo"))
 
         #expect(preview.title == "Título da página")
         #expect(preview.imageData == nil, "a og:image estava atrás de um nome que aponta para dentro da rede")
@@ -641,16 +785,19 @@ struct SystemLinkPreviewFetcherTests {
         #expect(inside.requests.isEmpty, "nenhuma requisição chegou ao nome que aponta para dentro da rede")
     }
 
-    @Test("Redirecionamento para um nome que resolve para a rede local é recusado")
+    @Test("Redirecionamento para um nome que resolve para a rede local é recusado e a reserva não é chamada")
     func redirectToNameResolvingToPrivateAddressIsRefused() async throws {
         let page = StubServer()
         let inside = StubServer()
         inside.respond("/segredo", html: StubPage.html(title: "Painel do roteador"))
         page.respond("/curto", StubServer.Reply(redirect: inside.url("/segredo").absoluteString))
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva"))
+
         await #expect(throws: LinkPreviewFetchError.redirectRefused) {
-            try await makeFetcher(privateHosts: [inside.host]).fetchPreview(for: page.request("/curto"))
+            try await makeFetcher(probe, privateHosts: [inside.host]).fetchPreview(for: page.request("/curto"))
         }
         #expect(inside.requests.isEmpty)
+        #expect(probe.urls.isEmpty, "a reserva seguiria o redirecionamento por conta própria")
     }
 
     @Test("Redirecionamento para um nome que resolve para endereço público continua sendo seguido")
@@ -666,7 +813,7 @@ struct SystemLinkPreviewFetcherTests {
         #expect(target.requestedPaths.first == "/final", "o salto foi seguido até o destino público")
     }
 
-    @Test("Cancelar durante a consulta do destino não autoriza o redirecionamento")
+    @Test("Cancelar durante a consulta do destino não autoriza o redirecionamento nem chama a reserva")
     func cancellationDuringRedirectLookupDoesNotFollow() async {
         let page = StubServer()
         let target = StubServer()
@@ -677,8 +824,10 @@ struct SystemLinkPreviewFetcherTests {
             if host == target.host { return await gate.resolve() }
             return .addresses(["93.184.216.34"])
         }
+        let probe = FallbackProbe(returning: FetchedLinkPreview(title: "Título da reserva"))
         let configuration = SystemLinkPreviewFetcher.defaultConfiguration(languages: [])
-        let fetcher = SystemLinkPreviewFetcher(session: StubURLProtocol.session(configuration: configuration), resolver: resolver)
+        let fetcher = SystemLinkPreviewFetcher(
+            session: StubURLProtocol.session(configuration: configuration), fallback: probe.fallback, resolver: resolver)
         let task = Task { try await fetcher.fetchPreview(for: page.request("/curto")) }
 
         await gate.waitUntilStarted()
@@ -687,19 +836,73 @@ struct SystemLinkPreviewFetcherTests {
 
         await #expect(throws: CancellationError.self) { try await task.value }
         #expect(target.requests.isEmpty)
+        #expect(probe.urls.isEmpty)
+    }
+
+    // MARK: Destino final da reserva
+
+    @Test(
+        "O título da reserva é jogado fora quando o destino final, depois dos redirecionamentos, não é da internet pública",
+        arguments: ["http://192.168.1.10/painel", "https://127.0.0.1:8080/", "https://nas.local/", "https://oculto.example/"])
+    func fallbackDiscardsAPrivateFinalDestination(_ destination: String) async throws {
+        // `oculto.example` é um nome "público" registrado para 10.0.0.7.
+        let resolver = HostResolver { host in .addresses([host == "oculto.example" ? "10.0.0.7" : "93.184.216.34"]) }
+        let fallback = SystemLinkPreviewFetcher.fallback(resolver: resolver) { _ in
+            (url: URL(string: destination)!, title: "Painel do roteador")
+        }
+
+        let preview = try await fallback(URL(string: "https://curto.example/abc")!)
+
+        #expect(preview == nil)
+    }
+
+    @Test("O título da reserva vale quando o destino final é público, e a reserva recebe o endereço pedido")
+    func fallbackKeepsAPublicFinalDestination() async throws {
+        let resolver = HostResolver { _ in .addresses(["93.184.216.34"]) }
+        let fallback = SystemLinkPreviewFetcher.fallback(resolver: resolver) { url in
+            (url: URL(string: "https://destino.example/final")!, title: "Título de \(url.host() ?? "")")
+        }
+
+        let preview = try await fallback(URL(string: "https://curto.example/abc")!)
+
+        #expect(preview == FetchedLinkPreview(title: "Título de curto.example"))
     }
 
     // MARK: Apoio
 
     /// O buscador sobre uma sessão que só fala com os servidores falsos, com prazo curto para um erro não travar o teste.
     /// Os nomes não vão ao DNS: cada um resolve para um endereço público, menos os de `privateHosts`, que apontam para 10.0.0.7.
-    private func makeFetcher(privateHosts: Set<String> = []) -> SystemLinkPreviewFetcher {
+    private func makeFetcher(_ probe: FallbackProbe = FallbackProbe(), privateHosts: Set<String> = []) -> SystemLinkPreviewFetcher {
         let configuration = SystemLinkPreviewFetcher.defaultConfiguration(languages: ["pt-BR", "en"])
         configuration.timeoutIntervalForRequest = 5
         let resolver = HostResolver { host in
             .addresses([privateHosts.contains(host) ? "10.0.0.7" : "93.184.216.34"])
         }
-        return SystemLinkPreviewFetcher(session: StubURLProtocol.session(configuration: configuration), resolver: resolver)
+        return SystemLinkPreviewFetcher(
+            session: StubURLProtocol.session(configuration: configuration), fallback: probe.fallback, resolver: resolver)
+    }
+}
+
+/// Reserva de mentira: guarda os endereços recebidos e devolve sempre o mesmo resultado.
+private final class FallbackProbe: Sendable {
+    private let calls = Mutex<[URL]>([])
+    private let result: Result<FetchedLinkPreview?, any Error>
+
+    init(returning preview: FetchedLinkPreview? = nil) {
+        result = .success(preview)
+    }
+
+    init(throwing error: any Error) {
+        result = .failure(error)
+    }
+
+    var urls: [URL] { calls.withLock { $0 } }
+
+    var fallback: SystemLinkPreviewFetcher.Fallback {
+        { url in
+            self.calls.withLock { $0.append(url) }
+            return try self.result.get()
+        }
     }
 }
 
