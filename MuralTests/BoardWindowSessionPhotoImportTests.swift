@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import MuralKit
+import SwiftUI
 import Testing
 import UniformTypeIdentifiers
 
@@ -156,5 +157,30 @@ struct BoardWindowSessionPhotoImportTests {
             arrived.delivered.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) }
         }
         #expect(fixture.session.beginPhotoImport(), "depois de cancelar, a próxima importação abre")
+    }
+
+    @Test("a faixa de exportação aparece junto com a de importação")
+    func exportBannerShowsAlongsideImport() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let gate = PhotoImportGate()
+        fixture.session.beginPhotoImport()
+        fixture.session.startPhotoImport(fixture.photos(1, gate: gate))
+        await waitUntil("a importação começou a baixar") { gate.arrivals == 1 }
+
+        func height() -> CGFloat {
+            NSHostingView(
+                rootView: VStack(spacing: 8) { EditStatusBanner(session: fixture.session, model: fixture.model) }
+            ).fittingSize.height
+        }
+        fixture.session.exportProgress = nil
+        let importOnly = height()
+        fixture.session.exportProgress = "Preparando imagem…"
+        let both = height()
+        #expect(both > importOnly + 20, "importOnly=\(importOnly) both=\(both)")
+
+        fixture.session.exportProgress = nil
+        gate.isOpen = true
+        await waitUntil("a faixa sumiu") { fixture.session.importProgress == nil }
     }
 }

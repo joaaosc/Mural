@@ -1522,7 +1522,9 @@ struct EditStatusBanner: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(progress)
             .accessibilityIdentifier("import-progress")
-        } else if let progress = session.exportProgress {
+        }
+        // Importar e exportar ao mesmo tempo: as duas faixas aparecem, empilhadas pelo `VStack` do topo.
+        if let progress = session.exportProgress {
             ProgressView {
                 Text(progress).font(.callout)
             }
