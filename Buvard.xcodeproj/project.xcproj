@@ -132,7 +132,7 @@
         "INFOPLIST_KEY_NSAppleEventsUsageDescription": "O Buvard lista os atalhos do app Atalhos para você escolher qual pôr no mural.",
         "INFOPLIST_KEY_NSAppleMusicUsageDescription": "O Buvard usa o Apple Music para tocar e mostrar as faixas dos álbuns e das playlists que você põe no mural, e consulta as playlists da sua biblioteca para encontrar as que vieram dela.",
         "INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription": "O Buvard mostra no mural os eventos do Calendário que você escolher e os mantém atualizados.",
-        "INFOPLIST_KEY_NSHumanReadableCopyright": "",
+        "INFOPLIST_KEY_NSHumanReadableCopyright": "© 2026 João Pedro Costa",
         "INFOPLIST_KEY_NSPrincipalClass": "NSApplication",
         "INFOPLIST_KEY_NSRemindersFullAccessUsageDescription": "O Buvard mostra no mural os lembretes que você escolher e marca como concluídos os que você marcar no cartão.",
         "LD_RUNPATH_SEARCH_PATHS": [
