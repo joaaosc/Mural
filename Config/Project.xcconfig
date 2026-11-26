@@ -4,8 +4,8 @@ MACOSX_DEPLOYMENT_TARGET = 27.0
 SWIFT_VERSION = 6.0
 ALWAYS_SEARCH_USER_PATHS = NO
 SWIFT_STRICT_CONCURRENCY = complete
-CLOUD_MARKETING_VERSION = 2.1.6
-CLOUD_BUILD_NUMBER = 31
+CLOUD_MARKETING_VERSION = 2.1.7
+CLOUD_BUILD_NUMBER = 32
 
 // A interface é toda em português: CFBundleDevelopmentRegion sai do Info.plist gerado dos dois alvos com este valor.
 DEVELOPMENT_LANGUAGE = pt-BR
