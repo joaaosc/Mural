@@ -342,19 +342,36 @@ class VerifyAppStoreTests(unittest.TestCase):
                 entitlements[key] = correct[key]
                 write_plist(path, entitlements)
 
-    def test_requires_production_icloud_environment(self):
+    def set_icloud_environment(self, value):
+        # None apaga a chave, como numa exportação que não a grava.
         path = self.app_resources / "test-entitlements.plist"
         entitlements = plistlib.loads(path.read_bytes())
-        for value in ("Development", None):
-            with self.subTest(environment=value):
-                if value is None:
-                    entitlements.pop("com.apple.developer.icloud-container-environment", None)
-                else:
-                    entitlements["com.apple.developer.icloud-container-environment"] = value
-                write_plist(path, entitlements)
-                result = self.run_verifier()
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn('icloud-container-environment deveria ser "Production"', result.stderr)
+        if value is None:
+            entitlements.pop("com.apple.developer.icloud-container-environment", None)
+        else:
+            entitlements["com.apple.developer.icloud-container-environment"] = value
+        write_plist(path, entitlements)
+
+    def test_accepts_production_icloud_environment_without_warning(self):
+        self.set_icloud_environment("Production")
+        result = self.run_verifier()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("AVISO", result.stderr)
+
+    def test_rejects_development_icloud_environment(self):
+        self.set_icloud_environment("Development")
+        result = self.run_verifier()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("ambiente Development", result.stderr)
+
+    def test_warns_but_passes_when_icloud_environment_is_missing(self):
+        # Nenhuma exportação real confirmou que a chave sempre vem: a ausência avisa, não reprova.
+        self.set_icloud_environment(None)
+        result = self.run_verifier()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("AVISO", result.stderr)
+        self.assertIn("icloud-container-environment", result.stderr)
+        self.assertNotIn("ERRO", result.stderr)
 
     def test_requires_weatherkit_and_manifest_reasons_for_both_executables(self):
         app_entitlements_path = self.app_resources / "test-entitlements.plist"

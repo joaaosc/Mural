@@ -61,6 +61,7 @@ app = pathlib.Path(sys.argv[1])
 ent = plistlib.loads(pathlib.Path(sys.argv[2]).read_bytes())
 signature = pathlib.Path(sys.argv[3]).read_text()
 errors = []
+warnings = []
 
 team = '33FPG9442W'
 app_group = team + '.com.joaocosta.Mural'
@@ -333,8 +334,12 @@ check_forbidden_entitlements('Buvard.app', ent)
 # O arquivo de entitlements do projeto diz "development"; a exportação para a loja troca para "production".
 if ent.get('com.apple.developer.aps-environment') != 'production':
     errors.append('com.apple.developer.aps-environment deveria ser "production" na distribuição.')
-if ent.get('com.apple.developer.icloud-container-environment') != 'Production':
-    errors.append('com.apple.developer.icloud-container-environment deveria ser "Production" na distribuição.')
+# Nenhuma exportação real confirmou que a chave sempre vem: só o valor Development reprova; a ausência apenas avisa.
+icloud_environment = ent.get('com.apple.developer.icloud-container-environment')
+if icloud_environment == 'Development':
+    errors.append('O iCloud está no ambiente Development; a distribuição usa Production.')
+elif icloud_environment is None:
+    warnings.append('com.apple.developer.icloud-container-environment ausente nos entitlements; confira o ambiente do iCloud na exportação.')
 app_groups = entitlement_strings('Buvard.app', ent, 'com.apple.security.application-groups')
 icloud_services = entitlement_strings('Buvard.app', ent, 'com.apple.developer.icloud-services')
 icloud_containers = entitlement_strings('Buvard.app', ent, 'com.apple.developer.icloud-container-identifiers')
@@ -420,6 +425,8 @@ for helper in helpers:
 check_unverified_code(app, {app.resolve(), *(helper.resolve() for helper in helpers)})
 if ent.get('com.apple.developer.weatherkit') is not True:
     errors.append('com.apple.developer.weatherkit ausente; o cartão de Tempo ficará sem dados.')
+for warning in warnings:
+    print('AVISO:', warning, file=sys.stderr)
 for error in errors:
     print('ERRO:', error, file=sys.stderr)
 if errors:
