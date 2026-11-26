@@ -30,10 +30,8 @@ struct NameSheet: View {
                 Text(hint).font(.callout).foregroundStyle(.secondary)
             }
             if let issue {
-                Text(issue.message)
+                ErrorMessageLabel(issue.message)
                     .font(.callout)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             HStack {
                 Spacer()

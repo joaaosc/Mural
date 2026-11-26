@@ -11,6 +11,8 @@ struct ErrorTextSourceTests {
         "Mural/Integrations/Shortcuts/ShortcutPickerSheet.swift",
         "Mural/Diagrams/DiagramEditorSheet.swift",
         "Mural/Tabs/SidebarOrganizationNotice.swift",
+        "Mural/Integrations/PlaceSearchSheet.swift",
+        "Mural/Chrome/NameSheet.swift",
     ]
 
     private func source(_ path: String) throws -> String {

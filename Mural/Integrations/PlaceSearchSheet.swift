@@ -63,9 +63,8 @@ private struct PlaceSearchContent: View {
                 preview.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             if let message = errorMessage ?? model.statusMessage {
-                Text(message)
+                ErrorMessageLabel(message)
                     .font(.callout)
-                    .foregroundStyle(.red)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 12)
                     .accessibilityIdentifier("place-search-error")
@@ -157,11 +156,17 @@ private struct PlaceSearchContent: View {
     private var preview: some View {
         if let place = model.place, let draft = model.draft {
             if isCity {
-                WeatherCard(snapshot: draft.snapshot, title: draft.title ?? "", itemID: previewItemID, model: nil)
-                    .environment(\.remoteContentAllowed, true)
-                    .frame(width: 240, height: 160)
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                VStack(spacing: 8) {
+                    WeatherCard(snapshot: draft.snapshot, title: draft.title ?? "", itemID: previewItemID, model: nil)
+                        .environment(\.remoteContentAllowed, true)
+                        .frame(width: 240, height: 160)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                    // O link das fontes acompanha a marca do serviço onde quer que a previsão apareça (exigência da Apple).
+                    if let legal = WeatherCenter.shared.attribution?.legalURL, legal.scheme?.lowercased() == "https" {
+                        Link("Fontes de dados", destination: legal).font(.footnote)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 let center = CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
                 Map(initialPosition: .region(MKCoordinateRegion(center: center, latitudinalMeters: 1_500, longitudinalMeters: 1_500))) {
