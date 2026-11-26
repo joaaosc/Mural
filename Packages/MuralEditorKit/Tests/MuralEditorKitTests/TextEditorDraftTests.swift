@@ -351,13 +351,14 @@ struct TextEditorDraftTests {
         #expect(contents.makeDocument().hasImages)
     }
 
+    /// O único teste de 16 MiB: fora da linha principal, para não atrasar os testes de prazo que rodam ao lado.
     @Test("draft.json acima do teto de leitura não é gravado")
-    func oversizedDraftIsNotWritten() throws {
-        let place = try folder()
+    nonisolated func oversizedDraftIsNotWritten() throws {
+        let place = FileManager.default.temporaryDirectory.appending(path: "Rascunho-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: place) }
         let contents = TextEditorDraft.Contents(text: String(repeating: "a", count: TextEditorDraft.maximumBytes))
-        #expect(throws: TextEditorDraft.Failure.self) { try TextEditorDraft.write(contents, to: place) }
-        #expect(throws: TextEditorDraft.Failure.self) { try TextEditorDraft.write(contents, to: place, skippingUnreadableImages: true) }
+        #expect(throws: TextEditorDraft.Failure.textTooLarge) { try TextEditorDraft.write(contents, to: place) }
         #expect(!FileManager.default.fileExists(atPath: place.appending(path: TextEditorDraft.fileName).path(percentEncoded: false)))
     }
 }

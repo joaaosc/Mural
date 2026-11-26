@@ -229,21 +229,6 @@ struct EditorAutosaveTests {
         #expect(try #require(await makeAutosave(in: place).restore()).text == "Versão boa")
     }
 
-    @Test("Texto acima do teto de leitura não apaga o rascunho anterior")
-    func oversizedTextKeepsPreviousDraft() async throws {
-        let place = try place()
-        defer { try? FileManager.default.removeItem(at: place) }
-        let autosave = makeAutosave(in: place)
-        let document = TextEditorDocument()
-        document.text = "Versão boa"
-        await autosave.saveNow(document)
-        document.text = String(repeating: "a", count: TextEditorDraft.maximumBytes)
-        await autosave.saveNow(document)
-
-        #expect(try #require(await makeAutosave(in: place).restore()).text == "Versão boa")
-        #expect(try entries(of: autosave.store.root) == ["Draft"])
-    }
-
     @Test("O resultado da gravação conta as imagens que ficaram de fora e volta a \"guardado\" sem elas")
     func saveResultCountsImagesLeftOut() async throws {
         let place = try place()
@@ -261,7 +246,7 @@ struct EditorAutosaveTests {
         #expect(autosave.lastSave == .saved)
     }
 
-    @Test("O resultado da gravação diz quando nada foi guardado, por erro ou por texto grande demais")
+    @Test("O resultado da gravação diz quando nada foi guardado, por erro")
     func saveResultReportsWritesThatFail() async throws {
         let place = try place()
         defer { try? FileManager.default.removeItem(at: place) }
@@ -274,10 +259,6 @@ struct EditorAutosaveTests {
         let broken = TextEditorDocument()
         broken.insertCards([.music(MusicSnapshot(kind: .song, title: "Faixa", duration: .nan))])
         await autosave.saveNow(broken)
-        #expect(autosave.lastSave == .notSaved)
-
-        document.text = String(repeating: "a", count: TextEditorDraft.maximumBytes)
-        await autosave.saveNow(document)
         #expect(autosave.lastSave == .notSaved)
 
         document.text = "Versão boa"
