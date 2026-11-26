@@ -36,6 +36,43 @@ struct DraftStatusLabel: View {
     }
 }
 
+/// O aviso de que o rascunho guardado não tem tudo (`EditorAutosave.lastSave`), acima da etiqueta do envio: só informa. O rótulo de
+/// acessibilidade fica por fora do vidro, e a mudança do texto é anunciada.
+struct DraftSaveWarning: View {
+    let result: EditorAutosave.SaveResult
+
+    var body: some View {
+        let message = TextEditorWording.draftWarning(result)
+        ZStack {
+            if let message {
+                Label(message, systemImage: "exclamationmark.triangle")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .glassEffect(.regular, in: .capsule)
+                    .padding(10)
+                    .allowsHitTesting(false)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(message)
+                    .accessibilityIdentifier("editor-draft-warning")
+            }
+        }
+        .onChange(of: message) {
+            if let message { AccessibilityNotification.Announcement(message).post() }
+        }
+    }
+}
+
+#Preview("Aviso do rascunho", traits: .sizeThatFitsLayout) {
+    VStack(alignment: .leading) {
+        DraftSaveWarning(result: .imagesLeftOut(3))
+        DraftSaveWarning(result: .notSaved)
+    }
+    .padding()
+}
+
 #Preview("Etiqueta do envio", traits: .sizeThatFitsLayout) {
     VStack(alignment: .leading) {
         DraftStatusLabel(status: .waiting)
