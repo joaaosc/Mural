@@ -12,6 +12,7 @@ final class WelcomeUITests: XCTestCase {
         let app = XCUIApplication()
         app.terminate()
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"]
+        addTeardownBlock { @MainActor in app.terminate() }
         app.launch()
         app.activate()
         let draft = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
@@ -57,7 +58,6 @@ final class WelcomeUITests: XCTestCase {
     @MainActor
     func testHelpMenuOpensSheetAndWalksThroughFivePages() throws {
         let app = launch()
-        defer { app.terminate() }
         chooseMenuCommand("Boas-vindas ao Buvard", in: app)
 
         let sheet = app.descendants(matching: .any)["welcome-sheet"].firstMatch
