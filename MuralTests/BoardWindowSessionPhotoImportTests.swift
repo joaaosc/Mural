@@ -197,6 +197,7 @@ struct BoardWindowSessionPhotoImportTests {
 
         fixture.session.cancelImport()
         #expect(fixture.session.isCancellingImport)
+        #expect(spoken.lines.contains("Cancelando a importação"))
         #expect(!spoken.lines.contains("Importação cancelada"))
         await waitUntil("a faixa sumiu") { fixture.session.importProgress == nil }
         await waitUntil("o aviso saiu") { spoken.lines.contains("Importação cancelada") }

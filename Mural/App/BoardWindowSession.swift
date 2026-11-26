@@ -953,6 +953,7 @@ final class BoardWindowSession {
         photoImportTask.cancel()
         importProgress = "Cancelando a importação…"
         isCancellingImport = true
+        announceImport("Cancelando a importação")
     }
 
     /// Importa os arquivos escolhidos no painel; a importação inteira é uma entrada do desfazer ("Importar Arquivos").

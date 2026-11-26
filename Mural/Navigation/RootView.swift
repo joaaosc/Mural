@@ -1524,7 +1524,8 @@ struct EditStatusBanner: View {
             .accessibilityLabel(progress)
             .accessibilityIdentifier("import-progress")
         }
-        // Importar e exportar ao mesmo tempo: as duas faixas aparecem, empilhadas pelo `VStack` do topo.
+        // A faixa de importação aparece também junto de "Baixando do iCloud…" e de "Somente leitura", além da de exportação:
+        // as duas empilham pelo `VStack` do topo.
         if let progress = session.exportProgress {
             ProgressView {
                 Text(progress).font(.callout)
