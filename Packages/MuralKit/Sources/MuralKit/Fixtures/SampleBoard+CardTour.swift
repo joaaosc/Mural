@@ -40,6 +40,8 @@ extension SampleBoard {
             BoardItem(kind: .audio, title: "Gravação da visita", createdAt: now, position: BoardPoint(x: 872, y: rowB)),
         ]
         board.freeTexts.append(BoardFreeText(text: "Texto livre solto no mural", position: BoardPoint(x: 608, y: rowB + 140)))
+        // Os cartões entraram direto em `items`: a versão gravada ainda é a do mural de exemplo, menor que a que eles exigem.
+        board.formatVersion = board.requiredFormatVersion
         return board
     }
 }

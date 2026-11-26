@@ -16,7 +16,7 @@ struct RoundTripSample: Sendable, CustomTestStringConvertible {
             .init(name: "vazio", board: Board()),
             .init(name: "todos os tipos", board: EveryKindBoard.make().board),
             .init(name: "exemplo da galeria", board: SampleBoard.make(now: EveryKindBoard.reference)),
-            // `cardTour` acrescenta cartões direto em `items`, sem recalcular a versão (D4, teste abaixo): aqui entra já normalizado.
+            // Remonta o mural pelo inicializador, que calcula a versão do formato a partir do conteúdo.
             .init(name: "um de cada tipo sem arquivo", board: normalized(SampleBoard.cardTour(now: EveryKindBoard.reference))),
             .init(name: "texto hostil", board: hostileTextBoard()),
             .init(name: "números difíceis", board: hardNumbersBoard()),
@@ -106,12 +106,10 @@ struct BoardRoundTripTests {
         #expect(board.formatVersion == board.requiredFormatVersion)
     }
 
-    @Test("D4: o mural de exemplo `cardTour` acrescenta cartões sem recalcular a versão do formato")
-    func cardTourKeepsAStaleFormatVersion() {
+    @Test("o mural de exemplo `cardTour` grava a versão de formato que os cartões dele pedem")
+    func cardTourRecordsTheFormatItsCardsNeed() {
         let tour = SampleBoard.cardTour(now: EveryKindBoard.reference)
-        withKnownIssue("D4: `SampleBoard.cardTour` faz `board.items += …` e a versão gravada fica em 1, a que o conteúdo exige é maior") {
-            #expect(tour.formatVersion >= tour.requiredFormatVersion)
-        }
+        #expect(tour.formatVersion == tour.requiredFormatVersion)
     }
 
     // MARK: Só o modelo
