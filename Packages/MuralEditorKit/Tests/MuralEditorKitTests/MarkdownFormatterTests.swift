@@ -295,4 +295,29 @@ struct MarkdownFormatterTests {
         #expect(TextCounts(markdown: "🎉 festa") == TextCounts(words: 1, characters: 7))
         #expect(TextCounts(markdown: "") == .zero)
     }
+
+    // MARK: Trocas sobrepostas
+
+    @Test("Duas trocas no mesmo trecho: vale a primeira e a segunda é descartada, sem passar do fim do texto")
+    func overlappingEditsKeepTheFirst() {
+        let text = Array("0123456789".utf16)
+        func result(_ edits: MarkdownEdits) -> String { String(decoding: edits.apply(to: text), as: UTF16.self) }
+
+        var cross = MarkdownEdits()
+        cross.replace(2..<6, with: Array("X".utf16))
+        cross.replace(4..<8, with: Array("Y".utf16))
+        #expect(result(cross) == "01X6789")
+
+        var inside = MarkdownEdits()
+        inside.delete(2..<8)
+        inside.insert(Array("Z".utf16), at: 5)
+        #expect(result(inside) == "0189")
+
+        // Controle: inserir na borda de um trecho trocado não é sobreposição.
+        var edge = MarkdownEdits()
+        edge.replace(2..<4, with: Array("AB".utf16))
+        edge.insert(Array("Z".utf16), at: 4)
+        #expect(result(edge) == "01ABZ456789")
+        #expect(edge.items.count == 2)
+    }
 }

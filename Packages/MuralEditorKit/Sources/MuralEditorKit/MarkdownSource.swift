@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import StretchText
 
 /// As unidades UTF-16 dos caracteres que a formatação procura. São todos ASCII: cortar o texto num deles, ou numa ponta da seleção
@@ -254,12 +255,19 @@ nonisolated struct MarkdownSource {
 /// As trocas de uma ação, todas em posições do texto de antes e sem se sobrepor: aplicadas de trás para a frente, e com o mapa de
 /// cada posição antiga para a nova (para levar a seleção junto).
 nonisolated struct MarkdownEdits {
+    private static let logger = Logger(subsystem: "com.joaocosta.Mural.Editor", category: "Formatação")
+
     private(set) var items: [(range: Range<Int>, replacement: [UInt16])] = []
 
     var isEmpty: Bool { items.isEmpty }
 
     mutating func replace(_ range: Range<Int>, with replacement: [UInt16]) {
         guard !(range.isEmpty && replacement.isEmpty) else { return }
+        // Duas trocas no mesmo trecho não valem juntas: a segunda acharia o texto já mudado e podia passar do fim.
+        if items.contains(where: { range.lowerBound < $0.range.upperBound && $0.range.lowerBound < range.upperBound }) {
+            Self.logger.fault("Troca sobreposta descartada: \(range.lowerBound)..<\(range.upperBound)")
+            return
+        }
         items.append((range, replacement))
     }
 
