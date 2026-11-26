@@ -70,7 +70,54 @@ Global shortcut for the menu bar panel:
   already registered the same combination, Settings ▸ Panel says so, and the user can record another shortcut or remove it. The panel also opens from the menu bar icon, the window
   toolbar button, the "Janela" menu and the Dock icon.
 
-No account, login or server of our own is used; all data stays in the user's iCloud.
+Apple Music in the main app:
+- Albums, tracks, playlists and stations dragged from the Music app (or pasted music.apple.com links) become cards
+  that play inside Buvard through MusicKit, one card at a time. macOS asks for the Apple Music permission the first time
+  the user plays music in Buvard. Playback requires an Apple Music subscription; without one, Apple's own
+  offer is shown, and "Abrir no Música" opens the Music app.
+- The user's library is read only to find, by name, a playlist the user put on a board. No audio is downloaded or
+  stored. Album artwork is cached on the Mac only and is not included when a board is shared with other people.
+
+Web content inside the app (age rating 16+):
+- Opening a link card shows the page inside Buvard with WebKit, with back and forward buttons, "Abrir no navegador"
+  and "Copiar link". Any http/https address can be opened, so the age rating answers Yes to "Unrestricted Web Access"
+  (16+). The web view uses a non-persistent website data store: no cookies or website data are kept after the page
+  closes. Other schemes (mail, phone, messages, FaceTime) go to the system app.
+- Link previews: when a link card appears, Buvard requests that page from its website to show title, image and icon,
+  using an ephemeral session with no cookies and no cache; local-network addresses are refused. This is the only
+  traffic to parties other than Apple, and it goes only to the site of a link the user added. On boards imported from
+  a file or received through an invitation, previews, artwork, weather and maps are not fetched until the user allows
+  remote content for that board.
+
+Reminders:
+- "Lembretes..." (creation bar or "Arquivo" menu) lists the lists and reminders of the Reminders app; each chosen
+  reminder becomes a card with its list color, due date and priority. Clicking the card's circle marks or unmarks the
+  reminder as completed in the Reminders app, which is why full access is requested
+  (NSRemindersFullAccessUsageDescription). Access is requested only the first time the user opens this sheet.
+  Deleting the card never deletes the reminder.
+
+Photos:
+- "Fotos..." opens the system photo picker (PhotosUI). The app receives only the items the user picks and never asks
+  for photo library access.
+
+Purchase check:
+- At launch Buvard reads AppTransaction (StoreKit) to confirm the copy came from the App Store; "Verificar Compra na
+  App Store..." in Settings > Geral appears only when the check reports a problem, and calls refresh only when the
+  user clicks it. The result only shows a notice: boards are never blocked or hidden. There are no in-app purchases
+  or subscriptions.
+
+Login item and menu bar:
+- "Abrir ao Iniciar Sessão" (SMAppService.mainApp) is off by default and is turned on only by the user, in Settings >
+  Geral or the "Buvard" menu.
+- Closing the last window keeps Buvard running with only its menu bar icon (it leaves the Dock while it has no window).
+  The icon opens the boards panel; "Sair do Buvard" in the panel and Command-Q quit the app.
+
+Privacy:
+- Privacy policy: ENDEREÇO-A-DEFINIR/en/privacy/ (Portuguese: ENDEREÇO-A-DEFINIR/privacidade/).
+- The App Privacy answer is "Data Not Collected": there is no account, login, analytics, ads or server of our own.
+  Boards stay on the Mac and, when the user uses iCloud, in the user's own iCloud. Requests to Apple services
+  (WeatherKit, MapKit, MusicKit, book search on itunes.apple.com, CloudKit, StoreKit) go directly to Apple.
+- No demo account is needed: the app has no sign-in. Only iCloud sharing needs real Apple Accounts (see above).
 ```
 
 ## Editor do Buvard (app auxiliar): o que conferir antes de enviar
@@ -100,9 +147,10 @@ No account, login or server of our own is used; all data stays in the user's iCl
 
 ## Cartões de apps da Apple: o que conferir antes de enviar
 
-- **WeatherKit**: ligar o serviço no App ID `com.joaocosta.Mural` no portal e recolocar `com.apple.developer.weatherkit` nos
-  entitlements (foi retirado porque o perfil atual não tem a capability; sem ela o cartão mostra "Previsão indisponível").
-  A atribuição (marca e "Fontes de dados") já aparece no cartão.
+- **WeatherKit**: o serviço está ligado no App ID `com.joaocosta.Mural` no portal (Capabilities e App Services) e
+  `com.apple.developer.weatherkit` está em `Mural/Mural.entitlements`. Se o build local reclamar que o perfil não inclui
+  o WeatherKit, um build com `-allowProvisioningUpdates` renova o perfil. A atribuição (marca e "Fontes de dados") já
+  aparece no cartão.
 - **Calendário**: `NSCalendarsFullAccessUsageDescription` já está no `Info.plist`; a permissão só é pedida ao clicar em "Permitir acesso".
 - **Bookmarks de arquivo**: o entitlement `com.apple.security.files.bookmarks.app-scope` está no app; conferir no `.app` exportado.
 - **Compartilhamento somente leitura**: popover e convite não oferecem edição; a revisão testa com duas contas.
