@@ -26,7 +26,6 @@ struct MuralApp: App {
             Task { await AppPurchaseVerification.shared.check() }
         }
         LaunchConfiguration.preparePerformanceFixtureIfRequested()
-        if LaunchConfiguration.isUITesting { LaunchConfiguration.ignoreSavedWindowFrames() }
         // Nos testes de interface, o mural excluído é apagado em vez de ir para o Lixo de quem roda os testes.
         let discard: @Sendable (URL) throws -> Void
         if LaunchConfiguration.isUITesting {

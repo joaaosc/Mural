@@ -8,15 +8,6 @@ enum LaunchConfiguration {
         return arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep")
     }
 
-    /// Em modo de teste, os quadros de janela guardados não valem: um quadro lado a lado guardado no uso de verdade deixava a
-    /// janela de teste estreita, e os testes de interface paravam antes de começar. Nada é apagado: o valor vazio vai num domínio
-    /// que só vale nesta execução e passa na frente do guardado; sem conseguir lê-lo, o AppKit usa o tamanho padrão.
-    static func ignoreSavedWindowFrames(in defaults: UserDefaults = .standard) {
-        var overrides = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
-        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix("NSWindow Frame ") { overrides[key] = "" }
-        defaults.setVolatileDomain(overrides, forName: UserDefaults.argumentDomain)
-    }
-
     /// Preferências de teste: os testes de interface e a fixture de desempenho leem e gravam a suíte dos testes, nunca as
     /// preferências reais da pessoa (o teste do tema grava a receita de cor).
     static func usesIsolatedPreferences(arguments: [String] = ProcessInfo.processInfo.arguments) -> Bool {
