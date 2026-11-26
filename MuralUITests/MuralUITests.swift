@@ -2660,6 +2660,57 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(bar.waitForNonExistence(timeout: 3), "sem nada marcado, a barra de criação volta")
     }
 
+    /// Cartão › Mover Marcados para a Pasta: os cartões marcados saem do mural e aparecem dentro da pasta escolhida no menu.
+    @MainActor
+    func testMoveMarkedCardsToFolderFromCardMenu() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
+        let newFolder = app.buttons["Pasta"].firstMatch
+        XCTAssertTrue(newFolder.waitForExistence(timeout: 5), "no mural, a barra de criação oferece Pasta")
+        newFolder.click()
+        let name = app.textFields["Nome da pasta"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.click()
+        name.typeText("Viagem\r")
+        let back = app.buttons["Voltar"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "a pasta nova abre por cima do mural")
+        back.click()
+        let folder = app.buttons["Viagem"].firstMatch
+        XCTAssertTrue(folder.waitForExistence(timeout: 5), "a pasta fica no mural")
+
+        let first = app.buttons["Design Philosophy"].firstMatch
+        let second = app.buttons["Alpha"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        XCTAssertTrue(second.exists)
+        XCUIElement.perform(withKeyModifiers: .command) {
+            first.click()
+            second.click()
+        }
+        XCTAssertTrue(
+            app.descendants(matching: .any)["selection-bar"].firstMatch.waitForExistence(timeout: 5),
+            "com cartões marcados, a barra do seletor aparece")
+
+        app.menuBars.menuBarItems["Cartão"].click()
+        let moveMenu = app.menuItems["Mover Marcados para a Pasta"]
+        XCTAssertTrue(moveMenu.waitForExistence(timeout: 5))
+        moveMenu.hover()
+        let destination = app.menuItems["Viagem"]
+        XCTAssertTrue(destination.waitForExistence(timeout: 5), "o submenu lista a pasta")
+        destination.click()
+
+        XCTAssertTrue(first.waitForNonExistence(timeout: 5), "os cartões marcados saem do mural")
+        XCTAssertTrue(second.waitForNonExistence(timeout: 5))
+        folder.click()
+        XCTAssertTrue(app.buttons["Voltar"].firstMatch.waitForExistence(timeout: 5), "a pasta abre")
+        XCTAssertTrue(app.buttons["Design Philosophy"].firstMatch.waitForExistence(timeout: 5), "o cartão está dentro da pasta")
+        XCTAssertTrue(app.buttons["Alpha"].firstMatch.waitForExistence(timeout: 5))
+
+        let attachment = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        attachment.name = "Pasta Viagem depois de mover os marcados"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     /// Shift + arrastar no vazio do mural marca os cartões que o retângulo cruza; dá para colorir e apagar de uma vez.
     @MainActor
     func testShiftDragSelectsColorsAndDeletesCards() throws {
