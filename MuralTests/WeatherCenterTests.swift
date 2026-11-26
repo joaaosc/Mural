@@ -23,6 +23,7 @@ struct WeatherCenterTests {
     }
 
     private let saoPaulo = PlaceInfo(latitude: -23.5505, longitude: -46.6333)
+    private let markURL = URL(string: "https://example.invalid/dark.png")!
 
     @Test("Vale até expirar; depois busca de novo")
     func validity() async {
@@ -169,61 +170,82 @@ struct WeatherCenterTests {
         #expect(center.attribution?.serviceName == "Apple Weather")
     }
 
-    @Test("Falha ao baixar a marca impede cachear a previsão")
-    func missingMarkPreventsForecast() async {
+    @Test("Sem a marca a previsão continua valendo: o cartão mostra o nome do serviço em texto")
+    func missingMarkKeepsForecast() async {
         let fake = FakeWeather()
         let center = WeatherCenter(provider: fake, loadImage: { _ in nil })
 
-        #expect(await center.forecast(for: saoPaulo) == nil)
-        #expect(center.cached(for: saoPaulo) == nil)
-        #expect(center.failed(for: saoPaulo))
+        let forecast = await center.forecast(for: saoPaulo)
+        #expect(forecast != nil)
+        #expect(center.cached(for: saoPaulo) == forecast)
+        #expect(!center.failed(for: saoPaulo))
+        #expect(center.attribution?.serviceName == "Apple Weather")
+        #expect(await center.mark(at: markURL) == nil)
         #expect(await fake.calls == 1)
     }
 
-    @Test("Marca inválida impede cachear a previsão")
-    func invalidMarkPreventsForecast() async {
+    @Test("Marca inválida também não derruba a previsão")
+    func invalidMarkKeepsForecast() async {
         let fake = FakeWeather()
         let center = WeatherCenter(provider: fake, loadImage: { _ in Data("not an image".utf8) })
 
-        #expect(await center.forecast(for: saoPaulo) == nil)
-        #expect(center.cached(for: saoPaulo) == nil)
-        #expect(center.failed(for: saoPaulo))
-        #expect(await fake.calls == 1)
+        #expect(await center.forecast(for: saoPaulo) != nil)
+        #expect(center.cached(for: saoPaulo) != nil)
+        #expect(!center.failed(for: saoPaulo))
+        #expect(await center.mark(at: markURL) == nil)
     }
 
-    @Test("Pedidos iguais coalescem enquanto a marca está carregando")
-    func coalesceIncludesMarkLoading() async {
-        let fake = FakeWeather()
-        let loader = SuspendedImageLoader()
-        let center = WeatherCenter(provider: fake, loadImage: { url in await loader.load(url) })
-        let first = Task { await center.forecast(for: saoPaulo) }
-        await loader.waitUntilCalled()
+    @Test("Atualizar esquece a falha da marca: a próxima tentativa não espera os 60 s")
+    func refreshClearsMarkFailure() async {
+        final class Counter: @unchecked Sendable { var calls = 0 }
+        let counter = Counter()
+        let center = WeatherCenter(
+            provider: FakeWeather(),
+            loadImage: { _ in
+                counter.calls += 1
+                return nil
+            })
+        #expect(await center.mark(at: markURL) == nil)
+        #expect(await center.mark(at: markURL) == nil)
+        #expect(counter.calls == 1, "a falha fica lembrada")
+        center.refresh(saoPaulo)
+        #expect(await center.mark(at: markURL) == nil)
+        #expect(counter.calls == 2, "atualizar tenta a marca na hora")
+        center.refresh(nil)
+        #expect(await center.mark(at: markURL) == nil)
+        #expect(counter.calls == 3, "atualizar sem lugar também")
+    }
 
-        #expect(await fake.calls == 1)
+    @Test("Pedidos iguais coalescem enquanto a previsão está em voo")
+    func coalesceWhileForecastIsInFlight() async {
+        let provider = SuspendedProvider()
+        let center = WeatherCenter(provider: provider)
+        let first = Task { await center.forecast(for: saoPaulo) }
+        await provider.waitUntilCalled()
+
+        #expect(provider.calls == 1)
         #expect(center.cached(for: saoPaulo) == nil)
         let second = Task.immediate { @MainActor in await center.forecast(for: saoPaulo) }
-        await loader.resume(with: FakeWeather.fixturePNG)
+        provider.resume()
 
         let results = await (first.value, second.value)
         #expect(results.0 != nil && results.1 != nil)
-        #expect(await fake.calls == 1)
-        #expect(await loader.calls == 1)
+        #expect(provider.calls == 1)
     }
 
-    @Test("Atualizar durante a marca invalida o resultado antigo e seus interessados")
-    func refreshWhileLoadingMarkRejectsOldForecast() async {
-        let fake = FakeWeather()
-        let loader = SuspendedImageLoader()
-        let center = WeatherCenter(provider: fake, loadImage: { url in await loader.load(url) })
+    @Test("Atualizar durante a busca invalida o resultado antigo e seus interessados")
+    func refreshWhileFetchingRejectsOldForecast() async {
+        let provider = SuspendedProvider()
+        let center = WeatherCenter(provider: provider)
         let first = Task { await center.forecast(for: saoPaulo) }
-        await loader.waitUntilCalled()
+        await provider.waitUntilCalled()
         let joined = Task.immediate { @MainActor in await center.forecast(for: saoPaulo) }
 
         center.refresh(saoPaulo)
-        await fake.setFails(true)
+        provider.setFails(true)
         #expect(await center.forecast(for: saoPaulo) == nil)
-        #expect(await fake.calls == 2)
-        await loader.resume(with: FakeWeather.fixturePNG)
+        #expect(provider.calls == 2)
+        provider.resume()
 
         let results = await (first.value, joined.value)
         #expect(results.0 == nil && results.1 == nil)
@@ -233,18 +255,30 @@ struct WeatherCenterTests {
 
     @Test("Atualizar outro lugar preserva a previsão pendente")
     func refreshingAnotherPlacePreservesPendingForecast() async {
-        let fake = FakeWeather()
-        let loader = SuspendedImageLoader()
-        let center = WeatherCenter(provider: fake, loadImage: { url in await loader.load(url) })
+        let provider = SuspendedProvider()
+        let center = WeatherCenter(provider: provider)
         let pending = Task { await center.forecast(for: saoPaulo) }
-        await loader.waitUntilCalled()
+        await provider.waitUntilCalled()
 
         center.refresh(PlaceInfo(latitude: -22.9, longitude: -43.2))
-        await loader.resume(with: FakeWeather.fixturePNG)
+        provider.resume()
 
         #expect(await pending.value != nil)
         #expect(center.cached(for: saoPaulo) != nil)
-        #expect(await fake.calls == 1)
+        #expect(provider.calls == 1)
+    }
+
+    @Test("Uma marca lenta não segura a previsão")
+    func slowMarkDoesNotHoldForecast() async {
+        let loader = SuspendedImageLoader()
+        let center = WeatherCenter(provider: FakeWeather(), loadImage: { url in await loader.load(url) })
+        let markTask = Task { await center.mark(at: markURL) }
+        await loader.waitUntilCalled()
+
+        #expect(await center.forecast(for: saoPaulo) != nil)
+        #expect(center.cached(for: saoPaulo) != nil)
+        await loader.resume(with: FakeWeather.fixturePNG)
+        #expect(await markTask.value != nil)
     }
 
     @Test("A marca de teste libera chamadas pendentes e posteriores sem perder continuações")
@@ -261,6 +295,47 @@ struct WeatherCenterTests {
         #expect(results.0 == FakeWeather.fixturePNG && results.1 == FakeWeather.fixturePNG)
         #expect(await loader.load(url) == FakeWeather.fixturePNG)
         #expect(await loader.calls == 3)
+    }
+}
+
+/// Previsão que fica em voo até `resume()`: dá tempo de atualizar o lugar enquanto a busca ainda não voltou. Depois de
+/// `setFails(true)` as buscas novas falham na hora. Vive no ator principal, como o resto do teste e o protocolo.
+@MainActor
+private final class SuspendedProvider: WeatherProviding {
+    private let fake = FakeWeather()
+    private var continuations: [CheckedContinuation<Void, Never>] = []
+    private var isReleased = false
+    private var fails = false
+    private let started: AsyncStream<Void>
+    private let startSignal: AsyncStream<Void>.Continuation
+    private(set) var calls = 0
+
+    init() {
+        let signal = AsyncStream<Void>.makeStream()
+        started = signal.stream
+        startSignal = signal.continuation
+    }
+
+    func setFails(_ value: Bool) { fails = value }
+
+    func forecast(for location: CLLocation) async throws -> WeatherCardData {
+        calls += 1
+        startSignal.yield(())
+        if fails { throw FakeWeather.Failure() }
+        if !isReleased { await withCheckedContinuation { continuations.append($0) } }
+        return try await fake.forecast(for: location)
+    }
+
+    func waitUntilCalled() async {
+        var iterator = started.makeAsyncIterator()
+        _ = await iterator.next()
+    }
+
+    func resume() {
+        isReleased = true
+        let waiting = continuations
+        continuations.removeAll()
+        for continuation in waiting { continuation.resume() }
     }
 }
 

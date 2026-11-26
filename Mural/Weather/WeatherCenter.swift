@@ -82,8 +82,10 @@ final class WeatherCenter {
         return failures[key] != nil
     }
 
-    /// Esquece a falha e a previsão do lugar e avisa os cartões para buscar de novo (menu "Atualizar").
+    /// Esquece a falha e a previsão do lugar e avisa os cartões para buscar de novo (menu "Atualizar"). A falha da marca também:
+    /// quem pede "Atualizar" quer a imagem agora, sem esperar os 60 s do recuo.
     func refresh(_ place: PlaceInfo?) {
+        imageFailures.removeAll()
         if let place {
             let key = Key(place)
             generations[key, default: 0] += 1
@@ -111,11 +113,9 @@ final class WeatherCenter {
         if let failed = failures[key], now().timeIntervalSince(failed) < Self.failureBackoff { return nil }
         let provider = self.provider
         let location = CLLocation(latitude: place.latitude, longitude: place.longitude)
+        // A marca não entra aqui: sem a imagem o cartão mostra o nome do serviço em texto e a previsão continua valendo.
         let task = Task { () -> WeatherCardData? in
-            guard let data = try? await provider.forecast(for: location),
-                !Task.isCancelled,
-                await mark(at: data.attribution.markDarkURL) != nil
-            else { return nil }
+            guard let data = try? await provider.forecast(for: location), !Task.isCancelled else { return nil }
             return data
         }
         inFlight[key] = task

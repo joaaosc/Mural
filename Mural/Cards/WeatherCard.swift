@@ -24,17 +24,13 @@ struct WeatherCard: View {
 
     private var city: String { snapshot.place?.name ?? title }
     private var forecast: WeatherCardData? { snapshot.place.flatMap { center.cached(for: $0) } }
-    private var displayedForecast: WeatherCardData? {
-        guard let forecast, mark != nil, loadedMarkURL == forecast.attribution.markDarkURL else { return nil }
-        return forecast
-    }
 
     private var needsResolution: Bool {
         MapLinkResolver.needsResolution(snapshot, remoteAllowed: remoteContentAllowed, isReadOnly: model?.isReadOnly ?? true)
     }
 
     var body: some View {
-        let data = displayedForecast
+        let data = forecast
         ZStack(alignment: .topLeading) {
             background(data)
             VStack(alignment: .leading, spacing: 4) {
@@ -60,8 +56,9 @@ struct WeatherCard: View {
         .task(id: PlaceKey(place: snapshot.place, allowed: remoteContentAllowed, refresh: center.refreshRevision)) {
             await keepForecastFresh()
         }
-        // Observa a previsão bruta para carregar sua marca; a apresentação depende da imagem já decodificada.
-        .task(id: forecast?.attribution.markDarkURL) {
+        // A marca segue a previsão do lugar e tenta de novo a cada previsão renovada enquanto a imagem faltar (o recuo de 60 s do
+        // `WeatherCenter` evita insistência); enquanto isso o cartão mostra o nome do serviço em texto.
+        .task(id: MarkKey(url: forecast?.attribution.markDarkURL, expires: forecast?.expires)) {
             guard let url = forecast?.attribution.markDarkURL else {
                 mark = nil
                 loadedMarkURL = nil
@@ -110,7 +107,8 @@ struct WeatherCard: View {
         }
     }
 
-    /// A marca baixada pelo `WeatherCenter`; o link das fontes está na página e no menu do cartão.
+    /// A marca baixada pelo `WeatherCenter` para a URL desta previsão; sem ela, o nome do serviço em texto. O link das fontes está
+    /// na página e no menu do cartão.
     @ViewBuilder
     private func attribution(_ data: WeatherAttributionData) -> some View {
         if let mark, loadedMarkURL == data.markDarkURL {
@@ -120,6 +118,8 @@ struct WeatherCard: View {
                 .frame(height: 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityLabel(data.serviceName)
+        } else {
+            Text(data.serviceName).font(CardType.caption.weight(.medium)).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -129,6 +129,12 @@ struct WeatherCard: View {
         var place: PlaceInfo?
         var allowed: Bool
         var refresh: Int
+    }
+
+    /// Muda quando a previsão troca de marca ou é renovada (`expires` novo): é o que reabre a tentativa de baixar a imagem.
+    private struct MarkKey: Hashable {
+        var url: URL?
+        var expires: Date?
     }
 
     private struct ResolveKey: Hashable {
