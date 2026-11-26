@@ -24,6 +24,12 @@ struct GeneralSettingsView: View {
     var body: some View {
         @Bindable var loginItem = loginItem
         Form {
+            // Só quando a compra não foi validada ou foi reembolsada: com tudo certo a seção não tem o que dizer. Fica no alto
+            // porque é um aviso: no fim de um formulário mais alto que a janela ninguém o veria.
+            if purchaseSectionAppeared || AppPurchaseVerification.shared.status.needsAttention {
+                AppPurchaseSection()
+            }
+
             Section {
                 Toggle("Abrir ao Iniciar Sessão", isOn: $loginItem.isOn)
                     .accessibilityIdentifier("settings-login-item")
@@ -96,11 +102,6 @@ struct GeneralSettingsView: View {
                     .accessibilityIdentifier("settings-tutorial-button")
             } footer: {
                 Text("O tutorial continua em Ajuda › Ajuda do Buvard.")
-            }
-
-            // Só quando a compra não foi validada ou foi reembolsada: com tudo certo a seção não tem o que dizer.
-            if purchaseSectionAppeared || AppPurchaseVerification.shared.status.needsAttention {
-                AppPurchaseSection()
             }
 
             Section {

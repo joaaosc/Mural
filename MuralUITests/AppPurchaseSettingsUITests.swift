@@ -35,12 +35,8 @@ final class AppPurchaseSettingsUITests: XCTestCase {
         XCTAssertTrue(refresh.waitForExistence(timeout: 10))
         XCTAssertTrue(status.waitForExistence(timeout: 5))
         let settings = app.windows.containing(.button, identifier: "settings-app-purchase-refresh").firstMatch
-        // A aba Geral é mais alta que a janela: rola o formulário pelo próprio elemento (o Tab depende de "navegação por teclado" ligada).
-        let form = app.scrollViews.containing(.button, identifier: "settings-app-purchase-refresh").firstMatch
-        for _ in 0..<20 where !refresh.isHittable {
-            (form.exists ? form : settings).scroll(byDeltaX: 0, deltaY: -200)
-        }
-        XCTAssertTrue(refresh.isHittable, "a seção App Store precisa ficar à vista depois de rolar os Ajustes")
+        // A seção é a primeira da aba Geral: tem de estar à vista sem rolar nada.
+        XCTAssertTrue(refresh.isHittable, "a seção App Store precisa abrir à vista, no alto dos Ajustes")
         XCTAssertTrue(settings.frame.contains(refresh.frame))
         XCTAssertEqual(status.label.isEmpty ? status.value as? String : status.label, "Não foi possível validar a compra desta instalação.")
         XCTAssertEqual(refresh.label, "Verificar Compra na App Store…")
