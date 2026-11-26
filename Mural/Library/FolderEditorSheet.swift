@@ -21,6 +21,8 @@ struct FolderEditorSheet: View {
     @State private var emojiRequests = 0
     @FocusState private var focus: Field?
     @ScaledMetric(relativeTo: .body) private var cellSize = 30.0
+    /// Com "Diferenciar sem cor", cada cor da fileira leva o símbolo dela: a matiz sozinha não distingue as bolinhas.
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     private enum Field { case name, emoji }
 
@@ -104,6 +106,10 @@ struct FolderEditorSheet: View {
                     Image(systemName: "slash.circle")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(.white)
+                } else if let choice, differentiateWithoutColor {
+                    Image(systemName: choice.symbolName)
+                        .font(.system(size: 10, weight: .bold))
+                        .glyphColor(on: choice.color)
                 }
             }
             .frame(width: 20, height: 20)

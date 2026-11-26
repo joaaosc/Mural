@@ -34,3 +34,24 @@ struct FolderCardDifferentiateTests {
         #expect(plain == differentiated)
     }
 }
+
+/// A fileira de cores da folha de pasta: com "Diferenciar sem cor" cada cor leva o símbolo dela.
+@Suite("Folha de pasta com Diferenciar sem cor")
+@MainActor
+struct FolderEditorDifferentiateTests {
+    private func render(differentiate: Bool) throws -> Data {
+        let sheet = FolderEditorSheet(title: "Nova pasta", actionTitle: "Criar", onCancel: {}, onConfirm: { _, _, _ in })
+            .environment(\._accessibilityDifferentiateWithoutColor, differentiate)
+        let renderer = ImageRenderer(content: sheet)
+        renderer.scale = 1
+        let image = try #require(renderer.cgImage)
+        return try #require(NSBitmapImageRep(cgImage: image).tiffRepresentation)
+    }
+
+    @Test("Com a opção ligada a fileira de cores desenha os símbolos")
+    func colorRowGetsSymbols() throws {
+        let plain = try render(differentiate: false)
+        let differentiated = try render(differentiate: true)
+        #expect(plain != differentiated)
+    }
+}
