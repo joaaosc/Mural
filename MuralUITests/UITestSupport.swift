@@ -6,7 +6,12 @@ extension XCUIApplication {
     /// todos os alvos de interface.
     @MainActor
     func assertDefaultWindowSize(file: StaticString = #filePath, line: UInt = #line) {
-        let frame = windows.firstMatch.frame
+        let window = windows.firstMatch
+        // A janela pode nascer no quadro guardado da última vez (lado a lado, por exemplo) e só então ir para o tamanho de teste:
+        // lida no instante do lançamento, a largura era a antiga e o teste parava aqui sem ter feito nada.
+        let large = NSPredicate { _, _ in window.frame.width >= 1000 }
+        _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: large, object: nil)], timeout: 5)
+        let frame = window.frame
         XCTAssertGreaterThanOrEqual(frame.width, 1000, "janela de teste menor que o esperado: \(frame)", file: file, line: line)
     }
 }
