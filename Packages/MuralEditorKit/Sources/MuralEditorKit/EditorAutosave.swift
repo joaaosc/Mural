@@ -17,10 +17,11 @@ import Observation
 ///   (`TextEditorDraft.Contents`) é tirada no fim da espera, no ator principal, e a gravação roda fora dele.
 /// - Cada gravação monta uma pasta nova inteira e a troca pela anterior de uma vez só: a próxima abertura nunca acha um rascunho
 ///   pela metade nem imagens que o texto já não cita. As gravações andam uma atrás da outra, para uma velha nunca chegar depois de
-///   uma nova. O texto vai (até 16 MiB de `draft.json`): uma imagem que não se lê ou não cabe nos tetos de `TextEditorDraft` fica de fora, não a
-///   gravação inteira. Se a gravação falha (disco cheio), o rascunho anterior fica como estava.
+///   uma nova. O texto vai (até 16 MiB de `draft.json`): uma imagem que não se lê ou não cabe nos tetos de `TextEditorDraft` fica
+///   de fora, não a gravação inteira. Se a gravação falha (disco cheio), o rascunho anterior fica como estava.
 /// - Documento vazio apaga o rascunho.
-/// - `restore(into:)` lê o rascunho (leitura estrita, com os tetos de `TextEditorDraft`; arquivo estragado vira "sem rascunho", ou só o texto quando o draft.json se lê; a pasta ruim vai para `Unreadable/`) e
+/// - `restore(into:)` lê o rascunho (leitura estrita, com os tetos de `TextEditorDraft`; arquivo estragado vira "sem rascunho", ou
+///   só o texto quando o draft.json se lê; a pasta ruim vai para `Unreadable/`) e
 ///   segura as gravações até acabar: um documento ainda vazio, antes de o texto voltar, apagaria o rascunho que ia voltar.
 ///   As imagens voltam copiadas para `Restored/`, porque a próxima gravação troca `Draft/` e levaria as originais embora.
 @MainActor @Observable

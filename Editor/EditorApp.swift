@@ -9,7 +9,8 @@ import SwiftUI
 /// que contém o auxiliar (`EditorDraftSender`); a etiqueta do canto diz onde o texto foi colado.
 ///
 /// O texto é guardado sozinho (`EditorAutosave`): volta na abertura seguinte e é gravado a cada mudança, ao fechar a janela e ao sair.
-/// Só pergunta antes de fechar ou sair quando o rascunho guardado não tem tudo (`TextEditorSession.closeQuestion`). Por isso o auxiliar também sai quando o Buvard sai (`MuralExitWatcher`), sem perder o que a pessoa escrevia.
+/// Só pergunta antes de fechar ou sair quando o rascunho guardado não tem tudo (`TextEditorSession.closeQuestion`). Por isso o
+/// auxiliar também sai quando o Buvard sai (`MuralExitWatcher`), sem perder o que a pessoa escrevia.
 ///
 /// Uma `Window` só: fechar a janela encerra o auxiliar, sem mexer no Mural.
 @main
@@ -24,7 +25,7 @@ struct EditorApp: App {
         _sender = State(initialValue: sender)
         let session = TextEditorSession.shared
         session.onPasteRequested = { sender.send(session.document) }
-        // O texto fica guardado em disco: fechar a janela ou sair não o perde, então não pergunta. O da última vez volta agora, antes
+        // O texto fica guardado em disco: fechar a janela ou sair só pergunta se o rascunho não tem tudo. O da última vez volta agora, antes
         // de a pessoa escrever; as gravações esperam esse retorno (um editor ainda vazio apagaria o rascunho que ia voltar).
         session.keepsTextOnClose = true
         session.autosave = EditorAutosave.shared
@@ -86,8 +87,6 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
     private var followsMural = false
     /// A pessoa respondeu "Fechar…" à pergunta de sair: a saída seguinte não pergunta de novo.
     private var quitConfirmed = false
-    /// A pergunta de sair que está aberta como folha.
-    private var quitQuestion: NSAlert?
 
     /// A aparência escolhida no Mural (Automática, Clara ou Escura) vale aqui também. Relida ao voltar para a frente: a
     /// pessoa pode ter trocado nos Ajustes do Buvard com o editor aberto atrás.
@@ -127,7 +126,8 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
         if !followsMural, !quitConfirmed, let question = TextEditorSession.shared.closeQuestion,
             let window = NSApp.windows.first(where: { $0.canBecomeMain && $0.isVisible })
         {
-            if quitQuestion == nil { askBeforeQuitting(question, on: window) }
+            // Com outra folha aberta (Inserir, o diálogo de fechar), a pergunta ficaria na fila, invisível: só um aviso sonoro.
+            if window.attachedSheet == nil { askBeforeQuitting(question, on: window) } else { NSSound.beep() }
             return .terminateCancel
         }
         MuralExitWatcher.logger.notice("Saindo: o rascunho é gravado antes")
@@ -148,9 +148,7 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
         // Sem botão padrão: Return não fecha sem ler (HIG, Alerts); Esc cancela.
         close.keyEquivalent = ""
         alert.addButton(withTitle: "Cancelar").keyEquivalent = "\u{1b}"
-        quitQuestion = alert
         alert.beginSheetModal(for: window) { [weak self] response in
-            self?.quitQuestion = nil
             // `.abort` vem do Buvard saindo (folha fechada pelo watcher, que já pediu a saída): nada a fazer aqui.
             guard response == .alertFirstButtonReturn else { return }
             self?.quitConfirmed = true
