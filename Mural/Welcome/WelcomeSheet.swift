@@ -10,7 +10,10 @@ struct WelcomeSheet: View {
     @FocusState private var isContinueFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(defaults: UserDefaults = .standard, startingAt page: WelcomePage = .gather, onClose: @escaping () -> Void) {
+    init(
+        defaults: UserDefaults = LaunchConfiguration.usesIsolatedPreferences() ? AppearancePreferences.store : .standard,
+        startingAt page: WelcomePage = .gather, onClose: @escaping () -> Void
+    ) {
         self.onClose = onClose
         _model = State(initialValue: WelcomeModel(defaults: defaults, startingAt: page))
     }

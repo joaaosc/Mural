@@ -57,6 +57,7 @@ final class WelcomeUITests: XCTestCase {
     @MainActor
     func testHelpMenuOpensSheetAndWalksThroughFivePages() throws {
         let app = launch()
+        defer { app.terminate() }
         chooseMenuCommand("Boas-vindas ao Buvard", in: app)
 
         let sheet = app.descendants(matching: .any)["welcome-sheet"].firstMatch
