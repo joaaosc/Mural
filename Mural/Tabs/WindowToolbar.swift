@@ -300,7 +300,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     /// pelas restrições e reparte entre os dois o espaço que os outros itens deixam livre (uma largura preferida grande viraria
     /// o tamanho natural e mandaria a barra inteira para o menu de transbordo).
     private func tabStripItem() -> NSToolbarItem {
-        let host = NSHostingView(rootView: BoardTabStrip(tabs: tabs))
+        let host = NSHostingView(rootView: BoardTabStrip(tabs: tabs).defaultAppStorage(AppearancePreferences.appDefaults))
         // Só a altura e o mínimo vêm do conteúdo; a largura é decisão da barra.
         host.sizingOptions = [.minSize]
         host.translatesAutoresizingMaskIntoConstraints = false
@@ -585,7 +585,9 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         guard anchor != nil || mainWindow?.contentView != nil else { return }
         let popover = NSPopover()
         popover.behavior = .transient
-        let host = PopoverHost(rootView: AnyView(content { [weak popover] in popover?.performClose(nil) }))
+        let host = PopoverHost(
+            rootView: AnyView(
+                content { [weak popover] in popover?.performClose(nil) }.defaultAppStorage(AppearancePreferences.appDefaults)))
         host.toolbarItemIdentifier = identifier
         popover.contentViewController = host
         if let anchor {
@@ -665,7 +667,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     private func hostedItem<Content: View>(
         _ identifier: NSToolbarItem.Identifier, title: String, content: Content
     ) -> NSToolbarItem {
-        let host = NSHostingView(rootView: content.environment(tabs))
+        let host = NSHostingView(rootView: content.environment(tabs).defaultAppStorage(AppearancePreferences.appDefaults))
         host.sizingOptions = [.intrinsicContentSize]
         let item = ValidatedToolbarItem(itemIdentifier: identifier)
         item.label = title
