@@ -317,4 +317,120 @@ final class EditorHelperUITests: XCTestCase {
         // O auxiliar sai primeiro (por ⌘Q, com o campo vazio); se fosse o Buvard, o auxiliar sairia junto, no meio da limpeza.
         closeEmpty(editor, field: field)
     }
+
+    // MARK: Saída com imagem que ficou de fora do rascunho
+
+    /// Põe um PNG de 16×8 na área de transferência e cola `count` vezes no campo: com mais de 50 imagens, a que passa do teto fica de
+    /// fora do rascunho e o aviso do canto aparece.
+    @MainActor
+    private func pasteImages(_ count: Int, in editor: XCUIApplication, field: XCUIElement) throws {
+        let bitmap = try XCTUnwrap(
+            NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: 16, pixelsHigh: 8, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+                isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setData(png, forType: .png)
+        field.click()
+        for _ in 0..<count { editor.typeKey("v", modifierFlags: .command) }
+    }
+
+    /// Abre o auxiliar sozinho, vazio, com 51 imagens coladas e o aviso do canto à mostra.
+    @MainActor
+    private func openWithAnImageLeftOut() throws -> (XCUIApplication, XCUIElement, XCUIElement) {
+        let editor = try helper()
+        launchAlone(editor)
+        let window = editor.windows[helperName].firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 15), "a janela do auxiliar deveria abrir")
+        let field = window.textViews.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        try skipIfTheHelperKeepsADraft(field)
+        try pasteImages(51, in: editor, field: field)
+        let warning = window.descendants(matching: .any)["editor-draft-warning"].firstMatch
+        XCTAssertTrue(warning.waitForExistence(timeout: 10), "o aviso do rascunho deveria aparecer")
+        return (editor, window, field)
+    }
+
+    @MainActor
+    func testHelperAsksBeforeQuittingRightAfterTheImageThatDoesNotFit() throws {
+        let editor = try helper()
+        launchAlone(editor)
+        let window = editor.windows[helperName].firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 15))
+        let field = window.textViews.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        try skipIfTheHelperKeepsADraft(field)
+        try pasteImages(51, in: editor, field: field)
+        // ⌘Q na hora, sem esperar a gravação de até 1 s: a decisão sai da gravação feita ao sair.
+        editor.typeKey("q", modifierFlags: .command)
+        let leave = editor.buttons["Fechar sem a imagem"].firstMatch
+        XCTAssertTrue(leave.waitForExistence(timeout: 10), "a pergunta de sair deveria aparecer")
+        XCTAssertNotEqual(editor.state, .notRunning, "o auxiliar segue aberto enquanto a pergunta está na tela")
+        editor.typeKey(.escape, modifierFlags: [])
+        closeEmpty(editor, field: field)
+    }
+
+    @MainActor
+    func testHelperAsksOnceWhenTheWindowClosesWithAnImageLeftOut() throws {
+        let (editor, window, _) = try openWithAnImageLeftOut()
+        window.buttons[XCUIIdentifierCloseWindow].click()
+        let leave = editor.buttons["Fechar sem a imagem"].firstMatch
+        XCTAssertTrue(leave.waitForExistence(timeout: 10), "o diálogo de fechar a janela deveria perguntar")
+        leave.click()
+        // Pergunta dupla (a da janela e a de sair) deixaria o auxiliar aberto.
+        XCTAssertTrue(editor.wait(for: .notRunning, timeout: 15), "o auxiliar sai com uma pergunta só")
+        // O rascunho guardado tem 50 imagens: reabre e esvazia.
+        launchAlone(editor)
+        let reopened = editor.windows[helperName].firstMatch.textViews.firstMatch
+        XCTAssertTrue(reopened.waitForExistence(timeout: 15))
+        closeEmpty(editor, field: reopened)
+    }
+
+    @MainActor
+    func testHelperAsksBeforeQuittingWhileMinimized() throws {
+        let (editor, window, field) = try openWithAnImageLeftOut()
+        editor.typeKey("m", modifierFlags: .command)
+        editor.typeKey("q", modifierFlags: .command)
+        let leave = editor.buttons["Fechar sem a imagem"].firstMatch
+        XCTAssertTrue(leave.waitForExistence(timeout: 10), "a janela volta do Dock e pergunta")
+        XCTAssertTrue(window.exists)
+        editor.typeKey(.escape, modifierFlags: [])
+        closeEmpty(editor, field: field)
+    }
+
+    @MainActor
+    func testDraftWarningFitsAtTheMinimumWidth() throws {
+        for appearance in ["light", "dark"] {
+            let editor = try helper()
+            editor.launchArguments = [
+                "-ApplePersistenceIgnoreState", "YES", "-editorAsSeparateApp", "YES", "-appAppearance", appearance, "-uiTesting",
+            ]
+            editor.launch()
+            editor.activate()
+            let window = editor.windows[helperName].firstMatch
+            XCTAssertTrue(window.waitForExistence(timeout: 15))
+            let field = window.textViews.firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            try skipIfTheHelperKeepsADraft(field)
+            try pasteImages(51, in: editor, field: field)
+            let warning = window.descendants(matching: .any)["editor-draft-warning"].firstMatch
+            XCTAssertTrue(warning.waitForExistence(timeout: 10), "o aviso do rascunho deveria aparecer")
+
+            // O canto de baixo à direita para a esquerda e para cima, até a janela parar na largura mínima (640 pt).
+            let corner = window.coordinate(withNormalizedOffset: .zero).withOffset(
+                CGVector(dx: window.frame.width - 2, dy: window.frame.height - 2))
+            let target = corner.withOffset(CGVector(dx: -window.frame.width, dy: -150))
+            corner.click(forDuration: 0.3, thenDragTo: target)
+
+            let modePicker = window.descendants(matching: .any)["text-editor-mode"].firstMatch
+            XCTAssertTrue(modePicker.exists)
+            let shot = XCTAttachment(screenshot: window.screenshot())
+            shot.name = "Aviso na largura mínima – \(appearance)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            XCTAssertGreaterThanOrEqual(warning.frame.minY, modePicker.frame.maxY, "o aviso fica acima do seletor de modo")
+            XCTAssertLessThanOrEqual(warning.frame.maxX, window.frame.maxX, "o aviso cabe na largura da janela")
+            closeEmpty(editor, field: field)
+        }
+    }
 }
