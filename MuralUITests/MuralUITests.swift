@@ -553,7 +553,9 @@ final class MuralUITests: XCTestCase {
         let draftEntry = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
         XCTAssertTrue(draftEntry.waitForExistence(timeout: 10), "o rascunho de exemplo deveria aparecer na barra lateral")
         draftEntry.click()
-        let openedBoard = NSPredicate { _, _ in exampleCard.exists || back.exists }
+        // O mural pode ter sido esvaziado na execução anterior (`-uiTestingKeep`, testes de foto): ele abre sem a pasta do exemplo.
+        let canvas = app.scrollViews["board-canvas"].firstMatch
+        let openedBoard = NSPredicate { _, _ in exampleCard.exists || back.exists || canvas.exists }
         let expectation = XCTNSPredicateExpectation(predicate: openedBoard, object: nil)
         XCTAssertEqual(
             XCTWaiter.wait(for: [expectation], timeout: 10),
@@ -1601,14 +1603,22 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
         let window = app.windows.firstMatch
         let url = try Self.makePNG(named: name, width: pixels.width, height: pixels.height)
+        // A foto colada nasce na vaga livre mais perto do meio da vista. Na janela de teste (1240 × 800) os cartões do exemplo
+        // enchem a vista e a única vaga fica encostada na borda direita: o mural é esvaziado antes (⌘A, ⌫, Apagar).
+        app.typeKey("a", modifierFlags: .command)
+        app.typeKey(.delete, modifierFlags: [])
+        let confirm = app.buttons["Apagar"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "apagar os cartões marcados pede confirmação")
+        confirm.click()
+        XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForNonExistence(timeout: 5), "o mural fica vazio antes de colar")
         NSPasteboard.general.clearContents()
         NSPasteboard.general.writeObjects([url as NSURL])
         app.typeKey("v", modifierFlags: .command)
         let card = app.buttons[name].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 5))
         let frame = settledFrame(of: card)
-        // No mural de exemplo a foto nasce encostada na borda direita (a única vaga livre da vista): o canto que cresce sai
-        // da janela e o arrasto seguinte cai fora dela. Sem folga, o teste para aqui, com os quadros na mensagem.
+        // Sem a limpeza acima, a foto nasceria encostada na borda direita e o canto que cresce sairia da janela. Sem folga, o
+        // teste para aqui, com os quadros na mensagem.
         XCTAssertTrue(
             window.frame.insetBy(dx: 150, dy: 100).contains(frame), "a foto precisa de folga na janela: \(frame) em \(window.frame)")
         return card
