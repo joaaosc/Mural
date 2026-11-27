@@ -32,7 +32,6 @@ struct SidebarMuralRow: View {
     @State private var isHovering = false
     @State private var isNamingFolder = false
     @State private var loadedSummary: BoardSummary?
-    @FocusState private var isExpandFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -83,10 +82,10 @@ struct SidebarMuralRow: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .focused($isExpandFocused)
+        .focusable(false)
         .disclosureKeys(isExpanded: isExpanded, toggle: onToggleExpanded)
-        // Com o teclado nela a seta aparece, senão a pessoa pararia num botão invisível.
-        .opacity(isHovering || isExpanded || isExpandFocused ? 1 : 0)
+        // Fora do Tab de propósito: ← e → na linha expandem e recolhem, como no Finder; a seta é para o ponteiro e o VoiceOver.
+        .opacity(isHovering || isExpanded ? 1 : 0)
         .padding(.trailing, 2)
         .help(isExpanded ? "Ocultar o resumo do mural" : "Mostrar o resumo do mural")
         .accessibilityLabel(isExpanded ? "Ocultar resumo de \(entry.manifest.name)" : "Mostrar resumo de \(entry.manifest.name)")
