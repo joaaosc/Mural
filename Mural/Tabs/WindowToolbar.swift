@@ -622,7 +622,14 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             menuItem.state = tabs.isGalleryShown(as: .list, stored: MuralTabs.storedGalleryLayout) ? .on : .off
             return !tabs.hasVisibleBoard
         default:
-            break
+            // Os demais botões: o item do » não é revalidado pela barra, então o habilitado vem do botão, validado agora.
+            let validated = toolbar.items.compactMap { $0 as? ValidatedToolbarItem }
+            if let item = validated.first(where: { ($0.view as? NSButton)?.action == menuItem.action }),
+                let button = item.view as? NSButton
+            {
+                item.validate()
+                return button.isEnabled
+            }
         }
         return true
     }
