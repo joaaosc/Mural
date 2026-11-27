@@ -11,7 +11,7 @@ struct WelcomeSheet: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
-        defaults: UserDefaults = AppearancePreferences.appStore,
+        defaults: UserDefaults = AppearancePreferences.appDefaults,
         startingAt page: WelcomePage = .gather, onClose: @escaping () -> Void
     ) {
         self.onClose = onClose

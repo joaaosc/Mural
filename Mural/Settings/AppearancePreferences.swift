@@ -14,7 +14,7 @@ enum AppearancePreferences {
 
     /// As preferências comuns do app (aba dos Ajustes, boas-vindas): as de teste só nos modos de teste do app, as reais nos demais.
     /// Um lugar só para os testes de interface nunca gravarem nas preferências da pessoa.
-    static var appStore: UserDefaults { LaunchConfiguration.usesIsolatedPreferences() ? store : .standard }
+    static var appDefaults: UserDefaults { LaunchConfiguration.usesIsolatedPreferences() ? store : .standard }
 
     /// Grava a escolha e aplica na hora ao app inteiro: a barra da janela e o menu Visualizar usam o mesmo caminho.
     static func choose(_ choice: AppAppearance) {

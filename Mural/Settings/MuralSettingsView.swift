@@ -4,7 +4,7 @@ import SwiftUI
 ///
 /// A aba escolhida fica guardada: a janela reabre onde a pessoa estava.
 struct MuralSettingsView: View {
-    @AppStorage("settingsTab", store: AppearancePreferences.appStore)
+    @AppStorage("settingsTab", store: AppearancePreferences.appDefaults)
     private var selection: SettingsTab = .general
     /// As cópias no iCloud Drive; `nil` sem iCloud Drive.
     private let driveMirror: DriveMirrorController?
