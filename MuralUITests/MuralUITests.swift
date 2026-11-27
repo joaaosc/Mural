@@ -3346,16 +3346,29 @@ final class MuralUITests: XCTestCase {
         card.click()
         XCTAssertTrue(
             app.buttons["Tocar Faixa 1"].firstMatch.waitForExistence(timeout: 5), "a página deveria listar as faixas do álbum")
+        // O selo oficial leva ao Apple Music; a captura da janela guarda a prova visual dele (aqui no claro, adiante no escuro).
+        XCTAssertTrue(
+            app.buttons["Ouça no Apple Music"].firstMatch.waitForExistence(timeout: 5), "a página mostra o selo do Apple Music")
+        attachMusicPage(of: app, named: "pagina-de-musica-claro")
 
         // A janela volta onde estava: na página do cartão, que só existe se o cartão continuou no mural.
         app.terminate()
-        let reopened = launch("-uiTestingKeep")
+        let reopened = launch("-uiTestingKeep", preferences: ["-appAppearance", "dark"])
         XCTAssertTrue(
             reopened.buttons["Tocar Faixa 1"].firstMatch.waitForExistence(timeout: 10),
             "o cartão de música deveria continuar após reabrir, com a página dele restaurada")
+        attachMusicPage(of: reopened, named: "pagina-de-musica-escuro")
         // Comparação do Swift, que trata "Á" composto e decomposto como iguais: o `==` do NSPredicate compara os códigos e não
         // achava o título que a página mostra.
         let titles = reopened.staticTexts.allElementsBoundByIndex.compactMap { $0.value as? String }
         XCTAssertTrue(titles.contains("Álbum de Teste"), "a página restaurada mostra o título do álbum: \(titles)")
+    }
+
+    /// Anexa só a janela (nunca a tela inteira) e a guarda mesmo quando o teste passa.
+    private func attachMusicPage(of app: XCUIApplication, named name: String) {
+        let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 }
