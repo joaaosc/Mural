@@ -63,8 +63,11 @@ final class VideoDetailUITests: XCTestCase {
             XCTAssertTrue(back.waitForExistence(timeout: 5), "a página do vídeo abre (rodada \(round))")
             let area = app.descendants(matching: .any)["Vídeo video-detalhe"].firstMatch
             XCTAssertTrue(area.waitForExistence(timeout: 10), "a área do vídeo existe (rodada \(round))")
-            // O player do AppKit expõe o tocar/pausar como caixa de seleção (valor 0 parado, 1 tocando).
-            let play = app.checkBoxes["play/pause"].firstMatch
+            // O player do AppKit expõe o tocar/pausar como caixa de seleção (valor 0 parado, 1 tocando), com o rótulo no idioma do
+            // Mac que roda o teste; os controles se escondem sem o ponteiro em cima, então o ponteiro vai à área antes.
+            area.hover()
+            let playLabels = ["play/pause", "reproduzir/pausar"]
+            let play = area.checkBoxes.matching(NSPredicate(format: "label IN %@", playLabels)).firstMatch
             XCTAssertTrue(play.waitForExistence(timeout: 10), "o botão de tocar existe (rodada \(round))")
             play.click()
             let playing = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 1"), object: play)
