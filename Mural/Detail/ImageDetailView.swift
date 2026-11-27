@@ -68,6 +68,8 @@ struct ImageDetailView: View {
                 HStack(alignment: .top, spacing: ReadingLayout.imageColumnSpacing) {
                     PaletteColumn(colors: item.imageMetadata?.palette ?? [])
                         .frame(width: ReadingLayout.paletteWidth)
+                        // Sem título em cima, a primeira bolinha ficava na altura do botão Voltar e encostava nele em foto larga.
+                        .padding(.top, item.titleSetByUser ? 0 : 24)
                     photo
                         .clipShape(Theme.shape(for: .image))
                     // Em página estreita a foto ganha o lugar dos metadados (`ReadingLayout.showsMetadataColumn`).
