@@ -1343,6 +1343,41 @@ struct TwoMacsTests {
         #expect(titles(await macs.guest.board) == ["Base", "Da convidada", "Do dono durante a busca"])
     }
 
+    @Test("Edição refeita no mesmo cartão durante a busca continua na fila mesmo quando ele já estava nela")
+    func reeditOfAQueuedCardDuringTheFetchStaysPending() async throws {
+        let base = note("Base")
+        let macs = try await TwoMacs.make(board: board(base))
+        defer { macs.cleanUp() }
+        try await macs.settle()
+        let id = base.id
+        let change = PendingChange.save(CloudRecordID(zone: macs.ownerZone, name: id.uuidString))
+        func retitle(_ title: String) -> (inout Board) -> Void {
+            { board in
+                if let index = board.items.firstIndex(where: { $0.id == id }) { board.items[index].title = title }
+            }
+        }
+
+        // O dono muda o título sem enviar; a convidada grava o mesmo título e envia: o coordenador do dono não terá o que devolver.
+        try await macs.owner.edit(retitle("Igual"))
+        #expect(await macs.owner.engine.pending.contains(change), "a gravação já estava na fila antes da busca")
+        try await macs.guest.edit(retitle("Igual"))
+        try await macs.guest.engine.sendChanges()
+
+        let gate = SyncTestGate()
+        await macs.owner.host.holdAfterReading(gate)
+        let fetching = Task { try await macs.owner.engine.fetchChanges() }
+        await gate.waitUntilHolding()
+        try await macs.owner.edit(retitle("Depois"))
+        await gate.release()
+        try await fetching.value
+
+        #expect(await macs.owner.engine.pending.contains(change), "a edição refeita durante a espera não sai da fila")
+        try await macs.settle()
+        await macs.expectConverged()
+        #expect(await macs.owner.board.items.first { $0.id == id }?.title == "Depois")
+        #expect(await macs.guest.board.items.first { $0.id == id }?.title == "Depois")
+    }
+
     @Test("Edição gravada enquanto o convidado recebe a permissão do mural que adotou continua na fila e chega ao dono")
     func editWhileTheGrantedPermissionIsAppliedStaysPending() async throws {
         let macs = try await TwoMacs.make(board: board(note("Base")), guestAdopts: true)

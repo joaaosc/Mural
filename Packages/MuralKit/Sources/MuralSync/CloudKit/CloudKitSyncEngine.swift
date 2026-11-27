@@ -390,8 +390,10 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
         if !outcome.saved.isEmpty || !outcome.deleted.isEmpty {
             do {
                 let before = Self.queued(in: engine)
+                let waiting = saveBuilds.beginWaiting(on: before)
+                defer { saveBuilds.endWaiting(waiting) }
                 let remaining = try await coordinator.handleFetched(saved: outcome.saved, deleted: outcome.deleted)
-                replacePending(in: outcome.zones, with: remaining, before: before, engine: engine)
+                replacePending(in: outcome.zones, with: remaining, before: saveBuilds.unrequeued(before), engine: engine)
             } catch {
                 Logger.sync.error("Busca não tratada: \(String(describing: error), privacy: .public)")
             }
@@ -414,12 +416,14 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
         batchLimit = CloudKitMapping.nextBatchLimit(after: outcome, current: batchLimit, maximum: Self.maximumBatchSize)
         do {
             let before = Self.queued(in: engine)
+            let waiting = saveBuilds.beginWaiting(on: before)
+            defer { saveBuilds.endWaiting(waiting) }
             let remaining = try await coordinator.handleSent(saved: outcome.saved, deleted: outcome.deleted, failures: outcome.failures)
             let refused = outcome.refused
             // O servidor aceitou o apagamento do convite (a saída do mural): ele não fica na fila, mesmo que o motor ainda o tenha.
             replacePending(
                 in: outcome.zones, with: remaining.filter { !refused.contains($0.recordID) }, settled: Set(outcome.deleted),
-                before: before, engine: engine)
+                before: saveBuilds.unrequeued(before), engine: engine)
             // Falha passageira: o motor tenta de novo; se ele a tirou da fila, ela volta.
             keepPending(outcome.retriedByEngine, engine: engine)
         } catch {
@@ -461,8 +465,10 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             let stamp = await coordinator.fullFetchStamp(for: zone)
             let fetched = try await Self.allRecords(in: zone.ckZoneID, database: engine.database, copyingAssetsTo: scratch)
             let before = Self.queued(in: engine)
+            let waiting = saveBuilds.beginWaiting(on: before)
+            defer { saveBuilds.endWaiting(waiting) }
             let remaining = try await coordinator.handleFullFetch(zone, records: fetched.records, stamp: stamp)
-            replacePending(in: [zone], with: remaining, before: before, engine: engine)
+            replacePending(in: [zone], with: remaining, before: saveBuilds.unrequeued(before), engine: engine)
             deliver(fetched.shares)
         } catch BoardSyncCoordinatorError.staleFullFetch {
             // As marcas continuam; depois da última repetição, a próxima chamada de `fetchNow()` tenta de novo.

@@ -198,13 +198,17 @@ public actor InMemorySyncEngine {
             if isFull {
                 // Desde o começo, os registros mudados são todos os que a zona tem agora.
                 let before = pending
+                let waiting = saveBuilds.beginWaiting(on: before)
+                defer { saveBuilds.endWaiting(waiting) }
                 let remaining = try await coordinator.handleFullFetch(zone, records: changes.saved)
-                replacePending(in: zone, with: remaining, before: before)
+                replacePending(in: zone, with: remaining, before: saveBuilds.unrequeued(before))
                 try await applyGrantedPermission(for: zone, id: id)
             } else if !changes.saved.isEmpty || !changes.deleted.isEmpty {
                 let before = pending
+                let waiting = saveBuilds.beginWaiting(on: before)
+                defer { saveBuilds.endWaiting(waiting) }
                 let remaining = try await coordinator.handleFetched(saved: changes.saved, deleted: changes.deleted)
-                replacePending(in: zone, with: remaining, before: before)
+                replacePending(in: zone, with: remaining, before: saveBuilds.unrequeued(before))
             }
             tokens[zone] = changes.token
         }

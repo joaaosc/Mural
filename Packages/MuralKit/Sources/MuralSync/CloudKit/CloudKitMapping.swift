@@ -512,8 +512,7 @@ enum CloudKitMapping {
     /// da fila antes de ser enviado, e o convidado continuaria no convite. Por isso ele só sai se estiver em `settled`: o servidor já
     /// o aceitou, ou a zona deixou de existir e não há mais o que apagar.
     ///
-    /// shortcut: a pendência que já estava em `before` e volta a ser acrescentada na espera (o mesmo registro editado de novo) não se
-    /// distingue da antiga e sai se `changes` não a trouxer, até a próxima gravação; marcar cada `add(_:)` se isso aparecer no uso.
+    /// A pendência que já estava em `before` e foi reposta na espera chega aqui fora de `before` (`PendingSaveBuilds.unrequeued`).
     static func pendingReplacement(
         current: Set<PendingChange>, before: Set<PendingChange>? = nil, in zones: Set<CloudZoneID>, with changes: Set<PendingChange>,
         settled: Set<CloudRecordID> = []
