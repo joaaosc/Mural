@@ -158,7 +158,7 @@ private struct PlaceSearchContent: View {
             if isCity {
                 VStack(spacing: 8) {
                     placeMap(place)
-                        .frame(width: 240, height: 120)
+                        .frame(width: 240).frame(maxHeight: 120)
                         .clipShape(RoundedRectangle(cornerRadius: 14))
                     WeatherCard(snapshot: draft.snapshot, title: draft.title ?? "", itemID: previewItemID, model: nil)
                         .environment(\.remoteContentAllowed, true)
