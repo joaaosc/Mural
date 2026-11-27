@@ -58,6 +58,7 @@ enum LaunchConfiguration {
             try? FileManager.default.removeItem(at: root)
             seedBoards(count: seededBoardCount(arguments: arguments), in: root)
             seedUnreadableOrganization(in: root, arguments: arguments)
+            seedUnreadableBoard(in: root, arguments: arguments)
             // `-uiTestingCardTour`: o rascunho de exemplo sai com um cartão de cada tipo, para a prova visual dos tamanhos.
             if arguments.contains("-uiTestingCardTour") {
                 try? BoardStore(directory: root).save(SampleBoard.cardTour())
@@ -73,6 +74,15 @@ enum LaunchConfiguration {
         guard arguments.contains("-uiTesting"), arguments.contains("-uiTestingUnreadableOrganization") else { return }
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         try? Data(#"{"schemaVersion": 9999}"#.utf8).write(to: root.appendingPathComponent(LibraryOrganizationStore.fileName))
+    }
+
+    /// `-uiTestingUnreadableBoard` (junto de `-uiTesting`): deixa na pasta dos testes de interface um pacote de mural com o
+    /// manifesto estragado, para o teste conferir o aviso de murais ilegíveis. Só mexe na pasta dos testes.
+    private static func seedUnreadableBoard(in root: URL, arguments: [String]) {
+        guard arguments.contains("-uiTesting"), arguments.contains("-uiTestingUnreadableBoard") else { return }
+        let package = root.appendingPathComponent("Boards/00000000-0000-0000-0000-0000000000AA.mural", isDirectory: true)
+        try? FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+        try? Data("{".utf8).write(to: package.appendingPathComponent("manifest.json"))
     }
 
     /// `-uiTestingBoards N` (junto de `-uiTesting`): cria N murais vazios, "Mural 01"…, na biblioteca dos testes de interface,

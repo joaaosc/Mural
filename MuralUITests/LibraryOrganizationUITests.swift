@@ -461,4 +461,26 @@ final class LibraryOrganizationUITests: XCTestCase {
         expand.click()
         XCTAssertTrue(notes.waitForNonExistence(timeout: 5), "o chevron fecha o resumo")
     }
+
+    /// Um pacote de mural com o manifesto estragado (semente `-uiTestingUnreadableBoard`) acende o aviso "1 mural não pôde ser
+    /// lido" na galeria; o botão abre a lista com o nome do pacote e o "OK" a fecha.
+    @MainActor
+    func testGalleryShowsUnreadableBoardNotice() throws {
+        let app = launch(extraArguments: ["-uiTestingUnreadableBoard"])
+        app.descendants(matching: .any)["toolbar-home"].firstMatch.click()
+        let gallery = app.descendants(matching: .any)["board-gallery"].firstMatch
+        XCTAssertTrue(gallery.waitForExistence(timeout: 20), "a casa mostra a galeria")
+        // A barra lateral tem um botão igual: o da galeria é o que fica dentro dela.
+        let notice = gallery.buttons["1 mural não pôde ser lido"].firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 10), "o pacote estragado acende o aviso da galeria")
+        notice.click()
+        let detail = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "0000000000AA.mural")).firstMatch
+        XCTAssertTrue(detail.waitForExistence(timeout: 5), "o aviso lista o pacote ilegível")
+        let ok = app.buttons["OK"].firstMatch
+        XCTAssertTrue(ok.waitForExistence(timeout: 5))
+        ok.click()
+        XCTAssertTrue(ok.waitForNonExistence(timeout: 5), "o OK fecha o aviso")
+        XCTAssertTrue(notice.exists, "o botão da galeria continua")
+    }
 }
