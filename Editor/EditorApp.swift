@@ -126,8 +126,12 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
         guard let autosave = EditorAutosave.shared else { return .terminateNow }
         // Pode perguntar só quem pediu para sair com a janela aberta (na tela ou no Dock). A saída junto com o Buvard, a já
         // confirmada e a que vem do fechamento da janela (já fora da tela, e o diálogo de fechar já perguntou) não perguntam.
+        // Desligar, reiniciar ou encerrar a sessão do Mac: perguntar (responder "não sai") cancelaria o desligamento inteiro. O
+        // rascunho é gravado e o auxiliar sai.
+        let systemQuit = Self.quitComesFromTheSystem
+        if systemQuit { MuralExitWatcher.logger.notice("Saída pedida pelo sistema (desligar, reiniciar, sessão): sem pergunta") }
         let window =
-            followsMural || quitConfirmed
+            followsMural || quitConfirmed || systemQuit
             ? nil : NSApp.windows.first { $0.canBecomeMain && ($0.isVisible || $0.isMiniaturized) }
         MuralExitWatcher.logger.notice("Saindo: o rascunho é gravado antes")
         Task {
@@ -144,6 +148,16 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
+    }
+
+    /// O motivo que o sistema põe no pedido de saída (`kAEQuitReason`) é desligar, reiniciar ou encerrar a sessão. Um ⌘Q, ou "Sair"
+    /// no Dock, não traz motivo.
+    private static var quitComesFromTheSystem: Bool {
+        guard
+            let reason = NSAppleEventManager.shared().currentAppleEvent?
+                .attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason))
+        else { return false }
+        return [kAEQuitAll, kAEShutDown, kAERestart, kAEReallyLogOut].contains { reason.enumCodeValue == OSType($0) }
     }
 
     @objc private func presentPendingQuitQuestion() {
