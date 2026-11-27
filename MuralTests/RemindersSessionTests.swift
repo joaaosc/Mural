@@ -139,8 +139,8 @@ struct RemindersSessionTests {
         let (session, fake) = try await makeSession(directory: directory)
         let snapshot = await firstSnapshot(fake)
         _ = try #require(session.addReminders([snapshot]).first)
-        await session.refreshReminders()
-        await session.refreshReminders()
+        await session.refreshRemindersOnAppActivation()
+        await session.refreshRemindersOnAppActivation()
         #expect(fake.lookupCalls == 2)
     }
 

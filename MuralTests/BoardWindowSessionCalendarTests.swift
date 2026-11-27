@@ -59,8 +59,8 @@ struct BoardWindowSessionCalendarTests {
         let (session, fake) = try await makeSession(directory: directory)
         let first = try #require(fake.events.first)
         _ = try #require(session.addCalendarEvents([first], into: nil).first)
-        await session.refreshCalendarEvents()
-        await session.refreshCalendarEvents()
+        await session.refreshCalendarEventsOnAppActivation()
+        await session.refreshCalendarEventsOnAppActivation()
         #expect(fake.lookupCalls == 2)
     }
 
@@ -94,11 +94,13 @@ struct BoardWindowSessionCalendarTests {
         for event in events { fake.add(event) }
         _ = session.addCalendarEvents(events, into: nil)
         let start = fake.lookupCalls
-        let pass = Task { await session.refreshCalendarEvents() }
-        // A passagem cede a linha principal a cada lote de 10: é aí que a troca de aba a interrompe.
-        await waitUntil("o primeiro lote") { fake.lookupCalls - start >= 10 }
-        session.invalidatePresentation()
-        await pass.value
+        // A troca de aba chega no meio da passagem: na 10ª consulta.
+        let interrupting = InterruptingCalendar(base: fake) { count in
+            if count == start + 10 { session.invalidatePresentation() }
+        }
+        session.calendar = interrupting
+        await session.refreshCalendarEvents()
+        session.calendar = fake
         let before = fake.lookupCalls
         #expect(before - start < 25, "a passagem parou no meio: \(before - start)")
 
@@ -279,4 +281,29 @@ struct BoardWindowSessionCalendarTests {
         #expect(model.item(id: id)?.title == "Semanal (com convidado)")
         #expect(model.item(id: id)?.appLink?.title == "Semanal (com convidado)")
     }
+}
+
+/// Calendário falso que avisa a cada consulta, para um teste interromper a passagem no meio.
+@MainActor
+final class InterruptingCalendar: CalendarProviding {
+    let base: FakeCalendar
+    let onLookup: (Int) -> Void
+    init(base: FakeCalendar, onLookup: @escaping (Int) -> Void) {
+        self.base = base
+        self.onLookup = onLookup
+    }
+
+    var access: RemindersAccess { base.access }
+    var changeCount: Int { base.changeCount }
+    func requestAccess() async -> RemindersAccess { await base.requestAccess() }
+    func upcomingEvents(days: Int, calendarID: String?) -> [CalendarEvent] {
+        base.upcomingEvents(days: days, calendarID: calendarID)
+    }
+    func calendars() -> [CalendarSummary] { base.calendars() }
+    func lookup(_ info: EventInfo) -> EventLookup {
+        let result = base.lookup(info)
+        onLookup(base.lookupCalls)
+        return result
+    }
+    func openNativeApp() { base.openNativeApp() }
 }

@@ -818,7 +818,7 @@ private struct LoadedRootView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 guard session.restorationPhase == .ready, !model.reminderItems.isEmpty else { return }
-                Task { await session.refreshReminders() }
+                Task { await session.refreshRemindersOnAppActivation() }
             }
     }
 
@@ -840,7 +840,7 @@ private struct LoadedRootView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 guard session.restorationPhase == .ready, session.hasCalendarEventCards else { return }
-                Task { await session.refreshCalendarEvents() }
+                Task { await session.refreshCalendarEventsOnAppActivation() }
             }
     }
 

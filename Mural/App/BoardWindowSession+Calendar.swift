@@ -20,8 +20,12 @@ extension BoardWindowSession {
     /// O Calendário avisou alguma mudança depois da última conferência.
     var hasUncheckedCalendarChanges: Bool { checkedCalendarChanges != calendar.changeCount }
 
+    /// Volta ao app (`didBecomeActive`): relê SEMPRE, porque o aviso do Calendário pode ter se perdido com o app no fundo.
+    func refreshCalendarEventsOnAppActivation() async { await refreshCalendarEvents() }
+
     /// Troca de aba: relê só se o app avisou mudança desde a última conferência; o contador é do provedor compartilhado e não se
-    /// perde com a aba no fundo. Voltar ao app usa `refreshCalendarEvents`, que relê sempre.
+    /// perde com a aba no fundo. Voltar ao app usa `refreshCalendarEventsOnAppActivation`, que relê sempre.
+
     func refreshCalendarEventsOnReturn() async {
         guard hasUncheckedCalendarChanges else { return }
         await refreshCalendarEvents()

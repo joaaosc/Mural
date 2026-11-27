@@ -310,8 +310,8 @@ struct BoardWindowSessionRemoteTests {
         try await scene.session.applyRemote(received(RemoteBoardChanges(deletedItemIDs: [card.id]), base: base))
 
         let copies = scene.model.board.items
-        // Legenda sozinha a junção não copia: só a cópia da sessão existe e não há o que esconder (guarda contra regressão).
-        #expect(caption ? copies.count >= 1 : copies.count == 2, "uma cópia da junção e uma da sessão")
+        // Diferença só de legenda a junção não copia: só a cópia da sessão existe, e não há o que esconder.
+        #expect(copies.count == (caption ? 1 : 2), caption ? "só a cópia da sessão" : "uma cópia da junção e uma da sessão")
         #expect(Set(copies.map { "\($0.position.x),\($0.position.y)" }).count == copies.count, "cada cópia no seu lugar")
     }
 
@@ -321,8 +321,8 @@ struct BoardWindowSessionRemoteTests {
     @Test("Duas cópias diferentes de um post-it apagado saem em lugares diferentes")
     func twoStickyCopiesAreApart() async throws { try await expectTwoCopiesApart(kind: .sticky, caption: false) }
 
-    @Test("Duas cópias diferentes de uma imagem com legenda apagada saem em lugares diferentes")
-    func twoCaptionCopiesAreApart() async throws { try await expectTwoCopiesApart(kind: .image, caption: true) }
+    @Test("Imagem com legenda apagada: só a cópia da sessão volta, e uma só")
+    func captionOnlyDifferenceYieldsOneCopy() async throws { try await expectTwoCopiesApart(kind: .image, caption: true) }
 
     @Test("Rascunho igual ao cartão apagado não tem o que proteger e não gera cópia")
     func untouchedDraftOfADeletedCardLeavesNoCopy() async throws {

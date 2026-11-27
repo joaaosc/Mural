@@ -1381,8 +1381,11 @@ final class BoardWindowSession {
         return created.map(\.id)
     }
 
+    /// Volta ao app (`didBecomeActive`): relê SEMPRE, porque o aviso do app Lembretes pode ter se perdido com o app no fundo.
+    func refreshRemindersOnAppActivation() async { await refreshReminders() }
+
     /// Troca de aba: relê só se o app avisou mudança desde a última conferência; o contador é do provedor compartilhado e não se
-    /// perde com a aba no fundo. Voltar ao app usa `refreshReminders`, que relê sempre.
+    /// perde com a aba no fundo. Voltar ao app usa `refreshRemindersOnAppActivation`, que relê sempre.
     func refreshRemindersOnReturn() async {
         guard hasUncheckedReminderChanges else { return }
         await refreshReminders()
