@@ -68,6 +68,8 @@ public struct TextEditorView: View {
             // Com um item de inserir aberto os comandos de menu do editor ficam desligados.
             .focusedSceneValue(\.textEditorActions, insertion == nil ? actions : nil)
             .focusedSceneValue(\.markdownFormatting, insertion == nil && mode == .markdown ? formatting : nil)
+            // Vale também no Formatado: é o caminho de volta ao Markdown.
+            .focusedSceneValue(\.markdownEditorMode, insertion == nil ? $mode : nil)
             .onChange(of: document.text) { mode = .markdown }
             .onAppear { session.isOpen = true }
             .onDisappear { session.isOpen = false }

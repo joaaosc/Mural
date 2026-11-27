@@ -54,15 +54,25 @@ public struct TextEditorPasteMenuItem: View {
     }
 }
 
-/// O menu Formatar do Editor do Buvard: os estilos do Markdown e a fonte do editor (`MarkdownFormatMenuContent`), com ⌘= e ⌘− para o
-/// tamanho da letra. No Mural, o menu Formatar é do app e vale também para as notas.
+/// O menu Formatar do Editor do Buvard: "Mostrar formatado" (⌃⌘P), os estilos do Markdown e a fonte do editor
+/// (`MarkdownFormatMenuContent`), com ⌘= e ⌘− para o tamanho da letra. No Mural, o menu Formatar é do app e vale também para as notas.
 public struct TextEditorFormatCommands: Commands {
     @FocusedValue(\.markdownFormatting) private var formatting
+    @FocusedValue(\.markdownEditorMode) private var mode
 
     public init() {}
 
     public var body: some Commands {
         CommandMenu("Formatar") {
+            Toggle(
+                "Mostrar formatado",
+                isOn: Binding(
+                    get: { mode?.wrappedValue == .formatted },
+                    set: { mode?.wrappedValue = MarkdownEditorMode(showsFormatted: $0) })
+            )
+            .keyboardShortcut("p", modifiers: [.control, .command])
+            .disabled(mode == nil)
+            Divider()
             MarkdownFormatMenuContent(formatting: formatting, includesFontSizeShortcuts: true)
         }
     }

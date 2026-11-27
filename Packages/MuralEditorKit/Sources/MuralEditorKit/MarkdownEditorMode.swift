@@ -8,6 +8,9 @@ public nonisolated enum MarkdownEditorMode: String, CaseIterable, Identifiable, 
 
     public var id: String { rawValue }
 
+    /// O modo de um interruptor "Mostrar formatado".
+    public init(showsFormatted: Bool) { self = showsFormatted ? .formatted : .markdown }
+
     public var title: String {
         switch self {
         case .markdown: "Markdown"
@@ -39,4 +42,9 @@ public struct MarkdownModePicker: View {
         .help("Mostrar o texto em Markdown ou formatado")
         .accessibilityIdentifier(identifier)
     }
+}
+
+extension FocusedValues {
+    /// O modo do editor de texto em foco, para o item "Mostrar formatado" do menu Formatar.
+    @Entry public var markdownEditorMode: Binding<MarkdownEditorMode>?
 }
