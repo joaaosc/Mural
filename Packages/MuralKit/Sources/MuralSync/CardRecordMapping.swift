@@ -160,7 +160,7 @@ public enum CardRecordMapping {
             id: id,
             kind: kind,
             title: title,
-            createdAt: Date(timeIntervalSinceReferenceDate: createdAt),
+            createdAt: date(createdAt),
             parentID: try reader.uuid(.parentID),
             position: position,
             fileName: fileName,
@@ -184,7 +184,7 @@ public enum CardRecordMapping {
             attachments: attachments,
             folderPosition: folderPosition,
             size: size)
-        return .card(SharedFieldPolicy.shared(item), layer: try reader.double(.layer))
+        return .card(SharedFieldPolicy.shared(item), layer: try reader.double(.layer).flatMap { $0.isFinite ? $0 : nil })
     }
 
     // MARK: Texto livre
@@ -218,14 +218,21 @@ public enum CardRecordMapping {
                 text: try reader.require(reader.string(.text), .text),
                 position: BoardLayout.withinLimits(
                     BoardPoint(x: try reader.require(reader.double(.x), .x), y: try reader.require(reader.double(.y), .y))),
-                createdAt: Date(timeIntervalSinceReferenceDate: try reader.require(reader.double(.createdAt), .createdAt)),
+                createdAt: date(try reader.require(reader.double(.createdAt), .createdAt)),
                 size: try size(from: reader)))
+    }
+
+    /// Data de um registro: NaN ou infinito, que só um registro corrompido traz, vira o marco zero, porque o `JSONEncoder` recusa
+    /// esses números e o mural deixaria de gravar.
+    private static func date(_ seconds: Double) -> Date {
+        Date(timeIntervalSinceReferenceDate: seconds.isFinite ? seconds : 0)
     }
 
     /// O tamanho guardado no registro: largura e altura vêm juntas, ou nenhuma (o tamanho padrão).
     private static func size(from reader: FieldReader) throws -> BoardSize? {
         switch (try reader.double(.width), try reader.double(.height)) {
-        case (let width?, let height?): return BoardSize(width: width, height: height)
+        // NaN ou infinito, que só um registro corrompido traz, vira o tamanho padrão: o `JSONEncoder` recusa esses números.
+        case (let width?, let height?): return width.isFinite && height.isFinite ? BoardSize(width: width, height: height) : nil
         case (nil, nil): return nil
         default: throw CardRecordMappingError.invalidRecord("width e height precisam vir juntos")
         }
@@ -297,7 +304,7 @@ public enum CardRecordMapping {
         return .connector(
             BoardConnector(
                 id: id, from: from, to: to, head: head, color: color,
-                createdAt: Date(timeIntervalSinceReferenceDate: try reader.require(reader.double(.createdAt), .createdAt))))
+                createdAt: date(try reader.require(reader.double(.createdAt), .createdAt))))
     }
 
     // MARK: Mural

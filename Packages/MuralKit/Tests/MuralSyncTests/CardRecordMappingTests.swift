@@ -518,6 +518,49 @@ struct CardRecordMappingTests {
         #expect(decoded.position == BoardPoint(x: 0, y: -limit))
     }
 
+    @Test("Número não finito vindo do iCloud em data, camada ou tamanho vira valor válido, e o mural com eles grava")
+    func nonFiniteNumbersBecomeValidValues() throws {
+        let zero = Date(timeIntervalSinceReferenceDate: 0)
+        let item = BoardItem(id: Self.fixedID, kind: .sticky, title: "Estranho", createdAt: SyncFixtures.fractionalDate)
+        var fields = try CardRecordMapping.fields(for: item, layer: 1)
+        fields["createdAt"] = .double(.nan)
+        fields["layer"] = .double(.infinity)
+        fields["width"] = .double(.nan)
+        fields["height"] = .double(10)
+
+        let card = try #require(try decodedCard(SyncFixtures.record(.card, name: item.id.uuidString, fields: fields)))
+
+        #expect(card.item.createdAt == zero)
+        #expect(card.layer == nil)
+        #expect(card.item.size == nil)
+        #expect(throws: Never.self) { try JSONEncoder().encode(Board(items: [card.item])) }
+
+        let freeText = BoardFreeText(id: Self.fixedID, text: "Oi", position: BoardPoint(x: 1, y: 2))
+        var textFields = CardRecordMapping.fields(for: freeText)
+        textFields["createdAt"] = .double(-.infinity)
+        textFields["width"] = .double(.infinity)
+        textFields["height"] = .double(5)
+        guard
+            case .freeText(let decoded) = try CardRecordMapping.freeText(
+                from: SyncFixtures.record(.freeText, name: Self.fixedID.uuidString, fields: textFields))
+        else {
+            Issue.record("o texto livre não foi lido")
+            return
+        }
+        #expect(decoded.createdAt == zero)
+        #expect(decoded.size == nil)
+
+        var connectorFields = CardRecordMapping.fields(
+            for: BoardConnector(
+                id: Self.fixedID, from: UUID(), to: Self.otherID, head: .end, color: nil, createdAt: SyncFixtures.fractionalDate))
+        connectorFields["createdAt"] = .double(.nan)
+        guard case .connector(let connector) = try CardRecordMapping.connector(from: connectorRecord(connectorFields)) else {
+            Issue.record("a ligação não foi lida")
+            return
+        }
+        #expect(connector.createdAt == zero)
+    }
+
     @Test("Texto livre: as quatro chaves e a versão do formato, e a ida e volta é exata")
     func freeTextRoundTrips() throws {
         let freeText = BoardFreeText(
