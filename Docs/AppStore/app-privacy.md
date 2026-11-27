@@ -61,7 +61,7 @@ Cada linha é um dos tipos que o questionário listaria se a resposta fosse "Yes
 | Identifiers (usuário, aparelho) | Não cria nem envia identificador | Não | §1, §4 |
 | Purchases | Só a Apple vê a transação | Não | §1 item 12 |
 | Usage Data | Sem telemetria | Não | §1 (nota), §5 |
-| Diagnostics | MetricKit só conta na memória e grava log local; nada sai pelo app | Não | §1 item 13 |
+| Diagnostics | Sem código de diagnóstico no app; relatórios de falha só pelo Organizer do Xcode, quando a pessoa permite | Não | §1 item 13 |
 | Other Data | Nenhum | Não | §1 |
 
 Serviços da Apple (Tempo, Mapas, Apple Music, busca de livros, iCloud, App Store): a página da Apple diz "You are not

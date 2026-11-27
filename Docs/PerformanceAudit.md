@@ -30,7 +30,7 @@ O relatório deve separar sempre:
 | Sanitizers | AddressSanitizer e ThreadSanitizer em suítes funcionais separadas via `mobilebuildmcp` | logs e códigos de saída | ASan não detecta leaks; o overhead dos sanitizers invalida números de performance |
 | Hangs | xctrace **Hangs**/triage em uma coleta dedicada | trace triado com interação contínua | o script atual não inventa interação; a coleta manual é pendente |
 | Crashes | `log show` e `~/Library/Logs/DiagnosticReports` após o início da auditoria | logs e lista de `.ips`/`.crash` | ausência local não exclui crashes em produção |
-| MetricKit | `MuralMetricKitProbe` e coleta de payloads em execução | payload/diagnóstico entregue por MetricKit | a compilação do probe não confirma entrega diária |
+| MetricKit | sonda retirada do app em 27/11/2026; use o Organizer do Xcode | payload/diagnóstico entregue por MetricKit | o Organizer do Xcode é a fonte |
 | Organizer | métricas de distribuição e diagnósticos do Xcode Organizer | dados de usuários/elegibilidade | não substituível por build local |
 
 ## Critérios
