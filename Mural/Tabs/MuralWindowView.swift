@@ -250,6 +250,8 @@ struct MuralWindowView: View {
             windowToolbar = toolbar
             sidebarEdge.onChange = { [weak toolbar] progress in toolbar?.setSidebarProgress(progress) }
             toolbar.setSidebarProgress(sidebarEdge.progress)
+            // Nos testes a janela não grava o próprio tamanho nas preferências da pessoa (`NSWindow Frame main-AppWindow-1`).
+            if LaunchConfiguration.isUITesting { window.setFrameAutosaveName("") }
             if let width = LaunchConfiguration.testWindowWidth() {
                 window.setContentSize(NSSize(width: width, height: window.contentView?.bounds.height ?? 800))
             }
