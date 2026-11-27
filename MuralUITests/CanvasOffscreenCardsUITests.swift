@@ -28,8 +28,9 @@ final class CanvasOffscreenCardsUITests: XCTestCase {
         let window = app.windows.firstMatch
         XCTAssertLessThan(window.frame.width, 700, "a janela deveria abrir estreita: \(window.frame)")
         restPointer(in: app)
-        // Cinco passos de ⌘= levam de 100 % ao teto (250 %).
-        for _ in 0..<5 { app.typeKey("=", modifierFlags: .command) }
+        // Três passos de ⌘= (cinco levam ao teto, 250 %): o mural de exemplo ainda passa muito da janela, mas um cartão não a
+        // cobre inteira, e sobra fundo vazio para arrastar o mural (no teto, um cartão de 600 pt enchia a janela de 600 pt).
+        for _ in 0..<3 { app.typeKey("=", modifierFlags: .command) }
         waitForIdle(app)
         return app
     }
