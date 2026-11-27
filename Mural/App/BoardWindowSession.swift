@@ -936,14 +936,14 @@ final class BoardWindowSession {
         }
     }
 
-    /// Uma importação por vez: com outra em curso, avisa e devolve `true`. Recusar no começo (antes de abrir o painel) evita que a
-    /// pessoa escolha arquivos que não seriam importados.
     /// Os arquivos de um soltar que podem entrar agora: nenhum, com o aviso, se há outra importação em curso. Quem solta decide
     /// pelo resto do que veio (links, música) e só recusa o soltar inteiro quando nada pôde entrar.
     func droppedFilesAccepted(_ files: [URL]) -> [URL] {
         files.isEmpty || refusesImportWhileBusy() ? [] : files
     }
 
+    /// Uma importação por vez: com outra em curso, avisa e devolve `true`. Recusar no começo (antes de abrir o painel) evita que a
+    /// pessoa escolha arquivos que não seriam importados.
     func refusesImportWhileBusy() -> Bool {
         guard let photoImportTask else { return false }
         // Já cancelada, ela só espera o item em curso voltar: pedir para cancelar de novo não ajudaria.
