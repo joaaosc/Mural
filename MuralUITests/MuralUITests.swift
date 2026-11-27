@@ -3360,6 +3360,9 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(
             reopened.buttons["Tocar Faixa 1"].firstMatch.waitForExistence(timeout: 10),
             "o cartão de música deveria continuar após reabrir, com a página dele restaurada")
-        XCTAssertTrue(reopened.staticTexts.matching(NSPredicate(format: "value == %@", "Álbum de Teste")).firstMatch.exists)
+        // Comparação do Swift, que trata "Á" composto e decomposto como iguais: o `==` do NSPredicate compara os códigos e não
+        // achava o título que a página mostra.
+        let titles = reopened.staticTexts.allElementsBoundByIndex.compactMap { $0.value as? String }
+        XCTAssertTrue(titles.contains("Álbum de Teste"), "a página restaurada mostra o título do álbum: \(titles)")
     }
 }
