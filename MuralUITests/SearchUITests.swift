@@ -144,13 +144,15 @@ final class SearchUITests: XCTestCase {
         let app = launch()
         let field = searchField(in: app)
         field.click()
-        field.typeText("Philosophy")
+        // Um termo só do título: achado no texto de uma nota, o clique abre a página dela já buscando o termo (`noteSearch`), e
+        // "Philosophy", que está no título e no texto de "Design Philosophy", abria a nota em vez de revelar o cartão no mural.
+        field.typeText("Alpha")
 
         let hit = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'search-hit-'")).firstMatch
         XCTAssertTrue(hit.waitForExistence(timeout: 20), "a busca deveria achar o cartão")
         hit.click()
 
-        let card = app.buttons["Design Philosophy"].firstMatch
+        let card = app.buttons["Alpha"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 10), "o mural abre no cartão achado")
         Thread.sleep(forTimeInterval: 0.35)
         let during = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
