@@ -65,6 +65,29 @@ struct TextEditorDocumentTests {
         #expect(document.text == "um 2 tres")
     }
 
+    @Test("Acento solto inserido deixa o cursor logo depois do caractere que ele forma")
+    func combiningMarkKeepsCaretAfterIt() {
+        let document = TextEditorDocument()
+        document.text = "e"
+        document.selection = document.text.endIndex..<document.text.endIndex
+        document.insertText("\u{301}")
+        #expect(document.text == "e\u{301}")
+        #expect(document.selection == document.text.endIndex..<document.text.endIndex)
+
+        document.text = "ac"
+        let afterA = document.text.index(after: document.text.startIndex)
+        document.selection = afterA..<afterA
+        document.insertText("\u{301}")
+        let caret = document.selection?.lowerBound
+        #expect(caret == document.text.index(after: document.text.startIndex))
+        #expect(caret.map { document.text[$0...] } == "c")
+
+        document.text = "e"
+        document.selection = document.text.endIndex..<document.text.endIndex
+        document.insertText("\u{301}x")
+        #expect(document.selection == document.text.endIndex..<document.text.endIndex)
+    }
+
     @Test("A formatação vale para a seleção e, sem seleção, para o texto todo")
     func applyFormat() {
         let document = TextEditorDocument()

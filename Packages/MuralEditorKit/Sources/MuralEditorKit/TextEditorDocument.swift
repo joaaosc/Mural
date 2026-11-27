@@ -148,8 +148,10 @@ public final class TextEditorDocument {
             return
         }
         let range = selection ?? text.endIndex..<text.endIndex
+        // Em UTF-16: um acento solto se junta ao caractere anterior e o começo antigo cairia no meio dele.
+        let start = text.utf16.distance(from: text.startIndex, to: range.lowerBound)
         text.replaceSubrange(range, with: string)
-        let end = text.index(range.lowerBound, offsetBy: string.count, limitedBy: text.endIndex) ?? text.endIndex
+        let end = String.Index(utf16Offset: min(start + string.utf16.count, text.utf16.count), in: text)
         selection = end..<end
     }
 
@@ -307,8 +309,9 @@ public final class TextEditorDocument {
         }
         let range = selection ?? text.endIndex..<text.endIndex
         let inserted = NoteImageMarkup.insertion(of: lines, after: text[..<range.lowerBound], before: text[range.upperBound...])
+        let start = text.utf16.distance(from: text.startIndex, to: range.lowerBound)
         text.replaceSubrange(range, with: inserted)
-        let end = text.index(range.lowerBound, offsetBy: inserted.count, limitedBy: text.endIndex) ?? text.endIndex
+        let end = String.Index(utf16Offset: min(start + inserted.utf16.count, text.utf16.count), in: text)
         selection = end..<end
     }
 
