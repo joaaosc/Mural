@@ -3,8 +3,8 @@ import Testing
 
 @testable import MuralKit
 
-/// Gravação numa pasta sem permissão de escrita (disco cheio e outros erros de escrita seguem o mesmo caminho: o `catch` de
-/// `BoardRepository.save` os embrulha em `BoardRepositoryError.io` sem distinguir o tipo) deixa o mural anterior intacto.
+/// Gravação numa pasta sem permissão de escrita deixa o mural anterior intacto. Cobre a falha ANTES da gravação, com a pasta
+/// travada; a falha no meio da transação é dos testes de `BoardRepositoryFaultInjection`.
 @Suite("Gravação que falha no repositório")
 struct RepositoryWriteFailureTests {
     @Test("Pasta sem escrita: salvar a versão 2 falha e a versão 1 continua, sem sobras")
@@ -25,7 +25,7 @@ struct RepositoryWriteFailureTests {
         }
         for url in locked { try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: url.path) }
 
-        await #expect(throws: (any Error).self) {
+        await #expect(throws: BoardRepositoryError.self) {
             try await repository.save(
                 id: id, board: Board(items: [BoardItem(kind: .sticky, title: "versão 2")]), workspace: .default,
                 manifest: BoardManifest(id: id, name: "Mural", contentRevision: 2))
