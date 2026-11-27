@@ -1326,12 +1326,13 @@ final class MuralUITests: XCTestCase {
         let folderBefore = folder.frame
         let peekBefore = peekCard.frame
 
-        drag(folder, dx: 160, dy: 0)
+        // Para cima, onde não há cartão: 160 pt para a direita soltavam a pasta sobre "44th Street", que a guardava dentro dela.
+        drag(folder, dx: 0, dy: -90)
 
         XCTAssertFalse(app.buttons["Voltar"].waitForExistence(timeout: 1), "arrastar não deve abrir a pasta")
         XCTAssertTrue(peekCard.exists, "a prévia deveria continuar aberta")
-        XCTAssertEqual(folder.frame.minX - folderBefore.minX, 160, accuracy: 4)
-        XCTAssertEqual(peekCard.frame.minX - peekBefore.minX, 160, accuracy: 4)
+        XCTAssertEqual(folder.frame.minY - folderBefore.minY, -90, accuracy: 4)
+        XCTAssertEqual(peekCard.frame.minY - peekBefore.minY, -90, accuracy: 4)
     }
 
     /// A prévia abre do lado que cabe: com espaço, à direita da pasta; com a pasta encostada na borda direita da janela, à
