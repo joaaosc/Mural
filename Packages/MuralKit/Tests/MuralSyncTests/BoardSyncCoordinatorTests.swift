@@ -172,6 +172,27 @@ struct BoardSyncCoordinatorTests {
         #expect(try Data(contentsOf: url) == garbage, "o arquivo ilegível não é regravado")
     }
 
+    @Test("O envio também segue com os outros murais quando o estado de um está ilegível")
+    func unreadableStateDoesNotHoldBackTheOtherBoardInTheSameSend() async throws {
+        let (unreadable, good) = try await twoTrackedBoards()
+        defer { cleanUp(good) }
+        let goodNote = try #require(await good.host.board(good.boardID).items.first)
+        await edit(good) { $0.items[0].title = "Mudou" }
+        let pending = try await good.coordinator.pendingChanges(for: good.boardID)
+        #expect(pending.contains(.save(good.recordID(goodNote))))
+        let sentGood = try await sentRecord(good.recordID(goodNote), in: good, tag: "v2")
+        let sentUnreadable = try serverCard(makeNote("Outro"), layer: 1, mark: "v2", in: unreadable)
+        let garbage = try corruptState(of: unreadable)
+
+        await #expect(throws: SyncMetadataStoreError.self) {
+            try await good.coordinator.handleSent(saved: [sentUnreadable, sentGood], deleted: [], failures: [])
+        }
+
+        #expect(try await good.coordinator.pendingChanges(for: good.boardID).isEmpty, "o que o iCloud aceitou do mural bom foi confirmado")
+        let url = unreadable.syncDirectory.appendingPathComponent("boards/\(unreadable.boardID.rawValue.uuidString).json")
+        #expect(try Data(contentsOf: url) == garbage, "o arquivo ilegível não é regravado")
+    }
+
     @Test("Estado ilegível de um mural não tira os outros da busca completa")
     func unreadableStateDoesNotHoldBackTheOtherBoardsFullFetch() async throws {
         let (unreadable, good) = try await twoTrackedBoards()
