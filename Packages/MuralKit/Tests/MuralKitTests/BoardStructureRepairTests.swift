@@ -1,4 +1,5 @@
 import Foundation
+import MuralDiagram
 import Testing
 
 @testable import MuralKit
@@ -114,6 +115,39 @@ struct ParentChainRuleTests {
 
 @Suite("Conserto da estrutura do mural")
 struct BoardStructureRepairTests {
+    @Test("Cartão consertado para o mural não cai por cima de texto livre nem de diagrama")
+    func orphanMovedToBoardAvoidsFreeTextAndDiagram() throws {
+        func overlaps(_ item: BoardItem, _ origin: BoardPoint, _ size: (width: Double, height: Double)) -> Bool {
+            BoardLayout.overlaps(item.position, BoardLayout.size(of: item), origin, size, gap: 0)
+        }
+        let orphan = BoardItem(
+            id: id(1), kind: .text, title: "Órfão", createdAt: date(1), parentID: id(99), position: .zero)
+
+        var withText = olderBoard([orphan])
+        let text = BoardFreeText(text: "x", position: BoardPoint(x: 80, y: 80))
+        withText.freeTexts = [text]
+        // Prova de que o cenário é real: a busca que só olha os cartões soltos cairia em cima do texto.
+        let cardsOnly = BoardLayout.freePosition(for: orphan, avoiding: withText.rootItems)
+        try #require(BoardLayout.overlaps(cardsOnly, BoardLayout.size(of: orphan), text.position, BoardLayout.size(of: text), gap: 0))
+        withText.repairStructure()
+        let movedFirst = try #require(withText.items.first)
+        #expect(movedFirst.parentID == nil)
+        #expect(!overlaps(movedFirst, text.position, BoardLayout.size(of: text)))
+
+        var withDiagram = olderBoard([orphan])
+        let diagram = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "Nó", x: 80, y: 80)]))
+        let frame = try #require(diagram.bounds)
+        withDiagram.diagrams = [diagram]
+        let diagramOrigin = BoardPoint(x: frame.x, y: frame.y)
+        let cardsOnlyAgain = BoardLayout.freePosition(for: orphan, avoiding: withDiagram.rootItems)
+        try #require(
+            BoardLayout.overlaps(cardsOnlyAgain, BoardLayout.size(of: orphan), diagramOrigin, (frame.width, frame.height), gap: 0))
+        withDiagram.repairStructure()
+        let movedSecond = try #require(withDiagram.items.first)
+        #expect(movedSecond.parentID == nil)
+        #expect(!overlaps(movedSecond, diagramOrigin, (frame.width, frame.height)))
+    }
+
     // MARK: Nada a consertar
 
     @Test("Mural válido não muda e devolve vazio, nem a versão do formato")

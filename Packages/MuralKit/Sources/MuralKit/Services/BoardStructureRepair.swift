@@ -1,6 +1,15 @@
 import Foundation
 
 extension Board {
+    /// Texto livre e diagrama do mural solto também ocupam lugar: o cartão que entra no mural (novo, saindo de uma pasta ou
+    /// consertado) não cai por cima deles.
+    var looseObstacles: [(BoardPoint, (width: Double, height: Double))] {
+        freeTexts.map { (text: BoardFreeText) in (text.position, BoardLayout.size(of: text)) }
+            + diagrams.compactMap { diagram in
+                diagram.bounds.map { (BoardPoint(x: $0.x, y: $0.y), (width: $0.width, height: $0.height)) }
+            }
+    }
+
     /// Conserta o que duas pessoas mexendo ao mesmo tempo no mural podem deixar quebrado. O conserto é determinístico: dois Macs que
     /// consertam a mesma entrada chegam ao mesmo resultado, seja qual for a ordem da lista.
     ///
@@ -21,7 +30,9 @@ extension Board {
         for index in indicesToMoveToBoard() {
             // A posição vem antes de soltar o cartão: ele ainda está na pasta, então não conta como obstáculo para si mesmo. A vaga
             // tem o tamanho que o cartão tem, como em `BoardModel.moveToBoard`: um post-it redimensionado não cai sobre os vizinhos.
-            let position = BoardLayout.freePosition(for: items[index], avoiding: rootItems)
+            // Texto livre e diagrama também ocupam lugar, como no `moveToBoard`.
+            let position = BoardLayout.importPositions(
+                sizes: [BoardLayout.size(of: items[index])], anchor: nil, avoiding: rootItems, alsoAvoiding: looseObstacles)[0]
             items[index].position = position
             items[index].parentID = nil
             items[index].folderPosition = nil

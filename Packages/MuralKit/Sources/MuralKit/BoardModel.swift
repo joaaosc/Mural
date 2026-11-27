@@ -1285,7 +1285,7 @@ public final class BoardModel {
         guard let item = item(id: itemID), item.parentID != nil else { return }
         // A vaga é do tamanho que o cartão tem: um post-it redimensionado guarda o tamanho dentro da pasta.
         let position = BoardLayout.importPositions(
-            sizes: [BoardLayout.size(of: item)], anchor: nil, avoiding: board.rootItems, alsoAvoiding: looseObstacles)[0]
+            sizes: [BoardLayout.size(of: item)], anchor: nil, avoiding: board.rootItems, alsoAvoiding: board.looseObstacles)[0]
         guard board.moveToBoard(id: itemID, at: position) else { return }
         persist()
     }
@@ -1445,15 +1445,6 @@ public final class BoardModel {
         lastError = Self.readOnlyMessage
     }
 
-    /// Texto livre e diagrama do mural solto também ocupam lugar: o cartão que entra no mural (novo ou saindo de uma pasta) não cai
-    /// por cima deles.
-    private var looseObstacles: [(BoardPoint, (width: Double, height: Double))] {
-        board.freeTexts.map { (text: BoardFreeText) in (text.position, BoardLayout.size(of: text)) }
-            + board.diagrams.compactMap { diagram in
-                diagram.bounds.map { (BoardPoint(x: $0.x, y: $0.y), (width: $0.width, height: $0.height)) }
-            }
-    }
-
     /// Cartões soltos no mural ganham uma posição livre; os de pasta não precisam.
     func insert(_ item: BoardItem, anchor: BoardPoint? = nil) -> BoardItem {
         insertBatch([item], anchor: anchor)[0]
@@ -1495,7 +1486,7 @@ public final class BoardModel {
         if !rootIndices.isEmpty {
             let positions = BoardLayout.importPositions(
                 sizes: rootIndices.map { BoardLayout.cardSize(for: placed[$0]) }, anchor: anchor, avoiding: board.rootItems,
-                alsoAvoiding: looseObstacles, within: anchor.flatMap { _ in visibleArea?() })
+                alsoAvoiding: board.looseObstacles, within: anchor.flatMap { _ in visibleArea?() })
             for (index, position) in zip(rootIndices, positions) {
                 placed[index].position = position
             }
