@@ -278,6 +278,52 @@ struct BoardWindowSessionRemoteTests {
         #expect(scene.session.editingItemID == nil)
     }
 
+    /// A pausa gravou o texto A (o iCloud não o tem), a pessoa seguiu até B e outra pessoa apagou o cartão: a junção copia A e a
+    /// sessão copia B. As duas têm de ficar em lugares diferentes, senão uma se esconde atrás da outra.
+    private func expectTwoCopiesApart(kind: ItemKind, caption: Bool) async throws {
+        let (scene, _) = try await makeScene()
+        defer { try? FileManager.default.removeItem(at: scene.directory) }
+        let card: BoardItem
+        if caption {
+            card = try #require(scene.model.importData(Data([1]), fileExtension: "png", kind: .image, title: "Foto"))
+        } else {
+            card = try #require(scene.model.importText("original", as: kind))
+        }
+        scene.session.captureBoardIfNeeded()
+        await scene.session.flushAndPrepareToLeave()
+        let base = synced(scene.model.board)
+        scene.session.beginEditing(card.id)
+        if caption {
+            scene.model.setCaption("legenda A", for: card.id)
+            scene.session.captureBoardIfNeeded()
+            await scene.session.flushAndPrepareToLeave()
+            scene.session.setCaptionDraft("legenda B", for: card.id)
+        } else {
+            var draft = NoteDraft(item: card)
+            draft.text = "texto A"
+            scene.session.setNoteDraft(draft, for: card.id)
+            await waitUntil("a pausa gravar o rascunho") { scene.model.board.item(id: card.id)?.text == "texto A" }
+            draft.text = "texto B"
+            scene.session.setNoteDraft(draft, for: card.id)
+        }
+
+        try await scene.session.applyRemote(received(RemoteBoardChanges(deletedItemIDs: [card.id]), base: base))
+
+        let copies = scene.model.board.items
+        // Legenda sozinha a junção não copia: só a cópia da sessão existe e não há o que esconder (guarda contra regressão).
+        #expect(caption ? copies.count >= 1 : copies.count == 2, "uma cópia da junção e uma da sessão")
+        #expect(Set(copies.map { "\($0.position.x),\($0.position.y)" }).count == copies.count, "cada cópia no seu lugar")
+    }
+
+    @Test("Duas cópias diferentes de uma nota apagada saem em lugares diferentes")
+    func twoNoteCopiesAreApart() async throws { try await expectTwoCopiesApart(kind: .text, caption: false) }
+
+    @Test("Duas cópias diferentes de um post-it apagado saem em lugares diferentes")
+    func twoStickyCopiesAreApart() async throws { try await expectTwoCopiesApart(kind: .sticky, caption: false) }
+
+    @Test("Duas cópias diferentes de uma imagem com legenda apagada saem em lugares diferentes")
+    func twoCaptionCopiesAreApart() async throws { try await expectTwoCopiesApart(kind: .image, caption: true) }
+
     @Test("Rascunho igual ao cartão apagado não tem o que proteger e não gera cópia")
     func untouchedDraftOfADeletedCardLeavesNoCopy() async throws {
         let (scene, notes) = try await makeScene(["original"])

@@ -2010,6 +2010,12 @@ final class BoardWindowSession {
         }
     }
 
+    /// Mesmo tipo, pasta e lugar: uma cópia que se esconderia atrás da outra.
+    private static func isSameSpot(_ lhs: BoardItem, _ rhs: BoardItem) -> Bool {
+        lhs.kind == rhs.kind && lhs.parentID == rhs.parentID && lhs.position == rhs.position
+            && lhs.folderPosition == rhs.folderPosition
+    }
+
     /// Mesmo conteúdo compartilhado, sem contar o id e a data de criação, que cada cópia ganha nova.
     private static func isSameCopy(_ lhs: BoardItem, _ rhs: BoardItem) -> Bool {
         var lhs = SharedFieldPolicy.shared(lhs)
@@ -2041,10 +2047,19 @@ final class BoardWindowSession {
                     } ?? false
                 if typedNote || typedCaption {
                     let typed = Self.card(original, with: noteDrafts[id], caption: captionDrafts[id])
-                    let copy = BoardMerge.conflictCopy(of: typed, now: now)
+                    var copy = BoardMerge.conflictCopy(of: typed, now: now)
                     // A junção já copia o cartão apagado quando a versão daqui (a pausa gravou o rascunho) ainda não tinha ido ao
                     // iCloud: com o mesmo conteúdo, uma segunda cópia ficaria escondida em cima da primeira.
-                    if !merged.items.contains(where: { Self.isSameCopy($0, copy) }) { copies.append(copy) }
+                    if !merged.items.contains(where: { Self.isSameCopy($0, copy) }) {
+                        // Se a junção copiou uma versão diferente (a da pausa), a nossa sai deslocada, como uma cópia da cópia, e
+                        // não por cima dela.
+                        if merged.items.contains(where: { Self.isSameSpot($0, copy) }) {
+                            let title = copy.title
+                            copy = BoardMerge.conflictCopy(of: copy, now: now)
+                            copy.title = title
+                        }
+                        copies.append(copy)
+                    }
                 }
                 noteDrafts[id] = nil
                 draftNeedingCopyItemIDs.remove(id)
