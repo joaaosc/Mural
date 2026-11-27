@@ -127,9 +127,10 @@ final class FolderFocusVeilUITests: XCTestCase {
         XCTAssertTrue(peek.exists, "a prévia fecha com o ponteiro indo para ela")
 
         // Sai para o vazio à direita, embaixo da prévia. O caminho até a barra de baixo passa por "ACME Premises", que entra em
-        // foco de verdade e esmaece esta pasta: não seria a saída do foco que o teste mede.
+        // foco de verdade e esmaece esta pasta: não seria a saída do foco que o teste mede. Na janela de 1240 × 800 a prévia
+        // desce até uns 75 % da altura (os post-its dela ficam à direita), então o ponto de saída fica abaixo dela, a 86 %.
         let child = app.buttons[Self.peekChildName].firstMatch.frame
-        let exit = CGVector(dx: 0.93, dy: 0.72)
+        let exit = CGVector(dx: 0.93, dy: 0.86)
         let target = CGPoint(x: windowFrame.minX + windowFrame.width * exit.dx, y: windowFrame.minY + windowFrame.height * exit.dy)
         let others = app.buttons.allElementsBoundByIndex.filter { ($0.value as? String)?.hasSuffix("itens") == true }
             .map(\.frame).filter { $0 != folderFrame }
