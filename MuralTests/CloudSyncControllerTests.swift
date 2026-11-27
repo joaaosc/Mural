@@ -1398,8 +1398,8 @@ struct CloudSyncControllerTests {
                 arguments: ["-manualTesting", "-performanceFixture"], environment: plain, hasCloudKitEntitlement: true) == .off,
             "o perfil de desempenho mede o app sem o iCloud")
         #expect(
-            LaunchConfiguration.cloudSync(arguments: ["-manualTesting"], environment: plain, hasCloudKitEntitlement: true)
-                == .cloudKit)
+            LaunchConfiguration.cloudSync(arguments: ["-manualTesting"], environment: plain, hasCloudKitEntitlement: true) == .off,
+            "a cópia de teste manual não sobe o mural de teste para a conta iCloud real")
     }
 
     @Test("O entitlement vale só se a lista de serviços do iCloud traz CloudKit")
