@@ -145,10 +145,12 @@ nonisolated final class BoundedDownload: NSObject, URLSessionDataDelegate, Senda
         _ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge,
         completionHandler: @escaping @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
     ) {
+        // Sem credencial nenhuma: recusar o espaço deixa o site seguir sem certificado de cliente; se ele exigir, a resposta chega
+        // como erro e a prévia não sai.
         let disposition: URLSession.AuthChallengeDisposition =
             challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust
             ? .performDefaultHandling
-            : .cancelAuthenticationChallenge
+            : .rejectProtectionSpace
         completionHandler(disposition, nil)
     }
 

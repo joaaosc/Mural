@@ -48,7 +48,7 @@ struct BoundedDownloadTests {
     }
 
     @Test(
-        "Desafios que poderiam pedir credenciais ou certificado de cliente são cancelados",
+        "Desafios que poderiam pedir credenciais ou certificado de cliente são recusados sem credencial",
         arguments: [
             NSURLAuthenticationMethodHTTPBasic,
             NSURLAuthenticationMethodHTTPDigest,
@@ -56,10 +56,10 @@ struct BoundedDownloadTests {
             NSURLAuthenticationMethodNegotiate,
             NSURLAuthenticationMethodClientCertificate,
         ])
-    func nonServerTrustChallengesAreCancelled(_ method: String) {
+    func nonServerTrustChallengesAreRejectedWithoutCredential(_ method: String) {
         let proposedCredential = URLCredential(user: "user", password: "secret", persistence: .forSession)
         let result = challengeResult(for: method, proposedCredential: proposedCredential)
-        #expect(result.disposition == .cancelAuthenticationChallenge)
+        #expect(result.disposition == .rejectProtectionSpace)
         #expect(!result.providedCredential)
     }
 
