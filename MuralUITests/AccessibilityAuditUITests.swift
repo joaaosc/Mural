@@ -33,8 +33,12 @@ final class AccessibilityAuditUITests: XCTestCase {
     private func audit(_ app: XCUIApplication, _ screen: String) throws {
         var found: [String] = []
         try app.performAccessibilityAudit(for: .all) { issue in
+            // O tipo e o quadro (linha `Attributes:` da descrição de depuração) acham no código o elemento sem id nem rótulo.
+            let attributes =
+                issue.element?.debugDescription.split(separator: "\n").first { $0.contains("Attributes:") }
+                .map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
             found.append(
-                "\(Self.name(of: issue.auditType))\t\(issue.element?.identifier ?? "")\t\(issue.element?.label ?? "")\t\(issue.compactDescription)"
+                "\(Self.name(of: issue.auditType))\t\(issue.element?.identifier ?? "")\t\(issue.element?.label ?? "")\t\(issue.compactDescription)\t\(attributes)"
             )
             return true  // registra sem falhar: a lista de achados decide o que vira correção
         }
