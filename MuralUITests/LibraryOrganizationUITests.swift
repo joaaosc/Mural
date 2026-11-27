@@ -474,8 +474,10 @@ final class LibraryOrganizationUITests: XCTestCase {
         let notice = gallery.buttons["1 mural não pôde ser lido"].firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 10), "o pacote estragado acende o aviso da galeria")
         notice.click()
+        // A mensagem de um alerta do macOS chega ao teste como texto com valor, sem rótulo.
         let detail = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS %@", "0000000000AA.mural")).firstMatch
+            .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "0000000000AA.mural", "0000000000AA.mural"))
+            .firstMatch
         XCTAssertTrue(detail.waitForExistence(timeout: 5), "o aviso lista o pacote ilegível")
         let ok = app.buttons["OK"].firstMatch
         XCTAssertTrue(ok.waitForExistence(timeout: 5))
