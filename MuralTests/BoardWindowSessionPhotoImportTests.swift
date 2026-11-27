@@ -336,6 +336,63 @@ struct BoardWindowSessionPhotoImportTests {
         #expect(fixture.model.board.items.count == 1, "só a nota; a foto cancelada não entra")
         #expect(fixture.model.board.item(id: note.id)?.text == "nota com texto novo")
     }
+
+    @Test("colar arquivos mostra a faixa, cancela sem deixar cartão nem cópia e fala o cancelamento")
+    func pastedFilesShowProgressAndCancel() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let spoken = Spoken()
+        fixture.session.postAnnouncement = { spoken.lines.append($0) }
+        let gate = PhotoImportGate()
+        fixture.session.beforePastedImportCommit = {
+            gate.arrivals += 1
+            while !gate.isOpen { try? await Task.sleep(for: .milliseconds(5)) }
+        }
+        let pasting = Task { await fixture.session.importPasted(.files([fixture.image]), into: nil, animation: nil) }
+        await waitUntil("a cópia terminou e espera para entrar") { gate.arrivals == 1 }
+        #expect(fixture.session.importProgress == "Importando 1 arquivo…")
+
+        fixture.session.cancelImport()
+        gate.isOpen = true
+        await pasting.value
+
+        #expect(fixture.session.importProgress == nil)
+        #expect(fixture.model.board.items.isEmpty)
+        #expect(!fixture.undo.canUndo)
+        #expect(spoken.lines.last == "Importação cancelada")
+        let files =
+            FileManager.default.enumerator(at: fixture.directory, includingPropertiesForKeys: nil)?
+            .compactMap { $0 as? URL }.filter { $0.path.contains("/Items/") && !$0.hasDirectoryPath } ?? []
+        #expect(files.isEmpty, "nenhuma cópia fica em Items/: \(files.map(\.lastPathComponent))")
+    }
+
+    @Test("um segundo colar durante a importação é recusado com aviso, e colar de novo depois funciona")
+    func secondPasteIsRefusedWithANotice() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let spoken = Spoken()
+        fixture.session.postAnnouncement = { spoken.lines.append($0) }
+        let gate = PhotoImportGate()
+        fixture.session.beforePastedImportCommit = {
+            gate.arrivals += 1
+            // Só a primeira espera: sem a recusa a segunda também passaria aqui, e o teste falharia em vez de travar.
+            guard gate.arrivals == 1 else { return }
+            while !gate.isOpen { try? await Task.sleep(for: .milliseconds(5)) }
+        }
+        let first = Task { await fixture.session.importPasted(.files([fixture.image]), into: nil, animation: nil) }
+        await waitUntil("a primeira cópia espera para entrar") { gate.arrivals == 1 }
+
+        await fixture.session.importPasted(.files([fixture.image]), into: nil, animation: nil)
+        #expect(fixture.session.error?.contains("já está em andamento") == true)
+        #expect(spoken.lines.contains { $0.contains("já está em andamento") })
+        #expect(gate.arrivals == 1, "o segundo colar não chegou a copiar")
+
+        gate.isOpen = true
+        await first.value
+        #expect(fixture.model.board.items.count == 1)
+        await fixture.session.importPasted(.files([fixture.image]), into: nil, animation: nil)
+        #expect(fixture.model.board.items.count == 2, "depois de terminar, colar de novo importa")
+    }
 }
 
 /// Guarda os avisos falados que a sessão teria enviado ao sistema.

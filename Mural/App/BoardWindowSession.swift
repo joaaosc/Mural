@@ -945,6 +945,7 @@ final class BoardWindowSession {
             photoImportTask.isCancelled
             ? "A importação anterior ainda está sendo cancelada. Espere um instante e tente de novo."
             : "Uma importação já está em andamento. Espere ela terminar ou cancele-a antes de importar de novo."
+        if let error { announceImport(error) }
         return true
     }
 
@@ -1164,16 +1165,46 @@ final class BoardWindowSession {
         anchor: BoardPoint? = nil,
         animation: Animation?
     ) async {
+        switch content {
+        case .files, .data, .imageNeedingConversion:
+            // Cópia e conversão demoram: a sessão é dona da tarefa (faixa do topo, Cancelar, fechamento da janela). Quem chamou
+            // espera o fim, porque a pasta de passagem de um arquivo prometido some quando o fecho volta. Recusada, o que a
+            // pessoa copiou continua na área de transferência para colar de novo.
+            guard canEdit, !refusesImportWhileBusy() else { return }
+            startImport { [weak self] in
+                await self?.performPastedImport(content, into: folderID, anchor: anchor, animation: animation)
+                self?.importProgress = nil
+            }
+            let task = photoImportTask
+            await task?.value
+        case .links, .text, .nothing:
+            await performPastedImport(content, into: folderID, anchor: anchor, animation: animation)
+        }
+    }
+
+    private func performPastedImport(
+        _ content: PasteboardImporter.Content,
+        into folderID: UUID?,
+        anchor: BoardPoint?,
+        animation: Animation?
+    ) async {
         guard canEdit, let model else { return }
         let epoch = presentationEpoch
         let prepared: BoardModel.PreparedImport
         switch content {
         case .files(let urls):
+            let progress = urls.count == 1 ? "Importando 1 arquivo…" : "Importando \(urls.count) arquivos…"
+            importProgress = progress
+            announceImport(progress)
             prepared = await model.prepareFiles(urls, parentID: folderID)
         case .data(let data, let fileExtension, let kind, let title):
+            importProgress = "Importando 1 arquivo…"
+            announceImport("Importando 1 arquivo…")
             prepared = await model.prepareData(
                 data, fileExtension: fileExtension, kind: kind, title: title, parentID: folderID)
         case .imageNeedingConversion(let data):
+            importProgress = "Importando 1 arquivo…"
+            announceImport("Importando 1 arquivo…")
             guard let png = await PasteboardImporter.pngData(from: data) else {
                 model.lastError = "A imagem copiada não pôde ser lida."
                 return
@@ -1204,7 +1235,8 @@ final class BoardWindowSession {
         if let beforePastedImportCommit {
             await beforePastedImportCommit()
         }
-        guard canEdit, self.model === model, presentationEpoch == epoch else {
+        // Cancelada (pela pessoa ou pelo fechamento da janela): tudo ou nada, como nas Fotos.
+        guard !Task.isCancelled, canEdit, self.model === model, presentationEpoch == epoch else {
             model.discard(prepared)
             return
         }
@@ -1212,6 +1244,7 @@ final class BoardWindowSession {
             model.commit(prepared, into: folderID, at: anchor)
         }
         recordCreation("Importar Arquivos", items: Set(created.map(\.id)))
+        if !created.isEmpty { announceImport("Importação concluída") }
         captureBoardIfNeeded()
     }
 
