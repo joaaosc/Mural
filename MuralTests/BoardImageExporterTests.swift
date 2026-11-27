@@ -245,7 +245,7 @@ struct BoardImageExporterTests {
         try FileManager.default.createDirectory(at: previews, withIntermediateDirectories: true)
         try Self.solidPNG(width: 300, height: 300, red: 255, green: 0, blue: 0)
             .write(to: previews.appendingPathComponent("capa.png"))
-        let folder = BoardItem(kind: .folder, title: "Pasta", position: BoardPoint(x: 0, y: 0))
+        let folder = BoardItem(kind: .folder, title: "Pasta", position: BoardPoint(x: 0, y: 0), colorTag: .green)
         let album = BoardItem(
             kind: .music, title: "Álbum", parentID: folder.id,
             music: MusicSnapshot(
@@ -260,6 +260,15 @@ struct BoardImageExporterTests {
 
         let (red, _) = try Self.countRedAndBlue(in: image)
         #expect(red == 0, "pixels vermelhos (a capa): \(red)")
+        // A etiqueta verde é da própria pasta: sem ela desenhada, "sem vermelho" passaria com a pasta ausente.
+        var green = 0
+        for y in stride(from: 0, to: image.height, by: 2) {
+            for x in stride(from: 0, to: image.width, by: 2) {
+                let p = try Self.pixel(of: image, x: x, y: y)
+                if p[1] > 150 && p[0] < 100 && p[2] < 120 { green += 1 }
+            }
+        }
+        #expect(green > 0, "pixels verdes (a etiqueta da pasta): \(green)")
     }
 
     private static func countRedAndBlue(in image: CGImage) throws -> (red: Int, blue: Int) {
