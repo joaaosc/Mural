@@ -1244,11 +1244,10 @@ public final class BoardModel {
     public func arrange(_ positions: [UUID: BoardPoint]) -> [UUID: BoardPoint] {
         guard !isReadOnly else { return refuseEdit([:]) }
         // Ids repetidos (mural lido de arquivo ou do iCloud) não derrubam o app: vale o primeiro cartão de cada id.
-        let previous = Dictionary(
-            board.rootItems.compactMap { item -> (UUID, BoardPoint)? in
-                guard let position = positions[item.id], position != item.position else { return nil }
-                return (item.id, item.position)
-            }, uniquingKeysWith: { first, _ in first })
+        // A posição vem da primeira cópia de cada id ANTES de filtrar pelo pedido: se ela já está no destino, o id não entra e a
+        // segunda cópia (que não se move) não empresta o lugar dela ao desfazer.
+        let firstPositions = Dictionary(board.rootItems.map { ($0.id, $0.position) }, uniquingKeysWith: { first, _ in first })
+        let previous = firstPositions.filter { id, position in positions[id].map { $0 != position } ?? false }
         guard board.setPositions(positions) > 0 else { return [:] }
         persist()
         return previous

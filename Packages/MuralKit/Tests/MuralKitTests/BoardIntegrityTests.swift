@@ -137,6 +137,23 @@ struct BoardIntegrityTests {
         #expect(model.board.items[1].position == BoardPoint(x: 600, y: 100))
     }
 
+    @Test("Desfazer organizar com id repetido já no destino devolve cada cartão ao lugar de onde saiu")
+    func undoArrangeWithRepeatedIDAlreadyAtTargetRestoresEachCard() throws {
+        let id = UUID()
+        let other = BoardItem(kind: .text, title: "Outro", position: BoardPoint(x: 900, y: 900))
+        let first = BoardItem(id: id, kind: .text, title: "Primeiro", position: BoardPoint(x: 100, y: 100))
+        let second = BoardItem(id: id, kind: .text, title: "Segundo", position: BoardPoint(x: 600, y: 100))
+        let model = makeModel(Board(items: [first, second, other]))
+
+        // A primeira cópia já está em (100,100); só o outro cartão se move.
+        let undo = model.arrange([id: BoardPoint(x: 100, y: 100), other.id: BoardPoint(x: 300, y: 300)])
+        model.arrange(undo)
+
+        #expect(model.board.items[0].position == BoardPoint(x: 100, y: 100))
+        #expect(model.board.items[1].position == BoardPoint(x: 600, y: 100))
+        #expect(model.board.items[2].position == BoardPoint(x: 900, y: 900))
+    }
+
     @Test("Ids repetidos sobrevivem à codificação e à leitura")
     func repeatedIDsSurviveDecoding() throws {
         let id = UUID()
