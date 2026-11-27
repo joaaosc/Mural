@@ -79,6 +79,33 @@ struct BoardWindowSessionCalendarTests {
         #expect(fake.lookupCalls == 2)
     }
 
+    @Test("passagem interrompida pela troca de aba: ao voltar à aba, relê")
+    func interruptedPassIsRereadOnTabReturn() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, fake) = try await makeSession(directory: directory)
+        let template = try #require(fake.events.first)
+        let events = (0..<25).map { index -> CalendarEvent in
+            var event = template
+            event.info.identifier = "i-\(index)"
+            event.info.externalIdentifier = "ext-i-\(index)"
+            return event
+        }
+        for event in events { fake.add(event) }
+        _ = session.addCalendarEvents(events, into: nil)
+        let start = fake.lookupCalls
+        let pass = Task { await session.refreshCalendarEvents() }
+        // A passagem cede a linha principal a cada lote de 10: é aí que a troca de aba a interrompe.
+        await waitUntil("o primeiro lote") { fake.lookupCalls - start >= 10 }
+        session.invalidatePresentation()
+        await pass.value
+        let before = fake.lookupCalls
+        #expect(before - start < 25, "a passagem parou no meio: \(before - start)")
+
+        await session.refreshCalendarEventsOnReturn()
+        #expect(fake.lookupCalls > before, "sem aviso novo, mas a passagem anterior não terminou")
+    }
+
     @Test("três gatilhos juntos com muitos cartões fazem no máximo duas passagens, e cedem a linha principal entre lotes")
     func triggersCoalesce() async throws {
         let directory = try root()

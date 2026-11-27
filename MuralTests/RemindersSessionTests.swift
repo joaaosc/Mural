@@ -159,6 +159,27 @@ struct RemindersSessionTests {
         #expect(fake.lookupCalls == 2)
     }
 
+    @Test("passagem interrompida pela troca de aba: ao voltar à aba, relê")
+    func interruptedPassIsRereadOnTabReturn() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, fake) = try await makeSession(directory: directory)
+        let snapshots = (0..<25).map { ReminderSnapshot(identifier: "i-\($0)", title: "Lembrete \($0)", listTitle: "Casa") }
+        for snapshot in snapshots { fake.add(snapshot) }
+        _ = session.addReminders(snapshots)
+        fake.lookupDelay = .milliseconds(5)
+        let pass = Task { await session.refreshReminders() }
+        await waitUntil("a passagem começou") { fake.lookupCalls >= 2 }
+        session.invalidatePresentation()
+        await pass.value
+        let before = fake.lookupCalls
+        #expect(before < 25, "a passagem parou no meio: \(before)")
+
+        fake.lookupDelay = nil
+        await session.refreshRemindersOnReturn()
+        #expect(fake.lookupCalls > before, "sem aviso novo, mas a passagem anterior não terminou")
+    }
+
     @Test("três gatilhos juntos fazem no máximo duas passagens (uma em voo e uma pendente), não três")
     func triggersCoalesce() async throws {
         let directory = try root()

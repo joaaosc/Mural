@@ -34,7 +34,7 @@ extension BoardWindowSession {
 
     private func performCalendarRefresh() async {
         guard let model, !isClosed else { return }
-        checkedCalendarChanges = calendar.changeCount
+        let seenChanges = calendar.changeCount
         let epoch = presentationEpoch
         let items = model.board.items.compactMap { item in
             item.appLink?.event.flatMap { $0.identifier.isEmpty ? nil : (item.id, $0) }
@@ -58,6 +58,8 @@ extension BoardWindowSession {
                 await Task.yield()
             }
         }
+        // Só ao terminar: uma passagem interrompida pela troca de aba deixa o aviso por conferir, e a volta à aba relê.
+        checkedCalendarChanges = seenChanges
         if changed { captureBoardIfNeeded() }
     }
 }

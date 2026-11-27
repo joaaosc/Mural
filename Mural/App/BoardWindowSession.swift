@@ -1396,7 +1396,7 @@ final class BoardWindowSession {
 
     private func performReminderRefresh() async {
         guard let model, !isClosed else { return }
-        checkedReminderChanges = reminders.changeCount
+        let seenChanges = reminders.changeCount
         let epoch = presentationEpoch
         // Lembrete importado não está ligado ao app Lembretes: fica com o último estado e não conta como apagado.
         let items = model.reminderItems.compactMap { item in item.reminder.flatMap { $0.isDetached ? nil : (item.id, $0) } }
@@ -1422,6 +1422,8 @@ final class BoardWindowSession {
                 await Task.yield()
             }
         }
+        // Só ao terminar: uma passagem interrompida pela troca de aba deixa o aviso por conferir, e a volta à aba relê.
+        checkedReminderChanges = seenChanges
         if changed { captureBoardIfNeeded() }
     }
 
