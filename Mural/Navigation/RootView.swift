@@ -718,6 +718,7 @@ private struct LoadedRootView: View {
             // O fundo da página cobre também o mural que passa por baixo da lista de murais; o conteúdo começa à direita dela.
             .ignoresSafeArea()
             .heroLink(destination.id, hero)
+            .transition(.opacity.combined(with: .leavingWithoutClicks))
             .zIndex(Double(index * 2 + 1))
         // O conteúdo de uma pasta chega um pouco menor e cresce até o lugar (`FolderDepth`); nos outros casos a escala é 1 e fica só
         // a opacidade de sempre. Decidido pela própria página, e não pela pilha: ao voltar, ela sai do mesmo jeito que entrou.
@@ -725,7 +726,7 @@ private struct LoadedRootView: View {
         destinationContent(destination)
             .allowsHitTesting(isTop)
             .accessibilityHidden(!isTop)
-            .transition(.pageContent(scale: hasDepth ? FolderDepth.contentEntryScale : 1))
+            .transition(.pageContent(scale: hasDepth ? FolderDepth.contentEntryScale : 1).combined(with: .leavingWithoutClicks))
             .zIndex(Double(index * 2 + 2))
     }
 
@@ -1564,4 +1565,16 @@ struct EditStatusBanner: View {
                 .accessibilityElement(children: .combine)
         }
     }
+}
+
+/// A página que está saindo fica na tela durante a volta, acima do mural: sem isto ela recebia o clique dado no cartão.
+private struct PageHitTesting: ViewModifier {
+    let isEnabled: Bool
+    func body(content: Content) -> some View { content.allowsHitTesting(isEnabled) }
+}
+
+extension AnyTransition {
+    fileprivate static let leavingWithoutClicks = AnyTransition.asymmetric(
+        insertion: .identity,
+        removal: .modifier(active: PageHitTesting(isEnabled: false), identity: PageHitTesting(isEnabled: true)))
 }
