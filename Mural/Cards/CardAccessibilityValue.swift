@@ -38,7 +38,7 @@ enum VideoPreviewPhase: Equatable {
 /// leria só o título, sem a contagem da pasta, o prazo do lembrete ou o artista.
 enum CardAccessibilityValue {
     /// O rótulo do cartão: o título; no livro, "Livro, <título>, de <autor>" (o autor só quando o cartão o guarda: o livro de arquivo
-    /// não guarda); no contato, "Contato, <nome>".
+    /// não guarda); no contato, "Contato, <nome>"; foto ou vídeo sem título (a pessoa o tirou) "Foto" ou "Vídeo".
     static func label(for item: BoardItem) -> String {
         switch item.kind {
         case .contact:
@@ -49,6 +49,10 @@ enum CardAccessibilityValue {
             guard let snapshot = item.appLink, snapshot.app == .books else { return item.title }
             guard let author = snapshot.book?.author else { return "Livro, \(item.title)" }
             return "Livro, \(item.title), de \(author)"
+        case .image where item.title.isEmpty:
+            return "Foto"
+        case .video where item.title.isEmpty:
+            return "Vídeo"
         default:
             return item.title
         }

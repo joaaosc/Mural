@@ -430,7 +430,7 @@ struct UserTitleTests {
         return (model, item)
     }
 
-    @Test("Renomear liga a marca e título vazio a desliga, mantendo o título automático")
+    @Test("Renomear liga a marca e título vazio a desliga")
     func renameTogglesTheMark() throws {
         let (model, item) = photoModel()
         #expect(model.item(id: item.id)?.titleSetByUser == false)
@@ -439,8 +439,33 @@ struct UserTitleTests {
         #expect(model.item(id: item.id)?.titleSetByUser == true)
         #expect(model.renameItem(item.id, to: "   "))
         #expect(model.item(id: item.id)?.titleSetByUser == false)
-        #expect(model.item(id: item.id)?.title == "Praia")
+        // O nome do arquivo já tinha sido trocado por "Praia": tirar o título deixa a foto sem nome.
+        #expect(model.item(id: item.id)?.title == "")
         #expect(!model.renameItem(item.id, to: ""))
+    }
+
+    @Test("Tirar o título de foto ou vídeo apaga o texto digitado; post-it sem nome é recusado")
+    func clearingMediaTitleRemovesTheTypedText() {
+        let (model, photo) = photoModel()
+        #expect(!model.renameItem(photo.id, to: ""))
+        #expect(model.item(id: photo.id)?.title == "IMG_0001")
+
+        #expect(model.renameItem(photo.id, to: "Praia"))
+        #expect(model.renameItem(photo.id, to: ""))
+        #expect(model.item(id: photo.id)?.title == "")
+        #expect(model.item(id: photo.id)?.titleSetByUser == false)
+
+        let video = BoardItem(kind: .video, title: "MOV_0002")
+        let sticky = BoardItem(kind: .sticky, title: "Nota")
+        let other = BoardModel(
+            board: Board(items: [video, sticky]),
+            store: BoardStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("MuralTitle-\(UUID().uuidString)")),
+            persistence: .deferred)
+        #expect(other.renameItem(video.id, to: "Festa"))
+        #expect(other.renameItem(video.id, to: "  "))
+        #expect(other.item(id: video.id)?.title == "")
+        #expect(!other.renameItem(sticky.id, to: ""))
+        #expect(other.item(id: sticky.id)?.title == "Nota")
     }
 
     @Test("Dar como título o nome que o cartão já tem também marca o título como da pessoa")

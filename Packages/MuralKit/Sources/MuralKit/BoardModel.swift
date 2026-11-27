@@ -946,10 +946,13 @@ public final class BoardModel {
         // A marca de "título da pessoa" só é lida em foto e vídeo (o título deles aparece só depois que a pessoa o dá); nos
         // outros cartões ela mudaria os bytes gravados sem efeito na tela.
         let marksTitle = item.kind == .image || item.kind == .video
-        // Nome vazio tira a marca e deixa o título automático como está.
+        // Nome vazio tira a marca da pessoa.
         if clean.isEmpty {
             guard item.titleSetByUser else { return false }
             item.titleSetByUser = false
+            // O nome do arquivo já foi trocado pelo título: tirá-lo deixa a mídia sem nome, para a busca não achar o texto que a
+            // pessoa tirou.
+            if marksTitle { item.title = "" }
         } else {
             guard clean != item.title || (marksTitle && !item.titleSetByUser) else { return false }
             item.title = clean

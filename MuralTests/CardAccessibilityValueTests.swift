@@ -58,6 +58,13 @@ struct CardAccessibilityValueTests {
         #expect(CardAccessibilityValue.text(for: item) == "Cor: Verde, Etiquetas: a, b")
     }
 
+    @Test("Foto ou vídeo sem título se chamam pelo tipo; com título, pelo título")
+    func untitledMediaIsNamedByKind() {
+        #expect(CardAccessibilityValue.label(for: BoardItem(kind: .image, title: "")) == "Foto")
+        #expect(CardAccessibilityValue.label(for: BoardItem(kind: .video, title: "")) == "Vídeo")
+        #expect(CardAccessibilityValue.label(for: BoardItem(kind: .image, title: "Praia")) == "Praia")
+    }
+
     @Test("Vídeo diz o tipo e, com a prévia aberta, o estado dela")
     func videoSaysKindAndPreview() {
         let item = BoardItem(kind: .video, title: "Clipe", caption: "Festa", colorTag: .green)
