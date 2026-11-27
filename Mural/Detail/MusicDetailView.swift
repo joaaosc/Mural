@@ -125,9 +125,13 @@ struct MusicDetailContent: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
-            Button("Abrir no Música", action: onOpenInMusic)
-                .buttonStyle(.bordered)
-                .controlSize(.large)
+            // Selo oficial do Apple Music, sem alteração (guia de identidade da Apple); a ação é a mesma de antes.
+            Button(action: onOpenInMusic) {
+                Image("ListenOnAppleMusic").renderingMode(.original).resizable().scaledToFit().frame(height: 40)
+            }
+            .buttonStyle(.plain)
+            .padding(4)  // margem livre de 1/10 da altura que o guia pede
+            .accessibilityLabel("Ouça no Apple Music")
         }
     }
 
