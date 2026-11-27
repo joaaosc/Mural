@@ -157,6 +157,9 @@ private struct PlaceSearchContent: View {
         if let place = model.place, let draft = model.draft {
             if isCity {
                 VStack(spacing: 8) {
+                    placeMap(place)
+                        .frame(width: 240, height: 120)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
                     WeatherCard(snapshot: draft.snapshot, title: draft.title ?? "", itemID: previewItemID, model: nil)
                         .environment(\.remoteContentAllowed, true)
                         .frame(width: 240, height: 160)
@@ -168,18 +171,22 @@ private struct PlaceSearchContent: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                let center = CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
-                Map(initialPosition: .region(MKCoordinateRegion(center: center, latitudinalMeters: 1_500, longitudinalMeters: 1_500))) {
-                    Marker(place.name ?? "", coordinate: center)
-                }
-                .mapControls { MapZoomStepper() }
-                .id(place)
+                placeMap(place)
             }
         } else {
             Text(isCity ? "Escolha uma cidade" : "Escolha um lugar")
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    private func placeMap(_ place: PlaceInfo) -> some View {
+        let center = CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
+        return Map(initialPosition: .region(MKCoordinateRegion(center: center, latitudinalMeters: 1_500, longitudinalMeters: 1_500))) {
+            Marker(place.name ?? "", coordinate: center)
+        }
+        .mapControls { MapZoomStepper() }
+        .id(place)
     }
 
     // MARK: Ações
