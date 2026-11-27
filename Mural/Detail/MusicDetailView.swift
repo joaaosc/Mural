@@ -129,7 +129,7 @@ struct MusicDetailContent: View {
             Button(action: onOpenInMusic) {
                 Image("ListenOnAppleMusic").renderingMode(.original).resizable().scaledToFit().frame(height: 40)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(MusicBadgeButtonStyle())
             .padding(4)  // margem livre de 1/10 da altura que o guia pede
             .accessibilityLabel("Ouça no Apple Music")
         }
@@ -239,4 +239,10 @@ private enum MusicPreviewData {
         MusicTrackRow(id: "2", number: 2, title: "Something", artist: "The Beatles", duration: 183),
         MusicTrackRow(id: "3", number: 3, title: "Here Comes the Sun", artist: "George Harrison", duration: 185),
     ]
+}
+
+/// Devolve o rótulo sem mudança: `.plain` escurece o selo durante o clique, e o guia de identidade da Apple não permite
+/// alterar o desenho. O foco pelo teclado e a ação seguem os do botão.
+private struct MusicBadgeButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { configuration.label }
 }
