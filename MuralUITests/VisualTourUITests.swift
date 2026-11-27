@@ -533,11 +533,10 @@ private final class Tour {
     }
 
     /// Rola o formulário dos Ajustes até o controle ficar à vista (a aba Geral é mais alta que a janela).
+    /// Leva o controle dos Ajustes à vista andando com o Tab: o formulário rola até o controle com o foco. A rolagem sintética do
+    /// teste não move o formulário dos Ajustes (o mesmo caminho de `CustomThemeLiveUITests`).
     private func reveal(_ target: XCUIElement) {
-        let form = app.scrollViews.containing(.any, identifier: target.identifier).firstMatch
-        for _ in 0..<8 where !target.isHittable {
-            (form.exists ? form : settingsWindow).scroll(byDeltaX: 0, deltaY: -200)
-        }
+        for _ in 0..<80 where !target.isHittable { app.typeKey(.tab, modifierFlags: []) }
     }
 
     // MARK: Preferências devolvidas
