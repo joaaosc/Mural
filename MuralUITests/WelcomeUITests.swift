@@ -15,6 +15,7 @@ final class WelcomeUITests: XCTestCase {
         addTeardownBlock { @MainActor in app.terminate() }
         app.launch()
         app.activate()
+        app.assertDefaultWindowSize()
         let draft = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
         XCTAssertTrue(draft.waitForExistence(timeout: 10), "sem abas, a barra lateral abre com o rascunho de exemplo")
         return app

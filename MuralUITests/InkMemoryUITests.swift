@@ -86,6 +86,7 @@ final class InkMemoryUITests: XCTestCase {
         ]
         app.launch()
         app.activate()
+        app.assertDefaultWindowSize()
         let folder = app.buttons["Fixture Folder 1"].firstMatch
         if !folder.waitForExistence(timeout: 2) {
             let fixtureEntry = app.buttons["welcome-draft-entry"].firstMatch

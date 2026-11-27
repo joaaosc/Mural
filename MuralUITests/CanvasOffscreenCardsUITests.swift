@@ -23,6 +23,7 @@ final class CanvasOffscreenCardsUITests: XCTestCase {
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTestingWindowWidth", "600", "-uiTesting"]
         app.launch()
         app.activate()
+        app.assertDefaultWindowSize(width: 600)
         openExampleBoardIfNeeded(in: app)
         let window = app.windows.firstMatch
         XCTAssertLessThan(window.frame.width, 700, "a janela deveria abrir estreita: \(window.frame)")

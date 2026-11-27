@@ -87,10 +87,13 @@ enum LaunchConfiguration {
     /// `-uiTestingWindowWidth N` (junto de `-uiTesting`): abre a janela com N pt de largura, para conferir a barra em
     /// janelas estreitas sem arrastar a borda (o arrasto no XCUITest é instável). Fora dos testes não vale.
     static func testWindowWidth(arguments: [String] = ProcessInfo.processInfo.arguments) -> CGFloat? {
-        guard ["-uiTesting", "-uiTestingKeep", "-manualTesting"].contains(where: arguments.contains),
-            let index = arguments.firstIndex(of: "-uiTestingWindowWidth"), index + 1 < arguments.count,
+        guard ["-uiTesting", "-uiTestingKeep", "-manualTesting"].contains(where: arguments.contains) else { return nil }
+        guard let index = arguments.firstIndex(of: "-uiTestingWindowWidth"), index + 1 < arguments.count,
             let width = Double(arguments[index + 1]), width >= 600
-        else { return nil }
+        else {
+            // Nos testes de interface a largura nunca vem de um quadro guardado nem de um gerenciador de janelas (mesma de `MuralApp`).
+            return arguments.contains("-manualTesting") ? nil : 1_240
+        }
         return min(width, 4_000)
     }
 

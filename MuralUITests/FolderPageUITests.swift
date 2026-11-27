@@ -38,6 +38,7 @@ final class FolderPageUITests: XCTestCase {
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-manualTesting", "-performanceFixture"]
         app.launch()
         app.activate()
+        app.assertDefaultWindowSize()
         let folder = app.buttons["Fixture Folder 1"].firstMatch
         if !folder.waitForExistence(timeout: 2) {
             let entry = app.buttons["welcome-draft-entry"].firstMatch

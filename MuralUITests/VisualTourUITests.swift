@@ -427,6 +427,7 @@ private final class Tour {
         app.launchArguments = arguments + ["-uiTesting"]
         app.launch()
         app.activate()
+        app.assertDefaultWindowSize(width: width.map { CGFloat($0) })
     }
 
     /// Sem abas a janela abre com a lista de murais à mostra: abre o rascunho de exemplo, que deixa a lista aberta.

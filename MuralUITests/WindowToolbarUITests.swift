@@ -18,6 +18,7 @@ final class WindowToolbarUITests: XCTestCase {
             ["-ApplePersistenceIgnoreState", "YES"] + extra + ["-uiTestingWindowWidth", "\(width)", "-uiTesting"]
         app.launch()
         app.activate()
+        app.assertDefaultWindowSize(width: CGFloat(width))
         let draft = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
         XCTAssertTrue(draft.waitForExistence(timeout: 10), "sem abas, a barra lateral abre com o rascunho de exemplo")
         draft.click()
@@ -288,6 +289,7 @@ final class WindowToolbarUITests: XCTestCase {
         app.launchArguments = arguments + ["-uiTesting"]
         app.launch()
         app.activate()
+        app.assertDefaultWindowSize(width: width.map { CGFloat($0) })
         for name in names {
             let row = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier BEGINSWITH 'saved-board-entry-'", name))
                 .firstMatch

@@ -18,6 +18,7 @@ final class VideoDetailUITests: XCTestCase {
             ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"] + (dark ? ["-appAppearance", "dark"] : [])
         app.launch()
         app.activate()
+        app.assertDefaultWindowSize()
         let exampleCard = app.buttons["The Cottage"].firstMatch
         if !exampleCard.waitForExistence(timeout: 2) {
             let draftEntry = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch

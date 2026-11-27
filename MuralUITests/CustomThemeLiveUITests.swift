@@ -20,6 +20,7 @@ final class CustomThemeLiveUITests: XCTestCase {
         if let appearance { app.launchArguments.insert(contentsOf: ["-appAppearance", appearance], at: 0) }
         app.launch()
         app.activate()
+        app.assertDefaultWindowSize()
         // Sem abas, a janela abre com a barra lateral e o rascunho de exemplo: abre-o, para a barra ter o botão de tema.
         let draftEntry = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
         XCTAssertTrue(draftEntry.waitForExistence(timeout: 10), "o rascunho de exemplo deveria aparecer na barra lateral")

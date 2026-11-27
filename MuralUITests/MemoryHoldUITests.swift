@@ -6,6 +6,7 @@ import XCTest
 final class MemoryHoldUITests: XCTestCase {
     private var environment: [String: String] { ProcessInfo.processInfo.environment }
 
+    @MainActor
     private func launch(_ arguments: [String]) throws -> XCUIApplication {
         try XCTSkipUnless(environment["MURAL_MEM"] == "1", "medição de memória: rode com TEST_RUNNER_MURAL_MEM=1")
         let app = XCUIApplication()
@@ -16,6 +17,7 @@ final class MemoryHoldUITests: XCTestCase {
         }
         app.launch()
         app.activate()
+        app.assertDefaultWindowSize()
         return app
     }
 
