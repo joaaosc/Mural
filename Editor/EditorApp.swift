@@ -117,26 +117,44 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
         AppAppearance.apply(AppAppearance.stored(in: AppAppearance.sharedPreferences()))
     }
 
-    /// O texto vai para o disco e só então o sistema pode encerrar o app (`.terminateLater`, respondido depois da gravação). Sem
-    /// pasta para o rascunho, sai direto. Antes, se o rascunho guardado não tem tudo, pergunta.
+    /// A pergunta a mostrar depois de responder "não sai" ao sistema (fora do laço da espera da saída).
+    private var pendingQuitQuestion: (TextEditorCloseQuestion, NSWindow)?
+
+    /// O texto vai para o disco e só então o sistema pode encerrar o app (`.terminateLater`, respondido depois da gravação): grava,
+    /// e só então decide se pergunta, com o resultado desta gravação. Sem pasta para o rascunho, sai direto.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let autosave = EditorAutosave.shared else { return .terminateNow }
-        // Pergunta só a quem pediu para sair com a janela à vista; a saída junto com o Buvard e a que vem do fechamento da janela
-        // (que já perguntou) não. A resposta volta pela folha: "Fechar…" pede a saída de novo, já confirmada.
-        if !followsMural, !quitConfirmed, let question = TextEditorSession.shared.closeQuestion,
-            let window = NSApp.windows.first(where: { $0.canBecomeMain && $0.isVisible })
-        {
-            // Com outra folha aberta (Inserir, o diálogo de fechar), a pergunta ficaria na fila, invisível: só um aviso sonoro.
-            if window.attachedSheet == nil { askBeforeQuitting(question, on: window) } else { NSSound.beep() }
-            return .terminateCancel
-        }
+        // Pode perguntar só quem pediu para sair com a janela aberta (na tela ou no Dock). A saída junto com o Buvard, a já
+        // confirmada e a que vem do fechamento da janela (já fora da tela, e o diálogo de fechar já perguntou) não perguntam.
+        let window =
+            followsMural || quitConfirmed
+            ? nil : NSApp.windows.first { $0.canBecomeMain && ($0.isVisible || $0.isMiniaturized) }
         MuralExitWatcher.logger.notice("Saindo: o rascunho é gravado antes")
         Task {
             await autosave.saveNow(TextEditorSession.shared.document)
+            // A decisão sai desta gravação, não da de até 1 s atrás. O Buvard pode ter saído no meio: então sai sem perguntar.
+            if let window, !followsMural, let question = TextEditorSession.shared.closeQuestion {
+                sender.reply(toApplicationShouldTerminate: false)
+                pendingQuitQuestion = (question, window)
+                // Só no modo padrão do laço: a folha não abre dentro da espera da saída, que acabou de ser respondida.
+                perform(#selector(presentPendingQuitQuestion), with: nil, afterDelay: 0)
+                return
+            }
             MuralExitWatcher.logger.notice("Rascunho gravado; o auxiliar sai")
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
+    }
+
+    @objc private func presentPendingQuitQuestion() {
+        guard let pending = pendingQuitQuestion else { return }
+        pendingQuitQuestion = nil
+        let (question, window) = pending
+        // O Buvard saiu entre a resposta e agora: o pedido de saída dele já está na fila.
+        guard !followsMural else { return }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        // Com outra folha aberta (Inserir, o diálogo de fechar), a pergunta ficaria na fila, invisível: só um aviso sonoro.
+        if window.attachedSheet == nil { askBeforeQuitting(question, on: window) } else { NSSound.beep() }
     }
 
     private func askBeforeQuitting(_ question: TextEditorCloseQuestion, on window: NSWindow) {
