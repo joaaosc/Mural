@@ -125,6 +125,66 @@ struct BoardSyncCoordinatorTests {
         try #require(try await setup.store.state(for: setup.boardID), "o estado do mural não está gravado")
     }
 
+    // MARK: Estado ilegível de um mural
+
+    /// Dois murais acompanhados na mesma loja e no mesmo host; o do estado ilegível vem primeiro na ordem por UUID.
+    private func twoTrackedBoards() async throws -> (unreadable: Setup, good: Setup) {
+        let first = try await makeSetup()
+        let unreadableID = BoardID(UUID(uuidString: "00000000-0000-0000-0000-000000000001")!)
+        let goodID = BoardID(UUID(uuidString: "00000000-0000-0000-0000-000000000002")!)
+        func tracked(_ id: BoardID) async throws -> Setup {
+            let setup = Setup(
+                root: first.root, boardID: id, zone: CloudZoneID(name: CloudSchema.zoneName(for: id)), host: first.host,
+                store: first.store, coordinator: first.coordinator)
+            await setup.host.add(id, name: "Casa", board: Board(items: [makeNote()]), itemsDirectory: setup.items)
+            try await accept(try await setup.coordinator.startTracking(id, cloud: setup.cloud), in: setup)
+            return setup
+        }
+        return (try await tracked(unreadableID), try await tracked(goodID))
+    }
+
+    /// Estraga o arquivo de estado do mural e devolve os bytes que ficaram nele.
+    private func corruptState(of setup: Setup) throws -> Data {
+        let url = setup.syncDirectory.appendingPathComponent("boards/\(setup.boardID.rawValue.uuidString).json")
+        let garbage = Data("{ isto não é JSON".utf8)
+        try garbage.write(to: url)
+        return garbage
+    }
+
+    @Test("Estado ilegível de um mural não impede o outro mural da mesma leva de receber a mudança")
+    func unreadableStateDoesNotHoldBackTheOtherBoardInTheSameBatch() async throws {
+        let (unreadable, good) = try await twoTrackedBoards()
+        defer { cleanUp(good) }
+        let garbage = try corruptState(of: unreadable)
+        let arrived = makeNote("Chegou", x: 30)
+        let layer = (try await storedState(good).layers.values.max() ?? 0) + 1
+
+        await #expect(throws: SyncMetadataStoreError.self) {
+            try await good.coordinator.handleFetched(
+                saved: [
+                    try serverCard(arrived, layer: layer, mark: "s-1", in: unreadable),
+                    try serverCard(arrived, layer: layer, mark: "s-1", in: good),
+                ], deleted: [])
+        }
+
+        #expect(await good.host.board(good.boardID).items.contains { $0.id == arrived.id })
+        let url = unreadable.syncDirectory.appendingPathComponent("boards/\(unreadable.boardID.rawValue.uuidString).json")
+        #expect(try Data(contentsOf: url) == garbage, "o arquivo ilegível não é regravado")
+    }
+
+    @Test("Estado ilegível de um mural não tira os outros da busca completa")
+    func unreadableStateDoesNotHoldBackTheOtherBoardsFullFetch() async throws {
+        let (unreadable, good) = try await twoTrackedBoards()
+        defer { cleanUp(good) }
+        await good.host.failNextApply()
+        _ = try await good.coordinator.handleFetched(
+            saved: [try serverCard(makeNote("Chegou", x: 30), layer: 9, mark: "s-1", in: good)], deleted: [])
+        #expect(try await storedState(good).needsFullFetch)
+        _ = try corruptState(of: unreadable)
+
+        #expect(try await good.coordinator.zonesNeedingFullFetch() == [good.zone])
+    }
+
     // MARK: Murais acompanhados
 
     @Test("Cada coordenador lista só os murais do seu banco e não aceita acompanhar um mural de outro banco")

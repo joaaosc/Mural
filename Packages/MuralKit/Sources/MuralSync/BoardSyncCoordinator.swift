@@ -1,5 +1,6 @@
 import Foundation
 import MuralKit
+import OSLog
 
 // O modelo de eventos imita o do `CKSyncEngine`: o motor diz ao coordenador o que foi enviado (`handleSent`), o que falhou
 // (`SyncSaveFailure`) e o que chegou (`handleFetched`, `handleZoneDeleted`), e o coordenador responde com o que continua pendente
@@ -360,44 +361,52 @@ public actor BoardSyncCoordinator {
         defer { releaseEventLock() }
 
         var pending = Set<PendingChange>()
+        // Um mural que falha não segura os outros da leva; o erro volta no fim para o motor não trocar a fila deste evento (ele
+        // tiraria as pendências do mural que falhou).
+        var firstError: (any Error)?
         for case (let id, var batch) in Self.batches(saved: saved, deleted: deleted, failures: failures) {
-            guard var state = try await loadState(for: id) else { continue }
-            if batch.failures.contains(where: { if case .zoneErasedByUser = $0 { true } else { false } }) {
-                try await remove(id, reason: .cloudDataErased)
-                continue
-            }
-            if batch.failures.contains(where: { if case .zoneMissing = $0 { true } else { false } }) {
-                // No banco privado, a zona que falta num envio não prova que o mural foi apagado em outro Mac: a criação dela pode
-                // ter falhado (cota) ou o app ter caído antes. O mural sai do iCloud e fica no Mac; o apagamento de verdade chega
-                // pela busca (`handleZoneDeleted`). No compartilhado, a zona é do dono e sumiu para quem a recebeu.
-                try await remove(id, reason: scope == .private ? .cloudDataErased : .zoneDeleted)
-                continue
-            }
-
-            // O que o iCloud aceitou vale mesmo que o resto do lote tenha falhado, e fica gravado antes de esperar o host.
-            if !batch.saved.isEmpty || !batch.deleted.isEmpty {
-                try SyncCore.confirmSaved(batch.saved, into: &state)
-                SyncCore.confirmDeleted(batch.deleted, into: &state)
-                try await commit(state, for: id)
-            }
-
-            var serverRecords: [CloudRecord] = []
-            var vanished: [CloudRecordID] = []
-            for failure in batch.failures {
-                switch failure {
-                case .conflict(let serverRecord): serverRecords.append(serverRecord)
-                case .unknownItem(let recordID): vanished.append(recordID)
-                case .quotaExceeded, .permission, .other, .tooLarge, .zoneMissing, .zoneErasedByUser: break
+            do {
+                guard var state = try await loadState(for: id) else { continue }
+                if batch.failures.contains(where: { if case .zoneErasedByUser = $0 { true } else { false } }) {
+                    try await remove(id, reason: .cloudDataErased)
+                    continue
                 }
-            }
-            if !serverRecords.isEmpty || !vanished.isEmpty {
-                try await receive(serverRecords, deleted: vanished, into: &state, for: id)
-            }
+                if batch.failures.contains(where: { if case .zoneMissing = $0 { true } else { false } }) {
+                    // No banco privado, a zona que falta num envio não prova que o mural foi apagado em outro Mac: a criação dela
+                    // pode ter falhado (cota) ou o app ter caído antes. O mural sai do iCloud e fica no Mac; o apagamento de verdade
+                    // chega pela busca (`handleZoneDeleted`). No compartilhado, a zona é do dono e sumiu para quem a recebeu.
+                    try await remove(id, reason: scope == .private ? .cloudDataErased : .zoneDeleted)
+                    continue
+                }
 
-            batch.failures = await holdBackTooLarge(batch.failures, for: id)
-            noteSendOutcome(of: batch, for: id)
-            pending.formUnion(await pendingChanges(for: id, state: state))
+                // O que o iCloud aceitou vale mesmo que o resto do lote tenha falhado, e fica gravado antes de esperar o host.
+                if !batch.saved.isEmpty || !batch.deleted.isEmpty {
+                    try SyncCore.confirmSaved(batch.saved, into: &state)
+                    SyncCore.confirmDeleted(batch.deleted, into: &state)
+                    try await commit(state, for: id)
+                }
+
+                var serverRecords: [CloudRecord] = []
+                var vanished: [CloudRecordID] = []
+                for failure in batch.failures {
+                    switch failure {
+                    case .conflict(let serverRecord): serverRecords.append(serverRecord)
+                    case .unknownItem(let recordID): vanished.append(recordID)
+                    case .quotaExceeded, .permission, .other, .tooLarge, .zoneMissing, .zoneErasedByUser: break
+                    }
+                }
+                if !serverRecords.isEmpty || !vanished.isEmpty {
+                    try await receive(serverRecords, deleted: vanished, into: &state, for: id)
+                }
+
+                batch.failures = await holdBackTooLarge(batch.failures, for: id)
+                noteSendOutcome(of: batch, for: id)
+                pending.formUnion(await pendingChanges(for: id, state: state))
+            } catch {
+                firstError = firstError ?? error
+            }
         }
+        if let firstError { throw firstError }
         return pending
     }
 
@@ -409,11 +418,19 @@ public actor BoardSyncCoordinator {
         defer { releaseEventLock() }
 
         var pending = Set<PendingChange>()
+        // Um mural que falha não segura os outros da leva; o erro volta no fim para o motor não trocar a fila deste evento (ele
+        // tiraria as pendências do mural que falhou).
+        var firstError: (any Error)?
         for (id, batch) in Self.batches(saved: saved, deleted: deleted, failures: []) {
-            guard var state = try await loadState(for: id) else { continue }
-            try await receive(batch.saved, deleted: batch.deleted, into: &state, for: id)
-            pending.formUnion(await pendingChanges(for: id, state: state))
+            do {
+                guard var state = try await loadState(for: id) else { continue }
+                try await receive(batch.saved, deleted: batch.deleted, into: &state, for: id)
+                pending.formUnion(await pendingChanges(for: id, state: state))
+            } catch {
+                firstError = firstError ?? error
+            }
         }
+        if let firstError { throw firstError }
         return pending
     }
 
@@ -431,7 +448,15 @@ public actor BoardSyncCoordinator {
     public func zonesNeedingFullFetch() async throws -> [CloudZoneID] {
         var zones: [CloudZoneID] = []
         for id in try await store.boardIDs() where !suspendedBoards.contains(id) {
-            guard let state = try await loadState(for: id), state.needsFullFetch || state.isAwaitingFirstFetch else { continue }
+            let state: BoardSyncState?
+            do {
+                state = try await loadState(for: id)
+            } catch SyncMetadataStoreError.corrupted(let message) {
+                // O estado ilegível de um mural não tira os outros da busca completa; ele não é lido nem regravado.
+                Logger.sync.error("Estado do mural \(id.rawValue.uuidString, privacy: .public) ilegível: \(message, privacy: .public)")
+                continue
+            }
+            guard let state, state.needsFullFetch || state.isAwaitingFirstFetch else { continue }
             zones.append(CloudZoneID(name: state.cloud.zoneName, ownerName: state.cloud.zoneOwnerName))
         }
         return zones
