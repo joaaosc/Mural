@@ -73,6 +73,18 @@ struct AppPurchaseVerificationTests {
         #expect(!verification.isChecking)
     }
 
+    @Test("A seção de compra fica à mostra depois de uma consulta sem rede que sucede uma não validada")
+    func attentionSticksAfterOfflineCheck() async {
+        var results: [Result<AppPurchaseVerification.Status, URLError>] = [
+            .success(.unverified), .failure(URLError(.notConnectedToInternet)),
+        ]
+        let verification = AppPurchaseVerification { _ in try results.removeFirst().get() }
+        await verification.check()
+        await verification.check()
+        #expect(verification.status == .unavailable)
+        #expect(verification.hasNeededAttention)
+    }
+
     @Test("Cancelamento mantém o resultado anterior; falha de verificação o substitui")
     func preservesStatusOnlyOnCancellation() async {
         var calls = 0

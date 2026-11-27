@@ -30,6 +30,9 @@ final class AppPurchaseVerification {
     /// conferir a seção dos Ajustes.
     private(set) var status: Status = LaunchConfiguration.showsUnverifiedPurchase ? .unverified : .notChecked
     private(set) var isChecking = false
+    /// A compra já pediu atenção nesta execução: a seção dos Ajustes fica à mostra até o app fechar, e uma consulta seguinte sem
+    /// rede (`unavailable`) não a tira da tela. Com a compra verificada depois, ela mostra "Compra verificada pela App Store.".
+    private(set) var hasNeededAttention = LaunchConfiguration.showsUnverifiedPurchase
     @ObservationIgnored private let read: (Bool) async throws -> Status
 
     init(read: @escaping (Bool) async throws -> Status = AppPurchaseVerification.readStore) {
@@ -44,6 +47,7 @@ final class AppPurchaseVerification {
             let result = try await read(refresh)
             try Task.checkCancellation()
             status = result
+            if result.needsAttention { hasNeededAttention = true }
         } catch is CancellationError {
             // Cancelar a tarefa não invalida o resultado anterior.
         } catch StoreKitError.userCancelled {
