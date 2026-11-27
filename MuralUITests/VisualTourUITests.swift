@@ -736,7 +736,9 @@ private final class Tour {
         var box = CGRect(x: 0, y: 0, width: 612, height: 792)
         guard let context = CGContext(url as CFURL, mediaBox: &box, nil) else { throw TourFailure("não foi possível criar o PDF de teste") }
         let pages = [
-            "Primeira página sobre o Buvard: um quadro para guardar ideias.",
+            // "mural" tem de aparecer aqui também: a parada 13 busca "MURAL" e espera "1 de 2" (com o nome do app no lugar da
+            // palavra, a busca achava só a da página 2).
+            "Primeira página sobre o Buvard: um mural para guardar ideias.",
             "Segunda página com outra menção ao mural, em minúsculas.",
             "Terceira página, sem nenhuma das palavras buscadas.",
         ]
