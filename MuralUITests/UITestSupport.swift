@@ -22,4 +22,19 @@ extension XCUIApplication {
             "janela de teste com \(frame); esperado \(expected). Um gerenciador de janelas (AeroSpace, Rectangle, Stage Manager) ou uma tela menor que a janela muda o tamanho: desligue-o antes do lote",
             file: file, line: line)
     }
+
+    /// O item `title` da barra de menus, pronto para o clique. A barra de menus do sistema pode ficar escondida (aparece só com o
+    /// ponteiro no topo da tela): o ponteiro vai ao topo, e o teste espera o item poder ser clicado.
+    @MainActor
+    func revealedMenuBarItem(_ title: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let menuBar = menuBars.firstMatch
+        XCTAssertTrue(menuBar.waitForExistence(timeout: 5), "a barra de menus do app deveria existir", file: file, line: line)
+        menuBar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).hover()
+        let item = menuBars.menuBarItems[title].firstMatch
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: item)
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [hittable], timeout: 5), .completed, "o menu \(title) deveria aparecer no topo da tela",
+            file: file, line: line)
+        return item
+    }
 }

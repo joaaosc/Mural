@@ -32,8 +32,15 @@ final class EditorHelperUITests: XCTestCase {
     /// O auxiliar de dentro do Buvard em teste, fechado antes de começar.
     @MainActor
     private func helper() throws -> XCUIApplication {
-        let muralURL = try XCTUnwrap(
-            NSRunningApplication.runningApplications(withBundleIdentifier: "com.joaocosta.Mural").first?.bundleURL)
+        // O caminho do auxiliar vem do Buvard em teste aberto. Rodado sozinho, sem um teste antes que o deixou aberto, o Buvard é
+        // aberto aqui só para isso e fechado de novo (`XCUIApplication` não diz onde está o app; procurar pelo identificador
+        // acharia a cópia instalada).
+        func running() -> URL? {
+            NSRunningApplication.runningApplications(withBundleIdentifier: "com.joaocosta.Mural").first?.bundleURL
+        }
+        let opened = running() == nil ? launch() : nil
+        let muralURL = try XCTUnwrap(running())
+        opened?.terminate()
         let editor = XCUIApplication(url: muralURL.appending(path: "Contents/Helpers/\(helperName).app"))
         editor.terminate()
         return editor
@@ -345,10 +352,10 @@ final class EditorHelperUITests: XCTestCase {
         waitLinkEnabled(true, "⌃⌘P de novo volta ao Markdown")
 
         // O mesmo pelo menu Formatar.
-        editor.menuBars.menuBarItems["Formatar"].click()
+        editor.revealedMenuBarItem("Formatar").click()
         editor.menuItems["Mostrar formatado"].firstMatch.click()
         waitLinkEnabled(false, "o item do menu Formatar mostra o texto formatado")
-        editor.menuBars.menuBarItems["Formatar"].click()
+        editor.revealedMenuBarItem("Formatar").click()
         editor.menuItems["Mostrar formatado"].firstMatch.click()
         waitLinkEnabled(true, "o item do menu Formatar volta ao Markdown")
     }

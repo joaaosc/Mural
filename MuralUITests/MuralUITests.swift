@@ -2701,15 +2701,7 @@ final class MuralUITests: XCTestCase {
             app.descendants(matching: .any)["selection-bar"].firstMatch.waitForExistence(timeout: 5),
             "com cartões marcados, a barra do seletor aparece")
 
-        // A barra de menus do sistema pode ficar escondida: o ponteiro no topo da tela a revela antes do clique (como em
-        // `DrawingUITests.chooseDrawMenu`).
-        let menuBar = app.menuBars.firstMatch
-        XCTAssertTrue(menuBar.waitForExistence(timeout: 5), "a barra de menus do app deveria existir")
-        menuBar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).hover()
-        let cardMenu = app.menuBars.menuBarItems["Cartão"].firstMatch
-        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: cardMenu)
-        XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 5), .completed, "o menu Cartão deveria aparecer no topo da tela")
-        cardMenu.click()
+        app.revealedMenuBarItem("Cartão").click()
         let moveMenu = app.menuItems["Mover Marcados para a Pasta"]
         XCTAssertTrue(moveMenu.waitForExistence(timeout: 5))
         moveMenu.hover()
