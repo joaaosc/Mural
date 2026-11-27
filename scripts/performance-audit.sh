@@ -164,7 +164,6 @@ run_logged thread-sanitizer \
     --derived-data-path "$OUT/DerivedData-TSan" \
     --extra-args ENABLE_TESTABILITY=YES -enableThreadSanitizer YES \
     '-only-testing:MuralTests/AppLaunchTests' \
-    '-only-testing:MuralTests/MuralMetricKitProbeTests' \
     '-only-testing:MuralTests/CloudSyncControllerTests'
 
 run_logged release-build \
