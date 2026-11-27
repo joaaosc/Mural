@@ -15,7 +15,7 @@ struct EmbeddedCardPhaseBadge: View {
             }
         }
         .frame(width: 26, height: 26)
-        .background(.regularMaterial, in: .circle)
+        .roundCardButtonBackground()
         .padding(6)
         .accessibilityHidden(true)
     }

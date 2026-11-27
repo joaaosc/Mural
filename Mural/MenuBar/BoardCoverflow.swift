@@ -170,7 +170,7 @@ struct BoardCoverflow: View {
                 .font(.system(size: 12, weight: .semibold))
                 .symbolEffect(.variableColor.iterative.reversing, isActive: nowPlaying.phase == .playing && !reduceMotion)
                 .frame(width: 26, height: 26)
-                .background(.regularMaterial, in: .circle)
+                .roundCardButtonBackground()
                 .padding(6)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)

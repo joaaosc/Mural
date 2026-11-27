@@ -110,7 +110,7 @@ struct NoteFileImageView: View {
             .font(.caption.weight(.semibold))
             .foregroundStyle(.secondary)
             .frame(width: 24, height: 24)
-            .background(.regularMaterial, in: .circle)
+            .roundCardButtonBackground()
             .padding(6)
             .contentShape(.rect)
             .pointerStyle(.frameResize(position: .bottomTrailing))
