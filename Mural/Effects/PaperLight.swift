@@ -17,6 +17,11 @@ nonisolated enum PaperLight {
     /// no último quadro, sem relógio. Com o mural parado, o relógio dela puxava ~87 atualizações dos controles de vidro da janela por
     /// quadro (13 % de um núcleo em repouso); 8 s bastam para a luz se firmar sem ficar custando para sempre.
     static let restDelay: Duration = .seconds(8)
+    /// A luz já descansou desde a última atividade no papel. Vale para o processo: a camada nasce de novo a cada troca de aba e
+    /// não saberia que a anterior já tinha parado. Rolar, pinçar ou arrastar esquece (o ciclo inteiro volta).
+    @MainActor static var hasRested = false
+    /// Quanto a luz anda antes de descansar: nada, se já descansou (troca de aba, pasta fechada, janela de volta).
+    static func restAfter(hasRested: Bool) -> Duration { hasRested ? .zero : restDelay }
     /// Entrar devagar, sair rápido: sair rápido é o que tira o filtro do caminho de quem começou a rolar.
     static let fadeInDuration = 1.6
     static let fadeOutDuration = 0.3
@@ -157,10 +162,17 @@ struct PaperLightLayer: View {
             guard allowed else { return }
             try? await Task.sleep(for: PaperLight.resumeDelay)
             guard !Task.isCancelled else { return }
-            apply(PaperLight.stage(allowed: true, quietFor: PaperLight.resumeDelay))
+            apply(
+                PaperLight.stage(
+                    allowed: true, quietFor: PaperLight.resumeDelay,
+                    restAfter: PaperLight.restAfter(hasRested: PaperLight.hasRested)))
+            guard !PaperLight.hasRested else { return }
             try? await Task.sleep(for: PaperLight.restDelay)
             guard !Task.isCancelled else { return }
             apply(PaperLight.stage(allowed: true, quietFor: PaperLight.resumeDelay + PaperLight.restDelay))
+        }
+        .onChange(of: activity.isBusy) { _, busy in
+            if busy { PaperLight.hasRested = false }
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
@@ -181,6 +193,9 @@ struct PaperLightLayer: View {
             // Congela no instante atual: o quadro parado é o mesmo que o último do relógio.
             phase.pause(at: .now)
             isAnimating = false
+            // Aparece já parada, sem os 1,6 s de entrada: a variação é de 3 % e quem já a viu andar não perde nada.
+            if !isShown { isShown = true }
+            PaperLight.hasRested = true
         }
     }
 }

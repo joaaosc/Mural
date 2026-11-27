@@ -85,6 +85,22 @@ struct PaperLightTests {
         #expect(PaperLight.stage(allowed: true, quietFor: calm + .seconds(2), restAfter: .seconds(2)) == .resting)
     }
 
+    @Test("Depois de descansar, aparecer de novo (aba, pasta, janela) não anda; atividade anda")
+    func restedLightDoesNotWalkAgain() {
+        var hasRested = false
+        var walks = 0
+        for _ in 0..<5 {  // cinco trocas de aba ou pastas fechadas
+            if PaperLight.stage(
+                allowed: true, quietFor: PaperLight.resumeDelay, restAfter: PaperLight.restAfter(hasRested: hasRested)) == .animating
+            {
+                walks += 1
+            }
+            hasRested = true
+        }
+        #expect(walks == 1)
+        #expect(PaperLight.restAfter(hasRested: false) == PaperLight.restDelay)
+    }
+
     @Test("O tempo do shader soma só os trechos em que a luz andou: parar e voltar não dá salto")
     func phaseIsContinuousAcrossRest() {
         let t0 = Date(timeIntervalSinceReferenceDate: 1000)
