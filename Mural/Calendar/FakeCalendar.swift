@@ -55,6 +55,9 @@ final class FakeCalendar: CalendarProviding {
         changeCount += 1
     }
 
+    /// Simula uma mudança feita no app Calendário.
+    func simulateChange() { changeCount += 1 }
+
     /// Acrescenta um evento (por exemplo, outra ocorrência de um evento repetido, com o mesmo identificador).
     func add(_ event: CalendarEvent) {
         events.append(event)

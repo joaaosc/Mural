@@ -1382,9 +1382,12 @@ final class BoardWindowSession {
         return created.map(\.id)
     }
 
-    /// Volta ao app ou ao mural (troca de aba): relê SEMPRE. O aviso do EventKit (`changeCount`) pode se perder (mural em aba de
-    /// fundo, janela fechada) e o cartão não pode ficar diferente do app Lembretes; a rede de segurança de 60 s deixou de valer.
-    func refreshRemindersOnReturn() async { await refreshReminders() }
+    /// Troca de aba: relê só se o app avisou mudança desde a última conferência; o contador é do provedor compartilhado e não se
+    /// perde com a aba no fundo. Voltar ao app usa `refreshReminders`, que relê sempre.
+    func refreshRemindersOnReturn() async {
+        guard hasUncheckedReminderChanges else { return }
+        await refreshReminders()
+    }
 
     /// Confere cada cartão de lembrete com o app Lembretes e atualiza o que mudou ou sumiu. Uma passagem por vez (`SystemSyncGate`).
     func refreshReminders() async {

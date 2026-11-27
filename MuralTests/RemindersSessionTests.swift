@@ -132,14 +132,29 @@ struct RemindersSessionTests {
         #expect(model.item(id: id)?.reminder?.isMissing == true)
     }
 
-    @Test("voltar ao app ou à aba relê os lembretes na hora, sem esperar o minuto")
-    func returnRereadsAlways() async throws {
+    @Test("voltar ao app relê os lembretes na hora, mesmo sem aviso novo")
+    func appReturnRereadsAlways() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, fake) = try await makeSession(directory: directory)
+        let snapshot = await firstSnapshot(fake)
+        _ = try #require(session.addReminders([snapshot]).first)
+        await session.refreshReminders()
+        await session.refreshReminders()
+        #expect(fake.lookupCalls == 2)
+    }
+
+    @Test("trocar de aba relê os lembretes só depois de um aviso do app")
+    func tabReturnRereadsOnlyAfterAChange() async throws {
         let directory = try root()
         defer { try? FileManager.default.removeItem(at: directory) }
         let (session, fake) = try await makeSession(directory: directory)
         let snapshot = await firstSnapshot(fake)
         _ = try #require(session.addReminders([snapshot]).first)
         await session.refreshRemindersOnReturn()
+        await session.refreshRemindersOnReturn()
+        #expect(fake.lookupCalls == 1)
+        fake.simulateChange()
         await session.refreshRemindersOnReturn()
         #expect(fake.lookupCalls == 2)
     }
@@ -153,7 +168,7 @@ struct RemindersSessionTests {
         for snapshot in snapshots { fake.add(snapshot) }
         _ = session.addReminders(snapshots)
         fake.lookupDelay = .milliseconds(2)
-        let triggers = (0..<3).map { _ in Task { await session.refreshRemindersOnReturn() } }
+        let triggers = (0..<3).map { _ in Task { await session.refreshReminders() } }
         for trigger in triggers { await trigger.value }
         #expect(fake.lookupCalls >= 25)
         #expect(fake.lookupCalls <= 50, "consultas: \(fake.lookupCalls)")

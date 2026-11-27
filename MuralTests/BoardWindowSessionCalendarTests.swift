@@ -52,14 +52,29 @@ struct BoardWindowSessionCalendarTests {
         #expect(item.appLink?.event == first.info)
     }
 
-    @Test("voltar ao app ou à aba relê os eventos na hora, sem esperar o minuto")
-    func returnRereadsAlways() async throws {
+    @Test("voltar ao app relê os eventos na hora, mesmo sem aviso novo")
+    func appReturnRereadsAlways() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, fake) = try await makeSession(directory: directory)
+        let first = try #require(fake.events.first)
+        _ = try #require(session.addCalendarEvents([first], into: nil).first)
+        await session.refreshCalendarEvents()
+        await session.refreshCalendarEvents()
+        #expect(fake.lookupCalls == 2)
+    }
+
+    @Test("trocar de aba relê os eventos só depois de um aviso do app")
+    func tabReturnRereadsEventsOnlyAfterAChange() async throws {
         let directory = try root()
         defer { try? FileManager.default.removeItem(at: directory) }
         let (session, fake) = try await makeSession(directory: directory)
         let first = try #require(fake.events.first)
         _ = try #require(session.addCalendarEvents([first], into: nil).first)
         await session.refreshCalendarEventsOnReturn()
+        await session.refreshCalendarEventsOnReturn()
+        #expect(fake.lookupCalls == 1)
+        fake.simulateChange()
         await session.refreshCalendarEventsOnReturn()
         #expect(fake.lookupCalls == 2)
     }
@@ -79,7 +94,7 @@ struct BoardWindowSessionCalendarTests {
         for event in events { fake.add(event) }
         _ = session.addCalendarEvents(events, into: nil)
         let before = fake.lookupCalls
-        let triggers = (0..<3).map { _ in Task { await session.refreshCalendarEventsOnReturn() } }
+        let triggers = (0..<3).map { _ in Task { await session.refreshCalendarEvents() } }
         for trigger in triggers { await trigger.value }
         let used = fake.lookupCalls - before
         #expect(used >= 25)
