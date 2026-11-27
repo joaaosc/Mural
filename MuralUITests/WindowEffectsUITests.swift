@@ -87,9 +87,11 @@ final class WindowEffectsUITests: XCTestCase {
         // A aba Geral é mais alta que a janela dos Ajustes e o `ScrollView` do formulário não dá ponto de clique ao teste: o
         // seletor fica fora da tela, então o teste confere a existência e a frase (lida sem clique). A troca de nível em si é uma
         // preferência (`@AppStorage`) e as frases de cada nível têm teste de unidade.
+        XCTAssertTrue(explanation.waitForExistence(timeout: 5), "a frase do nível fica abaixo do seletor")
+        // A frase é um elemento de texto: no macOS o texto dele chega ao teste como valor, e não como rótulo.
+        let phrase = [explanation.value as? String, explanation.label].compactMap(\.self).first { !$0.isEmpty } ?? ""
         XCTAssertTrue(
-            explanation.waitForExistence(timeout: 5) && explanation.label.contains("Respostas de luz e movimento"),
-            "o nível padrão é Completos, com a frase dele: \(explanation.label)")
+            phrase.contains("Respostas de luz e movimento"), "o nível padrão é Completos, com a frase dele: \(phrase)")
         app.typeKey("w", modifierFlags: .command)
     }
 }
