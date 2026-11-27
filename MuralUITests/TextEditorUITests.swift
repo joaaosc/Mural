@@ -433,40 +433,6 @@ final class TextEditorUITests: XCTestCase {
         waitEnabled("editor-toolbar-paragraph", true, "o seletor de estilo volta no modo Markdown")
     }
 
-    /// "Mostrar formatado" (⌃⌘P) no menu Formatar alterna o modo: a marca do menu não chega ao teste, então a prova é o efeito, o botão
-    /// do link desligado no modo Formatado.
-    @MainActor
-    func testShowFormattedTogglesTheModeFromTheMenu() throws {
-        let app = launch()
-        openEditorFromMenu(in: app)
-        let window = editorWindow(in: app)
-        XCTAssertTrue(window.waitForExistence(timeout: 10), "a janela do editor deveria abrir")
-        let field = window.textViews.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.click()
-        field.typeText("Oi **negrito**")
-        let link = window.descendants(matching: .any)["editor-toolbar-link"].firstMatch
-        func waitLinkEnabled(_ expected: Bool, _ message: String) {
-            let enabled = XCTNSPredicateExpectation(
-                predicate: NSPredicate { _, _ in link.exists && link.isEnabled == expected }, object: nil)
-            XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed, message)
-        }
-        waitLinkEnabled(true, "no modo Markdown o link está ativo")
-
-        app.typeKey("p", modifierFlags: [.control, .command])
-        waitLinkEnabled(false, "⌃⌘P mostra o texto formatado e desliga o link")
-        app.typeKey("p", modifierFlags: [.control, .command])
-        waitLinkEnabled(true, "⌃⌘P de novo volta ao Markdown")
-
-        // O mesmo pelo menu Formatar.
-        app.menuBars.menuBarItems["Formatar"].click()
-        app.menuItems["Mostrar formatado"].firstMatch.click()
-        waitLinkEnabled(false, "o item do menu Formatar mostra o texto formatado")
-        app.menuBars.menuBarItems["Formatar"].click()
-        app.menuItems["Mostrar formatado"].firstMatch.click()
-        waitLinkEnabled(true, "o item do menu Formatar volta ao Markdown")
-    }
-
     /// O foco do teclado não é propriedade pública do elemento no macOS: só aparece na linha "Attributes:" da descrição de
     /// depuração dele (as linhas seguintes citam os ancestrais, que também podem estar marcados).
     nonisolated private static func isKeyboardFocused(_ debugDescription: String) -> Bool {

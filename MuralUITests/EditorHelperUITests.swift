@@ -318,6 +318,41 @@ final class EditorHelperUITests: XCTestCase {
         closeEmpty(editor, field: field)
     }
 
+    /// "Mostrar formatado" (⌃⌘P) no menu Formatar do Editor alterna o modo: a marca do menu não chega ao teste, então a prova é o efeito,
+    /// o botão do link desligado no modo Formatado. O menu só existe aqui (no Buvard, o Formatar é do app e não tem o item).
+    @MainActor
+    func testShowFormattedTogglesTheModeFromTheMenu() throws {
+        let editor = try helper()
+        launchAlone(editor)
+        let window = editor.windows[helperName].firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 15), "a janela do auxiliar deveria abrir")
+        let field = window.textViews.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        try skipIfTheHelperKeepsADraft(field)
+        write("Oi **negrito**", in: editor, field: field)
+        defer { closeEmpty(editor, field: field) }
+        let link = window.descendants(matching: .any)["editor-toolbar-link"].firstMatch
+        func waitLinkEnabled(_ expected: Bool, _ message: String) {
+            let enabled = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in link.exists && link.isEnabled == expected }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed, message)
+        }
+        waitLinkEnabled(true, "no modo Markdown o link está ativo")
+
+        editor.typeKey("p", modifierFlags: [.control, .command])
+        waitLinkEnabled(false, "⌃⌘P mostra o texto formatado e desliga o link")
+        editor.typeKey("p", modifierFlags: [.control, .command])
+        waitLinkEnabled(true, "⌃⌘P de novo volta ao Markdown")
+
+        // O mesmo pelo menu Formatar.
+        editor.menuBars.menuBarItems["Formatar"].click()
+        editor.menuItems["Mostrar formatado"].firstMatch.click()
+        waitLinkEnabled(false, "o item do menu Formatar mostra o texto formatado")
+        editor.menuBars.menuBarItems["Formatar"].click()
+        editor.menuItems["Mostrar formatado"].firstMatch.click()
+        waitLinkEnabled(true, "o item do menu Formatar volta ao Markdown")
+    }
+
     // MARK: Saída com imagem que ficou de fora do rascunho
 
     /// Põe um PNG de 16×8 na área de transferência e cola `count` vezes no campo: com mais de 50 imagens, a que passa do teto fica de
