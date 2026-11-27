@@ -21,6 +21,8 @@ struct PaperCardDifferentiateTests {
 
     @Test("Com a opção ligada a nota tingida desenha a bolinha; desligada, não muda nada")
     func tintedNoteGetsTheDot() throws {
+        // A primeira renderização do processo prepara fontes e caches e pode sair alguns pixels diferente: descartada.
+        _ = try render(tint: .red, differentiate: false)
         let plain = try render(tint: .red, differentiate: false)
         let differentiated = try render(tint: .red, differentiate: true)
         #expect(plain != differentiated, "ligar \"Diferenciar sem cor\" muda o desenho da nota tingida")
@@ -28,6 +30,8 @@ struct PaperCardDifferentiateTests {
 
     @Test("Nota sem cor não ganha bolinha com a opção ligada")
     func untintedNoteStaysTheSame() throws {
+        // A primeira renderização do processo prepara fontes e caches e pode sair alguns pixels diferente: descartada.
+        _ = try render(tint: nil, differentiate: false)
         let plain = try render(tint: nil, differentiate: false)
         let differentiated = try render(tint: nil, differentiate: true)
         #expect(plain == differentiated)
