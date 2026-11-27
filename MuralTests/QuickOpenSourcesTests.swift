@@ -40,6 +40,13 @@ struct QuickOpenSourcesTests {
         }
     }
 
+    @Test("Foto e vídeo sem título ficam fora do ⌘K; com título entram")
+    func untitledMediaIsLeftOutOfQuickOpen() {
+        #expect(QuickOpenSources.listedTitle(of: BoardItem(kind: .image, title: "")) == nil)
+        #expect(QuickOpenSources.listedTitle(of: BoardItem(kind: .video, title: "  ")) == nil)
+        #expect(QuickOpenSources.listedTitle(of: BoardItem(kind: .image, title: " Praia ")) == "Praia")
+    }
+
     @Test("Dez mil cartões em três níveis de pasta montam as trilhas sem custo quadrático")
     func tenThousandCardsBuildQuickly() {
         let top = BoardItem(kind: .folder, title: "Nível 1")

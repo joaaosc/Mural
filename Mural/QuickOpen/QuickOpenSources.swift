@@ -31,6 +31,13 @@ enum QuickOpenSources {
         }
     }
 
+    /// O título com que o cartão entra no ⌘K; `nil` sem título: foto e vídeo sem título ficam de fora, para não encher a lista de
+    /// linhas iguais ("Foto", "Foto"…).
+    static func listedTitle(of item: BoardItem) -> String? {
+        let title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return title.isEmpty ? nil : title
+    }
+
     /// Os cartões do mural da frente, pastas inclusas; o detalhe é a trilha de pastas em que o cartão está.
     private static func cards(in tabs: MuralTabs) -> [QuickOpenItem] {
         guard let tab = tabs.selected, let model = tab.session.model else { return [] }
@@ -40,8 +47,7 @@ enum QuickOpenSources {
         let boardName = tab.title
         let trails = folderTrails(in: board)
         return board.items.compactMap { item in
-            let title = CardAccessibilityValue.name(for: item).trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !title.isEmpty else { return nil }
+            guard let title = Self.listedTitle(of: item) else { return nil }
             let folders = trails[item.id] ?? ""
             let document = SearchDocument(locating: item.id, kind: item.kind, title: title, in: boardID, boardName: boardName)
             return QuickOpenItem(
