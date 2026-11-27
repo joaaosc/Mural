@@ -25,6 +25,8 @@ struct NameSheet: View {
             Text(title).font(.headline)
             TextField(placeholder, text: $text)
                 .textFieldStyle(.roundedBorder)
+                // O texto de exemplo some ao digitar e não conta como descrição para o VoiceOver.
+                .accessibilityLabel(Text(placeholder))
                 .focused($fieldHasFocus)
             if let hint {
                 Text(hint).font(.callout).foregroundStyle(.secondary)
