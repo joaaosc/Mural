@@ -989,6 +989,7 @@ final class BoardWindowSession {
         let prepared = await SecurityScopedAccess.withAccess(to: urls) {
             await model.prepareFiles(urls, parentID: destination.folderID)
         }
+        if let beforeFileImportCommit { await beforeFileImportCommit() }
         // Cancelada (pela pessoa ou pelo fechamento da janela): tudo ou nada, como nas Fotos. A troca de aba não descarta.
         guard !Task.isCancelled else {
             model.discard(prepared)
@@ -1222,6 +1223,9 @@ final class BoardWindowSession {
 
     /// Pausa o commit de uma importação preparada para conferir a permissão logo antes de inserir.
     @ObservationIgnored var beforePastedImportCommit: (() async -> Void)?
+
+    /// Pausa a importação de arquivos depois da cópia e antes de pôr os cartões; os testes a usam para cancelar no meio.
+    @ObservationIgnored var beforeFileImportCommit: (() async -> Void)?
 
     /// Grava as imagens coladas e as liga à nota. Se a janela fechou ou a apresentação mudou no
     /// meio, descarta tudo e devolve `nil` para cada imagem.

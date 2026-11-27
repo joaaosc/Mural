@@ -222,6 +222,68 @@ struct BoardWindowSessionPhotoImportTests {
         await waitUntil("a foto entrou no mural") { fixture.model.board.items.count == 1 }
         #expect(spoken.lines == ["Importando 1 foto"])
     }
+
+    @Test("a aba que volta para a frente fala o fim da importação")
+    func resumedTabSpeaksAgain() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let spoken = Spoken()
+        fixture.session.postAnnouncement = { spoken.lines.append($0) }
+        let gate = PhotoImportGate()
+        fixture.session.beginPhotoImport()
+        fixture.session.startPhotoImport(fixture.photos(1, gate: gate))
+        await waitUntil("a importação começou a baixar") { gate.arrivals == 1 }
+
+        fixture.session.suspendPresentation()
+        fixture.session.resumePresentation()
+        gate.isOpen = true
+        await waitUntil("a foto entrou no mural") { fixture.model.board.items.count == 1 }
+        await waitUntil("o aviso de conclusão saiu") { spoken.lines.contains("Importação concluída") }
+        #expect(spoken.lines == ["Importando 1 foto", "Importação concluída"])
+    }
+
+    @Test("a importação de arquivos fala o andamento e é uma entrada do desfazer")
+    func fileImportSpeaksAndIsOneUndoEntry() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let spoken = Spoken()
+        fixture.session.postAnnouncement = { spoken.lines.append($0) }
+        fixture.session.beginFileImport()
+        fixture.session.startFileImport([fixture.image])
+        await waitUntil("o cartão entrou no mural") { fixture.model.board.items.count == 1 }
+        await waitUntil("a faixa sumiu") { fixture.session.importProgress == nil }
+        #expect(spoken.lines == ["Importando 1 arquivo…", "Importação concluída"])
+        #expect(fixture.undo.undoActionName == "Importar Arquivos")
+    }
+
+    @Test("cancelar a importação de arquivos não deixa cartão, desfazer nem cópia no disco")
+    func cancelledFileImportLeavesNothing() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let spoken = Spoken()
+        fixture.session.postAnnouncement = { spoken.lines.append($0) }
+        let gate = PhotoImportGate()
+        fixture.session.beforeFileImportCommit = {
+            gate.arrivals += 1
+            while !gate.isOpen { try? await Task.sleep(for: .milliseconds(5)) }
+        }
+        fixture.session.beginFileImport()
+        fixture.session.startFileImport([fixture.image])
+        await waitUntil("a cópia terminou e espera para entrar") { gate.arrivals == 1 }
+
+        fixture.session.cancelImport()
+        #expect(fixture.session.isCancellingImport)
+        gate.isOpen = true
+        await waitUntil("a faixa sumiu") { fixture.session.importProgress == nil }
+        await waitUntil("o aviso saiu") { spoken.lines.last == "Importação cancelada" }
+
+        #expect(fixture.model.board.items.isEmpty)
+        #expect(!fixture.undo.canUndo)
+        let files =
+            FileManager.default.enumerator(at: fixture.directory, includingPropertiesForKeys: nil)?
+            .compactMap { $0 as? URL }.filter { $0.path.contains("/Items/") && !$0.hasDirectoryPath } ?? []
+        #expect(files.isEmpty, "nenhuma cópia fica em Items/: \(files.map(\.lastPathComponent))")
+    }
 }
 
 /// Guarda os avisos falados que a sessão teria enviado ao sistema.
