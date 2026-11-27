@@ -68,6 +68,7 @@ struct SidebarKeyboardReachTests {
         KeyboardNavigation.shared.observe(click)
 
         let field = try #require(Self.findField(in: window.contentView), "o campo de busca não foi achado na janela")
+        let closedHeight = try #require(Self.listContentHeight(in: window), "a rolagem da lista não foi achada")
         switch arrival {
         case .tab:
             for _ in 0..<30 where !Self.isFieldEditor(window.firstResponder) {
@@ -80,12 +81,21 @@ struct SidebarKeyboardReachTests {
         try await settle(window)
         #expect(Self.isFieldEditor(window.firstResponder), "o campo não recebeu o teclado (\(arrival.rawValue))")
         let list = Self.listArea(in: window, field: field)
+        // O cenário do defeito: campo em foco, vazio, no modo Murais, e com isso as sugestões abertas no alto da lista. O modelo
+        // diz o que a barra mostra; a altura do conteúdo que rola (AppKit) prova que o bloco entrou e diz onde ele está.
+        #expect(tabs.sidebarMode == .murals && tabs.search?.isActive == false, "a busca não está vazia no modo Murais")
+        let blockHeight = (Self.listContentHeight(in: window) ?? 0) - closedHeight
+        #expect(blockHeight > 0, "as sugestões não abriram acima da lista (\(arrival.rawValue)): \(blockHeight) pt")
+        let block = Self.listContentTop(in: window, height: blockHeight)
 
         // Um Tab sai do campo e cai na lista.
         try pressTab(in: window)
         try await settle(window)
         let first = Stop(window: window, list: list)
-        #expect(first.isInSidebarList, "o Tab depois do campo não parou na lista (\(arrival.rawValue)): \(first.description)")
+        // Uma parada dentro do bloco seria um botão de sugestão, não a lista.
+        #expect(
+            first.isInSidebarList && !block.intersects(first.frame),
+            "o Tab depois do campo não parou na lista (\(arrival.rawValue)): \(first.description), sugestões em \(block.integral)")
 
         var path: [Stop] = []
         for _ in 0..<60 {
@@ -95,9 +105,14 @@ struct SidebarKeyboardReachTests {
         }
         let period = Self.period(of: path.map(\.description)) ?? path.count
         let lap = path.prefix(period)
-        let listStops = lap.filter(\.isInSidebarList).count
+        let listStops = lap.filter(\.isInSidebarList)
+        // As linhas de mural têm a capa em miniatura e são mais altas que a seta e o cabeçalho de seção: só o cabeçalho não basta.
+        let shortest = listStops.map(\.frame.height).min() ?? 0
+        let rowStops = listStops.filter { $0.frame.height > shortest + 1 }.count
         let trace = lap.map(\.description).joined(separator: "\n")
-        #expect(listStops >= 1, "\(arrival.rawValue): \(period) paradas por volta, \(listStops) na lista:\n\(trace)")
+        #expect(
+            rowStops >= 1,
+            "\(arrival.rawValue): \(period) paradas por volta, \(listStops.count) na lista, \(rowStops) em linhas:\n\(trace)")
     }
 
     private static func isFieldEditor(_ responder: NSResponder?) -> Bool {
@@ -125,6 +140,24 @@ struct SidebarKeyboardReachTests {
             .filter { $0.maxX <= MuralsSidebar.width && $0.maxY < fieldFrame.minY }
             .map(\.maxY).max() ?? 0
         return CGRect(x: 0, y: footerTop, width: MuralsSidebar.width, height: fieldFrame.minY - footerTop)
+    }
+
+    /// A rolagem da lista de murais: a `NSScrollView` na coluna da barra lateral.
+    private static func listScrollView(in window: NSWindow) -> NSScrollView? {
+        allViews(in: window.contentView).compactMap { $0 as? NSScrollView }
+            .first { $0.convert($0.bounds, to: nil).maxX <= MuralsSidebar.width + 1 }
+    }
+
+    /// A altura do conteúdo que rola na lista (sobe quando as sugestões entram no alto dela).
+    private static func listContentHeight(in window: NSWindow) -> CGFloat? {
+        listScrollView(in: window)?.documentView?.frame.height
+    }
+
+    /// O quadro, na janela, da faixa de cima do conteúdo da lista com a altura dada: onde ficam as sugestões.
+    private static func listContentTop(in window: NSWindow, height: CGFloat) -> CGRect {
+        guard let document = listScrollView(in: window)?.documentView, height > 0 else { return .null }
+        let y = document.isFlipped ? 0 : document.bounds.height - height
+        return document.convert(CGRect(x: 0, y: y, width: document.bounds.width, height: height), to: nil)
     }
 
     /// Dá o Tab como o teclado daria: o monitor do app vê a tecla antes da janela (`KeyboardNavigation`), e o laço de teclas da
@@ -155,12 +188,13 @@ struct SidebarKeyboardReachTests {
     @MainActor
     private struct Stop {
         let description: String
+        let frame: CGRect
         let isInSidebarList: Bool
 
         init(window: NSWindow, list: CGRect) {
             let responder = window.firstResponder
             let kind = responder.map { String(describing: type(of: $0)) } ?? "nil"
-            let frame = (responder as? NSView).flatMap { $0.window == nil ? nil : $0.convert($0.bounds, to: nil) } ?? .null
+            frame = (responder as? NSView).flatMap { $0.window == nil ? nil : $0.convert($0.bounds, to: nil) } ?? .null
             description = "\(kind) \(frame.isNull ? "-" : "\(frame.integral)")"
             // Cada botão do SwiftUI com o teclado é um `KeyViewProxy` do tamanho do botão; os do rodapé são botões do AppKit.
             isInSidebarList = kind == "KeyViewProxy" && !frame.isNull && list.insetBy(dx: -1, dy: -1).contains(frame)
