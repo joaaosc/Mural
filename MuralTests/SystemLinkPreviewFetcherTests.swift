@@ -800,6 +800,37 @@ struct SystemLinkPreviewFetcherTests {
         #expect(probe.urls.isEmpty, "a reserva seguiria o redirecionamento por conta própria")
     }
 
+    @Test("O nome da imagem e o do ícone são consultados uma vez só antes de baixar")
+    func imageAndIconHostsAreResolvedOnce() async throws {
+        let page = StubServer()
+        let imageServer = StubServer()
+        let iconServer = StubServer()
+        let image = try TestImage.png(width: 400, height: 210)
+        let icon = try TestImage.png(width: 64, height: 64)
+        let imageURL = imageServer.url("/capa.png").absoluteString
+        let iconURL = iconServer.url("/icone.png").absoluteString
+        page.respond("/artigo", html: StubPage.html(image: imageURL, icons: [iconURL]))
+        imageServer.respond("/capa.png", image: image)
+        iconServer.respond("/icone.png", image: icon)
+        let asked = Mutex<[String]>([])
+        let resolver = HostResolver { host in
+            asked.withLock { $0.append(host) }
+            return .addresses(["93.184.216.34"])
+        }
+        let configuration = SystemLinkPreviewFetcher.defaultConfiguration(languages: ["pt-BR", "en"])
+        configuration.timeoutIntervalForRequest = 5
+        let fetcher = SystemLinkPreviewFetcher(
+            session: StubURLProtocol.session(configuration: configuration), fallback: FallbackProbe().fallback, resolver: resolver)
+
+        let preview = try await fetcher.fetchPreview(for: page.request("/artigo"))
+
+        #expect(preview.imageData == image)
+        #expect(preview.iconData == icon)
+        let hosts = asked.withLock { $0 }
+        #expect(hosts.filter { $0 == imageServer.host }.count == 1)
+        #expect(hosts.filter { $0 == iconServer.host }.count == 1)
+    }
+
     @Test("Redirecionamento para um nome que resolve para endereço público continua sendo seguido")
     func redirectToPublicNameIsFollowed() async throws {
         let page = StubServer()

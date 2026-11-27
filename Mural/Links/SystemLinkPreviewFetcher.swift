@@ -257,14 +257,14 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
     /// A primeira imagem que serve de prévia: a que já foi baixada (a própria página) ou a que baixa agora, até
     /// 5 MB, e que o ImageIO lê com lado menor de 32 px ou mais e até 40 milhões de pixels. Uma imagem que o ImageIO
     /// lê mas que a gravação recusaria (um pixel de rastreamento, por exemplo) passa a vez para a seguinte.
-    /// Endereços `http` viram `https`, cada endereço é tentado uma vez e os que não são da internet pública são pulados.
+    /// Endereços `http` viram `https`, cada endereço é tentado uma vez e os que não são da internet pública são pulados
+    /// (quem os recusa é o download, que consulta o nome antes de qualquer requisição).
     private func firstImage(in urls: [URL], alreadyLoaded: [URL: Data]) async throws -> (data: Data, url: URL)? {
         var tried = Set<URL>()
         for url in urls {
             let secure = WebLink.secureVariant(of: url) ?? url
             guard tried.insert(secure).inserted else { continue }
             try Task.checkCancellation()
-            guard await NetworkAddressPolicy.isPublicWebAddress(secure, resolver: resolver) else { continue }
             var data = alreadyLoaded[secure]
             if data == nil { data = try await downloadFile(at: secure, byteLimit: Self.imageByteLimit) }
             if let data, LinkPreviewFiles.canStoreImage(data) { return (data, secure) }
@@ -279,7 +279,6 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
             let secure = WebLink.secureVariant(of: url) ?? url
             guard tried.insert(secure).inserted else { continue }
             try Task.checkCancellation()
-            guard await NetworkAddressPolicy.isPublicWebAddress(secure, resolver: resolver) else { continue }
             if let data = try await downloadFile(at: secure, byteLimit: Self.iconByteLimit), LinkPreviewFiles.canStoreIcon(data) {
                 return data
             }
