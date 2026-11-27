@@ -184,6 +184,36 @@ struct BoardDeliveryTests {
         await workspace.finish()
     }
 
+    @Test("Mural com outra importação em andamento: a entrega falha com o motivo certo, não com 'não deu para ler'")
+    func busyTabReportsTheRealReason() async throws {
+        let workspace = try DeliveryWorkspace()
+        defer { workspace.removeFiles() }
+        let entry = try await workspace.makeEntry("Ocupado")
+        let tab = try #require(workspace.tabs.open(entry.route, title: "Ocupado"))
+        await waitUntil("a aba carregar") { tab.session.model != nil }
+        let png = workspace.directory.appendingPathComponent("foto.png")
+        try TestImage.png(width: 8, height: 8).write(to: png)
+        var release = false
+        tab.session.beforeFileImportCommit = { while !release { try? await Task.sleep(for: .milliseconds(5)) } }
+        tab.session.beginFileImport()
+        tab.session.startFileImport([png])
+        await waitUntil("a importação começou") { tab.session.importProgress != nil }
+
+        let data = try TestImage.png(width: 64, height: 48)
+        let outcome = await workspace.delivery.deliver(
+            .pasted(.data(data, fileExtension: "png", kind: .image, title: "Imagem colada")), textKind: nil, to: entry)
+
+        guard case .failed(let message) = outcome else {
+            Issue.record("a entrega devia falhar: \(outcome)")
+            release = true
+            await workspace.finish()
+            return
+        }
+        #expect(message.contains("já está em andamento"), "motivo: \(message)")
+        release = true
+        await workspace.finish()
+    }
+
     @Test("Renomear mural fechado grava o nome no disco, apara espaços e não deixa sessão; nome inválido não muda nada")
     func renamesClosedBoard() async throws {
         let workspace = try DeliveryWorkspace()

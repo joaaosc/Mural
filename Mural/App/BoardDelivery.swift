@@ -283,7 +283,7 @@ final class BoardDelivery {
             await session.importPasted(other, into: nil, anchor: anchor, animation: nil)
         }
         let count = model.board.items.count { !existing.contains($0.id) }
-        return count > 0 ? .delivered(count: count) : .failed(model.lastError ?? Self.unreadableMessage)
+        return count > 0 ? .delivered(count: count) : .failed(model.lastError ?? session.error ?? Self.unreadableMessage)
     }
 
     private static func boardID(of route: BoardRoute) -> BoardID? {
