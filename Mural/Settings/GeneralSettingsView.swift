@@ -137,6 +137,8 @@ private struct VisualEffectsLevelPicker: View {
             // A frase no RÓTULO de um elemento só: é onde o teste de interface a lê.
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(level.explanation)
+            // Sem papel o elemento único sai como "desconhecido"; é texto.
+            .accessibilityAddTraits(.isStaticText)
             .accessibilityIdentifier("settings-visual-effects-explanation")
     }
 }

@@ -144,6 +144,8 @@ private struct MinimapScene: View {
         // O estado vai no rótulo: o valor de um elemento que não é controle não chega ao XCUITest no macOS.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: accessibilityLabel(visible: visible)))
+        // Sem papel o elemento único sai como "desconhecido"; é uma imagem do mural, com ações próprias.
+        .accessibilityAddTraits(.isImage)
         .accessibilityIdentifier("minimap")
         .accessibilityAction(named: Text("Ir para o centro"), goToCenter)
         .accessibilityAction(named: Text("Ocultar Minimapa"), hide)

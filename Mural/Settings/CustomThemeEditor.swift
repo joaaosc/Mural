@@ -171,6 +171,8 @@ struct CustomThemeEditor: View {
             .accessibilityLabel(
                 "Amostra do tema: matiz \(Int(draft.hue.rounded())) graus, saturação \(percent(draft.saturation)), profundidade \(percent(draft.depth))"
             )
+            // Sem papel o elemento único sai como "desconhecido"; é uma imagem do tema.
+            .accessibilityAddTraits(.isImage)
             .accessibilityIdentifier("\(identifierPrefix)-custom-sample")
     }
 
