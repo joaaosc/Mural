@@ -19,14 +19,24 @@ final class AccessibilityAuditUITests: XCTestCase {
         return app
     }
 
+    /// O tipo do achado por extenso (o `rawValue` é só um número de bits).
+    private static func name(of type: XCUIAccessibilityAuditType) -> String {
+        let names: [(XCUIAccessibilityAuditType, String)] = [
+            (.contrast, "contrast"), (.elementDetection, "elementDetection"), (.hitRegion, "hitRegion"),
+            (.sufficientElementDescription, "sufficientElementDescription"), (.action, "action"), (.parentChild, "parentChild"),
+        ]
+        let found = names.filter { type.contains($0.0) }.map(\.1)
+        return found.isEmpty ? "tipo \(type.rawValue)" : found.joined(separator: "+")
+    }
+
     @MainActor
     private func audit(_ app: XCUIApplication, _ screen: String) throws {
         var found: [String] = []
         try app.performAccessibilityAudit(for: .all) { issue in
             found.append(
-                "\(issue.auditType.rawValue)\t\(issue.element?.identifier ?? "")\t\(issue.element?.label ?? "")\t\(issue.compactDescription)"
+                "\(Self.name(of: issue.auditType))\t\(issue.element?.identifier ?? "")\t\(issue.element?.label ?? "")\t\(issue.compactDescription)"
             )
-            return true  // registra sem falhar: a lista vai no anexo e quem coordena decide o que vira defeito
+            return true  // registra sem falhar: a lista de achados decide o que vira correção
         }
         let attachment = XCTAttachment(string: found.isEmpty ? "nenhum achado" : found.joined(separator: "\n"))
         attachment.name = "auditoria-\(screen)"
