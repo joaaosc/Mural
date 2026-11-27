@@ -1,5 +1,6 @@
 import Foundation
 import MuralKit
+import OSLog
 
 /// Os erros ao converter entre o conteúdo do mural e os registros do iCloud.
 public enum CardRecordMappingError: Error, Equatable, Sendable {
@@ -184,6 +185,7 @@ public enum CardRecordMapping {
             attachments: attachments,
             folderPosition: folderPosition,
             size: size)
+        // Camada NaN ou infinita, que só um registro corrompido traz, vira `nil` (a ordem padrão): o `JSONEncoder` recusa esses números.
         return .card(SharedFieldPolicy.shared(item), layer: try reader.double(.layer).flatMap { $0.isFinite ? $0 : nil })
     }
 
@@ -225,7 +227,8 @@ public enum CardRecordMapping {
     /// Data de um registro: NaN ou infinito, que só um registro corrompido traz, vira o marco zero, porque o `JSONEncoder` recusa
     /// esses números e o mural deixaria de gravar.
     private static func date(_ seconds: Double) -> Date {
-        Date(timeIntervalSinceReferenceDate: seconds.isFinite ? seconds : 0)
+        if !seconds.isFinite { Logger.sync.notice("Data não finita num registro do iCloud trocada pelo marco zero") }
+        return Date(timeIntervalSinceReferenceDate: seconds.isFinite ? seconds : 0)
     }
 
     /// O tamanho guardado no registro: largura e altura vêm juntas, ou nenhuma (o tamanho padrão).
