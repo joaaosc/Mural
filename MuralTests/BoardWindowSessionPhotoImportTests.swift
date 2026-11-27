@@ -33,6 +33,33 @@ struct GatedPhotoSource: PhotoImportSource {
     }
 }
 
+/// Porta de um download que ignora o cancelamento (o pior caso do iCloud Fotos): só termina quando alguém a abre.
+@MainActor
+final class StubbornGate {
+    var arrivals = 0
+    var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func open() {
+        for waiter in waiters { waiter.resume() }
+        waiters = []
+    }
+}
+
+@MainActor
+struct StubbornPhotoSource: PhotoImportSource {
+    let image: URL
+    let gate: StubbornGate
+    var supportedContentTypes: [UTType] { [.png] }
+
+    func loadFileURL() async throws -> URL? {
+        gate.arrivals += 1
+        await withCheckedContinuation { gate.waiters.append($0) }
+        let copy = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.copyItem(at: image, to: copy)
+        return copy
+    }
+}
+
 @MainActor
 @Suite("Importação de Fotos na sessão: uma por vez, andamento e cancelar")
 struct BoardWindowSessionPhotoImportTests {
@@ -283,6 +310,31 @@ struct BoardWindowSessionPhotoImportTests {
             FileManager.default.enumerator(at: fixture.directory, includingPropertiesForKeys: nil)?
             .compactMap { $0 as? URL }.filter { $0.path.contains("/Items/") && !$0.hasDirectoryPath } ?? []
         #expect(files.isEmpty, "nenhuma cópia fica em Items/: \(files.map(\.lastPathComponent))")
+    }
+
+    @Test("fechar a janela conclui a edição e grava sem esperar o download do Fotos")
+    func closingDoesNotWaitForThePhotoDownload() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let note = try #require(fixture.model.importText("nota", as: .text))
+        fixture.session.beginEditing(note.id)
+        var draft = NoteDraft(item: note)
+        draft.text = "nota com texto novo"
+        fixture.session.setNoteDraft(draft, for: note.id)
+        let gate = StubbornGate()
+        fixture.session.beginPhotoImport()
+        fixture.session.startPhotoImport([StubbornPhotoSource(image: fixture.image, gate: gate)])
+        await waitUntil("o download começou") { gate.arrivals == 1 }
+
+        let closing = Task { await fixture.session.handleWindowWillClose() }
+        await waitUntil("a edição concluiu com o download parado") {
+            fixture.session.editingItemID == nil && !fixture.session.isDirty
+        }
+        gate.open()
+        await closing.value
+
+        #expect(fixture.model.board.items.count == 1, "só a nota; a foto cancelada não entra")
+        #expect(fixture.model.board.item(id: note.id)?.text == "nota com texto novo")
     }
 }
 

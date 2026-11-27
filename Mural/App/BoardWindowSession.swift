@@ -840,10 +840,10 @@ final class BoardWindowSession {
 
     /// Janela fechando: interrompe o que roda em segundo plano, conclui a edição e grava o que falta.
     func prepareToClose(awaiting photoTask: Task<Void, Never>? = nil) async {
-        if let photoTask = photoTask ?? photoImportTask {
-            photoTask.cancel()
-            await photoTask.value
-        }
+        let photoTask = photoTask ?? photoImportTask
+        // Cancela já e só espera no fim: o original do iCloud Fotos pode demorar a chegar, e a edição e a última gravação não
+        // podem ficar atrás dele. Cancelada, a importação não põe nada no mural (as guardas de `importPhotos` e `importFiles`).
+        photoTask?.cancel()
         contactThumbnails?.cancelAll()
         fileReferenceRefreshTask?.cancel()
         fileReferenceRefreshTask = nil
@@ -854,6 +854,8 @@ final class BoardWindowSession {
         commitCaptionDrafts()
         endUndoHistory()
         await flushAndPrepareToLeave()
+        // `markClosed` e a saída do registro vêm depois: nenhuma cópia da importação sobra no disco.
+        await photoTask?.value
     }
 
     // MARK: Importação e exportação
