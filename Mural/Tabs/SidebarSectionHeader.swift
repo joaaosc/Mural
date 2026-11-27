@@ -57,7 +57,8 @@ struct SidebarSectionHeader: View {
                     Spacer(minLength: 4)
                     Text(section.entries.count, format: .number)
                         .font(.caption.monospacedDigit())
-                        .foregroundStyle(.tertiary)
+                        // O mesmo tom do título: no terceiro nível a contagem sumia sobre o vidro (1,6:1 no claro, 1,1:1 no escuro).
+                        .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 4)
                 .frame(maxWidth: .infinity, alignment: .leading)
