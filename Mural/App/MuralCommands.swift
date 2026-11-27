@@ -14,15 +14,15 @@ struct MuralCommands: Commands {
     /// Painel de leitura do PDF aberto; `nil` fora de uma página de PDF.
     @FocusedValue(ReadingTools.self) private var reading
     /// Duas páginas lado a lado no PDF; a mesma preferência do botão da pílula de zoom.
-    @AppStorage(ReadingTools.twoPagesKey) private var pdfTwoPages = false
+    @AppStorage(ReadingTools.twoPagesKey, store: AppearancePreferences.appDefaults) private var pdfTwoPages = false
     @FocusedValue(FocusedBoardActions.self) private var actions
     @FocusedValue(\.markdownFormatting) private var formatting
     /// `true` enquanto a janela principal (a que tem a barra de ferramentas) está em foco.
     @FocusedValue(\.customizableToolbarAvailable) private var toolbarAvailable
     /// A mesma preferência do minimapa; o menu a liga e desliga. Sem atalho: os que fazem sentido já têm dono.
-    @AppStorage(MinimapPreference.storageKey) private var showsMinimap = true
+    @AppStorage(MinimapPreference.storageKey, store: AppearancePreferences.appDefaults) private var showsMinimap = true
     /// A mesma preferência do grupo de filtros da barra flutuante.
-    @AppStorage(BoardFiltersPreference.storageKey) private var showsFilters = true
+    @AppStorage(BoardFiltersPreference.storageKey, store: AppearancePreferences.appDefaults) private var showsFilters = true
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 

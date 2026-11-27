@@ -9,7 +9,7 @@ struct ToolbarEquivalentCommands: Commands {
     let tabs: MuralTabs
 
     /// O formato guardado da galeria, lido aqui para o menu acompanhar a mudança (a barra grava a mesma chave).
-    @AppStorage(BoardGalleryLayout.storageKey) private var galleryLayout = BoardGalleryLayout.grid
+    @AppStorage(BoardGalleryLayout.storageKey, store: AppearancePreferences.appDefaults) private var galleryLayout = BoardGalleryLayout.grid
     @AppStorage(AppAppearance.storageKey, store: AppearancePreferences.store) private var appearance = AppAppearance.automatic
 
     var body: some Commands {

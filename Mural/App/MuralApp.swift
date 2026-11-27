@@ -180,6 +180,7 @@ struct MuralApp: App {
                     moved: { MenuBarController.shared.panelWasMoved() }
                 )
                 .panelGlassSurface()
+                .defaultAppStorage(AppearancePreferences.appDefaults)
             )
         }
         // O atalho global abre e fecha o mesmo painel. Fica pronto antes de o coordenador do ícone decidir a dona, que é
@@ -219,6 +220,7 @@ struct MuralApp: App {
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1240, height: 800)
         .windowResizability(.contentMinSize)
+        .defaultAppStorage(AppearancePreferences.appDefaults)
         // Em tela pequena, o tamanho inicial é limitado à área visível; em tela grande fica 1240×800.
         .defaultWindowPlacement { _, context in
             let visible = context.defaultDisplay.visibleRect
@@ -237,6 +239,7 @@ struct MuralApp: App {
         }
         .defaultSize(width: 1000, height: 600)
         .windowResizability(.contentSize)
+        .defaultAppStorage(AppearancePreferences.appDefaults)
         // O editor nunca volta sozinho (depois de uma queda, por exemplo): um editor vazio restaurado contaria como janela aberta
         // e impediria a abertura da janela dos murais no lançamento.
         .restorationBehavior(.disabled)
@@ -246,11 +249,13 @@ struct MuralApp: App {
             PasteDestinationView(model: pasteDestination, onNewBoard: { tabs.requestNewBoard() })
         }
         .windowResizability(.contentSize)
+        .defaultAppStorage(AppearancePreferences.appDefaults)
         .restorationBehavior(.disabled)
 
         // Mural › Ajustes… (⌘,) e a engrenagem do painel da barra de menus abrem esta janela.
         Settings {
             MuralSettingsView(driveMirror: driveMirror)
         }
+        .defaultAppStorage(AppearancePreferences.appDefaults)
     }
 }
