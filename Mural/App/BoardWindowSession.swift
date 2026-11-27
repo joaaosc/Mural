@@ -1974,6 +1974,14 @@ final class BoardWindowSession {
         }
     }
 
+    /// Mesmo conteúdo compartilhado, sem contar o id e a data de criação, que cada cópia ganha nova.
+    private static func isSameCopy(_ lhs: BoardItem, _ rhs: BoardItem) -> Bool {
+        var lhs = SharedFieldPolicy.shared(lhs)
+        lhs.id = rhs.id
+        lhs.createdAt = rhs.createdAt
+        return lhs == SharedFieldPolicy.shared(rhs)
+    }
+
     /// Regra 4: o que a pessoa está digitando não se perde nem apaga o que chegou. `before` é o mural de antes da junção e `merged`,
     /// o resultado dela, que ganha as cópias de conflito.
     ///
@@ -1997,7 +2005,10 @@ final class BoardWindowSession {
                     } ?? false
                 if typedNote || typedCaption {
                     let typed = Self.card(original, with: noteDrafts[id], caption: captionDrafts[id])
-                    copies.append(BoardMerge.conflictCopy(of: typed, now: now))
+                    let copy = BoardMerge.conflictCopy(of: typed, now: now)
+                    // A junção já copia o cartão apagado quando a versão daqui (a pausa gravou o rascunho) ainda não tinha ido ao
+                    // iCloud: com o mesmo conteúdo, uma segunda cópia ficaria escondida em cima da primeira.
+                    if !merged.items.contains(where: { Self.isSameCopy($0, copy) }) { copies.append(copy) }
                 }
                 noteDrafts[id] = nil
                 draftNeedingCopyItemIDs.remove(id)

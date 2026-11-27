@@ -256,6 +256,28 @@ struct BoardWindowSessionRemoteTests {
         #expect(scene.session.editingItemID == nil)
     }
 
+    @Test("Rascunho que a pausa gravou e o iCloud ainda não tem, num cartão apagado por outra pessoa, volta como uma cópia só")
+    func deletedCardSavedByThePauseButNotYetSyncedBecomesOneCopy() async throws {
+        let (scene, notes) = try await makeScene(["original", "outro"])
+        defer { try? FileManager.default.removeItem(at: scene.directory) }
+        let note = notes[0]
+        // O iCloud ainda tem o texto antigo: a junção copia a versão daqui, e a sessão não pode copiar de novo.
+        let base = synced(scene.model.board)
+        scene.session.beginEditing(note.id)
+        var draft = NoteDraft(item: note)
+        draft.text = "original, mais o que digitei"
+        scene.session.setNoteDraft(draft, for: note.id)
+        await waitUntil("a pausa gravar o rascunho") { scene.model.board.item(id: note.id)?.text == draft.text }
+
+        try await scene.session.applyRemote(received(RemoteBoardChanges(deletedItemIDs: [note.id]), base: base))
+
+        let board = scene.model.board
+        #expect(board.item(id: note.id) == nil)
+        #expect(board.items.filter { $0.text == draft.text }.count == 1, "uma cópia só, não duas uma sobre a outra")
+        #expect(scene.session.noteDrafts[note.id] == nil)
+        #expect(scene.session.editingItemID == nil)
+    }
+
     @Test("Rascunho igual ao cartão apagado não tem o que proteger e não gera cópia")
     func untouchedDraftOfADeletedCardLeavesNoCopy() async throws {
         let (scene, notes) = try await makeScene(["original"])
