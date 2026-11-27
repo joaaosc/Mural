@@ -121,6 +121,34 @@ struct BoardIntegrityTests {
         #expect(previous == [id: first.position])
     }
 
+    @Test("Organizar e desfazer com id repetido movem só o primeiro cartão do id")
+    func arrangeAndUndoWithRepeatedIDMoveOnlyTheFirstCopy() throws {
+        let id = UUID()
+        let first = BoardItem(id: id, kind: .text, title: "Primeiro", position: BoardPoint(x: 100, y: 100))
+        let second = BoardItem(id: id, kind: .text, title: "Segundo", position: BoardPoint(x: 600, y: 100))
+        let model = makeModel(Board(items: [first, second]))
+
+        let undo = model.arrange([id: BoardPoint(x: 300, y: 300)])
+        #expect(model.board.items[0].position == BoardPoint(x: 300, y: 300))
+        #expect(model.board.items[1].position == BoardPoint(x: 600, y: 100))
+
+        model.arrange(undo)
+        #expect(model.board.items[0].position == BoardPoint(x: 100, y: 100))
+        #expect(model.board.items[1].position == BoardPoint(x: 600, y: 100))
+    }
+
+    @Test("Ids repetidos sobrevivem à codificação e à leitura")
+    func repeatedIDsSurviveDecoding() throws {
+        let id = UUID()
+        let board = Board(items: [
+            BoardItem(id: id, kind: .text, title: "Primeiro", position: BoardPoint(x: 100, y: 100)),
+            BoardItem(id: id, kind: .text, title: "Segundo", position: BoardPoint(x: 600, y: 100)),
+        ])
+        let decoded = try JSONDecoder().decode(Board.self, from: JSONEncoder().encode(board))
+        #expect(decoded.items.count == 2)
+        #expect(decoded.items.map(\.position) == [BoardPoint(x: 100, y: 100), BoardPoint(x: 600, y: 100)])
+    }
+
     @Test("Inserir numa pasta de id repetido não derruba o app e usa a primeira")
     func insertIntoFolderWithRepeatedIDDoesNotCrash() throws {
         let id = UUID()
