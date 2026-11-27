@@ -210,6 +210,71 @@ struct BoardImageExporterTests {
         #expect(center[0] > 200 && center[1] < 80 && center[2] < 80, "centro: \(center)")
     }
 
+    @Test(
+        "A capa do Apple Music não sai na imagem exportada; o cartão fica com a cor dela",
+        arguments: [ColorScheme.light, .dark])
+    func musicArtworkIsLeftOut(colorScheme: ColorScheme) async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let previews = directory.appendingPathComponent("Prévias", isDirectory: true)
+        try FileManager.default.createDirectory(at: previews, withIntermediateDirectories: true)
+        try Self.solidPNG(width: 300, height: 300, red: 255, green: 0, blue: 0)
+            .write(to: previews.appendingPathComponent("capa.png"))
+        let album = BoardItem(
+            kind: .music, title: "Álbum", position: BoardPoint(x: 0, y: 0),
+            music: MusicSnapshot(
+                kind: .album, catalogID: "1", title: "Álbum", artworkFile: "capa.png", backgroundHex: "#0000ff",
+                primaryTextHex: "#ffffff"))
+        let model = makeModel(Board(items: [album]), in: directory)
+
+        let image = try #require(
+            await BoardImageExporter.render(
+                board: model.board, model: model, linkPreviewFiles: LinkPreviewFiles(directory: previews),
+                colorScheme: colorScheme))
+
+        let (red, blue) = try Self.countRedAndBlue(in: image)
+        #expect(red == 0, "pixels vermelhos (a capa): \(red)")
+        #expect(blue > 0, "pixels azuis (a cor da capa): \(blue)")
+    }
+
+    @Test("A capa do Apple Music dentro de uma pasta também não sai na imagem exportada")
+    func musicArtworkInsideFolderIsLeftOut() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let previews = directory.appendingPathComponent("Prévias", isDirectory: true)
+        try FileManager.default.createDirectory(at: previews, withIntermediateDirectories: true)
+        try Self.solidPNG(width: 300, height: 300, red: 255, green: 0, blue: 0)
+            .write(to: previews.appendingPathComponent("capa.png"))
+        let folder = BoardItem(kind: .folder, title: "Pasta", position: BoardPoint(x: 0, y: 0))
+        let album = BoardItem(
+            kind: .music, title: "Álbum", parentID: folder.id,
+            music: MusicSnapshot(
+                kind: .album, catalogID: "1", title: "Álbum", artworkFile: "capa.png", backgroundHex: "#0000ff",
+                primaryTextHex: "#ffffff"))
+        let model = makeModel(Board(items: [folder, album]), in: directory)
+
+        let image = try #require(
+            await BoardImageExporter.render(
+                board: model.board, model: model, linkPreviewFiles: LinkPreviewFiles(directory: previews),
+                colorScheme: .light))
+
+        let (red, _) = try Self.countRedAndBlue(in: image)
+        #expect(red == 0, "pixels vermelhos (a capa): \(red)")
+    }
+
+    private static func countRedAndBlue(in image: CGImage) throws -> (red: Int, blue: Int) {
+        var red = 0
+        var blue = 0
+        for y in stride(from: 0, to: image.height, by: 2) {
+            for x in stride(from: 0, to: image.width, by: 2) {
+                let p = try pixel(of: image, x: x, y: y)
+                if p[0] > 200 && p[1] < 80 && p[2] < 80 { red += 1 }
+                if p[2] > 200 && p[0] < 80 && p[1] < 80 { blue += 1 }
+            }
+        }
+        return (red, blue)
+    }
+
     @Test("Passar de 150 miniaturas avisa; 150 ou menos não")
     func thumbnailBudgetWarns() {
         #expect(!BoardImageExporter.exceedsThumbnailBudget(requestCount: BoardImageExporter.maximumThumbnails))

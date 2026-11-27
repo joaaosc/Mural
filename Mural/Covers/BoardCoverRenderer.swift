@@ -29,8 +29,11 @@ enum BoardCoverRenderer {
     /// de fora, e o cartão que depende delas pode sair cinza na capa.
     /// - Parameter linkPreviewFiles: a pasta das prévias dos links e das capas de música do mural; sem ela, só
     ///   foto, vídeo e PDF geram pedidos.
+    /// - Parameter includingMusicArtwork: falso na imagem exportada, que não desenha a capa do Apple Music; assim ela não
+    ///   ocupa o teto de miniaturas nem dispara o aviso de incompleta.
     static func thumbnailRequests(
-        for layout: BoardCoverLayout, model: BoardModel, linkPreviewFiles: LinkPreviewFiles?
+        for layout: BoardCoverLayout, model: BoardModel, linkPreviewFiles: LinkPreviewFiles?,
+        includingMusicArtwork: Bool = true
     ) -> [ThumbnailRequest] {
         var requests: [ThumbnailRequest] = []
         var seen = Set<ThumbnailRequest>()
@@ -55,7 +58,7 @@ enum BoardCoverRenderer {
                 }
             case .music:
                 // `MusicCard`: a capa do álbum, se o arquivo está na pasta.
-                if let music = item.music, let name = music.artworkFile {
+                if includingMusicArtwork, let music = item.music, let name = music.artworkFile {
                     add(linkPreviewFiles?.existingURL(for: name), kind: .image, maxPixelSize: MusicArtwork(music: music).maxPixelSize)
                 }
             case .folder:
@@ -67,8 +70,10 @@ enum BoardCoverRenderer {
                     switch peek.kind {
                     case .image, .video, .pdf, .book:
                         add(peek.fileURL, kind: peek.kind, maxPixelSize: folderPeekMaxPixelSize)
-                    case .link, .music:
+                    case .link:
                         add(peek.fileURL, kind: .image, maxPixelSize: folderPeekMaxPixelSize)
+                    case .music:
+                        if includingMusicArtwork { add(peek.fileURL, kind: .image, maxPixelSize: folderPeekMaxPixelSize) }
                     case .text, .checklist, .sticky, .reminder, .contact, .folder, .audio, .fileReference, .appLink:
                         break
                     }

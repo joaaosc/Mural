@@ -8,6 +8,7 @@ struct MusicArtwork: View {
     var maxPixelSize = 480
 
     @Environment(\.linkPreviewFiles) private var files
+    @Environment(\.showsMusicArtwork) private var showsArtwork
 
     var body: some View {
         Color.clear
@@ -17,7 +18,7 @@ struct MusicArtwork: View {
 
     @ViewBuilder
     private var content: some View {
-        if let name = music.artworkFile, let url = files?.existingURL(for: name) {
+        if showsArtwork, let name = music.artworkFile, let url = files?.existingURL(for: name) {
             ThumbnailView(url: url, kind: .image, maxPixelSize: maxPixelSize)
         } else {
             Group {
@@ -96,4 +97,9 @@ private struct MusicCardSamples: View {
 
 #Preview("Escuro", traits: .fixedLayout(width: 540, height: 260)) {
     MusicCardSamples().padding(20).background(Theme.canvas).preferredColorScheme(.dark)
+}
+
+extension EnvironmentValues {
+    /// Falso na imagem exportada do mural: a capa do Apple Music só aparece dentro do app (decisão de 27/11).
+    @Entry var showsMusicArtwork = true
 }
