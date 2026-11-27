@@ -151,7 +151,7 @@ public final class TextEditorDocument {
         // Em UTF-16: um acento solto se junta ao caractere anterior e o começo antigo cairia no meio dele.
         let start = text.utf16.distance(from: text.startIndex, to: range.lowerBound)
         text.replaceSubrange(range, with: string)
-        let end = String.Index(utf16Offset: min(start + string.utf16.count, text.utf16.count), in: text)
+        let end = caretIndex(utf16Offset: start + string.utf16.count)
         selection = end..<end
     }
 
@@ -301,6 +301,16 @@ public final class TextEditorDocument {
 
     // MARK: Interno
 
+    /// O índice do cursor depois de um texto inserido. Um acento solto que vem logo depois pode se juntar ao fim do que entrou: o
+    /// cursor sobe até o fim do caractere inteiro, nunca fica no meio dele.
+    private func caretIndex(utf16Offset: Int) -> String.Index {
+        let offset = min(utf16Offset, text.utf16.count)
+        let nsText = text as NSString
+        guard offset > 0, offset < nsText.length else { return String.Index(utf16Offset: offset, in: text) }
+        let character = nsText.rangeOfComposedCharacterSequence(at: offset)
+        return String.Index(utf16Offset: character.location < offset ? NSMaxRange(character) : offset, in: text)
+    }
+
     private func insertBlocks(_ lines: [String]) {
         guard !lines.isEmpty else { return }
         if let bridge {
@@ -311,7 +321,7 @@ public final class TextEditorDocument {
         let inserted = NoteImageMarkup.insertion(of: lines, after: text[..<range.lowerBound], before: text[range.upperBound...])
         let start = text.utf16.distance(from: text.startIndex, to: range.lowerBound)
         text.replaceSubrange(range, with: inserted)
-        let end = String.Index(utf16Offset: min(start + inserted.utf16.count, text.utf16.count), in: text)
+        let end = caretIndex(utf16Offset: start + inserted.utf16.count)
         selection = end..<end
     }
 

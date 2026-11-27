@@ -88,6 +88,17 @@ struct TextEditorDocumentTests {
         #expect(document.selection == document.text.endIndex..<document.text.endIndex)
     }
 
+    @Test("O cursor depois de um texto inserido nunca fica no meio de um caractere com acento solto")
+    func caretNeverLandsInsideACombinedCharacter() {
+        let document = TextEditorDocument()
+        document.text = "\u{301}abc"
+        document.selection = document.text.startIndex..<document.text.startIndex
+        document.insertText("e")
+        #expect(document.text == "e\u{301}abc")
+        let afterE = document.text.index(after: document.text.startIndex)
+        #expect(document.selection == afterE..<afterE)
+    }
+
     @Test("A formatação vale para a seleção e, sem seleção, para o texto todo")
     func applyFormat() {
         let document = TextEditorDocument()
