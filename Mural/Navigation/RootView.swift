@@ -1572,7 +1572,7 @@ struct EditStatusBanner: View {
 /// A página que está saindo fica na tela durante a volta, acima do mural: sem isto ela recebia o clique dado no cartão.
 private struct PageHitTesting: ViewModifier {
     let isEnabled: Bool
-    func body(content: Content) -> some View { content.allowsHitTesting(isEnabled) }
+    func body(content: Content) -> some View { content.allowsHitTesting(isEnabled).accessibilityHidden(!isEnabled) }
 }
 
 extension AnyTransition {
