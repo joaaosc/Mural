@@ -301,7 +301,8 @@ private final class Tour {
             // Uma linha pelo nome: depois de rolar, a primeira da árvore já é outra.
             let row = rows.matching(NSPredicate(format: "label == %@", rows.firstMatch.label)).firstMatch
             let top = row.frame.minY
-            row.scroll(byDeltaX: 0, deltaY: -500)
+            // A rolagem é da lista que contém a linha, não da linha (um botão).
+            app.scrollViews.containing(.button, identifier: row.identifier).firstMatch.scroll(byDeltaX: 0, deltaY: -500)
             try wait("a lista rolar", timeout: 5) { !row.exists || !row.isHittable || row.frame.minY < top - 100 }
             if row.exists { settle(row) }
         }
