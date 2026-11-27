@@ -85,20 +85,21 @@ struct PaperLightTests {
         #expect(PaperLight.stage(allowed: true, quietFor: calm + .seconds(2), restAfter: .seconds(2)) == .resting)
     }
 
-    @Test("Depois de descansar, aparecer de novo (aba, pasta, janela) não anda; atividade anda")
-    func restedLightDoesNotWalkAgain() {
-        var hasRested = false
+    @Test("A luz anda no máximo 8 s depois da última atividade, mesmo trocando de aba a cada 2,5 s")
+    func walkDeadlineIsPerProcess() {
+        var ends: Date?
         var walks = 0
-        for _ in 0..<5 {  // cinco trocas de aba ou pastas fechadas
-            if PaperLight.stage(
-                allowed: true, quietFor: PaperLight.resumeDelay, restAfter: PaperLight.restAfter(hasRested: hasRested)) == .animating
-            {
+        let t0 = Date.now
+        for k in 0..<10 {
+            let now = t0.addingTimeInterval(2.5 * Double(k) + 0.9)
+            let walk = PaperLight.walk(endsAt: ends, now: now)
+            ends = walk.endsAt
+            if PaperLight.stage(allowed: true, quietFor: PaperLight.resumeDelay, restAfter: walk.restAfter) == .animating {
                 walks += 1
             }
-            hasRested = true
         }
-        #expect(walks == 1)
-        #expect(PaperLight.restAfter(hasRested: false) == PaperLight.restDelay)
+        #expect(walks == 4)
+        #expect(PaperLight.walk(endsAt: nil, now: t0).restAfter == PaperLight.restDelay)
     }
 
     @Test("O tempo do shader soma só os trechos em que a luz andou: parar e voltar não dá salto")

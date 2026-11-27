@@ -17,11 +17,15 @@ nonisolated enum PaperLight {
     /// no último quadro, sem relógio. Com o mural parado, o relógio dela puxava ~87 atualizações dos controles de vidro da janela por
     /// quadro (13 % de um núcleo em repouso); 8 s bastam para a luz se firmar sem ficar custando para sempre.
     static let restDelay: Duration = .seconds(8)
-    /// A luz já descansou desde a última atividade no papel. Vale para o processo: a camada nasce de novo a cada troca de aba e
-    /// não saberia que a anterior já tinha parado. Rolar, pinçar ou arrastar esquece (o ciclo inteiro volta).
-    @MainActor static var hasRested = false
-    /// Quanto a luz anda antes de descansar: nada, se já descansou (troca de aba, pasta fechada, janela de volta).
-    static func restAfter(hasRested: Bool) -> Duration { hasRested ? .zero : restDelay }
+    /// Quando a caminhada da luz acaba, para o processo inteiro: começa na primeira vez que a luz anda depois de uma atividade no
+    /// papel e não se renova ao trocar de aba, fechar pasta ou voltar à janela (a camada nasce de novo e não saberia). `nil`: a
+    /// próxima vez que a luz andar começa um prazo novo. Rolar, pinçar ou arrastar põe `nil`.
+    @MainActor static var walkEndsAt: Date?
+    /// O prazo (o guardado, ou um novo de `restDelay`) e quanto ainda falta andar a partir de `now`.
+    static func walk(endsAt: Date?, now: Date) -> (endsAt: Date, restAfter: Duration) {
+        let end = endsAt ?? now.addingTimeInterval(TimeInterval(restDelay.components.seconds))
+        return (end, .seconds(max(0, end.timeIntervalSince(now))))
+    }
     /// Entrar devagar, sair rápido: sair rápido é o que tira o filtro do caminho de quem começou a rolar.
     static let fadeInDuration = 1.6
     static let fadeOutDuration = 0.3
@@ -162,17 +166,16 @@ struct PaperLightLayer: View {
             guard allowed else { return }
             try? await Task.sleep(for: PaperLight.resumeDelay)
             guard !Task.isCancelled else { return }
-            apply(
-                PaperLight.stage(
-                    allowed: true, quietFor: PaperLight.resumeDelay,
-                    restAfter: PaperLight.restAfter(hasRested: PaperLight.hasRested)))
-            guard !PaperLight.hasRested else { return }
-            try? await Task.sleep(for: PaperLight.restDelay)
+            let walk = PaperLight.walk(endsAt: PaperLight.walkEndsAt, now: .now)
+            PaperLight.walkEndsAt = walk.endsAt
+            apply(PaperLight.stage(allowed: true, quietFor: PaperLight.resumeDelay, restAfter: walk.restAfter))
+            guard walk.restAfter > .zero else { return }
+            try? await Task.sleep(for: walk.restAfter)
             guard !Task.isCancelled else { return }
-            apply(PaperLight.stage(allowed: true, quietFor: PaperLight.resumeDelay + PaperLight.restDelay))
+            apply(PaperLight.stage(allowed: true, quietFor: PaperLight.resumeDelay + walk.restAfter, restAfter: walk.restAfter))
         }
         .onChange(of: activity.isBusy) { _, busy in
-            if busy { PaperLight.hasRested = false }
+            if busy { PaperLight.walkEndsAt = nil }
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
@@ -195,7 +198,6 @@ struct PaperLightLayer: View {
             isAnimating = false
             // Aparece já parada, sem os 1,6 s de entrada: a variação é de 3 % e quem já a viu andar não perde nada.
             if !isShown { isShown = true }
-            PaperLight.hasRested = true
         }
     }
 }
