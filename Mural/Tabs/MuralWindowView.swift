@@ -22,7 +22,9 @@ struct MuralWindowView: View {
     @SceneStorage("mural.tabs") private var storedTabs = ""
     @SceneStorage("mural.sidebar") private var storedSidebar = false
     @State private var role = WindowRole.pending
-    @State private var windowWidth: CGFloat = 1240
+    /// Cabe a barra lateral sem deixar o mural menor que o mínimo. Guarda só o resultado: a largura em si mudava a cada quadro
+    /// do redimensionamento e refazia a raiz da janela inteira (lista e mural). Começa verdadeiro (a largura inicial é 1240).
+    @State private var sidebarFits = true
     /// A barra da janela (AppKit): fica viva enquanto a janela existir, porque é a delegate do `NSToolbar`.
     @State private var windowToolbar: WindowToolbar?
     /// Leva o progresso da animação da lista à barra da janela (ver `SidebarEdgeLink`).
@@ -40,8 +42,7 @@ struct MuralWindowView: View {
     /// Largura mínima do mural ao lado da barra lateral; abaixo disso a barra se recolhe sozinha.
     private static let minimumBoardWidth: CGFloat = 520
 
-    /// Cabe a barra lateral sem deixar o mural menor que o mínimo.
-    private var sidebarFits: Bool { windowWidth >= MuralsSidebar.width + Self.minimumBoardWidth }
+    static func fitsSidebar(width: CGFloat) -> Bool { width >= MuralsSidebar.width + minimumBoardWidth }
 
     /// A barra aparece quando a pessoa a quer e cabe. Sem nenhuma aba ela fica à mostra mesmo em janela estreita: é o único
     /// caminho para abrir um mural. `isSidebarVisible` e `storedSidebar` não mudam ao recolher, então a preferência volta
@@ -102,7 +103,8 @@ struct MuralWindowView: View {
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width
         } action: {
-            windowWidth = $0
+            let fits = Self.fitsSidebar(width: $0)
+            if fits != sidebarFits { sidebarFits = fits }
         }
         // O mural da frente pode ter tema próprio; sem aba, vale o padrão do app.
         .onChange(of: tabs.selectedThemeName, initial: true) { _, name in ThemeStore.shared.activate(boardTheme: name) }
@@ -242,7 +244,7 @@ struct MuralWindowView: View {
                 return
             }
             role = .primary
-            if let width = window.contentView?.bounds.width, width > 0 { windowWidth = width }
+            if let width = window.contentView?.bounds.width, width > 0 { sidebarFits = Self.fitsSidebar(width: width) }
             let toolbar = WindowToolbar(tabs: tabs, undoState: undoState)
             toolbar.install(in: window)
             windowToolbar = toolbar

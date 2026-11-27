@@ -29,7 +29,8 @@ struct BoardGalleryView: View {
     @State private var latestShown = ShownBoards()
     /// A última lista filtrada e ordenada: o corpo não a refaz se nada do que ela depende mudou.
     @State private var shownCache = GalleryShownCache()
-    @State private var gridWidth: CGFloat = 0
+    /// Colunas da grade agora (a largura mudava a cada quadro do redimensionamento; só as colunas importam, na seta do teclado).
+    @State private var gridColumns = 1
     /// O mural cuja folha "Nova Pasta…" (menu "Mover para") está aberta.
     @State private var folderSheetBoard: BoardID?
     @FocusState private var isFocused: Bool
@@ -159,7 +160,8 @@ struct BoardGalleryView: View {
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width
         } action: {
-            gridWidth = $0
+            let columns = GalleryFilter.columns(width: $0, minimum: Self.minimumCellWidth, spacing: Self.spacing)
+            if columns != gridColumns { gridColumns = columns }
         }
     }
 
@@ -260,8 +262,7 @@ struct BoardGalleryView: View {
     }
 
     private func move(_ direction: GalleryFilter.Direction, in shown: [BoardLibraryEntry]) -> KeyPress.Result {
-        let columns =
-            layout == .grid ? GalleryFilter.columns(width: gridWidth, minimum: Self.minimumCellWidth, spacing: Self.spacing) : 1
+        let columns = layout == .grid ? gridColumns : 1
         let current = selection.flatMap { id in shown.firstIndex { $0.manifest.id == id } }
         guard let next = GalleryFilter.index(after: current, moving: direction, count: shown.count, columns: columns) else {
             return .ignored
