@@ -3280,9 +3280,9 @@ final class MuralUITests: XCTestCase {
         let first = app.checkBoxes["Comprar pão"]
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         first.click()
-        // "Pagar a luz" é concluído: aparece só com "Mostrar concluídos".
+        // "Pagar a luz" é concluído: aparece só com "Mostrar concluídos", e a linha fala o estado no rótulo ("..., concluído").
         app.checkBoxes["Mostrar concluídos"].click()
-        let second = app.checkBoxes["Pagar a luz"]
+        let second = app.checkBoxes["Pagar a luz, concluído"]
         XCTAssertTrue(second.waitForExistence(timeout: 5))
         second.click()
         app.buttons["reminder-picker-add"].click()
