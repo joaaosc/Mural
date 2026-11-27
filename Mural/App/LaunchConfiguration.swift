@@ -78,7 +78,7 @@ enum LaunchConfiguration {
 
     /// `-uiTestingUnreadableBoard` (junto de `-uiTesting`): deixa na pasta dos testes de interface um pacote de mural com o
     /// manifesto estragado, para o teste conferir o aviso de murais ilegíveis. Só mexe na pasta dos testes.
-    private static func seedUnreadableBoard(in root: URL, arguments: [String]) {
+    static func seedUnreadableBoard(in root: URL, arguments: [String]) {
         guard arguments.contains("-uiTesting"), arguments.contains("-uiTestingUnreadableBoard") else { return }
         let package = root.appendingPathComponent("Boards/00000000-0000-0000-0000-0000000000AA.mural", isDirectory: true)
         try? FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
