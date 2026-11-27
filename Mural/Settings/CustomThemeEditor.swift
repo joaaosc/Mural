@@ -129,6 +129,11 @@ struct CustomThemeEditor: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Tema Personalizado")
         .accessibilityAddTraits(.isButton)
+        // O elemento único (`children: .ignore`) não herda a ação do botão: sem esta, o VoiceOver não escolhe o tema.
+        .accessibilityAction {
+            select()
+            isExpanded = true
+        }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("\(identifierPrefix)-custom")
         .overlay(alignment: .leading) { sample }

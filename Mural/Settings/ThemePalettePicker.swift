@@ -129,6 +129,8 @@ private struct PaletteSwatchButton: View {
         // Só o nome ("Quente") não dizia o que o botão escolhe.
         .accessibilityLabel("Tema \(palette.title)")
         .accessibilityAddTraits(.isButton)
+        // O elemento único (`children: .ignore`) não herda a ação do botão: sem esta, o VoiceOver não escolhe o tema.
+        .accessibilityAction { action() }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
