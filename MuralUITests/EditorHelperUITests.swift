@@ -463,7 +463,7 @@ final class EditorHelperUITests: XCTestCase {
             shot.name = "Aviso na largura mínima – \(appearance)"
             shot.lifetime = .keepAlways
             add(shot)
-            XCTAssertGreaterThanOrEqual(warning.frame.minY, modePicker.frame.maxY, "o aviso fica acima do seletor de modo")
+            XCTAssertLessThanOrEqual(warning.frame.maxY, modePicker.frame.minY, "o aviso fica acima do seletor de modo (y cresce para baixo)")
             XCTAssertLessThanOrEqual(warning.frame.maxX, window.frame.maxX, "o aviso cabe na largura da janela")
             closeEmpty(editor, field: field)
         }
