@@ -575,8 +575,9 @@ public struct Board: Codable, Equatable, Sendable {
     }
 
     /// Muda a posição de vários cartões soltos de uma vez (organizar), sem mexer na ordem da lista:
-    /// quem estava por cima continua por cima. Ids desconhecidos e cartões de pasta são ignorados; com id repetido só o primeiro cartão do id se move. Cada posição passa por
-    /// `BoardLayout.clamped`, o mesmo limite de mover um cartão sozinho (as setas e o arrasto do grupo chegam aqui).
+    /// quem estava por cima continua por cima. Ids desconhecidos e cartões de pasta são ignorados; com id repetido só o primeiro
+    /// cartão solto do id se move. Cada posição passa por `BoardLayout.clamped`, o mesmo limite de mover um cartão sozinho (as
+    /// setas e o arrasto do grupo chegam aqui).
     /// - Returns: quantos cartões mudaram de lugar.
     @discardableResult
     public mutating func setPositions(_ positions: [UUID: BoardPoint]) -> Int {
