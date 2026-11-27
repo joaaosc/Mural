@@ -565,9 +565,8 @@ private struct LoadedRootView: View {
             explainRefusalIfNeeded()
             return false
         }
-        let files = urls.filter(\.isFileURL)
-        // Com outra importação em andamento o arquivo não entra: recusa já no soltar (com o aviso), em vez de parecer aceito.
-        if !files.isEmpty, session.refusesImportWhileBusy() { return false }
+        // Com outra importação em andamento os arquivos são recusados (com o aviso); links, música e apps soltos junto seguem.
+        let files = session.droppedFilesAccepted(urls.filter(\.isFileURL))
         let folder = currentFolderID
         let animation = importAnimation
         let anchor = session.dropAnchor(localPoint: location)

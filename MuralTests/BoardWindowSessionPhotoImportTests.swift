@@ -397,9 +397,11 @@ struct BoardWindowSessionPhotoImportTests {
 
         #expect(fixture.session.refusesImportWhileBusy())
         #expect(fixture.session.error?.contains("já está em andamento") == true)
+        #expect(fixture.session.droppedFilesAccepted([fixture.image]).isEmpty, "ocupada, os arquivos do soltar são recusados")
         gate.isOpen = true
         await waitUntil("a faixa sumiu") { fixture.session.importProgress == nil }
         #expect(!fixture.session.refusesImportWhileBusy())
+        #expect(fixture.session.droppedFilesAccepted([fixture.image]) == [fixture.image])
     }
 
     @Test("um segundo colar durante a importação é recusado com aviso, e colar de novo depois funciona")
