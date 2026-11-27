@@ -10,6 +10,22 @@ struct BoardLayoutTests {
         #expect(BoardLayout.freePosition(for: .sticky, avoiding: []) == BoardPoint(x: 80, y: 80))
     }
 
+    @Test("Sem vaga em todo o mural, a posição de reserva fica dentro dos limites dele")
+    func fallbackPositionStaysWithinBoardLimits() {
+        // Um obstáculo do tamanho do mural tapa todas as vagas; os pequenos só fazem a conta da reserva passar do limite.
+        let huge: (BoardPoint, (width: Double, height: Double)) = (
+            BoardPoint(x: -10_000, y: -10_000), (width: 3_000_000, height: 3_000_000)
+        )
+        let small: (BoardPoint, (width: Double, height: Double)) = (BoardPoint(x: 0, y: 0), (width: 1, height: 1))
+        let extra = [huge] + Array(repeating: small, count: 26_000)
+
+        let position = BoardLayout.importPositions(
+            sizes: [(width: 100, height: 100)], anchor: nil, avoiding: [], alsoAvoiding: extra)[0]
+
+        #expect(position.y <= BoardLayout.maximumCoordinate)
+        #expect(position == BoardLayout.withinLimits(position))
+    }
+
     @Test("Cartão novo não se sobrepõe aos existentes")
     func avoidsOverlap() {
         let board = SampleBoard.make()

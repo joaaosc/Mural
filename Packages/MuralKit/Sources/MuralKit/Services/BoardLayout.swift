@@ -384,7 +384,8 @@ public enum BoardLayout {
             column = 0
         }
         cell = GridCell(row: row, column: 0)
-        return BoardPoint(x: origin.x, y: origin.y + Double(occupied.count) * step)
+        // Sem vaga: a reserva também respeita o limite do mural, por mais obstáculos que haja.
+        return withinLimits(BoardPoint(x: origin.x, y: origin.y + Double(occupied.count) * step))
     }
 
     /// Distribui um lote perto da âncora indicada, usando o centro da janela ou o ponto real de drop como referência: cada cartão
