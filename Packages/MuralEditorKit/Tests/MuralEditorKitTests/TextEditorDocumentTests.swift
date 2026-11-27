@@ -97,6 +97,17 @@ struct TextEditorDocumentTests {
         #expect(document.text == "e\u{301}abc")
         let afterE = document.text.index(after: document.text.startIndex)
         #expect(document.selection == afterE..<afterE)
+
+        // Emoji de família (ZWJ) e conjunto índico: o fim do que entrou cai antes de um pedaço que se junta a ele.
+        for (inserted, tail) in [("👨", "\u{200D}👩\u{200D}👧x"), ("क", "\u{094D}षिx")] {
+            document.text = tail
+            document.selection = document.text.startIndex..<document.text.startIndex
+            document.insertText(inserted)
+            let caret = document.selection?.lowerBound
+            let whole = document.text.index(after: document.text.startIndex)
+            #expect(caret == whole, "o cursor cai na fronteira do caractere inteiro: \(inserted)")
+            #expect(caret.map { String(document.text[$0...]) } == "x")
+        }
     }
 
     @Test("A formatação vale para a seleção e, sem seleção, para o texto todo")
