@@ -79,7 +79,7 @@ struct MinimapView: View {
     private static let corner: CGFloat = 14
 
     /// Grava a mesma preferência do menu Visualizar; o `MinimapOverlay` a observa e tira o minimapa da tela.
-    private static func hide() { UserDefaults.standard.set(false, forKey: MinimapPreference.storageKey) }
+    private static func hide() { AppearancePreferences.appDefaults.set(false, forKey: MinimapPreference.storageKey) }
 
     var body: some View {
         let artwork = cache.artwork(for: model)

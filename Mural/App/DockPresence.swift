@@ -27,7 +27,7 @@ enum DockPresence {
     }
 
     /// A preferência do ícone, como a lê o `MenuBarIconCoordinator`.
-    static var isMenuBarIconHidden: Bool { UserDefaults.standard.bool(forKey: MenuBarIconCoordinator.iconHiddenKey) }
+    static var isMenuBarIconHidden: Bool { AppearancePreferences.appDefaults.bool(forKey: MenuBarIconCoordinator.iconHiddenKey) }
 
     /// Uma janela de mural apareceu: o Dock e os menus voltam, e o app vem para a frente.
     static func windowDidAppear() {

@@ -51,7 +51,7 @@ final class MenuBarIconCoordinator {
     static let iconHiddenKey = "menuBarIconHidden"
 
     static let shared = MenuBarIconCoordinator(
-        isIconHidden: { UserDefaults.standard.bool(forKey: iconHiddenKey) },
+        isIconHidden: { AppearancePreferences.appDefaults.bool(forKey: iconHiddenKey) },
         setOwner: { PanelHotKeyCenter.shared.setOwner($0) },
         setIconVisible: { MenuBarController.shared.setStatusItemVisible($0) },
         iconHiddenChanged: { DockPresence.menuBarIconHiddenDidChange($0) }

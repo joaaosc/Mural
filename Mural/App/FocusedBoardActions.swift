@@ -326,5 +326,5 @@ extension EnvironmentValues {
     /// padrão lê a preferência na hora de desenhar: o `@Entry` gera um `defaultValue` calculado, avaliado a cada leitura, e cada
     /// desenho do `ImageRenderer` lê o valor de agora (medido no macOS 27.3; não é guardado uma vez por processo).
     @Entry var foldsNoteParagraphs: Bool =
-        UserDefaults.standard.object(forKey: FocusedBoardActions.foldsNoteParagraphsKey) as? Bool ?? true
+        AppearancePreferences.appDefaults.object(forKey: FocusedBoardActions.foldsNoteParagraphsKey) as? Bool ?? true
 }

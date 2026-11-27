@@ -486,7 +486,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
 
     /// O padrão (ligado) vale enquanto a pessoa não escolheu nada, como no `@AppStorage` do minimapa.
     private static var showsMinimap: Bool {
-        UserDefaults.standard.object(forKey: MinimapPreference.storageKey) as? Bool ?? true
+        AppearancePreferences.appDefaults.object(forKey: MinimapPreference.storageKey) as? Bool ?? true
     }
 
     private func newCardItem(note: Bool) -> NSToolbarItem {
@@ -537,7 +537,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     @objc private func showTutorial() { tabs.request = .tutorial }
     @objc private func showPanel() { MenuBarController.shared.presentCentered() }
     @objc private func fitToWindow() { tabs.selected?.session.zoom.fitToWindow() }
-    @objc private func toggleMinimap() { UserDefaults.standard.set(!Self.showsMinimap, forKey: MinimapPreference.storageKey) }
+    @objc private func toggleMinimap() { AppearancePreferences.appDefaults.set(!Self.showsMinimap, forKey: MinimapPreference.storageKey) }
     @objc private func newNote() { tabs.selected?.session.actions.newNote() }
     @objc private func newSticky() { tabs.selected?.session.actions.newSticky() }
     @objc private func openTextEditor() { EditorHelperLauncher.openEditor() }

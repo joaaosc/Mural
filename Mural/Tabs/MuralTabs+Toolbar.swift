@@ -44,7 +44,7 @@ extension MuralTabs {
 
     /// O formato guardado; o padrão (grade) vale enquanto a pessoa não escolheu nada.
     static var storedGalleryLayout: BoardGalleryLayout {
-        UserDefaults.standard.string(forKey: BoardGalleryLayout.storageKey).flatMap(BoardGalleryLayout.init(rawValue:)) ?? .grid
+        AppearancePreferences.appDefaults.string(forKey: BoardGalleryLayout.storageKey).flatMap(BoardGalleryLayout.init(rawValue:)) ?? .grid
     }
 
     /// Ligar troca o formato e mostra a galeria; desligar volta ao mural da aba.
@@ -52,7 +52,7 @@ extension MuralTabs {
         if isGalleryShown(as: layout, stored: Self.storedGalleryLayout) {
             setGalleryShown(false)
         } else {
-            UserDefaults.standard.set(layout.rawValue, forKey: BoardGalleryLayout.storageKey)
+            AppearancePreferences.appDefaults.set(layout.rawValue, forKey: BoardGalleryLayout.storageKey)
             setGalleryShown(true)
         }
     }
