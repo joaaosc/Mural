@@ -2,9 +2,18 @@ import AppKit
 import XCTest
 
 /// As abas abertas voltam depois de sair do app com ⌘Q e abri-lo de novo (o retrato das abas fica guardado no estado da janela).
+///
+/// Só roda com `TEST_RUNNER_MURAL_RESTORE=1` (sem a variável o teste se pula): ele liga a restauração de janelas do macOS, que
+/// lê e grava o estado guardado do MESMO identificador do app de verdade, e assim mexe nas janelas que a pessoa reabre. O defeito
+/// que ele investigava não se reproduziu; fica para rodar a pedido:
+/// `TEST_RUNNER_MURAL_RESTORE=1 scripts/ui-tests.sh MuralUITests/TabRestorationUITests`.
 final class TabRestorationUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["MURAL_RESTORE"] == "1",
+            "mexe no estado guardado das janelas do app: rode com TEST_RUNNER_MURAL_RESTORE=1"
+        )
     }
 
     /// Sem `-ApplePersistenceIgnoreState` e com `-uiTestingRestoresWindows` (nos testes a restauração fica desligada): o estado
