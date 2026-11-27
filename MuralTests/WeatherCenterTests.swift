@@ -150,7 +150,7 @@ struct WeatherCenterTests {
                 let seconds = Double(duration.components.seconds)
                 log.waits.append(seconds)
                 clock.now = clock.now.addingTimeInterval(seconds)
-                if log.waits.count == 4 || log.waits.count >= 5 { try? await Task.sleep(for: .seconds(3_600)) }
+                if log.waits.count >= 4 { try? await Task.sleep(for: .seconds(3_600)) }
             })
         center.watch(saoPaulo)
         func waitFor(_ count: Int) async throws {
