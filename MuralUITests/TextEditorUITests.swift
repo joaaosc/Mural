@@ -381,8 +381,9 @@ final class TextEditorUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [focus], timeout: 5), .completed, "o foco do teclado volta ao campo")
     }
 
-    /// No modo Formatado o campo não aceita edição: o link e "Transformar texto" da barra desligam (como o menu Formatar); a fonte e
-    /// "Colar no mural…" seguem ativos, e tudo volta ao mudar para Markdown.
+    /// No modo Formatado o campo não aceita edição: o seletor de estilo, as ênfases, o link, Inserir e "Transformar texto" da barra
+    /// (e o Inserir do menu Editar) desligam, como o menu Formatar; a fonte e "Colar no mural…" seguem ativos, e tudo volta ao mudar
+    /// para Markdown.
     @MainActor
     func testFormattedModeDisablesEditingControls() throws {
         let app = launch()
@@ -395,8 +396,11 @@ final class TextEditorUITests: XCTestCase {
         field.typeText("Oi")
 
         func control(_ id: String) -> XCUIElement { window.descendants(matching: .any)[id].firstMatch }
-        func waitEnabled(_ id: String, _ expected: Bool, _ message: String) {
+        // Numa janela estreita os itens de baixa prioridade (Inserir, Transformar texto) vão para o "»" e saem da árvore da barra:
+        // `inToolbarOnly` só confere o que está à vista; o menu Editar, sempre presente, cobre o resto.
+        func waitEnabled(_ id: String, _ expected: Bool, _ message: String, inToolbarOnly: Bool = false) {
             let element = control(id)
+            if inToolbarOnly, !element.exists { return }
             let enabled = XCTNSPredicateExpectation(
                 predicate: NSPredicate { _, _ in element.exists && element.isEnabled == expected }, object: nil)
             XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed, message)
@@ -406,13 +410,27 @@ final class TextEditorUITests: XCTestCase {
         }
 
         mode("Formatado").click()
+        waitEnabled("editor-toolbar-paragraph", false, "o seletor de estilo desliga no modo Formatado")
+        for style in ["bold", "italic"] {
+            waitEnabled("editor-toolbar-\(style)", false, "a ênfase \(style) desliga no modo Formatado")
+        }
         waitEnabled("editor-toolbar-link", false, "o link desliga no modo Formatado")
-        waitEnabled("text-editor-more-formats", false, "Transformar texto desliga no modo Formatado")
+        waitEnabled("text-editor-insert", false, "Inserir desliga no modo Formatado", inToolbarOnly: true)
+        waitEnabled("text-editor-more-formats", false, "Transformar texto desliga no modo Formatado", inToolbarOnly: true)
         waitEnabled("editor-toolbar-font", true, "a fonte segue ativa")
         waitEnabled("text-editor-paste", true, "Colar no mural segue ativo")
 
+        // O menu Editar: o submenu Inserir também desliga.
+        let editMenu = app.menuBars.menuBarItems["Editar"]
+        editMenu.click()
+        let insertItem = app.menuItems["Inserir"].firstMatch
+        XCTAssertTrue(insertItem.waitForExistence(timeout: 5), "o menu Editar deveria ter Inserir")
+        XCTAssertFalse(insertItem.isEnabled, "Inserir do menu Editar desliga no modo Formatado")
+        app.typeKey(.escape, modifierFlags: [])
+
         mode("Markdown").click()
         waitEnabled("editor-toolbar-link", true, "o link volta no modo Markdown")
+        waitEnabled("editor-toolbar-paragraph", true, "o seletor de estilo volta no modo Markdown")
     }
 
     /// O foco do teclado não é propriedade pública do elemento no macOS: só aparece na linha "Attributes:" da descrição de
