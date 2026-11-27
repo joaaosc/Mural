@@ -25,12 +25,18 @@ public struct TextEditorMenuCommands: Commands {
                                 KeyboardShortcut($0, modifiers: [.command, .shift])
                             })
                 }
-                Menu("Inserir", systemImage: "plus") {
-                    ForEach(actions?.insertions ?? TextEditorInsertion.allCases) { insertion in
-                        if insertion == .finder { Divider() }
-                        Button(insertion.title, systemImage: insertion.symbolName) { actions?.insert(insertion) }
-                            .labelStyle(.titleAndIcon)
+                // Na barra de menus um submenu fica sempre ligado (o `disabled` só apaga os itens de dentro): sem poder editar (modo
+                // Formatado), "Inserir" vira um item desligado, sem submenu, em vez de abrir uma lista toda apagada.
+                if actions?.canEdit == true {
+                    Menu("Inserir", systemImage: "plus") {
+                        ForEach(actions?.insertions ?? TextEditorInsertion.allCases) { insertion in
+                            if insertion == .finder { Divider() }
+                            Button(insertion.title, systemImage: insertion.symbolName) { actions?.insert(insertion) }
+                                .labelStyle(.titleAndIcon)
+                        }
                     }
+                } else {
+                    Button("Inserir", systemImage: "plus") {}
                 }
             }
             .disabled(!(actions?.canEdit ?? false))

@@ -438,9 +438,10 @@ final class TextEditorUITests: XCTestCase {
         waitEnabled("text-editor-paste", true, "Colar no mural segue ativo")
 
         // O menu Editar: o submenu Inserir também desliga.
-        let editMenu = app.menuBars.menuBarItems["Editar"]
+        // O item do próprio menu Editar aberto: fechado, um menu também lista os itens, sem o estado validado.
+        let editMenu = app.revealedMenuBarItem("Editar")
         editMenu.click()
-        let insertItem = app.menuItems["Inserir"].firstMatch
+        let insertItem = editMenu.menuItems["Inserir"].firstMatch
         XCTAssertTrue(insertItem.waitForExistence(timeout: 5), "o menu Editar deveria ter Inserir")
         XCTAssertFalse(insertItem.isEnabled, "Inserir do menu Editar desliga no modo Formatado")
         app.typeKey(.escape, modifierFlags: [])
