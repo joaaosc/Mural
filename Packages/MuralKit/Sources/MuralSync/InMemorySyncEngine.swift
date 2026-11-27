@@ -147,9 +147,13 @@ public actor InMemorySyncEngine {
         do {
             remaining = try await coordinator.handleSent(saved: result.saved, deleted: result.deleted, failures: result.failures)
         } catch {
-            // Como o `CloudKitSyncEngine`: o que os murais bons da leva têm pendente volta à fila, só acrescentado.
+            // Como o `CloudKitSyncEngine`: o que os murais bons da leva têm pendente volta à fila, só acrescentado; o do mural que
+            // falhou não volta (reenviaria o mesmo conflito em laço).
+            let failed = await coordinator.failedInLastBatch
             for zone in zones {
-                if let id = CloudSchema.boardID(fromZoneName: zone.name), let kept = try? await coordinator.pendingChanges(for: id) {
+                if let id = CloudSchema.boardID(fromZoneName: zone.name), !failed.contains(id),
+                    let kept = try? await coordinator.pendingChanges(for: id)
+                {
                     add(kept)
                 }
             }

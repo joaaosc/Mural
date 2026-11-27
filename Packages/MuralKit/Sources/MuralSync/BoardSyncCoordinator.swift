@@ -187,6 +187,9 @@ public actor BoardSyncCoordinator {
     /// inteira daria o mesmo resultado e copiaria todos os arquivos a cada busca: ficam fora de `zonesNeedingFullFetch()` até uma
     /// junção deles dar certo ou o app reabrir. A marca `needsFullFetch` e o aviso continuam.
     private var suspendedBoards = Set<BoardID>()
+    /// Os murais que falharam na última leva de `handleSent`/`handleFetched`: o motor não repõe as pendências deles, senão
+    /// reenviaria o mesmo conflito em laço.
+    private(set) var failedInLastBatch = Set<BoardID>()
     /// A recusa do iCloud na última tentativa de envio de cada mural; some quando um envio dele passa sem recusa.
     private var sendIssues: [BoardID: SyncIssue] = [:]
     /// Os cartões cujo registro estourou o limite, com o valor (forma compartilhada) que estourou.
@@ -360,6 +363,7 @@ public actor BoardSyncCoordinator {
         await acquireEventLock()
         defer { releaseEventLock() }
 
+        failedInLastBatch = []
         var pending = Set<PendingChange>()
         // Um mural que falha não segura os outros da leva; o erro volta no fim para o motor não trocar a fila deste evento (ele
         // tiraria as pendências do mural que falhou).
@@ -403,6 +407,7 @@ public actor BoardSyncCoordinator {
                 noteSendOutcome(of: batch, for: id)
                 pending.formUnion(await pendingChanges(for: id, state: state))
             } catch {
+                failedInLastBatch.insert(id)
                 firstError = firstError ?? error
             }
         }
@@ -417,6 +422,7 @@ public actor BoardSyncCoordinator {
         await acquireEventLock()
         defer { releaseEventLock() }
 
+        failedInLastBatch = []
         var pending = Set<PendingChange>()
         // Um mural que falha não segura os outros da leva; o erro volta no fim para o motor não trocar a fila deste evento (ele
         // tiraria as pendências do mural que falhou).
@@ -427,6 +433,7 @@ public actor BoardSyncCoordinator {
                 try await receive(batch.saved, deleted: batch.deleted, into: &state, for: id)
                 pending.formUnion(await pendingChanges(for: id, state: state))
             } catch {
+                failedInLastBatch.insert(id)
                 firstError = firstError ?? error
             }
         }

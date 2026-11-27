@@ -569,11 +569,13 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
         if !missing.isEmpty { engine.state.add(pendingRecordZoneChanges: missing.map(\.engineChange)) }
     }
 
-    /// O coordenador tratou os murais bons da leva e relançou o erro do que falhou: o que eles têm pendente volta à fila, só
-    /// acrescentado, porque o motor já tirou da fila o que enviou. O mural que falhou fica como está.
+    /// O coordenador tratou os murais bons da leva e relançou o erro do que falhou: o que os bons têm pendente volta à fila, só
+    /// acrescentado, porque o motor já tirou da fila o que enviou. O mural que falhou não é reposto (reenviaria o mesmo conflito
+    /// em laço): fica como está até a próxima gravação ou abertura.
     private func keepPendingOfBoards(in zones: Set<CloudZoneID>, engine: CKSyncEngine) async {
+        let failed = await coordinator.failedInLastBatch
         for zone in zones {
-            guard let id = CloudSchema.boardID(fromZoneName: zone.name) else { continue }
+            guard let id = CloudSchema.boardID(fromZoneName: zone.name), !failed.contains(id) else { continue }
             do {
                 keepPending(try await coordinator.pendingChanges(for: id), engine: engine)
             } catch {

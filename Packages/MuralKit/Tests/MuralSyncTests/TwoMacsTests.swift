@@ -1420,6 +1420,54 @@ struct TwoMacsTests {
         #expect(try Data(contentsOf: stateA) == garbage, "o estado ilegível não é regravado")
     }
 
+    @Test("Num envio em que um mural falha depois de ler o estado, só a pendência do mural bom volta à fila")
+    func pendingOfTheFailedBoardIsNotQueuedAgain() async throws {
+        let cloud = InMemoryCloud()
+        let idA = BoardID(UUID(uuidString: "00000000-0000-0000-0000-000000000001")!)
+        let idB = BoardID(UUID(uuidString: "00000000-0000-0000-0000-000000000002")!)
+        let noteA = note("Nota A")
+        let noteB = note("Nota B", x: 200)
+        let mac = try await TestMac.make(
+            user: TwoMacs.ownerUser, scope: .private, cloud: cloud, boardID: idA, name: "A", board: Board(items: [noteA]))
+        let boardsDirectory = mac.root.appendingPathComponent("Sync/boards", isDirectory: true)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: boardsDirectory.path)
+            try? FileManager.default.removeItem(at: mac.root)
+        }
+        await mac.host.add(idB, name: "B", board: Board(items: [noteB]), itemsDirectory: mac.items)
+        for id in [idA, idB] {
+            try await mac.engine.startZone(for: id)
+            let info = BoardCloudInfo(
+                database: .private, zoneName: CloudSchema.zoneName(for: id), zoneOwnerName: CloudZoneID.defaultOwnerName,
+                permission: .owner)
+            await mac.engine.add(try await mac.coordinator.startTracking(id, cloud: info))
+        }
+        try await mac.engine.sendChanges()
+
+        // Os dois murais mudam um título: o iCloud aceita a gravação de A e recusa a de B.
+        func zoneChange(_ id: BoardID, _ note: BoardItem) -> PendingChange {
+            .save(CloudRecordID(zone: CloudZoneID(name: CloudSchema.zoneName(for: id)), name: note.id.uuidString))
+        }
+        for id in [idA, idB] {
+            var board = await mac.host.board(id)
+            board.items[0].title = "Mudou"
+            await mac.host.write(board, for: id)
+            await mac.engine.add(try await mac.coordinator.pendingChanges(for: id))
+        }
+        let saveA = zoneChange(idA, noteA)
+        let saveB = zoneChange(idB, noteB)
+        #expect(await mac.engine.pending.isSuperset(of: [saveA, saveB]))
+        await cloud.refuseNextSave(of: noteB.id.uuidString)
+        // Pasta de estados sem escrita: o estado de A é lido, mas confirmar o envio aceito falha, depois da leitura.
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: boardsDirectory.path)
+
+        await #expect(throws: (any Error).self) { try await mac.engine.sendChanges() }
+
+        let pending = await mac.engine.pending
+        #expect(pending.contains(saveB), "a pendência do mural bom voltou à fila")
+        #expect(!pending.contains(saveA), "a do mural que falhou não volta por esse caminho: reenviaria em laço")
+    }
+
     @Test("Edição gravada enquanto o convidado recebe a permissão do mural que adotou continua na fila e chega ao dono")
     func editWhileTheGrantedPermissionIsAppliedStaysPending() async throws {
         let macs = try await TwoMacs.make(board: board(note("Base")), guestAdopts: true)
