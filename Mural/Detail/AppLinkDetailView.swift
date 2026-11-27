@@ -86,7 +86,7 @@ struct AppLinkDetailView: View {
     /// A atribuição exigida pela Apple: a marca Apple Weather (ou o nome em texto) e o link das fontes de dados.
     @ViewBuilder
     private var weatherAttribution: some View {
-        let attribution = WeatherCenter.shared.attribution
+        let attribution = item.appLink?.place.flatMap { WeatherCenter.shared.cached(for: $0) }?.attribution
         VStack(spacing: 4) {
             if let mark {
                 Image(nsImage: mark).resizable().scaledToFit().frame(height: 14).accessibilityLabel("Apple Weather")

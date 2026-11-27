@@ -38,8 +38,6 @@ final class WeatherCenter {
 
     /// Sobe quando a pessoa pede "Atualizar": os cartões do Tempo refazem a busca sem esperar o sono.
     private(set) var refreshRevision = 0
-    /// A atribuição da última previsão (a Apple exige a marca e o link das fontes junto dela); a página e o menu a usam.
-    private(set) var attribution: WeatherAttributionData?
     @ObservationIgnored private let provider: any WeatherProviding
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let loadImage: @Sendable (URL) async -> Data?
@@ -145,7 +143,6 @@ final class WeatherCenter {
         if let data {
             entries[key] = data
             failures[key] = nil
-            attribution = data.attribution
         } else {
             failures[key] = now()
         }

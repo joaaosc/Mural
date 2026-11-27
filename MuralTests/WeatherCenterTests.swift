@@ -77,8 +77,7 @@ struct WeatherCenterTests {
         center.refresh(saoPaulo)
         #expect(!center.failed(for: saoPaulo))
         await fake.setFails(false)
-        #expect(await center.forecast(for: saoPaulo) != nil)
-        #expect(center.attribution?.serviceName == "Apple Weather")
+        #expect(await center.forecast(for: saoPaulo)?.attribution.serviceName == "Apple Weather")
     }
 
     @Test("Previsão de outro lugar não reavalia quem leu o cache deste")
@@ -214,7 +213,7 @@ struct WeatherCenterTests {
         let forecast = await center.forecast(for: saoPaulo)
         #expect(forecast != nil)
         #expect(center.cached(for: saoPaulo) == forecast)
-        #expect(center.attribution?.serviceName == "Apple Weather")
+        #expect(center.cached(for: saoPaulo)?.attribution.serviceName == "Apple Weather")
     }
 
     @Test("Sem a marca a previsão continua valendo: o cartão mostra o nome do serviço em texto")
@@ -226,7 +225,7 @@ struct WeatherCenterTests {
         #expect(forecast != nil)
         #expect(center.cached(for: saoPaulo) == forecast)
         #expect(!center.failed(for: saoPaulo))
-        #expect(center.attribution?.serviceName == "Apple Weather")
+        #expect(center.cached(for: saoPaulo)?.attribution.serviceName == "Apple Weather")
         #expect(await center.mark(at: markURL) == nil)
         #expect(await fake.calls == 1)
     }
