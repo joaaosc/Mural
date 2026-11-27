@@ -1118,7 +1118,7 @@ private struct LoadedRootView: View {
     @ViewBuilder
     private func tagsSheet(for itemID: UUID) -> some View {
         TagEditorSheet(
-            title: model.item(id: itemID)?.title ?? "",
+            title: model.item(id: itemID).map(CardAccessibilityValue.name(for:)) ?? "",
             tags: $cardTagsDraft,
             catalog: tabs?.search?.tags ?? [],
             colorFor: { tabs?.organization?.organization.tagColor(for: $0) },

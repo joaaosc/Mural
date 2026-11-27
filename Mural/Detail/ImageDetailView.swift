@@ -35,18 +35,18 @@ struct ImageDetailView: View {
         let fitted = layout.imageSize(aspectRatio: ratio)
         if let zoom, fitted.width > 0, fitted.height > 0 {
             ImageZoomView(
-                url: model.fileURL(for: item), title: item.title, fitSize: fitted, pixelSize: pixelSize(fallback: fitted),
-                zoom: zoom)
+                url: model.fileURL(for: item), title: CardAccessibilityValue.name(for: item), fitSize: fitted,
+                pixelSize: pixelSize(fallback: fitted), zoom: zoom)
         } else if fitted.width > 0, fitted.height > 0 {
             thumbnail.frame(width: fitted.width, height: fitted.height)
                 .accessibilityElement(children: .contain)
-                .accessibilityLabel(item.title)
+                .accessibilityLabel(CardAccessibilityValue.name(for: item))
         } else {
             thumbnail
                 .aspectRatio(ratio, contentMode: .fit)
                 .containerRelativeFrame(.vertical) { height, _ in height * 0.62 }
                 .accessibilityElement(children: .contain)
-                .accessibilityLabel(item.title)
+                .accessibilityLabel(CardAccessibilityValue.name(for: item))
         }
     }
 

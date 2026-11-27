@@ -40,7 +40,7 @@ enum QuickOpenSources {
         let boardName = tab.title
         let trails = folderTrails(in: board)
         return board.items.compactMap { item in
-            let title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            let title = CardAccessibilityValue.name(for: item).trimmingCharacters(in: .whitespacesAndNewlines)
             guard !title.isEmpty else { return nil }
             let folders = trails[item.id] ?? ""
             let document = SearchDocument(locating: item.id, kind: item.kind, title: title, in: boardID, boardName: boardName)

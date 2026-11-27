@@ -216,7 +216,7 @@ struct BoardCanvasView: View {
                 // deles: a seta acompanha o cartão arrastado ou redimensionado.
                 ConnectorLayer(
                     lines: connectorLines, viewport: renderViewport, zoom: zoom.zoom, actions: connectors,
-                    title: { model.item(id: $0)?.title ?? "" }
+                    title: { model.item(id: $0).map(CardAccessibilityValue.name(for:)) ?? "" }
                 )
                 .zIndex(-10)
                 // O brilho de uma ligação nova percorre a linha por cima dela e por baixo de todos os cartões.

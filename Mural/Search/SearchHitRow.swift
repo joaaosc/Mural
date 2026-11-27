@@ -20,7 +20,7 @@ struct SearchHitRow: View {
                     .frame(width: 18)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(Self.highlighted(document.title.isEmpty ? "Sem título" : document.title, hit.titleMatches))
+                    Text(Self.highlighted(Self.shownTitle(of: document), hit.titleMatches))
                         .lineLimit(1)
                     if !document.path.isEmpty {
                         Text(document.path.joined(separator: " › "))
@@ -78,6 +78,15 @@ struct SearchHitRow: View {
         return AnyShapeStyle(Color.primary.opacity(0.12))
     }
 
+    /// O título da linha: o do documento; foto ou vídeo sem título, o tipo; o resto, "Sem título".
+    static func shownTitle(of document: SearchDocument) -> String {
+        if case .card(let kind) = document.kind {
+            let name = CardAccessibilityValue.name(kind: kind, title: document.title)
+            if !name.isEmpty { return name }
+        }
+        return document.title.isEmpty ? "Sem título" : document.title
+    }
+
     private var symbol: String {
         switch document.kind {
         case .board: "rectangle.on.rectangle"
@@ -97,7 +106,7 @@ struct SearchHitRow: View {
     private var accessibilityText: String {
         let place = ([document.boardName] + document.path).joined(separator: " › ")
         let found = Self.locationDescription(of: hit).map { ", achado \($0)" } ?? ""
-        return "\(document.title), em \(place)\(found)"
+        return "\(Self.shownTitle(of: document)), em \(place)\(found)"
     }
 
     /// Onde a consulta apareceu neste resultado. Sem campo e sem realce no título, a consulta era só de filtros: nada a dizer.

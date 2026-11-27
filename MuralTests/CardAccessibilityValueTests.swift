@@ -1,5 +1,6 @@
 import Foundation
 import MuralKit
+import MuralSearch
 import Testing
 
 @testable import Mural
@@ -63,6 +64,26 @@ struct CardAccessibilityValueTests {
         #expect(CardAccessibilityValue.label(for: BoardItem(kind: .image, title: "")) == "Foto")
         #expect(CardAccessibilityValue.label(for: BoardItem(kind: .video, title: "")) == "Vídeo")
         #expect(CardAccessibilityValue.label(for: BoardItem(kind: .image, title: "Praia")) == "Praia")
+    }
+
+    @Test("O nome visível de um cartão: título; foto e vídeo sem título, o tipo; o resto fica vazio")
+    func visibleNameFallsBackToKindForMedia() {
+        #expect(CardAccessibilityValue.name(for: BoardItem(kind: .image, title: "")) == "Foto")
+        #expect(CardAccessibilityValue.name(for: BoardItem(kind: .video, title: "")) == "Vídeo")
+        #expect(CardAccessibilityValue.name(for: BoardItem(kind: .video, title: "Clipe")) == "Clipe")
+        #expect(CardAccessibilityValue.name(for: BoardItem(kind: .text, title: "")) == "")
+    }
+
+    @Test("A linha de busca de foto sem título diz Foto; os outros sem título seguem Sem título")
+    func searchRowNamesUntitledMedia() {
+        func shown(_ kind: ItemKind, _ title: String) -> String {
+            SearchHitRow.shownTitle(
+                of: SearchDocument(locating: UUID(), kind: kind, title: title, in: BoardID(), boardName: "Mural"))
+        }
+        #expect(shown(.image, "") == "Foto")
+        #expect(shown(.video, "") == "Vídeo")
+        #expect(shown(.text, "") == "Sem título")
+        #expect(shown(.image, "Praia") == "Praia")
     }
 
     @Test("Vídeo sem título é falado uma vez só: o rótulo já diz o tipo")

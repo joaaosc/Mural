@@ -49,12 +49,21 @@ enum CardAccessibilityValue {
             guard let snapshot = item.appLink, snapshot.app == .books else { return item.title }
             guard let author = snapshot.book?.author else { return "Livro, \(item.title)" }
             return "Livro, \(item.title), de \(author)"
-        case .image where item.title.isEmpty:
-            return "Foto"
-        case .video where item.title.isEmpty:
-            return "Vídeo"
         default:
-            return item.title
+            return name(for: item)
+        }
+    }
+
+    /// O nome visível de um cartão: o título; foto ou vídeo sem título (a pessoa o tirou) "Foto" ou "Vídeo". Cartões de outros tipos
+    /// sem título seguem vazios.
+    static func name(for item: BoardItem) -> String { name(kind: item.kind, title: item.title) }
+
+    static func name(kind: ItemKind, title: String) -> String {
+        guard title.isEmpty else { return title }
+        switch kind {
+        case .image: return "Foto"
+        case .video: return "Vídeo"
+        default: return title
         }
     }
 

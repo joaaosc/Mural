@@ -151,7 +151,7 @@ struct CardButton: View {
         }
 
         if isConfirmingDelete {
-            card.confirmationDialog("Apagar “\(item.title)”?", isPresented: $isConfirmingDelete) {
+            card.confirmationDialog("Apagar “\(CardAccessibilityValue.name(for: item))”?", isPresented: $isConfirmingDelete) {
                 Button("Apagar", role: .destructive) {
                     withAnimation(reduceMotion ? nil : .smooth) { onDelete?(item.id) ?? model.delete(item.id) }
                 }

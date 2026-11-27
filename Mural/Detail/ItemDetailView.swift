@@ -34,7 +34,7 @@ struct ItemDetailView: View {
                         .padding(.bottom, 22)
                 }
             }
-            .confirmationDialog("Apagar “\(item.title)”?", isPresented: $isConfirmingDelete) {
+            .confirmationDialog("Apagar “\(CardAccessibilityValue.name(for: item))”?", isPresented: $isConfirmingDelete) {
                 Button("Apagar", role: .destructive) {
                     onClose()
                     if let session { session.delete(item.id) } else { model.delete(item.id) }
