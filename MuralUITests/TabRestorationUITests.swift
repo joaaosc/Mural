@@ -10,15 +10,13 @@ final class TabRestorationUITests: XCTestCase {
     /// Sem `-ApplePersistenceIgnoreState`: o estado da janela precisa ser guardado e lido. `-NSQuitAlwaysKeepsWindows YES`
     /// porque, com "fechar janelas ao sair" ligado no sistema, nada voltaria.
     @MainActor
-    private func launch(_ argument: String, ignoresState: Bool = false) -> XCUIApplication {
+    private func launch(_ argument: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
-        app.launchArguments =
-            ignoresState
-            ? ["-ApplePersistenceIgnoreState", "YES", argument]
-            : ["-NSQuitAlwaysKeepsWindows", "YES", argument]
+        app.launchArguments = ["-NSQuitAlwaysKeepsWindows", "YES", argument]
         app.launch()
         app.activate()
+        app.assertDefaultWindowSize()
         return app
     }
 
@@ -39,9 +37,17 @@ final class TabRestorationUITests: XCTestCase {
 
     @MainActor
     func testOpenTabsComeBackAfterQuitAndRelaunch() throws {
-        // Devolve o estado de janela do app de teste: relança sem restauração e sai, para não deixar abas salvas.
+        // O estado guardado da janela fica no identificador do app de verdade: ao fim (também na falha), abre o app com a
+        // restauração ligada, fecha todas as abas e sai, para o estado guardado ficar sem as abas deste teste.
         addTeardownBlock {
-            let app = self.launch("-uiTesting", ignoresState: true)
+            let app = self.launch("-uiTestingKeep")
+            let tabs = app.buttons.matching(identifier: "board-tab")
+            _ = tabs.firstMatch.waitForExistence(timeout: 10)
+            var guardCount = 0
+            while tabs.count > 0, guardCount < 8 {
+                app.typeKey("w", modifierFlags: .command)
+                guardCount += 1
+            }
             app.typeKey("q", modifierFlags: .command)
             _ = app.wait(for: .notRunning, timeout: 15)
         }
