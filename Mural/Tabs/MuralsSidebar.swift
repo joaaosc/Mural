@@ -87,6 +87,12 @@ struct MuralsSidebar: View {
             footer
         }
         .frame(width: Self.width)
+        // Uma seção de foco: o Tab que sai do campo de busca segue para as linhas da barra, e não para o vizinho mais perto. Sem
+        // ela, com as sugestões abertas entre o campo e as linhas, o Tab pulava a lista inteira e caía na galeria ao lado (medido
+        // em 27/11 na janela real, sem leitor de tela: 12 paradas por volta, 0 na lista; com a seção, 17 e 5 — seta, cabeçalho e
+        // três linhas). O vão é que importa: um bloco só de texto da mesma altura também tirava a lista, e levar as sugestões
+        // para o bloco fixo de cima não bastava. Com um leitor de tela ligado o defeito não aparecia.
+        .focusSection()
         // O vidro vai de cima a baixo da janela, por baixo da barra dela e dos semáforos; o conteúdo da lista começa abaixo da barra.
         .background {
             SidebarGlass()
