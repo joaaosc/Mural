@@ -42,7 +42,9 @@ final class PasteDestinationModel {
 
     private let library: BoardLibrary
     private let delivery: BoardDelivery
-    private let preferences: UserDefaults
+    /// As preferências onde fica o último destino: por padrão as comuns do app (`AppearancePreferences.appDefaults`), que nos testes
+    /// de interface são as dos testes, e não as da pessoa.
+    let preferences: UserDefaults
     /// O texto a colar: o do editor do Buvard ou o que chegou do Editor do Buvard.
     private(set) var document: TextEditorDocument
     /// O documento do editor do próprio Mural, a que a galeria volta quando o texto recebido sai.
@@ -60,7 +62,7 @@ final class PasteDestinationModel {
 
     init(
         library: BoardLibrary, covers: BoardCoverService, delivery: BoardDelivery, document: TextEditorDocument,
-        preferences: UserDefaults = .standard, now: @escaping () -> Date = Date.init
+        preferences: UserDefaults = AppearancePreferences.appDefaults, now: @escaping () -> Date = Date.init
     ) {
         self.library = library
         self.covers = covers

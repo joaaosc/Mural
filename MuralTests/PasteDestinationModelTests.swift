@@ -77,6 +77,14 @@ struct PasteDestinationModelTests {
         return NSBitmapImageRep(data: image.tiffRepresentation!)!.representation(using: .png, properties: [:])!
     }
 
+    @Test("Sem preferências dadas, o último destino fica nas preferências comuns do app, as dos testes no modo de teste")
+    func defaultPreferencesAreTheAppDefaults() async throws {
+        let workspace = try await DestinationWorkspace(boards: [])
+        let model = PasteDestinationModel(
+            library: workspace.library, covers: workspace.covers, delivery: workspace.delivery, document: workspace.document)
+        #expect(model.preferences === AppearancePreferences.appDefaults)
+    }
+
     @Test("A seleção inicial é o último destino do editor; sem ele, o mural mais recente")
     func initialSelection() async throws {
         let workspace = try await DestinationWorkspace(boards: ["Casa", "Obra", "Compras"])
