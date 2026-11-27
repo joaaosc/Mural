@@ -7,6 +7,7 @@ import Observation
 
 /// Busca e guarda a previsão em memória. A coordenada é arredondada a 0,01° (cerca de 1 km): lugares próximos dividem o cache.
 /// A previsão vale até `expires`; pedidos iguais em voo viram um só; depois de uma falha, a mesma coordenada espera 10 s.
+/// A renovação de um lugar à vista, sem previsão, espera 1 min e dobra a cada falha seguida, até 15 min.
 @MainActor
 @Observable
 final class WeatherCenter {
@@ -42,6 +43,7 @@ final class WeatherCenter {
     @ObservationIgnored private let provider: any WeatherProviding
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let loadImage: @Sendable (URL) async -> Data?
+    @ObservationIgnored private let sleep: @Sendable (Duration) async -> Void
     @ObservationIgnored private var entries: [Key: WeatherCardData] = [:]
     @ObservationIgnored private var failures: [Key: Date] = [:]
     @ObservationIgnored private var inFlight: [Key: Task<WeatherCardData?, Never>] = [:]
@@ -56,11 +58,13 @@ final class WeatherCenter {
 
     init(
         provider: any WeatherProviding, now: @escaping () -> Date = { .now },
-        loadImage: @escaping @Sendable (URL) async -> Data? = { _ in nil }
+        loadImage: @escaping @Sendable (URL) async -> Data? = { _ in nil },
+        sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) {
         self.provider = provider
         self.now = now
         self.loadImage = loadImage
+        self.sleep = sleep
     }
 
     private func revision(for key: Key) -> PlaceRevision {
@@ -151,14 +155,25 @@ final class WeatherCenter {
         watchers[key, default: 0] += 1
         guard renewals[key] == nil else { return }
         renewals[key] = Task { [weak self] in
-            // Até a previsão vencer (no mínimo 1 min, para não girar em falso); sem sucesso, tenta de novo em 60 s.
+            // Espera até a previsão vencer; sem sucesso, recua (1 min, dobrando a cada falha seguida, até 15 min).
+            var failuresInARow = 0
             while !Task.isCancelled, let self {
                 let data = await self.forecast(for: place)
-                let wait = data.map { max(60, $0.expires.timeIntervalSinceNow) } ?? 60
-                try? await Task.sleep(for: .seconds(wait))
+                failuresInARow = data == nil ? failuresInARow + 1 : 0
+                await self.sleep(
+                    .seconds(Self.renewalWait(expires: data?.expires, failuresInARow: failuresInARow, now: self.now())))
             }
         }
     }
+
+    /// A espera até a próxima busca da renovação. Com previsão: até ela vencer (no mínimo 1 min, para não girar em falso). Sem
+    /// previsão: 1 min, e o dobro a cada falha seguida, até 15 min; sem rede, um lugar na tela não pede uma previsão por minuto
+    /// para sempre. "Atualizar" e a volta do cartão à tela recomeçam a renovação, e com ela a contagem.
+    static func renewalWait(expires: Date?, failuresInARow: Int, now: Date) -> TimeInterval {
+        if let expires { return max(60, expires.timeIntervalSince(now)) }
+        return min(60 * pow(2, Double(max(0, failuresInARow - 1))), maximumRenewalWait)
+    }
+    static let maximumRenewalWait: TimeInterval = 15 * 60
 
     /// O cartão saiu da tela; quando o último do lugar sai, a renovação para.
     func unwatch(_ place: PlaceInfo) {

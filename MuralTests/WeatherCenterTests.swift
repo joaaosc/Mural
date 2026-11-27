@@ -115,6 +115,39 @@ struct WeatherCenterTests {
         #expect(center.activeRenewalCount == 0)
     }
 
+    @MainActor private final class SleepLog { var waits: [TimeInterval] = [] }
+
+    @Test("Sem previsão, a renovação dobra a espera até 15 min: numa hora sem rede, 7 pedidos em vez de 60")
+    func renewalBacksOff() async throws {
+        let fake = FakeWeather()
+        await fake.setFails(true)
+        let clock = Clock()
+        let log = SleepLog()
+        let center = WeatherCenter(
+            provider: fake, now: { clock.now }, loadImage: { _ in nil },
+            sleep: { @MainActor duration in
+                let seconds = Double(duration.components.seconds)
+                log.waits.append(seconds)
+                clock.now = clock.now.addingTimeInterval(seconds)
+                if log.waits.reduce(0, +) >= 3_600 { try? await Task.sleep(for: .seconds(3_600)) }
+            })
+        center.watch(saoPaulo)
+        let deadline = Date.now.addingTimeInterval(5)
+        while log.waits.reduce(0, +) < 3_600, Date.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        center.unwatch(saoPaulo)
+        #expect(await fake.calls == 7)
+        #expect(Array(log.waits.prefix(6)) == [60, 120, 240, 480, 900, 900])
+    }
+
+    @Test("Espera da renovação: até a previsão vencer, no mínimo 1 min; sem previsão, recomeça em 1 min")
+    func renewalWaitValues() {
+        let now = Date.now
+        #expect(WeatherCenter.renewalWait(expires: now.addingTimeInterval(3_600), failuresInARow: 0, now: now) == 3_600)
+        #expect(WeatherCenter.renewalWait(expires: now.addingTimeInterval(5), failuresInARow: 0, now: now) == 60)
+        #expect(WeatherCenter.renewalWait(expires: nil, failuresInARow: 1, now: now) == 60)
+        #expect(WeatherCenter.renewalWait(expires: nil, failuresInARow: 10, now: now) == 900)
+    }
+
     @Test("Marca: uma busca por endereço, falha lembrada por 60 s e imagem inválida não é guardada")
     func mark() async throws {
         final class Counter: @unchecked Sendable { var calls = 0 }
