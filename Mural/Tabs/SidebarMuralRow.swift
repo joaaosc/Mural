@@ -83,7 +83,6 @@ struct SidebarMuralRow: View {
         }
         .buttonStyle(.plain)
         .focusable(false)
-        .disclosureKeys(isExpanded: isExpanded, toggle: onToggleExpanded)
         // Fora do Tab de propósito: ← e → na linha expandem e recolhem, como no Finder; a seta é para o ponteiro e o VoiceOver.
         .opacity(isHovering || isExpanded ? 1 : 0)
         .padding(.trailing, 2)
