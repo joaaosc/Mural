@@ -107,11 +107,12 @@ final class CardContextMenuUITests: XCTestCase {
     /// roda e as setas simuladas pelo teste não chegaram a mover o mural (gravações de 11/11), o zoom pelo atalho sim.
     @MainActor
     func testMenuOnCardThatMovedUnderStillPointer() throws {
-        // Primeira abertura: onde o cartão fica depois de um passo de zoom, para achar um ponto que ele passa a cobrir. O zoom de
+        // "Alpha", e não "Design Philosophy": na janela de teste esta fica cortada na borda esquerda, e o ponto que ela passava a
+        // cobrir caía fora da janela (o clique direito ia para outro app). Primeira abertura: onde o cartão fica depois de um passo de zoom, para achar um ponto que ele passa a cobrir. O zoom de
         // volta não devolve o mural ao mesmo lugar (medido: 120 pt de diferença), então a medida é feita numa abertura e o teste
         // numa segunda, que começa igual.
         var app = launch()
-        var card = app.buttons["Design Philosophy"].firstMatch
+        var card = app.buttons["Alpha"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         let before = settledFrame(card)
         app.typeKey("=", modifierFlags: .command)
@@ -125,7 +126,7 @@ final class CardContextMenuUITests: XCTestCase {
 
         app = launch()
         let window = app.windows.firstMatch
-        card = app.buttons["Design Philosophy"].firstMatch
+        card = app.buttons["Alpha"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         // A segunda abertura começa no mesmo lugar, a menos de um ou dois pontos (medido): a medida da primeira é corrigida por eles.
         let again = settledFrame(card)
@@ -136,6 +137,7 @@ final class CardContextMenuUITests: XCTestCase {
         let target = try XCTUnwrap(
             candidates.map { CGPoint(x: $0.x + shift.width, y: $0.y + shift.height) }.first { point in
                 expected.insetBy(dx: 6, dy: 6).contains(point) && !again.insetBy(dx: -6, dy: -6).contains(point)
+                    && window.frame.insetBy(dx: 20, dy: 60).contains(point)
                     && !buttons.contains { $0.contains(point) }
             },
             "nenhum ponto vazio que o cartão passe a cobrir: antes \(again), depois do zoom \(expected)")
