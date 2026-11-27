@@ -174,7 +174,8 @@ final class WindowToolbarUITests: XCTestCase {
         element.debugDescription.split(separator: "\n").first { $0.contains("Attributes:") }?.contains("Keyboard Focused") ?? false
     }
 
-    /// Com "Acesso total pelo teclado" o Tab chega à seta de um cabeçalho de seção da lista de murais, e → expande ou ← recolhe.
+    /// Com "Acesso total pelo teclado" o Tab que sai do campo de busca passa pela seta de um cabeçalho de seção e chega a uma
+    /// linha de mural; na seta, → expande ou ← recolhe.
     /// Sem a opção ligada o Tab não passa por botões, e o teste se pula.
     @MainActor
     func testSectionHeaderIsReachableByKeyboard() throws {
@@ -183,12 +184,27 @@ final class WindowToolbarUITests: XCTestCase {
         let app = launch(width: 1240)
         let toggle = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "sidebar-section-toggle-")).firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 5), "a lista tem um cabeçalho de seção")
-        var reached = false
-        for _ in 0..<20 where !reached {
-            reached = hasKeyboardFocus(toggle)
-            if !reached { app.typeKey(.tab, modifierFlags: []) }
+        let row = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
+        // Parte do campo de busca, a entrada da lista: com o mural aberto o ciclo inteiro passa pelos botões da barra e pelos
+        // cartões (bem mais de 20 paradas), e a ordem entre a barra lateral e o mural não é o que este teste prova.
+        let field = app.textFields["sidebar-search"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "a barra lateral tem o campo de busca")
+        field.click()
+        var sawToggle = false
+        var reachedRow = false
+        for _ in 0..<8 where !reachedRow {
+            app.typeKey(.tab, modifierFlags: [])
+            sawToggle = sawToggle || hasKeyboardFocus(toggle)
+            reachedRow = hasKeyboardFocus(row)
         }
-        XCTAssertTrue(reached, "o Tab chega à seta do cabeçalho")
+        XCTAssertTrue(sawToggle, "o Tab que sai do campo de busca chega à seta do cabeçalho")
+        XCTAssertTrue(reachedRow, "o Tab chega a uma linha de mural")
+        var reached = false
+        for _ in 0..<8 where !reached {
+            app.typeKey(.tab, modifierFlags: .shift)
+            reached = hasKeyboardFocus(toggle)
+        }
+        XCTAssertTrue(reached, "o Shift-Tab volta à seta do cabeçalho")
         let before = toggle.value as? String
         app.typeKey(before == "Expandida" ? .leftArrow : .rightArrow, modifierFlags: [])
         let flipped = NSPredicate(format: "value != %@", before ?? "")
