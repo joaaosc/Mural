@@ -25,6 +25,8 @@ struct SearchFieldView: View {
                         search.clear()
                         fieldFocused = false
                     }
+                    // O texto de exemplo do campo não conta como descrição: sem rótulo, o VoiceOver anuncia só "campo de texto".
+                    .accessibilityLabel(SidebarMode.murals.searchPrompt)
                     .accessibilityIdentifier("sidebar-search")
                 if !search.query.isEmpty || !search.tokens.isEmpty {
                     Button("Limpar busca", systemImage: "xmark.circle.fill") { search.clear() }
