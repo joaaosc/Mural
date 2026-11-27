@@ -44,6 +44,19 @@ struct CardArrivalVisibilityTests {
         #expect(red > 0.9, "vermelho \(red): o cartão ficou preso em opacidade 0 até o mural ser mexido")
     }
 
+    @Test("Cartão que dá lugar à página dele e volta depois da chegada termina opaco")
+    func returnsAfterItsPageCloses() async throws {
+        let moments = CardMoments()
+        let id = UUID()
+        let presence = Presence()
+        moments.start(.arrival, for: [id])
+        // Como o `HeroSlot`: com a página aberta o cartão vira um espaço vazio, e volta ao fechar. A chegada já tocou e venceu.
+        let red = try await Self.settledRed(
+            moments: moments, id: id, presence: presence,
+            steps: [{ presence.isPresented = true }, { presence.isPresented = false }])
+        #expect(red > 0.9, "vermelho \(red): o cartão voltou da página em 96 % e invisível")
+    }
+
     @Test("Controle: a leitura enxerga um cartão invisível")
     func probeSeesOpacity() async throws {
         let red = try await Self.settledRed(moments: CardMoments(), id: UUID(), hidden: true)
@@ -52,14 +65,14 @@ struct CardArrivalVisibilityTests {
 
     /// Monta o quadrado com o efeito, roda `change` depois do primeiro desenho, deixa assentar 0,8 s e devolve o vermelho médio do
     /// meio (1 com o cartão opaco, 0 com ele invisível). `slowSibling` é quanto a primeira atualização da tela demora depois do
-    /// cartão (uma view vizinha cujo primeiro corpo segura a linha principal).
+    /// cartão (uma view vizinha cujo primeiro corpo segura a linha principal). Cada um de `steps` roda depois, com outros 0,8 s.
     private static func settledRed(
         moments: CardMoments, id: UUID, slowSibling: TimeInterval = 0,
-        hidden: Bool = false, change: () -> Void = {}
+        hidden: Bool = false, presence: Presence = Presence(), steps: [() -> Void] = [], change: () -> Void = {}
     ) async throws -> Double {
         let canvas = side * 2
         let content = ZStack {
-            RedSurface()
+            PresentableSurface(presence: presence)
                 .frame(width: side, height: side)
                 .modifier(CardMomentEffect(moments: moments, id: id, isEnabled: true))
                 .opacity(hidden ? 0 : 1)
@@ -80,10 +93,13 @@ struct CardArrivalVisibilityTests {
         host.layoutSubtreeIfNeeded()
         host.displayIfNeeded()
         change()
-        for _ in 0..<27 {
-            host.layoutSubtreeIfNeeded()
-            host.displayIfNeeded()
-            try await Task.sleep(for: .milliseconds(30))
+        for step in [{}] + steps {
+            step()
+            for _ in 0..<27 {
+                host.layoutSubtreeIfNeeded()
+                host.displayIfNeeded()
+                try await Task.sleep(for: .milliseconds(30))
+            }
         }
         return try centerRed(of: host, canvas: canvas)
     }
@@ -124,6 +140,24 @@ struct CardArrivalVisibilityTests {
                 while ProcessInfo.processInfo.systemUptime < until {}
             }
             return Color.clear.frame(width: 1, height: 1)
+        }
+    }
+
+    @Observable
+    final class Presence {
+        var isPresented = false
+    }
+
+    /// O cartão ou, com a página dele aberta, um espaço vazio (dois ramos, como o `HeroSlot`).
+    private struct PresentableSurface: View {
+        let presence: Presence
+
+        var body: some View {
+            if presence.isPresented {
+                Color.clear
+            } else {
+                RedSurface()
+            }
         }
     }
 

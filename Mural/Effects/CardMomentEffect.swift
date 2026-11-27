@@ -213,12 +213,18 @@ struct CardMomentEffect: ViewModifier {
         let pending = moment.flatMap {
             $0.serial != skippedSerial && $0.shouldPlay(afterSerial: nil, at: ProcessInfo.processInfo.systemUptime) ? $0 : nil
         }
-        let kind = (playing ?? pending)?.kind
+        let current = playing ?? pending
         let duration = playing?.duration ?? 0.3
         // Sem animação, o cartão que se desfaz some na hora: ele só espera o canvas tirá-lo.
         let vanished = isDeparting && !animates
         content
             .keyframeAnimator(initialValue: 0.0, trigger: plays) { content, progress in
+                // O animador volta ao valor inicial quando o conteúdo troca de ramo (o `HeroSlot` vira um espaço vazio com a página
+                // do cartão aberta e volta ao fechar): a chegada já tocada era desenhada de novo do começo, e o cartão ficava em 96 %,
+                // transparente e sem receber clique. Momento vencido não se desenha; só o que se desfaz fica até o canvas tirá-lo.
+                let kind = current.flatMap {
+                    $0.kind == .dissolve || $0.isFresh(at: ProcessInfo.processInfo.systemUptime) ? $0.kind : nil
+                }
                 let look = CardMoments.look(of: kind, progress: progress)
                 content
                     .scaleEffect(look.scale)
