@@ -938,7 +938,7 @@ final class BoardWindowSession {
 
     /// Uma importação por vez: com outra em curso, avisa e devolve `true`. Recusar no começo (antes de abrir o painel) evita que a
     /// pessoa escolha arquivos que não seriam importados.
-    private func refusesImportWhileBusy() -> Bool {
+    func refusesImportWhileBusy() -> Bool {
         guard let photoImportTask else { return false }
         // Já cancelada, ela só espera o item em curso voltar: pedir para cancelar de novo não ajudaria.
         error =

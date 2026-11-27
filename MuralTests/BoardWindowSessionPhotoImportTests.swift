@@ -385,6 +385,23 @@ struct BoardWindowSessionPhotoImportTests {
         #expect(fixture.model.board.items.count == 1)
     }
 
+    @Test("a recusa síncrona que o soltar consulta diz que há importação em andamento e deixa o aviso")
+    func dropAsksTheSessionSynchronously() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        #expect(!fixture.session.refusesImportWhileBusy())
+        let gate = PhotoImportGate()
+        fixture.session.beginPhotoImport()
+        fixture.session.startPhotoImport(fixture.photos(1, gate: gate))
+        await waitUntil("a importação começou a baixar") { gate.arrivals == 1 }
+
+        #expect(fixture.session.refusesImportWhileBusy())
+        #expect(fixture.session.error?.contains("já está em andamento") == true)
+        gate.isOpen = true
+        await waitUntil("a faixa sumiu") { fixture.session.importProgress == nil }
+        #expect(!fixture.session.refusesImportWhileBusy())
+    }
+
     @Test("um segundo colar durante a importação é recusado com aviso, e colar de novo depois funciona")
     func secondPasteIsRefusedWithANotice() async throws {
         let fixture = try await makeFixture()
