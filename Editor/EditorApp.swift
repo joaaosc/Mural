@@ -124,20 +124,22 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
     /// e só então decide se pergunta, com o resultado desta gravação. Sem pasta para o rascunho, sai direto.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let autosave = EditorAutosave.shared else { return .terminateNow }
-        // Pode perguntar só quem pediu para sair com a janela aberta (na tela, no Dock ou escondida com o app). A saída junto com o Buvard, a já
-        // confirmada e a que vem do fechamento da janela (já fora da tela, e o diálogo de fechar já perguntou) não perguntam.
-        // Desligar, reiniciar ou encerrar a sessão do Mac: perguntar (responder "não sai") cancelaria o desligamento inteiro. O
-        // rascunho é gravado e o auxiliar sai.
+        // Pode perguntar só quem pediu para sair com a janela aberta (na tela, no Dock ou escondida com o app). A saída junto com o
+        // Buvard, a já confirmada e a que vem do fechamento da janela (já fora da tela, e o diálogo de fechar já perguntou) não
+        // perguntam.
         let systemQuit = Self.quitComesFromTheSystem
-        if systemQuit { MuralExitWatcher.logger.notice("Saída pedida pelo sistema (desligar, reiniciar, sessão): sem pergunta") }
         let window =
-            followsMural || quitConfirmed || systemQuit
+            followsMural || quitConfirmed
             ? nil : NSApp.windows.first { $0.canBecomeMain && ($0.isVisible || $0.isMiniaturized || NSApp.isHidden) }
-        MuralExitWatcher.logger.notice("Saindo: o rascunho é gravado antes")
+        MuralExitWatcher.logger.notice("Saindo: o rascunho é gravado antes (pedido do sistema: \(systemQuit))")
         Task {
             await autosave.saveNow(TextEditorSession.shared.document)
             // A decisão sai desta gravação, não da de até 1 s atrás. O Buvard pode ter saído no meio: então sai sem perguntar.
-            if let window, !followsMural, let question = TextEditorSession.shared.closeQuestion {
+            // Desligar, reiniciar ou encerrar a sessão do Mac: responder "não sai" cancelaria o desligamento inteiro, e com o texto
+            // guardado (só imagens de fora) não vale esse custo. Se o rascunho NÃO pôde ser gravado, pergunta como em qualquer saída.
+            var skipsQuestion = false
+            if systemQuit, case .imagesLeftOut = autosave.lastSave { skipsQuestion = true }
+            if let window, !followsMural, !skipsQuestion, let question = TextEditorSession.shared.closeQuestion {
                 sender.reply(toApplicationShouldTerminate: false)
                 pendingQuitQuestion = (question, window)
                 // Só no modo padrão do laço: a folha não abre dentro da espera da saída, que acabou de ser respondida.
@@ -157,7 +159,8 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
             let reason = NSAppleEventManager.shared().currentAppleEvent?
                 .attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason))
         else { return false }
-        return [kAEQuitAll, kAEShutDown, kAERestart, kAEReallyLogOut].contains { reason.enumCodeValue == OSType($0) }
+        let reasons = [kAEQuitAll, kAEShutDown, kAERestart, kAEReallyLogOut, kAELogOut, kAEShowRestartDialog, kAEShowShutdownDialog]
+        return reasons.contains { reason.enumCodeValue == OSType($0) }
     }
 
     @objc private func presentPendingQuitQuestion() {
@@ -169,6 +172,12 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
         // Escondido (⌘H) ou em segundo plano: traz o app para a frente, ou a folha abriria atrás das outras janelas.
         NSApp.unhide(nil)
         NSApp.activate()
+        // Janela já fechada (app escondido depois de fechá-la): sem janela não há folha, e a pergunta valia para a saída com ela.
+        guard window.isVisible || window.isMiniaturized else {
+            quitConfirmed = true
+            NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0)
+            return
+        }
         if window.isMiniaturized { window.deminiaturize(nil) }
         // Com outra folha aberta (Inserir, o diálogo de fechar), a pergunta ficaria na fila, invisível: só um aviso sonoro.
         if window.attachedSheet == nil { askBeforeQuitting(question, on: window) } else { NSSound.beep() }
