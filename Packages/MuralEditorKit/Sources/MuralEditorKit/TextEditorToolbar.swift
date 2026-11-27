@@ -26,6 +26,7 @@ struct TextEditorToolbar: ToolbarContent {
             // Largura fixa: o nome muda com a linha do cursor, e a barra não pode pular a cada linha.
             .frame(width: 132)
             .help("Estilo do parágrafo: corpo, títulos (⌥⌘1 a ⌥⌘3), citação (⌘') ou bloco de código (⌥⌘C)")
+            .disabled(!actions.canEdit)
             .accessibilityIdentifier("editor-toolbar-paragraph")
         }
         .visibilityPriority(.high)
@@ -50,6 +51,7 @@ struct TextEditorToolbar: ToolbarContent {
             Button(MarkdownCommand.linkItem.title, systemImage: MarkdownCommand.linkItem.symbolName, action: formatting.requestLink)
                 .help(MarkdownCommand.linkItem.help)
                 .accessibilityIdentifier(MarkdownCommand.linkItem.accessibilityID)
+                .disabled(!actions.canEdit)
         }
         ToolbarSpacer(.fixed, placement: .principal)
         ToolbarItemGroup(placement: .principal) {
@@ -68,6 +70,7 @@ struct TextEditorToolbar: ToolbarContent {
                         .accessibilityIdentifier("text-editor-format-\(format.rawValue)")
                 }
             }
+            .disabled(!actions.canEdit)
             .help("Arrumar espaços, juntar linhas, maiúsculas e minúsculas")
             .accessibilityIdentifier("text-editor-more-formats")
         }
@@ -105,6 +108,7 @@ struct TextEditorToolbar: ToolbarContent {
                     .accessibilityIdentifier("text-editor-insert-\(insertion.rawValue)")
             }
         }
+        .disabled(!actions.canEdit)
         .help("Inserir tabela, linha divisória, fotos, músicas, lembretes, links e contatos")
         .accessibilityIdentifier("text-editor-insert")
     }
@@ -115,6 +119,7 @@ struct TextEditorToolbar: ToolbarContent {
             Label(command.title, systemImage: command.symbolName)
         }
         .toggleStyle(.button)
+        .disabled(!actions.canEdit)
         .help(command.help)
         .accessibilityIdentifier(command.accessibilityID)
     }

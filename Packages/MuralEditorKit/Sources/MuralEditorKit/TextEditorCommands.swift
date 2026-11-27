@@ -33,7 +33,7 @@ public struct TextEditorMenuCommands: Commands {
                     }
                 }
             }
-            .disabled(actions == nil)
+            .disabled(!(actions?.canEdit ?? false))
             if includesPaste {
                 TextEditorPasteMenuItem()
             }

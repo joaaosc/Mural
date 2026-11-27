@@ -105,6 +105,7 @@ public struct TextEditorView: View {
             insert: { insertion = $0 },
             requestPaste: { session.onPasteRequested?() },
             canPaste: session.canRequestPaste,
+            canEdit: mode == .markdown,
             insertions: TextEditorInsertion.available(in: services))
     }
 

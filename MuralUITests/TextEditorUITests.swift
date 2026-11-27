@@ -381,6 +381,40 @@ final class TextEditorUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [focus], timeout: 5), .completed, "o foco do teclado volta ao campo")
     }
 
+    /// No modo Formatado o campo não aceita edição: o link e "Transformar texto" da barra desligam (como o menu Formatar); a fonte e
+    /// "Colar no mural…" seguem ativos, e tudo volta ao mudar para Markdown.
+    @MainActor
+    func testFormattedModeDisablesEditingControls() throws {
+        let app = launch()
+        openEditorFromMenu(in: app)
+        let window = editorWindow(in: app)
+        XCTAssertTrue(window.waitForExistence(timeout: 10), "a janela do editor deveria abrir")
+        let field = window.textViews.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.click()
+        field.typeText("Oi")
+
+        func control(_ id: String) -> XCUIElement { window.descendants(matching: .any)[id].firstMatch }
+        func waitEnabled(_ id: String, _ expected: Bool, _ message: String) {
+            let element = control(id)
+            let enabled = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in element.exists && element.isEnabled == expected }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed, message)
+        }
+        func mode(_ label: String) -> XCUIElement {
+            window.radioButtons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+        }
+
+        mode("Formatado").click()
+        waitEnabled("editor-toolbar-link", false, "o link desliga no modo Formatado")
+        waitEnabled("text-editor-more-formats", false, "Transformar texto desliga no modo Formatado")
+        waitEnabled("editor-toolbar-font", true, "a fonte segue ativa")
+        waitEnabled("text-editor-paste", true, "Colar no mural segue ativo")
+
+        mode("Markdown").click()
+        waitEnabled("editor-toolbar-link", true, "o link volta no modo Markdown")
+    }
+
     /// O foco do teclado não é propriedade pública do elemento no macOS: só aparece na linha "Attributes:" da descrição de
     /// depuração dele (as linhas seguintes citam os ancestrais, que também podem estar marcados).
     nonisolated private static func isKeyboardFocused(_ debugDescription: String) -> Bool {

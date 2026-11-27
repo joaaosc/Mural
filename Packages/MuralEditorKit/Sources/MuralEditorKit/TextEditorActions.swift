@@ -9,6 +9,8 @@ public struct TextEditorActions {
     public let requestPaste: () -> Void
     /// Há texto para colar no mural.
     public let canPaste: Bool
+    /// O campo aceita edição (modo Markdown); no Formatado, inserir e transformar ficam desligados.
+    public let canEdit: Bool
     /// Os itens de Inserir que o app oferece (`TextEditorInsertion.available(in:)`), na ordem do menu.
     public let insertions: [TextEditorInsertion]
 }
