@@ -39,10 +39,12 @@ enum LaunchConfiguration {
     }
 
     /// Execuções de teste (de interface, manuais ou de desempenho) não restauram a janela do lançamento anterior: o tamanho
-    /// guardado por capturas ou conferências manuais faria cada rodada começar com um quadro diferente.
-    static var restoresWindows: Bool {
-        let arguments = ProcessInfo.processInfo.arguments
-        return !isUITesting && !arguments.contains("-manualTesting")
+    /// guardado por capturas ou conferências manuais faria cada rodada começar com um quadro diferente. O teste das abas
+    /// reabertas (`-uiTestingRestoresWindows`) liga a restauração só para ele: é ela que traz as abas de volta.
+    static func restoresWindows(arguments: [String] = ProcessInfo.processInfo.arguments) -> Bool {
+        guard !arguments.contains("-manualTesting") else { return false }
+        let isUITesting = arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep")
+        return !isUITesting || arguments.contains("-uiTestingRestoresWindows")
     }
 
     /// Perfil manual determinístico do canvas; só vale junto de `-manualTesting`.

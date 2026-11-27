@@ -7,13 +7,14 @@ final class TabRestorationUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// Sem `-ApplePersistenceIgnoreState`: o estado da janela precisa ser guardado e lido. `-NSQuitAlwaysKeepsWindows YES`
+    /// Sem `-ApplePersistenceIgnoreState` e com `-uiTestingRestoresWindows` (nos testes a restauração fica desligada): o estado
+    /// da janela precisa ser guardado e lido. `-NSQuitAlwaysKeepsWindows YES`
     /// porque, com "fechar janelas ao sair" ligado no sistema, nada voltaria.
     @MainActor
     private func launch(_ argument: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
-        app.launchArguments = ["-NSQuitAlwaysKeepsWindows", "YES", argument]
+        app.launchArguments = ["-NSQuitAlwaysKeepsWindows", "YES", argument, "-uiTestingRestoresWindows"]
         app.launch()
         app.activate()
         app.assertDefaultWindowSize()

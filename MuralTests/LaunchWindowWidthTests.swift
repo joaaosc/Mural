@@ -23,4 +23,14 @@ struct LaunchWindowWidthTests {
         #expect(LaunchConfiguration.testWindowWidth(arguments: ["-manualTesting"]) == nil)
         #expect(LaunchConfiguration.testWindowWidth(arguments: []) == nil)
     }
+
+    @Test("A janela volta como estava fora dos testes; nos testes, só com -uiTestingRestoresWindows; nunca com -manualTesting")
+    func restoresWindowsOnlyWhereAllowed() {
+        #expect(LaunchConfiguration.restoresWindows(arguments: []))
+        #expect(!LaunchConfiguration.restoresWindows(arguments: ["-uiTesting"]))
+        #expect(!LaunchConfiguration.restoresWindows(arguments: ["-uiTestingKeep"]))
+        #expect(LaunchConfiguration.restoresWindows(arguments: ["-uiTestingKeep", "-uiTestingRestoresWindows"]))
+        #expect(!LaunchConfiguration.restoresWindows(arguments: ["-manualTesting"]))
+        #expect(!LaunchConfiguration.restoresWindows(arguments: ["-manualTesting", "-uiTestingRestoresWindows"]))
+    }
 }
