@@ -340,6 +340,8 @@ if icloud_environment == 'Development':
     errors.append('O iCloud está no ambiente Development; a distribuição usa Production.')
 elif icloud_environment is None:
     warnings.append('com.apple.developer.icloud-container-environment ausente nos entitlements; confira o ambiente do iCloud na exportação.')
+elif icloud_environment != 'Production':
+    warnings.append(f'com.apple.developer.icloud-container-environment vale "{icloud_environment}"; a distribuição espera "Production".')
 app_groups = entitlement_strings('Buvard.app', ent, 'com.apple.security.application-groups')
 icloud_services = entitlement_strings('Buvard.app', ent, 'com.apple.developer.icloud-services')
 icloud_containers = entitlement_strings('Buvard.app', ent, 'com.apple.developer.icloud-container-identifiers')

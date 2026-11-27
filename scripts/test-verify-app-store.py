@@ -373,6 +373,15 @@ class VerifyAppStoreTests(unittest.TestCase):
         self.assertIn("icloud-container-environment", result.stderr)
         self.assertNotIn("ERRO", result.stderr)
 
+    def test_warns_but_passes_when_icloud_environment_is_unexpected(self):
+        # Valor que não é Production nem Development: avisa, não reprova.
+        self.set_icloud_environment("Staging")
+        result = self.run_verifier()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("AVISO", result.stderr)
+        self.assertIn('vale "Staging"', result.stderr)
+        self.assertNotIn("ERRO", result.stderr)
+
     def test_requires_weatherkit_and_manifest_reasons_for_both_executables(self):
         app_entitlements_path = self.app_resources / "test-entitlements.plist"
         app_entitlements = plistlib.loads(app_entitlements_path.read_bytes())
