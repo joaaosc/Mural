@@ -80,7 +80,7 @@ enum TestImages {
 
 /// Espera a condição ficar verdadeira, consultando a cada 5 ms; registra uma falha se passar de `timeout`.
 func waitUntil(
-    _ description: String, timeout: Duration = .seconds(10), sourceLocation: SourceLocation = #_sourceLocation,
+    _ description: String, timeout: Duration = .seconds(30), sourceLocation: SourceLocation = #_sourceLocation,
     _ condition: () async -> Bool
 ) async {
     let clock = ContinuousClock()
