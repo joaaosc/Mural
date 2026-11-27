@@ -14,7 +14,7 @@ struct AppearancePreferencesTests {
         #expect(AppearancePreferences.defaults(arguments: ["Buvard", "-manualTesting"]) === UserDefaults.standard)
     }
 
-    @Test("Com -uiTesting, -uiTestingKeep ou a fixture de desempenho, é outro armazenamento")
+    @Test("Com -uiTesting ou -uiTestingKeep, é outro armazenamento")
     func testingLaunchUsesAnotherStore() {
         for flag in ["-uiTesting", "-uiTestingKeep"] {
             #expect(AppearancePreferences.defaults(arguments: ["Buvard", flag]) !== UserDefaults.standard, "\(flag)")
