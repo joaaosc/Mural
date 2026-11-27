@@ -49,7 +49,7 @@ O Power Profiler da documentação atual da Apple é uma medição em iPhone ou 
 4. Abrir `time-profiler-calltree.md` e o `.trace` quando CPU ou hitches piorarem; otimizar apenas stacks do processo Mural com custo relevante.
 5. Usar Allocations/Leaks, `heap` e `vmmap` para distinguir leak, retenção, cache deliberado e memória virtual.
 6. Repetir a coleta depois de uma única mudança e comparar antes/depois na mesma máquina.
-7. Complementar com Organizer e MetricKit; dados locais não representam automaticamente usuários ou máquinas diferentes.
+7. Complementar com o Organizer do Xcode; dados locais não representam automaticamente usuários ou máquinas diferentes.
 
 ## Referências Apple
 
