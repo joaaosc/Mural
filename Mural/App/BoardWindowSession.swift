@@ -1189,7 +1189,6 @@ final class BoardWindowSession {
         animation: Animation?
     ) async {
         guard canEdit, let model else { return }
-        let epoch = presentationEpoch
         let prepared: BoardModel.PreparedImport
         switch content {
         case .files(let urls):
@@ -1235,8 +1234,8 @@ final class BoardWindowSession {
         if let beforePastedImportCommit {
             await beforePastedImportCommit()
         }
-        // Cancelada (pela pessoa ou pelo fechamento da janela): tudo ou nada, como nas Fotos.
-        guard !Task.isCancelled, canEdit, self.model === model, presentationEpoch == epoch else {
+        // Cancelada (pela pessoa ou pelo fechamento da janela): tudo ou nada, como nas Fotos. A troca de aba não descarta.
+        guard !Task.isCancelled, canEdit, self.model === model else {
             model.discard(prepared)
             return
         }

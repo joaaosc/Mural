@@ -366,6 +366,25 @@ struct BoardWindowSessionPhotoImportTests {
         #expect(files.isEmpty, "nenhuma cópia fica em Items/: \(files.map(\.lastPathComponent))")
     }
 
+    @Test("trocar de aba e voltar durante a cópia de um colar não descarta o que foi colado")
+    func tabSwitchKeepsThePaste() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let gate = PhotoImportGate()
+        fixture.session.beforePastedImportCommit = {
+            gate.arrivals += 1
+            while !gate.isOpen { try? await Task.sleep(for: .milliseconds(5)) }
+        }
+        let pasting = Task { await fixture.session.importPasted(.files([fixture.image]), into: nil, animation: nil) }
+        await waitUntil("a cópia terminou e espera para entrar") { gate.arrivals == 1 }
+
+        fixture.session.invalidatePresentation()
+        gate.isOpen = true
+        await pasting.value
+
+        #expect(fixture.model.board.items.count == 1)
+    }
+
     @Test("um segundo colar durante a importação é recusado com aviso, e colar de novo depois funciona")
     func secondPasteIsRefusedWithANotice() async throws {
         let fixture = try await makeFixture()
