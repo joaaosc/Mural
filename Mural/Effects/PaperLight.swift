@@ -23,8 +23,10 @@ nonisolated enum PaperLight {
     @MainActor static var walkEndsAt: Date?
     /// O prazo (o guardado, ou um novo de `restDelay`) e quanto ainda falta andar a partir de `now`.
     static func walk(endsAt: Date?, now: Date) -> (endsAt: Date, restAfter: Duration) {
-        let end = endsAt ?? now.addingTimeInterval(TimeInterval(restDelay.components.seconds))
-        return (end, .seconds(max(0, end.timeIntervalSince(now))))
+        let rest = TimeInterval(restDelay.components.seconds)
+        let end = endsAt ?? now.addingTimeInterval(rest)
+        // Limitada ao descanso: se o relógio do Mac voltar, o prazo guardado ficaria horas à frente.
+        return (end, .seconds(min(rest, max(0, end.timeIntervalSince(now)))))
     }
     /// Entrar devagar, sair rápido: sair rápido é o que tira o filtro do caminho de quem começou a rolar.
     static let fadeInDuration = 1.6

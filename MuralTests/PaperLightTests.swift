@@ -102,6 +102,15 @@ struct PaperLightTests {
         #expect(PaperLight.walk(endsAt: nil, now: t0).restAfter == PaperLight.restDelay)
     }
 
+    @Test("Se o relógio do Mac voltar para trás, a luz não anda mais que o prazo de descanso")
+    func walkDeadlineSurvivesClockGoingBack() {
+        let t0 = Date.now
+        let end = t0.addingTimeInterval(8)
+        // O relógio voltou uma hora: o prazo guardado ficou 1 h e 8 s à frente.
+        let walk = PaperLight.walk(endsAt: end, now: t0.addingTimeInterval(-3_600))
+        #expect(walk.restAfter == PaperLight.restDelay)
+    }
+
     @Test("O tempo do shader soma só os trechos em que a luz andou: parar e voltar não dá salto")
     func phaseIsContinuousAcrossRest() {
         let t0 = Date(timeIntervalSinceReferenceDate: 1000)
