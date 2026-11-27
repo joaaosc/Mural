@@ -101,7 +101,8 @@ enum CardAccessibilityValue {
             parts.append("Áudio")
             if let audioDuration { parts.append(NowPlayingTime.spoken(audioDuration)) }
         case .video:
-            parts.append("Vídeo")
+            // Sem título o rótulo já é "Vídeo" (`label(for:)`): dizê-lo de novo repetiria.
+            if !item.title.isEmpty { parts.append("Vídeo") }
             if let preview = videoPreview.spokenText { parts.append(preview) }
         default:
             break

@@ -65,6 +65,14 @@ struct CardAccessibilityValueTests {
         #expect(CardAccessibilityValue.label(for: BoardItem(kind: .image, title: "Praia")) == "Praia")
     }
 
+    @Test("Vídeo sem título é falado uma vez só: o rótulo já diz o tipo")
+    func untitledVideoIsSpokenOnce() {
+        let item = BoardItem(kind: .video, title: "")
+        #expect(CardAccessibilityValue.label(for: item) == "Vídeo")
+        #expect(CardAccessibilityValue.text(for: item) == "")
+        #expect(CardAccessibilityValue.text(for: item, videoPreview: .ready) == "prévia pronta")
+    }
+
     @Test("Vídeo diz o tipo e, com a prévia aberta, o estado dela")
     func videoSaysKindAndPreview() {
         let item = BoardItem(kind: .video, title: "Clipe", caption: "Festa", colorTag: .green)
