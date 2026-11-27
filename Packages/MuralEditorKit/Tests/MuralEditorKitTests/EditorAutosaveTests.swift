@@ -246,6 +246,25 @@ struct EditorAutosaveTests {
         #expect(autosave.lastSave == .saved)
     }
 
+    @Test("Esvaziar sem conseguir apagar o rascunho guardado não diz que guardou")
+    func emptyingWithAStuckDraftReportsNotSaved() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let autosave = makeAutosave(in: place)
+        let document = TextEditorDocument()
+        document.text = "Texto"
+        await autosave.saveNow(document)
+        #expect(autosave.lastSave == .saved)
+
+        // Pasta-mãe sem escrita: o rascunho antigo não pode ser apagado.
+        let root = autosave.store.root.path(percentEncoded: false)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: root)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root) }
+        await autosave.saveNow(TextEditorDocument())
+        #expect(autosave.lastSave == .notSaved)
+        #expect(exists(autosave.store.draftFolder))
+    }
+
     @Test("O resultado da gravação diz quando nada foi guardado, por erro")
     func saveResultReportsWritesThatFail() async throws {
         let place = try place()

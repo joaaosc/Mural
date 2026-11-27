@@ -175,6 +175,7 @@ public final class EditorAutosave {
                     }
                 } catch {
                     Self.logger.error("Rascunho antigo não apagado: \(String(describing: error), privacy: .public)")
+                    return .notSaved
                 }
                 // Documento vazio não tem o que perder.
                 return .saved
