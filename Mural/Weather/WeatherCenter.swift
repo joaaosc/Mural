@@ -82,6 +82,12 @@ final class WeatherCenter {
         return data
     }
 
+    /// O link das fontes de dados da previsão DESTE lugar (a Apple exige a marca e o link junto da previsão), só https.
+    func legalURL(for place: PlaceInfo?) -> URL? {
+        guard let place, let legal = cached(for: place)?.attribution.legalURL, legal.scheme?.lowercased() == "https" else { return nil }
+        return legal
+    }
+
     /// A última busca deste lugar falhou e ainda não houve sucesso depois.
     func failed(for place: PlaceInfo) -> Bool {
         let key = Key(place)

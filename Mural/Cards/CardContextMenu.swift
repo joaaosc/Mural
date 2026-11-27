@@ -112,7 +112,7 @@ struct CardContextMenu: View {
                     MapResolveRetry.shared.request(itemID: item.id)
                     WeatherCenter.shared.refresh(snapshot.place)
                 }
-                if let legal = WeatherCenter.shared.attribution?.legalURL, legal.scheme?.lowercased() == "https" {
+                if let legal = WeatherCenter.shared.legalURL(for: snapshot.place) {
                     Button("Fontes de dados do tempo…") { NSWorkspace.shared.open(legal) }
                 }
             }

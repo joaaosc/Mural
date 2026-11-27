@@ -148,6 +148,20 @@ struct WeatherCenterTests {
         #expect(WeatherCenter.renewalWait(expires: nil, failuresInARow: 10, now: now) == 900)
     }
 
+    @Test("O link das fontes é o da previsão do lugar, não o da última previsão")
+    func legalURLIsPerPlace() async {
+        let center = WeatherCenter(provider: LegalByPlaceProvider(), loadImage: { _ in nil })
+        let rio = PlaceInfo(latitude: -22.9, longitude: -43.2)
+        let insecure = PlaceInfo(latitude: 10, longitude: 10)
+        _ = await center.forecast(for: saoPaulo)
+        _ = await center.forecast(for: rio)
+        _ = await center.forecast(for: insecure)
+        #expect(center.legalURL(for: saoPaulo)?.absoluteString == "https://example.invalid/sp")
+        #expect(center.legalURL(for: rio)?.absoluteString == "https://example.invalid/rio")
+        #expect(center.legalURL(for: nil) == nil)
+        #expect(center.legalURL(for: insecure) == nil)
+    }
+
     @Test("Marca: uma busca por endereço, falha lembrada por 60 s e imagem inválida não é guardada")
     func mark() async throws {
         final class Counter: @unchecked Sendable { var calls = 0 }
@@ -402,5 +416,18 @@ private actor SuspendedImageLoader {
         let waiting = continuations
         continuations.removeAll()
         for continuation in waiting { continuation.resume(returning: data) }
+    }
+}
+
+/// Devolve um link das fontes diferente por lugar, decidido pela latitude.
+private struct LegalByPlaceProvider: WeatherProviding {
+    func forecast(for location: CLLocation) async throws -> WeatherCardData {
+        var data = try await FakeWeather().forecast(for: location)
+        let url =
+            location.coordinate.latitude == 10
+            ? "http://example.invalid/insecure"
+            : (location.coordinate.latitude < -23 ? "https://example.invalid/sp" : "https://example.invalid/rio")
+        data.attribution.legalURL = URL(string: url)!
+        return data
     }
 }
