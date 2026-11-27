@@ -3314,7 +3314,8 @@ final class MuralUITests: XCTestCase {
     /// Music, e a página lista as faixas falsas.
     @MainActor
     func testPastedMusicBecomesMusicCardAndPlays() throws {
-        let app = launch()
+        // Aparência forçada: a primeira captura é a clara mesmo num Mac em modo escuro.
+        let app = launch(preferences: ["-appAppearance", "light"])
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
 
         let json = """

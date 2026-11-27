@@ -19,7 +19,7 @@ final class VisualTourUITests: XCTestCase {
         try runTour(dark: false)
     }
 
-    /// `-appAppearance dark` vale só neste processo (nos testes a preferência mora num domínio próprio): não mexe na do app.
+    /// `-appAppearance` vale só neste processo (nos testes a preferência mora num domínio próprio): não mexe na do app.
     @MainActor
     func testTourDark() throws {
         try runTour(dark: true)
@@ -95,6 +95,17 @@ private final class Tour {
             try setSidebar(open: true)
             try chooseSidebarMode("Desenhar")
             settle(try appear("ink-panel", timeout: 5))
+        }
+        stop(35, "lista-sugestoes", reset: false) {
+            try setSidebar(open: true)
+            let field = app.textFields["sidebar-search"].firstMatch
+            guard field.waitForExistence(timeout: 5) else { throw TourFailure("a busca da lista não existe no modo Murais") }
+            field.click()
+            // Com o campo em foco e vazio, as sugestões ficam acima da lista de murais.
+            let suggestion = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier BEGINSWITH 'search-suggestion-'")).firstMatch
+            guard suggestion.waitForExistence(timeout: 5) else { throw TourFailure("as sugestões da busca não apareceram") }
+            settle(suggestion)
         }
         stop(5, "lista-busca", reset: false, undo: .searchField) {
             try setSidebar(open: true)
@@ -421,7 +432,8 @@ private final class Tour {
         // Os pares de preferência vêm antes de "-uiTesting": depois dele, o macOS os leria como valor daquele argumento.
         // `-showsTutorialButton YES`: a parada do tutorial precisa do botão de ajuda à vista, qualquer que seja a preferência gravada.
         var arguments = ["-ApplePersistenceIgnoreState", "YES", "-showsTutorialButton", "YES"]
-        if dark { arguments += ["-appAppearance", "dark"] }
+        // Sempre forçada: sem o par, a rodada "clara" seguiria o macOS e sairia escura num Mac em modo escuro.
+        arguments += ["-appAppearance", dark ? "dark" : "light"]
         if boards > 0 { arguments += ["-uiTestingBoards", "\(boards)"] }
         if let width { arguments += ["-uiTestingWindowWidth", "\(width)"] }
         app.launchArguments = arguments + ["-uiTesting"]
