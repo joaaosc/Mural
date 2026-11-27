@@ -110,6 +110,34 @@ struct LibraryOrganizationModelTests {
         #expect(saved.favorites == [board])
     }
 
+    @Test("O aviso falado da falha de gravação sai uma vez por falha, não a cada gravação que falha")
+    func saveFailureIsAnnouncedOncePerFailure() async throws {
+        let directory = try root()
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let model = LibraryOrganizationModel(directory: directory)
+        var spoken = 0
+        model.announce = { _ in spoken += 1 }
+        await model.load()
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directory.path)
+
+        await model.setFavorite(BoardID(), true)
+        await model.setFavorite(BoardID(), true)
+        await waitUntil("a falha aparece no aviso") { model.showsReadOnlyNotice }
+        #expect(spoken == 1, "duas gravações que falham em seguida falam uma vez só")
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
+        await model.setFavorite(BoardID(), true)
+        await waitUntil("a gravação que funciona apaga o aviso") { !model.showsReadOnlyNotice }
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directory.path)
+        await model.setFavorite(BoardID(), true)
+        await waitUntil("a nova falha volta ao aviso") { model.showsReadOnlyNotice }
+        #expect(spoken == 2, "uma falha nova depois de uma gravação boa fala de novo")
+    }
+
     @Test("Favoritar sobe a revisão e grava no disco")
     func favoriteBumpsRevisionAndSaves() async throws {
         let directory = try root()

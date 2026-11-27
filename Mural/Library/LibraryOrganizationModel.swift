@@ -16,6 +16,8 @@ final class LibraryOrganizationModel {
     /// O arquivo é de uma versão futura do app ou existe mas não abriu: o índice fica só na memória e nada é gravado.
     private(set) var isReadOnly = false
     private(set) var isLoaded = false
+    // Os testes trocam para contar as falas.
+    @ObservationIgnored var announce: (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
     /// "Recomeçar…" não conseguiu guardar o arquivo antigo ao lado: nada foi mexido e o índice segue somente leitura.
     private(set) var startOverFailed = false
     /// A última gravação falhou (disco cheio, pasta sem permissão): a memória está certa, o arquivo não. A próxima mudança tenta
@@ -189,13 +191,17 @@ final class LibraryOrganizationModel {
         revision &+= 1
         // O arquivo pode já ter voltado a abrir numa releitura em curso: só ela libera a gravação, junto com a troca da memória.
         guard !isReadOnly else { return }
+        // Cada gravação leva a lista inteira: só a resposta da última mudança decide o aviso, uma mais velha chegando depois não o apaga nem o acende.
+        let mine = revision
         do {
             try await store.save(updated)
+            guard revision == mine else { return }
             saveFailed = false
         } catch {
+            guard revision == mine else { return }
             // Só na passagem para "falhou": a lista reconstrói o aviso ao rolar, buscar ou mudar de janela, e cada gravação
             // seguinte que falha repetiria a fala sem a pessoa ter feito nada novo.
-            if !saveFailed { AccessibilityNotification.Announcement(Self.saveFailedMessage).post() }
+            if !saveFailed { announce(Self.saveFailedMessage) }
             saveFailed = true
         }
     }
