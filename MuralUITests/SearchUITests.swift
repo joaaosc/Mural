@@ -66,6 +66,34 @@ final class SearchUITests: XCTestCase {
     }
 
     @MainActor
+    func testSwitchingSidebarModeDropsTheSearchFocus() {
+        let app = launch()
+        let field = searchField(in: app)
+        field.click()
+        XCTAssertTrue(
+            element("search-suggestion-type-foto", in: app).waitForExistence(timeout: 10), "com o campo em foco aparecem as sugestões")
+
+        chooseSidebarMode("Desenhar", in: app)
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5), "no modo Desenhar a barra não tem o campo de busca")
+        chooseSidebarMode("Murais", in: app)
+
+        XCTAssertTrue(
+            element("welcome-draft-entry", in: app).waitForExistence(timeout: 10), "de volta a Murais a lista está à mostra")
+        XCTAssertTrue(
+            element("search-suggestion-type-foto", in: app).waitForNonExistence(timeout: 5),
+            "o campo voltou sem o teclado: as sugestões não aparecem sozinhas")
+    }
+
+    @MainActor
+    private func chooseSidebarMode(_ name: String, in app: XCUIApplication) {
+        let label = NSPredicate(format: "label == %@", name)
+        var segment = app.radioButtons.matching(label).firstMatch
+        if !segment.waitForExistence(timeout: 5) { segment = app.segmentedControls.buttons.matching(label).firstMatch }
+        XCTAssertTrue(segment.waitForExistence(timeout: 5), "o seletor da barra lateral tem o segmento \(name)")
+        segment.click()
+    }
+
+    @MainActor
     func testMuralOpensFromTheListWhileSuggestionsAreShown() {
         let app = launch()
         let field = searchField(in: app)

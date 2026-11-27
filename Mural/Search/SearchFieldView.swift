@@ -57,6 +57,9 @@ struct SearchFieldView: View {
         .padding(.top, 10)
         .padding(.bottom, 8)
         .onChange(of: fieldFocused) { _, focused in isFocused = focused }
+        // O campo sai da árvore com o foco (troca de modo da barra) sem disparar o `onChange` acima: sem isto a barra acharia
+        // que ele ainda tem o teclado e mostraria as sugestões ao voltar ao modo Murais.
+        .onDisappear { isFocused = false }
         // ⌥⌘F: atende o pedido quando ele chega e também quando o campo aparece depois dele (barra estava escondida ou no
         // modo Desenhar). Roda depois da view entrar na janela, quando o campo já pode receber o teclado.
         .task(id: tabs.searchFocusRequest) {
