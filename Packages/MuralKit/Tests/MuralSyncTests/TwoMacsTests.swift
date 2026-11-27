@@ -1378,6 +1378,48 @@ struct TwoMacsTests {
         #expect(await macs.guest.board.items.first { $0.id == id }?.title == "Depois")
     }
 
+    @Test("Num envio em que um mural tem o estado ilegível, a pendência do mural bom continua na fila")
+    func pendingOfTheGoodBoardStaysWhenAnotherBoardInTheSendFails() async throws {
+        let cloud = InMemoryCloud()
+        let idA = BoardID(UUID(uuidString: "00000000-0000-0000-0000-000000000001")!)
+        let idB = BoardID(UUID(uuidString: "00000000-0000-0000-0000-000000000002")!)
+        let noteA = note("Nota A")
+        let noteB = note("Nota B", x: 200)
+        let mac = try await TestMac.make(
+            user: TwoMacs.ownerUser, scope: .private, cloud: cloud, boardID: idA, name: "A", board: Board(items: [noteA]))
+        defer { try? FileManager.default.removeItem(at: mac.root) }
+        await mac.host.add(idB, name: "B", board: Board(items: [noteB]), itemsDirectory: mac.items)
+        for id in [idA, idB] {
+            try await mac.engine.startZone(for: id)
+            let info = BoardCloudInfo(
+                database: .private, zoneName: CloudSchema.zoneName(for: id), zoneOwnerName: CloudZoneID.defaultOwnerName,
+                permission: .owner)
+            await mac.engine.add(try await mac.coordinator.startTracking(id, cloud: info))
+        }
+        try await mac.engine.sendChanges()
+        #expect(await mac.engine.pending.isEmpty)
+
+        // A perde um cartão (fica o apagamento na fila) e B muda um título (fica a gravação).
+        await mac.host.write(Board(), for: idA)
+        await mac.engine.add(try await mac.coordinator.pendingChanges(for: idA))
+        var changedB = await mac.host.board(idB)
+        changedB.items[0].title = "Mudou"
+        await mac.host.write(changedB, for: idB)
+        await mac.engine.add(try await mac.coordinator.pendingChanges(for: idB))
+        let saveB = PendingChange.save(CloudRecordID(zone: CloudZoneID(name: CloudSchema.zoneName(for: idB)), name: noteB.id.uuidString))
+        #expect(await mac.engine.pending.contains(saveB))
+
+        await cloud.refuseNextSave(of: noteB.id.uuidString)
+        let stateA = mac.root.appendingPathComponent("Sync/boards/\(idA.rawValue.uuidString).json")
+        let garbage = Data("{ isto não é JSON".utf8)
+        try garbage.write(to: stateA)
+
+        await #expect(throws: SyncMetadataStoreError.self) { try await mac.engine.sendChanges() }
+
+        #expect(await mac.engine.pending.contains(saveB), "a pendência do mural bom voltou à fila")
+        #expect(try Data(contentsOf: stateA) == garbage, "o estado ilegível não é regravado")
+    }
+
     @Test("Edição gravada enquanto o convidado recebe a permissão do mural que adotou continua na fila e chega ao dono")
     func editWhileTheGrantedPermissionIsAppliedStaysPending() async throws {
         let macs = try await TwoMacs.make(board: board(note("Base")), guestAdopts: true)

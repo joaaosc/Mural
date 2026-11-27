@@ -396,6 +396,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
                 replacePending(in: outcome.zones, with: remaining, before: saveBuilds.unrequeued(before), engine: engine)
             } catch {
                 Logger.sync.error("Busca não tratada: \(String(describing: error), privacy: .public)")
+                await keepPendingOfBoards(in: outcome.zones, engine: engine)
             }
         }
         deliver(outcome.shares)
@@ -428,6 +429,8 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             keepPending(outcome.retriedByEngine, engine: engine)
         } catch {
             Logger.sync.error("Envio não tratado: \(String(describing: error), privacy: .public)")
+            keepPending(outcome.retriedByEngine, engine: engine)
+            await keepPendingOfBoards(in: outcome.zones, engine: engine)
         }
     }
 
@@ -564,6 +567,20 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
         saveBuilds.noteQueued(changes)
         let missing = changes.subtracting(Self.queued(in: engine))
         if !missing.isEmpty { engine.state.add(pendingRecordZoneChanges: missing.map(\.engineChange)) }
+    }
+
+    /// O coordenador tratou os murais bons da leva e relançou o erro do que falhou: o que eles têm pendente volta à fila, só
+    /// acrescentado, porque o motor já tirou da fila o que enviou. O mural que falhou fica como está.
+    private func keepPendingOfBoards(in zones: Set<CloudZoneID>, engine: CKSyncEngine) async {
+        for zone in zones {
+            guard let id = CloudSchema.boardID(fromZoneName: zone.name) else { continue }
+            do {
+                keepPending(try await coordinator.pendingChanges(for: id), engine: engine)
+            } catch {
+                Logger.sync.error(
+                    "Pendências do mural \(zone.name, privacy: .public) não repostas: \(String(describing: error), privacy: .public)")
+            }
+        }
     }
 
     /// As pendências que estão agora na fila do motor.

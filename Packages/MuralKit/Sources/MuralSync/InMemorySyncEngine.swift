@@ -140,9 +140,22 @@ public actor InMemorySyncEngine {
         var zones = Set(result.saved.map(\.id.zone))
         zones.formUnion(result.deleted.map(\.zone))
         zones.formUnion(result.failures.map(\.zone))
-        let remaining = try await coordinator.handleSent(saved: result.saved, deleted: result.deleted, failures: result.failures)
-        // O coordenador devolve o que continua pendente dos murais do envio: vale o que ele disse, no lugar do que foi tentado.
+        // Como o `CKSyncEngine`: o que foi enviado já saiu da fila quando o evento chega ao coordenador (e a gravação refeita durante
+        // a espera não é tirada depois).
         pending.subtract(attempted.filter { zones.contains($0.recordID.zone) })
+        let remaining: Set<PendingChange>
+        do {
+            remaining = try await coordinator.handleSent(saved: result.saved, deleted: result.deleted, failures: result.failures)
+        } catch {
+            // Como o `CloudKitSyncEngine`: o que os murais bons da leva têm pendente volta à fila, só acrescentado.
+            for zone in zones {
+                if let id = CloudSchema.boardID(fromZoneName: zone.name), let kept = try? await coordinator.pendingChanges(for: id) {
+                    add(kept)
+                }
+            }
+            throw error
+        }
+        // O coordenador devolve o que continua pendente dos murais do envio: vale o que ele disse, no lugar do que foi tentado.
         saveBuilds.noteQueued(remaining)
         pending.formUnion(remaining)
         return true
