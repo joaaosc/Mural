@@ -167,6 +167,18 @@ struct WeatherCenterTests {
         #expect(center.activeRenewalCount == 0)
     }
 
+    @Test("Atualizar um lugar não mexe na contagem de atualizações dos outros; atualizar todos mexe em todos")
+    func refreshCountIsPerPlace() {
+        let (center, _, _) = make()
+        let rio = PlaceInfo(latitude: -22.9, longitude: -43.2)
+        center.refresh(saoPaulo)
+        #expect(center.refreshCount(for: saoPaulo) == 1)
+        #expect(center.refreshCount(for: rio) == 0)
+        center.refresh(nil)
+        #expect(center.refreshCount(for: saoPaulo) == 2)
+        #expect(center.refreshCount(for: rio) == 1)
+    }
+
     @Test("Espera da renovação: até a previsão vencer, no mínimo 1 min; sem previsão, recomeça em 1 min")
     func renewalWaitValues() {
         let now = Date.now

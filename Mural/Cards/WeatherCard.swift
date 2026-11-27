@@ -53,7 +53,7 @@ struct WeatherCard: View {
         .clipShape(Theme.cardShape)
         .cardShadow()
         .task(id: ResolveKey(needed: needsResolution, retry: MapResolveRetry.shared.tick)) { await resolveIfNeeded() }
-        .task(id: PlaceKey(place: snapshot.place, allowed: remoteContentAllowed, refresh: center.refreshRevision)) {
+        .task(id: PlaceKey(place: snapshot.place, allowed: remoteContentAllowed, refresh: center.refreshCount(for: snapshot.place))) {
             await keepForecastFresh()
         }
         // A marca segue a previsão do lugar e tenta de novo a cada previsão renovada enquanto a imagem faltar (o recuo de 60 s do

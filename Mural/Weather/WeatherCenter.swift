@@ -34,10 +34,15 @@ final class WeatherCenter {
     @Observable
     final class PlaceRevision {
         fileprivate(set) var value = 0
+        /// Pedidos de "Atualizar" do lugar: reabre a busca só dos cartões dele.
+        fileprivate(set) var refreshes = 0
     }
 
-    /// Sobe quando a pessoa pede "Atualizar": os cartões do Tempo refazem a busca sem esperar o sono.
-    private(set) var refreshRevision = 0
+    /// Quantas vezes a pessoa pediu "Atualizar" para este lugar (ou para todos); só os cartões do lugar a releem.
+    func refreshCount(for place: PlaceInfo?) -> Int {
+        guard let place else { return 0 }
+        return revision(for: Key(place)).refreshes
+    }
     @ObservationIgnored private let provider: any WeatherProviding
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let loadImage: @Sendable (URL) async -> Data?
@@ -104,12 +109,15 @@ final class WeatherCenter {
             failures[key] = nil
             entries[key] = nil
             revision(for: key).value += 1
+            revision(for: key).refreshes += 1
             // A renovação do lugar recomeça do zero: a contagem de falhas e o sono longo não valem mais depois do pedido da pessoa.
             if renewals.removeValue(forKey: key)?.cancel() != nil, watchers[key] != nil { startRenewal(place, key: key) }
         } else {
-            for revision in revisions.values { revision.value += 1 }
+            for revision in revisions.values {
+                revision.value += 1
+                revision.refreshes += 1
+            }
         }
-        refreshRevision += 1
     }
 
     /// A previsão do lugar: do cache se vale; senão da rede. `nil` se não deu (e então não tenta de novo por 10 s). Um valor
