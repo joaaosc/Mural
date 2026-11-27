@@ -329,8 +329,8 @@ final class EditorHelperUITests: XCTestCase {
         let field = window.textViews.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         try skipIfTheHelperKeepsADraft(field)
+        closeEmptyAtTheEnd(editor, field: field)
         write("Oi **negrito**", in: editor, field: field)
-        defer { closeEmpty(editor, field: field) }
         let link = window.descendants(matching: .any)["editor-toolbar-link"].firstMatch
         func waitLinkEnabled(_ expected: Bool, _ message: String) {
             let enabled = XCTNSPredicateExpectation(
@@ -355,6 +355,26 @@ final class EditorHelperUITests: XCTestCase {
 
     // MARK: Saída com imagem que ficou de fora do rascunho
 
+    /// Esvazia o campo e sai do auxiliar ao fim do teste, mesmo que ele falhe no meio: o rascunho de teste não fica para a pessoa.
+    @MainActor
+    private func closeEmptyAtTheEnd(_ editor: XCUIApplication, field: XCUIElement) {
+        addTeardownBlock { @MainActor in self.closeEmpty(editor, field: field) }
+    }
+
+    /// Guarda o que há na área de transferência e devolve ao fim do teste.
+    @MainActor
+    private func restorePasteboardAtTheEnd() {
+        let saved: [NSPasteboardItem] = (NSPasteboard.general.pasteboardItems ?? []).map { item in
+            let copy = NSPasteboardItem()
+            for type in item.types { if let data = item.data(forType: type) { copy.setData(data, forType: type) } }
+            return copy
+        }
+        addTeardownBlock { @MainActor in
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.writeObjects(saved)
+        }
+    }
+
     /// Põe um PNG de 16×8 na área de transferência e cola `count` vezes no campo: com mais de 50 imagens, a que passa do teto fica de
     /// fora do rascunho e o aviso do canto aparece.
     @MainActor
@@ -364,6 +384,7 @@ final class EditorHelperUITests: XCTestCase {
                 bitmapDataPlanes: nil, pixelsWide: 16, pixelsHigh: 8, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
                 isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
         let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+        restorePasteboardAtTheEnd()
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setData(png, forType: .png)
         field.click()
@@ -380,6 +401,7 @@ final class EditorHelperUITests: XCTestCase {
         let field = window.textViews.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         try skipIfTheHelperKeepsADraft(field)
+        closeEmptyAtTheEnd(editor, field: field)
         try pasteImages(51, in: editor, field: field)
         let warning = window.descendants(matching: .any)["editor-draft-warning"].firstMatch
         XCTAssertTrue(warning.waitForExistence(timeout: 10), "o aviso do rascunho deveria aparecer")
@@ -395,14 +417,16 @@ final class EditorHelperUITests: XCTestCase {
         let field = window.textViews.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         try skipIfTheHelperKeepsADraft(field)
+        closeEmptyAtTheEnd(editor, field: field)
         try pasteImages(51, in: editor, field: field)
+        // Sem o aviso ainda: a gravação de até 1 s depois não chegou, então só a gravação feita ao sair pode dar a pergunta.
+        XCTAssertFalse(window.descendants(matching: .any)["editor-draft-warning"].firstMatch.exists, "o aviso ainda não apareceu")
         // ⌘Q na hora, sem esperar a gravação de até 1 s: a decisão sai da gravação feita ao sair.
         editor.typeKey("q", modifierFlags: .command)
         let leave = editor.buttons["Fechar sem a imagem"].firstMatch
         XCTAssertTrue(leave.waitForExistence(timeout: 10), "a pergunta de sair deveria aparecer")
         XCTAssertNotEqual(editor.state, .notRunning, "o auxiliar segue aberto enquanto a pergunta está na tela")
         editor.typeKey(.escape, modifierFlags: [])
-        closeEmpty(editor, field: field)
     }
 
     @MainActor
@@ -417,20 +441,19 @@ final class EditorHelperUITests: XCTestCase {
         // O rascunho guardado tem 50 imagens: reabre e esvazia.
         launchAlone(editor)
         let reopened = editor.windows[helperName].firstMatch.textViews.firstMatch
-        XCTAssertTrue(reopened.waitForExistence(timeout: 15))
-        closeEmpty(editor, field: reopened)
+        XCTAssertTrue(reopened.waitForExistence(timeout: 15), "o auxiliar abre de novo com o rascunho")
     }
 
     @MainActor
     func testHelperAsksBeforeQuittingWhileMinimized() throws {
-        let (editor, window, field) = try openWithAnImageLeftOut()
+        let (editor, _, _) = try openWithAnImageLeftOut()
         editor.typeKey("m", modifierFlags: .command)
         editor.typeKey("q", modifierFlags: .command)
         let leave = editor.buttons["Fechar sem a imagem"].firstMatch
         XCTAssertTrue(leave.waitForExistence(timeout: 10), "a janela volta do Dock e pergunta")
-        XCTAssertTrue(window.exists)
+        let onScreen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: leave)
+        XCTAssertEqual(XCTWaiter.wait(for: [onScreen], timeout: 10), .completed, "o botão está à vista: a janela saiu do Dock")
         editor.typeKey(.escape, modifierFlags: [])
-        closeEmpty(editor, field: field)
     }
 
     @MainActor
@@ -447,6 +470,7 @@ final class EditorHelperUITests: XCTestCase {
             let field = window.textViews.firstMatch
             XCTAssertTrue(field.waitForExistence(timeout: 5))
             try skipIfTheHelperKeepsADraft(field)
+            closeEmptyAtTheEnd(editor, field: field)
             try pasteImages(51, in: editor, field: field)
             let warning = window.descendants(matching: .any)["editor-draft-warning"].firstMatch
             XCTAssertTrue(warning.waitForExistence(timeout: 10), "o aviso do rascunho deveria aparecer")
@@ -463,8 +487,10 @@ final class EditorHelperUITests: XCTestCase {
             shot.name = "Aviso na largura mínima – \(appearance)"
             shot.lifetime = .keepAlways
             add(shot)
-            XCTAssertLessThanOrEqual(warning.frame.maxY, modePicker.frame.minY, "o aviso fica acima do seletor de modo (y cresce para baixo)")
+            XCTAssertLessThanOrEqual(
+                warning.frame.maxY, modePicker.frame.minY, "o aviso fica acima do seletor de modo (y cresce para baixo)")
             XCTAssertLessThanOrEqual(warning.frame.maxX, window.frame.maxX, "o aviso cabe na largura da janela")
+            // Cada volta usa um auxiliar novo: sai agora, esvaziando o rascunho, e o fim do teste não encontra nada aberto.
             closeEmpty(editor, field: field)
         }
     }

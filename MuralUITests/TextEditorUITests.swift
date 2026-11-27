@@ -397,10 +397,27 @@ final class TextEditorUITests: XCTestCase {
 
         func control(_ id: String) -> XCUIElement { window.descendants(matching: .any)[id].firstMatch }
         // Numa janela estreita os itens de baixa prioridade (Inserir, Transformar texto) vão para o "»" e saem da árvore da barra:
-        // `inToolbarOnly` só confere o que está à vista; o menu Editar, sempre presente, cobre o resto.
-        func waitEnabled(_ id: String, _ expected: Bool, _ message: String, inToolbarOnly: Bool = false) {
+        // `overflowTitle` diz como o item se chama no menu do "»"; se não está na barra nem lá, o teste falha.
+        func waitEnabled(_ id: String, _ expected: Bool, _ message: String, overflowTitle: String? = nil) {
             let element = control(id)
-            if inToolbarOnly, !element.exists { return }
+            if let overflowTitle, !element.waitForExistence(timeout: 2) {
+                let overflow = window.toolbars.firstMatch.descendants(matching: .any).matching(
+                    NSPredicate(
+                        format:
+                            "label CONTAINS[c] 'Mais' OR label CONTAINS[c] 'More' OR label CONTAINS '»' OR identifier CONTAINS[c] 'overflow'"
+                    )
+                ).firstMatch
+                guard overflow.exists else { return XCTFail("\(message): o item não está na barra e não há botão » para procurá-lo") }
+                overflow.click()
+                let item = app.menuItems[overflowTitle].firstMatch
+                guard item.waitForExistence(timeout: 3) else {
+                    app.typeKey(.escape, modifierFlags: [])
+                    return XCTFail("\(message): \(overflowTitle) não está na barra nem no menu »")
+                }
+                XCTAssertEqual(item.isEnabled, expected, message)
+                app.typeKey(.escape, modifierFlags: [])
+                return
+            }
             let enabled = XCTNSPredicateExpectation(
                 predicate: NSPredicate { _, _ in element.exists && element.isEnabled == expected }, object: nil)
             XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed, message)
@@ -415,8 +432,8 @@ final class TextEditorUITests: XCTestCase {
             waitEnabled("editor-toolbar-\(style)", false, "a ênfase \(style) desliga no modo Formatado")
         }
         waitEnabled("editor-toolbar-link", false, "o link desliga no modo Formatado")
-        waitEnabled("text-editor-insert", false, "Inserir desliga no modo Formatado", inToolbarOnly: true)
-        waitEnabled("text-editor-more-formats", false, "Transformar texto desliga no modo Formatado", inToolbarOnly: true)
+        waitEnabled("text-editor-insert", false, "Inserir desliga no modo Formatado", overflowTitle: "Inserir")
+        waitEnabled("text-editor-more-formats", false, "Transformar texto desliga no modo Formatado", overflowTitle: "Transformar texto")
         waitEnabled("editor-toolbar-font", true, "a fonte segue ativa")
         waitEnabled("text-editor-paste", true, "Colar no mural segue ativo")
 
