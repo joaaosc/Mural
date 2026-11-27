@@ -427,6 +427,23 @@ struct BoardSyncCoordinatorTests {
         #expect(try await setup.coordinator.boardIDs().isEmpty)
     }
 
+    @Test("Arquivo recusado pela cota do iCloud volta às pendências na gravação seguinte, e nenhuma retenção pega a cota")
+    func fileRefusedByQuotaIsQueuedAgainOnTheNextSave() async throws {
+        let image = BoardItem(
+            kind: .image, title: "Foto", createdAt: SyncFixtures.otherFractionalDate, position: BoardPoint(x: 50, y: 50),
+            fileName: Self.imageFile)
+        let setup = try await makeSetup(board: Board(items: [image]), files: [Self.imageFile])
+        defer { cleanUp(setup) }
+        _ = try await setup.coordinator.startTracking(setup.boardID, cloud: setup.cloud)
+        let file = setup.recordID(Self.imageFile)
+
+        let afterQuota = try await setup.coordinator.handleSent(saved: [], deleted: [], failures: [.quotaExceeded(file)])
+        #expect(afterQuota.contains(.save(file)))
+
+        await edit(setup) { $0.items[0].title = "Mudou" }
+        #expect(try await setup.coordinator.pendingChanges(for: setup.boardID).contains(.save(file)))
+    }
+
     @Test("Cota vira aviso do mural e segue pendente, nada se perde, e um envio aceito depois limpa o aviso")
     func quotaBecomesAnIssueAndClearsOnSuccess() async throws {
         let note = makeNote()
