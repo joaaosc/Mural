@@ -138,6 +138,35 @@ struct WeatherCenterTests {
         #expect(Array(log.waits.prefix(6)) == [60, 120, 240, 480, 900, 900])
     }
 
+    @Test("Atualizar recomeça a renovação do lugar: a espera volta a 1 min e a contagem de falhas zera")
+    func refreshRestartsRenewal() async throws {
+        let fake = FakeWeather()
+        await fake.setFails(true)
+        let clock = Clock()
+        let log = SleepLog()
+        let center = WeatherCenter(
+            provider: fake, now: { clock.now }, loadImage: { _ in nil },
+            sleep: { @MainActor duration in
+                let seconds = Double(duration.components.seconds)
+                log.waits.append(seconds)
+                clock.now = clock.now.addingTimeInterval(seconds)
+                if log.waits.count == 4 || log.waits.count >= 5 { try? await Task.sleep(for: .seconds(3_600)) }
+            })
+        center.watch(saoPaulo)
+        func waitFor(_ count: Int) async throws {
+            let deadline = Date.now.addingTimeInterval(5)
+            while log.waits.count < count, Date.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        }
+        try await waitFor(4)
+        #expect(log.waits == [60, 120, 240, 480])
+        center.refresh(saoPaulo)
+        try await waitFor(5)
+        center.unwatch(saoPaulo)
+        #expect(log.waits.count == 5)
+        #expect(log.waits.last == 60)
+        #expect(center.activeRenewalCount == 0)
+    }
+
     @Test("Espera da renovação: até a previsão vencer, no mínimo 1 min; sem previsão, recomeça em 1 min")
     func renewalWaitValues() {
         let now = Date.now

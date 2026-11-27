@@ -104,6 +104,8 @@ final class WeatherCenter {
             failures[key] = nil
             entries[key] = nil
             revision(for: key).value += 1
+            // A renovação do lugar recomeça do zero: a contagem de falhas e o sono longo não valem mais depois do pedido da pessoa.
+            if renewals.removeValue(forKey: key)?.cancel() != nil, watchers[key] != nil { startRenewal(place, key: key) }
         } else {
             for revision in revisions.values { revision.value += 1 }
         }
@@ -157,6 +159,10 @@ final class WeatherCenter {
         let key = Key(place)
         watchers[key, default: 0] += 1
         guard renewals[key] == nil else { return }
+        startRenewal(place, key: key)
+    }
+
+    private func startRenewal(_ place: PlaceInfo, key: Key) {
         renewals[key] = Task { [weak self] in
             // Espera até a previsão vencer; sem sucesso, recua (1 min, dobrando a cada falha seguida, até 15 min).
             var failuresInARow = 0
