@@ -281,6 +281,7 @@
         "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.productivity",
         "INFOPLIST_KEY_LSUIElement": "NO",
         "INFOPLIST_KEY_NSAppleMusicUsageDescription": "O Editor do Buvard usa o Apple Music para procurar músicas, álbuns e playlists e pô-los no texto.",
+        "INFOPLIST_KEY_NSHumanReadableCopyright": "© 2026 João Pedro Costa",
         "INFOPLIST_KEY_NSPrincipalClass": "NSApplication",
         "LD_RUNPATH_SEARCH_PATHS": [
           "$(inherited)",
