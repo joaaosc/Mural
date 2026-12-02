@@ -71,6 +71,73 @@ struct BoardLibraryTests {
         #expect(try await second.open(.welcomeDraft(secondState.stableWelcomeID)) != nil)
     }
 
+    @Test("Primeira abertura cria exemplo em português com etiquetas")
+    func firstWelcomeDraftUsesPortugueseSample() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let state = try await library.bootstrap()
+        let draft = try #require(await library.open(.welcomeDraft(state.stableWelcomeID)))
+        let rootItems = draft.board.items.filter { $0.parentID == nil }
+        let note = try #require(rootItems.first { $0.kind == .text })
+        let checklist = try #require(rootItems.first { $0.kind == .checklist })
+        let folder = try #require(rootItems.first { $0.kind == .folder })
+        let nestedNote = try #require(draft.board.items.first { $0.parentID == folder.id && $0.kind == .text })
+        let nestedChecklist = try #require(draft.board.items.first { $0.parentID == folder.id && $0.kind == .checklist })
+
+        #expect(note.title == "Ideias para o jardim")
+        #expect(note.text == "Reservar espaço para as ervas, aproveitar a luz da manhã e escolher plantas que precisem de pouca água.")
+        #expect(note.tags == ["Casa", "Ideias"])
+        #expect(checklist.title == "Preparar a varanda")
+        #expect(checklist.tags == ["Planejamento"])
+        #expect(folder.title == "Casa e jardim")
+        #expect(folder.tags == ["Casa", "Projeto"])
+        #expect(nestedNote.title == "Plantas para a varanda")
+        #expect(nestedNote.text == "Combinar ervas aromáticas com flores que atraiam polinizadores.")
+        #expect(nestedChecklist.title == "Cuidar das plantas")
+        #expect(nestedChecklist.tags == ["Rotina"])
+        #expect(draft.board.freeTexts.isEmpty)
+        #expect(draft.board.items.allSatisfy { $0.tag == nil })
+
+        let checklistText = draft.board.items.compactMap(\.checklist).flatMap { document in
+            [document.title, document.intro]
+                + document.sections.flatMap { section in
+                    [section.title] + section.entries.map(\.text)
+                }
+        }
+        let cardText = draft.board.items.flatMap { item in
+            [item.title] + [item.text, item.tag].compactMap { $0 } + item.tags
+        }
+        let sampleText = cardText + checklistText + draft.board.freeTexts.map(\.text)
+        #expect(
+            sampleText == [
+                "Ideias para o jardim",
+                "Reservar espaço para as ervas, aproveitar a luz da manhã e escolher plantas que precisem de pouca água.",
+                "Casa", "Ideias",
+                "Preparar a varanda", "Planejamento",
+                "Casa e jardim", "Casa", "Projeto",
+                "Plantas para a varanda", "Combinar ervas aromáticas com flores que atraiam polinizadores.", "Casa", "Plantas",
+                "Cuidar das plantas", "Rotina",
+                "Preparar a varanda", "Pequenos passos para deixar a varanda pronta para o dia a dia.", "Antes de começar",
+                "Medir o espaço livre", "Observar a luz ao longo do dia", "Separar vasos e ferramentas",
+                "Cuidar das plantas", "Acompanhar as plantas ajuda a manter o jardim saudável.", "Rotina",
+                "Regar quando a terra estiver seca", "Retirar folhas secas", "Girar os vasos para receber luz por igual",
+            ])
+        #expect(sampleText.allSatisfy { !$0.localizedCaseInsensitiveContains("Lorem") })
+    }
+
+    @Test("A fábrica de -uiTesting mantém The Cottage e Alpha")
+    func injectedSamplePreservesUITestingBoard() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory, initialBoard: { SampleBoard.make() })
+        let state = try await library.bootstrap()
+        let draft = try #require(await library.open(.welcomeDraft(state.stableWelcomeID)))
+
+        #expect(draft.board.items.contains { $0.title == "The Cottage" })
+        #expect(draft.board.items.contains { $0.title == "Alpha" })
+    }
+
     @Test("Bootstrap e list concorrentes publicam Welcome uma única vez")
     func concurrentBootstrapAndListAreSingleFlight() async throws {
         let directory = try root()

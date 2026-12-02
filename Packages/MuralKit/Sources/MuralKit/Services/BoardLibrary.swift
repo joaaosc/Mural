@@ -17,6 +17,7 @@ public actor BoardLibrary {
     /// Para onde vai o pacote de um mural excluído: o Lixo do Mac, para a pessoa poder recuperar.
     /// Os testes trocam por uma remoção simples, para não encher o Lixo de quem roda os testes.
     private let discardPackage: @Sendable (URL) throws -> Void
+    private let initialBoard: @Sendable () -> Board
     /// A recuperação de trabalho interrompido roda uma vez por instância, na primeira listagem.
     private var didRecoverInterruptedWork = false
     private var videoSanitizer: BoardShareExporter.VideoSanitizer = BoardShareExporter.sanitizeVideoForSharing
@@ -27,6 +28,7 @@ public actor BoardLibrary {
         repositoryFaultInjection: BoardRepositoryFaultInjection = .none,
         packageLimits: BoardPackageLimits = BoardPackageLimits(),
         packageAvailableCapacity: @escaping @Sendable (URL) -> UInt64? = BoardPortablePackageService.defaultAvailableCapacity,
+        initialBoard: @escaping @Sendable () -> Board = { SampleBoard.makePortuguese() },
         discardPackage: @escaping @Sendable (URL) throws -> Void = BoardLibrary.moveToTrash
     ) {
         self.rootDirectory = rootDirectory
@@ -47,6 +49,7 @@ public actor BoardLibrary {
             availableCapacity: packageAvailableCapacity)
         self.faultInjection = faultInjection
         self.bootstrapTask = nil
+        self.initialBoard = initialBoard
         self.discardPackage = discardPackage
     }
 
@@ -95,7 +98,7 @@ public actor BoardLibrary {
             let board: Board
             let legacyItems = rootDirectory.appendingPathComponent("Items", isDirectory: true)
             do {
-                board = try BoardStore(directory: rootDirectory).load() ?? SampleBoard.make()
+                board = try BoardStore(directory: rootDirectory).load() ?? initialBoard()
             } catch {
                 throw BoardLibraryError.io("legado ilegível: \(error)")
             }

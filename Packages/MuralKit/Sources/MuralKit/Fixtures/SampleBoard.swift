@@ -89,4 +89,47 @@ public enum SampleBoard {
         ]
         return Board(items: items)
     }
+
+    /// Mural inicial em português para bibliotecas sem um rascunho anterior.
+    public static func makePortuguese(now: Date = .now) -> Board {
+        let folder = BoardItem(
+            kind: .folder, title: "Casa e jardim", createdAt: now, position: BoardPoint(x: 608, y: 80), tags: ["Casa", "Projeto"])
+        let checklist = ChecklistDocument(
+            title: "Preparar a varanda",
+            intro: "Pequenos passos para deixar a varanda pronta para o dia a dia.",
+            sections: [
+                ChecklistSection(
+                    title: "Antes de começar",
+                    entries: ["Medir o espaço livre", "Observar a luz ao longo do dia", "Separar vasos e ferramentas"].map {
+                        ChecklistEntry(text: $0)
+                    })
+            ])
+        let nestedChecklist = ChecklistDocument(
+            title: "Cuidar das plantas",
+            intro: "Acompanhar as plantas ajuda a manter o jardim saudável.",
+            sections: [
+                ChecklistSection(
+                    title: "Rotina",
+                    entries: [
+                        "Regar quando a terra estiver seca", "Retirar folhas secas", "Girar os vasos para receber luz por igual",
+                    ].map { ChecklistEntry(text: $0) })
+            ])
+
+        return Board(items: [
+            BoardItem(
+                kind: .text, title: "Ideias para o jardim", createdAt: now, position: BoardPoint(x: 80, y: 80),
+                text: "Reservar espaço para as ervas, aproveitar a luz da manhã e escolher plantas que precisem de pouca água.",
+                tags: ["Casa", "Ideias"]),
+            BoardItem(
+                kind: .checklist, title: checklist.title, createdAt: now, position: BoardPoint(x: 344, y: 80),
+                checklist: checklist, tags: ["Planejamento"]),
+            folder,
+            BoardItem(
+                kind: .text, title: "Plantas para a varanda", createdAt: now.addingTimeInterval(1), parentID: folder.id,
+                text: "Combinar ervas aromáticas com flores que atraiam polinizadores.", tags: ["Casa", "Plantas"]),
+            BoardItem(
+                kind: .checklist, title: nestedChecklist.title, createdAt: now.addingTimeInterval(2), parentID: folder.id,
+                checklist: nestedChecklist, tags: ["Rotina"]),
+        ])
+    }
 }

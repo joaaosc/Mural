@@ -33,7 +33,16 @@ struct MuralApp: App {
         } else {
             discard = { url in try BoardLibrary.moveToTrash(url) }
         }
-        let library = BoardLibrary(rootDirectory: LaunchConfiguration.store().directory, discardPackage: discard)
+        let initialBoard: @Sendable () -> Board
+        if LaunchConfiguration.isUITesting {
+            initialBoard = { SampleBoard.make() }
+        } else {
+            initialBoard = { SampleBoard.makePortuguese() }
+        }
+        let library = BoardLibrary(
+            rootDirectory: LaunchConfiguration.store().directory,
+            initialBoard: initialBoard,
+            discardPackage: discard)
         let registry = BoardSessionRegistry(library: library)
 
         // Pastas de prévias de murais que não existem mais (rascunho de exemplo promovido, mural compartilhado que a pessoa deixou).
