@@ -168,7 +168,7 @@ struct ReminderPickerSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             IntegrationSheetHeader(
-                symbol: "checklist.checked", title: Self.appName,
+                symbol: "checklist.checked", title: "Adicionar do app Lembretes",
                 subtitle:
                     "Marque os lembretes que viram cartões. O cartão fica ligado ao app: concluir no cartão conclui lá, e o que mudar lá muda no cartão."
             )
@@ -266,12 +266,6 @@ struct ReminderPickerSheet: View {
             Divider()
             VStack(spacing: 0) {
                 IntegrationSearchField(prompt: "Buscar por título", text: $query, identifier: "reminder-picker-search")
-                // Numa linha própria: ao lado do campo ele o apertava e o texto de busca saía cortado ("Buscar por títu").
-                Toggle("Mostrar concluídos", isOn: $showCompleted)
-                    .toggleStyle(.checkbox)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 8)
                 if loader.loadFailed && !loader.loaded.isEmpty { staleListNotice }
                 if loader.loadedListID != loader.selectedListID {
                     // Antes da primeira leitura da lista: sem isto aparecia "Nenhum lembrete".
@@ -364,9 +358,15 @@ struct ReminderPickerSheet: View {
                 dismiss()
             },
             leading: {
-                Button("Criar no \(Self.appName)…", systemImage: "square.and.pencil") { provider.openNativeApp() }
-                    .help("Abre o app \(Self.appName); o lembrete criado lá aparece nesta lista")
-                    .accessibilityIdentifier("reminder-picker-create")
+                VStack(alignment: .leading, spacing: 8) {
+                    if access == .granted {
+                        Toggle("Mostrar concluídos", isOn: $showCompleted)
+                            .toggleStyle(.checkbox)
+                    }
+                    Button("Criar no \(Self.appName)…", systemImage: "square.and.pencil") { provider.openNativeApp() }
+                        .help("Abre o app \(Self.appName); o lembrete criado lá aparece nesta lista")
+                        .accessibilityIdentifier("reminder-picker-create")
+                }
             })
     }
 
