@@ -9,9 +9,7 @@ Fontes, conferidas em 26/11/2026:
 - [Age ratings values and definitions](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions)
   (itens de cada seção, definições e a faixa que cada um dá). Esta é a versão nova do questionário, com as faixas 4+,
   9+, 13+, 16+ e 18+ e as seções "In-App Controls" e "Capabilities".
-- Decisão de quem publica (26/11/2026, `final_fixes/PASSO-A-PASSO-PESSOA.md`, passo 8, e
-  `final_fixes/R08-web-no-app-e-zonas-cinzentas/HANDOFF.md`): responder "sim" a acesso irrestrito à web, sem mudar o
-  código.
+- Decisão de quem publica (26/11/2026): responder "sim" a acesso irrestrito à web, sem mudar o código.
 
 **Resultado: 16+.** Ele vem de um único item, "Unrestricted Web Access", que pela tabela da Apple leva a 16+. Todos os
 outros itens são "não" ou "nenhum".

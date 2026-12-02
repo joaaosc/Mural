@@ -8,8 +8,8 @@ Fontes, conferidas em 26/11/2026:
   (passos e ordem das telas).
 - [App privacy details on the App Store](https://developer.apple.com/app-store/app-privacy-details/) (o que conta
   como "coletar").
-- Prova no código: `entrega/docs/inventario-privacidade.md` (citado como "Inventário §N"), com as correções de
-  26/11: Lembretes é usado (`Mural/Reminders/EventKitReminders.swift`), a capa do Apple Music não vai no pacote
+- Prova no código: o levantamento de privacidade de 26/11/2026, feito arquivo por arquivo e guardado fora do
+  repositório (citado como "Inventário §N"), com as correções de 26/11: Lembretes é usado (`Mural/Reminders/EventKitReminders.swift`), a capa do Apple Music não vai no pacote
   compartilhado, e o texto novo da permissão do Apple Music.
 
 Resultado na página da loja: **"Dados não coletados"** (Data Not Collected).
