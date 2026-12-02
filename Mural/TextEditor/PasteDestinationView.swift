@@ -5,7 +5,7 @@ import SwiftUI
 /// jeitos de colar o texto do editor.
 ///
 /// O teclado é de um contêiner só: ←/→ (e Home/End) trocam de mural, ↑/↓ trocam o jeito de colar, letras procuram o mural pelo nome,
-/// Return cola e Esc fecha. O Card de texto pede o título antes (`PasteTitleSheet`). Depois de colar, a janela mostra "Colado em …"
+/// Return cola e Esc fecha. A Nota pede o título antes (`PasteTitleSheet`). Depois de colar, a janela mostra "Colado em …"
 /// por um segundo e fecha; o editor continua aberto com o texto. Fechar nunca pergunta nada; com o texto do Editor do Buvard, fechar
 /// sem colar avisa o auxiliar (`PasteDestinationModel.galleryDidClose()`).
 struct PasteDestinationView: View {
@@ -123,7 +123,7 @@ private struct PasteDestinationSample: View {
             PasteKindList(
                 suggestion: PasteKindSuggestion(
                     suggested: .text, options: [.sticky, .text, .checklist],
-                    unavailable: [.sticky: "Sticker não guarda imagens nem cartões", .checklist: "Lista não guarda imagens nem cartões"]),
+                    unavailable: [.sticky: "Post-it não guarda imagens nem cartões", .checklist: "Lista não guarda imagens nem cartões"]),
                 selectedKind: .text, boardName: "Obra", choose: { _ in }
             )
             .padding(16)

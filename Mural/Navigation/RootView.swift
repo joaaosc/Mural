@@ -1009,7 +1009,7 @@ private struct LoadedRootView: View {
             }
             .sheet(isPresented: $isNewFolderPresented) {
                 NameSheet(
-                    title: "Nova pasta", placeholder: "Nome da pasta", text: $folderNameDraft, actionTitle: "Criar",
+                    title: "Nova Pasta de Cartões", placeholder: "Nome da pasta", text: $folderNameDraft, actionTitle: "Criar",
                     onCancel: { isNewFolderPresented = false }, onConfirm: { createFolder(named: folderNameDraft) })
             }
             .sheet(item: $renamingCard) { request in

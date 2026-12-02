@@ -31,7 +31,7 @@ final class PasteDestinationModel {
     private(set) var status: PasteStatus = .idle
     /// Um aviso do colar que deu certo (uma imagem perdida); `nil` sem aviso.
     private(set) var warning: String?
-    /// O título que a folha do Card de texto está mostrando; `nil` com a folha fechada.
+    /// O título que a folha da Nota está mostrando; `nil` com a folha fechada.
     private(set) var titleDraft: String?
     let covers: BoardCoverService
 
@@ -250,7 +250,7 @@ final class PasteDestinationModel {
     /// - Post-it e lista: o texto no tipo escolhido.
     /// - Nota sem cartões, imagens nem título: o texto como nota. Com algum deles, a nota inteira (`PastedNote`), que os leva.
     ///
-    /// O título só vale para o Card de texto; vazio, o cartão fica com o título tirado do texto.
+    /// O título só vale para a Nota; vazio, o cartão fica com o título tirado do texto.
     static func content(
         for kind: PasteKind, text: String, embeds: [UUID: EmbeddedCard], images: [UUID: NoteImagePaste.Source], title: String? = nil
     ) -> (content: ClipboardContent, textKind: ItemKind?) {
@@ -269,7 +269,7 @@ final class PasteDestinationModel {
         }
     }
 
-    /// Pede o colar: o Card de texto antes pergunta o título (`titleDraft`, que começa com o tirado do texto); os outros jeitos colam
+    /// Pede o colar: a Nota antes pergunta o título (`titleDraft`, que começa com o tirado do texto); os outros jeitos colam
     /// direto, e a entrega roda numa tarefa do modelo, que continua mesmo se a galeria fechar. Não faz nada se já há um colar em
     /// andamento ou feito.
     func requestPaste() {

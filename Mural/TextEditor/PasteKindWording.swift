@@ -2,7 +2,7 @@ import MuralKit
 
 /// Os textos e símbolos dos jeitos de colar o texto do editor. Funções puras, para testar sem tela.
 enum PasteKindWording {
-    /// "Sticker", "Card de texto", "Lista", "Link" ou "3 links".
+    /// "Post-it", "Nota", "Lista", "Link" ou "3 links".
     static func title(of kind: PasteKind) -> String {
         switch kind {
         case .links(let count): count > 1 ? "\(count) links" : "Link"

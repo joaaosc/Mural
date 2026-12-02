@@ -4,8 +4,8 @@ extension ItemKind {
     /// Nome do tipo nos botões de criar e no popup de colar.
     var creationTitle: String {
         switch self {
-        case .text: "Card de texto"
-        case .sticky: "Sticker"
+        case .text: "Nota"
+        case .sticky: "Post-it"
         case .checklist: "Lista"
         case .image: "Imagem"
         case .video: "Vídeo"

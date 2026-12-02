@@ -78,14 +78,14 @@ struct MuralCommands: Commands {
         }
         CommandGroup(after: .newItem) {
             Section {
-                Button("Novo Card de Texto", action: { actions?.newNote() })
+                Button("Nova Nota", action: { actions?.newNote() })
                     .keyboardShortcut("n", modifiers: [.command, .shift])
                     .disabled(!(actions?.canCreateContent ?? false))
-                Button("Novo Sticker", action: { actions?.newSticky() })
+                Button("Novo Post-it", action: { actions?.newSticky() })
                     .keyboardShortcut("n", modifiers: [.command, .option])
                     .disabled(!(actions?.canCreateContent ?? false))
                 // ⌃⌘N, como a pasta do Finder: ⇧⌘N e ⌥⌘N já criam card e sticker.
-                Button("Nova Pasta…", action: { actions?.newFolder() })
+                Button("Nova Pasta de Cartões…", action: { actions?.newFolder() })
                     .keyboardShortcut("n", modifiers: [.command, .control])
                     .disabled(!(actions?.canCreateFolder ?? false))
             }
@@ -96,13 +96,13 @@ struct MuralCommands: Commands {
             Button("Adicionar Arquivos…", action: { actions?.addFiles() })
                 .keyboardShortcut("i", modifiers: [.command, .shift])
                 .disabled(!(actions?.canAddFiles ?? false))
-            Button("Adicionar Lembretes…", action: { actions?.addReminders() })
+            Button("Adicionar do app Lembretes…", action: { actions?.addReminders() })
                 .disabled(!(actions?.canCreateContent ?? false))
             // Sem checar se o app Calendário está instalado: a folha usa o EventKit e não depende dele.
-            Button("Adicionar do Calendário…", action: { actions?.addFromApp(.calendar) })
+            Button("Adicionar do app Calendário…", action: { actions?.addFromApp(.calendar) })
                 .disabled(!(actions?.canCreateContent ?? false))
             // A busca na loja do Livros usa a rede e não depende do app estar instalado para criar o cartão.
-            Button("Adicionar do Livros…", action: { actions?.addFromApp(.books) })
+            Button("Adicionar do app Livros…", action: { actions?.addFromApp(.books) })
                 .disabled(!(actions?.canCreateContent ?? false))
             // O painel de arquivos escolhe vCards exportados do app Contatos; não depende do app estar aberto.
             Button("Adicionar Contato…", action: { actions?.addFromApp(.contacts) })
@@ -112,7 +112,7 @@ struct MuralCommands: Commands {
             Menu("Adicionar de App") {
                 // O Livros e o Contatos já têm item logo acima, como o Calendário.
                 ForEach(AppleApp.creationSources.filter { $0 != .books && $0 != .contacts }) { app in
-                    Button(AppleAppCatalog.shared.displayName(for: app), systemImage: app.symbol) {
+                    Button("Adicionar do app \(app.fallbackName)…", systemImage: app.symbol) {
                         actions?.addFromApp(app)
                     }
                     .disabled(!(actions?.canCreateContent ?? false) || !AppleAppCatalog.shared.isInstalled(app))

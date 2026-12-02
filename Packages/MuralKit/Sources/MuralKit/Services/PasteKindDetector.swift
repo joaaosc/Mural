@@ -48,7 +48,7 @@ public struct PasteKindSuggestion: Equatable, Sendable {
 ///
 /// Uma exceção à regra de que a sugestão está entre as opções: o texto em branco devolve `suggested: .text` com `options` vazio.
 public enum PasteKindDetector {
-    static let stickyVeto = "Sticker não guarda imagens nem cartões"
+    static let stickyVeto = "Post-it não guarda imagens nem cartões"
     static let linksVeto = "Cartões de link não guardam imagens nem cartões"
     static let checklistVeto = "Lista não guarda imagens nem cartões"
 

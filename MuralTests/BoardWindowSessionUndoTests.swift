@@ -293,7 +293,7 @@ struct BoardWindowSessionUndoTests {
         expectRoundTrip(fixture, named: "Adicionar Lembretes") {
             fixture.session.addReminders([ReminderSnapshot(identifier: "um", title: "Comprar pão")])
         }
-        expectRoundTrip(fixture, named: "Nova Pasta") {
+        expectRoundTrip(fixture, named: "Nova Pasta de Cartões") {
             _ = fixture.session.createFolder(named: "Projetos")
         }
         fixture.undo.undo()
@@ -365,7 +365,7 @@ struct BoardWindowSessionUndoTests {
         #expect(!fixture.undo.canUndo, "nada foi criado de fato")
 
         fixture.session.setNavigation(path: [], filter: nil)
-        expectRoundTrip(fixture, named: "Novo Sticker") {
+        expectRoundTrip(fixture, named: "Novo Post-it") {
             guard let id = fixture.session.createCard(.sticky) else { return }
             fixture.session.setNoteDraft(NoteDraft(text: "Escrito"), for: id)
             fixture.session.finishEditing()

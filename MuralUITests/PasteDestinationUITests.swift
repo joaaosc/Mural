@@ -92,7 +92,7 @@ final class PasteDestinationUITests: XCTestCase {
         let gallery = app.windows["Colar no Mural"].firstMatch
         XCTAssertTrue(gallery.waitForExistence(timeout: 10), "a galeria deveria abrir")
 
-        // ↓ vai do post-it sugerido ao Card de texto.
+        // ↓ vai do post-it sugerido à Nota.
         let textKind = app.descendants(matching: .any)["paste-destination-kind-text"].firstMatch
         XCTAssertTrue(textKind.waitForExistence(timeout: 5))
         app.typeKey(.downArrow, modifierFlags: [])
@@ -102,7 +102,7 @@ final class PasteDestinationUITests: XCTestCase {
         // Return pergunta o título, sem colar.
         app.typeKey(.return, modifierFlags: [])
         let title = app.descendants(matching: .any)["paste-title-field"].firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 5), "colar como Card de texto deveria pedir o título")
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "colar como Nota deveria pedir o título")
         XCTAssertEqual(title.value as? String, "Comprar pão", "começa com o título tirado do texto")
         let attachment = XCTAttachment(screenshot: gallery.screenshot())
         attachment.name = "titulo-do-card"

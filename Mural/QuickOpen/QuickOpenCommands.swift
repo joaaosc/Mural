@@ -26,18 +26,18 @@ enum QuickOpenCommands {
             when: tabs.organization.map { $0.isLoaded && !$0.isReadOnly } ?? false
         ) { tabs.requestNewBoardFolder() }
         add(
-            "new-note", "Novo Card de Texto", symbol: "text.document", shortcut: "⇧⌘N", when: actions?.canCreateContent ?? false
+            "new-note", "Nova Nota", symbol: "text.document", shortcut: "⇧⌘N", when: actions?.canCreateContent ?? false
         ) { actions?.newNote() }
         add(
-            "new-sticky", "Novo Sticker", symbol: "square.text.square", shortcut: "⌥⌘N", when: actions?.canCreateContent ?? false
+            "new-sticky", "Novo Post-it", symbol: "square.text.square", shortcut: "⌥⌘N", when: actions?.canCreateContent ?? false
         ) { actions?.newSticky() }
-        add("new-folder", "Nova Pasta…", symbol: "folder.badge.plus", shortcut: "⌃⌘N", when: actions?.canCreateFolder ?? false) {
+        add("new-folder", "Nova Pasta de Cartões…", symbol: "folder.badge.plus", shortcut: "⌃⌘N", when: actions?.canCreateFolder ?? false) {
             actions?.newFolder()
         }
         add("add-files", "Adicionar Arquivos…", symbol: "plus.circle", shortcut: "⇧⌘I", when: actions?.canAddFiles ?? false) {
             actions?.addFiles()
         }
-        add("add-reminders", "Adicionar Lembretes…", symbol: "checklist.checked", when: actions?.canCreateContent ?? false) {
+        add("add-reminders", "Adicionar do app Lembretes…", symbol: "checklist.checked", when: actions?.canCreateContent ?? false) {
             actions?.addReminders()
         }
         add(

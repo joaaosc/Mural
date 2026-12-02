@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A folha que pede o título antes de colar um Card de texto: começa com o título tirado do texto, Return cola e Esc volta à galeria
+/// A folha que pede o título antes de colar uma Nota: começa com o título tirado do texto, Return cola e Esc volta à galeria
 /// sem colar. Vazio, o cartão fica com o título tirado do texto.
 struct PasteTitleSheet: View {
     @Binding var title: String
@@ -13,7 +13,7 @@ struct PasteTitleSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Título do Card de texto").font(.headline)
+                Text("Título da nota").font(.headline)
                 Text("Vai para o mural \(boardName).")
                     .font(.callout)
                     .foregroundStyle(.secondary)

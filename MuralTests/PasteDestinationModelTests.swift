@@ -327,7 +327,7 @@ struct PasteDestinationModelTests {
         Issue.record("o colar não terminou: \(model.status)")
     }
 
-    @Test("Colar como Card de texto pede o título antes, com o título do texto já preenchido, e o cartão fica com o escolhido")
+    @Test("Colar como Nota pede o título antes, com o título do texto já preenchido, e o cartão fica com o escolhido")
     func textCardAsksForTheTitle() async throws {
         let workspace = try await DestinationWorkspace(boards: ["Obra"])
         workspace.document.text = "Visita à obra: medir a parede\n\nTrazer a trena e o nível."
@@ -433,7 +433,7 @@ struct PasteDestinationModelTests {
 
     @Test("Os textos dos jeitos de colar")
     func wording() {
-        #expect(PasteKindWording.title(of: .sticky) == "Sticker")
+        #expect(PasteKindWording.title(of: .sticky) == "Post-it")
         #expect(PasteKindWording.title(of: .links(count: 1)) == "Link")
         #expect(PasteKindWording.title(of: .links(count: 3)) == "3 links")
         #expect(PasteKindWording.summary(unavailable: nil, board: "Obra") == "em Obra")

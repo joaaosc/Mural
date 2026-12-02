@@ -159,7 +159,7 @@ private final class Tour {
         }
         stop(9, "nota-longa", reset: false) {
             try onBoard()
-            try press("Card de texto")
+            try press("Nota")
             app.typeText("Coluna larga")
             app.typeKey(.return, modifierFlags: [])
             guard app.textViews["Texto da nota em Markdown"].waitForExistence(timeout: 5) else {

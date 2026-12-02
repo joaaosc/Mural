@@ -36,7 +36,7 @@ private struct BookSearchContent: View {
     var body: some View {
         VStack(spacing: 0) {
             IntegrationSheetHeader(
-                symbol: "books.vertical", title: "Adicionar do Livros",
+                symbol: "books.vertical", title: "Adicionar do app Livros",
                 subtitle: "Busque um livro e veja a capa antes de adicionar.")
             Divider()
             HStack(spacing: 0) {

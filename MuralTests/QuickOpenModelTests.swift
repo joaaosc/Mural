@@ -145,7 +145,7 @@ struct QuickOpenModelTests {
         #expect(byTitle["Novo Mural…"]?.shortcut == "⌘N")
         #expect(byTitle["Abrir Mural…"]?.shortcut == "⌘O")
         #expect(byTitle["Ajuda do Buvard"] != nil)
-        #expect(byTitle["Novo Card de Texto"] == nil)
+        #expect(byTitle["Nova Nota"] == nil)
         #expect(byTitle["Renomear Mural…"] == nil)
         #expect(byTitle["Inserir Diagrama…"] == nil, "sem mural aberto não há onde inserir")
         #expect(byTitle["Fechar Aba"] == nil)

@@ -49,12 +49,12 @@ struct PasteKindDetectorTests {
         for (embeds, images) in [(true, false), (false, true), (true, true)] {
             let sticky = detect("Ligar para o marceneiro", embeds: embeds, images: images)
             #expect(sticky.suggested == .text)
-            #expect(sticky.unavailable == [.sticky: "Sticker não guarda imagens nem cartões"])
+            #expect(sticky.unavailable == [.sticky: "Post-it não guarda imagens nem cartões"])
 
             let links = detect("https://example.com/a", embeds: embeds, images: images)
             #expect(links.suggested == .text)
             #expect(links.unavailable[.links(count: 1)] == "Cartões de link não guardam imagens nem cartões")
-            #expect(links.unavailable[.sticky] == "Sticker não guarda imagens nem cartões")
+            #expect(links.unavailable[.sticky] == "Post-it não guarda imagens nem cartões")
 
             let list = detect("- a\n- b", embeds: embeds, images: images)
             #expect(list.suggested == .text)

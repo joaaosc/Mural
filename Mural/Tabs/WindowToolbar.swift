@@ -163,8 +163,8 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         .newBoard: "Arquivo › Novo Mural…",
         .fit: "Visualizar › Ajustar à Janela",
         .minimap: "Visualizar › Mostrar Minimapa",
-        .newNote: "Arquivo › Novo Card de Texto",
-        .newSticky: "Arquivo › Novo Sticker",
+        .newNote: "Arquivo › Nova Nota",
+        .newSticky: "Arquivo › Novo Post-it",
         .appearance: "Visualizar › Aparência",
     ]
 

@@ -741,7 +741,7 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(apps.isHittable, "o botão Apps… está visível a 600 pt")
         XCTAssertTrue(app.buttons["photos-import-button"].firstMatch.isHittable, "o botão Fotos está visível a 600 pt")
         // Sem título, o nome acessível continua sendo o do botão.
-        for name in ["Card de texto", "Lembretes…", "Calendário…", "Arquivos…"] {
+        for name in ["Nota", "Lembretes…", "Calendário…", "Arquivos…"] {
             let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
             XCTAssertTrue(button.exists && button.isHittable, "o botão \(name) está visível a 600 pt")
         }
@@ -1811,11 +1811,11 @@ final class MuralUITests: XCTestCase {
         pasteboard.clearContents()
         pasteboard.setString("Comprar tinta azul", forType: .string)
         app.typeKey("v", modifierFlags: .command)
-        // Texto solto pergunta o tipo; texto curto já vem com Sticker sugerido (Return).
+        // Texto solto pergunta o tipo; texto curto já vem com Post-it sugerido (Return).
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 5), "⌘V com texto deveria abrir o popup")
-        XCTAssertTrue(sheet.buttons["Sticker"].exists)
-        XCTAssertTrue(sheet.buttons["Card de texto"].exists)
+        XCTAssertTrue(sheet.buttons["Post-it"].exists)
+        XCTAssertTrue(sheet.buttons["Nota"].exists)
         XCTAssertFalse(sheet.buttons["Lista"].exists, "texto sem marcadores não oferece lista")
         app.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(app.buttons["Comprar tinta azul"].waitForExistence(timeout: 5), "Return no popup deveria criar o post-it")
@@ -1838,7 +1838,7 @@ final class MuralUITests: XCTestCase {
         app.typeKey("v", modifierFlags: .command)
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 5))
-        sheet.buttons["Card de texto"].click()
+        sheet.buttons["Nota"].click()
 
         let card = app.buttons["Visita"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 5), "o card de texto aparece no mural com o título do `#`")
@@ -1866,7 +1866,7 @@ final class MuralUITests: XCTestCase {
         app.typeKey("v", modifierFlags: .command)
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 5))
-        sheet.buttons["Card de texto"].click()
+        sheet.buttons["Nota"].click()
 
         let card = app.buttons["Dobra por nota"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 5), "o card de texto aparece no mural com o título do `#`")
@@ -2521,7 +2521,7 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(deleteBoard.waitForExistence(timeout: 5), "o menu da linha oferece a ação de excluir este mural")
         deleteBoard.click()
         let confirm = app.buttons["Mover para o Lixo"].firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "excluir pede confirmação")
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "apagar mural pede confirmação")
         confirm.click()
 
         XCTAssertTrue(entry.waitForNonExistence(timeout: 5), "o mural sai da barra lateral")
@@ -3049,7 +3049,7 @@ final class MuralUITests: XCTestCase {
     func testPastingImageIntoNoteShowsIt() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
-        app.buttons["Card de texto"].firstMatch.click()
+        app.buttons["Nota"].firstMatch.click()
         app.typeText("Nota com foto")
         app.typeKey(.return, modifierFlags: [])
 
@@ -3075,7 +3075,7 @@ final class MuralUITests: XCTestCase {
     func testPastingImageIntoNoteWithoutEditingAppendsIt() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
-        app.buttons["Card de texto"].firstMatch.click()
+        app.buttons["Nota"].firstMatch.click()
         app.typeText("Nota sem editar")
         app.typeKey(.return, modifierFlags: [])
         let body = app.textViews["Texto da nota em Markdown"]
@@ -3101,7 +3101,7 @@ final class MuralUITests: XCTestCase {
     func testNoteEditorFormattedModeShowsHeadingAndMarkdownReturnsFocus() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
-        app.buttons["Card de texto"].firstMatch.click()
+        app.buttons["Nota"].firstMatch.click()
         app.typeText("Nota formatada")
         app.typeKey(.return, modifierFlags: [])
         let body = app.textViews["Texto da nota em Markdown"]
@@ -3134,7 +3134,7 @@ final class MuralUITests: XCTestCase {
     func testPastingImageInNoteTitleGoesToBody() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
-        app.buttons["Card de texto"].firstMatch.click()
+        app.buttons["Nota"].firstMatch.click()
         let body = app.textViews["Texto da nota em Markdown"]
         XCTAssertTrue(body.waitForExistence(timeout: 5))
         app.typeText("Nota com foto")
@@ -3164,7 +3164,7 @@ final class MuralUITests: XCTestCase {
     func testReturnInNoteTitleMovesToBody() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
-        app.buttons["Card de texto"].firstMatch.click()
+        app.buttons["Nota"].firstMatch.click()
         let body = app.textViews["Texto da nota em Markdown"]
         XCTAssertTrue(body.waitForExistence(timeout: 5))
         let title = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@", "Título")).firstMatch
@@ -3186,7 +3186,7 @@ final class MuralUITests: XCTestCase {
     func testNewStickyStartsWithCursorInText() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
-        app.buttons["Sticker"].firstMatch.click()
+        app.buttons["Post-it"].firstMatch.click()
         let text = app.textViews["Texto do post-it"]
         XCTAssertTrue(text.waitForExistence(timeout: 5))
         app.typeText("Ligar para o pintor")
@@ -3196,7 +3196,7 @@ final class MuralUITests: XCTestCase {
         waitForExpectations(timeout: 5)
     }
 
-    /// Sticker e texto livre novos, criados pela barra de criar, nascem perto do meio da janela e já à vista: dá para clicar neles
+    /// Post-it e texto livre novos, criados pela barra de criar, nascem perto do meio da janela e já à vista: dá para clicar neles
     /// sem rolar o mural, também com o sticker novo ocupando o centro quando o texto livre nasce. Capturas no claro e no escuro.
     @MainActor
     func testNewStickerAndFreeTextAppearWithoutScrolling() throws {
@@ -3205,7 +3205,7 @@ final class MuralUITests: XCTestCase {
             XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
             let window = app.windows.firstMatch
 
-            app.buttons["Sticker"].firstMatch.click()
+            app.buttons["Post-it"].firstMatch.click()
             let text = app.textViews["Texto do post-it"]
             XCTAssertTrue(text.waitForExistence(timeout: 5))
             // O digitar do executor às vezes perde uma letra ("Reado meio"): o teste procura pela segunda palavra.
@@ -3245,7 +3245,7 @@ final class MuralUITests: XCTestCase {
     func testClickingTaskInNoteTogglesIt() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
-        app.buttons["Card de texto"].firstMatch.click()
+        app.buttons["Nota"].firstMatch.click()
         let body = app.textViews["Texto da nota em Markdown"]
         XCTAssertTrue(body.waitForExistence(timeout: 5))
         // Sem a letra "c" no que se digita: o executor de testes já mandou "c" com ⌘.

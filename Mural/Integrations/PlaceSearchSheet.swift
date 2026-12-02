@@ -52,7 +52,7 @@ private struct PlaceSearchContent: View {
         VStack(spacing: 0) {
             IntegrationSheetHeader(
                 symbol: app.symbol,
-                title: "Adicionar do \(appName)",
+                title: "Adicionar do app \(app.fallbackName)",
                 subtitle: isCity ? "Busque uma cidade e veja a previsão antes de adicionar." : "Busque um endereço ou lugar e veja no mapa."
             )
             Divider()

@@ -68,16 +68,16 @@ struct CreationBar: View {
     @ViewBuilder
     private var actionButtons: some View {
         Button(ItemKind.text.creationTitle, systemImage: ItemKind.text.creationSymbol, action: onNewNote)
-            .help("Novo card de texto (⇧⌘N)")
+            .help("Nova nota (⇧⌘N)")
         Button(ItemKind.sticky.creationTitle, systemImage: ItemKind.sticky.creationSymbol, action: onNewSticky)
-            .help("Novo sticker (⌥⌘N)")
+            .help("Novo post-it (⌥⌘N)")
         if let onNewFreeText {
             Button("Texto livre", systemImage: "text.aligncenter", action: onNewFreeText)
                 .help("Novo texto livre")
         }
         if let onNewFolder {
             Button(ItemKind.folder.creationTitle, systemImage: ItemKind.folder.creationSymbol, action: onNewFolder)
-                .help("Nova pasta (⌃⌘N)")
+                .help("Nova pasta de cartões (⌃⌘N)")
         }
         Button("Lembretes…", systemImage: "checklist.checked", action: onAddReminders)
             .help("Adicionar lembretes do app Lembretes")

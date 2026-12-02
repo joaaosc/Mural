@@ -1553,7 +1553,7 @@ final class BoardWindowSession {
         } else {
             folder = model.createFolder(named: name, anchor: visibleBoardAnchor)
         }
-        recordCreation("Nova Pasta", items: [folder.id])
+        recordCreation("Nova Pasta de Cartões", items: [folder.id])
         captureBoardIfNeeded()
         setNavigation(path: path + [.collection(folder.id)], filter: nil)
         return folder.id
@@ -1675,7 +1675,7 @@ final class BoardWindowSession {
             if item.isBlank {
                 removeItem(itemID)
             } else {
-                recordCreation(item.kind == .sticky ? "Novo Sticker" : "Novo Card de Texto", items: [itemID])
+                recordCreation(item.kind == .sticky ? "Novo Post-it" : "Nova Nota", items: [itemID])
                 // A página do cartão ainda está no caminho: o mural só aparece depois que ela fecha (`setNavigation`).
                 if !path.isEmpty { pendingRevealItemID = itemID }
             }

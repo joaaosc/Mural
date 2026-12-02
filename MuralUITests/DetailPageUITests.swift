@@ -87,7 +87,7 @@ final class DetailPageUITests: XCTestCase {
     /// Cria uma nota longa e a deixa em leitura (coluna medida pela sonda `note-page-column`).
     @MainActor
     private func openLongNoteForReading(in app: XCUIApplication) -> XCUIElement {
-        app.buttons["Card de texto"].firstMatch.click()
+        app.buttons["Nota"].firstMatch.click()
         app.typeText("Coluna larga")
         app.typeKey(.return, modifierFlags: [])
         let body = app.textViews["Texto da nota em Markdown"]
@@ -138,7 +138,7 @@ final class DetailPageUITests: XCTestCase {
             guard app.state != .notRunning else { return }
             app.typeKey("0", modifierFlags: .command)
         }
-        app.buttons["Card de texto"].firstMatch.click()
+        app.buttons["Nota"].firstMatch.click()
         app.typeText("Zoom na edição")
         app.typeKey(.return, modifierFlags: [])
         let body = app.textViews["Texto da nota em Markdown"]
@@ -299,7 +299,7 @@ final class DetailPageUITests: XCTestCase {
     func testNoteImageSizeMenuHalvesTheImageAndUndoRestoresIt() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
-        app.buttons["Card de texto"].firstMatch.click()
+        app.buttons["Nota"].firstMatch.click()
         app.typeText("Imagem na nota")
         app.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(app.textViews["Texto da nota em Markdown"].waitForExistence(timeout: 5), "o foco vai para o corpo")
@@ -779,7 +779,7 @@ final class DetailPageUITests: XCTestCase {
     /// Cria uma nota com o texto colado (digitar listas e cercas dispararia as continuações do editor) e a deixa em leitura.
     @MainActor
     private func openNoteForReading(titled title: String, markdown: String, in app: XCUIApplication) {
-        app.buttons["Card de texto"].firstMatch.click()
+        app.buttons["Nota"].firstMatch.click()
         app.typeText(title)
         app.typeKey(.return, modifierFlags: [])
         let body = app.textViews["Texto da nota em Markdown"]

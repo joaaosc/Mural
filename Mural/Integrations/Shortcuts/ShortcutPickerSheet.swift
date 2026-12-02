@@ -30,7 +30,7 @@ struct ShortcutPickerSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             IntegrationSheetHeader(
-                symbol: AppleApp.shortcuts.symbol, title: "Adicionar do \(appName)",
+                symbol: AppleApp.shortcuts.symbol, title: "Adicionar do app \(AppleApp.shortcuts.fallbackName)",
                 subtitle: "Marque os atalhos que viram cartões no mural.")
             Divider()
             content

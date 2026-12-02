@@ -173,17 +173,24 @@ final class AppLinksUITests: XCTestCase {
     @MainActor
     func testEverySheetOpensWithFocusedSearchAndEscapeCloses() throws {
         let app = launch()
-        let opens: [(name: String, field: String, open: () -> Void)] = [
-            ("Lugares", "place-search-field", { self.openAppSource(app, "maps") }),
-            ("Tempo", "place-search-field", { self.openAppSource(app, "weather") }),
-            ("Livros", "book-search-field", { self.openAppSource(app, "books") }),
-            ("Atalhos", "shortcut-picker-search", { self.openAppSource(app, "shortcuts") }),
-            ("Calendário", "calendar-picker-search", { app.buttons["create-calendar-button"].firstMatch.click() }),
-            ("Lembretes", "reminder-picker-search", { app.buttons["Lembretes…"].firstMatch.click() }),
+        let opens: [(name: String, title: String, field: String, open: () -> Void)] = [
+            ("Lugares", "Adicionar do app Mapas", "place-search-field", { self.openAppSource(app, "maps") }),
+            ("Tempo", "Adicionar do app Tempo", "place-search-field", { self.openAppSource(app, "weather") }),
+            ("Livros", "Adicionar do app Livros", "book-search-field", { self.openAppSource(app, "books") }),
+            ("Atalhos", "Adicionar do app Atalhos", "shortcut-picker-search", { self.openAppSource(app, "shortcuts") }),
+            (
+                "Calendário", "Adicionar do app Calendário", "calendar-picker-search",
+                { app.buttons["create-calendar-button"].firstMatch.click() }
+            ),
+            ("Lembretes", "Adicionar do app Lembretes", "reminder-picker-search", { app.buttons["Lembretes…"].firstMatch.click() }),
         ]
         for sheet in opens {
             sheet.open()
             let field = app.textFields[sheet.field]
+            let header = app.descendants(matching: .any).matching(
+                NSPredicate(format: "label BEGINSWITH %@", sheet.title)
+            ).firstMatch
+            XCTAssertTrue(header.waitForExistence(timeout: 5), "\(sheet.name): cabeçalho \(sheet.title)")
             XCTAssertTrue(field.waitForExistence(timeout: 5), "\(sheet.name): a folha tem o campo de busca")
             let focused = NSPredicate { _, _ in self.hasKeyboardFocus(field) }
             XCTAssertEqual(
@@ -374,7 +381,7 @@ final class AppLinksUITests: XCTestCase {
     @MainActor
     func testBookCardsDarkCapture() throws { captureBookCards(dark: true) }
 
-    /// O item "Adicionar do Livros…" do menu Arquivo abre a mesma folha de busca.
+    /// O item "Adicionar do app Livros…" do menu Arquivo abre a mesma folha de busca.
     @MainActor
     func testFileMenuOpensBookSearch() throws {
         let app = launch()
@@ -390,8 +397,8 @@ final class AppLinksUITests: XCTestCase {
         let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: file)
         XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 5), .completed)
         file.click()
-        let item = file.menuItems["Adicionar do Livros…"].firstMatch
-        XCTAssertTrue(item.waitForExistence(timeout: 5), "o menu Arquivo tem Adicionar do Livros…")
+        let item = file.menuItems["Adicionar do app Livros…"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "o menu Arquivo tem Adicionar do app Livros…")
         item.click()
         XCTAssertTrue(app.textFields["book-search-field"].waitForExistence(timeout: 5), "o item abre a folha de busca de livros")
         app.typeKey(.escape, modifierFlags: [])
