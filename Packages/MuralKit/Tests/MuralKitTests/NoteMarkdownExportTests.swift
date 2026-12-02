@@ -493,10 +493,10 @@ struct NoteMarkdownExportTests {
         }
     }
 
-    @Test("CLAUDE.md e README.md saem literais, sem escape")
+    @Test("NOTAS.md e README.md saem literais, sem escape")
     func markdownFileNamesStayLiteral() {
         // O arquivo fica fiel à nota: ".md" é domínio da Moldávia e alguns editores o destacam como link, mas isso é escolha do leitor.
-        let text = "Veja o CLAUDE.md e o README.md na raiz.\n\n- CLAUDE.md\n- [ ] README.md\n"
+        let text = "Veja o NOTAS.md e o README.md na raiz.\n\n- NOTAS.md\n- [ ] README.md\n"
         #expect(export(note(text)) == text)
     }
 
