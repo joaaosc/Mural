@@ -15,7 +15,6 @@ actor FakeWeather: WeatherProviding {
     var validFor: TimeInterval = 3_600
 
     func setFails(_ value: Bool) { fails = value }
-    func setValidFor(_ value: TimeInterval) { validFor = value }
 
     func forecast(for location: CLLocation) async throws -> WeatherCardData {
         calls += 1
