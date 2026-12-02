@@ -61,14 +61,14 @@ struct BoardDeletionRequest: Identifiable, Equatable, Sendable {
 
     /// O rótulo do item de menu que pede a exclusão, conforme o papel da pessoa no mural (`MuralTabs.role(for:)`).
     static func menuTitle(role: BoardCloudInfo.Database?) -> String {
-        role == .shared ? "Sair do Mural Compartilhado…" : "Excluir Mural…"
+        role == .shared ? "Sair do Mural Compartilhado…" : "Apagar Mural…"
     }
 
     /// O título do diálogo de confirmação.
     var title: String {
         switch kind {
-        case .local: "Excluir “\(name)”?"
-        case .everywhere: "Excluir “\(name)” em todos os seus Macs?"
+        case .local: "Apagar “\(name)”?"
+        case .everywhere: "Apagar “\(name)” em todos os seus Macs?"
         case .leave: "Sair de “\(name)”?"
         case .removeFromICloud: "Tirar “\(name)” do iCloud?"
         }
@@ -113,7 +113,7 @@ struct BoardDeletionRequest: Identifiable, Equatable, Sendable {
     var confirmTitle: String {
         switch kind {
         case .local: isDraft ? "Descartar" : "Mover para o Lixo"
-        case .everywhere: "Excluir"
+        case .everywhere: "Apagar"
         case .leave: "Sair"
         case .removeFromICloud: "Tirar do iCloud"
         }
@@ -127,7 +127,7 @@ struct BoardDeletionRequest: Identifiable, Equatable, Sendable {
     /// O título do alerta se a confirmação falhar.
     var failureTitle: String {
         switch kind {
-        case .local, .everywhere: "Não foi possível excluir o mural"
+        case .local, .everywhere: "Não foi possível apagar o mural"
         case .leave: "Não foi possível sair do mural"
         case .removeFromICloud: "Não foi possível tirar o mural do iCloud"
         }

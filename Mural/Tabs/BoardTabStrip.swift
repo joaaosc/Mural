@@ -99,7 +99,7 @@ struct BoardTabButton: View {
     /// "Renomear…"; `nil` esconde o item (rascunho de exemplo, mural só para leitura).
     var onRename: (() -> Void)?
     /// O rótulo do item que exclui o mural: o de quem recebeu o convite é "Sair do Mural Compartilhado…".
-    var deleteTitle = "Excluir Mural…"
+    var deleteTitle = "Apagar Mural…"
     var onDelete: () -> Void = {}
 
     @State private var isHovering = false

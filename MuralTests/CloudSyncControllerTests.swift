@@ -1034,7 +1034,7 @@ struct CloudSyncControllerTests {
         }
 
         let local = request(.local)
-        #expect(local.title == "Excluir “Casa”?")
+        #expect(local.title == "Apagar “Casa”?")
         #expect(local.message == "O mural e os arquivos guardados nele vão para o Lixo do Mac.")
         #expect(local.confirmTitle == "Mover para o Lixo" && local.isDestructive)
         let draft = BoardDeletionRequest(route: .welcomeDraft(BoardID()), name: "Exemplo")
@@ -1043,7 +1043,7 @@ struct CloudSyncControllerTests {
 
         let everywhere = request(.everywhere(participants: 0))
         let base = "O mural sai do iCloud e de todos os seus Macs."
-        #expect(everywhere.title == "Excluir “Casa” em todos os seus Macs?")
+        #expect(everywhere.title == "Apagar “Casa” em todos os seus Macs?")
         #expect(everywhere.message == base)
         #expect(request(.everywhere(participants: 1)).message == base + " 1 pessoa perde o acesso.")
         #expect(request(.everywhere(participants: 3)).message == base + " 3 pessoas perdem o acesso.")
@@ -1056,7 +1056,7 @@ struct CloudSyncControllerTests {
         #expect(
             request(.removeFromICloud(participants: 1, publicLink: true)).message
                 == "O mural continua neste Mac, mas sai dos seus outros Macs e as pessoas convidadas e quem tem o link perdem o acesso.")
-        #expect(everywhere.confirmTitle == "Excluir" && everywhere.isDestructive)
+        #expect(everywhere.confirmTitle == "Apagar" && everywhere.isDestructive)
 
         let leave = request(.leave)
         #expect(leave.title == "Sair de “Casa”?")
@@ -1072,8 +1072,8 @@ struct CloudSyncControllerTests {
         #expect(alone.confirmTitle == "Tirar do iCloud" && !alone.isDestructive)
 
         #expect(BoardDeletionRequest.menuTitle(role: .shared) == "Sair do Mural Compartilhado…")
-        #expect(BoardDeletionRequest.menuTitle(role: .private) == "Excluir Mural…")
-        #expect(BoardDeletionRequest.menuTitle(role: nil) == "Excluir Mural…")
+        #expect(BoardDeletionRequest.menuTitle(role: .private) == "Apagar Mural…")
+        #expect(BoardDeletionRequest.menuTitle(role: nil) == "Apagar Mural…")
     }
 
     // MARK: Aguardando o iCloud
