@@ -28,7 +28,7 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 - ⌘W fecha a aba; fechar a última fecha a janela, e o app continua aberto. Visualizar › Mostrar
   Todos os Murais (⇧⌘\) ou o Dock reabrem a janela. ⌃⇥ e ⌃⇧⇥ passam de uma aba para outra.
 - As abas abertas voltam junto com a janela quando o macOS reabre as janelas do app.
-- **Excluir mural**: botão direito no mural da barra lateral ou na aba, ou Arquivo › Excluir Mural….
+- **Apagar mural**: botão direito no mural da barra lateral ou na aba, ou Arquivo › Apagar Mural….
   Depois da confirmação, a aba fecha e o mural vai para o Lixo do Mac; o rascunho de exemplo é
   descartado.
 
@@ -55,20 +55,20 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 
 ## Texto
 
-- **Card de texto**: título num campo próprio e corpo em Markdown (títulos, listas, tarefas,
+- **Nota**: título num campo próprio e corpo em Markdown (títulos, listas, tarefas,
   citações, código, **negrito**). Editar e Concluir ficam na pílula da página (⌘E, ⌘↩);
   ⌘B e ⌘I, no menu Formatar. As tarefas (`- [ ]`) marcam e desmarcam com um clique na página
   da nota, sem mudar as frases curtas nem fechar os parágrafos abertos.
-- **Sticker** (post-it): texto curto sobre papel colorido, com as cinco cores na edição.
-- **Mudar o tamanho** de um sticker ou de um texto livre solto no mural: arrastar o canto inferior
+- **Post-it**: texto curto sobre papel colorido, com as cinco cores na edição.
+- **Mudar o tamanho** de um post-it ou de um texto livre solto no mural: arrastar o canto inferior
   direito (a alça aparece com o ponteiro em cima; Shift mantém a proporção) ou o menu do botão
   direito › Tamanho (Pequeno, Médio, Grande, Muito grande ou o padrão). A letra cresce junto. Dentro
-  de uma pasta o sticker volta ao tamanho das colunas e guarda o dele para quando sair. Murais com
+  de uma pasta o post-it volta ao tamanho das colunas e guarda o dele para quando sair. Murais com
   algum tamanho escolhido usam a versão 11 do formato.
 - **Leitura dobrável**: no corpo das notas e no texto de abertura das listas, cada parágrafo
   de duas frases ou mais mostra só uma frase até ser clicado, e abre no lugar
   ([StretchText](../Workbench/StretchText)). A miniatura do card mostra só as frases curtas.
-  Stickers não dobram.
+  Post-its não dobram.
 - **Ligar e desligar a dobra**: para todas as notas em Ajustes › Geral, ou só numa nota pelo menu
   do cartão › Dobrar Parágrafos ou pelo botão ao lado do título da página. Sem a dobra, o card, a
   página e a abertura da lista mostram o texto inteiro. A escolha de cada nota vale só neste Mac,
@@ -76,16 +76,16 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 - **Frase curta**: a primeira frase do parágrafo, ou a que já estava guardada na nota (versões
   anteriores a escolhiam com o modelo do aparelho) até o texto mudar. Os parágrafos abertos
   voltam abertos ao reabrir a nota.
-- **⌘V com texto solto** abre um popup que pergunta se ele vira sticker, card de texto
+- **⌘V com texto solto** abre um popup que pergunta se ele vira post-it, nota
   ou, quando parece lista, lista; a sugestão fica no Return.
-- **Imagem no card de texto**: editando o corpo, ⌘V, Editar › Colar ou soltar uma imagem a põem
+- **Imagem na nota**: editando o corpo, ⌘V, Editar › Colar ou soltar uma imagem a põem
   numa linha própria do Markdown, `![Imagem colada](arquivo)`, onde está o cursor (com ⌘V no título
   ou fora do texto, ela vai para o fim do corpo; com a página aberta sem editar, ⌘V acrescenta no
   fim). Vale arquivo de imagem, captura de tela, "Copiar Imagem" e texto formatado com imagens
   (Notas, TextEdit, Pages, Safari); imagem que só existe na internet não é baixada. A leitura e a
   miniatura mostram a imagem; o arquivo fica em `Items/` e sai do disco quando nenhuma nota o cita
   mais. Murais com imagem em nota usam a versão 5 do formato.
-- **Salvar no Notas**, na pílula da página e no menu do cartão (nota, sticker e lista): abre o
+- **Salvar no Notas**, na pílula da página e no menu do cartão (nota, post-it e lista): abre o
   painel do próprio Notas já preenchido, com títulos, listas, tarefas e imagens. Cada vez cria uma
   nota nova; o Buvard não lê nem atualiza notas do Notas.
 

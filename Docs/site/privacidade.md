@@ -102,7 +102,7 @@ Segurança.
 
 ## Como apagar os seus dados
 
-- **Um mural**: Arquivo › Excluir Mural… (ou o botão direito no mural). Ele vai para o Lixo do Mac; esvazie o Lixo
+- **Um mural**: Arquivo › Apagar Mural… (ou o botão direito no mural). Ele vai para o Lixo do Mac; esvazie o Lixo
   para apagá-lo de vez. Um mural excluído também sai do iCloud e do iCloud Drive.
 - **Só do iCloud**: "Tirar do iCloud…" deixa o mural apenas neste Mac. Um mural recebido pode ser deixado com "Sair
   do mural compartilhado".

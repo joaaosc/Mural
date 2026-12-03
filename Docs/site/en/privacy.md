@@ -98,7 +98,7 @@ macOS asks only when you use the feature. You can change each one later in Syste
 
 ## How to delete your data
 
-- **One board**: Arquivo › Excluir Mural… (or right-click the board). It goes to your Mac's Trash; empty the Trash to
+- **One board**: Arquivo › Apagar Mural… (or right-click the board). It goes to your Mac's Trash; empty the Trash to
   delete it for good. A deleted board is also removed from iCloud and iCloud Drive.
 - **Only from iCloud**: "Tirar do iCloud…" keeps the board on this Mac only. A received board can be left with "Sair
   do mural compartilhado".
