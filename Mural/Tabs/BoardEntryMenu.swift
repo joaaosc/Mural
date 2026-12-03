@@ -41,7 +41,7 @@ struct BoardEntryMenu: View {
                             get: { current == folder.id },
                             set: { isOn in Task { await organization.move(board: boardID, to: isOn ? folder.id : nil) } }))
                 }
-                Button("Nova Pasta…", action: onNewFolder)
+                Button("Nova Pasta de Murais…", action: onNewFolder)
                     .accessibilityIdentifier("board-menu-new-folder")
                 Divider()
                 Toggle(
