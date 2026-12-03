@@ -167,7 +167,10 @@ class VerifyAppStoreTests(unittest.TestCase):
     def write_bundle(self, bundle, *, bundle_id, version, build, entitlements, signature, reasons):
         contents = bundle / "Contents"
         resources = contents / "Resources"
+        (contents / "MacOS").mkdir(parents=True, exist_ok=True)
+        (contents / "MacOS" / bundle.stem).write_bytes(b"fixture executable")
         write_plist(contents / "Info.plist", {
+            "CFBundleExecutable": bundle.stem,
             "CFBundleIdentifier": bundle_id,
             "CFBundleShortVersionString": version,
             "CFBundleVersion": build,
@@ -217,6 +220,25 @@ class VerifyAppStoreTests(unittest.TestCase):
         result = self.run_verifier()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("não comprovam o comportamento de privacidade", result.stdout)
+
+    def test_rejects_placeholder_privacy_address_in_app_and_helper_executables(self):
+        for bundle in (self.app, self.helper):
+            with self.subTest(bundle=bundle.name):
+                executable = bundle / "Contents/MacOS" / bundle.stem
+                executable.write_bytes(b"\0https://endereco-a-definir.invalid/privacidade/\0")
+                result = self.run_verifier()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(
+                    f"{bundle.name}: o pacote ainda tem o endereço provisório da política de privacidade (AppLinks)",
+                    result.stderr,
+                )
+                executable.write_bytes(b"fixture executable")
+
+    def test_rejects_bundle_without_executable_to_check(self):
+        (self.helper / "Contents/MacOS" / self.helper.stem).unlink()
+        result = self.run_verifier()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Editor.app: executável não encontrado", result.stderr)
 
     def test_rejects_untrusted_app_and_helper_despite_matching_certificate_names(self):
         for bundle in (self.app, self.helper):

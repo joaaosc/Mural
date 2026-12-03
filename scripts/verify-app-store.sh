@@ -201,6 +201,17 @@ def has_bundle_executable(bundle):
             return True
     return False
 
+# O endereço provisório de AppLinks (pacote MuralEditorKit); some quando a base do site publicado entra no código.
+placeholder_address = b'endereco-a-definir.invalid'
+
+def check_no_placeholder_address(label, bundle, bundle_info):
+    name = bundle_info.get('CFBundleExecutable')
+    executable = bundle / 'Contents/MacOS' / name if isinstance(name, str) and name else None
+    if executable is None or not executable.is_file():
+        errors.append(f'{label}: executável não encontrado para conferir o endereço da política de privacidade.')
+    elif placeholder_address in executable.read_bytes():
+        errors.append(f'{label}: o pacote ainda tem o endereço provisório da política de privacidade (AppLinks).')
+
 def check_unverified_code(app, verified_bundles):
     for suffix in ('.app', '.appex', '.xpc', '.framework', '.bundle'):
         for bundle in app.rglob('*' + suffix):
@@ -359,6 +370,7 @@ if container not in ubiquity_containers:
     errors.append(f'com.apple.developer.ubiquity-container-identifiers deveria trazer {container}.')
 info = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
 check_ats('Buvard.app', info)
+check_no_placeholder_address('Buvard.app', app, info)
 if info.get('CFBundleIdentifier') != 'com.joaocosta.Mural':
     errors.append('Bundle ID diferente do projeto.')
 for key in ('NSRemindersFullAccessUsageDescription', 'NSAppleMusicUsageDescription',
@@ -420,6 +432,7 @@ for helper in helpers:
     if hinfo.get('CFBundleIdentifier') != 'com.joaocosta.Mural.Editor':
         errors.append(f'{label}: Bundle ID deveria ser com.joaocosta.Mural.Editor.')
     check_ats(label, hinfo)
+    check_no_placeholder_address(label, helper, hinfo)
     for key in ('CFBundleShortVersionString', 'CFBundleVersion'):
         if hinfo.get(key) != info.get(key):
             errors.append(f'{label}: {key} {hinfo.get(key)} diferente do app ({info.get(key)}).')
