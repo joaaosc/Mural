@@ -76,6 +76,13 @@ struct EditorCommands: Commands {
         }
         TextEditorMenuCommands(includesPaste: false)
         TextEditorFormatCommands()
+        // Sem Livro de Ajuda o menu ficava vazio; a diretriz 5.1.1(i) da App Store pede o link da política dentro do app.
+        CommandGroup(replacing: .help) {
+            Button("Política de Privacidade") { NSWorkspace.shared.open(AppLinks.privacyPolicy) }
+                .accessibilityIdentifier("help-privacy-policy")
+            Button("Suporte do Buvard") { NSWorkspace.shared.open(AppLinks.support) }
+                .accessibilityIdentifier("help-support")
+        }
     }
 }
 
