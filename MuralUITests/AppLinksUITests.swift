@@ -187,7 +187,8 @@ final class AppLinksUITests: XCTestCase {
         for sheet in opens {
             sheet.open()
             let field = app.textFields[sheet.field]
-            let header = app.descendants(matching: .any).matching(
+            // Dentro da folha: o item de menu de mesmo nome existe no app inteiro e faria a conferência passar sem a folha.
+            let header = app.sheets.firstMatch.descendants(matching: .any).matching(
                 NSPredicate(format: "label BEGINSWITH %@", sheet.title)
             ).firstMatch
             XCTAssertTrue(header.waitForExistence(timeout: 5), "\(sheet.name): cabeçalho \(sheet.title)")
