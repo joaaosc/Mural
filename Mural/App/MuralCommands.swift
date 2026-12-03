@@ -324,6 +324,12 @@ struct MuralCommands: Commands {
                 WelcomeRequests.shared.request()
                 tabs.showWindow()
             }
+            Divider()
+            // A diretriz 5.1.1(i) da App Store pede o link da política de privacidade também dentro do app.
+            Button("Política de Privacidade") { NSWorkspace.shared.open(AppLinks.privacyPolicy) }
+                .accessibilityIdentifier("help-privacy-policy")
+            Button("Suporte do Buvard") { NSWorkspace.shared.open(AppLinks.support) }
+                .accessibilityIdentifier("help-support")
         }
         CommandMenu("Cartão") {
             Toggle(
