@@ -321,6 +321,11 @@ struct PDFKitView: NSViewRepresentable {
                 expectedScale = nil
                 expectedPoint = nil
                 view.autoScales = true
+                // O ajuste amplia em torno do centro do quadro e deixava o alto da página 1, com a primeira linha, acima dele.
+                if let firstPage = document.page(at: 0) {
+                    let top = firstPage.bounds(for: .mediaBox)
+                    view.go(to: PDFDestination(page: firstPage, at: CGPoint(x: top.minX, y: top.maxY)))
+                }
                 restoreApplied = true
                 confirmRestore(in: view)
                 return
