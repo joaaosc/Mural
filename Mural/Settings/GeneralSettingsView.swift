@@ -1,4 +1,5 @@
 import AppKit
+import MuralEditorKit
 import SwiftUI
 
 /// A aba Geral dos Ajustes: abrir o Buvard ao iniciar a sessão, guardar as cópias no iCloud Drive, como abrir o editor de texto,
@@ -106,6 +107,12 @@ struct GeneralSettingsView: View {
                     .accessibilityIdentifier("settings-quit")
             } footer: {
                 Text("Sem janela aberta, o Buvard continua no ícone da barra de menus; daqui ele fecha de vez.")
+            }
+
+            // A diretriz 5.1.1(i) da App Store pede o link da política de privacidade também dentro do app.
+            Section {
+                Link("Política de Privacidade", destination: AppLinks.privacyPolicy)
+                    .accessibilityIdentifier("settings-privacy-policy")
             }
         }
         .formStyle(.grouped)
