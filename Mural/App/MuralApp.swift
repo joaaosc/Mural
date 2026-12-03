@@ -33,15 +33,9 @@ struct MuralApp: App {
         } else {
             discard = { url in try BoardLibrary.moveToTrash(url) }
         }
-        let initialBoard: @Sendable () -> Board
-        if LaunchConfiguration.isUITesting {
-            initialBoard = { SampleBoard.make() }
-        } else {
-            initialBoard = { SampleBoard.makePortuguese() }
-        }
         let library = BoardLibrary(
             rootDirectory: LaunchConfiguration.store().directory,
-            initialBoard: initialBoard,
+            initialBoard: LaunchConfiguration.welcomeSample(),
             discardPackage: discard)
         let registry = BoardSessionRegistry(library: library)
 

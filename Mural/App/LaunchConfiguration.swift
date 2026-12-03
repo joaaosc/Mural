@@ -109,6 +109,13 @@ enum LaunchConfiguration {
         return min(width, 4_000)
     }
 
+    /// O conteúdo do rascunho da primeira abertura: o exemplo em português para quem usa o app; nos testes de interface,
+    /// a amostra antiga, porque eles procuram "The Cottage" e "Alpha".
+    static func welcomeSample(uiTesting: Bool = isUITesting) -> @Sendable () -> Board {
+        if uiTesting { return { SampleBoard.make() } }
+        return { SampleBoard.makePortuguese() }
+    }
+
     /// Cria os murais de teste antes de a janela abrir. Bloqueia a partida por um instante (são pacotes vazios), só nos testes.
     private static func seedBoards(count: Int, in root: URL) {
         guard count > 0 else { return }

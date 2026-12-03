@@ -19,6 +19,17 @@ struct LaunchConfigurationTests {
         }
     }
 
+    @Test("O rascunho da primeira abertura é o exemplo em português no app e a amostra antiga nos testes de interface")
+    func welcomeSampleFollowsTheTestMode() {
+        let real = LaunchConfiguration.welcomeSample(uiTesting: false)().items.map(\.title)
+        let testing = LaunchConfiguration.welcomeSample(uiTesting: true)().items.map(\.title)
+
+        #expect(!real.contains("The Cottage"))
+        #expect(!real.contains { $0.contains("Lorem") })
+        #expect(testing.contains("The Cottage"))
+        #expect(testing.contains("Alpha"))
+    }
+
     @Test("-uiTestingBoards lê a quantidade de murais de teste, com teto e sem valores inválidos")
     func seededBoardCountParsesTheValue() {
         #expect(LaunchConfiguration.seededBoardCount(arguments: []) == 0)

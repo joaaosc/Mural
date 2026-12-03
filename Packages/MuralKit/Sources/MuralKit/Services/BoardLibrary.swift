@@ -17,6 +17,8 @@ public actor BoardLibrary {
     /// Para onde vai o pacote de um mural excluído: o Lixo do Mac, para a pessoa poder recuperar.
     /// Os testes trocam por uma remoção simples, para não encher o Lixo de quem roda os testes.
     private let discardPackage: @Sendable (URL) throws -> Void
+    /// O conteúdo do rascunho da primeira abertura. O padrão é a amostra dos testes; o app passa o exemplo em português
+    /// (`LaunchConfiguration.welcomeSample`), e os murais semeados pelos testes de interface ficam com a amostra que eles procuram.
     private let initialBoard: @Sendable () -> Board
     /// A recuperação de trabalho interrompido roda uma vez por instância, na primeira listagem.
     private var didRecoverInterruptedWork = false
@@ -28,7 +30,7 @@ public actor BoardLibrary {
         repositoryFaultInjection: BoardRepositoryFaultInjection = .none,
         packageLimits: BoardPackageLimits = BoardPackageLimits(),
         packageAvailableCapacity: @escaping @Sendable (URL) -> UInt64? = BoardPortablePackageService.defaultAvailableCapacity,
-        initialBoard: @escaping @Sendable () -> Board = { SampleBoard.makePortuguese() },
+        initialBoard: @escaping @Sendable () -> Board = { SampleBoard.make() },
         discardPackage: @escaping @Sendable (URL) throws -> Void = BoardLibrary.moveToTrash
     ) {
         self.rootDirectory = rootDirectory

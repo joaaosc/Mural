@@ -75,7 +75,7 @@ struct BoardLibraryTests {
     func firstWelcomeDraftUsesPortugueseSample() async throws {
         let directory = try root()
         defer { try? FileManager.default.removeItem(at: directory) }
-        let library = BoardLibrary(rootDirectory: directory)
+        let library = BoardLibrary(rootDirectory: directory, initialBoard: { SampleBoard.makePortuguese() })
         let state = try await library.bootstrap()
         let draft = try #require(await library.open(.welcomeDraft(state.stableWelcomeID)))
         let rootItems = draft.board.items.filter { $0.parentID == nil }
@@ -130,7 +130,8 @@ struct BoardLibraryTests {
     func injectedSamplePreservesUITestingBoard() async throws {
         let directory = try root()
         defer { try? FileManager.default.removeItem(at: directory) }
-        let library = BoardLibrary(rootDirectory: directory, initialBoard: { SampleBoard.make() })
+        // Sem `initialBoard`: é o caminho dos murais semeados pelos testes de interface (`LaunchConfiguration.seedBoards`).
+        let library = BoardLibrary(rootDirectory: directory)
         let state = try await library.bootstrap()
         let draft = try #require(await library.open(.welcomeDraft(state.stableWelcomeID)))
 
