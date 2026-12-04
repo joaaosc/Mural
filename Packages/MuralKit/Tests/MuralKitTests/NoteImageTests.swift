@@ -416,6 +416,14 @@ struct NoteImageSizeTests {
         #expect(NoteImageMarkup.sizeFraction(fromTitle: nil) == nil)
     }
 
+    @Test("Título com número gigante (do texto da nota) não derruba a conta, só prende à faixa")
+    func hugePercentIsClamped() {
+        #expect(NoteImageMarkup.sizeFraction(fromTitle: "9223372036854775807%") == 1)
+        #expect(NoteImageMarkup.sizeFraction(fromTitle: "-9223372036854775808%") == 0.2)
+        #expect(NoteImageMarkup.clampedPercent(Int.max) == 100)
+        #expect(NoteImageMarkup.clampedPercent(Int.min) == 20)
+    }
+
     @Test("Põe, troca e tira o título")
     func rewrites() {
         let text = "Antes\n\n![Foto](\(name))\n\nDepois\n"

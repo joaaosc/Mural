@@ -167,7 +167,9 @@ public enum NoteImageMarkup {
 
     /// Prende `percent` à faixa e ao passo.
     public static func clampedPercent(_ percent: Int) -> Int {
-        let stepped = Int((Double(percent) / Double(sizeStep)).rounded()) * sizeStep
+        // O número vem do texto da nota (`"9223372036854775807%"`): preso à faixa antes da conta, senão o `* sizeStep` estoura.
+        let bounded = min(max(percent, sizeRange.lowerBound), sizeRange.upperBound)
+        let stepped = Int((Double(bounded) / Double(sizeStep)).rounded()) * sizeStep
         return min(max(stepped, sizeRange.lowerBound), sizeRange.upperBound)
     }
 
