@@ -111,32 +111,36 @@ struct BoardShareExporter {
         let names = try FileManager.default.contentsOfDirectory(atPath: items.path).filter { !$0.hasPrefix(".") }.sorted()
         for name in names {
             let url = items.appendingPathComponent(name)
-            let title = titles[name] ?? name
-            switch ContentClassifier.kind(forFileAt: url) {
-            case .image:
-                do {
-                    _ = try ImagePrivacyScrubber.scrub(url, includeLocation: includeLocation)
-                } catch {
-                    throw BoardLibraryError.imageMetadataNotRemoved(title)
-                }
-            case .video where !includeLocation:
-                try await scrubVideo(at: url, title: title)
-            // Áudio em contêiner MPEG-4 pode levar localização: mesma regravação do vídeo. Os demais (mp3, wav, aiff, flac, aac cru)
-            // são copiados como estão: a exportação passthrough recusa esses contêineres e eles não carregam localização por padrão.
-            case .audio where !includeLocation && ["m4a", "m4b", "mp4"].contains(url.pathExtension.lowercased()):
-                try await scrubVideo(at: url, title: title)
-            default:
-                break
-            }
+            try await Self.scrubMedia(at: url, title: titles[name] ?? name, includeLocation: includeLocation, sanitizeVideo: sanitizeVideo)
             try Self.stripFileTraces(at: url, now: now)
             sizes[name] = try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int
         }
         return sizes
     }
 
+    /// Limpa um arquivo de mídia no lugar, pelo tipo. É também a limpeza dos arquivos que sobem ao iCloud (`MediaPrivacyScrubber`).
+    static func scrubMedia(at url: URL, title: String, includeLocation: Bool, sanitizeVideo: VideoSanitizer) async throws {
+        switch ContentClassifier.kind(forFileAt: url) {
+        case .image:
+            do {
+                _ = try ImagePrivacyScrubber.scrub(url, includeLocation: includeLocation)
+            } catch {
+                throw BoardLibraryError.imageMetadataNotRemoved(title)
+            }
+        case .video where !includeLocation:
+            try await scrubVideo(at: url, title: title, sanitizeVideo: sanitizeVideo)
+        // Áudio em contêiner MPEG-4 pode levar localização: mesma regravação do vídeo. Os demais (mp3, wav, aiff, flac, aac cru)
+        // são copiados como estão: a exportação passthrough recusa esses contêineres e eles não carregam localização por padrão.
+        case .audio where !includeLocation && ["m4a", "m4b", "mp4"].contains(url.pathExtension.lowercased()):
+            try await scrubVideo(at: url, title: title, sanitizeVideo: sanitizeVideo)
+        default:
+            break
+        }
+    }
+
     /// Regrava o vídeo sem a localização, sem recomprimir. Se não der, a exportação inteira para: a cópia não sai com a localização
     /// que a pessoa não quis mandar.
-    private func scrubVideo(at url: URL, title: String) async throws {
+    private static func scrubVideo(at url: URL, title: String, sanitizeVideo: VideoSanitizer) async throws {
         guard let type = UTType(filenameExtension: url.pathExtension) else { throw BoardLibraryError.videoLocationNotRemoved(title) }
         let temporary = url.deletingLastPathComponent().appendingPathComponent(".share-\(UUID().uuidString).\(url.pathExtension)")
         defer { try? FileManager.default.removeItem(at: temporary) }
@@ -259,6 +263,21 @@ struct BoardShareExporter {
             return Date(timeIntervalSinceReferenceDate: try container.decode(Double.self))
         }
         return try decoder.decode(type, from: Data(contentsOf: url))
+    }
+}
+
+/// A limpeza da cópia para outras pessoas sem a localização, para quem fica fora deste módulo: todo arquivo que sobe ao iCloud passa
+/// por ela (`MuralSync`), porque um mural pode ser compartilhado a qualquer momento e o que já subiu iria junto.
+public enum MediaPrivacyScrubber {
+    /// Regrava no lugar o arquivo sem a localização (imagens também sem o dono da câmera e os números de série); vídeos e áudios
+    /// MPEG-4 sem recomprimir. Os demais tipos ficam como estão.
+    /// - Throws: `BoardLibraryError.imageMetadataNotRemoved` ou `.videoLocationNotRemoved` se a limpeza não deu certo: o arquivo
+    ///   pode ter ficado com os dados, e quem chama não deve usá-lo.
+    @concurrent
+    public static func removeLocation(fromFileAt url: URL) async throws {
+        try await BoardShareExporter.scrubMedia(
+            at: url, title: url.lastPathComponent, includeLocation: false,
+            sanitizeVideo: BoardShareExporter.sanitizeVideoForSharing)
     }
 }
 
