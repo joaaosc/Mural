@@ -72,9 +72,10 @@ actor DriveMirror {
         }
     }
 
-    /// Renomeia a cópia. O destino ocupado é erro: nada é sobrescrito.
+    /// Renomeia a cópia. O destino ocupado é erro: nada é sobrescrito. A origem pode ser uma pasta que perdeu a extensão `.mural`
+    /// (`Listing.strays`), que volta a ser pacote; o destino é sempre um pacote.
     func move(from oldName: String, to newName: String) async throws {
-        let source = try packageURL(oldName)
+        let source = try packageURL(oldName, requiresExtension: false)
         let destination = try packageURL(newName)
         let intents = [
             NSFileAccessIntent.writingIntent(with: source, options: .forMoving),
@@ -101,8 +102,8 @@ actor DriveMirror {
     // MARK: Interno
 
     /// O endereço do pacote `fileName` na pasta, com o nome conferido.
-    private func packageURL(_ fileName: String) throws -> URL {
-        try Self.validate(fileName)
+    private func packageURL(_ fileName: String, requiresExtension: Bool = true) throws -> URL {
+        try Self.validate(fileName, requiresExtension: requiresExtension)
         guard let folder = documents() else { throw DriveMirrorError.unavailable }
         return folder.appendingPathComponent(fileName, isDirectory: true)
     }
@@ -118,9 +119,12 @@ actor DriveMirror {
         return folder
     }
 
-    /// Só nome de pacote `.mural`, sem `/` e sem ponto no começo (oculto): nada fora da pasta é tocado.
-    private static func validate(_ fileName: String) throws {
-        guard fileName.lowercased().hasSuffix(".mural"), !fileName.hasPrefix("."), !fileName.contains("/") else {
+    /// Só nome de pacote `.mural` (ou, sem `requiresExtension`, de uma pasta qualquer), não vazio, sem `/` e sem ponto no começo
+    /// (oculto, `..`): nada fora da pasta é tocado.
+    private static func validate(_ fileName: String, requiresExtension: Bool = true) throws {
+        guard !fileName.isEmpty, !requiresExtension || fileName.lowercased().hasSuffix(".mural"), !fileName.hasPrefix("."),
+            !fileName.contains("/")
+        else {
             throw DriveMirrorError.invalidFileName(fileName)
         }
     }

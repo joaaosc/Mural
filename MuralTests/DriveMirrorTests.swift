@@ -126,6 +126,27 @@ struct DriveMirrorTests {
         #expect(!FileManager.default.fileExists(atPath: env.package(named: "Um").path))
     }
 
+    @Test("Cópia que perdeu a extensão no Finder volta a ser pacote com o nome da pasta, e o mural ganha esse nome")
+    func strayFolderIsRecoveredAsPackage() async throws {
+        let env = try DriveMirrorEnvironment()
+        defer { env.removeFiles() }
+        let id = try await env.seed("Um")
+        await env.makeController().reconcileNow()
+        let stray = env.documents.appendingPathComponent("Viagens", isDirectory: true)
+        try FileManager.default.moveItem(at: env.package(named: "Um"), to: stray)
+
+        var calls: [String] = []
+        let controller = env.makeController(renameBoard: { boardID, name in
+            calls.append("\(boardID.rawValue.uuidString) \(name)")
+            return true
+        })
+        await controller.reconcileNow()
+
+        #expect(calls == ["\(id.rawValue.uuidString) Viagens"])
+        #expect(!FileManager.default.fileExists(atPath: stray.path))
+        #expect(try env.copyManifest("Viagens").id == id)
+    }
+
     @Test("boardDeletedByUser leva a cópia ao Lixo; o mural que some da biblioteca sem o aviso mantém a cópia")
     func onlyTheUsersDeletionTrashesTheCopy() async throws {
         let env = try DriveMirrorEnvironment()
@@ -374,6 +395,13 @@ struct DriveMirrorTests {
         }
         await #expect(throws: DriveMirrorError.invalidFileName("../b.mural")) {
             try await mirror.move(from: "a.mural", to: "../b.mural")
+        }
+        // A origem pode não ter a extensão (pasta que a perdeu), mas continua presa à pasta.
+        for name in ["", "..", "../fora", "a/b", ".oculto"] {
+            await #expect(throws: DriveMirrorError.invalidFileName(name)) { try await mirror.move(from: name, to: "b.mural") }
+        }
+        await #expect(throws: DriveMirrorError.invalidFileName("sem-extensao")) {
+            try await mirror.move(from: "a.mural", to: "sem-extensao")
         }
         await #expect(throws: DriveMirrorError.invalidFileName("x")) { _ = try await mirror.write(env.directory, as: "x") }
         #expect(FileManager.default.fileExists(atPath: outside.path))
