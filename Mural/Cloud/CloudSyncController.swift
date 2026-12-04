@@ -555,7 +555,7 @@ final class CloudSyncController {
     // MARK: Ações por papel
 
     /// O dono exclui o mural em todos os seus Macs: a zona sai do iCloud (e some para os convidados) e o pacote daqui vai para o
-    /// Lixo, pelo caminho de "Excluir Mural". Nos outros Macs do dono e nos dos convidados, a busca que mostrar a zona apagada remove
+    /// Lixo, pelo caminho de "Apagar Mural". Nos outros Macs do dono e nos dos convidados, a busca que mostrar a zona apagada remove
     /// o pacote com um aviso.
     ///
     /// A zona é recusada e o mural deixa de ser acompanhado antes de a zona ser apagada: uma busca no meio, com a zona ainda no
@@ -621,7 +621,7 @@ final class CloudSyncController {
         try await channel.coordinator.stopTracking(id)
     }
 
-    /// Fecha a aba (se aberta) e manda o pacote para o Lixo, pelo caminho de "Excluir Mural", na fila serial das entregas: não corre
+    /// Fecha a aba (se aberta) e manda o pacote para o Lixo, pelo caminho de "Apagar Mural", na fila serial das entregas: não corre
     /// junto com uma junção ou uma colagem no mesmo mural. Pacote que já não existe é o que se queria.
     private func trashPackage(of id: BoardID) async throws {
         let route = BoardRoute.saved(id)

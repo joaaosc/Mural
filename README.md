@@ -99,7 +99,7 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 
 ## Pastas
 
-- **Pasta dentro de pasta**, até 8 níveis: "Pasta" na barra de criação e Arquivo › Nova pasta…
+- **Pasta dentro de pasta**, até 8 níveis: "Pasta" na barra de criação e Arquivo › Nova Pasta de Cartões…
   (⌃⌘N) criam a subpasta na pasta aberta. No mural, soltar uma pasta sobre outra a guarda dentro
   (só destacam as pastas que podem recebê-la).
 - **Renomear…** no menu do botão direito da pasta (no mural ou dentro de outra pasta) abre uma folha

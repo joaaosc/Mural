@@ -223,7 +223,7 @@ final class CloudSyncBridge: BoardSyncHost {
     /// O banco vem do manifesto; sem ele (mural ilegível ou já sem `cloud`), vale o banco do coordenador que avisou.
     ///
     /// - Mural de outra pessoa (banco compartilhado), ou do banco privado com `.zoneDeleted` (ela o apagou ou parou de
-    ///   compartilhá-lo em outro Mac): o pacote sai, pelo caminho de "Excluir Mural" (vai para o Lixo, e a aba fecha).
+    ///   compartilhá-lo em outro Mac): o pacote sai, pelo caminho de "Apagar Mural" (vai para o Lixo, e a aba fecha).
     /// - Banco privado com `.accountChanged`, `.cloudDataErased` ou `.accessRevoked`: só a cópia na nuvem sumiu. O pacote fica e o
     ///   mural volta a ser só deste Mac; apagá-lo perderia o conteúdo da pessoa.
     private func handleRemoval(of id: BoardID, reason: BoardRemovalReason) async {

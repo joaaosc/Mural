@@ -644,7 +644,7 @@ final class MuralTabs {
         showWindow()
     }
 
-    /// Arquivo › Excluir Mural…: o mural da aba ativa.
+    /// Arquivo › Apagar Mural… (ou Sair do Mural Compartilhado…): o mural da aba ativa.
     func requestDeleteSelected() async {
         guard let selected else { return }
         await requestDelete(selected.route, name: selected.title)
