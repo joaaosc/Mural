@@ -17,7 +17,7 @@ struct VoiceMemoSheet: View {
         VStack(spacing: 0) {
             IntegrationSheetHeader(
                 symbol: AppleApp.voiceMemos.symbol,
-                title: "Adicionar do app \(AppleApp.voiceMemos.fallbackName)",
+                title: "Adicionar do app \(name)",
                 subtitle: "Arraste a gravação para cá ou para o mural, ou escolha o arquivo.")
             Divider()
             IntegrationDropZone(

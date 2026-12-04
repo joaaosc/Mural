@@ -168,16 +168,27 @@ final class AppLinksUITests: XCTestCase {
         element.debugDescription.split(separator: "\n").first { $0.contains("Attributes:") }?.contains("Keyboard Focused") ?? false
     }
 
+    /// Nome do app como o Mural o mostra no título das folhas: o do Finder neste Mac (sem a extensão), ou o de reserva em pt-br.
+    private func appName(_ bundleID: String, fallback: String) -> String {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return fallback }
+        let shown = FileManager.default.displayName(atPath: url.path)
+        let name = shown.hasSuffix(".app") ? String(shown.dropLast(4)) : shown
+        return name.isEmpty ? fallback : name
+    }
+
     /// Cada folha de "adicionar por app" abre com o campo de busca com o teclado (pedido de novo quando a folha assenta) e fecha
     /// com Esc.
     @MainActor
     func testEverySheetOpensWithFocusedSearchAndEscapeCloses() throws {
         let app = launch()
+        let maps = appName("com.apple.Maps", fallback: "Mapas")
+        let weather = appName("com.apple.weather", fallback: "Tempo")
+        let shortcuts = appName("com.apple.shortcuts", fallback: "Atalhos")
         let opens: [(name: String, title: String, field: String, open: () -> Void)] = [
-            ("Lugares", "Adicionar do app Mapas", "place-search-field", { self.openAppSource(app, "maps") }),
-            ("Tempo", "Adicionar do app Tempo", "place-search-field", { self.openAppSource(app, "weather") }),
+            ("Lugares", "Adicionar do app \(maps)", "place-search-field", { self.openAppSource(app, "maps") }),
+            ("Tempo", "Adicionar do app \(weather)", "place-search-field", { self.openAppSource(app, "weather") }),
             ("Livros", "Adicionar do app Livros", "book-search-field", { self.openAppSource(app, "books") }),
-            ("Atalhos", "Adicionar do app Atalhos", "shortcut-picker-search", { self.openAppSource(app, "shortcuts") }),
+            ("Atalhos", "Adicionar do app \(shortcuts)", "shortcut-picker-search", { self.openAppSource(app, "shortcuts") }),
             (
                 "Calendário", "Adicionar do app Calendário", "calendar-picker-search",
                 { app.buttons["create-calendar-button"].firstMatch.click() }
