@@ -89,8 +89,12 @@ final class LoginItemModel {
             errorMessage = nil
         } catch {
             _ = ErrorMessage.message(for: error)
-            errorMessage =
-                "Não foi possível mudar a abertura ao iniciar sessão. Verifique a permissão do Buvard em Ajustes do Sistema › Geral › Itens de Início de Sessão."
+            let serviceError = error as NSError
+            if serviceError.domain == SMAppServiceErrorDomain, serviceError.code == kSMErrorLaunchDeniedByUser {
+                errorMessage = "Permita o Buvard em Ajustes do Sistema › Geral › Itens de Início de Sessão para abrir ao iniciar sessão."
+            } else {
+                errorMessage = "Não foi possível mudar a abertura ao iniciar sessão. Tente novamente."
+            }
         }
         refresh()
     }

@@ -48,7 +48,7 @@ private struct FakeLoginItemError: LocalizedError {
 @MainActor
 struct LoginItemTests {
     private static let failureMessage =
-        "Não foi possível mudar a abertura ao iniciar sessão. Verifique a permissão do Buvard em Ajustes do Sistema › Geral › Itens de Início de Sessão."
+        "Não foi possível mudar a abertura ao iniciar sessão. Tente novamente."
 
     // MARK: Estado inicial
 
@@ -209,21 +209,25 @@ struct LoginItemTests {
     }
 
     @Test(
-        "Erros do serviço orientam a conferir a permissão sem expor a descrição do sistema",
-        arguments: [kSMErrorLaunchDeniedByUser, kSMErrorAlreadyRegistered, kSMErrorInvalidSignature])
-    func serviceFailureExplainsRecovery(code: Int) {
+        "Só a recusa de autorização orienta a conferir a permissão, sem expor a descrição do sistema",
+        arguments: [
+            (
+                kSMErrorLaunchDeniedByUser,
+                "Permita o Buvard em Ajustes do Sistema › Geral › Itens de Início de Sessão para abrir ao iniciar sessão."
+            ),
+            (kSMErrorAlreadyRegistered, "Não foi possível mudar a abertura ao iniciar sessão. Tente novamente."),
+            (kSMErrorInvalidSignature, "Não foi possível mudar a abertura ao iniciar sessão. Tente novamente."),
+        ])
+    func serviceFailureExplainsRecovery(code: Int, expected: String) {
         let service = FakeLoginItemService()
         service.registerError = NSError(
-            domain: SMAppServiceErrorDomain, code: Int(code),
+            domain: SMAppServiceErrorDomain, code: code,
             userInfo: [NSLocalizedDescriptionKey: "Launch failed at /Users/private/Buvard.app"])
         let model = LoginItemModel(service: service)
 
         model.setOn(true)
 
-        #expect(
-            model.errorMessage
-                == "Não foi possível mudar a abertura ao iniciar sessão. Verifique a permissão do Buvard em Ajustes do Sistema › Geral › Itens de Início de Sessão."
-        )
+        #expect(model.errorMessage == expected)
         #expect(model.status == .notRegistered)
         #expect(service.registerCalls == 1)
     }
