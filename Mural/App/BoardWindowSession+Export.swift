@@ -130,7 +130,7 @@ extension BoardWindowSession {
                     try? FileManager.default.removeItem(at: folder.deletingLastPathComponent())
                 }
             } catch {
-                model.lastError = "Não foi possível exportar as notas: \(error.localizedDescription)"
+                model.lastError = "Não foi possível exportar as notas: \(ErrorMessage.message(for: error))"
             }
         }
     }
@@ -165,7 +165,7 @@ extension BoardWindowSession {
                     try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
                 }
             } catch {
-                model.lastError = "Não foi possível exportar a nota: \(error.localizedDescription)"
+                model.lastError = "Não foi possível exportar a nota: \(ErrorMessage.message(for: error))"
             }
         }
     }
@@ -243,7 +243,7 @@ extension BoardWindowSession {
     }
 }
 
-enum BoardCopyShareError: LocalizedError {
+enum BoardCopyShareError: PortugueseLocalizedError {
     case notReady
     case busy
     case changedDuringExport

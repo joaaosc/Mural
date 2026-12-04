@@ -44,7 +44,7 @@ extension BoardModel {
         candidate.formatVersion = candidate.requiredFormatVersion
         if persistence == .immediate {
             do { try store.save(candidate) } catch {
-                lastError = "Não foi possível salvar o diagrama: \(error.localizedDescription)."
+                lastError = "Não foi possível salvar o diagrama: \(ErrorMessage.message(for: error))"
                 return false
             }
         }

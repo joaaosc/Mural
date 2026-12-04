@@ -708,7 +708,7 @@ private struct LoadedRootView: View {
         case .success(let urls):
             session.startFileImport(urls)
         case .failure(let error):
-            if !error.isFileImporterCancellation { model.lastError = error.localizedDescription }
+            if !error.isFileImporterCancellation { model.lastError = ErrorMessage.message(for: error) }
         }
     }
 

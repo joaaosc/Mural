@@ -28,7 +28,7 @@ final class MenuBarPanelModel {
     /// busca; com um intervalo menor ou igual, continua a anterior.
     static let typingPause: TimeInterval = 1
 
-    private let library: BoardLibrary
+    private let loadListing: @MainActor () async throws -> BoardLibraryListing
     private let activeBoard: @MainActor () -> BoardID?
     private let preferences: UserDefaults
     private let now: () -> Date
@@ -48,9 +48,10 @@ final class MenuBarPanelModel {
         covers: BoardCoverService,
         activeBoard: @escaping @MainActor () -> BoardID?,
         preferences: UserDefaults = .standard,
-        now: @escaping () -> Date = Date.init
+        now: @escaping () -> Date = Date.init,
+        loadListing: (@MainActor () async throws -> BoardLibraryListing)? = nil
     ) {
-        self.library = library
+        self.loadListing = loadListing ?? { try await library.listReport() }
         self.covers = covers
         self.activeBoard = activeBoard
         self.preferences = preferences
@@ -79,11 +80,11 @@ final class MenuBarPanelModel {
     func load() async {
         let listing: BoardLibraryListing
         do {
-            listing = try await library.listReport()
+            listing = try await loadListing()
         } catch {
             entries = []
             selection = 0
-            loadError = error.localizedDescription
+            loadError = ErrorMessage.message(for: error)
             isLoaded = true
             return
         }

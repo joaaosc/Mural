@@ -681,7 +681,7 @@ final class CloudSyncController {
             }
         } catch {
             Self.log.error("Convite não aceito: \(String(describing: error), privacy: .public)")
-            postInvitationNotice("Não foi possível aceitar o convite: \(error.localizedDescription)")
+            postInvitationNotice("Não foi possível aceitar o convite: \(ErrorMessage.message(for: error))")
         }
     }
 
@@ -839,24 +839,27 @@ final class CloudSyncController {
         let zoneID = CloudZoneID(name: "esquema-\(UUID().uuidString)").ckZoneID
         let mediaFile = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).jpg")
         defer { try? FileManager.default.removeItem(at: mediaFile) }
-        try Data("Mural".utf8).write(to: mediaFile)
-
-        _ = try await database.save(CKRecordZone(zoneID: zoneID))
         do {
-            let records = try CloudSchemaSample.records(in: CloudZoneID(zoneID), mediaFile: mediaFile).map { try $0.makeCKRecord() }
-            let result = try await database.modifyRecords(saving: records, deleting: [])
-            if let error = Self.firstError(in: result.saveResults, order: records.map(\.recordID)) { throw error }
-        } catch {
-            // O erro que vale é o da gravação: se a zona também não for apagada, só se registra.
+            try Data("Mural".utf8).write(to: mediaFile)
+            _ = try await database.save(CKRecordZone(zoneID: zoneID))
             do {
-                try await database.deleteRecordZone(withID: zoneID)
-            } catch let cleanupError {
-                Self.log.error("Zona do esquema não apagada: \(String(describing: cleanupError), privacy: .public)")
+                let records = try CloudSchemaSample.records(in: CloudZoneID(zoneID), mediaFile: mediaFile).map { try $0.makeCKRecord() }
+                let result = try await database.modifyRecords(saving: records, deleting: [])
+                if let error = Self.firstError(in: result.saveResults, order: records.map(\.recordID)) { throw error }
+            } catch {
+                // O erro que vale é o da gravação: se a zona também não for apagada, só se registra.
+                do {
+                    try await database.deleteRecordZone(withID: zoneID)
+                } catch let cleanupError {
+                    Self.log.error("Zona do esquema não apagada: \(String(describing: cleanupError), privacy: .public)")
+                }
+                throw error
             }
-            throw error
+            try await database.deleteRecordZone(withID: zoneID)
+            Self.log.notice("Esquema do iCloud gravado no ambiente de desenvolvimento")
+        } catch {
+            throw CloudSyncControllerError.schemaPreparationFailed(ErrorMessage.message(for: error))
         }
-        try await database.deleteRecordZone(withID: zoneID)
-        Self.log.notice("Esquema do iCloud gravado no ambiente de desenvolvimento")
     }
 
     /// O primeiro erro dos resultados, na ordem dos registros. Numa gravação atômica, a falha de um registro faz os outros voltarem
@@ -939,7 +942,7 @@ final class CloudSyncController {
     }
 }
 
-enum CloudSyncControllerError: LocalizedError, Equatable {
+enum CloudSyncControllerError: PortugueseLocalizedError, Equatable {
     /// A sincronização está desligada (`CloudSyncMode.off`).
     case disabled
     /// Só mural salvo vai ao iCloud: o rascunho de exemplo ainda não é um mural da pessoa.
@@ -952,6 +955,7 @@ enum CloudSyncControllerError: LocalizedError, Equatable {
     case notOwner
     /// A ação é de quem recebeu o convite (banco compartilhado), e este mural é do dono.
     case notGuest
+    case schemaPreparationFailed(String)
 
     /// O texto que o alerta da janela mostra.
     var errorDescription: String? {
@@ -962,6 +966,7 @@ enum CloudSyncControllerError: LocalizedError, Equatable {
         case .notInCloud: "Este mural não está no iCloud."
         case .notOwner: "Só quem criou o mural pode fazer isso."
         case .notGuest: "Este mural é seu, e não um convite recebido."
+        case .schemaPreparationFailed(let message): message
         }
     }
 }

@@ -79,7 +79,7 @@ struct TextEditorInsertionPresenter: ViewModifier {
         case .success(let chosen):
             urls = chosen
         case .failure(let error):
-            if !error.isFileImporterCancellation { problem = error.localizedDescription }
+            if !error.isFileImporterCancellation { problem = ErrorMessage.message(for: error) }
             return
         }
         guard !urls.isEmpty else { return }

@@ -47,7 +47,7 @@ final class ShareService {
         do {
             return try await makeShare(for: id)
         } catch {
-            sync?.postInvitationNotice("Não foi possível preparar o convite: \(error.localizedDescription)")
+            sync?.postInvitationNotice("Não foi possível preparar o convite: \(ErrorMessage.message(for: error))")
             throw error
         }
     }
@@ -114,7 +114,7 @@ final class ShareService {
     }
 }
 
-enum ShareServiceError: LocalizedError {
+enum ShareServiceError: PortugueseLocalizedError {
     /// O iCloud não devolveu o convite que acabou de ser salvo.
     case shareNotSaved
 

@@ -61,7 +61,7 @@ final class SidebarLibrary {
                 await tabs.organization?.prune(keeping: alive)
             }
         } catch let loadError {
-            error = loadError.localizedDescription
+            error = ErrorMessage.message(for: loadError)
             isLoaded = true
             readRevision = nil
         }

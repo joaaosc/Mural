@@ -1,4 +1,5 @@
 import Foundation
+import MuralKit
 import UniformTypeIdentifiers
 
 /// Recebe áudio arrastado de apps que entregam promessa de arquivo (o Gravador não põe `public.file-url` no arrasto).
@@ -8,7 +9,7 @@ enum PromisedAudioReceiver {
     /// Teto por arquivo, o mesmo critério de cautela das demais importações.
     nonisolated static let maximumFileBytes: Int64 = 2 * 1024 * 1024 * 1024
 
-    enum ReceiveError: LocalizedError {
+    enum ReceiveError: PortugueseLocalizedError {
         case tooLarge(String)
         case failed(String)
 
@@ -88,7 +89,7 @@ enum PromisedAudioReceiver {
     /// Recebe, importa com `importer` e apaga a pasta de passagem. Devolve a mensagem de erro, se houve.
     static func receive(_ providers: [NSItemProvider], importer: ([URL]) async -> Void) async -> String? {
         let directory: URL
-        do { directory = try newDirectory() } catch { return ReceiveError.failed("áudio").localizedDescription }
+        do { directory = try newDirectory() } catch { return ErrorMessage.message(for: ReceiveError.failed("áudio")) }
         defer { try? FileManager.default.removeItem(at: directory) }
         do {
             let urls = try await stage(providers, in: directory)
@@ -96,7 +97,7 @@ enum PromisedAudioReceiver {
             await importer(urls)
             return nil
         } catch {
-            return error.localizedDescription
+            return ErrorMessage.message(for: error)
         }
     }
 

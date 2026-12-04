@@ -1,4 +1,5 @@
 import Foundation
+import MuralKit
 import Observation
 import ServiceManagement
 
@@ -87,7 +88,7 @@ final class LoginItemModel {
             }
             errorMessage = nil
         } catch {
-            errorMessage = "Não foi possível mudar a abertura ao iniciar sessão: \(error.localizedDescription)"
+            errorMessage = "Não foi possível mudar a abertura ao iniciar sessão: \(ErrorMessage.message(for: error))"
         }
         refresh()
     }

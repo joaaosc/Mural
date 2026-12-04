@@ -166,7 +166,7 @@ final class CloudSyncBridge: BoardSyncHost {
                 }
             }
         } catch {
-            throw BoardSyncApplyError.saveFailed(error.localizedDescription)
+            throw BoardSyncApplyError.saveFailed(ErrorMessage.message(for: error))
         }
     }
 

@@ -75,7 +75,11 @@ private final class PanelWorkspace {
     }
 
     /// Um modelo novo sobre a mesma biblioteca, as mesmas preferências e a mesma pasta de capas.
-    func makeModel(activeBoard: BoardID? = nil, now: @escaping () -> Date = Date.init) -> MenuBarPanelModel {
+    func makeModel(
+        activeBoard: BoardID? = nil,
+        now: @escaping () -> Date = Date.init,
+        loadListing: (@MainActor () async throws -> BoardLibraryListing)? = nil
+    ) -> MenuBarPanelModel {
         let covers = BoardCoverService(
             library: library,
             files: BoardCoverFiles(directory: coversDirectory),
@@ -87,7 +91,8 @@ private final class PanelWorkspace {
             render: { _, _, _, _ in nil })
         services.append(covers)
         return MenuBarPanelModel(
-            library: library, covers: covers, activeBoard: { activeBoard }, preferences: preferences, now: now)
+            library: library, covers: covers, activeBoard: { activeBoard }, preferences: preferences, now: now,
+            loadListing: loadListing)
     }
 
     /// Põe um arquivo comum no lugar da pasta `Boards`: a biblioteca não consegue mais listar os murais.
@@ -257,6 +262,34 @@ struct MenuBarPanelModelTests {
     }
 
     // MARK: Falha na listagem
+
+    @Test("Uma falha desconhecida da listagem não mostra a descrição em inglês e pode ser tentada de novo")
+    func unknownListingFailureUsesPortugueseMessageAndCanRetry() async throws {
+        let workspace = try await PanelWorkspace.make(boards: ["Ideias"])
+        let injectedError = NSError(
+            domain: "MenuBarPanelModelTests", code: 1,
+            userInfo: [NSLocalizedDescriptionKey: "The operation couldn’t be completed. English injected error."])
+        var shouldFail = true
+        let model = workspace.makeModel(loadListing: {
+            if shouldFail {
+                shouldFail = false
+                throw injectedError
+            }
+            return try await workspace.library.listReport()
+        })
+
+        await model.load()
+
+        #expect(model.loadError == ErrorMessage.message(for: injectedError))
+        #expect(model.loadError != injectedError.localizedDescription)
+        #expect(model.entries.isEmpty)
+        #expect(model.isLoaded)
+
+        await model.load()
+        #expect(model.loadError == nil)
+        #expect(model.entries.contains { $0.manifest.name == "Ideias" })
+        await workspace.finish()
+    }
 
     @Test("Se a biblioteca não pode ser lida, o erro aparece, a lista fica vazia e nenhuma capa é apagada")
     func failedListingReportsTheErrorAndKeepsTheCovers() async throws {

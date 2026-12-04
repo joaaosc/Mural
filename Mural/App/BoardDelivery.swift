@@ -10,7 +10,7 @@ enum ClipboardContent: Sendable {
 }
 
 /// Nenhuma sessão de janela pôde ser obtida para o mural; `message` diz o motivo para a pessoa.
-struct SessionRoutingError: LocalizedError, Equatable, Sendable {
+struct SessionRoutingError: PortugueseLocalizedError, Equatable, Sendable {
     var message: String
     var errorDescription: String? { message }
 }
@@ -87,7 +87,7 @@ final class BoardDelivery {
                 await deliver(content, textKind: textKind, into: session, isDetached: isDetached, boardID: boardID)
             }
         } catch {
-            return .failed(error.localizedDescription)
+            return .failed(ErrorMessage.message(for: error))
         }
     }
 

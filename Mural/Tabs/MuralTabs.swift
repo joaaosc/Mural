@@ -262,7 +262,7 @@ final class MuralTabs {
     }
     /// O controlador da sincronização com o iCloud; `nil` com ela desligada. Os testes trocam.
     @ObservationIgnored var cloudSync: @MainActor () -> CloudSyncController? = { CloudSyncController.current }
-    /// Chamado com o mural que a pessoa excluiu neste Mac ("Excluir" só daqui ou em todos os Macs), depois de a exclusão terminar sem
+    /// Chamado com o mural que a pessoa apagou neste Mac ("Apagar" só daqui ou em todos os Macs), depois de a exclusão terminar sem
     /// erro; nunca ao sair de mural recebido nem ao tirar do iCloud. A cópia do iCloud Drive sai junto. Um ouvinte só.
     @ObservationIgnored var onBoardDeletedByUser: (@MainActor (BoardID) -> Void)?
     /// Chamado quando a lista de murais pode ter mudado (`libraryDidChange`): as cópias do iCloud Drive conferem os nomes. Um ouvinte só.
@@ -620,7 +620,7 @@ final class MuralTabs {
         libraryRevision &+= 1
     }
 
-    // MARK: Excluir mural
+    // MARK: Apagar mural
 
     /// O papel da pessoa num mural do iCloud, para escolher a exclusão e os rótulos dos menus: `nil` num mural só deste Mac ou com a
     /// sincronização desligada (a exclusão é então a local, mesmo que o manifesto ainda tenha `cloud`).

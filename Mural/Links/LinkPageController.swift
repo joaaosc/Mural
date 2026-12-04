@@ -199,7 +199,7 @@ final class LinkPageController {
         switch error {
         case .failedProvisionalNavigation(let underlying):
             guard !Self.isCancellation(underlying) else { return }
-            failure = Failure(message: underlying.localizedDescription, url: Self.failingURL(of: underlying) ?? lastRequestedURL)
+            failure = Failure(message: ErrorMessage.message(for: underlying), url: Self.failingURL(of: underlying) ?? lastRequestedURL)
         case .webContentProcessTerminated:
             failure = Failure(message: "A página parou de responder.", url: lastRequestedURL ?? entryURL)
         case .invalidURL:

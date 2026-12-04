@@ -1,10 +1,8 @@
 import Foundation
 
-// Frases mostradas na interface. Sem estas descrições, `localizedDescription` exibe
-// "The operation couldn’t be completed. (MuralKit.… error 0.)". O detalhe técnico,
-// quando ajuda, vai entre parênteses e encurtado.
+// Mensagens em português para erros do domínio; detalhes técnicos ficam só no log privado de ErrorMessage.
 
-extension BoardSessionError: LocalizedError {
+extension BoardSessionError: PortugueseLocalizedError {
     public var errorDescription: String? {
         switch self {
         case .flushInProgress:
@@ -17,7 +15,7 @@ extension BoardSessionError: LocalizedError {
     }
 }
 
-extension BoardRepositoryError: LocalizedError {
+extension BoardRepositoryError: PortugueseLocalizedError {
     public var errorDescription: String? {
         switch self {
         case .invalidBoardID:
@@ -40,17 +38,17 @@ extension BoardRepositoryError: LocalizedError {
             "Duas versões diferentes do mural tentaram ser salvas ao mesmo tempo; nada foi sobrescrito."
         case .identityMismatch:
             "Os arquivos encontrados pertencem a outro mural."
-        case .injectedFailure(let point):
-            "Falha simulada (\(point.rawValue))."
+        case .injectedFailure:
+            "Ocorreu uma falha simulada."
         case .missingAsset(let name):
             "Um arquivo de mídia do mural está faltando (\(name))."
         case .io(let detail):
-            "Não foi possível ler ou gravar os arquivos do mural (\(ErrorDetail.short(detail)))."
+            ErrorMessage.fixedMessage("Não foi possível ler ou gravar os arquivos do mural.", logging: detail)
         }
     }
 }
 
-extension BoardLibraryError: LocalizedError {
+extension BoardLibraryError: PortugueseLocalizedError {
     public var errorDescription: String? {
         switch self {
         case .futureSchema(let version):
@@ -63,8 +61,8 @@ extension BoardLibraryError: LocalizedError {
             "O estado da biblioteca de murais está ilegível."
         case .migrationRequiredButUnavailable:
             "Não foi possível migrar o mural antigo."
-        case .injectedFailure(let point):
-            "Falha simulada (\(point.rawValue))."
+        case .injectedFailure:
+            "Ocorreu uma falha simulada."
         case .portable(let error):
             error.errorDescription
         case .invalidName(let issue):
@@ -74,18 +72,18 @@ extension BoardLibraryError: LocalizedError {
         case .imageMetadataNotRemoved(let name):
             "Não foi possível tirar os dados da câmera ou a localização da imagem “\(name)”."
         case .io(let detail):
-            "Não foi possível ler ou gravar a biblioteca de murais (\(ErrorDetail.short(detail)))."
+            ErrorMessage.fixedMessage("Não foi possível ler ou gravar a biblioteca de murais.", logging: detail)
         }
     }
 }
 
-extension BoardPortablePackageError: LocalizedError {
+extension BoardPortablePackageError: PortugueseLocalizedError {
     public var errorDescription: String? {
         switch self {
         case .packageNotDirectory:
             "O arquivo escolhido não é um pacote de mural."
-        case .unexpectedEntry(let name):
-            "O pacote contém um item inesperado (\(name))."
+        case .unexpectedEntry:
+            "O pacote está incompleto ou contém um item inesperado."
         case .symlink:
             "O pacote contém um atalho (link simbólico), o que não é permitido."
         case .nestedDirectory:
@@ -138,19 +136,12 @@ extension BoardPortablePackageError: LocalizedError {
         case .destinationExists:
             "Já existe um item nesse destino."
         case .io(let detail):
-            "Não foi possível ler ou gravar o pacote (\(ErrorDetail.short(detail)))."
+            ErrorMessage.fixedMessage("Não foi possível ler ou gravar o pacote.", logging: detail)
         }
     }
 }
 
 enum ErrorDetail {
-    /// Mantém só o começo de descrições longas de erros do sistema.
-    static func short(_ detail: String, limit: Int = 120) -> String {
-        let trimmed = detail.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.count > limit else { return trimmed }
-        return String(trimmed.prefix(limit)) + "…"
-    }
-
     static func bytes(_ value: UInt64) -> String {
         ByteCountFormatter.string(fromByteCount: Int64(clamping: value), countStyle: .file)
     }

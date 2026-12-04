@@ -162,7 +162,7 @@ struct MuralWindowView: View {
                 if let source = urls.first { importPackage(from: source) }
             case .failure(let error):
                 if !error.isFileImporterCancellation {
-                    alert = WindowAlert(title: "Não foi possível importar o mural", message: error.localizedDescription)
+                    alert = WindowAlert(title: "Não foi possível importar o mural", message: ErrorMessage.message(for: error))
                 }
             }
         }
@@ -319,7 +319,7 @@ struct MuralWindowView: View {
                 try await tabs.createBoard(named: name)
             } catch {
                 alert = WindowAlert(
-                    title: "Não foi possível criar o mural", message: error.localizedDescription)
+                    title: "Não foi possível criar o mural", message: ErrorMessage.message(for: error))
             }
         }
     }
@@ -341,7 +341,7 @@ struct MuralWindowView: View {
             do {
                 try await tabs.perform(request)
             } catch {
-                alert = WindowAlert(title: request.failureTitle, message: error.localizedDescription)
+                alert = WindowAlert(title: request.failureTitle, message: ErrorMessage.message(for: error))
             }
         }
     }
@@ -362,7 +362,7 @@ struct MuralWindowView: View {
                     message: "Mural ‘\(name)’ importado como uma cópia interna. O arquivo original não será alterado."
                         + Self.workspaceNotice(for: result.workspaceStatus))
             } catch {
-                alert = WindowAlert(title: "Não foi possível importar o mural", message: error.localizedDescription)
+                alert = WindowAlert(title: "Não foi possível importar o mural", message: ErrorMessage.message(for: error))
             }
         }
     }

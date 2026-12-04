@@ -68,7 +68,7 @@ extension BoardModel {
             do {
                 try store.save(candidate)
             } catch {
-                lastError = "\(failure): \(error.localizedDescription)."
+                lastError = "\(failure): \(ErrorMessage.message(for: error))"
                 return false
             }
         }

@@ -227,7 +227,7 @@ enum BoardImageExporter {
     }
 }
 
-enum BoardImageExportError: LocalizedError {
+enum BoardImageExportError: PortugueseLocalizedError {
     case renderFailed
     case writeFailed
 
@@ -304,7 +304,7 @@ final class FileExportController {
                 failure: SessionNotice(title: "Imagem não salva", message: "Não foi possível salvar a imagem do mural."))
             return nil
         } catch {
-            return error.localizedDescription
+            return ErrorMessage.message(for: error)
         }
     }
 

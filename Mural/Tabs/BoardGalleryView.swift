@@ -99,7 +99,10 @@ struct BoardGalleryView: View {
         .alert(UnreadableNotice.title(for: unreadable), isPresented: $isShowingUnreadable) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(unreadable.map { "\($0.packageName): \($0.reason)" }.joined(separator: "\n"))
+            Text(
+                unreadable.map { issue in
+                    "\(issue.packageName): \(ErrorMessage.message(for: BoardLibraryError.io(issue.reason)))"
+                }.joined(separator: "\n"))
         }
         // Uma folha lê a cor: lida aqui, mudar o tema refazia a galeria inteira.
         .background { ThemeFill(\.canvas, in: Rectangle()).ignoresSafeArea() }
@@ -278,7 +281,7 @@ struct BoardGalleryView: View {
             unreadable = report.unreadable
             error = nil
         } catch let loadError {
-            error = loadError.localizedDescription
+            error = ErrorMessage.message(for: loadError)
         }
         isLoaded = true
     }

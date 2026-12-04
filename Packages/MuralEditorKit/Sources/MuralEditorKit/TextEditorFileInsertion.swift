@@ -3,7 +3,7 @@ import ImageIO
 import MuralKit
 import UniformTypeIdentifiers
 
-/// Lê os arquivos escolhidos no painel do Finder para o editor: imagens e contatos (`.vcf`), os únicos que entram num Card de texto.
+/// Lê imagens e contatos (`.vcf`) escolhidos no painel do Finder para cartões Nota e Post-it.
 ///
 /// Os bytes são lidos na hora, com o acesso de sandbox aberto só durante a leitura: a imagem fica na memória até ir para um mural, e
 /// até lá o acesso ao arquivo já teria acabado. Um arquivo que não dá para ler (grande demais, danificado, de outro tipo que o painel

@@ -167,7 +167,7 @@ final class PasteDestinationModel {
         } catch {
             entries = []
             selection = 0
-            loadError = error.localizedDescription
+            loadError = ErrorMessage.message(for: error)
             isLoaded = true
             return
         }

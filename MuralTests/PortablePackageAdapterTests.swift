@@ -305,4 +305,32 @@ struct PortablePackageAdapterTests {
         let replacement = try #require(session.exportTransfer)
         await session.finishSaveCopy(nil, operationID: replacement.operationID)
     }
+
+    @Test("Falha desconhecida ao limpar a cópia não mostra a descrição em inglês")
+    func unknownCleanupFailureUsesPortugueseMessage() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("export-cleanup-error-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Exportação")
+        let injectedError = NSError(
+            domain: "PortablePackageAdapterTests", code: 1,
+            userInfo: [NSLocalizedDescriptionKey: "The operation couldn’t be completed. English injected error."])
+        let session = BoardWindowSession(
+            route: route,
+            registry: BoardSessionRegistry(library: library),
+            cleanupTransfer: { _ in throw injectedError })
+        await session.load()
+        session.beginSaveCopy()
+        for _ in 0..<100 where session.exportTransfer == nil {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let transfer = try #require(session.exportTransfer)
+
+        await session.finishSaveCopy(.success(directory.appendingPathComponent("saved.mural")), operationID: transfer.operationID)
+
+        #expect(session.error == "Não foi possível apagar os arquivos temporários da cópia: \(ErrorMessage.message(for: injectedError))")
+        #expect(session.error?.contains(injectedError.localizedDescription) == false)
+    }
 }

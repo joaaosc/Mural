@@ -1,4 +1,5 @@
 import Foundation
+import MuralKit
 
 /// Os erros do iCloud falso. Os dois últimos são a resposta de uma busca: o motor os traduz em `handleZoneDeleted`.
 public enum InMemoryCloudError: Error, Equatable, Sendable {
@@ -256,7 +257,7 @@ public actor InMemoryCloud {
         do {
             fields = try storeAssets(in: record.fields)
         } catch {
-            result.failures.append(.other(record.id, "arquivo ilegível: \(error.localizedDescription)"))
+            result.failures.append(.other(record.id, "arquivo ilegível: \(ErrorMessage.message(for: error))"))
             return
         }
         zone.counter += 1

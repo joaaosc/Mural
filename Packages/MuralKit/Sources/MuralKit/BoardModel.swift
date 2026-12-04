@@ -151,7 +151,9 @@ public final class BoardModel {
         } catch {
             board = empty
             isPersistenceSuspended = true
-            lastError = "Não foi possível abrir o mural salvo (\(error.localizedDescription)). Nada será gravado para não sobrescrevê-lo."
+            lastError =
+                "Não foi possível abrir o mural salvo. \(ErrorMessage.message(for: error))"
+                + " Nada será gravado para não sobrescrevê-lo."
         }
     }
 
@@ -192,7 +194,7 @@ public final class BoardModel {
         updated.formatVersion = updated.requiredFormatVersion
         if persistence == .immediate {
             do { try store.save(updated) } catch {
-                lastError = "Não foi possível gravar o mural sem os diagramas ilegíveis: \(error.localizedDescription)."
+                lastError = "Não foi possível gravar o mural sem os diagramas ilegíveis: \(ErrorMessage.message(for: error))"
                 return false
             }
         }
@@ -1176,7 +1178,7 @@ public final class BoardModel {
             do {
                 try store.save(candidate)
             } catch {
-                lastError = "Não foi possível apagar o texto livre: \(error.localizedDescription)."
+                lastError = "Não foi possível apagar o texto livre: \(ErrorMessage.message(for: error))"
                 return false
             }
             board = candidate
@@ -1338,7 +1340,7 @@ public final class BoardModel {
             // ou apagar os arquivos que ele ainda referencia.
             try store.save(candidate)
         } catch {
-            lastError = "Não foi possível apagar o item: \(error.localizedDescription). Nenhum arquivo foi removido."
+            lastError = "Não foi possível apagar o item. \(ErrorMessage.message(for: error)) Nenhum arquivo foi removido."
             return
         }
 
@@ -1418,7 +1420,7 @@ public final class BoardModel {
             // Como em `delete`: o mural novo precisa estar gravado antes de valer em memória ou de apagar arquivos.
             try store.save(merged)
         } catch {
-            lastError = "Não foi possível aplicar o que chegou do iCloud: \(error.localizedDescription). Nenhum arquivo foi removido."
+            lastError = "Não foi possível aplicar o que chegou do iCloud. \(ErrorMessage.message(for: error)) Nenhum arquivo foi removido."
             return false
         }
         board = merged
@@ -1507,7 +1509,7 @@ public final class BoardModel {
             try store.save(board)
             return true
         } catch {
-            lastError = "Não foi possível salvar o mural: \(error.localizedDescription)"
+            lastError = "Não foi possível salvar o mural: \(ErrorMessage.message(for: error))"
             return false
         }
     }

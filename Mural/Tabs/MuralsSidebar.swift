@@ -103,7 +103,10 @@ struct MuralsSidebar: View {
         .alert(UnreadableNotice.title(for: unreadable), isPresented: $isShowingUnreadable) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(unreadable.map { "\($0.packageName): \($0.reason)" }.joined(separator: "\n"))
+            Text(
+                unreadable.map { issue in
+                    "\(issue.packageName): \(ErrorMessage.message(for: BoardLibraryError.io(issue.reason)))"
+                }.joined(separator: "\n"))
         }
         .sheet(item: $editingFolder) { folder in
             FolderEditorSheet(

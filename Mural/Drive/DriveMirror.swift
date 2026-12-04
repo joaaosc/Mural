@@ -170,7 +170,7 @@ actor DriveMirror {
     }
 }
 
-nonisolated enum DriveMirrorError: LocalizedError, Equatable {
+nonisolated enum DriveMirrorError: PortugueseLocalizedError, Equatable {
     /// Sem iCloud Drive neste Mac: a pasta do contêiner não existe.
     case unavailable
     /// O nome não é de um pacote `.mural` da pasta.

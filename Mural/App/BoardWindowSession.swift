@@ -76,7 +76,7 @@ typealias ReadingPresentationFinalizer = @MainActor () -> Void
 
 /// Por que o que chegou do iCloud não foi aplicado nesta janela. Quem pediu (o coordenador) mantém o estado antigo e busca a zona
 /// inteira de novo, então nenhum dos dois casos perde o que está no iCloud.
-enum BoardSyncApplyError: LocalizedError, Equatable {
+enum BoardSyncApplyError: PortugueseLocalizedError, Equatable {
     /// A janela ainda não carregou o mural ou já fechou: quem chama usa outra sessão do mesmo mural.
     case unavailable
     /// A junção não pôde ser gravada no disco; o motivo vem do sistema.
@@ -479,7 +479,7 @@ final class BoardWindowSession {
             error = nil
             if !isDirtyOnLoad { sweepOrphanedFiles(of: board, in: store.itemsDirectory) }
         } catch let loadError {
-            error = loadError.localizedDescription
+            error = ErrorMessage.message(for: loadError)
             restorationPhase = .loading
         }
     }
@@ -1803,7 +1803,7 @@ final class BoardWindowSession {
             exportDocument = MuralPackageDocument(stagingURL: packageURL)
             isExporterPresented = true
         } catch let exportError {
-            self.error = "Não foi possível preparar a cópia do mural: \(exportError.localizedDescription)"
+            self.error = "Não foi possível preparar a cópia do mural: \(ErrorMessage.message(for: exportError))"
         }
     }
 
@@ -1823,7 +1823,7 @@ final class BoardWindowSession {
         do {
             try await cleanupTransferOperation(transfer.packageURL)
         } catch let cleanupError {
-            self.error = "Não foi possível apagar os arquivos temporários da cópia: \(cleanupError.localizedDescription)"
+            self.error = "Não foi possível apagar os arquivos temporários da cópia: \(ErrorMessage.message(for: cleanupError))"
             return
         }
         let completedResult = pendingSaveCopyResult
@@ -1865,7 +1865,7 @@ final class BoardWindowSession {
             notice = SessionNotice(title: "Mural salvo", message: "O rascunho agora é um mural salvo.")
             return promoted
         } catch let promotionError {
-            self.error = "Não foi possível salvar o rascunho: \(promotionError.localizedDescription)"
+            self.error = "Não foi possível salvar o rascunho: \(ErrorMessage.message(for: promotionError))"
             return nil
         }
     }
@@ -1897,7 +1897,7 @@ final class BoardWindowSession {
                     self.onPersisted?(persisted.board, false)
                 }
             } catch let renameError {
-                self.error = "Não foi possível renomear o mural: \(renameError.localizedDescription)"
+                self.error = "Não foi possível renomear o mural: \(ErrorMessage.message(for: renameError))"
             }
             self.isDirty = await domainSession.isDirty
         }
@@ -1979,7 +1979,7 @@ final class BoardWindowSession {
             do {
                 try await domainSession.rename(to: name)
             } catch {
-                throw BoardSyncApplyError.saveFailed(error.localizedDescription)
+                throw BoardSyncApplyError.saveFailed(ErrorMessage.message(for: error))
             }
             manifestName = name
         }
@@ -2012,7 +2012,7 @@ final class BoardWindowSession {
         pendingAutosaveDebounce = nil
         autosaveFailed = false
         if let failure = await write(takePendingWrite(), on: domainSession, fromRemote: !hadLocalEdits) {
-            throw BoardSyncApplyError.saveFailed(failure.localizedDescription)
+            throw BoardSyncApplyError.saveFailed(ErrorMessage.message(for: failure))
         }
         let stillDirty = await domainSession.isDirty
         if autosaveFailed || stillDirty {
@@ -3002,7 +3002,7 @@ final class BoardWindowSession {
             } catch is CancellationError {
                 return
             } catch {
-                self?.error = error.localizedDescription
+                self?.error = ErrorMessage.message(for: error)
                 self?.isDirty = true
             }
         }
@@ -3092,7 +3092,7 @@ final class BoardWindowSession {
             }
             isDirty = true
             autosaveFailed = true
-            self.error = "Não foi possível salvar o mural: \(error.localizedDescription)"
+            self.error = "Não foi possível salvar o mural: \(ErrorMessage.message(for: error))"
             return error
         }
     }
