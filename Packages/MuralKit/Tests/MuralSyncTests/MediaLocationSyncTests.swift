@@ -162,18 +162,27 @@ struct MediaLocationSyncTests {
         #expect(abs(sizes[1] - sizes[0]) * 10 < sizes[0], "tamanho \(sizes[1]) longe do original \(sizes[0])")
     }
 
-    @Test("A cópia de envio some quando o iCloud confirma o envio")
-    func outgoingCopyIsRemovedAfterSend() async throws {
+    @Test("A cópia de envio existe até o iCloud responder e some depois; montar de novo regrava o mesmo caminho")
+    func outgoingCopyLivesUntilTheCloudAnswers() async throws {
         let name = "foto.jpg"
         let item = BoardItem(
             kind: .image, title: "Foto", createdAt: SyncFixtures.thirdFractionalDate, position: BoardPoint(x: 50, y: 50), fileName: name)
         let (mac, cloud) = try await makeMac(item) { try writeImage($0, type: .jpeg) }
         defer { try? FileManager.default.removeItem(at: mac.root) }
+        let id = recordID(name, of: mac)
 
-        try await mac.engine.sendChanges()
+        // Como o motor: monta o registro duas vezes (a falha passageira devolve a gravação à fila), envia e entrega a resposta.
+        _ = try await mac.coordinator.record(for: id)
+        let record = try #require(try await mac.coordinator.record(for: id))
+        let staged = try #require(CardRecordMapping.mediaFile(from: record)?.url)
+        #expect(copies(named: name, of: mac).count == 1, "o registro não leva uma cópia fora de Items/")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: staged.deletingLastPathComponent().path) == [name])
+        #expect(try !hasGPS(staged))
+        let answer = await cloud.send(saving: [record], deleting: [], as: Self.user)
+        _ = try await mac.coordinator.handleSent(saved: answer.saved, deleted: answer.deleted, failures: answer.failures)
 
         #expect(await cloudFile(name, of: mac, in: cloud) != nil, "a foto não subiu")
-        #expect(copies(named: name, of: mac).isEmpty, "a cópia de envio ficou depois da confirmação")
+        #expect(!FileManager.default.fileExists(atPath: staged.path), "a cópia de envio ficou depois da resposta do iCloud")
     }
 
     @Test("Ao iniciar, o coordenador apaga as cópias de envio que sobraram do seu banco")
