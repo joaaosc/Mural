@@ -204,13 +204,18 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         case .sidebarEdge: sidebarEdgeItem(insertsIntoToolbar: flag)
         case .sidebar: sidebarItem(insertsIntoToolbar: flag)
         case .tabs: tabStripItem()
-        case .zoom: hostedItem(.zoom, title: "Zoom", content: ZoomToolbarMenu(tabs: tabs))
+        case .zoom:
+            hostedMenuItem(
+                .zoom, title: "Zoom", help: "Zoom do mural", menu: zoomMenu(), content: ZoomToolbarMenu(tabs: tabs))
         case .undo: undoItem(redo: false)
         case .redo: undoItem(redo: true)
         case .theme: themeItem()
         case .favorite: favoriteItem()
         case .info: infoItem()
-        case .export: hostedItem(.export, title: "Compartilhar ou Exportar", content: ShareExportToolbarMenu(tabs: tabs))
+        case .export:
+            hostedMenuItem(
+                .export, title: "Compartilhar ou Exportar", help: "Compartilhar ou exportar o mural", menu: exportMenu(),
+                content: ShareExportToolbarMenu(tabs: tabs))
         case .help: helpItem()
         case .iCloudShare: iCloudShareItem()
         case .home: homeItem()
@@ -546,6 +551,19 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     @objc private func toggleGalleryList() { tabs.toggleGallery(.list) }
 
     @objc private func toggleFavorite() { tabs.toggleSelectedFavorite() }
+    @objc private func exportBoardImage() { tabs.selected?.session.actions.exportImage() }
+    @objc private func saveBoardCopy() { tabs.selected?.session.actions.saveCopy() }
+
+    @objc private func zoomCommand(_ sender: NSMenuItem) {
+        guard let zoom = tabs.selected?.session.zoom, let command = sender.representedObject as? ZoomCommand else { return }
+        switch command {
+        case .zoomIn: zoom.zoomIn()
+        case .zoomOut: zoom.zoomOut()
+        case .actualSize: zoom.actualSize()
+        case .fitToWindow: zoom.fitToWindow()
+        case .preset(let percent): zoom.setZoom(CGFloat(percent) / 100)
+        }
+    }
 
     @objc private func chooseAppearance(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let choice = AppAppearance(rawValue: raw) else { return }
@@ -623,6 +641,16 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         case #selector(toggleGalleryList):
             menuItem.state = tabs.isGalleryShown(as: .list, stored: MuralTabs.storedGalleryLayout) ? .on : .off
             return !tabs.hasVisibleBoard
+        // As cópias em menu do zoom e do compartilhar seguem a mesma regra das views do SwiftUI que elas representam.
+        case #selector(zoomCommand(_:)):
+            guard ZoomToolbarMenu.isEnabled(in: tabs) else { return false }
+            guard case .preset(let percent)? = menuItem.representedObject as? ZoomCommand else { return true }
+            // Abaixo do mínimo do mural o zoom não chega: o item fica desabilitado, como no menu do SwiftUI.
+            return !ZoomToolbarMenu.isBelowMinimum(percent, minimum: tabs.selected?.session.zoom.minimumZoom)
+        case #selector(exportBoardImage):
+            return ShareExportToolbarMenu.isEnabled(in: tabs) && tabs.selected?.session.canExportImage == true
+        case #selector(saveBoardCopy):
+            return ShareExportToolbarMenu.isEnabled(in: tabs) && tabs.selected?.session.actions.canSaveCopy == true
         default:
             // Os demais botões: o item do » não é revalidado pela barra, então o habilitado vem do botão, validado agora.
             let validated = toolbar.items.compactMap { $0 as? ValidatedToolbarItem }
@@ -674,6 +702,54 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         item.paletteLabel = title
         item.view = host
         return item
+    }
+
+    /// Um menu do SwiftUI como item da barra. A view já abre pelo VoiceOver (a medida está em `ToolbarMenuAccessibilityTests`), mas
+    /// não dá texto à barra: sem a dica e a forma em menu, o modo "só texto" e o menu » (item que não cabe) não têm o que mostrar.
+    private func hostedMenuItem<Content: View>(
+        _ identifier: NSToolbarItem.Identifier, title: String, help: String, menu: NSMenu, content: Content
+    ) -> NSToolbarItem {
+        let item = hostedItem(identifier, title: title, content: content)
+        item.toolTip = help
+        let form = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        form.submenu = menu
+        item.menuFormRepresentation = form
+        return item
+    }
+
+    /// Os comandos do zoom, com os mesmos nomes e a mesma ordem do menu de `ZoomToolbarMenu`.
+    private enum ZoomCommand {
+        case zoomIn, zoomOut, actualSize, fitToWindow
+        case preset(Int)
+    }
+
+    private func zoomMenu() -> NSMenu {
+        func entry(_ title: String, _ command: ZoomCommand) -> NSMenuItem {
+            let entry = NSMenuItem(title: title, action: #selector(zoomCommand(_:)), keyEquivalent: "")
+            entry.target = self
+            entry.representedObject = command
+            return entry
+        }
+        let menu = NSMenu(title: "Zoom")
+        menu.addItem(entry("Aproximar", .zoomIn))
+        menu.addItem(entry("Afastar", .zoomOut))
+        menu.addItem(entry("Tamanho Real", .actualSize))
+        menu.addItem(entry("Ajustar à Janela", .fitToWindow))
+        menu.addItem(.separator())
+        for preset in ZoomToolbarMenu.presets { menu.addItem(entry(ZoomToolbarMenu.percentText(preset), .preset(preset))) }
+        return menu
+    }
+
+    // shortcut: faltam "Enviar Imagem…" e "Enviar Cópia…" (`ShareLink`, só no SwiftUI); levar para cá exige NSSharingServicePicker
+    // e o arquivo preparado antes de abrir, se o menu » precisar deles.
+    private func exportMenu() -> NSMenu {
+        let menu = NSMenu(title: "Compartilhar ou Exportar")
+        for (title, action) in [("Exportar como Imagem…", #selector(exportBoardImage)), ("Salvar uma Cópia…", #selector(saveBoardCopy))] {
+            let entry = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            entry.target = self
+            menu.addItem(entry)
+        }
+        return menu
     }
 
     private static func symbol(_ name: String, title: String) -> NSImage {

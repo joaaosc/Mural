@@ -44,9 +44,15 @@ struct ShareExportToolbarMenu: View {
         .menuStyle(.button)
         .buttonStyle(.borderless)
         .fixedSize()
-        .disabled(session?.model == nil || !tabs.hasVisibleBoard)
+        .disabled(!Self.isEnabled(in: tabs))
         .help("Compartilhar ou exportar o mural")
         .accessibilityIdentifier("toolbar-share")
+    }
+
+    /// Sem mural carregado na frente o menu não responde. A mesma regra vale para a cópia do menu na barra (modo só texto e
+    /// menu »), que não é uma view.
+    static func isEnabled(in tabs: MuralTabs) -> Bool {
+        tabs.selected?.session.model != nil && tabs.hasVisibleBoard
     }
 
     /// A capa do mural, se já existe; senão, o símbolo dos murais.

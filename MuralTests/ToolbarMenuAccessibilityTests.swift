@@ -56,10 +56,13 @@ struct ToolbarMenuAccessibilityTests {
             try await Task.sleep(for: .milliseconds(30))
         }
 
-        // Fora do ator principal: o pedido volta ao próprio processo, que o atende na fila principal.
+        // No ator principal: uma leitura da própria árvore é atendida na thread de quem pergunta, e o AppKit e o SwiftUI só montam
+        // a acessibilidade na principal (numa thread de fundo o corpo das views era avaliado fora dela e o app caía).
         let ids = [Self.control] + Self.menus
-        let measure = await Task.detached { Self.actionNames(window: Self.windowID, ids: ids) }.value
-        let report = ids.map { "\($0): \(measure.actions[$0].map { $0.joined(separator: ", ") } ?? "não achado")" }
+        let measure = Self.actionNames(window: Self.windowID, ids: ids)
+        let report = ids.map {
+            "\($0): \(measure.actions[$0].map { $0.joined(separator: ", ") } ?? "não achado") | \(measure.details[$0] ?? "")"
+        }
         Attachment.record(([measure.status] + report).joined(separator: "\n"), named: "acoes-de-acessibilidade.txt")
 
         let control = measure.actions[Self.control] ?? []
@@ -67,17 +70,54 @@ struct ToolbarMenuAccessibilityTests {
         for menu in Self.menus {
             let actions = measure.actions[menu] ?? []
             #expect(actions.contains("AXPress") || actions.contains("AXShowMenu"), "\(menu) sem ação de abrir: \(report)")
+            // Além de abrir, o VoiceOver precisa de um nome para anunciar o menu.
+            #expect(measure.details[menu]?.contains("AXTitle=-") == false, "\(menu) sem nome: \(report)")
         }
         await env.finish()
     }
 
-    struct Measure: Sendable {
+    /// Os dois itens hospedados da barra (views do SwiftUI) não têm texto próprio: sem dica e sem uma forma em menu, o modo "só
+    /// texto" da barra e o menu » (item que não cabe) não teriam o que mostrar. As cópias em menu seguem o mesmo estado do SwiftUI:
+    /// sem mural na frente, nada age.
+    @Test(
+        "Zoom e Compartilhar ou exportar têm dica e uma forma em menu com o nome e os comandos",
+        arguments: [
+            ("zoom", "Zoom", ["Aproximar", "Afastar", "Tamanho Real", "Ajustar à Janela"]),
+            ("export", "Compartilhar ou Exportar", ["Exportar como Imagem…", "Salvar uma Cópia…"]),
+        ])
+    func hostedItemsHaveTooltipAndMenuForm(identifier: String, title: String, commands: [String]) throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "ToolbarMenuForm-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let tabs = MuralTabs(registry: BoardSessionRegistry(library: BoardLibrary(rootDirectory: directory)))
+        let bar = WindowToolbar(tabs: tabs, undoState: UndoState())
+        let item = try #require(
+            bar.toolbar(bar.toolbar, itemForItemIdentifier: NSToolbarItem.Identifier(identifier), willBeInsertedIntoToolbar: false))
+
+        #expect(item.toolTip?.isEmpty == false, "\(title): sem dica")
+        let form = try #require(item.menuFormRepresentation, "\(title): sem forma em menu")
+        #expect(form.title == title)
+        let entries = (form.submenu?.items ?? []).filter { !$0.isSeparatorItem }
+        for command in commands { #expect(entries.contains { $0.title == command }, "\(title): falta \(command)") }
+        if identifier == "zoom" {
+            // Os valores prontos saem escritos como o sistema escreve a porcentagem (o texto muda com o idioma).
+            for preset in ZoomToolbarMenu.presets {
+                #expect(entries.contains { $0.title == ZoomToolbarMenu.percentText(preset) }, "Zoom: falta \(preset) %")
+            }
+        }
+        for entry in entries { #expect(!bar.validateMenuItem(entry), "\(entry.title) agiria sem mural na frente") }
+    }
+
+    struct Measure {
         var status: String
         var actions: [String: [String]]
+        /// Papel, título, descrição e dica de cada elemento: só entram no anexo, não no critério.
+        var details: [String: String] = [:]
     }
 
     /// As ações de acessibilidade dos elementos com os identificadores dados, dentro da janela marcada com `window`.
-    nonisolated static func actionNames(window windowID: String, ids: [String]) -> Measure {
+    static func actionNames(window windowID: String, ids: [String]) -> Measure {
         let app = AXUIElementCreateApplication(getpid())
         AXUIElementSetMessagingTimeout(app, 10)
         var value: CFTypeRef?
@@ -89,6 +129,7 @@ struct ToolbarMenuAccessibilityTests {
             return Measure(status: "janelas: \(windows.count), nenhuma com o id do teste", actions: [:])
         }
         var actions: [String: [String]] = [:]
+        var details: [String: String] = [:]
         var queue = [window]
         var visited = 0
         while !queue.isEmpty, visited < 5_000 {
@@ -98,6 +139,8 @@ struct ToolbarMenuAccessibilityTests {
                 var names: CFArray?
                 let result = AXUIElementCopyActionNames(element, &names)
                 actions[id] = result == .success ? (names as? [String] ?? []) : ["erro \(result.rawValue)"]
+                details[id] = [kAXRoleAttribute, kAXTitleAttribute, kAXDescriptionAttribute, kAXHelpAttribute]
+                    .map { "\($0)=\(string($0, of: element) ?? "-")" }.joined(separator: " ")
             }
             var children: CFTypeRef?
             if AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &children) == .success,
@@ -106,12 +149,16 @@ struct ToolbarMenuAccessibilityTests {
                 queue += list
             }
         }
-        return Measure(status: "janelas: \(windows.count), elementos lidos: \(visited)", actions: actions)
+        return Measure(status: "janelas: \(windows.count), elementos lidos: \(visited)", actions: actions, details: details)
     }
 
-    nonisolated private static func identifier(of element: AXUIElement) -> String? {
+    private static func identifier(of element: AXUIElement) -> String? {
+        string(kAXIdentifierAttribute, of: element)
+    }
+
+    private static func string(_ attribute: String, of element: AXUIElement) -> String? {
         var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(element, kAXIdentifierAttribute as CFString, &value) == .success else { return nil }
+        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else { return nil }
         return value as? String
     }
 }

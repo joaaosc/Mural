@@ -15,7 +15,10 @@ struct ZoomToolbarMenu: View {
 
     /// O zoom só pode mudar com o mural pronto e na frente: sem aba, ainda restaurando a posição, ou com uma página ou
     /// pasta aberta por cima, o menu mostra o zoom e não responde.
-    private var isEnabled: Bool {
+    private var isEnabled: Bool { Self.isEnabled(in: tabs) }
+
+    /// A mesma regra vale para a cópia do menu na barra (modo só texto e menu »), que não é uma view.
+    static func isEnabled(in tabs: MuralTabs) -> Bool {
         guard let session = tabs.selected?.session else { return false }
         return session.restorationPhase == .ready && session.zoom.isInteractive
     }
