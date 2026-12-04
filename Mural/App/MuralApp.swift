@@ -8,6 +8,7 @@ struct MuralApp: App {
     /// Segura o ⌘Q até todas as abas de mural gravarem.
     @NSApplicationDelegateAdaptor(MuralAppDelegate.self) private var appDelegate
     @State private var tabs: MuralTabs
+    @State private var spotlightIndex: BoardSpotlightIndex?
     /// As cópias dos murais na pasta Buvard do iCloud Drive. Existe com o entitlement do iCloud Drive; os Ajustes o recebem daqui.
     @State private var driveMirror: DriveMirrorController?
     /// Murais importados de arquivo que ainda não podem buscar prévias e capas na internet.
@@ -100,6 +101,7 @@ struct MuralApp: App {
         // As miniaturas da barra lateral vêm do mesmo serviço de capas do painel.
         tabs.covers = coverService
         _tabs = State(initialValue: tabs)
+        _spotlightIndex = State(initialValue: BoardSpotlightIndex.install(tabs: tabs))
 
         // A permissão fica na raiz da biblioteca, fora dos pacotes: não vai na exportação nem no iCloud. Ao apagar o mural, some junto.
         let remoteContent = RemoteContentConsent(directory: LaunchConfiguration.libraryRoot())
