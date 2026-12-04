@@ -39,6 +39,13 @@ struct MediaLocationSyncTests {
         CloudRecordID(zone: CloudZoneID(name: CloudSchema.zoneName(for: mac.boardID)), name: name)
     }
 
+    /// As cópias do arquivo deste Mac que estão fora de `Items/` (a pasta de preparo do envio fica dentro de `root`).
+    private func copies(named name: String, of mac: TestMac) -> [URL] {
+        let items = mac.items.resolvingSymlinksInPath()
+        let files = FileManager.default.enumerator(at: mac.root, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
+        return files.filter { $0.lastPathComponent == name && $0.deletingLastPathComponent().resolvingSymlinksInPath() != items }
+    }
+
     @Test("Foto com GPS: o iCloud recebe sem o GPS, Items/ continua igual e nada é reenviado", arguments: [UTType.jpeg, .heic])
     func photoGoesWithoutLocation(_ type: UTType) async throws {
         let name = "foto.\(try #require(type.preferredFilenameExtension))"
@@ -76,6 +83,22 @@ struct MediaLocationSyncTests {
         let sent = try #require(await cloudFile(name, of: mac, in: cloud), "o vídeo não subiu")
         #expect(try await !hasLocation(sent), "o vídeo subiu com a localização")
         #expect(try await hasLocation(local), "o arquivo de Items/ perdeu a localização")
+    }
+
+    @Test("Limpeza que falha: nada sobe cru, o registro fica pendente e não sobra cópia crua fora de Items/")
+    func failedScrubUploadsNothing() async throws {
+        // Um .mov que não é vídeo: a regravação sem a localização não tem como dar certo.
+        let name = "quebrado.mov"
+        let item = BoardItem(
+            kind: .video, title: "Filme", createdAt: SyncFixtures.thirdFractionalDate, position: BoardPoint(x: 50, y: 50), fileName: name)
+        let (mac, cloud) = try await makeMac(item) { try Data("não é vídeo".utf8).write(to: $0) }
+        defer { try? FileManager.default.removeItem(at: mac.root) }
+
+        await #expect(throws: BoardLibraryError.videoLocationNotRemoved(name)) { try await mac.engine.sendChanges() }
+
+        #expect(await cloudFile(name, of: mac, in: cloud) == nil, "o arquivo subiu sem a limpeza")
+        #expect(await mac.engine.pending.contains(.save(recordID(name, of: mac))), "o registro saiu da fila")
+        #expect(copies(named: name, of: mac).isEmpty, "sobrou cópia crua fora de Items/")
     }
 }
 

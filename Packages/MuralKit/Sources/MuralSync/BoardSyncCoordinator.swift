@@ -358,13 +358,19 @@ public actor BoardSyncCoordinator {
     /// outras pessoas). Vale também no banco privado: um mural pode ser compartilhado a qualquer momento, e o que já subiu iria
     /// junto. O arquivo de `Items/` não muda.
     ///
-    /// Fica na pasta de preparo do banco, e não numa temporária, porque o motor só lê o arquivo quando envia o lote.
+    /// Fica na pasta de preparo do banco, e não numa temporária, porque o motor só lê o arquivo quando envia o lote. Se a limpeza
+    /// falha, a cópia, ainda crua, é apagada e o erro sobe: o registro fica pendente, como num erro de leitura, e nada sobe cru.
     private func outgoingCopy(of file: URL, for id: CloudRecordID) async throws -> URL {
         let copy = outgoingURL(for: id)
         try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? FileManager.default.removeItem(at: copy)
         try FileManager.default.copyItem(at: file, to: copy)
-        try await MediaPrivacyScrubber.removeLocation(fromFileAt: copy)
+        do {
+            try await MediaPrivacyScrubber.removeLocation(fromFileAt: copy)
+        } catch {
+            try? FileManager.default.removeItem(at: copy)
+            throw error
+        }
         return copy
     }
 
