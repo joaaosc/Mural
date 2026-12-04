@@ -880,6 +880,7 @@ private struct LoadedRootView: View {
             .onCommand(#selector(NSText.copy(_:)), perform: copySelectionAction)
             .confirmationDialog(selectionDeleteTitle, isPresented: $isConfirmingSelectionDelete) {
                 Button("Apagar", role: .destructive, action: deleteSelection)
+                Button("Cancelar", role: .cancel) {}
             } message: {
                 Text(isConfirmingSelectionDelete ? selectionDeleteWarning : "")
             }

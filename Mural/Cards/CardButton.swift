@@ -67,8 +67,7 @@ struct CardButton: View {
         }
     }
 
-    /// Mantém o `ConfirmationDialog` fora da árvore enquanto nenhum cartão está pedindo confirmação.
-    /// Cada cartão continua anexando o diálogo no instante em que `isConfirmingDelete` muda para `true`.
+    /// O diálogo permanece anexado para preservar a identidade do cartão ao pedir confirmação.
     @ViewBuilder
     private var cardSurface: some View {
         let selected = isSelected
@@ -150,16 +149,13 @@ struct CardButton: View {
             if !enlarged, item.kind != .music, !item.isBookCard { isHovering = false }
         }
 
-        if isConfirmingDelete {
-            card.confirmationDialog("Apagar “\(CardAccessibilityValue.name(for: item))”?", isPresented: $isConfirmingDelete) {
-                Button("Apagar", role: .destructive) {
-                    withAnimation(reduceMotion ? nil : .smooth) { onDelete?(item.id) ?? model.delete(item.id) }
-                }
-            } message: {
-                Text(ItemKind.deleteWarning(for: item, childCount: model.descendantCount(of: item.id)))
+        card.confirmationDialog("Apagar “\(CardAccessibilityValue.name(for: item))”?", isPresented: $isConfirmingDelete) {
+            Button("Apagar", role: .destructive) {
+                withAnimation(reduceMotion ? nil : .smooth) { onDelete?(item.id) ?? model.delete(item.id) }
             }
-        } else {
-            card
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text(ItemKind.deleteWarning(for: item, childCount: model.descendantCount(of: item.id)))
         }
     }
 
