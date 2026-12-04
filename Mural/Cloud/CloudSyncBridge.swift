@@ -129,15 +129,13 @@ final class CloudSyncBridge: BoardSyncHost {
         guard !files.isEmpty else { return }
         guard let domainSession = session.domainSession else { throw BoardSyncApplyError.unavailable }
         let package = await domainSession.repository.packageURL(for: session.boardID)
-        let items = BoardStore(directory: package).itemsDirectory
-        let manager = FileManager.default
-        let needed = files.reduce(UInt64(0)) { total, file in
-            let destination = items.appendingPathComponent(file.key, isDirectory: false)
-            guard BoardRepository.isSafeAssetName(file.key), !manager.fileExists(atPath: destination.path) else { return total }
-            return total + UInt64((try? file.value.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+        let copied: Bool
+        do {
+            copied = try await Self.copyFiles(files, intoPackage: package, availableCapacity: availableCapacity)
+        } catch {
+            throw BoardSyncApplyError.saveFailed(ErrorMessage.message(for: error))
         }
-        // O pacote existe; `Items/` pode ainda não existir, e a leitura numa pasta que não existe não diria nada.
-        guard Self.hasRoom(forCopying: needed, availableCapacity: availableCapacity(package)) else {
+        guard copied else {
             if diskFullBoards.insert(session.boardID).inserted {
                 notify(
                     CloudSyncNotice(
@@ -148,26 +146,40 @@ final class CloudSyncBridge: BoardSyncHost {
             throw BoardSyncApplyError.saveFailed("falta espaço em disco neste Mac")
         }
         diskFullBoards.remove(session.boardID)
-        do {
-            try manager.createDirectory(at: items, withIntermediateDirectories: true)
-            for (name, source) in files.sorted(by: { $0.key < $1.key }) {
-                // O domínio já recusa nome inseguro; conferir de novo custa pouco e impede sair de `Items/`.
-                guard BoardRepository.isSafeAssetName(name) else { continue }
-                let destination = items.appendingPathComponent(name, isDirectory: false)
-                guard !manager.fileExists(atPath: destination.path) else { continue }
-                // `.<UUID>.partial`: o nome que a varredura de `Items/` (`ItemImporter.sweep`) reconhece e apaga se sobrar.
-                let partial = items.appendingPathComponent(".\(UUID().uuidString).partial", isDirectory: false)
-                do {
-                    try manager.copyItem(at: source, to: partial)
-                    try manager.moveItem(at: partial, to: destination)
-                } catch {
-                    try? manager.removeItem(at: partial)
-                    throw error
-                }
-            }
-        } catch {
-            throw BoardSyncApplyError.saveFailed(ErrorMessage.message(for: error))
+    }
+
+    /// O trabalho de arquivo de `copyFiles(_:into:)`, fora do Main Actor: um vídeo que chega do iCloud pode ter centenas de megabytes,
+    /// e copiá-lo na linha principal congelaria as janelas. `false` quando falta espaço (nada é copiado); erro de arquivo é lançado.
+    @concurrent
+    private nonisolated static func copyFiles(
+        _ files: [String: URL], intoPackage package: URL, availableCapacity: @Sendable (URL) -> UInt64?
+    ) async throws -> Bool {
+        let items = BoardStore(directory: package).itemsDirectory
+        let manager = FileManager.default
+        let needed = files.reduce(UInt64(0)) { total, file in
+            let destination = items.appendingPathComponent(file.key, isDirectory: false)
+            guard BoardRepository.isSafeAssetName(file.key), !manager.fileExists(atPath: destination.path) else { return total }
+            return total + UInt64((try? file.value.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
         }
+        // O pacote existe; `Items/` pode ainda não existir, e a leitura numa pasta que não existe não diria nada.
+        guard hasRoom(forCopying: needed, availableCapacity: availableCapacity(package)) else { return false }
+        try manager.createDirectory(at: items, withIntermediateDirectories: true)
+        for (name, source) in files.sorted(by: { $0.key < $1.key }) {
+            // O domínio já recusa nome inseguro; conferir de novo custa pouco e impede sair de `Items/`.
+            guard BoardRepository.isSafeAssetName(name) else { continue }
+            let destination = items.appendingPathComponent(name, isDirectory: false)
+            guard !manager.fileExists(atPath: destination.path) else { continue }
+            // `.<UUID>.partial`: o nome que a varredura de `Items/` (`ItemImporter.sweep`) reconhece e apaga se sobrar.
+            let partial = items.appendingPathComponent(".\(UUID().uuidString).partial", isDirectory: false)
+            do {
+                try manager.copyItem(at: source, to: partial)
+                try manager.moveItem(at: partial, to: destination)
+            } catch {
+                try? manager.removeItem(at: partial)
+                throw error
+            }
+        }
+        return true
     }
 
     /// Se cabem `bytes` no disco deixando um quinto do espaço livre de reserva. Sem saber o espaço livre (`nil`), não impede: parar

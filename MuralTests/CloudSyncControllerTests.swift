@@ -4,6 +4,7 @@ import MuralKit
 import MuralSync
 import Observation
 import Testing
+import os
 
 @testable import Mural
 
@@ -172,6 +173,31 @@ struct CloudSyncControllerTests {
         // 125 livres: 100 usáveis, cabe o novo; o grande já está em Items/ e não é copiado.
         try await bridge(free: 125).applyRemote(id, received: received)
         #expect(FileManager.default.fileExists(atPath: novo.path))
+        await env.finish()
+    }
+
+    @Test("A medição do espaço e a cópia dos arquivos que chegaram do iCloud rodam fora da linha principal")
+    func receivedFilesAreCopiedOffTheMainThread() async throws {
+        let env = try SyncEnvironment()
+        defer { env.removeFiles() }
+        let id = try await env.seed(items: [])
+        let source = env.directory.appendingPathComponent("origem", isDirectory: true)
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        try Data(count: 100).write(to: source.appendingPathComponent("video.mov"))
+        // A medição do espaço roda no mesmo lugar da cópia, logo antes dela: diz em que linha a cópia roda.
+        let measuredOnMainThread = OSAllocatedUnfairLock<[Bool]>(initialState: [])
+        let bridge = CloudSyncBridge(
+            scope: .private, registry: env.registry, delivery: env.delivery, openSessions: env.openSessions, notify: { _ in },
+            availableCapacity: { _ in
+                measuredOnMainThread.withLock { $0.append(Thread.isMainThread) }
+                return nil
+            })
+
+        try await bridge.applyRemote(id, received: ReceivedChanges(files: ["video.mov": source.appendingPathComponent("video.mov")]))
+
+        #expect(measuredOnMainThread.withLock { $0 } == [false])
+        let copied = try await env.itemsDirectory(of: id).appendingPathComponent("video.mov")
+        #expect(FileManager.default.fileExists(atPath: copied.path))
         await env.finish()
     }
 
