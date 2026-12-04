@@ -22,6 +22,7 @@ struct CardButtonActionsTests {
         var opened: [Int] = []
         var renamed: [Int] = []
         var nudges: [CGSize] = []
+        var deleted: [UUID] = []
     }
 
     private struct HostView: View {
@@ -35,6 +36,7 @@ struct CardButtonActionsTests {
             CardButton(
                 item: host.item, model: model, hero: CardHero(namespace: namespace, isEnabled: false, isPresented: false),
                 onOpen: { log.opened.append(generation) },
+                onDelete: { log.deleted.append($0) },
                 onNudge: { _, delta in log.nudges.append(delta) },
                 onRename: { _ in log.renamed.append(generation) },
                 onEditCaption: { _ in },
@@ -214,6 +216,37 @@ struct CardButtonActionsTests {
         try await settle(fixture.view)
         let sheet = try #require(fixture.window.attachedSheet, "a confirmação de apagar deveria abrir")
         fixture.window.endSheet(sheet)
+    }
+
+    @Test("Cancelar preserva o cartão e uma nova confirmação apaga somente o item pedido")
+    func deleteCanCancelAndConfirmAgain() async throws {
+        let fixture = makeNoteFixture()
+        defer { close(fixture) }
+        try await settle(fixture.view)
+        try perform("Apagar…", in: contextMenu(fixture))
+        try await settle(fixture.view)
+        let first = try #require(fixture.window.attachedSheet)
+        try button("Cancelar", in: first.contentView).performClick(nil)
+        try await settle(fixture.view)
+        #expect(fixture.log.deleted.isEmpty)
+        #expect(fixture.window.attachedSheet == nil)
+
+        fixture.host.generation += 1
+        try await settle(fixture.view)
+        try perform("Apagar…", in: contextMenu(fixture))
+        try await settle(fixture.view)
+        let second = try #require(fixture.window.attachedSheet)
+        try button("Apagar", in: second.contentView).performClick(nil)
+        try await settle(fixture.view)
+        #expect(fixture.log.deleted == [fixture.host.item.id])
+        #expect(fixture.log.opened.isEmpty)
+    }
+
+    private func button(_ title: String, in view: NSView?) throws -> NSButton {
+        func buttons(in view: NSView) -> [NSButton] {
+            (view as? NSButton).map { [$0] } ?? view.subviews.flatMap { buttons(in: $0) }
+        }
+        return try #require(view.flatMap { buttons(in: $0).first { $0.title == title } }, "falta o botão \(title)")
     }
 
     @Test("As quatro ações de mover do VoiceOver, com os nomes e na ordem de sempre, movem o passo de cada direção")

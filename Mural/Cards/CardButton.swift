@@ -67,7 +67,7 @@ struct CardButton: View {
         }
     }
 
-    /// O diálogo permanece anexado para preservar a identidade do cartão ao pedir confirmação.
+    /// O diálogo só entra no fundo ao confirmar, sem trocar a identidade do cartão.
     @ViewBuilder
     private var cardSurface: some View {
         let selected = isSelected
@@ -149,13 +149,17 @@ struct CardButton: View {
             if !enlarged, item.kind != .music, !item.isBookCard { isHovering = false }
         }
 
-        card.confirmationDialog("Apagar “\(CardAccessibilityValue.name(for: item))”?", isPresented: $isConfirmingDelete) {
-            Button("Apagar", role: .destructive) {
-                withAnimation(reduceMotion ? nil : .smooth) { onDelete?(item.id) ?? model.delete(item.id) }
+        card.background {
+            if isConfirmingDelete {
+                Color.clear.confirmationDialog("Apagar “\(CardAccessibilityValue.name(for: item))”?", isPresented: $isConfirmingDelete) {
+                    Button("Apagar", role: .destructive) {
+                        withAnimation(reduceMotion ? nil : .smooth) { onDelete?(item.id) ?? model.delete(item.id) }
+                    }
+                    Button("Cancelar", role: .cancel) {}
+                } message: {
+                    Text(ItemKind.deleteWarning(for: item, childCount: model.descendantCount(of: item.id)))
+                }
             }
-            Button("Cancelar", role: .cancel) {}
-        } message: {
-            Text(ItemKind.deleteWarning(for: item, childCount: model.descendantCount(of: item.id)))
         }
     }
 
