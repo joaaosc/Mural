@@ -126,6 +126,15 @@ struct FolderPageGeometryTests {
         _ = FolderVisibleBand(visibleRect: CGRect(x: 0, y: CGFloat.infinity, width: 1, height: 1), containerHeight: CGFloat.nan)
     }
 
+    @Test("Posição de rolagem gigante (valor vindo de fora) prende o degrau em vez de estourar o Int")
+    func bandClampsHugeOffsets() {
+        for minY: CGFloat in [1e300, -1e300, CGFloat.greatestFiniteMagnitude, -CGFloat.greatestFiniteMagnitude] {
+            let band = FolderVisibleBand(visibleRect: CGRect(x: 0, y: minY, width: 900, height: 800), containerHeight: 800)
+            #expect(band.last >= band.first)
+            #expect(band.mountedRange.lowerBound.isFinite && band.mountedRange.upperBound.isFinite)
+        }
+    }
+
     @Test("Dada a área visível, as células montadas são as que cruzam a faixa; as do fim da pasta ficam de fora")
     func mountedCellsAreTheOnesCrossingTheBand() {
         let items = columns(500)

@@ -41,7 +41,8 @@ nonisolated struct FolderVisibleBand: Equatable, Sendable {
     var centerY: CGFloat { CGFloat(first + last + 1) * step / 2 }
 
     private static func bucket(_ y: CGFloat, step: CGFloat) -> Int {
-        guard y.isFinite else { return 0 }
-        return Int((y / step).rounded(.down))
+        guard y.isFinite, step.isFinite, step > 0 else { return 0 }
+        // A posição vem da rolagem (e o conteúdo, de fora): finita mas enorme estoura o `Int`. O teto fica muito além de qualquer pasta.
+        return Int(min(max((y / step).rounded(.down), -1e9), 1e9))
     }
 }
