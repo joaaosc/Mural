@@ -14,6 +14,7 @@ public enum BoardLibraryError: Error, Equatable, Sendable {
     case videoLocationNotRemoved(String)
     /// O dono da câmera, o número de série ou a localização da imagem (nome do cartão) não puderam ser tirados da cópia.
     case imageMetadataNotRemoved(String)
+    case fileSystem(NSError)
     case io(String)
 }
 

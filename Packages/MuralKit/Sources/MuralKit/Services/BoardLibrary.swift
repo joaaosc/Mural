@@ -189,7 +189,7 @@ public actor BoardLibrary {
                 options: [.skipsHiddenFiles]
             )
         } catch {
-            throw BoardLibraryError.io(String(describing: error))
+            throw BoardLibraryError.fileSystem(error as NSError)
         }
         var result: [BoardLibraryEntry] = []
         var unreadable: [BoardLibraryIssue] = []
@@ -383,7 +383,7 @@ public actor BoardLibrary {
             try FileManager.default.removeItem(at: draftPackage)
         } catch {
             if FileManager.default.fileExists(atPath: draftPackage.path) {
-                throw BoardLibraryError.io(String(describing: error))
+                throw BoardLibraryError.fileSystem(error as NSError)
             }
         }
         return promotedRoute
@@ -399,7 +399,7 @@ public actor BoardLibrary {
             try FileManager.default.removeItem(at: await draftRepository.packageURL(for: state.stableWelcomeID))
         } catch {
             if FileManager.default.fileExists(atPath: await draftRepository.packageURL(for: state.stableWelcomeID).path) {
-                throw BoardLibraryError.io(String(describing: error))
+                throw BoardLibraryError.fileSystem(error as NSError)
             }
         }
     }
@@ -424,7 +424,7 @@ public actor BoardLibrary {
             do {
                 try discardPackage(package)
             } catch {
-                throw BoardLibraryError.io(String(describing: error))
+                throw BoardLibraryError.fileSystem(error as NSError)
             }
         }
     }
@@ -476,7 +476,7 @@ public actor BoardLibrary {
         let source = try packageSource(for: route)
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        } catch { throw BoardLibraryError.io(String(describing: error)) }
+        } catch { throw BoardLibraryError.fileSystem(error as NSError) }
         let stamp = now.formatted(
             .iso8601.year().month().day().dateSeparator(.omitted).time(includingFractionalSeconds: false).timeSeparator(.omitted)
                 .timeZone(separator: .omitted))
@@ -524,7 +524,7 @@ public actor BoardLibrary {
         } catch let error as BoardLibraryError {
             throw error
         } catch {
-            throw BoardLibraryError.io(String(describing: error))
+            throw BoardLibraryError.fileSystem(error as NSError)
         }
     }
 
@@ -535,7 +535,7 @@ public actor BoardLibrary {
         } catch let error as BoardPortablePackageError {
             throw BoardLibraryError.portable(error)
         } catch {
-            throw BoardLibraryError.io(String(describing: error))
+            throw BoardLibraryError.fileSystem(error as NSError)
         }
     }
 
@@ -604,7 +604,7 @@ public actor BoardLibrary {
         } catch let error as BoardRepositoryError {
             throw error
         } catch {
-            throw BoardLibraryError.io(String(describing: error))
+            throw BoardLibraryError.fileSystem(error as NSError)
         }
     }
 
@@ -656,7 +656,7 @@ public actor BoardLibrary {
             for directory in [rootDirectory, boardsDirectory, draftsDirectory, transfersDirectory, importStagingDirectory] {
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             }
-        } catch { throw BoardLibraryError.io(String(describing: error)) }
+        } catch { throw BoardLibraryError.fileSystem(error as NSError) }
     }
 
     private func loadState() throws -> LibraryState? {
@@ -679,7 +679,7 @@ public actor BoardLibrary {
             } else {
                 try FileManager.default.moveItem(at: temporary, to: libraryStateURL)
             }
-        } catch { throw BoardLibraryError.io(String(describing: error)) }
+        } catch { throw BoardLibraryError.fileSystem(error as NSError) }
     }
 
     private func decodeManifest(from url: URL) throws -> BoardManifest {

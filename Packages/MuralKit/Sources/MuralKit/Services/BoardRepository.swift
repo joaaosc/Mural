@@ -49,7 +49,7 @@ public actor BoardRepository {
         do {
             try FileManager.default.createDirectory(at: items, withIntermediateDirectories: true)
         } catch {
-            throw BoardRepositoryError.io(String(describing: error))
+            throw BoardRepositoryError.fileSystem(error as NSError)
         }
         var required = Set<String>()
         var optional = Set<String>()
@@ -73,7 +73,7 @@ public actor BoardRepository {
                 // Num volume APFS a cópia é um clone: não duplica os bytes.
                 try FileManager.default.copyItem(at: source, to: items.appendingPathComponent(name))
             } catch {
-                throw BoardRepositoryError.io(String(describing: error))
+                throw BoardRepositoryError.fileSystem(error as NSError)
             }
         }
         do {
@@ -84,7 +84,7 @@ public actor BoardRepository {
             try encode(loaded.snapshot.board).write(to: package.appendingPathComponent("board.json"), options: .atomic)
             try encode(loaded.snapshot.workspace).write(to: package.appendingPathComponent("view-state.json"), options: .atomic)
         } catch {
-            throw BoardRepositoryError.io(String(describing: error))
+            throw BoardRepositoryError.fileSystem(error as NSError)
         }
         completed = true
     }
@@ -339,7 +339,7 @@ public actor BoardRepository {
             workspaceData = try encode(workspace)
             manifestData = try encode(manifest)
         } catch {
-            throw BoardRepositoryError.io(String(describing: error))
+            throw BoardRepositoryError.fileSystem(error as NSError)
         }
 
         let contentChanged = existingManifest.map { $0.contentRevision != manifest.contentRevision } ?? true
@@ -374,7 +374,7 @@ public actor BoardRepository {
         } catch let error as BoardRepositoryError {
             throw error
         } catch {
-            throw BoardRepositoryError.io(String(describing: error))
+            throw BoardRepositoryError.fileSystem(error as NSError)
         }
     }
 
@@ -409,7 +409,7 @@ public actor BoardRepository {
         do {
             try fileManager.createDirectory(at: rootDirectory, withIntermediateDirectories: true)
         } catch {
-            throw BoardRepositoryError.io(String(describing: error))
+            throw BoardRepositoryError.fileSystem(error as NSError)
         }
 
         let staging = rootDirectory.appendingPathComponent(
@@ -469,7 +469,7 @@ public actor BoardRepository {
             throw error
         } catch {
             if didSwap, !committed { try? fileManager.removeItem(at: package) }
-            throw BoardRepositoryError.io(String(describing: error))
+            throw BoardRepositoryError.fileSystem(error as NSError)
         }
     }
 

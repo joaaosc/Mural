@@ -25,10 +25,13 @@ struct RepositoryWriteFailureTests {
         }
         for url in locked { try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: url.path) }
 
-        await #expect(throws: BoardRepositoryError.self) {
+        await #expect {
             try await repository.save(
                 id: id, board: Board(items: [BoardItem(kind: .sticky, title: "versão 2")]), workspace: .default,
                 manifest: BoardManifest(id: id, name: "Mural", contentRevision: 2))
+        } throws: { error in
+            #expect(ErrorMessage.message(for: error) == "O Buvard não tem permissão para acessar este arquivo.")
+            return error is BoardRepositoryError
         }
 
         for url in locked { try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path) }

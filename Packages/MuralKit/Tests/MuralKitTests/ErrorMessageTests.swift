@@ -48,6 +48,45 @@ struct ErrorMessageTests {
         }
     }
 
+    @Test("Explica volume somente leitura e erros POSIX sem revelar caminhos")
+    func fileSystemErrors() {
+        let cases: [(String, Int, String)] = [
+            (
+                NSCocoaErrorDomain, CocoaError.Code.fileWriteVolumeReadOnly.rawValue,
+                "O volume permite apenas leitura. Escolha outro local para gravar o arquivo."
+            ),
+            (NSPOSIXErrorDomain, Int(ENOSPC), "Não há espaço suficiente para gravar o arquivo."),
+            (NSPOSIXErrorDomain, Int(EACCES), "O Buvard não tem permissão para acessar este arquivo."),
+            (NSPOSIXErrorDomain, Int(EPERM), "O Buvard não tem permissão para acessar este arquivo."),
+            (NSPOSIXErrorDomain, Int(EROFS), "O volume permite apenas leitura. Escolha outro local para gravar o arquivo."),
+        ]
+        for (domain, code, expected) in cases {
+            let error = bridgedError(domain: domain, code: code)
+            #expect(ErrorMessage.message(for: error) == expected)
+            #expect(ErrorMessage.message(for: BoardRepositoryError.fileSystem(error)) == expected)
+            #expect(ErrorMessage.message(for: BoardLibraryError.fileSystem(error)) == expected)
+        }
+    }
+
+    @Test("A listagem da biblioteca mantém a explicação da falta de permissão")
+    func libraryPermissionError() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let library = BoardLibrary(rootDirectory: root)
+        _ = try await library.createNamedBoard("Permissão")
+        let boards = root.appendingPathComponent("Boards")
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: boards.path)
+            try? FileManager.default.removeItem(at: root)
+        }
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: boards.path)
+        await #expect {
+            try await library.listSavedReport()
+        } throws: { error in
+            #expect(ErrorMessage.message(for: error) == "O Buvard não tem permissão para acessar este arquivo.")
+            return error is BoardLibraryError
+        }
+    }
+
     @Test("Traduz códigos URL de rede, tempo limite e cancelamento")
     func urlErrorCode() {
         let network = "Não foi possível acessar o conteúdo pela internet. Verifique a conexão e tente novamente."

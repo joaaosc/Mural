@@ -21,6 +21,8 @@ public enum ErrorMessage {
         switch error.domain {
         case NSCocoaErrorDomain:
             return message(forCocoaCode: error.code)
+        case NSPOSIXErrorDomain:
+            return message(forPOSIXCode: error.code)
         case NSURLErrorDomain:
             return message(forURLErrorCode: error.code)
         case CKErrorDomain:
@@ -51,10 +53,25 @@ public enum ErrorMessage {
             "Já existe um arquivo com esse nome."
         case CocoaError.Code.fileWriteOutOfSpace.rawValue:
             "Não há espaço suficiente para gravar o arquivo."
+        case CocoaError.Code.fileWriteVolumeReadOnly.rawValue:
+            "O volume permite apenas leitura. Escolha outro local para gravar o arquivo."
         case CocoaError.Code.userCancelled.rawValue:
             "A operação foi cancelada."
         default:
             "Não foi possível acessar o arquivo."
+        }
+    }
+
+    private static func message(forPOSIXCode code: Int) -> String {
+        switch code {
+        case Int(ENOSPC):
+            "Não há espaço suficiente para gravar o arquivo."
+        case Int(EACCES), Int(EPERM):
+            "O Buvard não tem permissão para acessar este arquivo."
+        case Int(EROFS):
+            "O volume permite apenas leitura. Escolha outro local para gravar o arquivo."
+        default:
+            fallback
         }
     }
 

@@ -42,6 +42,8 @@ extension BoardRepositoryError: PortugueseLocalizedError {
             "Ocorreu uma falha simulada."
         case .missingAsset(let name):
             "Um arquivo de mídia do mural está faltando (\(name))."
+        case .fileSystem(let error):
+            ErrorMessage.message(for: error)
         case .io(let detail):
             ErrorMessage.fixedMessage("Não foi possível ler ou gravar os arquivos do mural.", logging: detail)
         }
@@ -71,6 +73,8 @@ extension BoardLibraryError: PortugueseLocalizedError {
             "Não foi possível tirar a localização do vídeo “\(name)”. Marque “Incluir a localização” para salvar mesmo assim."
         case .imageMetadataNotRemoved(let name):
             "Não foi possível tirar os dados da câmera ou a localização da imagem “\(name)”."
+        case .fileSystem(let error):
+            ErrorMessage.message(for: error)
         case .io(let detail):
             ErrorMessage.fixedMessage("Não foi possível ler ou gravar a biblioteca de murais.", logging: detail)
         }

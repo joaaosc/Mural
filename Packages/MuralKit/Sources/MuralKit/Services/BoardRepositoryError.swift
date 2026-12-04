@@ -15,5 +15,6 @@ public enum BoardRepositoryError: Error, Equatable, Sendable {
     case injectedFailure(BoardRepositoryFaultPoint)
     /// Arquivo de mídia referenciado pelo board que não existe em `Items/`.
     case missingAsset(String)
+    case fileSystem(NSError)
     case io(String)
 }
