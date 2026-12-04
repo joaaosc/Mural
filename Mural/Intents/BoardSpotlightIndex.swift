@@ -84,5 +84,7 @@ final class BoardSpotlightIndex {
         // shortcut: falhar após apagar deixa o índice vazio até a próxima atualização; rever se a falha se repetir.
         try await index.deleteAppEntities(ofType: BoardEntity.self)
         try await index.indexAppEntities(entities)
+        // As frases com o nome do mural ("Abrir Viagem no Buvard") só passam a valer depois de o sistema reler os parâmetros.
+        BuvardShortcuts.updateAppShortcutParameters()
     }
 }
