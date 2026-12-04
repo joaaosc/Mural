@@ -59,7 +59,15 @@ struct ToolbarMenuAccessibilityTests {
         // No ator principal: uma leitura da própria árvore é atendida na thread de quem pergunta, e o AppKit e o SwiftUI só montam
         // a acessibilidade na principal (numa thread de fundo o corpo das views era avaliado fora dela e o app caía).
         let ids = [Self.control] + Self.menus
-        let measure = Self.actionNames(window: Self.windowID, ids: ids)
+        var measure = Self.actionNames(window: Self.windowID, ids: ids)
+        // Com a máquina carregada a janela demora a entrar na árvore de acessibilidade (portão de 04/12: "nenhuma com o id do
+        // teste"): lê de novo até achar todos, com prazo. O critério abaixo não muda.
+        let deadline = ContinuousClock.now + .seconds(10)
+        while measure.actions.count < ids.count, ContinuousClock.now < deadline {
+            window.displayIfNeeded()
+            try await Task.sleep(for: .milliseconds(200))
+            measure = Self.actionNames(window: Self.windowID, ids: ids)
+        }
         let report = ids.map {
             "\($0): \(measure.actions[$0].map { $0.joined(separator: ", ") } ?? "não achado") | \(measure.details[$0] ?? "")"
         }
