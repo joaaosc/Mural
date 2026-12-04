@@ -73,6 +73,7 @@ struct MuralEditorServicesTests {
     @Test("O delegado do app pergunta antes de sair com texto no editor e deixa sair se a pessoa descarta")
     func delegateAsksBeforeQuitting() {
         let delegate = MuralAppDelegate()
+        delegate.requestTermination = { Issue.record("não deveria pedir a saída de novo") }
         let session = TextEditorSession()
         session.document.text = "Rascunho"
         delegate.textEditor = session

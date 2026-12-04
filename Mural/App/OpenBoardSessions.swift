@@ -322,6 +322,8 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        // Um segundo ⌘Q entre a resposta "não sai" e a pergunta abriria outra pergunta depois desta.
+        guard !quitQuestionPending else { return .terminateCancel }
         let confirmed = confirmedQuit
         confirmedQuit = nil
         // A saída já confirmada vem de uma pergunta de agora há pouco, na mesma tentativa: não pergunta do editor de novo.
@@ -337,6 +339,7 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
             if atStake, confirmed.map({ $0.snapshot != snapshot || !Set(unsaved).isSubset(of: $0.unsaved) }) ?? true {
                 // Responde "não sai" antes de perguntar, e a pergunta abre na volta seguinte, no modo padrão do laço: fora da
                 // espera do `.terminateLater`. Um pedido do sistema (desligar, reiniciar) com tudo gravado não chega aqui.
+                quitQuestionPending = true
                 reply(false)
                 RunLoop.main.perform(inModes: [.default]) {
                     MainActor.assumeIsolated { self.askBeforeQuitting(unsaved: unsaved) }
@@ -357,12 +360,15 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
         let unsaved: [String]
     }
     private var confirmedQuit: QuitDecision?
+    /// Respondeu "não sai" e a pergunta ainda não acabou.
+    private var quitQuestionPending = false
     /// Pede a saída de novo na volta seguinte do laço principal; trocado nos testes para não encerrar o processo de teste.
     var requestTermination: @MainActor () -> Void = {
         NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0)
     }
 
     private func askBeforeQuitting(unsaved: [String]) {
+        defer { quitQuestionPending = false }
         while true {
             let snapshot = openSessions.draftSnapshot
             if !snapshot.drafts.isEmpty && !confirmQuitWithDrafts(openSessions.unwrittenDraftText) { return }
@@ -370,6 +376,7 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
             // Os rascunhos mudaram durante a pergunta: a resposta valia para os de antes.
             guard snapshot == openSessions.draftSnapshot else { continue }
             confirmedQuit = QuitDecision(snapshot: snapshot, unsaved: unsaved)
+            quitQuestionPending = false
             requestTermination()
             return
         }

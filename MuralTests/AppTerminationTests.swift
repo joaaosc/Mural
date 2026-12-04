@@ -100,6 +100,7 @@ struct AppTerminationTests {
         delegate.openSessions = open
         var replies: [Bool] = []
         delegate.reply = { replies.append($0) }
+        delegate.requestTermination = { Issue.record("não deveria pedir a saída de novo") }
         delegate.confirmQuitWithUnsavedBoards = { _ in
             Issue.record("não deveria perguntar: tudo foi salvo")
             return false
@@ -144,12 +145,18 @@ struct AppTerminationTests {
         delegate.openSessions = open
         var replies: [Bool] = []
         delegate.reply = { replies.append($0) }
+        var questions = 0
+        var terminationRequests = 0
+        delegate.requestTermination = { terminationRequests += 1 }
         delegate.confirmQuitWithDrafts = { text in
+            questions += 1
             #expect(text?.contains("Texto de Primeiro") == true)
             return false
         }
         #expect(delegate.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
-        for _ in 0..<100 where replies.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        for _ in 0..<100 where questions == 0 { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(questions == 1)
+        #expect(terminationRequests == 0)
         #expect(replies == [false])
         #expect(open.retainedDrafts.count == 2)
         open.discardRetainedDrafts(open.closedDraftSnapshot)
@@ -198,9 +205,12 @@ struct AppTerminationTests {
             return warnings == 1
         }
         delegate.confirmQuitWithUnsavedBoards = { _ in true }
+        var terminationRequests = 0
+        delegate.requestTermination = { terminationRequests += 1 }
         #expect(delegate.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
-        for _ in 0..<100 where replies.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        for _ in 0..<100 where warnings < 2 { try await Task.sleep(for: .milliseconds(20)) }
         #expect(warnings == 2)
+        #expect(terminationRequests == 0, "a segunda resposta foi \"não sai\"")
         #expect(replies == [false])
     }
 
@@ -232,10 +242,18 @@ struct AppTerminationTests {
         delegate.openSessions = open
         var replies: [Bool] = []
         delegate.reply = { replies.append($0) }
-        delegate.confirmQuitWithDrafts = { _ in false }
+        var cancelQuestions = 0
+        var terminationRequests = 0
+        delegate.requestTermination = { terminationRequests += 1 }
+        delegate.confirmQuitWithDrafts = { _ in
+            cancelQuestions += 1
+            return false
+        }
 
         #expect(delegate.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
-        for _ in 0..<100 where replies.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        for _ in 0..<100 where cancelQuestions == 0 { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(cancelQuestions == 1, "cancelar é uma resposta à pergunta")
+        #expect(terminationRequests == 0)
         #expect(replies == [false])
         #expect(undo.canUndo, "a saída cancelada mantém o desfazer")
         #expect(FileManager.default.fileExists(atPath: url.path))
@@ -248,11 +266,15 @@ struct AppTerminationTests {
             return true
         }
         delegate.confirmQuitWithUnsavedBoards = { _ in true }
-        delegate.requestTermination = { _ = delegate.applicationShouldTerminate(NSApplication.shared) }
+        delegate.requestTermination = {
+            terminationRequests += 1
+            _ = delegate.applicationShouldTerminate(NSApplication.shared)
+        }
         #expect(delegate.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
         for _ in 0..<100 where replies.count < 3 { try await Task.sleep(for: .milliseconds(20)) }
         #expect(replies == [false, false, true])
         #expect(questions == 1, "uma pergunta só: o pedido seguinte à confirmação sai sem perguntar")
+        #expect(terminationRequests == 1)
         #expect(!undo.canUndo)
         #expect(!FileManager.default.fileExists(atPath: url.path), "o arquivo do cartão apagado sai do pacote")
         open.discardRetainedDrafts(open.closedDraftSnapshot)
@@ -290,6 +312,49 @@ struct AppTerminationTests {
         #expect(repliesWhenAsked == [false], "a pergunta não pode abrir com a resposta da saída pendente")
         #expect(replies == [false])
         #expect(open.retainedDrafts.count == 1, "cancelar não perde o rascunho")
+        open.discardRetainedDrafts(open.closedDraftSnapshot)
+    }
+
+    @Test("Um segundo pedido de saída entre a resposta \"não sai\" e a pergunta não abre outra pergunta")
+    func secondQuitWhileQuestionIsPendingIsIgnored() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let open = OpenBoardSessions()
+        let session = BoardWindowSession(
+            route: try await library.createNamedBoard("Dois pedidos"), registry: BoardSessionRegistry(library: library),
+            openSessions: open)
+        await makeReady(session)
+        let model = try #require(session.model)
+        let note = try #require(model.importText("Original", as: .text))
+        session.setNoteDraft(NoteDraft(text: "Retido"), for: note.id)
+        model.isReadOnly = true
+        await session.handleWindowWillClose()
+
+        @MainActor final class Probe { var secondReply: NSApplication.TerminateReply? }
+        let probe = Probe()
+        let delegate = MuralAppDelegate()
+        delegate.openSessions = open
+        var replies: [Bool] = []
+        var questions = 0
+        delegate.requestTermination = { Issue.record("cancelar não pede a saída de novo") }
+        delegate.reply = { answer in
+            replies.append(answer)
+            guard replies.count == 1 else { return }
+            // O ⌘Q que chega na volta do laço logo depois da resposta, antes do bloco da pergunta (os blocos rodam na ordem).
+            RunLoop.main.perform(inModes: [.default]) {
+                MainActor.assumeIsolated { probe.secondReply = delegate.applicationShouldTerminate(NSApplication.shared) }
+            }
+        }
+        delegate.confirmQuitWithDrafts = { _ in
+            questions += 1
+            return false
+        }
+        #expect(delegate.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
+        for _ in 0..<100 where questions == 0 { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(probe.secondReply == .terminateCancel)
+        #expect(questions == 1)
+        #expect(replies == [false])
         open.discardRetainedDrafts(open.closedDraftSnapshot)
     }
 
