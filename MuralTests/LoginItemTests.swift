@@ -47,7 +47,8 @@ private struct FakeLoginItemError: LocalizedError {
 @Suite("Abrir ao Iniciar Sessão")
 @MainActor
 struct LoginItemTests {
-    private static let failureMessage = "Não foi possível mudar a abertura ao iniciar sessão: falha do teste"
+    private static let failureMessage =
+        "Não foi possível mudar a abertura ao iniciar sessão. Verifique a permissão do Buvard em Ajustes do Sistema › Geral › Itens de Início de Sessão."
 
     // MARK: Estado inicial
 
@@ -205,6 +206,26 @@ struct LoginItemTests {
 
         #expect(model.errorMessage == nil)
         #expect(model.status == .enabled)
+    }
+
+    @Test(
+        "Erros do serviço orientam a conferir a permissão sem expor a descrição do sistema",
+        arguments: [kSMErrorLaunchDeniedByUser, kSMErrorAlreadyRegistered, kSMErrorInvalidSignature])
+    func serviceFailureExplainsRecovery(code: Int) {
+        let service = FakeLoginItemService()
+        service.registerError = NSError(
+            domain: SMAppServiceErrorDomain, code: Int(code),
+            userInfo: [NSLocalizedDescriptionKey: "Launch failed at /Users/private/Buvard.app"])
+        let model = LoginItemModel(service: service)
+
+        model.setOn(true)
+
+        #expect(
+            model.errorMessage
+                == "Não foi possível mudar a abertura ao iniciar sessão. Verifique a permissão do Buvard em Ajustes do Sistema › Geral › Itens de Início de Sessão."
+        )
+        #expect(model.status == .notRegistered)
+        #expect(service.registerCalls == 1)
     }
 
     // MARK: Atualizar

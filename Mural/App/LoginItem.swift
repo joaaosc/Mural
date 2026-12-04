@@ -88,7 +88,9 @@ final class LoginItemModel {
             }
             errorMessage = nil
         } catch {
-            errorMessage = "Não foi possível mudar a abertura ao iniciar sessão: \(ErrorMessage.message(for: error))"
+            _ = ErrorMessage.message(for: error)
+            errorMessage =
+                "Não foi possível mudar a abertura ao iniciar sessão. Verifique a permissão do Buvard em Ajustes do Sistema › Geral › Itens de Início de Sessão."
         }
         refresh()
     }
