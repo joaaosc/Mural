@@ -21,6 +21,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     let toolbar: NSToolbar
     private let tabs: MuralTabs
     private let undoState: UndoState
+    private let remoteContent: RemoteContentConsent?
     private var popover: NSPopover?
     /// A janela do mural (em tela cheia a barra mora em outra janela: a borda da lista é medida pela do mural).
     private weak var mainWindow: NSWindow?
@@ -38,9 +39,10 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     /// Ouve a mudança das preferências para mostrar ou esconder o botão de ajuda assim que a pessoa mexe nos Ajustes.
     private var defaultsObserver: (any NSObjectProtocol)?
 
-    init(tabs: MuralTabs, undoState: UndoState) {
+    init(tabs: MuralTabs, undoState: UndoState, remoteContent: RemoteContentConsent? = nil) {
         self.tabs = tabs
         self.undoState = undoState
+        self.remoteContent = remoteContent
         toolbar = NSToolbar(identifier: Self.toolbarIdentifier)
         super.init()
         toolbar.delegate = self
@@ -582,11 +584,13 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     /// O botão Informações e o comando equivalente do menu abrem o mesmo popover.
     @objc func showInfo(_ sender: Any?) {
         guard let session = tabs.selected?.session else { return }
-        let tabs = tabs
-        present(item: .info) { _ in
-            BoardInfoView(session: session, tabs: tabs)
-                .environment(tabs)
-        }
+        present(item: .info) { _ in infoContent(for: session) }
+    }
+
+    func infoContent(for session: BoardWindowSession) -> some View {
+        BoardInfoView(session: session, tabs: tabs)
+            .environment(tabs)
+            .environment(remoteContent)
     }
 
     /// Abre o popover do item (ou fecha, se já é ele que está aberto), com conteúdo SwiftUI.

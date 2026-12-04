@@ -1,4 +1,6 @@
+import AppKit
 import MuralKit
+import SwiftUI
 import Testing
 
 @testable import Mural
@@ -7,6 +9,75 @@ import Testing
 @Suite("Informações do mural: textos")
 @MainActor
 struct BoardInfoViewTests {
+    @Test("O popover criado pela barra permite bloquear novamente o conteúdo da web")
+    func toolbarPopoverOffersWebBlocking() async throws {
+        let env = try SyncEnvironment()
+        defer { env.removeFiles() }
+        let id = try await env.seed(name: "Mural importado", items: [])
+        let tab = try #require(env.tabs.open(.saved(id), title: "Mural importado"))
+        await tab.session.load()
+        let consent = RemoteContentConsent(directory: env.directory)
+        consent.block(id)
+        consent.allow(id)
+        #expect(consent.canBlock(id))
+
+        let window = NSWindow(
+            contentRect: CGRect(x: -10_000, y: -10_000, width: 1_200, height: 700),
+            styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: MuralWindowView(tabs: env.tabs).environment(consent))
+        window.orderBack(nil)
+        defer {
+            env.tabs.windowToolbar?.closePopover()
+            window.toolbar = nil
+            window.orderOut(nil)
+            window.contentView = nil
+        }
+        await waitUntil("a barra montar", timeout: .seconds(5)) { env.tabs.windowToolbar != nil }
+        let bar = try #require(env.tabs.windowToolbar)
+        bar.toolbar.autosavesConfiguration = false
+        let host = NSHostingView(rootView: bar.infoContent(for: tab.session))
+        let popoverWindow = NSWindow(
+            contentRect: CGRect(x: -10_000, y: -10_000, width: 300, height: 500),
+            styleMask: [.borderless], backing: .buffered, defer: false)
+        popoverWindow.isReleasedWhenClosed = false
+        popoverWindow.setAccessibilityIdentifier("board-info-consent-test")
+        popoverWindow.contentView = host
+        popoverWindow.orderBack(nil)
+        defer {
+            popoverWindow.orderOut(nil)
+            popoverWindow.contentView = nil
+        }
+        var texts: [String] = []
+        let deadline = ContinuousClock.now + .seconds(5)
+        repeat {
+            try await Task.sleep(for: .milliseconds(100))
+            host.layoutSubtreeIfNeeded()
+            _ = ToolbarMenuAccessibilityTests.actionNames(window: "board-info-consent-test", ids: ["board-info-popover"])
+            texts = accessibilityTexts(in: host)
+        } while !texts.contains("Bloquear conteúdo da web") && ContinuousClock.now < deadline
+        #expect(texts.contains("Neste Mac"), "o conteúdo de Informações precisa estar montado")
+        #expect(texts.contains("Bloquear conteúdo da web"))
+        bar.closePopover()
+        await env.finish()
+    }
+
+    private func accessibilityTexts(in node: Any, depth: Int = 0) -> [String] {
+        guard depth < 30, let object = node as? NSObject else { return [] }
+        var texts: [String] = []
+        for getter in ["accessibilityLabel", "accessibilityTitle", "accessibilityValue"] {
+            let selector = NSSelectorFromString(getter)
+            if object.responds(to: selector), let value = object.perform(selector)?.takeUnretainedValue() as? String {
+                texts.append(value)
+            }
+        }
+        let selector = NSSelectorFromString("accessibilityChildren")
+        if object.responds(to: selector), let children = object.perform(selector)?.takeUnretainedValue() as? [Any] {
+            texts += children.flatMap { accessibilityTexts(in: $0, depth: depth + 1) }
+        }
+        return texts
+    }
+
     private func cloud(_ database: BoardCloudInfo.Database, owner: String? = nil) -> BoardCloudInfo {
         BoardCloudInfo(
             database: database, zoneName: "zona", zoneOwnerName: "dono", ownerDisplayName: owner,

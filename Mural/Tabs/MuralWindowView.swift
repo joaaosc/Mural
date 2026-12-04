@@ -245,7 +245,7 @@ struct MuralWindowView: View {
             }
             role = .primary
             if let width = window.contentView?.bounds.width, width > 0 { sidebarFits = Self.fitsSidebar(width: width) }
-            let toolbar = WindowToolbar(tabs: tabs, undoState: undoState)
+            let toolbar = WindowToolbar(tabs: tabs, undoState: undoState, remoteContent: remoteContent)
             toolbar.install(in: window)
             windowToolbar = toolbar
             sidebarEdge.onChange = { [weak toolbar] progress in toolbar?.setSidebarProgress(progress) }
