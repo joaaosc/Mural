@@ -292,8 +292,17 @@ public enum MediaPrivacyScrubber {
     @concurrent
     public static func removeLocation(fromFileAt url: URL) async throws {
         let name = url.lastPathComponent
-        try await BoardShareExporter.scrubMedia(
-            at: url, title: name, includeLocation: false, sanitizeVideo: BoardShareExporter.sanitizeVideoForSharing)
+        if ContentClassifier.kind(forFileAt: url) == .image {
+            // A regra do iCloud é só a localização: número de série que o ImageIO não consegue tirar não barra a imagem.
+            do {
+                _ = try ImagePrivacyScrubber.scrub(url, includeLocation: false, acceptsIdentifiers: true)
+            } catch {
+                throw BoardLibraryError.imageMetadataNotRemoved(name)
+            }
+        } else {
+            try await BoardShareExporter.scrubMedia(
+                at: url, title: name, includeLocation: false, sanitizeVideo: BoardShareExporter.sanitizeVideoForSharing)
+        }
         // Áudio fora do MPEG-4 (mp3, wav) não é regravado: se tinha localização, ela ficou.
         guard await !hasLocation(url) else { throw BoardLibraryError.videoLocationNotRemoved(name) }
     }
@@ -320,9 +329,14 @@ enum ImagePrivacyScrubber {
     /// Tenta primeiro copiar sem recomprimir (`CGImageDestinationCopyImageSource`), que só funciona em alguns formatos e em alguns
     /// deixa o dado para trás; a confirmação relê o resultado. Sem sucesso, regrava quadro a quadro no mesmo tipo. Se nenhum dos
     /// dois tirar tudo, lança `Failure` e o arquivo original não muda.
-    /// - Parameter allowsLosslessCopy: `false` pula a cópia sem recompressão (usado para exercitar a regravação).
+    /// - Parameters:
+    ///   - allowsLosslessCopy: `false` pula a cópia sem recompressão (usado para exercitar a regravação).
+    ///   - acceptsIdentifiers: `true` aceita o resultado sem GPS mesmo que um dado de identificação tenha ficado (o iCloud só exige
+    ///     tirar a localização).
     @discardableResult
-    static func scrub(_ url: URL, includeLocation: Bool, allowsLosslessCopy: Bool = true) throws -> Bool {
+    static func scrub(
+        _ url: URL, includeLocation: Bool, allowsLosslessCopy: Bool = true, acceptsIdentifiers: Bool = false
+    ) throws -> Bool {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), let type = CGImageSourceGetType(source),
             CGImageSourceGetCount(source) > 0, hasLeftovers(in: source, includeLocation: includeLocation)
         else { return false }
@@ -334,7 +348,7 @@ enum ImagePrivacyScrubber {
             guard let result = CGImageSourceCreateWithURL(candidate as CFURL, nil), CGImageSourceGetType(result) == type,
                 CGImageSourceGetCount(result) == frames
             else { return false }
-            return !hasLeftovers(in: result, includeLocation: includeLocation)
+            return acceptsIdentifiers ? !hasGPS(in: result) : !hasLeftovers(in: result, includeLocation: includeLocation)
         }
         func install() throws {
             try FileManager.default.removeItem(at: url)
