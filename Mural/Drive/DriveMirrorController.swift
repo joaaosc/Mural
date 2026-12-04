@@ -54,6 +54,9 @@ final class DriveMirrorController {
     @ObservationIgnored private(set) var lastWritten: [BoardID: Mark] = [:] {
         didSet { if lastWritten != oldValue { saveState() } }
     }
+    /// Murais avisados por `boardChanged` desde o começo da passada em andamento: o manifesto que ela leu pode ser anterior à
+    /// gravação, então eles não saem de `pendingWrites` por causa dele.
+    @ObservationIgnored private var changedSincePassStart: Set<BoardID> = []
 
     private let library: BoardLibrary
     private let mirror: DriveMirror
@@ -135,6 +138,7 @@ final class DriveMirrorController {
     /// O mural foi gravado neste Mac: a cópia dele precisa ser refeita.
     func boardChanged(_ id: BoardID) {
         pendingWrites.insert(id)
+        changedSincePassStart.insert(id)
         schedule()
     }
 
@@ -236,6 +240,7 @@ final class DriveMirrorController {
 
     private func reconcile() async {
         guard isEnabled, isAvailable() else { return }
+        changedSincePassStart = []
         let boards: [BoardManifest]
         let listing: DriveMirror.Listing
         do {
@@ -250,6 +255,8 @@ final class DriveMirrorController {
         // exclusão sem cópia na pasta (ou de mural que voltou).
         let current = Dictionary(boards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         pendingWrites = pendingWrites.filter { id in
+            // Gravado durante a leitura: fica, e a cópia (que exporta o conteúdo de agora) o leva.
+            if changedSincePassStart.contains(id) { return true }
             guard let manifest = current[id] else { return false }
             return lastWritten[id] != Mark(manifest)
         }

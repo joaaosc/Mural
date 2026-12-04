@@ -1,6 +1,7 @@
 import Foundation
 import MuralKit
 import Testing
+import os
 
 @testable import Mural
 
@@ -84,6 +85,47 @@ struct DriveMirrorTests {
         #expect(try env.copyManifest("Diario").contentRevision == revision)
         #expect(controller.pendingWrites.isEmpty)
         #expect(controller.lastWritten[id]?.contentRevision == revision)
+    }
+
+    @Test("Gravação avisada enquanto a passada lê a pasta (a biblioteca já lida) não se perde: a cópia recebe o conteúdo novo")
+    func changeAnnouncedDuringTheScanIsNotDropped() async throws {
+        let env = try DriveMirrorEnvironment()
+        defer { env.removeFiles() }
+        let id = try await env.seed("Diario")
+        await env.makeController().reconcileNow()
+
+        // O espelho chama `documents` ao começar a ler a pasta, depois de a passada ler a biblioteca: ali o mural é gravado e
+        // avisado, como no app. A espera segura só a fila do espelho; o Main Actor está livre, esperando a leitura.
+        @MainActor final class Holder { var controller: DriveMirrorController? }
+        let holder = Holder()
+        let armed = OSAllocatedUnfairLock(initialState: true)
+        let documents = env.documents
+        let mirror = DriveMirror(
+            documents: {
+                let isFirstCall = armed.withLock { armed in
+                    defer { armed = false }
+                    return armed
+                }
+                if isFirstCall {
+                    let done = DispatchSemaphore(value: 0)
+                    Task { @MainActor in
+                        try? await env.edit(id)
+                        holder.controller?.boardChanged(id)
+                        done.signal()
+                    }
+                    done.wait()
+                }
+                return documents
+            }, discard: { try FileManager.default.removeItem(at: $0) })
+        let controller = env.makeController(mirror: mirror)
+        holder.controller = controller
+
+        await controller.reconcileNow()
+        await controller.reconcileNow()
+
+        let revision = try #require(try await env.library.open(.saved(id))).manifest.contentRevision
+        #expect(try env.copyManifest("Diario").contentRevision == revision, "a cópia ficou com o conteúdo anterior à gravação")
+        #expect(controller.pendingWrites.isEmpty)
     }
 
     @Test("Renomear o mural muda o nome da cópia, e com o aviso o manifesto dela traz o nome novo")
@@ -549,10 +591,10 @@ private final class DriveMirrorEnvironment {
     /// Um controlador deste "Mac": os de um mesmo ambiente dividem a pasta do estado e as opções, como duas execuções do app.
     func makeController(
         delay: Duration = .seconds(60), launchDelay: Duration = .seconds(60),
-        renameBoard: @escaping @MainActor (BoardID, String) async -> Bool = { _, _ in false }
+        renameBoard: @escaping @MainActor (BoardID, String) async -> Bool = { _, _ in false }, mirror: DriveMirror? = nil
     ) -> DriveMirrorController {
         DriveMirrorController(
-            library: library, mirror: makeMirror(), awaitingFirstFetch: { [self] in awaiting },
+            library: library, mirror: mirror ?? makeMirror(), awaitingFirstFetch: { [self] in awaiting },
             isAvailable: { [self] in startPass() }, renameBoard: renameBoard, defaults: defaults,
             stateDirectory: directory.appendingPathComponent("Estado", isDirectory: true), delay: delay, launchDelay: launchDelay)
     }
