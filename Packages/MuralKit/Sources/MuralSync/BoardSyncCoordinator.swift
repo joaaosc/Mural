@@ -204,6 +204,8 @@ public actor BoardSyncCoordinator {
         self.scope = scope
         self.store = store
         self.host = host
+        // Cópias de envio de uma execução que acabou antes de o iCloud responder: o envio de agora faz outras.
+        try? FileManager.default.removeItem(at: store.outgoingMediaDirectory(for: scope))
     }
 
     // MARK: Murais acompanhados
@@ -398,6 +400,12 @@ public actor BoardSyncCoordinator {
         defer { releaseEventLock() }
 
         failedInLastBatch = []
+        // O iCloud já respondeu por estes registros: as cópias de envio deles não servem mais. O que volta à fila ganha cópia nova
+        // em `record(for:)`. A falha da zona inteira tira o mural; as cópias dele saem no próximo início.
+        for id in saved.map(\.id) + failures.compactMap(\.recordID)
+        where BoardRepository.isSafeAssetName(id.name) && CloudSchema.boardID(fromZoneName: id.zone.name) != nil {
+            try? FileManager.default.removeItem(at: outgoingURL(for: id))
+        }
         var pending = Set<PendingChange>()
         // Um mural que falha não segura os outros da leva; o erro volta no fim para o motor não trocar a fila deste evento (ele
         // tiraria as pendências do mural que falhou).
@@ -809,6 +817,15 @@ extension SyncSaveFailure {
         case .conflict(let serverRecord): serverRecord.id.zone
         case .unknownItem(let id), .quotaExceeded(let id), .permission(let id), .other(let id, _), .tooLarge(let id): id.zone
         case .zoneMissing(let zone), .zoneErasedByUser(let zone): zone
+        }
+    }
+
+    /// O registro que falhou, ou `nil` se a falha é da zona inteira.
+    var recordID: CloudRecordID? {
+        switch self {
+        case .conflict(let serverRecord): serverRecord.id
+        case .unknownItem(let id), .quotaExceeded(let id), .permission(let id), .other(let id, _), .tooLarge(let id): id
+        case .zoneMissing, .zoneErasedByUser: nil
         }
     }
 }

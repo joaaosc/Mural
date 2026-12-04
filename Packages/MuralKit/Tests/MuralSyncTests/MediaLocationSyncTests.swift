@@ -100,6 +100,37 @@ struct MediaLocationSyncTests {
         #expect(await mac.engine.pending.contains(.save(recordID(name, of: mac))), "o registro saiu da fila")
         #expect(copies(named: name, of: mac).isEmpty, "sobrou cópia crua fora de Items/")
     }
+
+    @Test("A cópia de envio some quando o iCloud confirma o envio")
+    func outgoingCopyIsRemovedAfterSend() async throws {
+        let name = "foto.jpg"
+        let item = BoardItem(
+            kind: .image, title: "Foto", createdAt: SyncFixtures.thirdFractionalDate, position: BoardPoint(x: 50, y: 50), fileName: name)
+        let (mac, cloud) = try await makeMac(item) { try writeImage($0, type: .jpeg) }
+        defer { try? FileManager.default.removeItem(at: mac.root) }
+
+        try await mac.engine.sendChanges()
+
+        #expect(await cloudFile(name, of: mac, in: cloud) != nil, "a foto não subiu")
+        #expect(copies(named: name, of: mac).isEmpty, "a cópia de envio ficou depois da confirmação")
+    }
+
+    @Test("Ao iniciar, o coordenador apaga as cópias de envio que sobraram do seu banco")
+    func leftoverOutgoingCopiesAreRemovedAtStart() async throws {
+        let item = BoardItem(
+            kind: .image, title: "Foto", createdAt: SyncFixtures.thirdFractionalDate, position: BoardPoint(x: 50, y: 50),
+            fileName: "foto.jpg")
+        let (mac, _) = try await makeMac(item) { try writeImage($0, type: .jpeg) }
+        defer { try? FileManager.default.removeItem(at: mac.root) }
+        let zone = mac.store.outgoingMediaDirectory(for: .private).appendingPathComponent(CloudSchema.zoneName(for: mac.boardID))
+        try FileManager.default.createDirectory(at: zone, withIntermediateDirectories: true)
+        let leftover = zone.appendingPathComponent("sobra.jpg")
+        try Data("cópia de uma execução que caiu".utf8).write(to: leftover)
+
+        _ = BoardSyncCoordinator(scope: .private, store: mac.store, host: mac.host)
+
+        #expect(!FileManager.default.fileExists(atPath: leftover.path), "a sobra continuou na pasta de preparo")
+    }
 }
 
 // MARK: Apoio
