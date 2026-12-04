@@ -157,6 +157,35 @@ struct EditorAttachmentBridgeTests {
         #expect(rig.bridge.markdown() == "um texto")
     }
 
+    @Test("Seleção que ficou além do fim do texto (edição em andamento) não derruba a inserção")
+    func staleSelectionIsIgnored() throws {
+        let rig = makeRig()
+        defer { rig.window.close() }
+        rig.bridge.reload("um texto")
+        rig.textView.setSelectedRange(NSRange(location: 3, length: 4))
+        let storage = try #require(rig.textView.textStorage)
+        // Dentro de uma edição aberta o texto já encolheu, mas a seleção do campo ainda é a antiga.
+        storage.beginEditing()
+        storage.deleteCharacters(in: NSRange(location: 0, length: 6))
+        let stale = rig.textView.selectedRange()
+        #expect(stale.location + stale.length > storage.length)
+        #expect(rig.bridge.markdownSelection() == nil)
+        rig.bridge.insertBlocks(["![Ana](mural-card:x)"])
+        rig.bridge.replaceSelection(withMarkdown: "abc")
+        storage.endEditing()
+        #expect(storage.string == "to")
+    }
+
+    @Test("A guarda da seleção recusa NSNotFound, início ou fim além do texto e comprimento que estoura a soma")
+    func selectionGuard() {
+        #expect(EditorAttachmentBridge.selectionFits(NSRange(location: 0, length: 0), inLength: 0))
+        #expect(EditorAttachmentBridge.selectionFits(NSRange(location: 2, length: 3), inLength: 5))
+        #expect(!EditorAttachmentBridge.selectionFits(NSRange(location: NSNotFound, length: 0), inLength: 5))
+        #expect(!EditorAttachmentBridge.selectionFits(NSRange(location: 3, length: 3), inLength: 5))
+        #expect(!EditorAttachmentBridge.selectionFits(NSRange(location: 6, length: 0), inLength: 5))
+        #expect(!EditorAttachmentBridge.selectionFits(NSRange(location: 1, length: Int.max), inLength: 5))
+    }
+
     @Test("A seleção do campo vira uma seleção no Markdown, e a formatação mexe só nela")
     func selectionMapsToMarkdown() throws {
         let rig = makeRig()

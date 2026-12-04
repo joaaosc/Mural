@@ -142,9 +142,15 @@ final class EditorAttachmentBridge {
     func markdownSelection() -> Range<Int>? {
         guard let textView, let storage = textView.textStorage else { return nil }
         let selected = textView.selectedRange()
-        guard selected.location != NSNotFound, selected.location + selected.length <= storage.length else { return nil }
+        guard Self.selectionFits(selected, inLength: storage.length) else { return nil }
         let offsets = currentMapping().offsets
         return offsets[selected.location]..<offsets[selected.location + selected.length]
+    }
+
+    /// Verdadeiro se a seleção cabe num texto de `length` caracteres: o campo devolve `NSNotFound` sem seleção, e numa edição
+    /// em andamento ela pode ainda apontar para além do fim. Indexar o mapa ou trocar o trecho com ela derrubaria o app.
+    static func selectionFits(_ selection: NSRange, inLength length: Int) -> Bool {
+        selection.location != NSNotFound && selection.location <= length && selection.length <= length - selection.location
     }
 
     /// O Markdown de um trecho do texto mostrado: os anexos entram como a linha de que vieram.
@@ -210,9 +216,10 @@ final class EditorAttachmentBridge {
 
     /// Põe o texto no lugar da seleção, desfazível, e deixa o cursor depois dele.
     func replaceSelection(withMarkdown fragment: String) {
-        guard let textView else { return }
-        let rendered = render(fragment, attributes: textView.typingAttributes)
+        guard let textView, let storage = textView.textStorage else { return }
         let selected = textView.selectedRange()
+        guard Self.selectionFits(selected, inLength: storage.length) else { return }
+        let rendered = render(fragment, attributes: textView.typingAttributes)
         replace(selected, with: rendered, in: textView)
         textView.setSelectedRange(NSRange(location: selected.location + rendered.length, length: 0))
         textView.scrollRangeToVisible(textView.selectedRange())
@@ -221,9 +228,10 @@ final class EditorAttachmentBridge {
     /// Insere as linhas de bloco no cursor (no lugar da seleção), cada uma num bloco próprio, separadas do texto vizinho por uma
     /// linha em branco (`NoteImageMarkup.insertion`). Sem nada depois, deixa uma linha livre para o cursor continuar (`EditorCaret`).
     func insertBlocks(_ lines: [String]) {
-        guard let textView else { return }
-        let mapping = currentMapping()
+        guard let textView, let storage = textView.textStorage else { return }
         let selected = textView.selectedRange()
+        guard Self.selectionFits(selected, inLength: storage.length) else { return }
+        let mapping = currentMapping()
         let units = Array(mapping.markdown.utf16)
         let before = String(decoding: units[..<mapping.offsets[selected.location]], as: UTF16.self)
         let after = String(decoding: units[mapping.offsets[selected.location + selected.length]...], as: UTF16.self)
