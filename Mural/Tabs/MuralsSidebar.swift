@@ -105,7 +105,7 @@ struct MuralsSidebar: View {
         } message: {
             Text(
                 unreadable.map { issue in
-                    "\(issue.packageName): \(ErrorMessage.message(for: BoardLibraryError.io(issue.reason)))"
+                    "\(issue.packageName): \(issue.reason)"
                 }.joined(separator: "\n"))
         }
         .sheet(item: $editingFolder) { folder in

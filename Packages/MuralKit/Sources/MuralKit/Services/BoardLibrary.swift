@@ -208,7 +208,7 @@ public actor BoardLibrary {
                 result.append(BoardLibraryEntry(manifest: manifest, route: .saved(manifest.id)))
             } catch {
                 unreadable.append(
-                    BoardLibraryIssue(packageName: package.lastPathComponent, reason: error.localizedDescription))
+                    BoardLibraryIssue(packageName: package.lastPathComponent, reason: ErrorMessage.message(for: error)))
             }
         }
         let sorted = result.sorted {
@@ -247,7 +247,7 @@ public actor BoardLibrary {
             let name = (try? loadState()).map { "\($0.stableWelcomeID.rawValue.uuidString).mural" } ?? libraryStateURL.lastPathComponent
             return BoardLibraryListing(
                 entries: saved.entries,
-                unreadable: saved.unreadable + [BoardLibraryIssue(packageName: name, reason: error.localizedDescription)])
+                unreadable: saved.unreadable + [BoardLibraryIssue(packageName: name, reason: ErrorMessage.message(for: error))])
         }
     }
 

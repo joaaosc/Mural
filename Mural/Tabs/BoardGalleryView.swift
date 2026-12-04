@@ -101,7 +101,7 @@ struct BoardGalleryView: View {
         } message: {
             Text(
                 unreadable.map { issue in
-                    "\(issue.packageName): \(ErrorMessage.message(for: BoardLibraryError.io(issue.reason)))"
+                    "\(issue.packageName): \(issue.reason)"
                 }.joined(separator: "\n"))
         }
         // Uma folha lê a cor: lida aqui, mudar o tema refazia a galeria inteira.

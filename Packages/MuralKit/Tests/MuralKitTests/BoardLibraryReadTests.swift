@@ -173,6 +173,33 @@ struct BoardLibraryReadTests {
         #expect(try contents(of: created.package) == before)
     }
 
+    @Test("A listagem mantém o motivo de manifest futuro ou corrompido sem alterar os pacotes")
+    func unreadableManifestsKeepTheirReasonsAndBytes() async throws {
+        let directory = try makeRoot()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let future = try await createBoard("Futuro", in: library)
+        let corrupted = try await createBoard("Corrompido", in: library)
+
+        let futureManifestURL = future.package.appendingPathComponent("manifest.json")
+        var manifest = try JSONDecoder().decode(BoardManifest.self, from: Data(contentsOf: futureManifestURL))
+        manifest.schemaVersion = BoardManifest.currentSchemaVersion + 1
+        try JSONEncoder().encode(manifest).write(to: futureManifestURL)
+        try Data("not-json".utf8).write(to: corrupted.package.appendingPathComponent("manifest.json"))
+        let futureBefore = try contents(of: future.package)
+        let corruptedBefore = try contents(of: corrupted.package)
+
+        let listing = try await library.listSavedReport()
+        let reasons = Dictionary(uniqueKeysWithValues: listing.unreadable.map { ($0.packageName, $0.reason) })
+        let futureReason = "A biblioteca foi salva por uma versão mais nova do Buvard (formato \(BoardManifest.currentSchemaVersion + 1))."
+        let corruptedReason = "O mural “\(corrupted.id.rawValue.uuidString)” está incompleto ou danificado."
+
+        #expect(reasons[future.package.lastPathComponent] == futureReason)
+        #expect(reasons[corrupted.package.lastPathComponent] == corruptedReason)
+        #expect(try contents(of: future.package) == futureBefore)
+        #expect(try contents(of: corrupted.package) == corruptedBefore)
+    }
+
     @Test("Um view-state.json ilegível continua no lugar depois do readBoard; é o open que o põe em quarentena")
     func unreadableViewStateStaysInPlace() async throws {
         let directory = try makeRoot()
