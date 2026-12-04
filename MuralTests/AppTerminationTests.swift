@@ -240,14 +240,94 @@ struct AppTerminationTests {
         #expect(undo.canUndo, "a saída cancelada mantém o desfazer")
         #expect(FileManager.default.fileExists(atPath: url.path))
 
-        delegate.confirmQuitWithDrafts = { _ in true }
+        // Confirmar: a saída responde "não sai", pergunta fora da espera e pede a saída de novo, que sai sem perguntar.
+        var questions = 0
+        delegate.confirmQuitWithDrafts = { _ in
+            questions += 1
+            #expect(undo.canUndo, "o desfazer só acaba depois da confirmação")
+            return true
+        }
         delegate.confirmQuitWithUnsavedBoards = { _ in true }
+        delegate.requestTermination = { _ = delegate.applicationShouldTerminate(NSApplication.shared) }
         #expect(delegate.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
-        for _ in 0..<100 where replies.count < 2 { try await Task.sleep(for: .milliseconds(20)) }
-        #expect(replies == [false, true])
+        for _ in 0..<100 where replies.count < 3 { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(replies == [false, false, true])
+        #expect(questions == 1, "uma pergunta só: o pedido seguinte à confirmação sai sem perguntar")
         #expect(!undo.canUndo)
         #expect(!FileManager.default.fileExists(atPath: url.path), "o arquivo do cartão apagado sai do pacote")
         open.discardRetainedDrafts(open.closedDraftSnapshot)
+    }
+
+    @Test("Com rascunho retido, a pergunta só abre depois de a saída ter respondido \"não sai\"")
+    func quitQuestionOpensAfterTheReply() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let open = OpenBoardSessions()
+        let session = BoardWindowSession(
+            route: try await library.createNamedBoard("Retido"), registry: BoardSessionRegistry(library: library),
+            openSessions: open)
+        await makeReady(session)
+        let model = try #require(session.model)
+        let note = try #require(model.importText("Original", as: .text))
+        session.setNoteDraft(NoteDraft(text: "Retido"), for: note.id)
+        model.isReadOnly = true
+        await session.handleWindowWillClose()
+        #expect(open.retainedDrafts.count == 1)
+
+        let delegate = MuralAppDelegate()
+        delegate.openSessions = open
+        var replies: [Bool] = []
+        var repliesWhenAsked: [Bool]?
+        delegate.reply = { replies.append($0) }
+        delegate.confirmQuitWithDrafts = { _ in
+            repliesWhenAsked = replies
+            return false
+        }
+        delegate.requestTermination = { Issue.record("cancelar não pede a saída de novo") }
+        #expect(delegate.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
+        for _ in 0..<100 where repliesWhenAsked == nil { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(repliesWhenAsked == [false], "a pergunta não pode abrir com a resposta da saída pendente")
+        #expect(replies == [false])
+        #expect(open.retainedDrafts.count == 1, "cancelar não perde o rascunho")
+        open.discardRetainedDrafts(open.closedDraftSnapshot)
+    }
+
+    @Test("Pedido de saída do sistema com tudo gravado sai sem perguntar")
+    func systemQuitWithEverythingSavedDoesNotAsk() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Desligar")
+        let open = OpenBoardSessions()
+        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library), openSessions: open)
+        await makeReady(session)
+        _ = session.model?.importText("gravado ao desligar")
+        session.captureBoardIfNeeded()
+
+        let event = NSAppleEventDescriptor(
+            eventClass: AEEventClass(kCoreEventClass), eventID: AEEventID(kAEQuitApplication), targetDescriptor: nil,
+            returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
+        event.setAttribute(NSAppleEventDescriptor(enumCode: OSType(kAEShutDown)), forKeyword: AEKeyword(kAEQuitReason))
+        let delegate = MuralAppDelegate()
+        delegate.openSessions = open
+        delegate.currentAppleEvent = { event }
+        var replies: [Bool] = []
+        delegate.reply = { replies.append($0) }
+        delegate.confirmQuitWithDrafts = { _ in
+            Issue.record("não deveria perguntar: tudo foi salvo")
+            return false
+        }
+        delegate.confirmQuitWithUnsavedBoards = { _ in
+            Issue.record("não deveria perguntar: tudo foi salvo")
+            return false
+        }
+        delegate.requestTermination = { Issue.record("não deveria pedir a saída de novo") }
+        #expect(delegate.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
+        for _ in 0..<100 where replies.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(replies == [true])
+        #expect(try #require(try await library.open(route)).board.items.contains { $0.title.contains("gravado ao desligar") })
+        await session.handleWindowWillClose()
     }
 
     @Test("Descarte não remove rascunho alterado depois da confirmação")

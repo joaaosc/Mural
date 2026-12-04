@@ -322,32 +322,57 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if textEditor.shouldAskBeforeQuit, !confirmQuitWithEditorText() { return .terminateCancel }
+        let confirmed = confirmedQuit
+        confirmedQuit = nil
+        // A saída já confirmada vem de uma pergunta de agora há pouco, na mesma tentativa: não pergunta do editor de novo.
+        if confirmed == nil, textEditor.shouldAskBeforeQuit, !confirmQuitWithEditorText() { return .terminateCancel }
         guard !openSessions.live.isEmpty || !openSessions.retainedDrafts.isEmpty else { return .terminateNow }
         guard !isTerminating else { return .terminateLater }
         isTerminating = true
         Task { @MainActor in
             defer { isTerminating = false }
             let unsaved = await openSessions.flushAll(timeout: flushTimeout)
-            while true {
-                let snapshot = openSessions.draftSnapshot
-                if !snapshot.drafts.isEmpty && !confirmQuitWithDrafts(openSessions.unwrittenDraftText) {
-                    reply(false)
-                    return
+            let snapshot = openSessions.draftSnapshot
+            let atStake = !snapshot.drafts.isEmpty || !unsaved.isEmpty
+            if atStake, confirmed.map({ $0.snapshot != snapshot || !Set(unsaved).isSubset(of: $0.unsaved) }) ?? true {
+                // Responde "não sai" antes de perguntar, e a pergunta abre na volta seguinte, no modo padrão do laço: fora da
+                // espera do `.terminateLater`. Um pedido do sistema (desligar, reiniciar) com tudo gravado não chega aqui.
+                reply(false)
+                RunLoop.main.perform(inModes: [.default]) {
+                    MainActor.assumeIsolated { self.askBeforeQuitting(unsaved: unsaved) }
                 }
-                if !unsaved.isEmpty && !confirmQuitWithUnsavedBoards(unsaved) {
-                    reply(false)
-                    return
-                }
-                if snapshot == openSessions.draftSnapshot {
-                    // Só agora a saída é certa: o desfazer acaba e os arquivos dos cartões apagados saem do pacote.
-                    await openSessions.endUndoHistories(timeout: undoCleanupTimeout)
-                    reply(true)
-                    return
-                }
+                return
             }
+            // Só agora a saída é certa: o desfazer acaba e os arquivos dos cartões apagados saem do pacote.
+            await openSessions.endUndoHistories(timeout: undoCleanupTimeout)
+            reply(true)
         }
         return .terminateLater
+    }
+
+    /// A resposta "sair", com o que estava em jogo quando a pessoa respondeu. O pedido de saída seguinte sai sem perguntar,
+    /// a não ser que os rascunhos tenham mudado ou haja mural novo sem gravar.
+    private struct QuitDecision {
+        let snapshot: OpenBoardSessions.DraftSnapshot
+        let unsaved: [String]
+    }
+    private var confirmedQuit: QuitDecision?
+    /// Pede a saída de novo na volta seguinte do laço principal; trocado nos testes para não encerrar o processo de teste.
+    var requestTermination: @MainActor () -> Void = {
+        NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0)
+    }
+
+    private func askBeforeQuitting(unsaved: [String]) {
+        while true {
+            let snapshot = openSessions.draftSnapshot
+            if !snapshot.drafts.isEmpty && !confirmQuitWithDrafts(openSessions.unwrittenDraftText) { return }
+            if !unsaved.isEmpty && !confirmQuitWithUnsavedBoards(unsaved) { return }
+            // Os rascunhos mudaram durante a pergunta: a resposta valia para os de antes.
+            guard snapshot == openSessions.draftSnapshot else { continue }
+            confirmedQuit = QuitDecision(snapshot: snapshot, unsaved: unsaved)
+            requestTermination()
+            return
+        }
     }
 
     private static func askAboutDrafts(_ text: String?) -> Bool {
