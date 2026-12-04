@@ -36,7 +36,7 @@ struct BoardSpotlightIndexTests {
         let env = try SyncEnvironment()
         defer { env.removeFiles() }
         let recorder = SpotlightRecorder()
-        let index = BoardSpotlightIndex(tabs: env.tabs) {
+        let index = BoardSpotlightIndex(tabs: env.tabs, settle: .zero) {
             dispatchPrecondition(condition: .notOnQueue(.main))
             await recorder.record($0)
         }
@@ -66,7 +66,7 @@ struct BoardSpotlightIndexTests {
         defer { env.removeFiles() }
         let recorder = SpotlightRecorder()
         recorder.suspendFirst = true
-        let index = BoardSpotlightIndex(tabs: env.tabs) { entities in
+        let index = BoardSpotlightIndex(tabs: env.tabs, settle: .zero) { entities in
             await recorder.record(entities)
         }
         let first = Task { await index.refresh() }
@@ -82,12 +82,30 @@ struct BoardSpotlightIndexTests {
         #expect(recorder.latest.contains { $0.id == id.rawValue })
     }
 
+    @Test("Gravações em sequência dentro da espera viram uma leitura só")
+    func coalescesChangesDuringSettle() async throws {
+        let env = try SyncEnvironment()
+        defer { env.removeFiles() }
+        let recorder = SpotlightRecorder()
+        let index = BoardSpotlightIndex(tabs: env.tabs, settle: .milliseconds(500)) { await recorder.record($0) }
+
+        let first = Task { await index.refresh() }
+        await Task.yield()
+        let id = try await env.seed(name: "Mais recente", items: [])
+        let second = Task { await index.refresh() }
+        await first.value
+        await second.value
+
+        #expect(recorder.snapshots.count == 1)
+        #expect(recorder.latest.contains { $0.id == id.rawValue })
+    }
+
     @Test("Mudanças que preservam nomes e identificadores não regravam o índice")
     func skipsUnchangedNames() async throws {
         let env = try SyncEnvironment()
         defer { env.removeFiles() }
         let recorder = SpotlightRecorder()
-        let index = BoardSpotlightIndex(tabs: env.tabs) { await recorder.record($0) }
+        let index = BoardSpotlightIndex(tabs: env.tabs, settle: .zero) { await recorder.record($0) }
         await index.refresh()
         await index.refresh()
         #expect(recorder.snapshots.count == 1)
@@ -98,7 +116,7 @@ struct BoardSpotlightIndexTests {
         let env = try SyncEnvironment()
         defer { env.removeFiles() }
         let recorder = SpotlightRecorder()
-        let index = BoardSpotlightIndex(tabs: env.tabs) { entities in
+        let index = BoardSpotlightIndex(tabs: env.tabs, settle: .zero) { entities in
             await recorder.record(entities)
             if await recorder.snapshots.count == 1 { throw CocoaError(.fileWriteUnknown) }
         }
@@ -124,7 +142,7 @@ struct BoardSpotlightIndexTests {
         defer { env.removeFiles() }
         let id = try await env.seed(name: "Original", items: [])
         let recorder = SpotlightRecorder()
-        let index = BoardSpotlightIndex(tabs: env.tabs) { entities in
+        let index = BoardSpotlightIndex(tabs: env.tabs, settle: .zero) { entities in
             await recorder.record(entities)
             if await recorder.snapshots.count == 2 { throw CocoaError(.fileWriteUnknown) }
         }

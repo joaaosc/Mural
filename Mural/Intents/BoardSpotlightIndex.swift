@@ -10,14 +10,17 @@ final class BoardSpotlightIndex {
     private let query: BoardEntityQuery
     private let replace: @Sendable ([BoardEntity]) async throws -> Void
     private var refreshTask: Task<Void, Never>?
+    private let settle: Duration
     private var needsRefresh = false
     private var lastIndexed: [BoardEntity]?
 
     init(
         tabs: MuralTabs,
+        settle: Duration = .seconds(3),
         replace: @escaping @Sendable ([BoardEntity]) async throws -> Void = replaceEntities
     ) {
         self.tabs = tabs
+        self.settle = settle
         query = BoardEntityQuery(library: tabs.registry.library)
         self.replace = replace
     }
@@ -52,6 +55,8 @@ final class BoardSpotlightIndex {
         if refreshTask == nil {
             refreshTask = Task {
                 repeat {
+                    // Cada gravação automática sobe `libraryRevision`: esperar antes de ler junta as seguintes numa leitura só.
+                    do { try await Task.sleep(for: settle) } catch { break }
                     needsRefresh = false
                     do {
                         let query = query
