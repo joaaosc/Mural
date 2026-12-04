@@ -147,6 +147,27 @@ struct WindowLifecycleTests {
         return directory
     }
 
+    @Test("O aviso de fechamento chega mesmo com a view já fora da memória na volta seguinte")
+    func willCloseSurvivesObserverRelease() async {
+        let window = makeWindow()
+        window.contentView = NSView(frame: .zero)
+        var callbackCount = 0
+        weak var released: WindowLifecycleObserverView?
+        autoreleasepool {
+            let observer = WindowLifecycleObserverView(frame: .zero)
+            observer.onWillClose = { callbackCount += 1 }
+            window.contentView?.addSubview(observer)
+            released = observer
+            postWillClose(for: window)
+            // A janela que fecha desmonta a hierarquia: a view pode sair antes de o aviso adiado rodar.
+            observer.removeFromSuperview()
+        }
+        #expect(released == nil, "a view precisa sair da memória antes da volta seguinte para o teste valer")
+
+        await settleCallback()
+        #expect(callbackCount == 1)
+    }
+
     private func makeWindow() -> NSWindow {
         NSWindow(
             contentRect: CGRect(x: 0, y: 0, width: 100, height: 100),

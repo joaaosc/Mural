@@ -64,11 +64,12 @@ final class WindowLifecycleObserverView: NSView {
             object: window,
             queue: .main
         ) { [weak self] notification in
-            guard let self, let closing = notification.object as AnyObject?,
-                ObjectIdentifier(closing) == currentID
-            else { return }
-            Task { @MainActor [weak self] in
-                self?.onWillClose?()
+            guard let closing = notification.object as AnyObject?, ObjectIdentifier(closing) == currentID else { return }
+            // O aviso chega na fila principal (`queue: .main`). O callback é lido já, e não na volta seguinte: a janela que fecha
+            // desmonta a hierarquia, e esta view pode sair da memória antes disso, levando junto o fechamento das abas.
+            MainActor.assumeIsolated {
+                guard let onWillClose = self?.onWillClose else { return }
+                Task { @MainActor in onWillClose() }
             }
         }
         onAttach?(window)
