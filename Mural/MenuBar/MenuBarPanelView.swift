@@ -113,8 +113,13 @@ struct MenuBarPanelView: View {
     @ViewBuilder
     private var stage: some View {
         if let error = model.loadError {
-            ContentUnavailableView(
-                "Não foi possível ler os murais", systemImage: "exclamationmark.triangle", description: Text(error))
+            ContentUnavailableView {
+                Label("Não foi possível ler os murais", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(error)
+            } actions: {
+                Button("Tentar novamente") { Task { await model.load() } }
+            }
         } else if !model.isLoaded {
             Color.clear
         } else if model.entries.isEmpty {
