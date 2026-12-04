@@ -119,6 +119,7 @@ struct MenuBarPanelView: View {
                 Text(error)
             } actions: {
                 Button("Tentar novamente") { Task { await model.load() } }
+                    .disabled(model.isLoading)
             }
         } else if !model.isLoaded {
             Color.clear

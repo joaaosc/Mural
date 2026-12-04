@@ -16,6 +16,7 @@ final class MenuBarPanelModel {
     private(set) var selection = 0
     /// A leitura da biblioteca terminou, com ou sem erro.
     private(set) var isLoaded = false
+    private(set) var isLoading = false
     /// Por que a biblioteca não pôde ser lida; `nil` enquanto não houve falha.
     private(set) var loadError: String?
     let covers: BoardCoverService
@@ -78,6 +79,9 @@ final class MenuBarPanelModel {
     /// Só uma leitura que deu certo apaga as capas de murais que não existem mais: se a leitura falhou, não se sabe quais
     /// murais existem, e apagar por causa de um erro de leitura levaria capas de murais que estão lá.
     func load() async {
+        guard !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
         let listing: BoardLibraryListing
         do {
             listing = try await loadListing()

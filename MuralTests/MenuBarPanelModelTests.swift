@@ -263,6 +263,28 @@ struct MenuBarPanelModelTests {
 
     // MARK: Falha na listagem
 
+    @Test("Dois pedidos durante a mesma leitura só consultam a biblioteca uma vez")
+    func overlappingLoadsReadOnlyOnce() async throws {
+        let workspace = try await PanelWorkspace.make(boards: ["Ideias"])
+        var calls = 0
+        let model = workspace.makeModel(loadListing: {
+            calls += 1
+            try await Task.sleep(for: .milliseconds(100))
+            return try await workspace.library.listReport()
+        })
+
+        async let first: Void = model.load()
+        async let second: Void = model.load()
+        _ = await (first, second)
+
+        #expect(calls == 1)
+        #expect(!model.isLoading)
+        #expect(model.isLoaded)
+        #expect(model.loadError == nil)
+        #expect(model.entries.contains { $0.manifest.name == "Ideias" })
+        await workspace.finish()
+    }
+
     @Test("Uma falha desconhecida da listagem não mostra a descrição em inglês e pode ser tentada de novo")
     func unknownListingFailureUsesPortugueseMessageAndCanRetry() async throws {
         let workspace = try await PanelWorkspace.make(boards: ["Ideias"])
@@ -280,6 +302,7 @@ struct MenuBarPanelModelTests {
 
         await model.load()
 
+        #expect(!model.isLoading)
         #expect(model.loadError == ErrorMessage.message(for: injectedError))
         #expect(model.loadError != injectedError.localizedDescription)
         #expect(model.entries.isEmpty)
