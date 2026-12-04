@@ -376,4 +376,60 @@ struct WindowSessionStabilityTests {
         #expect(session.restorationPhase == .ready)
         await session.handleWindowWillClose()
     }
+
+    @Test("Edição que chega durante a gravação de saída é gravada antes de a janela fechar")
+    func editDuringLeaveFlushIsSavedBeforeClose() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Saída")
+        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
+        await makeReady(session)
+        _ = session.model?.importText("antes da saída")
+        session.captureBoardIfNeeded()
+        // A gravação de saída avisa `onPersisted` enquanto ainda espera a fila: a edição chega exatamente nessa espera.
+        var edited = false
+        session.onPersisted = { [weak session] _, _ in
+            guard !edited, let session else { return }
+            edited = true
+            _ = session.model?.importText("durante a saída")
+            session.captureBoardIfNeeded()
+        }
+
+        await session.handleWindowWillClose()
+
+        #expect(edited)
+        let titles = try #require(try await library.open(route)).board.items.map(\.title)
+        #expect(titles.contains { $0.contains("durante a saída") })
+    }
+
+    @Test("Uma segunda gravação de saída não responde \"tudo gravado\" com uma edição que chegou durante a primeira")
+    func secondLeaveFlushWaitsForEditDuringTheFirst() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Duas saídas")
+        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
+        await makeReady(session)
+        _ = session.model?.importText("antes da saída")
+        session.captureBoardIfNeeded()
+        var edited = false
+        session.onPersisted = { [weak session] _, _ in
+            guard !edited, let session else { return }
+            edited = true
+            _ = session.model?.importText("durante a primeira")
+            session.captureBoardIfNeeded()
+        }
+
+        let first = Task { await session.flushAndPrepareToLeave() }
+        let second = Task { await session.flushAndPrepareToLeaveSuccessfully() }
+        let saved = await second.value
+        let titles = try #require(try await library.open(route)).board.items.map(\.title)
+        await first.value
+
+        #expect(edited)
+        #expect(saved)
+        #expect(titles.contains { $0.contains("durante a primeira") }, "\"tudo gravado\" só depois de a edição chegar ao disco")
+        await session.handleWindowWillClose()
+    }
 }

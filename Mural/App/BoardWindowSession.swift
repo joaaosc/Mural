@@ -232,6 +232,8 @@ final class BoardWindowSession {
     @ObservationIgnored private var pendingAutosaveDebounce: Task<Void, Never>?
     @ObservationIgnored private var sessionPipeline: Task<Void, Never>?
     @ObservationIgnored private var leaveFlushTask: Task<Void, Never>?
+    /// A `mutationSequence` que a última gravação de saída entregou à fila e viu gravada.
+    @ObservationIgnored private var leaveFlushedSequence: UInt64?
     @ObservationIgnored private var windowCloseTask: Task<Void, Never>?
     @ObservationIgnored private var windowCloseHandled = false
     /// O fechamento começou e ainda não terminou: a última edição pode não ter chegado à sessão de domínio.
@@ -856,6 +858,8 @@ final class BoardWindowSession {
         await flushAndPrepareToLeave()
         // `markClosed` e a saída do registro vêm depois: nenhuma cópia da importação sobra no disco.
         await photoTask?.value
+        // O que mudou nessa espera ainda não foi gravado, e `markClosed` cancela a gravação agendada para ele.
+        if photoTask != nil, mutationSequence != leaveFlushedSequence { await flushAndPrepareToLeave() }
     }
 
     // MARK: Importação e exportação
@@ -2845,19 +2849,30 @@ final class BoardWindowSession {
         if changed { captureBoardIfNeeded() }
     }
 
+    /// Uma mudança pode chegar enquanto a gravação de saída espera a fila (o iCloud, uma importação que termina) ou depois de
+    /// ela conferir tudo e antes de quem esperava voltar; ao fechar, `markClosed` cancelaria a gravação agendada para ela.
+    /// Por isso grava de novo enquanto houver mudança que nenhuma gravação de saída viu. O teto impede que uma sequência sem
+    /// fim de mudanças prenda a saída; o que sobra deixa a janela suja, e a saída não responde "tudo gravado".
     func flushAndPrepareToLeave() async {
-        guard !isClosed else { return }
-        if let leaveFlushTask {
-            await leaveFlushTask.value
-            return
+        for _ in 0..<4 {
+            guard !isClosed else { return }
+            let task = leaveFlushTask ?? startLeaveFlush()
+            await task.value
+            guard !autosaveFailed, mutationSequence != leaveFlushedSequence else { return }
         }
+        if !isClosed { isDirty = true }
+    }
+
+    /// A tarefa se tira de `leaveFlushTask` ao acabar: quem volta da espera depois disso começa outra, em vez de esperar de
+    /// novo uma que já terminou.
+    private func startLeaveFlush() -> Task<Void, Never> {
         let task = Task { @MainActor [weak self] in
             guard let self else { return }
             await self.performFlushAndPrepareToLeave()
+            self.leaveFlushTask = nil
         }
         leaveFlushTask = task
-        await task.value
-        leaveFlushTask = nil
+        return task
     }
 
     func flushAndPrepareToLeaveSuccessfully() async -> Bool {
@@ -2916,7 +2931,10 @@ final class BoardWindowSession {
     /// chamada à sessão de domínio passa por `sessionPipeline`: um flush paralelo a um
     /// `update` faria a sessão recusar a mutação e mostrar um erro falso.
     private func performFlushAndPrepareToLeave() async {
-        guard let domainSession else { return }
+        guard let domainSession else {
+            leaveFlushedSequence = mutationSequence
+            return
+        }
         // A forma nas alças entra no que vai ser gravado (saída do app, cópia, envio do arquivo).
         ink.commitPendingShape()
         commitCaptionDrafts()
@@ -2926,6 +2944,7 @@ final class BoardWindowSession {
         recordCanvas(canvas)
         pendingAutosaveDebounce?.cancel()
         pendingAutosaveDebounce = nil
+        let sequence = mutationSequence
         enqueueAutosave()
         isSaving = true
         defer { isSaving = false }
@@ -2935,6 +2954,7 @@ final class BoardWindowSession {
             return
         }
         isDirty = await domainSession.isDirty
+        leaveFlushedSequence = sequence
         // Sem nada a gravar, a fila não passou pela finalização: os arquivos soltos por `endUndoHistory()` saem aqui, conferidos
         // com a versão gravada, como depois de uma gravação.
         if !isDirty, let lastPersistedBoard {
