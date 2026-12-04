@@ -1,4 +1,5 @@
 import AppIntents
+import AppKit
 import MuralKit
 import Testing
 
@@ -12,8 +13,7 @@ struct OpenBoardIntentTests {
         let env = try SyncEnvironment()
         defer { env.removeFiles() }
         let id = try await env.seed(name: "Nome atual", items: [])
-        var windowRequests = 0
-        env.tabs.registerWindowOpener { windowRequests += 1 }
+        let opener = DeferredWindowOpener(tabs: env.tabs)
         let tab = try #require(env.tabs.open(.saved(id), title: "Nome atual"))
         let intent = OpenBoardIntent(tabs: env.tabs, library: env.library)
         intent.target = BoardEntity(id: id.rawValue, name: "Nome antigo")
@@ -23,7 +23,25 @@ struct OpenBoardIntentTests {
         #expect(env.tabs.selected?.id == tab.id)
         #expect(env.tabs.tabs.count == 1)
         #expect(env.tabs.selected?.title == "Nome atual")
-        #expect(windowRequests == 1)
+        #expect(opener.requests == 1)
+        await env.finish()
+    }
+
+    @Test("Aberta a frio, a ação espera a janela antes de abrir a aba: a restauração das abas guardadas ainda vê o modelo vazio")
+    func waitsForTheWindowBeforeOpening() async throws {
+        let env = try SyncEnvironment()
+        defer { env.removeFiles() }
+        let id = try await env.seed(name: "Viagem", items: [])
+        let opener = DeferredWindowOpener(tabs: env.tabs)
+        let intent = OpenBoardIntent(tabs: env.tabs, library: env.library)
+        intent.target = BoardEntity(id: id.rawValue, name: "Viagem")
+
+        _ = try await intent.perform()
+
+        await waitUntil("a janela se prender") { opener.tabsWereEmptyAtAttach != nil }
+        #expect(opener.tabsWereEmptyAtAttach == true)
+        #expect(env.tabs.tabs.map(\.boardID) == [id])
+        #expect(env.tabs.selected?.boardID == id)
         await env.finish()
     }
 
@@ -44,5 +62,28 @@ struct OpenBoardIntentTests {
 
         #expect(env.tabs.tabs.isEmpty)
         #expect(windowRequests == 0)
+    }
+}
+
+/// A janela do mural numa abertura a frio: o pedido de abrir só a prende ao modelo depois de alguns milissegundos (fora da
+/// tela, nunca ativada) e anota se já havia abas nesse instante, que é quando a janela real restaura as abas guardadas.
+@MainActor
+final class DeferredWindowOpener {
+    private(set) var requests = 0
+    private(set) var tabsWereEmptyAtAttach: Bool?
+    private let window = NSWindow(
+        contentRect: NSRect(x: 0, y: 0, width: 200, height: 100), styleMask: [.titled], backing: .buffered, defer: true)
+
+    init(tabs: MuralTabs, delay: Duration = .milliseconds(150)) {
+        window.isReleasedWhenClosed = false
+        tabs.registerWindowOpener { [weak self, weak tabs] in
+            self?.requests += 1
+            Task { @MainActor in
+                do { try await Task.sleep(for: delay) } catch { return }
+                guard let self, let tabs else { return }
+                self.tabsWereEmptyAtAttach = tabs.tabs.isEmpty
+                _ = tabs.attach(self.window)
+            }
+        }
     }
 }

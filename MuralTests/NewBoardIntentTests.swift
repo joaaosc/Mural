@@ -11,8 +11,7 @@ struct NewBoardIntentTests {
     func createsAndOpensBoard(name: String) async throws {
         let env = try SyncEnvironment()
         defer { env.removeFiles() }
-        var windowRequests = 0
-        env.tabs.registerWindowOpener { windowRequests += 1 }
+        let opener = DeferredWindowOpener(tabs: env.tabs)
         let intent = NewBoardIntent(tabs: env.tabs)
         intent.name = name
 
@@ -22,7 +21,9 @@ struct NewBoardIntentTests {
         let snapshot = try #require(try await env.library.open(selected.route))
         #expect(snapshot.manifest.name == (name == "   " ? "Mural sem título" : "Viagem"))
         #expect(env.tabs.tabs.count == 1)
-        #expect(windowRequests == 1)
+        await waitUntil("a janela se prender") { opener.tabsWereEmptyAtAttach != nil }
+        #expect(opener.requests == 1)
+        #expect(opener.tabsWereEmptyAtAttach == true, "a aba só abre depois da janela, que restaura as abas guardadas")
         await env.finish()
     }
 }

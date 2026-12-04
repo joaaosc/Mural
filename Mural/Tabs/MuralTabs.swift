@@ -493,6 +493,17 @@ final class MuralTabs {
         }
     }
 
+    /// Pede a janela e espera ela se prender ao modelo, até o prazo. Numa abertura a frio, a janela restaura as abas guardadas ao
+    /// se prender, se o modelo ainda está vazio: abrir uma aba antes disso pularia a restauração e a próxima gravação
+    /// apagaria o conjunto da pessoa. Vencido o prazo, devolve assim mesmo (abrir sem a restauração é melhor que falhar).
+    func waitForWindow(timeout: Duration = .seconds(5)) async {
+        showWindow()
+        let deadline = ContinuousClock.now + timeout
+        while window == nil, ContinuousClock.now < deadline {
+            do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+        }
+    }
+
     /// Visualizar › Mostrar Todos os Murais: a janela com a barra lateral aberta.
     func showAllMurals() {
         isSidebarVisible = true

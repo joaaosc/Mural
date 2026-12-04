@@ -27,8 +27,8 @@ struct OpenBoardIntent: OpenIntent {
         else {
             throw BoardLibraryError.unavailableRoute(.saved(BoardID(target.id)))
         }
+        await tabs.waitForWindow()
         tabs.open(entry.route, title: entry.manifest.name)
-        tabs.showWindow()
         return .result()
     }
 }

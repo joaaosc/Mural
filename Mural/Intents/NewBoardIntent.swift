@@ -20,8 +20,8 @@ struct NewBoardIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
+        await tabs.waitForWindow()
         try await tabs.createBoard(named: name)
-        tabs.showWindow()
         return .result()
     }
 }
