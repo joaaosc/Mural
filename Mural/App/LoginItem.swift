@@ -80,6 +80,7 @@ final class LoginItemModel {
     /// deixá-lo à espera da permissão. Se o sistema recusar, guarda o motivo em ``errorMessage``; o estado relido também
     /// vale nesse caso, porque o motivo pode ser um estado que mudou por fora (já registrado, por exemplo).
     func setOn(_ on: Bool) {
+        var failure: NSError?
         do {
             if on {
                 try service.register()
@@ -89,14 +90,18 @@ final class LoginItemModel {
             errorMessage = nil
         } catch {
             _ = ErrorMessage.message(for: error)
-            let serviceError = error as NSError
-            if serviceError.domain == SMAppServiceErrorDomain, serviceError.code == kSMErrorLaunchDeniedByUser {
-                errorMessage = "Permita o Buvard em Ajustes do Sistema › Geral › Itens de Início de Sessão para abrir ao iniciar sessão."
-            } else {
-                errorMessage = "Não foi possível mudar a abertura ao iniciar sessão. Tente novamente."
-            }
+            failure = error as NSError
         }
         refresh()
+        guard let failure else { return }
+        // A orientação de permissão também vale quando o sistema deixou o registro à espera da pessoa (relido acima), mesmo
+        // que o código do erro seja outro: há relatos de "Operation not permitted" (código 1) nesse caso.
+        let deniedByUser = failure.domain == SMAppServiceErrorDomain && failure.code == kSMErrorLaunchDeniedByUser
+        if deniedByUser || (on && needsApproval) {
+            errorMessage = "Permita o Buvard em Ajustes do Sistema › Geral › Itens de Início de Sessão para abrir ao iniciar sessão."
+        } else {
+            errorMessage = "Não foi possível mudar a abertura ao iniciar sessão. Tente novamente."
+        }
     }
 
     /// Leva a pessoa a Ajustes do Sistema › Itens de Início de Sessão, onde ela permite o Buvard.

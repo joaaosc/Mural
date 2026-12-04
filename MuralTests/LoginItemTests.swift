@@ -13,6 +13,8 @@ private final class FakeLoginItemService: LoginItemService {
     /// permitir nos Ajustes do Sistema.
     var statusAfterRegister: SMAppService.Status = .enabled
     var registerError: (any Error)?
+    /// O estado que o sistema passa a ter quando o `register()` falha (a pessoa pode ter mudado a opção por fora).
+    var statusAfterFailedRegister: SMAppService.Status?
     var unregisterError: (any Error)?
     private(set) var registerCalls = 0
     private(set) var unregisterCalls = 0
@@ -24,7 +26,10 @@ private final class FakeLoginItemService: LoginItemService {
 
     func register() throws {
         registerCalls += 1
-        if let registerError { throw registerError }
+        if let registerError {
+            if let statusAfterFailedRegister { status = statusAfterFailedRegister }
+            throw registerError
+        }
         status = statusAfterRegister
     }
 
@@ -47,6 +52,8 @@ private struct FakeLoginItemError: LocalizedError {
 @Suite("Abrir ao Iniciar Sessão")
 @MainActor
 struct LoginItemTests {
+    private static let permissionMessage =
+        "Permita o Buvard em Ajustes do Sistema › Geral › Itens de Início de Sessão para abrir ao iniciar sessão."
     private static let failureMessage =
         "Não foi possível mudar a abertura ao iniciar sessão. Tente novamente."
 
@@ -230,6 +237,19 @@ struct LoginItemTests {
         #expect(model.errorMessage == expected)
         #expect(model.status == .notRegistered)
         #expect(service.registerCalls == 1)
+    }
+
+    @Test("Uma recusa com outro código orienta a permissão quando o estado relido pede a aprovação da pessoa")
+    func failureWaitingForApprovalExplainsPermission() {
+        let service = FakeLoginItemService()
+        service.registerError = NSError(domain: SMAppServiceErrorDomain, code: 1)
+        service.statusAfterFailedRegister = .requiresApproval
+        let model = LoginItemModel(service: service)
+
+        model.setOn(true)
+
+        #expect(model.errorMessage == Self.permissionMessage)
+        #expect(model.needsApproval)
     }
 
     // MARK: Atualizar
