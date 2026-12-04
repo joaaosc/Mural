@@ -42,7 +42,7 @@ struct TutorialPage: Equatable {
         TutorialPage(
             symbol: "text.document", title: "Editor de texto",
             text: "Abra o editor pelo menu Janela ou pelo painel para escrever com calma. Depois, "
-                + "\"Colar no mural\" leva o texto para o mural que você escolher."),
+                + "\"Colar no Mural\" leva o texto para o mural que você escolher."),
         TutorialPage(
             symbol: "icloud", title: "iCloud e compartilhar",
             text: "Guarde murais no iCloud para vê-los em outros Macs e convide pessoas pelo botão "
@@ -56,7 +56,7 @@ struct TutorialView: View {
 
     @State private var index = 0
     @AppStorage(TutorialPreference.showsButtonKey) private var showsButton = true
-    /// O sistema põe o foco do teclado no primeiro controle da folha ("Não mostrar este botão"), e no macOS 27 o foco de um botão
+    /// O sistema põe o foco do teclado no primeiro controle da folha ("Não mostrar o botão de ajuda"), e no macOS 27 o foco de um botão
     /// de link é um retângulo azul-claro em volta dele (medido em 09/11). O foco nasce no botão de avançar; o link continua ao
     /// alcance do Tab.
     @FocusState private var isNextFocused: Bool
@@ -96,7 +96,7 @@ struct TutorialView: View {
             .accessibilityIdentifier("tutorial-page-dots")
 
             HStack {
-                Button("Não mostrar este botão") {
+                Button("Não mostrar o botão de ajuda") {
                     showsButton = false
                     onClose()
                 }
