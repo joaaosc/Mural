@@ -119,7 +119,7 @@ final class MenuBarPanelUITests: XCTestCase {
         XCTAssertTrue(window.waitForExistence(timeout: 10), "a janela do editor se chama Editor do Buvard")
         XCTAssertTrue(window.descendants(matching: .any)["text-editor-window"].firstMatch.exists, "com o editor de texto")
         XCTAssertTrue(window.descendants(matching: .any)["text-editor-word-count"].firstMatch.exists)
-        XCTAssertTrue(window.buttons["Colar no mural…"].firstMatch.exists, "o botão Colar no mural… está na barra")
+        XCTAssertTrue(window.buttons["Colar no Mural…"].firstMatch.exists, "o botão Colar no Mural… está na barra")
         XCTAssertTrue(editor.menuBars.firstMatch.exists, "com o editor na frente, o menu da barra é o dele")
         let text = window.textViews.firstMatch.value as? String ?? ""
         XCTAssertTrue(text.isEmpty, "o editor abre vazio: \(text)")

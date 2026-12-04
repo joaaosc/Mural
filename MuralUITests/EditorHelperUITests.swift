@@ -159,7 +159,7 @@ final class EditorHelperUITests: XCTestCase {
         XCTAssertTrue(menuTitles.contains(helperName), "o menu do app deveria ter o nome do auxiliar: \(menuTitles)")
         XCTAssertTrue(menuTitles.contains("Formatar"), "o auxiliar deveria ter o menu Formatar: \(menuTitles)")
 
-        // O editor completo: o campo, a contagem de palavras e a barra com "Colar no mural…".
+        // O editor completo: o campo, a contagem de palavras e a barra com "Colar no Mural…".
         XCTAssertTrue(window.descendants(matching: .any)["text-editor-window"].firstMatch.waitForExistence(timeout: 5))
         let field = window.textViews.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5), "o campo de texto do editor")
@@ -169,7 +169,7 @@ final class EditorHelperUITests: XCTestCase {
         let threeWords = NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", "3 palavras", "3 palavras")
         let counted = XCTNSPredicateExpectation(predicate: threeWords, object: count)
         XCTAssertEqual(XCTWaiter.wait(for: [counted], timeout: 5), .completed, "a contagem acompanha o texto")
-        XCTAssertTrue(window.buttons["Colar no mural…"].firstMatch.exists, "o botão Colar no mural… está na barra")
+        XCTAssertTrue(window.buttons["Colar no Mural…"].firstMatch.exists, "o botão Colar no Mural… está na barra")
         attachScreen("Editor do Buvard com o editor completo")
 
         // Abrir de novo pelo Buvard traz o mesmo auxiliar para a frente, com o texto: nunca uma segunda cópia.
