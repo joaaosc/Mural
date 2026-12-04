@@ -225,10 +225,12 @@ enum ThemePalette: String, CaseIterable, Identifiable, Sendable {
 final class ThemeStore {
     static let shared: ThemeStore = {
         let store = ThemeStore()
-        // Sair do app no meio de um ajuste do tema próprio não o perde. O aviso chega na linha principal, antes de o app
-        // encerrar; a loja do app vive enquanto ele, então o observador nunca é removido.
+        // Sair do app no meio de um ajuste do tema próprio não o perde. `queue: .main` garante a linha principal (com `nil`, o
+        // bloco rodaria na thread de quem posta, e o `assumeIsolated` derrubaria o app se não fosse a principal); postado da
+        // principal, o bloco roda na hora, antes de o app encerrar (medido). A loja vive enquanto o app, então o observador
+        // nunca é removido.
         _ = NotificationCenter.default.addObserver(
-            forName: NSApplication.willTerminateNotification, object: nil, queue: nil
+            forName: NSApplication.willTerminateNotification, object: nil, queue: .main
         ) { _ in
             MainActor.assumeIsolated { store.persistPendingAdjustment() }
         }
