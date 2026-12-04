@@ -328,22 +328,50 @@ public actor BoardSyncCoordinator {
     }
 
     /// O registro a enviar para `id` (`SyncCore.record`), ou `nil` se o mural não é acompanhado, nada dele pode ser enviado
-    /// (`canSend`) ou o que o registro representa já não existe aqui.
+    /// (`canSend`) ou o que o registro representa já não existe aqui. O registro de um arquivo de mídia leva a cópia sem
+    /// localização (`outgoingCopy(of:for:)`), nunca o arquivo de `Items/`.
     /// - Throws: `CardRecordMappingError.recordTooLarge` se o cartão passa do limite do iCloud. O cartão sai das pendências até o
-    ///   conteúdo mudar e o mural ganha `SyncIssue.recordTooLarge`.
+    ///   conteúdo mudar e o mural ganha `SyncIssue.recordTooLarge`. O erro da limpeza do arquivo de mídia, que deixa o registro
+    ///   pendente sem subir nada.
     public func record(for id: CloudRecordID) async throws -> CloudRecord? {
         guard let boardID = CloudSchema.boardID(fromZoneName: id.zone.name), let state = try await loadState(for: boardID),
             canSend(state, for: boardID), let snapshot = await host.localBoard(boardID)
         else { return nil }
         do {
-            return try SyncCore.record(
-                for: id, state: state, local: snapshot.board, name: snapshot.name, itemsDirectory: snapshot.itemsDirectory)
+            guard
+                var record = try SyncCore.record(
+                    for: id, state: state, local: snapshot.board, name: snapshot.name, itemsDirectory: snapshot.itemsDirectory)
+            else { return nil }
+            if let media = CardRecordMapping.mediaFile(from: record) {
+                record.fields[CloudSchema.Key.file.rawValue] = .asset(try await outgoingCopy(of: media.url, for: id))
+            }
+            return record
         } catch CardRecordMappingError.recordTooLarge(let itemID) {
             if let item = snapshot.board.item(id: itemID) {
                 oversizedCards[boardID, default: [:]][itemID] = SharedFieldPolicy.shared(item)
             }
             throw CardRecordMappingError.recordTooLarge(itemID)
         }
+    }
+
+    /// A cópia do arquivo de `Items/` que sobe ao iCloud, sem a localização (`MediaPrivacyScrubber`, a limpeza da cópia para
+    /// outras pessoas). Vale também no banco privado: um mural pode ser compartilhado a qualquer momento, e o que já subiu iria
+    /// junto. O arquivo de `Items/` não muda.
+    ///
+    /// Fica na pasta de preparo do banco, e não numa temporária, porque o motor só lê o arquivo quando envia o lote.
+    private func outgoingCopy(of file: URL, for id: CloudRecordID) async throws -> URL {
+        let copy = outgoingURL(for: id)
+        try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? FileManager.default.removeItem(at: copy)
+        try FileManager.default.copyItem(at: file, to: copy)
+        try await MediaPrivacyScrubber.removeLocation(fromFileAt: copy)
+        return copy
+    }
+
+    /// Onde fica a cópia de envio do registro: uma pasta por zona, com o nome do arquivo (já conferido por `SyncCore.record`).
+    private func outgoingURL(for id: CloudRecordID) -> URL {
+        store.outgoingMediaDirectory(for: scope).appendingPathComponent(id.zone.name, isDirectory: true)
+            .appendingPathComponent(id.name, isDirectory: false)
     }
 
     // MARK: Eventos do motor

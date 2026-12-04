@@ -163,6 +163,12 @@ public actor SyncMetadataStore {
         self.directory = directory
     }
 
+    /// A pasta de preparo do banco: as cópias sem localização dos arquivos que sobem ao iCloud esperam aqui o envio
+    /// (`BoardSyncCoordinator.record(for:)`). Fica fora de `Items/`, que o iCloud nunca muda.
+    nonisolated func outgoingMediaDirectory(for scope: CloudDatabaseScope) -> URL {
+        directory.appendingPathComponent("outgoing-\(scope.rawValue)", isDirectory: true)
+    }
+
     // MARK: Estado de cada mural
 
     /// O estado do mural, ou `nil` se este Mac ainda não sabe nada dele.
