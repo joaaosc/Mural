@@ -11,7 +11,11 @@ public enum ErrorMessage {
     public static func message(for error: any Error) -> String {
         let type = String(reflecting: type(of: error))
         let detail = String(describing: error)
-        logger.error("Erro exibido: \(type, privacy: .private): \(detail, privacy: .private)")
+        // Tipo, domínio e código não identificam a pessoa e deixam o registro do TestFlight útil; o detalhe pode ter caminhos.
+        let nsError = error as NSError
+        logger.error(
+            "Erro exibido: \(type, privacy: .public) (\(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)): \(detail, privacy: .private)"
+        )
         if let error = error as? any PortugueseLocalizedError {
             return error.errorDescription ?? fallback
         }
