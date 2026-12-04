@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A barra de ferramentas do editor de texto, em grupos como a do Notas e a do Pages: o estilo do parágrafo; as ênfases (negrito,
 /// itálico, tachado, código e marca-texto); as listas; citação, bloco de código e link; a fonte, o Inserir e as transformações do
-/// texto; à direita "Colar no mural…".
+/// texto; à direita "Colar no Mural…".
 ///
 /// Os botões de estilo são de ligar e desligar: ficam acesos quando a seleção está no estilo (`MarkdownFormattingState`) e, ao
 /// clicar, alternam. O vidro dos itens é o da barra do sistema: nada aqui leva `glassEffect`. Com a janela estreita, o sistema
@@ -76,7 +76,7 @@ struct TextEditorToolbar: ToolbarContent {
         }
         .visibilityPriority(.low)
         ToolbarItem(placement: .primaryAction) {
-            Button("Colar no mural…", systemImage: "arrow.down.doc", action: actions.requestPaste)
+            Button("Colar no Mural…", systemImage: "arrow.down.doc", action: actions.requestPaste)
                 .labelStyle(.titleAndIcon)
                 .buttonStyle(.borderedProminent)
                 .disabled(!actions.canPaste)

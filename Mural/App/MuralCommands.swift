@@ -47,7 +47,7 @@ struct MuralCommands: Commands {
                     "O esquema foi gravado no ambiente de desenvolvimento. "
                         + "Publique-o em produção no CloudKit Console (Deploy Schema Changes).")
             } catch {
-                sync.postSchemaNotice("Não foi possível preparar o esquema: \(error.localizedDescription)")
+                sync.postSchemaNotice("Não foi possível preparar o esquema: \(ErrorMessage.message(for: error))")
             }
         }
     }
