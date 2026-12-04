@@ -94,6 +94,8 @@ public enum CardRecordMapping {
         values[.tags] = shared.tags.isEmpty ? nil : .data(try SyncJSON.encode(shared.tags))
         // Idem para os destaques de PDF (formato 19).
         values[.highlights] = shared.highlights.isEmpty ? nil : .data(try SyncJSON.encode(shared.highlights))
+        // Só a marca verdadeira vira campo, como no arquivo: o registro de um cartão de título automático fica igual ao de antes.
+        values[.titleSetByUser] = shared.titleSetByUser ? .int(1) : nil
 
         guard values.values.reduce(0, { $0 + payloadBytes(of: $1) }) <= maximumFieldBytes else {
             throw CardRecordMappingError.recordTooLarge(item.id)
@@ -187,7 +189,8 @@ public enum CardRecordMapping {
             highlights: PDFHighlight.normalize(try reader.json(PDFHighlightList.self, .highlights)?.highlights ?? []),
             attachments: attachments,
             folderPosition: folderPosition,
-            size: size)
+            size: size,
+            titleSetByUser: (try reader.int(.titleSetByUser) ?? 0) != 0)
         // Camada NaN ou infinita, que só um registro corrompido traz, vira `nil` (a ordem padrão): o `JSONEncoder` recusa esses números.
         return .card(SharedFieldPolicy.shared(item), layer: try reader.double(.layer).flatMap { $0.isFinite ? $0 : nil })
     }

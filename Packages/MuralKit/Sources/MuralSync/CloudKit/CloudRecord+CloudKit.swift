@@ -101,7 +101,7 @@ extension CloudSchema.Key {
     /// do formato é inteira; datas (`createdAt`), posições, camada, posição na pasta e tamanho são Double.
     var numberKind: NumberKind? {
         switch self {
-        case .formatVersion: .integer
+        case .formatVersion, .titleSetByUser: .integer
         case .createdAt, .x, .y, .layer, .folderX, .folderY, .width, .height: .floatingPoint
         case .kind, .title, .parentID, .fileName, .text, .caption, .stickyColor, .colorTag, .tag, .checklist, .imageMetadata, .link,
             .reminder, .music, .contact, .attachments, .name, .file, .cardID, .tags, .fromID, .toID, .head, .color, .fileReference,
@@ -121,7 +121,7 @@ extension CloudSchema.RecordType {
             [
                 .kind, .title, .createdAt, .parentID, .x, .y, .layer, .folderX, .folderY, .fileName, .text, .caption, .stickyColor,
                 .colorTag, .tag, .checklist, .imageMetadata, .link, .reminder, .music, .contact, .attachments, .width, .height,
-                .formatVersion, .tags, .fileReference, .appLink, .highlights,
+                .formatVersion, .tags, .fileReference, .appLink, .highlights, .titleSetByUser,
             ]
         case .freeText:
             [.text, .x, .y, .createdAt, .width, .height, .formatVersion]

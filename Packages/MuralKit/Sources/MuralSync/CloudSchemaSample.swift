@@ -96,7 +96,8 @@ public enum CloudSchemaSample {
                 caption: "Legenda da imagem.",
                 imageMetadata: ImageMetadata(
                     pixelWidth: 1600, pixelHeight: 1200, fileSizeBytes: 345_678, colorProfile: "Display P3",
-                    palette: [PaletteColor(red: 0.9, green: 0.8, blue: 0.7), PaletteColor(red: 0.1, green: 0.2, blue: 0.3)])),
+                    palette: [PaletteColor(red: 0.9, green: 0.8, blue: 0.7), PaletteColor(red: 0.1, green: 0.2, blue: 0.3)]),
+                titleSetByUser: true),
             BoardItem(
                 kind: .reminder, title: "Lembrete de exemplo", createdAt: date(7), position: place(2, 1),
                 reminder: ReminderSnapshot(

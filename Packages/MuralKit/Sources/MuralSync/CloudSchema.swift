@@ -68,5 +68,8 @@ public enum CloudSchema {
         case highlights
         // Diagrama, desde o formato 20: o `BoardDiagram` inteiro, em JSON (ele também usa `formatVersion`).
         case diagram
+        // Cartão: o título foi dado pela pessoa (`1`). Fica de fora quando é automático. Não sobe o formato: um app que não conhece a
+        // chave não a lê nem a apaga ao regravar o cartão (`CloudRecord.makeCKRecord` só apaga as chaves que conhece).
+        case titleSetByUser
     }
 }

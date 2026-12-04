@@ -315,6 +315,22 @@ struct BoardSyncCoordinatorTests {
         #expect(Set(state.layers.keys) == Set(board.items.map(\.id)))
     }
 
+    @Test("Foto com título dado pela pessoa: depois do envio aceito, nada volta à fila e a base guarda a marca")
+    func userTitledPhotoIsNotResentAfterConfirmation() async throws {
+        let photo = BoardItem(
+            kind: .image, title: "Praia", createdAt: SyncFixtures.otherFractionalDate, position: BoardPoint(x: 50, y: 50),
+            fileName: Self.imageFile, titleSetByUser: true)
+        let setup = try await makeSetup(board: Board(items: [photo]), files: [Self.imageFile])
+        defer { cleanUp(setup) }
+
+        let pending = try await setup.coordinator.startTracking(setup.boardID, cloud: setup.cloud)
+        #expect(pending.contains(.save(setup.recordID(photo))))
+
+        // Sem a marca no registro, a base voltava sem ela e o cartão era reenviado a cada resposta do iCloud.
+        #expect(try await accept(pending, in: setup).isEmpty)
+        #expect(try await storedState(setup).base.items.first { $0.id == photo.id }?.titleSetByUser == true)
+    }
+
     @Test("Apagar aqui: o iCloud confirma o apagamento e a base esquece o cartão, o arquivo e o dono dele")
     func confirmedDeletionsLeaveTheBase() async throws {
         let note = makeNote()
