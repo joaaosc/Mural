@@ -140,6 +140,28 @@ struct MediaLocationSyncTests {
         #expect(error.map { CloudKitMapping.dropsPendingSave(after: $0) } == true, "o motor de verdade adiaria o vídeo sem fim")
     }
 
+    @Test("HEIC com GPS: a limpeza não recomprime (mesmas dimensões, mesmos pixels, tamanho próximo do original)")
+    func heicIsNotRecompressed() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("MuralHEIC-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let original = root.appendingPathComponent("original.heic")
+        // Ruído: uma nova compressão HEVC (com perda) mudaria os pixels; a cópia sem recompressão os mantém.
+        try writeImage(original, type: .heic, noise: true)
+        let cleaned = root.appendingPathComponent("limpa.heic")
+        try FileManager.default.copyItem(at: original, to: cleaned)
+
+        try await MediaPrivacyScrubber.removeLocation(fromFileAt: cleaned)
+
+        #expect(try !hasGPS(cleaned))
+        let before = try decodedPixels(original)
+        let after = try decodedPixels(cleaned)
+        #expect(after.width == before.width && after.height == before.height)
+        #expect(after.bytes == before.bytes, "os pixels mudaram: a limpeza recomprimiu a imagem")
+        let sizes = try [original, cleaned].map { try #require(FileManager.default.attributesOfItem(atPath: $0.path)[.size] as? Int) }
+        #expect(abs(sizes[1] - sizes[0]) * 10 < sizes[0], "tamanho \(sizes[1]) longe do original \(sizes[0])")
+    }
+
     @Test("A cópia de envio some quando o iCloud confirma o envio")
     func outgoingCopyIsRemovedAfterSend() async throws {
         let name = "foto.jpg"
@@ -174,14 +196,22 @@ struct MediaLocationSyncTests {
 
 // MARK: Apoio
 
-/// Uma imagem de verdade com GPS.
-private func writeImage(_ url: URL, type: UTType) throws {
+/// Uma imagem de verdade com GPS, de uma cor só ou, com `noise`, de pixels pseudoaleatórios (sempre os mesmos).
+private func writeImage(_ url: URL, type: UTType, noise: Bool = false) throws {
     let context = try #require(
         CGContext(
             data: nil, width: 64, height: 48, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
     context.setFillColor(CGColor(red: 0.8, green: 0.2, blue: 0.2, alpha: 1))
     context.fill(CGRect(x: 0, y: 0, width: 64, height: 48))
+    if noise, let base = context.data {
+        let bytes = base.bindMemory(to: UInt8.self, capacity: context.bytesPerRow * context.height)
+        var seed: UInt32 = 12_345
+        for index in 0..<(context.bytesPerRow * context.height) {
+            seed = seed &* 1_103_515_245 &+ 12_345
+            bytes[index] = UInt8(truncatingIfNeeded: seed >> 16)
+        }
+    }
     let image = try #require(context.makeImage())
     let destination = try #require(CGImageDestinationCreateWithURL(url as CFURL, type.identifier as CFString, 1, nil))
     let properties: [CFString: Any] = [
@@ -193,6 +223,19 @@ private func writeImage(_ url: URL, type: UTType) throws {
     CGImageDestinationAddImage(destination, image, properties as CFDictionary)
     #expect(CGImageDestinationFinalize(destination))
     #expect(try hasGPS(url), "a imagem de teste nasceu sem GPS")
+}
+
+/// A imagem decodificada em RGBA de 8 bits.
+private func decodedPixels(_ url: URL) throws -> (width: Int, height: Int, bytes: [UInt8]) {
+    let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
+    let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+    let context = try #require(
+        CGContext(
+            data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+    context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+    let data = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+    return (image.width, image.height, Array(UnsafeBufferPointer(start: data, count: image.width * image.height * 4)))
 }
 
 private func hasGPS(_ url: URL) throws -> Bool {
