@@ -14,11 +14,13 @@ struct MediaLocationSyncTests {
     private static let user = "ana"
 
     /// Um Mac com o mural de um cartão só, acompanhado no banco privado e com tudo pendente. `write` grava o arquivo em `Items/`.
-    private func makeMac(_ item: BoardItem, write: (URL) async throws -> Void) async throws -> (mac: TestMac, cloud: InMemoryCloud) {
+    private func makeMac(
+        _ item: BoardItem, alongside others: [BoardItem] = [], write: (URL) async throws -> Void
+    ) async throws -> (mac: TestMac, cloud: InMemoryCloud) {
         let cloud = InMemoryCloud()
         let boardID = BoardID()
         var board = Board()
-        board.add(item)
+        for item in [item] + others { board.add(item) }
         let mac = try await TestMac.make(user: Self.user, scope: .private, cloud: cloud, boardID: boardID, name: "Casa", board: board)
         try await write(mac.items.appendingPathComponent(try #require(item.fileName)))
         try await mac.engine.startZone(for: boardID)
@@ -85,20 +87,57 @@ struct MediaLocationSyncTests {
         #expect(try await hasLocation(local), "o arquivo de Items/ perdeu a localização")
     }
 
-    @Test("Limpeza que falha: nada sobe cru, o registro fica pendente e não sobra cópia crua fora de Items/")
-    func failedScrubUploadsNothing() async throws {
-        // Um .mov que não é vídeo: a regravação sem a localização não tem como dar certo.
-        let name = "quebrado.mov"
+    @Test("Vídeo sem localização que a regravação recusa (.avi) sobe como está, direto de Items/, sem cópia")
+    func videoWithoutLocationGoesAsIs() async throws {
+        let name = "filme.avi"
         let item = BoardItem(
             kind: .video, title: "Filme", createdAt: SyncFixtures.thirdFractionalDate, position: BoardPoint(x: 50, y: 50), fileName: name)
-        let (mac, cloud) = try await makeMac(item) { try Data("não é vídeo".utf8).write(to: $0) }
+        let (mac, cloud) = try await makeMac(item) { try Data("vídeo que o sistema não regrava".utf8).write(to: $0) }
         defer { try? FileManager.default.removeItem(at: mac.root) }
+        let local = mac.items.appendingPathComponent(name)
 
-        await #expect(throws: BoardLibraryError.videoLocationNotRemoved(name)) { try await mac.engine.sendChanges() }
+        let record = try #require(try await mac.coordinator.record(for: recordID(name, of: mac)))
+        #expect(CardRecordMapping.mediaFile(from: record)?.url == local, "o registro não aponta para o arquivo de Items/")
+        try await mac.engine.sendChanges()
 
-        #expect(await cloudFile(name, of: mac, in: cloud) == nil, "o arquivo subiu sem a limpeza")
-        #expect(await mac.engine.pending.contains(.save(recordID(name, of: mac))), "o registro saiu da fila")
+        let sent = try #require(await cloudFile(name, of: mac, in: cloud), "o vídeo não subiu")
+        #expect(try Data(contentsOf: sent) == Data(contentsOf: local))
+        #expect(copies(named: name, of: mac).isEmpty, "sobrou cópia fora de Items/")
+        #expect(await mac.coordinator.issues().isEmpty)
+    }
+
+    @Test("Localização que não sai: o arquivo fica fora, o resto do lote sobe, nada volta à fila e o mural ganha aviso")
+    func unremovableLocationStaysOffWithWarning() async throws {
+        // Um .mov com localização chamado de .m4b (audiolivro, da mesma família MPEG-4): o sistema lê a localização, mas a
+        // regravação sem recompressão não grava esse tipo.
+        let name = "viagem.m4b"
+        let item = BoardItem(
+            kind: .video, title: "Viagem", createdAt: SyncFixtures.thirdFractionalDate, position: BoardPoint(x: 50, y: 50), fileName: name)
+        let note = BoardItem(
+            kind: .sticky, title: "Lembrete", createdAt: SyncFixtures.thirdFractionalDate, position: BoardPoint(x: 10, y: 20),
+            text: "Lembrete", stickyColor: .yellow)
+        let (mac, cloud) = try await makeMac(item, alongside: [note]) { url in
+            let movie = url.deletingPathExtension().appendingPathExtension("mov")
+            try await writeMovie(movie)
+            try FileManager.default.moveItem(at: movie, to: url)
+        }
+        defer { try? FileManager.default.removeItem(at: mac.root) }
+        #expect(try await hasLocation(mac.items.appendingPathComponent(name)), "o vídeo de teste sem localização lida")
+
+        try await mac.engine.sendChanges()
+
+        #expect(await cloudFile(name, of: mac, in: cloud) == nil, "o vídeo subiu com a localização")
+        let records = await cloud.records(inZone: CloudSchema.zoneName(for: mac.boardID), owner: Self.user)
+        #expect(records.contains { $0.id.name == note.id.uuidString }, "o resto do lote não subiu")
+        #expect(!(try await mac.coordinator.pendingChanges(for: mac.boardID)).contains(.save(recordID(name, of: mac))))
+        #expect(try await mac.engine.sendChanges() == 0, "o vídeo voltou à fila")
+        #expect(
+            await mac.coordinator.issues()[mac.boardID]
+                == .other("“Viagem” não foi para o iCloud: não foi possível tirar a localização do arquivo."))
         #expect(copies(named: name, of: mac).isEmpty, "sobrou cópia crua fora de Items/")
+        // O motor de verdade tira da fila o que não se monta de vez, como o cartão grande demais.
+        let error = await #expect(throws: (any Error).self) { try await mac.coordinator.record(for: recordID(name, of: mac)) }
+        #expect(error.map { CloudKitMapping.dropsPendingSave(after: $0) } == true, "o motor de verdade adiaria o vídeo sem fim")
     }
 
     @Test("A cópia de envio some quando o iCloud confirma o envio")

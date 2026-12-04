@@ -127,7 +127,7 @@ public actor InMemorySyncEngine {
                         records.append(record)
                         continue
                     }
-                } catch CardRecordMappingError.recordTooLarge {}
+                } catch CardRecordMappingError.recordTooLarge, CardRecordMappingError.mediaLocationNotRemoved {}
                 // Fica na fila se a pessoa a gravou de novo enquanto o coordenador montava: ele pode ter lido o mural antes dela.
                 if saveBuilds.wasRequeued(id) { needsAnotherPass = true } else { pending.remove(change) }
             case .delete(let id):

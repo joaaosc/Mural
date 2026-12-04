@@ -194,6 +194,9 @@ public actor BoardSyncCoordinator {
     private var sendIssues: [BoardID: SyncIssue] = [:]
     /// Os cartões cujo registro estourou o limite, com o valor (forma compartilhada) que estourou.
     private var oversizedCards: [BoardID: [UUID: BoardItem]] = [:]
+    /// Os arquivos de mídia com localização que não sai, pelo nome, com o título do cartão para o aviso. Só em memória: ao reabrir,
+    /// o app tenta de novo.
+    private var unsendableMedia: [BoardID: [String: String]] = [:]
     /// Os registros ilegíveis ignorados de cada mural, até chegarem legíveis ou serem apagados.
     private var unreadableRecords: [BoardID: Set<String>] = [:]
 
@@ -330,11 +333,11 @@ public actor BoardSyncCoordinator {
     }
 
     /// O registro a enviar para `id` (`SyncCore.record`), ou `nil` se o mural não é acompanhado, nada dele pode ser enviado
-    /// (`canSend`) ou o que o registro representa já não existe aqui. O registro de um arquivo de mídia leva a cópia sem
-    /// localização (`outgoingCopy(of:for:)`), nunca o arquivo de `Items/`.
+    /// (`canSend`) ou o que o registro representa já não existe aqui. O arquivo de mídia com localização vai na cópia limpa
+    /// (`outgoingCopy(of:for:)`); sem localização, vai o de `Items/`, sem cópia.
     /// - Throws: `CardRecordMappingError.recordTooLarge` se o cartão passa do limite do iCloud. O cartão sai das pendências até o
-    ///   conteúdo mudar e o mural ganha `SyncIssue.recordTooLarge`. O erro da limpeza do arquivo de mídia, que deixa o registro
-    ///   pendente sem subir nada.
+    ///   conteúdo mudar e o mural ganha `SyncIssue.recordTooLarge`. `.mediaLocationNotRemoved` se o arquivo tem localização que
+    ///   não sai: ele fica fora das pendências enquanto um cartão o citar (até o app reabrir) e o mural ganha aviso.
     public func record(for id: CloudRecordID) async throws -> CloudRecord? {
         guard let boardID = CloudSchema.boardID(fromZoneName: id.zone.name), let state = try await loadState(for: boardID),
             canSend(state, for: boardID), let snapshot = await host.localBoard(boardID)
@@ -344,7 +347,7 @@ public actor BoardSyncCoordinator {
                 var record = try SyncCore.record(
                     for: id, state: state, local: snapshot.board, name: snapshot.name, itemsDirectory: snapshot.itemsDirectory)
             else { return nil }
-            if let media = CardRecordMapping.mediaFile(from: record) {
+            if let media = CardRecordMapping.mediaFile(from: record), await MediaPrivacyScrubber.hasLocation(media.url) {
                 record.fields[CloudSchema.Key.file.rawValue] = .asset(try await outgoingCopy(of: media.url, for: id))
             }
             return record
@@ -353,6 +356,10 @@ public actor BoardSyncCoordinator {
                 oversizedCards[boardID, default: [:]][itemID] = SharedFieldPolicy.shared(item)
             }
             throw CardRecordMappingError.recordTooLarge(itemID)
+        } catch CardRecordMappingError.mediaLocationNotRemoved(let fileName) {
+            let title = snapshot.board.items.first { $0.assetFileNames.contains(fileName) }?.title ?? ""
+            unsendableMedia[boardID, default: [:]][fileName] = title.isEmpty ? fileName : title
+            throw CardRecordMappingError.mediaLocationNotRemoved(fileName)
         }
     }
 
@@ -361,7 +368,8 @@ public actor BoardSyncCoordinator {
     /// junto. O arquivo de `Items/` não muda.
     ///
     /// Fica na pasta de preparo do banco, e não numa temporária, porque o motor só lê o arquivo quando envia o lote. Se a limpeza
-    /// falha, a cópia, ainda crua, é apagada e o erro sobe: o registro fica pendente, como num erro de leitura, e nada sobe cru.
+    /// falha, a cópia, ainda crua, é apagada e nada sobe (`CardRecordMappingError.mediaLocationNotRemoved`). Erro de disco ao copiar
+    /// é passageiro: o erro segue como veio e o registro fica na fila.
     private func outgoingCopy(of file: URL, for id: CloudRecordID) async throws -> URL {
         let copy = outgoingURL(for: id)
         try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -371,7 +379,7 @@ public actor BoardSyncCoordinator {
             try await MediaPrivacyScrubber.removeLocation(fromFileAt: copy)
         } catch {
             try? FileManager.default.removeItem(at: copy)
-            throw error
+            throw CardRecordMappingError.mediaLocationNotRemoved(id.name)
         }
         return copy
     }
@@ -571,13 +579,14 @@ public actor BoardSyncCoordinator {
 
     /// O que está impedindo cada mural de sincronizar, um por mural. Havendo vários, vale o mais grave: app mais novo, a gravação
     /// que falhou neste Mac, a espera pela primeira busca (`SyncIssue.awaitingFirstFetch`, só informativa), a recusa do iCloud, o
-    /// cartão grande demais e, por último, os registros ilegíveis.
+    /// cartão grande demais, o arquivo com localização que não sai e, por último, os registros ilegíveis.
     public func issues() -> [BoardID: SyncIssue] {
         var boards = newerAppBoards
         boards.formUnion(fullFetchBoards)
         boards.formUnion(awaitingFirstFetchBoards)
         boards.formUnion(sendIssues.keys)
         boards.formUnion(oversizedCards.keys)
+        boards.formUnion(unsendableMedia.keys)
         boards.formUnion(unreadableRecords.keys)
         var result: [BoardID: SyncIssue] = [:]
         for id in boards { result[id] = issue(for: id) }
@@ -673,6 +682,13 @@ public actor BoardSyncCoordinator {
         guard canSend(state, for: id), let snapshot = await host.localBoard(id) else { return [] }
         var pending = SyncCore.pendingChanges(
             state: state, local: snapshot.board, name: snapshot.name, itemsDirectory: snapshot.itemsDirectory)
+        if var unsendable = unsendableMedia[id] {
+            // O arquivo que nenhum cartão cita mais deixa de ser aviso.
+            let cited = Set(snapshot.board.items.flatMap(\.assetFileNames))
+            unsendable = unsendable.filter { cited.contains($0.key) }
+            unsendableMedia[id] = unsendable.isEmpty ? nil : unsendable
+            pending = pending.filter { if case .save(let record) = $0 { unsendable[record.name] == nil } else { true } }
+        }
         guard var oversized = oversizedCards[id] else { return pending }
 
         let current = Dictionary(
@@ -770,6 +786,7 @@ public actor BoardSyncCoordinator {
         suspendedBoards.remove(id)
         sendIssues[id] = nil
         oversizedCards[id] = nil
+        unsendableMedia[id] = nil
         unreadableRecords[id] = nil
     }
 
@@ -779,6 +796,9 @@ public actor BoardSyncCoordinator {
         if awaitingFirstFetchBoards.contains(id) { return .awaitingFirstFetch }
         if let issue = sendIssues[id] { return issue }
         if let itemID = oversizedCards[id]?.keys.min(by: { $0.uuidString < $1.uuidString }) { return .recordTooLarge(itemID) }
+        if let title = unsendableMedia[id]?.min(by: { $0.key < $1.key })?.value {
+            return .other("“\(title)” não foi para o iCloud: não foi possível tirar a localização do arquivo.")
+        }
         if let names = unreadableRecords[id], !names.isEmpty {
             return .other("registros ilegíveis ignorados: " + names.sorted().joined(separator: ", "))
         }

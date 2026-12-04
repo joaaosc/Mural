@@ -269,15 +269,33 @@ struct BoardShareExporter {
 /// A limpeza da cópia para outras pessoas sem a localização, para quem fica fora deste módulo: todo arquivo que sobe ao iCloud passa
 /// por ela (`MuralSync`), porque um mural pode ser compartilhado a qualquer momento e o que já subiu iria junto.
 public enum MediaPrivacyScrubber {
+    /// Se o arquivo tem localização que o sistema lê: o GPS de uma imagem, o metadado de localização de um vídeo ou áudio. Arquivo
+    /// que o sistema não lê (vídeo .mkv, imagem estragada) conta como sem localização: sem leitor não há como achá-la nem tirá-la,
+    /// e barrá-lo deixaria o arquivo fora do iCloud para sempre.
+    @concurrent
+    public static func hasLocation(_ url: URL) async -> Bool {
+        switch ContentClassifier.kind(forFileAt: url) {
+        case .image:
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return false }
+            return ImagePrivacyScrubber.hasGPS(in: source)
+        case .video, .audio:
+            return (try? await BoardShareExporter.hasLocationMetadata(url)) ?? false
+        default:
+            return false
+        }
+    }
+
     /// Regrava no lugar o arquivo sem a localização (imagens também sem o dono da câmera e os números de série); vídeos e áudios
-    /// MPEG-4 sem recomprimir. Os demais tipos ficam como estão.
-    /// - Throws: `BoardLibraryError.imageMetadataNotRemoved` ou `.videoLocationNotRemoved` se a limpeza não deu certo: o arquivo
-    ///   pode ter ficado com os dados, e quem chama não deve usá-lo.
+    /// MPEG-4 sem recomprimir. Confere relendo.
+    /// - Throws: `BoardLibraryError.imageMetadataNotRemoved` ou `.videoLocationNotRemoved` se a localização continua (formato que
+    ///   o sistema não regrava, como RAW ou .avi): quem chama não deve usar o arquivo.
     @concurrent
     public static func removeLocation(fromFileAt url: URL) async throws {
+        let name = url.lastPathComponent
         try await BoardShareExporter.scrubMedia(
-            at: url, title: url.lastPathComponent, includeLocation: false,
-            sanitizeVideo: BoardShareExporter.sanitizeVideoForSharing)
+            at: url, title: name, includeLocation: false, sanitizeVideo: BoardShareExporter.sanitizeVideoForSharing)
+        // Áudio fora do MPEG-4 (mp3, wav) não é regravado: se tinha localização, ela ficou.
+        guard await !hasLocation(url) else { throw BoardLibraryError.videoLocationNotRemoved(name) }
     }
 }
 
@@ -333,6 +351,13 @@ enum ImagePrivacyScrubber {
             return true
         }
         throw Failure()
+    }
+
+    /// Algum quadro tem GPS?
+    static func hasGPS(in source: CGImageSource) -> Bool {
+        (0..<CGImageSourceGetCount(source)).contains { index in
+            (CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any])?[kCGImagePropertyGPSDictionary] != nil
+        }
     }
 
     /// Há algo a tirar em algum quadro?

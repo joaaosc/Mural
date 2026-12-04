@@ -9,6 +9,9 @@ public enum CardRecordMappingError: Error, Equatable, Sendable {
     /// O registro não pode ser lido: é de outro tipo, o nome não é o esperado, falta um campo obrigatório, um campo tem o tipo
     /// errado ou o JSON de um campo está ilegível. A mensagem diz qual.
     case invalidRecord(String)
+    /// O arquivo de mídia (pelo nome) tem localização e o sistema não consegue tirá-la (formato que não se regrava, como RAW ou
+    /// .avi): ele não sobe ao iCloud. Como `recordTooLarge`, é definitivo: o registro sai da fila e o mural ganha aviso.
+    case mediaLocationNotRemoved(String)
 }
 
 /// O que `CardRecordMapping.card(from:)` entendeu de um registro de cartão.
