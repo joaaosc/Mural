@@ -58,8 +58,8 @@ struct WeatherCard: View {
         }
         // A marca segue a previsão do lugar e tenta de novo a cada previsão renovada enquanto a imagem faltar (o recuo de 60 s do
         // `WeatherCenter` evita insistência); enquanto isso o cartão mostra o nome do serviço em texto.
-        .task(id: MarkKey(url: forecast?.attribution.markDarkURL, expires: forecast?.expires)) {
-            guard let url = forecast?.attribution.markDarkURL else {
+        .task(id: MarkKey(url: forecast?.attribution.markDarkURL, expires: forecast?.expires, allowed: remoteContentAllowed)) {
+            guard remoteContentAllowed, let url = forecast?.attribution.markDarkURL else {
                 mark = nil
                 loadedMarkURL = nil
                 return
@@ -135,6 +135,7 @@ struct WeatherCard: View {
     private struct MarkKey: Hashable {
         var url: URL?
         var expires: Date?
+        var allowed: Bool
     }
 
     private struct ResolveKey: Hashable {

@@ -7,6 +7,8 @@ struct BoardInfoView: View {
     let session: BoardWindowSession
     let tabs: MuralTabs
 
+    @Environment(RemoteContentConsent.self) private var consent: RemoteContentConsent?
+
     /// O espaço em disco: `nil` enquanto calcula; `.unavailable` se a pasta não pôde ser lida.
     @State private var diskSize: DiskSize = .calculating
 
@@ -44,6 +46,11 @@ struct BoardInfoView: View {
             if let summary {
                 Divider()
                 contents(of: summary)
+            }
+
+            if let consent, consent.canBlock(session.boardID) {
+                Divider()
+                Button("Bloquear conteúdo da web") { consent.block(session.boardID) }
             }
         }
         .padding(16)

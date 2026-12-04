@@ -2,9 +2,8 @@ import MuralKit
 import Observation
 import SwiftUI
 
-/// Quais murais vindos de fora (importados de arquivo ou recebidos por convite do iCloud) ainda não podem buscar prévias de
-/// link e capas de música na internet.
-/// Envolve o `RemoteContentConsentStore` para que as telas reajam quando a pessoa permite.
+/// Quais murais vindos de fora ainda não podem buscar conteúdo da web.
+/// Envolve o `RemoteContentConsentStore` para que as telas reajam à permissão.
 @MainActor
 @Observable
 final class RemoteContentConsent {
@@ -25,6 +24,17 @@ final class RemoteContentConsent {
     func isImported(_ id: BoardID) -> Bool {
         _ = revision
         return store.isImported(id)
+    }
+
+    func canBlock(_ id: BoardID) -> Bool {
+        isImported(id) && !isBlocked(id)
+    }
+
+    static func containsWebContent(_ board: Board) -> Bool {
+        board.items.contains { item in
+            item.kind == .link || item.kind == .music
+                || (item.kind == .appLink && (item.appLink?.app == .weather || item.appLink?.app == .maps))
+        }
     }
 
     /// Mural recém-importado de um arquivo ou recém-recebido por convite: sem permissão até a pessoa dar.

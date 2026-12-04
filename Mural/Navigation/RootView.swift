@@ -507,11 +507,10 @@ private struct LoadedRootView: View {
         }
     }
 
-    /// Faixa do mural importado de arquivo ou recebido por convite que tem cartões de link ou de música: as buscas na internet esperam
-    /// a permissão.
+    /// As buscas de links, músicas, Tempo e Mapas de um mural vindo de fora esperam a permissão.
     @ViewBuilder
     private var remoteContentBanner: some View {
-        if isRemoteContentBlocked, model.board.items.contains(where: { $0.kind == .link || $0.kind == .music }) {
+        if isRemoteContentBlocked, RemoteContentConsent.containsWebContent(model.board) {
             HStack(spacing: 12) {
                 Image(systemName: "network.badge.shield.half.filled")
                     .foregroundStyle(.secondary)
@@ -520,7 +519,7 @@ private struct LoadedRootView: View {
                     .font(.callout)
                 Button("Carregar") { consent?.allow(session.boardID) }
                     .buttonStyle(.borderedProminent)
-                    .accessibilityLabel("Carregar prévias e capas da internet")
+                    .accessibilityLabel("Carregar conteúdo da web")
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
@@ -534,7 +533,7 @@ private struct LoadedRootView: View {
     /// A pergunta da faixa: o mural de outra pessoa (convite do iCloud) não veio de um arquivo.
     private var remoteContentQuestion: String {
         (session.cloud?.database == .shared ? "Este mural foi compartilhado com você." : "Este mural veio de um arquivo.")
-            + " Carregar prévias e capas da internet?"
+            + " Carregar conteúdo da web?"
     }
 
     private func setupPreviewCoordinators() {
