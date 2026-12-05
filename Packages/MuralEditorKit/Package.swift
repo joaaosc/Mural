@@ -13,6 +13,8 @@ let editorSettings: [SwiftSetting] = [
 
 let package = Package(
     name: "MuralEditorKit",
+    // Os textos nascem em português e vêm do catálogo do próprio alvo (`bundle: #bundle`).
+    defaultLocalization: "pt-BR",
     platforms: [.macOS("27.0")],
     products: [
         .library(name: "MuralEditorKit", targets: ["MuralEditorKit"])
@@ -29,6 +31,7 @@ let package = Package(
                 .product(name: "StretchText", package: "StretchText"),
                 .product(name: "StretchTextUI", package: "StretchText"),
             ],
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: editorSettings
         ),
         .testTarget(

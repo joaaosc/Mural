@@ -4,6 +4,8 @@ import PackageDescription
 
 let package = Package(
     name: "MuralKit",
+    // Os textos nascem em português; cada alvo com texto para a pessoa leva o próprio catálogo (`bundle: #bundle`).
+    defaultLocalization: "pt-BR",
     platforms: [.macOS("27.0")],
     products: [
         .library(name: "MuralKit", targets: ["MuralKit"]),
@@ -18,7 +20,8 @@ let package = Package(
         .package(url: "https://github.com/joaaosc/StretchText.git", from: "1.1.0")
     ],
     targets: [
-        .target(name: "MuralDiagram"),
+        // As mensagens de erro do Mermaid aparecem para a pessoa: o alvo tem catálogo próprio.
+        .target(name: "MuralDiagram", resources: [.process("Localizable.xcstrings")]),
         .testTarget(name: "MuralDiagramTests", dependencies: ["MuralDiagram"]),
         .target(
             name: "MuralKit",
@@ -27,6 +30,7 @@ let package = Package(
                 "MuralDiagram",
                 .product(name: "StretchText", package: "StretchText"),
             ],
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
         ),
         .target(
