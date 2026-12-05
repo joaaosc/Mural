@@ -1,7 +1,105 @@
 {
   "sourceLanguage" : "pt-BR",
   "strings" : {
+    "Arrumar espaços, juntar linhas, maiúsculas e minúsculas" : {
 
+    },
+    "Aumentar Letra" : {
+
+    },
+    "Cancelar" : {
+
+    },
+    "Colar no Mural…" : {
+
+    },
+    "Colar o texto num mural (⌘↩)" : {
+
+    },
+    "Confira a conexão e tente de novo." : {
+
+    },
+    "Digite o nome de uma música, de um álbum ou de uma playlist." : {
+
+    },
+    "Digite um endereço da web (https://…), um por linha." : {
+
+    },
+    "Diminuir Letra" : {
+
+    },
+    "Escolha imagens ou contatos (.vcf)." : {
+
+    },
+    "Escolha um contato em formato vCard (.vcf)." : {
+
+    },
+    "Escolha uma música, um álbum ou uma playlist na lista." : {
+
+    },
+    "Estilo" : {
+
+    },
+    "Estilo do parágrafo: corpo, títulos (⌥⌘1 a ⌥⌘3), citação (⌘') ou bloco de código (⌥⌘C)" : {
+
+    },
+    "Exibição do texto" : {
+
+    },
+    "Fonte" : {
+
+    },
+    "Formatar" : {
+
+    },
+    "https://exemplo.com" : {
+
+    },
+    "Inserir" : {
+
+    },
+    "Inserir o item escolhido" : {
+
+    },
+    "Inserir o link" : {
+
+    },
+    "Inserir tabela, linha divisória, fotos, músicas, lembretes, links e contatos" : {
+
+    },
+    "Letra" : {
+
+    },
+    "Letra e tamanho do texto do editor" : {
+
+    },
+    "Mostrar formatado" : {
+
+    },
+    "Mostrar o texto em Markdown ou formatado" : {
+
+    },
+    "Não foi possível inserir" : {
+
+    },
+    "Não foi possível procurar" : {
+
+    },
+    "OK" : {
+
+    },
+    "Procurando…" : {
+
+    },
+    "Procurar no Apple Music" : {
+
+    },
+    "Tamanho" : {
+
+    },
+    "Transformar texto" : {
+
+    }
   },
   "version" : "1.0"
 }
