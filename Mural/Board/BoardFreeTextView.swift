@@ -40,8 +40,6 @@ struct BoardFreeTextView: View {
                 Button("Apagar", role: .destructive) {
                     withAnimation(reduceMotion ? nil : .smooth) { onDelete?() }
                 }
-            } message: {
-                Text("Esta ação não pode ser desfeita.")
             }
         } else {
             content
