@@ -203,8 +203,12 @@ public struct ItemImporter: Sendable {
     public func importNoteImage(fileAt url: URL) throws -> NoteAttachment {
         guard fileManager.fileExists(atPath: url.path) else { throw ImportError.fileNotFound(url) }
         guard ContentClassifier.kind(forFileAt: url) == .image else { throw ImportError.unsupportedType(url.pathExtension) }
-        let (fileName, destination) = try noteImageDestination(fileExtension: url.pathExtension)
+        // Antes de copiar, como em `importFile(at:)`: pasta (ou atalho para pasta) com nome de imagem seria copiada inteira para
+        // `Items/` e só depois recusada pela leitura. Atalho quebrado já cai no `fileNotFound` acima (`fileExists` segue o atalho).
         let resolved = url.standardizedFileURL.resolvingSymlinksInPath()
+        let isDirectory = (try? resolved.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+        guard !isDirectory else { throw ImportError.unsupportedType(url.pathExtension) }
+        let (fileName, destination) = try noteImageDestination(fileExtension: url.pathExtension)
         try fileManager.copyItem(at: resolved, to: destination)
         return try readAttachment(fileName: fileName, at: destination, extension: url.pathExtension)
     }

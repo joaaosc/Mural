@@ -210,6 +210,39 @@ struct ItemImporterTests {
         #expect(try Data(contentsOf: stored) == Data(contentsOf: target))
     }
 
+    @Test("Atalho para uma PASTA anexado à nota é recusado sem copiar nada para Items/")
+    func symlinkToFolderNoteImageIsRefusedBeforeCopying() throws {
+        let importer = makeImporter()
+        let dir = importer.itemsDirectory.deletingLastPathComponent()
+        let folder = dir.appendingPathComponent("pasta")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // Um arquivo ilegível dentro: copiar a pasta inteira falharia com erro de cópia (e deixaria sobra), não com o erro de tipo.
+        let locked = folder.appendingPathComponent("fechado.txt")
+        try Data([1]).write(to: locked)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked.path)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: locked.path) }
+        let link = dir.appendingPathComponent("atalho.png")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: folder)
+
+        #expect(throws: ImportError.unsupportedType("png")) { try importer.importNoteImage(fileAt: link) }
+        let left = (try? FileManager.default.contentsOfDirectory(atPath: importer.itemsDirectory.path)) ?? []
+        #expect(left.isEmpty, "nada foi copiado para Items/")
+    }
+
+    @Test("Atalho quebrado anexado à nota dá arquivo não encontrado")
+    func brokenSymlinkNoteImageIsFileNotFound() throws {
+        let importer = makeImporter()
+        let dir = importer.itemsDirectory.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let link = dir.appendingPathComponent("quebrado.png")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: dir.appendingPathComponent("sumiu.png"))
+
+        #expect(throws: ImportError.fileNotFound(link)) { try importer.importNoteImage(fileAt: link) }
+        #expect(!FileManager.default.fileExists(atPath: importer.itemsDirectory.path), "nada foi criado em Items/")
+    }
+
     @Test("Dados em memória são gravados como arquivo")
     func importsData() throws {
         let importer = makeImporter()
