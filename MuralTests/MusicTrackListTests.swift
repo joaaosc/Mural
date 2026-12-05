@@ -50,13 +50,19 @@ struct MusicTrackListTests {
         #expect(list.state == .needsAccess)
     }
 
-    @Test("Acesso negado ou restrito")
+    @Test("Acesso negado")
     func denied() async {
-        for access in [MusicAccess.denied, .restricted] {
-            let (_, playback, list) = rig(access: access)
-            await list.load(album, playback: playback)
-            #expect(list.state == .denied)
-        }
+        let (_, playback, list) = rig(access: .denied)
+        await list.load(album, playback: playback)
+        #expect(list.state == .denied)
+    }
+
+    @Test("Acesso restrito não é confundido com permissão negada")
+    func restrictedIsNotDenied() async {
+        let (_, playback, list) = rig(access: .restricted)
+        await list.load(album, playback: playback)
+        #expect(list.state != .denied)
+        #expect(list.state == .restricted)
     }
 
     @Test("allowAccess pede a permissão e carrega")

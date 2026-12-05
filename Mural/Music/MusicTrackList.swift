@@ -12,6 +12,7 @@ final class MusicTrackList {
         case hidden
         case needsAccess
         case denied
+        case restricted
         case loading
         case loaded([MusicTrackRow])
         case unavailable
@@ -32,8 +33,10 @@ final class MusicTrackList {
         switch playback.access {
         case .notDetermined:
             state = .needsAccess
-        case .denied, .restricted:
+        case .denied:
             state = .denied
+        case .restricted:
+            state = .restricted
         case .granted:
             state = .loading
             let result: State

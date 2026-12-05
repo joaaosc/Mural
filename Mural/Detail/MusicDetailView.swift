@@ -165,6 +165,10 @@ struct MusicDetailContent: View {
                 Button("Abrir Ajustes do Sistema") { SystemSettingsPane.media.open() }
             }
             .frame(maxWidth: layout.musicTracksWidth, alignment: .leading)
+        case .restricted:
+            Text(RestrictedAccessText.message(for: "Apple Music"))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: layout.musicTracksWidth, alignment: .leading)
         case .unavailable:
             Text("As faixas não puderam ser carregadas.")
                 .foregroundStyle(.secondary)
