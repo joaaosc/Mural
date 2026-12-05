@@ -26,7 +26,8 @@ extension BoardWindowSession {
         guard let undoManager, !isClosed else { return }
         undoManager.registerUndo(withTarget: self) { session in
             session.revealForUndo?()
-            let verb = undoManager.isRedoing ? "refazer" : "desfazer"
+            // Pela sessão (referência fraca): o `undoManager` preso no fecho faria um ciclo enquanto a entrada vive.
+            let verb = session.undoManager?.isRedoing == true ? "refazer" : "desfazer"
             // Com a nota em edição ou com rascunho, o rascunho é a fonte do texto e gravaria por cima do desfazer.
             guard session.editingItemID != itemID, session.noteDrafts[itemID] == nil else {
                 session.model?.lastError =
