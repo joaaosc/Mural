@@ -1612,6 +1612,7 @@ final class BoardWindowSession {
     }
 
     func beginEditing(_ itemID: UUID) {
+        guard !isPromoting else { return refuseEditDuringPromotion() }
         guard canEdit, let item = model?.item(id: itemID), item.kind == .text || item.kind == .sticky else { return }
         if let editingItemID, editingItemID != itemID {
             finishEditing()
@@ -1628,6 +1629,8 @@ final class BoardWindowSession {
     /// fica vazio. O rascunho continua sendo o texto sob o cursor (e a base da junção com o iCloud), e a gravação não deixa
     /// entrada de desfazer, como a conclusão: o ⌘Z segue desfazendo a edição inteira.
     func setNoteDraft(_ draft: NoteDraft, for itemID: UUID) {
+        // Com o rascunho virando mural salvo, o texto novo ficaria só nesta janela, que fecha ao fim: recusa com aviso.
+        guard !isPromoting else { return refuseEditDuringPromotion() }
         if noteDrafts[itemID] == nil, let item = model?.item(id: itemID) { noteDraftOrigins[itemID] = NoteDraft(item: item) }
         noteDrafts[itemID] = draft
         noteDraftSave?.cancel()
@@ -1860,6 +1863,11 @@ final class BoardWindowSession {
         guard case .welcomeDraft = route, !isClosed, !isPromoting else { return nil }
         isPromoting = true
         defer { isPromoting = false }
+        // O aviso que já estava na tela volta se a promoção falhar: os de edição recusada durante ela esconderiam o erro.
+        let errorBeforePromotion = model?.lastError
+        // A nota ou o post-it aberto fecha antes da gravação: aberto, o que se escrevesse depois dela ficaria só no rascunho da
+        // janela, que some quando ela fecha. Se não der para gravar, o rascunho fica na janela e o aviso diz o motivo.
+        guard finishEditing() else { return nil }
         // O nome vem do rascunho, sem campo para corrigir: o que o macOS não aceita num nome de arquivo vira traço.
         let name = BoardName.sanitized(Self.normalizedName(requestedName))
         // A janela fecha logo depois da promoção (`markClosed`), sem outra gravação de saída: o histórico de desfazer acaba antes da
@@ -1871,7 +1879,6 @@ final class BoardWindowSession {
         // O mural salvo é cópia do que acabou de ser gravado: uma edição feita durante a cópia dos `Items` (segundos com vídeo ou
         // PDF) não entraria nele e sumiria com a janela. O modelo a recusa até a promoção acabar; antes da gravação ele não
         // pode recusar, porque ela ainda publica as notas e a forma em edição, e o que muda durante ela entra na gravação.
-        let errorBeforeCopy = model?.lastError
         isCopyingDraft = true
         model?.isReadOnly = isViewOnly
         deactivateInkIfDrawingUnavailable()
@@ -1888,8 +1895,7 @@ final class BoardWindowSession {
         } catch let promotionError {
             isCopyingDraft = false
             model?.isReadOnly = isViewOnly
-            // O aviso de "só para ver" de uma edição recusada durante a cópia esconderia o erro da promoção.
-            model?.lastError = errorBeforeCopy
+            model?.lastError = errorBeforePromotion
             self.error = "Não foi possível salvar o rascunho: \(ErrorMessage.message(for: promotionError))"
             return nil
         }
@@ -2283,7 +2289,14 @@ final class BoardWindowSession {
     }
 
     func setCaptionDraft(_ text: String, for itemID: UUID) {
+        // Como `setNoteDraft`: a legenda já foi publicada no começo da promoção, e a nova ficaria só nesta janela.
+        guard !isPromoting else { return refuseEditDuringPromotion() }
         captionDrafts[itemID] = text
+    }
+
+    /// O aviso de quem tenta escrever enquanto o rascunho vira mural salvo.
+    private func refuseEditDuringPromotion() {
+        model?.lastError = "O rascunho está sendo salvo. Aguarde terminar para editar."
     }
 
     /// Publica drafts no BoardModel antes de capturar o snapshot. A operação é

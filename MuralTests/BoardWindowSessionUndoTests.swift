@@ -628,6 +628,61 @@ struct BoardWindowSessionUndoTests {
         }
     }
 
+    /// Cede a vez até a promoção passar da gravação de saída à cópia do rascunho (algumas voltas depois de a gravação acabar,
+    /// como em `editDuringPromotionIsNeverLost`). Falso se ela fechou a janela ou falhou antes disso.
+    private func reachDraftCopy(_ session: BoardWindowSession) async -> Bool {
+        var sawLeaveFlush = false
+        var quietTurns = 0
+        for _ in 0..<200_000 {
+            guard !session.isClosed, session.error == nil else { return false }
+            if session.isSaving {
+                sawLeaveFlush = true
+                quietTurns = 0
+            } else if sawLeaveFlush {
+                quietTurns += 1
+            }
+            if quietTurns > 10 { return true }
+            await Task.yield()
+        }
+        return false
+    }
+
+    private static let promotionNotice = "O rascunho está sendo salvo. Aguarde terminar para editar."
+
+    @Test("Texto digitado numa nota aberta ou numa legenda durante a promoção entra no mural salvo ou é recusado com aviso")
+    func typingDuringPromotionIsNeverLost() async throws {
+        let fixture = try await makeFixture(draft: true)
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        let noteID = fixture.note.id
+        session.beginEditing(noteID)
+        var typed = session.noteDraft(for: noteID)
+        typed.text = "Antes"
+        session.setNoteDraft(typed, for: noteID)
+
+        let promotion = Task { await session.promoteDraft(named: "Promovido") }
+        let reachedCopy = await reachDraftCopy(session)
+        // A pessoa continua escrevendo na nota que estava aberta e na legenda de outro cartão.
+        fixture.model.lastError = nil
+        typed.text = "Durante"
+        session.setNoteDraft(typed, for: noteID)
+        let noteRefused = fixture.model.lastError == Self.promotionNotice
+        fixture.model.lastError = nil
+        session.setCaptionDraft("Legenda durante", for: fixture.sticky.id)
+        let captionRefused = fixture.model.lastError == Self.promotionNotice
+
+        let promoted = try #require(await promotion.value)
+        #expect(reachedCopy, "o teste escreveu durante a cópia")
+        let saved = try #require(try await BoardLibrary(rootDirectory: fixture.directory).open(promoted))
+        let savedText = saved.board.item(id: noteID)?.text
+        #expect(
+            savedText == "Durante" || (noteRefused && savedText == "Antes"),
+            "o texto da nota está no mural salvo, ou foi recusado com aviso depois de o de antes ser salvo")
+        #expect(
+            saved.board.item(id: fixture.sticky.id)?.caption == "Legenda durante" || captionRefused,
+            "a legenda está no mural salvo, ou foi recusada com aviso")
+    }
+
     // MARK: Tinta
 
     private static func stroke(at x: Double, tool: InkTool = .pen) -> InkStroke {
