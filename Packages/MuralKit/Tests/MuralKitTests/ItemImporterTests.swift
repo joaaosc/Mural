@@ -194,6 +194,22 @@ struct ItemImporterTests {
         #expect(try Data(contentsOf: stored) == Data(contentsOf: target))
     }
 
+    @Test("Atalho para imagem anexado à nota guarda o arquivo apontado")
+    func symlinkNoteImageCopiesTarget() throws {
+        let importer = makeImporter()
+        let dir = importer.itemsDirectory.deletingLastPathComponent()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let target = try makeTestPNG(in: dir.appendingPathComponent("src"))
+        let link = dir.appendingPathComponent("atalho.png")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: target)
+
+        let attachment = try importer.importNoteImage(fileAt: link)
+        let stored = importer.itemsDirectory.appendingPathComponent(attachment.fileName)
+        let values = try stored.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
+        #expect(values.isSymbolicLink == false && values.isRegularFile == true)
+        #expect(try Data(contentsOf: stored) == Data(contentsOf: target))
+    }
+
     @Test("Dados em memória são gravados como arquivo")
     func importsData() throws {
         let importer = makeImporter()

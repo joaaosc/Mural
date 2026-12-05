@@ -204,7 +204,8 @@ public struct ItemImporter: Sendable {
         guard fileManager.fileExists(atPath: url.path) else { throw ImportError.fileNotFound(url) }
         guard ContentClassifier.kind(forFileAt: url) == .image else { throw ImportError.unsupportedType(url.pathExtension) }
         let (fileName, destination) = try noteImageDestination(fileExtension: url.pathExtension)
-        try fileManager.copyItem(at: url, to: destination)
+        let resolved = url.standardizedFileURL.resolvingSymlinksInPath()
+        try fileManager.copyItem(at: resolved, to: destination)
         return try readAttachment(fileName: fileName, at: destination, extension: url.pathExtension)
     }
 
