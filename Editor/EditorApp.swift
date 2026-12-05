@@ -219,8 +219,10 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
         let alert = NSAlert()
         alert.messageText = "Descartar o texto?"
         alert.informativeText = "O texto atual, e o rascunho guardado dele, serão apagados."
-        alert.addButton(withTitle: "Descartar").hasDestructiveAction = true
-        alert.addButton(withTitle: "Cancelar")
+        let discard = alert.addButton(withTitle: "Descartar")
+        discard.hasDestructiveAction = true
+        discard.keyEquivalent = ""
+        alert.addButton(withTitle: "Cancelar").keyEquivalent = "\u{1b}"
         return alert.runModal() == .alertFirstButtonReturn
     }
 }
