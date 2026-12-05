@@ -1,0 +1,34 @@
+{
+  "sourceLanguage" : "pt-BR",
+  "strings" : {
+    "Abrir mural no ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Abrir mural no ${applicationName}",
+              "Abrir ${target} no ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Novo mural no ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Novo mural no ${applicationName}",
+              "Criar mural no ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

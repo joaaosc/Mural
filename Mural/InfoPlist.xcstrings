@@ -1,0 +1,108 @@
+{
+  "sourceLanguage" : "pt-BR",
+  "strings" : {
+    "Apple Music Item" : {
+
+    },
+    "Apple Music Playlist Name" : {
+
+    },
+    "Apple Music Track Metadata" : {
+
+    },
+    "CFBundleDisplayName" : {
+      "comment" : "Bundle display name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Buvard"
+          }
+        }
+      }
+    },
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Buvard"
+          }
+        }
+      }
+    },
+    "Diagrama do Buvard" : {
+
+    },
+    "Mural do Buvard" : {
+
+    },
+    "NSAppleEventsUsageDescription" : {
+      "comment" : "Privacy - AppleEvents Sending Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "O Buvard lista os atalhos do app Atalhos para você escolher qual pôr no mural."
+          }
+        }
+      }
+    },
+    "NSAppleMusicUsageDescription" : {
+      "comment" : "Privacy - Media Library Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "O Buvard usa o Apple Music para tocar e mostrar as faixas dos álbuns e das playlists que você põe no mural, e consulta as playlists da sua biblioteca para encontrar as que vieram dela."
+          }
+        }
+      }
+    },
+    "NSCalendarsFullAccessUsageDescription" : {
+      "comment" : "Privacy - Calendars Full Access Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "O Buvard mostra no mural os eventos do Calendário que você escolher e os mantém atualizados."
+          }
+        }
+      }
+    },
+    "NSHumanReadableCopyright" : {
+      "comment" : "Copyright (human-readable)",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "© 2026 João Pedro Costa"
+          }
+        }
+      }
+    },
+    "NSRemindersFullAccessUsageDescription" : {
+      "comment" : "Privacy - Reminders Full Access Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "O Buvard mostra no mural os lembretes que você escolher e marca como concluídos os que você marcar no cartão."
+          }
+        }
+      }
+    },
+    "Referência a Mural do Buvard" : {
+
+    }
+  },
+  "version" : "1.0"
+}

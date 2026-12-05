@@ -1,0 +1,1881 @@
+{
+  "sourceLanguage" : "pt-BR",
+  "strings" : {
+    "" : {
+
+    },
+    " %@ %@ " : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : " %1$@ %2$@ "
+          }
+        }
+      }
+    },
+    "%@" : {
+
+    },
+    "%@ → %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ → %2$@"
+          }
+        }
+      }
+    },
+    "%@ de %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ de %2$@"
+          }
+        }
+      }
+    },
+    "%@, %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, mural, achado no nome do mural" : {
+
+    },
+    "%@:" : {
+
+    },
+    "%@: %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "%@. %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. %2$@"
+          }
+        }
+      }
+    },
+    "%lld" : {
+
+    },
+    "%lld concluídos ocultos" : {
+
+    },
+    "%lld de %lld caracteres" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld de %2$lld caracteres"
+          }
+        }
+      }
+    },
+    "%lld de %lld marcados" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld de %2$lld marcados"
+          }
+        }
+      }
+    },
+    "%lld itens" : {
+
+    },
+    "%lld marcados em outros calendários" : {
+
+    },
+    "%lld murais" : {
+
+    },
+    "%lld/%lld" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "+%lld" : {
+
+    },
+    "+%lld linhas" : {
+
+    },
+    "+1 linha" : {
+
+    },
+    "1 concluído oculto" : {
+
+    },
+    "1 item" : {
+
+    },
+    "1 mural" : {
+
+    },
+    "A fazer" : {
+
+    },
+    "A verificação pode pedir autenticação na App Store. Seus murais continuam disponíveis se ela estiver indisponível." : {
+
+    },
+    "Aberto assim, o Buvard fica só no ícone da barra de menus, sem janela." : {
+
+    },
+    "Abra um mural para desenhar" : {
+
+    },
+    "Abre o app %@; o lembrete criado lá aparece nesta lista" : {
+
+    },
+    "Abre o app Calendário; o evento criado lá aparece nesta lista" : {
+
+    },
+    "Abre o mural de origem" : {
+
+    },
+    "Abre o painel de cores do sistema" : {
+
+    },
+    "Abre um mural da biblioteca do Buvard." : {
+
+    },
+    "Abrindo mural…" : {
+
+    },
+    "Abrindo o documento…" : {
+
+    },
+    "Abrindo o livro…" : {
+
+    },
+    "Abrir" : {
+
+    },
+    "Abrir %@…" : {
+
+    },
+    "Abrir ${target}" : {
+
+    },
+    "Abrir Ajustes do Sistema" : {
+
+    },
+    "Abrir Ajustes do Sistema…" : {
+
+    },
+    "Abrir ao Iniciar Sessão" : {
+
+    },
+    "Abrir Editor de Texto" : {
+
+    },
+    "Abrir Mural" : {
+
+    },
+    "Abrir mural, cartão ou comando" : {
+
+    },
+    "Abrir Mural…" : {
+
+    },
+    "Abrir no %@" : {
+
+    },
+    "Abrir no app padrão" : {
+
+    },
+    "Abrir no Livros" : {
+
+    },
+    "Abrir no Livros…" : {
+
+    },
+    "Abrir no Música" : {
+
+    },
+    "Abrir no navegador" : {
+
+    },
+    "Abrir o editor de texto como app separado" : {
+
+    },
+    "Abrir o editor do tema personalizado" : {
+
+    },
+    "Abrir o mural %@" : {
+
+    },
+    "Abrir o painel" : {
+
+    },
+    "Abrir Painel de Murais" : {
+
+    },
+    "Abrir Rápido" : {
+
+    },
+    "Abrir Rápido…" : {
+
+    },
+    "Adicionar" : {
+
+    },
+    "Adicionar %@" : {
+
+    },
+    "Adicionar aos Favoritos" : {
+
+    },
+    "Adicionar arquivos (⇧⌘I) — ou cole com ⌘V" : {
+
+    },
+    "Adicionar Arquivos…" : {
+
+    },
+    "Adicionar Contato…" : {
+
+    },
+    "Adicionar de App" : {
+
+    },
+    "Adicionar de um app da Apple: Atalhos, Gravador, Mapas, Livros, Contatos ou Tempo" : {
+
+    },
+    "Adicionar do app %@…" : {
+
+    },
+    "Adicionar do app Calendário…" : {
+
+    },
+    "Adicionar do app Lembretes…" : {
+
+    },
+    "Adicionar do app Livros…" : {
+
+    },
+    "Adicionar etiquetas…" : {
+
+    },
+    "Adicionar fotos e vídeos do app Fotos" : {
+
+    },
+    "Adicionar legenda" : {
+
+    },
+    "Adicionar legenda…" : {
+
+    },
+    "Adicionar lembretes do app Lembretes" : {
+
+    },
+    "Adicionar Título…" : {
+
+    },
+    "Afastar" : {
+
+    },
+    "Ajuda do Buvard" : {
+
+    },
+    "Ajustar à Janela" : {
+
+    },
+    "Ajustar à Largura" : {
+
+    },
+    "Ajustes" : {
+
+    },
+    "Ajustes do Buvard (⌘,)" : {
+
+    },
+    "Ajustes…" : {
+
+    },
+    "Aleatório" : {
+
+    },
+    "Alternar entre ajustar e tamanho real" : {
+
+    },
+    "Amostra do tema: matiz %lld graus, saturação %@, profundidade %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Amostra do tema: matiz %1$lld graus, saturação %2$@, profundidade %3$@"
+          }
+        }
+      }
+    },
+    "Ao clicar no ícone" : {
+
+    },
+    "Apaga todos os traços deste mural, depois de confirmar" : {
+
+    },
+    "Apagado no Lembretes" : {
+
+    },
+    "Apagar" : {
+
+    },
+    "Apagar “%@”?" : {
+
+    },
+    "Apagar a pasta “%@”?" : {
+
+    },
+    "Apagar cartão" : {
+
+    },
+    "Apagar diagrama" : {
+
+    },
+    "Apagar Diagrama" : {
+
+    },
+    "Apagar este texto livre?" : {
+
+    },
+    "Apagar Ligação" : {
+
+    },
+    "Apagar os cartões marcados (⌫)" : {
+
+    },
+    "Apagar Pasta" : {
+
+    },
+    "Apagar Pasta…" : {
+
+    },
+    "Apagar…" : {
+
+    },
+    "Aparência" : {
+
+    },
+    "Aparência do app" : {
+
+    },
+    "Aparência do texto" : {
+
+    },
+    "Aperte a combinação nova, ou Esc para cancelar" : {
+
+    },
+    "App Store" : {
+
+    },
+    "Apps…" : {
+
+    },
+    "Aproximar" : {
+
+    },
+    "Arquivo não encontrado" : {
+
+    },
+    "Arquivos…" : {
+
+    },
+    "Arrastar para o mural" : {
+
+    },
+    "Arraste murais da barra lateral para uma pasta, ou favorite um mural pelo coração." : {
+
+    },
+    "Arraste o painel pelo fundo para mudá-lo de lugar; ele abre ali da próxima vez." : {
+
+    },
+    "As faixas não puderam ser carregadas." : {
+
+    },
+    "Aspas para uma frase exata: \"café da manhã\"" : {
+
+    },
+    "Atalho" : {
+
+    },
+    "Atalho para abrir o painel" : {
+
+    },
+    "Atualizar" : {
+
+    },
+    "Atualizar prévia" : {
+
+    },
+    "Áudio não encontrado" : {
+
+    },
+    "Aumentar" : {
+
+    },
+    "Aumentar a saturação" : {
+
+    },
+    "Aumentar diagrama" : {
+
+    },
+    "Aumentar imagem" : {
+
+    },
+    "Aumentar o texto" : {
+
+    },
+    "Automática" : {
+
+    },
+    "Automática segue o macOS; Clara e Escura valem só para o Buvard e o Editor do Buvard" : {
+
+    },
+    "Baixando do iCloud…" : {
+
+    },
+    "Bloquear conteúdo da web" : {
+
+    },
+    "Boas-vindas ao Buvard" : {
+
+    },
+    "Busca avançada" : {
+
+    },
+    "Buscando…" : {
+
+    },
+    "Buscar Anterior" : {
+
+    },
+    "Buscar nos Murais" : {
+
+    },
+    "Buscar Próximo" : {
+
+    },
+    "Buscar…" : {
+
+    },
+    "Busque um livro" : {
+
+    },
+    "Busque um lugar" : {
+
+    },
+    "Busque uma cidade" : {
+
+    },
+    "Calendário…" : {
+
+    },
+    "Cancelar" : {
+
+    },
+    "Carregando" : {
+
+    },
+    "Carregando a página" : {
+
+    },
+    "Carregando PDF…" : {
+
+    },
+    "Carregando prévia" : {
+
+    },
+    "Carregar" : {
+
+    },
+    "Carregar conteúdo da web" : {
+
+    },
+    "Cartão" : {
+
+    },
+    "Clique duas vezes para editar." : {
+
+    },
+    "Clique num nó para editar o texto, a forma e as ligações." : {
+
+    },
+    "Colando imagem…" : {
+
+    },
+    "Colando…" : {
+
+    },
+    "Colar" : {
+
+    },
+    "Colar como" : {
+
+    },
+    "Colar link do %@" : {
+
+    },
+    "Colar link do atalho" : {
+
+    },
+    "Colar no Mural" : {
+
+    },
+    "Colar texto como" : {
+
+    },
+    "Começa a gravar outra" : {
+
+    },
+    "Compartilhado" : {
+
+    },
+    "Compartilhado com você" : {
+
+    },
+    "Compartilhado pelo iCloud" : {
+
+    },
+    "Compartilhado por %@" : {
+
+    },
+    "Compartilhar" : {
+
+    },
+    "Compartilhar “%@”" : {
+
+    },
+    "Compartilhar ou exportar" : {
+
+    },
+    "Compartilhar ou exportar o mural" : {
+
+    },
+    "Compartilhar…" : {
+
+    },
+    "Concluído" : {
+
+    },
+    "Conexões" : {
+
+    },
+    "Conteúdo" : {
+
+    },
+    "Conteúdo da pasta %@" : {
+
+    },
+    "Continuar editando" : {
+
+    },
+    "Continuar…" : {
+
+    },
+    "Convidar pessoas…" : {
+
+    },
+    "Copiar" : {
+
+    },
+    "Copiar %@" : {
+
+    },
+    "Copiar caminho" : {
+
+    },
+    "Copiar como Markdown" : {
+
+    },
+    "Copiar como Mermaid" : {
+
+    },
+    "Copiar Endereço" : {
+
+    },
+    "Copiar link" : {
+
+    },
+    "Copiar Link" : {
+
+    },
+    "Copiar os rascunhos mantidos nesta janela" : {
+
+    },
+    "Copiar rascunhos" : {
+
+    },
+    "Copie imagens, vídeos, PDFs, links ou texto e cole aqui com ⌘V, ou arraste para a janela." : {
+
+    },
+    "Cor" : {
+
+    },
+    "Cor do Destaque" : {
+
+    },
+    "Cor do post-it" : {
+
+    },
+    "Cor dos marcados" : {
+
+    },
+    "cor:azul mostra os cartões dessa cor" : {
+
+    },
+    "Cria um mural na biblioteca do Buvard e abre sua janela." : {
+
+    },
+    "Criada em" : {
+
+    },
+    "Criar" : {
+
+    },
+    "Criar e Mover" : {
+
+    },
+    "Criar mural com o nome ${name}" : {
+
+    },
+    "Criar no %@…" : {
+
+    },
+    "Criar no Calendário…" : {
+
+    },
+    "Criar um mural novo (⌘N)" : {
+
+    },
+    "Crie o evento no app Calendário; ele aparece aqui na hora. A lista mostra os próximos 60 dias." : {
+
+    },
+    "Crie o lembrete no app %@; ele aparece aqui na hora." : {
+
+    },
+    "Crie um mural para abri-lo daqui." : {
+
+    },
+    "Crie um mural para colar o texto nele." : {
+
+    },
+    "Crie um mural para começar a juntar fotos, notas, links e músicas." : {
+
+    },
+    "Deixe o campo vazio para remover a legenda." : {
+
+    },
+    "Dentro da pasta" : {
+
+    },
+    "Descartar" : {
+
+    },
+    "Descartar as mudanças do diagrama?" : {
+
+    },
+    "Desenhar" : {
+
+    },
+    "Desfavoritar" : {
+
+    },
+    "Desfazer %@" : {
+
+    },
+    "Desligado" : {
+
+    },
+    "Desligar %@ de %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Desligar %1$@ de %2$@"
+          }
+        }
+      }
+    },
+    "Desmarcar tudo (Esc)" : {
+
+    },
+    "Destacando %@ (clique para trocar)" : {
+
+    },
+    "Destacar" : {
+
+    },
+    "Destacar %@" : {
+
+    },
+    "Destacar a cor" : {
+
+    },
+    "Destacar uma cor" : {
+
+    },
+    "Diagramas" : {
+
+    },
+    "Digite o título ou o autor." : {
+
+    },
+    "Digite para ver sugestões." : {
+
+    },
+    "Diminuir" : {
+
+    },
+    "Diminuir a saturação" : {
+
+    },
+    "Diminuir diagrama" : {
+
+    },
+    "Diminuir imagem" : {
+
+    },
+    "Diminuir o texto" : {
+
+    },
+    "Disponível quando o mural da aba ativa terminar de abrir." : {
+
+    },
+    "Dobrar os parágrafos desta nota" : {
+
+    },
+    "Dobrar parágrafos" : {
+
+    },
+    "Dobrar Parágrafos" : {
+
+    },
+    "Dobrar parágrafos longos nas notas" : {
+
+    },
+    "Dobrar parágrafos: desligado" : {
+
+    },
+    "Dobrar parágrafos: ligado" : {
+
+    },
+    "Duplicar Diagrama" : {
+
+    },
+    "Editar" : {
+
+    },
+    "Editar diagrama" : {
+
+    },
+    "Editar Diagrama" : {
+
+    },
+    "Editar etiquetas" : {
+
+    },
+    "Editar etiquetas…" : {
+
+    },
+    "Editar legenda" : {
+
+    },
+    "Editar legenda…" : {
+
+    },
+    "Editar Pasta" : {
+
+    },
+    "Editar Título…" : {
+
+    },
+    "Editor de texto" : {
+
+    },
+    "Efeitos visuais" : {
+
+    },
+    "Eles saem deste mural e o resto volta a ser gravado. Não dá para desfazer." : {
+
+    },
+    "Emoji" : {
+
+    },
+    "Emoji…" : {
+
+    },
+    "Entrelinha" : {
+
+    },
+    "Enviar Cópia…" : {
+
+    },
+    "Enviar Imagem…" : {
+
+    },
+    "Escolha um livro" : {
+
+    },
+    "Escolha um lugar" : {
+
+    },
+    "Escolha um nó e use “Ligar a…”." : {
+
+    },
+    "Escolha um tema, se quiser" : {
+
+    },
+    "Escolha uma cidade" : {
+
+    },
+    "Escolhe este mural para receber o texto." : {
+
+    },
+    "Espessura" : {
+
+    },
+    "Espessura %@" : {
+
+    },
+    "Esta nota não tem títulos." : {
+
+    },
+    "Este documento não tem sumário." : {
+
+    },
+    "Este livro não tem sumário." : {
+
+    },
+    "Etiqueta" : {
+
+    },
+    "etiqueta:nome mostra os cartões com a etiqueta" : {
+
+    },
+    "Etiquetas" : {
+
+    },
+    "Etiquetas de “%@”" : {
+
+    },
+    "Expande o player" : {
+
+    },
+    "Expandida" : {
+
+    },
+    "Expandido" : {
+
+    },
+    "Expandir %@" : {
+
+    },
+    "Expandir o player" : {
+
+    },
+    "Exportar" : {
+
+    },
+    "Exportar as notas marcadas como Markdown" : {
+
+    },
+    "Exportar como Imagem…" : {
+
+    },
+    "Exportar Markdown" : {
+
+    },
+    "Exportar Nota" : {
+
+    },
+    "Exportar Notas" : {
+
+    },
+    "Extra" : {
+
+    },
+    "Favoritar" : {
+
+    },
+    "Favorito" : {
+
+    },
+    "Fechar" : {
+
+    },
+    "Fechar aba" : {
+
+    },
+    "Fechar Aba" : {
+
+    },
+    "Fechar aba (⌘W)" : {
+
+    },
+    "Fechar aba %@" : {
+
+    },
+    "Fechar aviso" : {
+
+    },
+    "Fechar Janela" : {
+
+    },
+    "Fechar o editor do tema personalizado" : {
+
+    },
+    "Fechar outras abas" : {
+
+    },
+    "Filtro %@" : {
+
+    },
+    "Fonte" : {
+
+    },
+    "Fonte e entrelinha do texto" : {
+
+    },
+    "Fonte, entrelinha e papel do texto" : {
+
+    },
+    "Fontes de dados" : {
+
+    },
+    "Fontes de dados do tempo…" : {
+
+    },
+    "Forma" : {
+
+    },
+    "Formas" : {
+
+    },
+    "Formatar" : {
+
+    },
+    "Fotos…" : {
+
+    },
+    "Galeria de murais" : {
+
+    },
+    "Gerenciar pessoas…" : {
+
+    },
+    "Grande" : {
+
+    },
+    "Gravar outra combinação" : {
+
+    },
+    "Guardar cópias no iCloud Drive" : {
+
+    },
+    "Importado" : {
+
+    },
+    "Incluir a localização das fotos e vídeos" : {
+
+    },
+    "Indexando %lld de %lld murais…" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Indexando %1$lld de %2$lld murais…"
+          }
+        }
+      }
+    },
+    "Informações da pasta" : {
+
+    },
+    "Informações da pasta (⌘I)" : {
+
+    },
+    "Informações do Mural…" : {
+
+    },
+    "Inserir como Novo Diagrama" : {
+
+    },
+    "Inserir Diagrama…" : {
+
+    },
+    "Inserir no Mural" : {
+
+    },
+    "Inverter Direção" : {
+
+    },
+    "Ir para o centro" : {
+
+    },
+    "Legenda" : {
+
+    },
+    "Lembrar onde o painel foi deixado" : {
+
+    },
+    "Lembretes…" : {
+
+    },
+    "Lendo os atalhos…" : {
+
+    },
+    "Levar para a barra lateral" : {
+
+    },
+    "Ligado" : {
+
+    },
+    "Ligar a…" : {
+
+    },
+    "Ligar Marcados" : {
+
+    },
+    "Limpar busca" : {
+
+    },
+    "Limpar Busca" : {
+
+    },
+    "Limpar Desenhos" : {
+
+    },
+    "Limpar Desenhos…" : {
+
+    },
+    "Limpar todos os desenhos deste mural?" : {
+
+    },
+    "Localizando…" : {
+
+    },
+    "Mais %lld linhas" : {
+
+    },
+    "Mais 1 linha" : {
+
+    },
+    "Mais opções do atalho" : {
+
+    },
+    "Marcado" : {
+
+    },
+    "Marcar Cartões" : {
+
+    },
+    "Markdown: # título, - lista, - [ ] tarefa, > citação, **negrito**, ==marca==; tudo no menu Formatar. Imagem: ⌘V." : {
+
+    },
+    "Markdown…" : {
+
+    },
+    "Máx. %@ Mín. %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Máx. %1$@ Mín. %2$@"
+          }
+        }
+      }
+    },
+    "Modo da barra lateral" : {
+
+    },
+    "Mostra só a primeira frase de cada parágrafo até você abri-lo. Cada nota pode mudar isso no menu do cartão." : {
+
+    },
+    "Mostrar a janela do Buvard com a lista de todos os murais (⇧⌘\\)" : {
+
+    },
+    "Mostrar Aba Anterior" : {
+
+    },
+    "Mostrar Aba Seguinte" : {
+
+    },
+    "Mostrar Barra Lateral" : {
+
+    },
+    "Mostrar concluídos" : {
+
+    },
+    "Mostrar Duas Páginas" : {
+
+    },
+    "Mostrar Filtros" : {
+
+    },
+    "Mostrar ícone na barra de menus" : {
+
+    },
+    "Mostrar Minimapa" : {
+
+    },
+    "Mostrar no Finder" : {
+
+    },
+    "Mostrar o botão de ajuda na barra" : {
+
+    },
+    "Mostrar o resumo do mural" : {
+
+    },
+    "Mostrar o texto inteiro desta nota" : {
+
+    },
+    "Mostrar Painel de Leitura" : {
+
+    },
+    "Mostrar resumo de %@" : {
+
+    },
+    "Mostrar todas as cores" : {
+
+    },
+    "Mostrar Todos os Murais" : {
+
+    },
+    "Mostrar tudo" : {
+
+    },
+    "Mostrar Uma Página" : {
+
+    },
+    "Mover Marcados para a Pasta" : {
+
+    },
+    "Mover para" : {
+
+    },
+    "Mover para a direita" : {
+
+    },
+    "Mover para a esquerda" : {
+
+    },
+    "Mover para a pasta" : {
+
+    },
+    "Mover para a pasta de cima" : {
+
+    },
+    "Mover para baixo" : {
+
+    },
+    "Mover para cima" : {
+
+    },
+    "Mover para o mural" : {
+
+    },
+    "Mude o matiz e a saturação do tema" : {
+
+    },
+    "Mural" : {
+
+    },
+    "Mural %@" : {
+
+    },
+    "Mural indisponível" : {
+
+    },
+    "Mural vazio" : {
+
+    },
+    "mural:nome e pasta:nome limitam a busca" : {
+
+    },
+    "Não foi possível abrir" : {
+
+    },
+    "Não foi possível abrir a página" : {
+
+    },
+    "Não foi possível abrir este PDF" : {
+
+    },
+    "Não foi possível abrir o vídeo" : {
+
+    },
+    "Não foi possível atualizar; esta é a lista de antes." : {
+
+    },
+    "Não foi possível ler os lembretes" : {
+
+    },
+    "Não foi possível ler os murais" : {
+
+    },
+    "Não marcado" : {
+
+    },
+    "Não mostrar o botão de ajuda" : {
+
+    },
+    "Nenhum atalho" : {
+
+    },
+    "Nenhum evento" : {
+
+    },
+    "Nenhum lembrete" : {
+
+    },
+    "Nenhum mural" : {
+
+    },
+    "Nenhum mural ainda" : {
+
+    },
+    "Nenhum mural aqui" : {
+
+    },
+    "Nenhum mural salvo" : {
+
+    },
+    "Nenhum resultado" : {
+
+    },
+    "Nenhuma etiqueta ainda." : {
+
+    },
+    "Nenhuma etiqueta ainda. Use Etiquetas… no menu de um cartão." : {
+
+    },
+    "Nenhuma pasta" : {
+
+    },
+    "No iCloud" : {
+
+    },
+    "no nome do mural" : {
+
+    },
+    "Nó selecionado" : {
+
+    },
+    "Nome" : {
+
+    },
+    "Nome da pasta" : {
+
+    },
+    "Nome do cartão" : {
+
+    },
+    "Nome do mural" : {
+
+    },
+    "Normal" : {
+
+    },
+    "Nova etiqueta" : {
+
+    },
+    "Nova Nota" : {
+
+    },
+    "Nova nota (⇧⌘N)" : {
+
+    },
+    "Nova pasta de cartões (⌃⌘N)" : {
+
+    },
+    "Nova Pasta de Cartões…" : {
+
+    },
+    "Nova Pasta de Murais" : {
+
+    },
+    "Nova Pasta de Murais…" : {
+
+    },
+    "Novo Diagrama" : {
+
+    },
+    "Novo mural" : {
+
+    },
+    "Novo Mural" : {
+
+    },
+    "Novo mural…" : {
+
+    },
+    "Novo Mural…" : {
+
+    },
+    "Novo Post-it" : {
+
+    },
+    "Novo post-it (⌥⌘N)" : {
+
+    },
+    "Novo texto livre" : {
+
+    },
+    "O acesso ao Apple Music está desligado em Ajustes do Sistema › Privacidade e Segurança › Mídia e Apple Music." : {
+
+    },
+    "O app %@ não respondeu. Tente de novo." : {
+
+    },
+    "O arquivo atual é guardado na pasta da biblioteca como Organization.unreadable-<data>.json, sem ser apagado, e a lista começa vazia." : {
+
+    },
+    "O arquivo deste item não está disponível." : {
+
+    },
+    "O arquivo pode estar danificado ou estar num formato que o Mac não reproduz." : {
+
+    },
+    "O arquivo pode estar indisponível ou inválido." : {
+
+    },
+    "O arquivo vem de uma versão mais nova do Buvard ou foi alterado fora dele. Para não perdê-los, o mural não grava nada. Removê-los volta a gravar o resto do mural." : {
+
+    },
+    "O mural está vazio." : {
+
+    },
+    "O título aparece no cartão. Deixe em branco para tirar o título." : {
+
+    },
+    "O tutorial continua em Ajuda › Ajuda do Buvard." : {
+
+    },
+    "Ocultar Barra Lateral" : {
+
+    },
+    "Ocultar Filtros" : {
+
+    },
+    "Ocultar Minimapa" : {
+
+    },
+    "Ocultar o resumo do mural" : {
+
+    },
+    "Ocultar Painel de Leitura" : {
+
+    },
+    "Ocultar resumo de %@" : {
+
+    },
+    "OK" : {
+
+    },
+    "Organizar Mural" : {
+
+    },
+    "Os atalhos criados no %@ aparecem aqui." : {
+
+    },
+    "Os murais da pasta não são apagados: voltam para a lista geral." : {
+
+    },
+    "Os traços saem do mural. Dá para trazê-los de volta com Editar › Desfazer." : {
+
+    },
+    "OU junta duas buscas: gato OU cachorro" : {
+
+    },
+    "Ouça no Apple Music" : {
+
+    },
+    "Outra Cor…" : {
+
+    },
+    "Outras Cores…" : {
+
+    },
+    "Padrão" : {
+
+    },
+    "Página %@" : {
+
+    },
+    "Página %lld de %lld" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Página %1$lld de %2$lld"
+          }
+        }
+      }
+    },
+    "Página anterior" : {
+
+    },
+    "Painel de leitura" : {
+
+    },
+    "Paleta com %lld cores" : {
+
+    },
+    "Paleta com 1 cor" : {
+
+    },
+    "Papel" : {
+
+    },
+    "Para ver as faixas, o Buvard precisa do acesso ao Apple Music." : {
+
+    },
+    "Parar" : {
+
+    },
+    "Parar a música e fechar" : {
+
+    },
+    "Parar a música e fechar o miniplayer" : {
+
+    },
+    "Pasta vazia" : {
+
+    },
+    "Pasta vazia — arraste um cartão até ela ou abra e cole links, imagens ou texto com ⌘V" : {
+
+    },
+    "Pausar" : {
+
+    },
+    "PDF não encontrado" : {
+
+    },
+    "PDF…" : {
+
+    },
+    "Permita buscas na internet" : {
+
+    },
+    "Permita o acesso ao %@ para o cartão acompanhar o app." : {
+
+    },
+    "Permitir acesso" : {
+
+    },
+    "Permitir nos Ajustes do Sistema…" : {
+
+    },
+    "Personalizado" : {
+
+    },
+    "Personalizar Barra de Ferramentas…" : {
+
+    },
+    "Política de Privacidade" : {
+
+    },
+    "Ponta" : {
+
+    },
+    "Posição" : {
+
+    },
+    "Posição na faixa" : {
+
+    },
+    "Prévia do diagrama" : {
+
+    },
+    "Prévia indisponível" : {
+
+    },
+    "Prioridade %@" : {
+
+    },
+    "Proporção" : {
+
+    },
+    "Próxima página" : {
+
+    },
+    "Pular" : {
+
+    },
+    "Qualquer pessoa com o link pode ver" : {
+
+    },
+    "Rascunhos" : {
+
+    },
+    "Recentes" : {
+
+    },
+    "Recolher %@" : {
+
+    },
+    "Recolhida" : {
+
+    },
+    "Recolhido" : {
+
+    },
+    "Recomeçar" : {
+
+    },
+    "Recomeçar favoritos e pastas?" : {
+
+    },
+    "Recomeçar…" : {
+
+    },
+    "Redimensionar diagrama" : {
+
+    },
+    "Refazer a ligação" : {
+
+    },
+    "Refazer as posições dos nós" : {
+
+    },
+    "Remove o filtro" : {
+
+    },
+    "Remover" : {
+
+    },
+    "Remover %@" : {
+
+    },
+    "Remover atalho" : {
+
+    },
+    "Remover cor" : {
+
+    },
+    "Remover Cor" : {
+
+    },
+    "Remover Destaque" : {
+
+    },
+    "Remover Destaques" : {
+
+    },
+    "Remover nó" : {
+
+    },
+    "Remover o nó selecionado" : {
+
+    },
+    "Remover os diagramas ilegíveis?" : {
+
+    },
+    "Remover os diagramas ilegíveis…" : {
+
+    },
+    "Renomear" : {
+
+    },
+    "Renomear Mural…" : {
+
+    },
+    "Renomear…" : {
+
+    },
+    "Reorganizar" : {
+
+    },
+    "Repetir" : {
+
+    },
+    "Restaurando mural" : {
+
+    },
+    "Restaurando mural…" : {
+
+    },
+    "Restaurar" : {
+
+    },
+    "Resumo do mural" : {
+
+    },
+    "Retomar Rascunho de Exemplo" : {
+
+    },
+    "Retorno tátil" : {
+
+    },
+    "Return acrescenta a etiqueta; com o campo vazio, salva. Clique com o botão direito numa etiqueta para dar cor." : {
+
+    },
+    "Revisar Rascunhos de Janelas Fechadas…" : {
+
+    },
+    "Roda de cor" : {
+
+    },
+    "Rodar" : {
+
+    },
+    "Rodar %@" : {
+
+    },
+    "Rodar Atalho" : {
+
+    },
+    "Rodar o atalho" : {
+
+    },
+    "Rótulo da conexão" : {
+
+    },
+    "Rótulo da conexão de %@ para %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rótulo da conexão de %1$@ para %2$@"
+          }
+        }
+      }
+    },
+    "Sair do Buvard" : {
+
+    },
+    "Sair do Buvard (⌘Q)" : {
+
+    },
+    "Sair do mural compartilhado…" : {
+
+    },
+    "Salvar" : {
+
+    },
+    "Salvar com ⌘↩" : {
+
+    },
+    "Salvar Mural…" : {
+
+    },
+    "Salvar no Notas" : {
+
+    },
+    "Salvar uma Cópia" : {
+
+    },
+    "Salvar uma Cópia…" : {
+
+    },
+    "Sem acesso ao %@" : {
+
+    },
+    "Sem cor" : {
+
+    },
+    "Sem desenho aqui" : {
+
+    },
+    "Sem Ícone" : {
+
+    },
+    "Sem janela aberta, o Buvard continua no ícone da barra de menus; daqui ele fecha de vez." : {
+
+    },
+    "Sem localização" : {
+
+    },
+    "Sem o ícone e sem um atalho valendo, restam o botão da janela, o menu Janela e a Dock." : {
+
+    },
+    "Só você tem acesso" : {
+
+    },
+    "Somente leitura" : {
+
+    },
+    "Suporte do Buvard" : {
+
+    },
+    "Tamanho" : {
+
+    },
+    "Tamanho do texto" : {
+
+    },
+    "Tamanho padrão" : {
+
+    },
+    "Tamanho padrão do texto" : {
+
+    },
+    "Tamanho padrão do texto (⌘0)" : {
+
+    },
+    "Tamanho Real" : {
+
+    },
+    "Tema" : {
+
+    },
+    "Tema %@" : {
+
+    },
+    "Tema deste mural" : {
+
+    },
+    "Tema deste mural: %@" : {
+
+    },
+    "Tema do Mural…" : {
+
+    },
+    "Tema Personalizado" : {
+
+    },
+    "Tentar de novo" : {
+
+    },
+    "Tentar Gravar Novamente" : {
+
+    },
+    "Tentar novamente" : {
+
+    },
+    "Texto" : {
+
+    },
+    "Texto colado" : {
+
+    },
+    "Texto do post-it" : {
+
+    },
+    "Texto livre" : {
+
+    },
+    "tipo:foto, tipo:nota, tipo:link…" : {
+
+    },
+    "Tira o tema próprio deste mural: ele volta a seguir o tema padrão, escolhido nos Ajustes" : {
+
+    },
+    "Tirar do iCloud…" : {
+
+    },
+    "Tirar dos Favoritos" : {
+
+    },
+    "Título" : {
+
+    },
+    "Título da nota" : {
+
+    },
+    "título:nome procura só nos títulos" : {
+
+    },
+    "Tocando agora" : {
+
+    },
+    "Tocando agora, expandido" : {
+
+    },
+    "Tocar" : {
+
+    },
+    "Tocar %@" : {
+
+    },
+    "Todas as Cores" : {
+
+    },
+    "Todos" : {
+
+    },
+    "Todos os murais" : {
+
+    },
+    "Toque no trackpad Force Touch ao encaixar proporções e liberar a pasta." : {
+
+    },
+    "Um menos antes da palavra exclui: -rascunho" : {
+
+    },
+    "Usar o padrão do app" : {
+
+    },
+    "Vai para o mural %@." : {
+
+    },
+    "Ver quais murais não puderam ser lidos" : {
+
+    },
+    "Verificar Compra na App Store…" : {
+
+    },
+    "Vídeo %@" : {
+
+    },
+    "Vídeo não encontrado" : {
+
+    },
+    "Você só pode ver" : {
+
+    },
+    "Volta o tema personalizado à cor de partida" : {
+
+    },
+    "Voltar" : {
+
+    },
+    "Voltar (⌘[ ou Esc)" : {
+
+    },
+    "Voltar ao diagrama de antes" : {
+
+    },
+    "Voltar o painel para junto do ícone" : {
+
+    },
+    "Voltar para %@" : {
+
+    },
+    "Zoom" : {
+
+    },
+    "Zoom da prévia" : {
+
+    },
+    "Zoom do mural" : {
+
+    }
+  },
+  "version" : "1.0"
+}
