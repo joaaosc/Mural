@@ -31,7 +31,7 @@ final class AppLinksUITests: XCTestCase {
         // O par vem antes de "-uiTesting": depois dele, o macOS o leria como valor daquele argumento.
         app.launchArguments =
             ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"] + (dark ? ["-appAppearance", "dark"] : []) + extra
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         openExampleBoardIfNeeded(in: app)
         app.assertDefaultWindowSize()

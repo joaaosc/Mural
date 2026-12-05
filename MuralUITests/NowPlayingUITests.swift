@@ -14,7 +14,7 @@ final class NowPlayingUITests: XCTestCase {
         app.terminate()
         // O par vem primeiro: depois de "-uiTesting", o macOS o leria como valor daquele argumento.
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", argument]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         openExampleBoardIfNeeded(in: app)
         app.assertDefaultWindowSize()

@@ -23,7 +23,7 @@ final class EditorHelperUITests: XCTestCase {
         app.terminate()
         // O par vem antes de "-uiTesting". A opção dos Ajustes fica ligada, qualquer que seja o valor guardado.
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-editorAsSeparateApp", "YES", "-uiTesting"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize()
         return app
@@ -66,7 +66,7 @@ final class EditorHelperUITests: XCTestCase {
     @MainActor
     private func launchAlone(_ editor: XCUIApplication) {
         editor.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-editorAsSeparateApp", "YES", "-uiTesting"]
-        editor.launch()
+        editor.launchInPortuguese()
         editor.activate()
     }
 
@@ -470,7 +470,7 @@ final class EditorHelperUITests: XCTestCase {
             editor.launchArguments = [
                 "-ApplePersistenceIgnoreState", "YES", "-editorAsSeparateApp", "YES", "-appAppearance", appearance, "-uiTesting",
             ]
-            editor.launch()
+            editor.launchInPortuguese()
             editor.activate()
             let window = editor.windows[helperName].firstMatch
             XCTAssertTrue(window.waitForExistence(timeout: 15))

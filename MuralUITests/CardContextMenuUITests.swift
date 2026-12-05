@@ -19,7 +19,7 @@ final class CardContextMenuUITests: XCTestCase {
         app.terminate()
         // O par vem antes de "-uiTesting": depois dele, o macOS o leria como valor daquele argumento.
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         let card = app.buttons["The Cottage"].firstMatch
         if !card.waitForExistence(timeout: 2) {

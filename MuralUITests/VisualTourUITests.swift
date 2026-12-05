@@ -438,7 +438,7 @@ private final class Tour {
         if boards > 0 { arguments += ["-uiTestingBoards", "\(boards)"] }
         if let width { arguments += ["-uiTestingWindowWidth", "\(width)"] }
         app.launchArguments = arguments + ["-uiTesting"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize(width: width.map { CGFloat($0) })
     }

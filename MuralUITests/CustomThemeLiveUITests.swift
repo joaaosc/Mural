@@ -18,7 +18,7 @@ final class CustomThemeLiveUITests: XCTestCase {
         app.launchArguments =
             keeping ? ["-ApplePersistenceIgnoreState", "YES", "-uiTestingKeep"] : ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"]
         if let appearance { app.launchArguments.insert(contentsOf: ["-appAppearance", appearance], at: 0) }
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize()
         // Sem abas, a janela abre com a barra lateral e o rascunho de exemplo: abre-o, para a barra ter o botão de tema.

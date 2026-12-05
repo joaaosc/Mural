@@ -13,7 +13,7 @@ final class TextEditorUITests: XCTestCase {
         app.terminate()
         // O editor dentro do Buvard: com a opção dos Ajustes desligada, o menu abre a janela do próprio app.
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-editorAsSeparateApp", "NO", "-uiTesting"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         return app
     }
@@ -121,7 +121,7 @@ final class TextEditorUITests: XCTestCase {
             app.launchArguments = [
                 "-ApplePersistenceIgnoreState", "YES", "-editorAsSeparateApp", "NO", "-appAppearance", appearance, "-uiTesting",
             ]
-            app.launch()
+            app.launchInPortuguese()
             app.activate()
             openEditorFromMenu(in: app)
             let window = editorWindow(in: app)

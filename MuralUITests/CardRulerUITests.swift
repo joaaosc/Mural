@@ -25,7 +25,7 @@ final class CardRulerUITests: XCTestCase {
         if dark { arguments += ["-appAppearance", "dark"] }
         arguments += ["-uiTestingWindowWidth", "1500", "-uiTesting", "-uiTestingCardTour"]
         app.launchArguments = arguments
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize(width: 1500)
         let entry = app.buttons["welcome-draft-entry"].firstMatch

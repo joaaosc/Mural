@@ -10,7 +10,7 @@ final class HelpMenuUITests: XCTestCase {
         // O par vem antes de "-uiTesting": depois dele, o macOS o leria como valor daquele argumento.
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES"] + extra + ["-uiTesting"]
         addTeardownBlock { @MainActor in app.terminate() }
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         return app
     }

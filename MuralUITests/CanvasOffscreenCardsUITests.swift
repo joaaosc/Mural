@@ -21,7 +21,7 @@ final class CanvasOffscreenCardsUITests: XCTestCase {
         let app = XCUIApplication()
         app.terminate()
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTestingWindowWidth", "600", "-uiTesting"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize(width: 600)
         openExampleBoardIfNeeded(in: app)
@@ -196,7 +196,7 @@ final class CanvasOffscreenCardsUITests: XCTestCase {
         app.launchArguments = [
             "-ApplePersistenceIgnoreState", "YES", "-manualTesting", "-performanceFixture",
         ]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         let folder = app.buttons["Fixture Folder 1"].firstMatch
         if !folder.waitForExistence(timeout: 2) {

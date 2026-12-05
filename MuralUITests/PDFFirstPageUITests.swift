@@ -14,7 +14,7 @@ final class PDFFirstPageUITests: XCTestCase {
         app.terminate()
         // Aparência clara fixa: em volta da página o fundo fica claro, e os pixels escuros contados são só o texto do PDF.
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting", "-appAppearance", "light"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize()
         openExampleBoard(app)

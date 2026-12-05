@@ -20,7 +20,7 @@ final class MuralUITests: XCTestCase {
         // primeiro: depois de "-uiTesting", o macOS o leria como valor daquele argumento.
         // `preferences` são pares "-chave", "valor" que valem como preferências só nesta execução.
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", argument] + preferences
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         openExampleBoardIfNeeded(in: app)
         // A janela de teste abre sempre grande; se vier menor, o aviso mostra o quadro (ver `assertDefaultWindowSize`).
@@ -69,7 +69,7 @@ final class MuralUITests: XCTestCase {
             ] + (strokes > 0 ? ["-performanceStrokes", "\(strokes)"] : [])
             // Teste A/B de medição: argumentos extras de lançamento (TEST_RUNNER_MURAL_PERF_ARGS="-chave valor ...").
             + (ProcessInfo.processInfo.environment["MURAL_PERF_ARGS"]?.split(separator: " ").map(String.init) ?? [])
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         let folder = app.buttons["Fixture Folder 1"].firstMatch
         if !folder.waitForExistence(timeout: 2) {
@@ -718,7 +718,7 @@ final class MuralUITests: XCTestCase {
         let app = XCUIApplication()
         app.terminate()
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES"] + extra + ["-uiTestingWindowWidth", "\(width)", "-uiTesting"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         openExampleBoardIfNeeded(in: app)
         return app

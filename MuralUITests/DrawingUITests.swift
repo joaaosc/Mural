@@ -14,7 +14,7 @@ final class DrawingUITests: XCTestCase {
         app.terminate()
         // O par vem antes de "-uiTesting": depois dele, o macOS o leria como valor daquele argumento.
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         openExampleBoardIfNeeded(in: app)
         app.assertDefaultWindowSize()
@@ -374,7 +374,7 @@ final class DrawingUITests: XCTestCase {
         let app = XCUIApplication()
         app.terminate()
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         let draftEntry = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
         XCTAssertTrue(draftEntry.waitForExistence(timeout: 10), "o rascunho de exemplo deveria aparecer na barra lateral")
@@ -511,7 +511,7 @@ final class DrawingUITests: XCTestCase {
         app.launchArguments = [
             "-ApplePersistenceIgnoreState", "YES", "-AppleInterfaceStyle", "Dark", "-uiTesting",
         ]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         let draftEntry = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
         XCTAssertTrue(draftEntry.waitForExistence(timeout: 10))

@@ -19,7 +19,7 @@ final class MenuBarPanelUITests: XCTestCase {
         // valor daquele argumento.
         // A opção "Abrir o editor de texto como app separado" fica ligada, qualquer que seja o valor guardado.
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-editorAsSeparateApp", "YES", "-uiTesting"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         openExampleBoardIfNeeded(in: app)
         app.assertDefaultWindowSize()

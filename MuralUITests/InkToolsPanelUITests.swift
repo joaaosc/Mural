@@ -15,7 +15,7 @@ final class InkToolsPanelUITests: XCTestCase {
         // Os pares "-chave valor" vêm antes de "-uiTesting" (depois dele o macOS os leria como valor daquele argumento). O painel
         // começa aberto mesmo que um teste anterior o tenha recolhido.
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         let draftEntry = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
         XCTAssertTrue(draftEntry.waitForExistence(timeout: 10), "o rascunho de exemplo deveria aparecer na barra lateral")

@@ -21,7 +21,7 @@ final class GalleryScaleUITests: XCTestCase {
         app.terminate()
         // Os pares vêm antes de "-uiTesting": depois dele, o macOS os leria como valor daquele argumento.
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTestingBoards", "200", "-uiTesting"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize()
         let gallery = app.descendants(matching: .any)["board-gallery"].firstMatch
@@ -53,7 +53,7 @@ final class GalleryScaleUITests: XCTestCase {
         let app = XCUIApplication()
         app.terminate()
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTestingBoards", "200"] + appearance + ["-uiTesting"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize()
         let count = app.descendants(matching: .any)["gallery-count"].firstMatch

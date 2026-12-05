@@ -15,7 +15,7 @@ final class QuickOpenUITests: XCTestCase {
         app.terminate()
         // O par vem antes de "-uiTesting": depois dele, o macOS o leria como valor daquele argumento.
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"] + extraArguments
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize()
         let draft = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch

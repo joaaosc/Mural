@@ -13,7 +13,7 @@ final class WelcomeUITests: XCTestCase {
         app.terminate()
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"]
         addTeardownBlock { @MainActor in app.terminate() }
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize()
         let draft = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch

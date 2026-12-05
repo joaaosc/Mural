@@ -36,7 +36,7 @@ final class FolderPageUITests: XCTestCase {
         let app = XCUIApplication()
         app.terminate()
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-manualTesting", "-performanceFixture"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize()
         let folder = app.buttons["Fixture Folder 1"].firstMatch

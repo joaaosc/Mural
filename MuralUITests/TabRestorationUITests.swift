@@ -24,7 +24,7 @@ final class TabRestorationUITests: XCTestCase {
         let app = XCUIApplication()
         app.terminate()
         app.launchArguments = ["-NSQuitAlwaysKeepsWindows", "YES", argument, "-uiTestingRestoresWindows"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize()
         return app

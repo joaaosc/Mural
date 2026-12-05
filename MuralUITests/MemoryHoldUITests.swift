@@ -15,7 +15,7 @@ final class MemoryHoldUITests: XCTestCase {
         if environment["MURAL_MEM_STACKS"] == "1" {
             app.launchEnvironment["MallocStackLogging"] = "lite"
         }
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize()
         return app

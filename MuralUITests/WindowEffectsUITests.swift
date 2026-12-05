@@ -14,7 +14,7 @@ final class WindowEffectsUITests: XCTestCase {
         app.terminate()
         // O par vem antes de "-uiTesting": depois dele, o macOS o leria como valor daquele argumento.
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"] + extraArguments
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize()
         let draft = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
@@ -67,7 +67,7 @@ final class WindowEffectsUITests: XCTestCase {
         let app = XCUIApplication()
         app.terminate()
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         XCTAssertTrue(app.buttons["toolbar-theme"].firstMatch.waitForExistence(timeout: 10))
 

@@ -17,7 +17,7 @@ final class LibraryOrganizationUITests: XCTestCase {
         let app = XCUIApplication()
         app.terminate()
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", argument] + extraArguments
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize()
         guard opensDraft else {
@@ -395,7 +395,7 @@ final class LibraryOrganizationUITests: XCTestCase {
         app.terminate()
         // Os pares vêm antes de "-uiTesting": depois dele, o macOS os leria como valor daquele argumento.
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTestingBoards", "40", "-uiTesting"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize()
         let gallery = app.descendants(matching: .any)["board-gallery"].firstMatch

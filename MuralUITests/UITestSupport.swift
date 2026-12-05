@@ -1,6 +1,17 @@
 import XCTest
 
 extension XCUIApplication {
+    /// Abre o app (ou o Editor) em português do Brasil, qualquer que seja o idioma do Mac. Os testes procuram textos em
+    /// português, inclusive os que vêm do sistema (menu Janela, botões dos painéis); como o recuo do app é o inglês, num Mac
+    /// em inglês eles sairiam em inglês. Todo lançamento dos testes de interface passa por aqui.
+    @MainActor
+    func launchInPortuguese() {
+        if !launchArguments.contains("-AppleLanguages") {
+            launchArguments += ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
+        }
+        launch()
+    }
+
     /// A janela de teste abre sempre grande (1240×800, ou a área visível em tela menor), ou com a largura de
     /// `-uiTestingWindowWidth` quando `width` é dado. Se vier outra, o mural fica com a barra lateral recolhida e cartões fora de
     /// alcance; o aviso mostra o quadro em vez de um "Not hittable" solto. Vale para o lançador de todos os alvos de interface.

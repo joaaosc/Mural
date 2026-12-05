@@ -84,7 +84,7 @@ final class InkMemoryUITests: XCTestCase {
             "-manualTesting", "-performanceFixture",
             "-performanceStrokes", "\(strokes)",
         ]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize()
         let folder = app.buttons["Fixture Folder 1"].firstMatch

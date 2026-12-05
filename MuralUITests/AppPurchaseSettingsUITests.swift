@@ -8,7 +8,7 @@ final class AppPurchaseSettingsUITests: XCTestCase {
         app.terminate()
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-settingsTab", "general", "-uiTesting"] + extra
         addTeardownBlock { @MainActor in app.terminate() }
-        app.launch()
+        app.launchInPortuguese()
         app.typeKey(",", modifierFlags: .command)
         return app
     }

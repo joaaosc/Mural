@@ -16,7 +16,7 @@ final class VideoDetailUITests: XCTestCase {
         // O par vem antes de "-uiTesting": depois dele, o macOS o leria como valor daquele argumento.
         app.launchArguments =
             ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"] + (dark ? ["-appAppearance", "dark"] : [])
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize()
         let exampleCard = app.buttons["The Cottage"].firstMatch

@@ -16,7 +16,7 @@ final class WindowToolbarUITests: XCTestCase {
         // O par de preferência vem antes de `-uiTesting`, como nas outras classes.
         app.launchArguments =
             ["-ApplePersistenceIgnoreState", "YES"] + extra + ["-uiTestingWindowWidth", "\(width)", "-uiTesting"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize(width: CGFloat(width))
         let draft = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
@@ -243,7 +243,7 @@ final class WindowToolbarUITests: XCTestCase {
         let app = XCUIApplication()
         app.terminate()
         app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTestingBoards", "3", "-uiTesting"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         let rows = app.buttons.matching(NSPredicate(format: "label == 'Mural 01'"))
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
@@ -303,7 +303,7 @@ final class WindowToolbarUITests: XCTestCase {
         var arguments = ["-ApplePersistenceIgnoreState", "YES"] + extra + ["-uiTestingBoards", "6"]
         if let width { arguments += ["-uiTestingWindowWidth", "\(width)"] }
         app.launchArguments = arguments + ["-uiTesting"]
-        app.launch()
+        app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize(width: width.map { CGFloat($0) })
         for name in names {
