@@ -5,7 +5,7 @@
     { "name": "Release", "file": "Config/Project.xcconfig" },
   ],
   "localizations": {
-    "development": "en",
+    "development": "pt-BR",
     "supported": [
       "Base",
     ],
