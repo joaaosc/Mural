@@ -23,6 +23,8 @@ import Observation
 /// - `restore(into:)` lê o rascunho (leitura estrita, com os tetos de `TextEditorDraft`; arquivo estragado vira "sem rascunho", ou
 ///   só o texto quando o draft.json se lê; a pasta ruim vai para `Unreadable/`) e
 ///   segura as gravações até acabar: um documento ainda vazio, antes de o texto voltar, apagaria o rascunho que ia voltar.
+///   Um `scheduleSave` durante a restauração é adiado (e conta como digitação: o texto guardado não volta por cima dela); um
+///   `saveNow` só espera a restauração acabar, sem marcar nada, e então grava o documento já com o texto de volta.
 ///   As imagens voltam copiadas para `Restored/`, porque a próxima gravação troca `Draft/` e levaria as originais embora.
 @MainActor @Observable
 public final class EditorAutosave {
@@ -74,7 +76,8 @@ public final class EditorAutosave {
 
     // MARK: Gravar
 
-    /// Pede para guardar o documento daqui a `delay`; um pedido novo antes disso ocupa o lugar do anterior.
+    /// Pede para guardar o documento daqui a `delay`; um pedido novo antes disso ocupa o lugar do anterior. Durante a restauração o
+    /// pedido é adiado até ela acabar e conta como digitação: o texto guardado não volta por cima do que a pessoa escreveu.
     public func scheduleSave(_ document: TextEditorDocument) {
         guard !isRestoring else {
             pendingDocument = document
@@ -88,14 +91,14 @@ public final class EditorAutosave {
     }
 
     /// Guarda o documento agora e só volta quando a gravação acaba, para o encerramento do app esperar por ela. Cancela a espera de
-    /// um `scheduleSave` pendente: a foto de agora vale mais.
+    /// um `scheduleSave` pendente: a foto de agora vale mais. Durante a restauração, o pedido é adiado até ela acabar e NÃO conta
+    /// como digitação (quem sai logo depois de abrir não escreveu nada): o texto guardado volta e é ele que se grava.
     public func saveNow(_ document: TextEditorDocument) async {
         waiting?.cancel()
         waiting = nil
         if isRestoring {
-            pendingDocument = document
             _ = await restoreTask?.value
-            // A restauração agenda o pedido adiado ao terminar; a gravação imediata o substitui.
+            // Se houve digitação, a restauração agenda o pedido adiado ao terminar; a gravação imediata o substitui.
             waiting?.cancel()
             waiting = nil
         }

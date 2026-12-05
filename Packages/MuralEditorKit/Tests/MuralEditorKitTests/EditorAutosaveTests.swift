@@ -183,6 +183,30 @@ struct EditorAutosaveTests {
         }
     }
 
+    @Test("Sair logo depois de abrir, com o documento intocado, preserva o rascunho e devolve o texto ao documento")
+    func saveNowDuringRestoreKeepsDraft() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let original = TextEditorDocument()
+        original.text = "Rascunho anterior"
+        await makeAutosave(in: place).saveNow(original)
+
+        let autosave = makeAutosave(in: place)
+        let document = TextEditorDocument()
+        let restoration = Task.immediate { await autosave.restore(into: document) }
+        try #require(autosave.isRestoring)
+
+        await autosave.saveNow(document)
+        _ = await restoration.value
+
+        #expect(document.text == "Rascunho anterior", "o texto guardado volta ao documento intocado")
+        #expect(exists(autosave.store.draftFolder), "a saída não apaga o rascunho")
+        #expect(await makeAutosave(in: place).restore()?.text == "Rascunho anterior")
+        // Uma segunda saída, já com o texto de volta, continua gravando o mesmo texto.
+        await autosave.saveNow(document)
+        #expect(await makeAutosave(in: place).restore()?.text == "Rascunho anterior")
+    }
+
     @Test("Documento vazio, ou só com espaços, apaga o rascunho")
     func emptyDocumentDeletesDraft() async throws {
         let place = try place()
