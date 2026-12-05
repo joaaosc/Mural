@@ -24,12 +24,15 @@ struct BoardWindowSessionUndoTests {
 
     private static let inkSuite = "MuralUndoInkTests"
 
-    /// - Parameter draft: abre o rascunho de boas-vindas em vez de um mural salvo.
-    private func makeFixture(draft: Bool = false) async throws -> Fixture {
+    /// - Parameters:
+    ///   - draft: abre o rascunho de boas-vindas em vez de um mural salvo.
+    ///   - faults: pontos em que a biblioteca falha de propósito (a promoção do rascunho, por exemplo).
+    private func makeFixture(draft: Bool = false, faults: Set<BoardLibraryFaultPoint> = []) async throws -> Fixture {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("MuralUndo-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let library = BoardLibrary(rootDirectory: directory)
+        let library = BoardLibrary(
+            rootDirectory: directory, faultInjection: BoardLibraryFaultInjection(points: faults))
         let route =
             draft
             ? BoardRoute.welcomeDraft(try await library.bootstrap().stableWelcomeID)
@@ -681,6 +684,30 @@ struct BoardWindowSessionUndoTests {
         #expect(
             saved.board.item(id: fixture.sticky.id)?.caption == "Legenda durante" || captionRefused,
             "a legenda está no mural salvo, ou foi recusada com aviso")
+    }
+
+    @Test("A promoção que falha devolve a edição, o ⌘S e o aviso que havia antes dela")
+    func failedPromotionRestoresEditing() async throws {
+        let fixture = try await makeFixture(draft: true, faults: [.beforePromotionPublish])
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        let actions = FocusedBoardActions()
+        actions.session = session
+        fixture.model.lastError = "Aviso anterior"
+        #expect(actions.canSaveDraft)
+
+        let promotion = Task { await session.promoteDraft(named: "Promovido") }
+        let reachedCopy = await reachDraftCopy(session)
+        let refusedDuringCopy = fixture.model.importText("Durante a cópia") == nil
+        let route = await promotion.value
+
+        #expect(route == nil)
+        #expect(reachedCopy && refusedDuringCopy, "durante a cópia o mural não aceitava edição")
+        #expect(session.error?.hasPrefix("Não foi possível salvar o rascunho") == true)
+        #expect(fixture.model.lastError == "Aviso anterior", "o aviso da edição recusada não esconde o erro da promoção")
+        #expect(!fixture.model.isReadOnly && session.canEdit && session.acceptsNewContent)
+        #expect(actions.canSaveDraft, "o ⌘S volta a valer")
+        #expect(fixture.model.importText("Depois da falha") != nil, "o mural volta a aceitar edição")
     }
 
     // MARK: Tinta
