@@ -8,6 +8,7 @@ import SwiftUI
 struct AppLinkDetailView: View {
     let item: BoardItem
     let model: BoardModel
+    var center: WeatherCenter = .shared
 
     @Environment(\.isOwnBoard) private var isOwnBoard
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
@@ -86,20 +87,27 @@ struct AppLinkDetailView: View {
     /// A atribuição exigida pela Apple: a marca Apple Weather (ou o nome em texto) e o link das fontes de dados.
     @ViewBuilder
     private var weatherAttribution: some View {
-        let attribution = item.appLink?.place.flatMap { WeatherCenter.shared.cached(for: $0) }?.attribution
-        VStack(spacing: 4) {
-            if let mark {
-                Image(nsImage: mark).resizable().scaledToFit().frame(height: 14).accessibilityLabel("Apple Weather")
-            } else {
-                Text(attribution?.serviceName ?? "Apple Weather").font(.footnote.weight(.medium))
+        if let attribution = item.appLink?.place.flatMap({ center.cached(for: $0) })?.attribution {
+            let url = colorScheme == .dark ? attribution.markDarkURL : attribution.markLightURL
+            VStack(spacing: 4) {
+                if remoteContentAllowed, let mark {
+                    Image(nsImage: mark).resizable().scaledToFit().frame(height: 14).accessibilityLabel(attribution.serviceName)
+                } else {
+                    Text(attribution.serviceName).font(.footnote.weight(.medium))
+                }
+                if attribution.legalURL.scheme?.lowercased() == "https" {
+                    Link("Fontes de dados", destination: attribution.legalURL).font(.footnote)
+                }
             }
-            if let legal = attribution?.legalURL, legal.scheme?.lowercased() == "https" {
-                Link("Fontes de dados", destination: legal).font(.footnote)
+            .task(id: remoteContentAllowed ? url : nil) {
+                guard remoteContentAllowed else {
+                    mark = nil
+                    return
+                }
+                let image = await center.mark(at: url)
+                guard !Task.isCancelled else { return }
+                mark = image
             }
-        }
-        .task(id: colorScheme == .dark ? attribution?.markDarkURL : attribution?.markLightURL) {
-            let url = colorScheme == .dark ? attribution?.markDarkURL : attribution?.markLightURL
-            mark = if let url { await WeatherCenter.shared.mark(at: url) } else { nil }
         }
     }
 

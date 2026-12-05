@@ -1,5 +1,8 @@
+import AppKit
 import Foundation
 import MuralKit
+import SwiftUI
+import Synchronization
 import Testing
 
 @testable import Mural
@@ -7,6 +10,72 @@ import Testing
 @Suite("Cartão de app: rótulo e valor")
 @MainActor
 struct AppLinkCardTests {
+    @Test("A página do Tempo bloqueada só atribui a previsão existente e não baixa a marca", arguments: [false, true])
+    func blockedWeatherDetailDoesNotDownloadMark(cached: Bool) async throws {
+        let downloads = Mutex(0)
+        let center = WeatherCenter(
+            provider: FakeWeather(),
+            loadImage: { _ in
+                downloads.withLock { $0 += 1 }
+                return nil
+            })
+        let place = PlaceInfo(latitude: -23.55, longitude: -46.63, name: "São Paulo")
+        let data = cached ? await center.forecast(for: place) : nil
+        if cached { _ = try #require(data) }
+        let snapshot = AppLinkSnapshot(app: .weather, url: URL(string: "weather://")!, title: "São Paulo", place: place)
+        let item = BoardItem(kind: .appLink, title: "São Paulo", appLink: snapshot)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = BoardModel(board: Board(), store: BoardStore(directory: directory), persistence: .deferred)
+        let host = NSHostingView(
+            rootView: AppLinkDetailView(item: item, model: model, center: center)
+                .environment(\.remoteContentAllowed, false)
+                .environment(\.colorScheme, .light))
+        let window = NSWindow(
+            contentRect: CGRect(x: -10_000, y: -10_000, width: 900, height: 700),
+            styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let windowID = "weather-detail-\(UUID().uuidString)"
+        window.setAccessibilityIdentifier(windowID)
+        window.contentView = host
+        window.orderBack(nil)
+        defer {
+            window.orderOut(nil)
+            window.contentView = nil
+        }
+        await waitUntil("a página do Tempo montar", timeout: .seconds(5)) {
+            host.layoutSubtreeIfNeeded()
+            _ = ToolbarMenuAccessibilityTests.actionNames(window: windowID, ids: [])
+            return accessibilityTexts(in: host).contains("São Paulo")
+        }
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(downloads.withLock { $0 } == 0)
+        let texts = accessibilityTexts(in: host)
+        #expect(texts.contains("São Paulo"), "a página está montada antes de conferir a atribuição")
+        #expect(texts.contains("Apple Weather") == cached)
+        #expect(texts.contains("Fontes de dados") == cached)
+        if let data {
+            _ = await center.mark(at: data.attribution.markLightURL)
+            #expect(downloads.withLock { $0 } == 1, "o carregador injetado está ativo")
+        }
+    }
+
+    private func accessibilityTexts(in node: Any, depth: Int = 0) -> [String] {
+        guard depth < 30, let object = node as? NSObject else { return [] }
+        var texts: [String] = []
+        for getter in ["accessibilityLabel", "accessibilityTitle", "accessibilityValue"] {
+            let selector = NSSelectorFromString(getter)
+            if object.responds(to: selector), let value = object.perform(selector)?.takeUnretainedValue() as? String {
+                texts.append(value)
+            }
+        }
+        let selector = NSSelectorFromString("accessibilityChildren")
+        if object.responds(to: selector), let children = object.perform(selector)?.takeUnretainedValue() as? [Any] {
+            texts += children.flatMap { accessibilityTexts(in: $0, depth: depth + 1) }
+        }
+        return texts
+    }
+
     private func item(_ text: String, title: String? = nil) throws -> BoardItem {
         let url = try #require(URL(string: text))
         let snapshot = try #require(AppLinkClassifier.classify(url, title: title)).snapshot
