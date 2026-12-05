@@ -32,7 +32,12 @@ struct LocalizationSetupTests {
         #expect(table["Novo Mural"] == "Novo Mural")
     }
 
-    @Test("Quem usa português fica no português e um idioma sem tradução cai no inglês", arguments: [(["pt-BR"], "pt-BR"), (["it"], "en")])
+    // Quem usa o Mac em inglês, mesmo com a região Brasil (`en-BR`), vê o app em inglês: os textos do sistema já saem em inglês
+    // e os do app também, a partir da L4. Para ter o Buvard em português: Ajustes do Sistema › Geral › Idioma e Região ›
+    // Aplicativos. Os testes de interface forçam o português (`launchInPortuguese`).
+    @Test(
+        "Quem usa português fica no português; inglês e idioma sem tradução caem no inglês",
+        arguments: [(["pt-BR"], "pt-BR"), (["it"], "en"), (["en-BR"], "en")])
     func preferenceResolvesToTheRightLanguage(preferences: [String], expected: String) {
         let chosen = Bundle.preferredLocalizations(from: Bundle.main.localizations, forPreferences: preferences)
         #expect(chosen.first == expected, "\(preferences) → \(chosen)")
