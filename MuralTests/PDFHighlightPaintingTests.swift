@@ -9,6 +9,16 @@ import Testing
 @MainActor
 @Suite("Destaques do PDF: seleção, anotação e lista do painel")
 struct PDFHighlightPaintingTests {
+    @Test("As amostras de cor continuam visíveis nos menus do PDF")
+    func swatchMenuImagesStayVisible() {
+        for color in PDFHighlightGeometry.choices {
+            let item = MenuAction.item(color.displayName, image: PDFKitView.Coordinator.swatchImage(color)) {}
+            #expect(item.image != nil)
+            #expect(item.preferredImageVisibility == .visible)
+        }
+        #expect(MenuAction.item("Remover Destaque") {}.preferredImageVisibility == .automatic)
+    }
+
     /// A segunda página tem texto bastante para quebrar em várias linhas na largura do PDF de teste.
     private static let pages = [
         "Primeira página com um trecho para marcar.",

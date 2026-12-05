@@ -38,6 +38,7 @@ final class MenuAction: NSObject {
         item.target = action
         item.representedObject = action
         item.image = image
+        if image != nil { item.preferredImageVisibility = .visible }
         item.state = isOn ? .on : .off
         return item
     }
