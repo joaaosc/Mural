@@ -82,6 +82,13 @@ struct BoardLayoutTests {
         #expect(BoardLayout.aspectRatio(for: BoardItem(kind: .sticky, title: "p")) == 1.25)
     }
 
+    @Test("Foto sem largura nos metadados usa a proporção padrão")
+    func zeroWidthImageMetadataUsesFallbackRatio() {
+        var photo = BoardItem(kind: .image, title: "foto")
+        photo.imageMetadata = ImageMetadata(pixelWidth: 0, pixelHeight: 900, fileSizeBytes: 1, colorProfile: nil, palette: [])
+        #expect(BoardLayout.aspectRatio(for: photo) == 0.75)
+    }
+
     @Test("Cartão de app: Mapas com lugar é quadrado e grande, Tempo é médio e os outros são horizontais; o tamanho segue o do item")
     func appLinkSizes() throws {
         func item(_ link: String, title: String = "x") throws -> BoardItem {

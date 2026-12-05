@@ -191,7 +191,7 @@ public enum BoardLayout {
 
     /// Proporção largura ÷ altura de um cartão na grade da pasta; fotos usam a do arquivo.
     public static func aspectRatio(for item: BoardItem) -> Double {
-        if item.kind == .image, let meta = item.imageMetadata, meta.pixelHeight > 0 {
+        if item.kind == .image, let meta = item.imageMetadata, meta.pixelWidth > 0, meta.pixelHeight > 0 {
             return Double(meta.pixelWidth) / Double(meta.pixelHeight)
         }
         return switch item.kind {
