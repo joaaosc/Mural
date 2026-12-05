@@ -165,8 +165,7 @@ public enum Mermaid {
         return result
     }
 
-    /// Texto entre aspas. Escapes simétricos (entidades numéricas do Mermaid): `#` vira `#35;`, `"` vira `#quot;` e as quebras de
-    /// linha viram `#10;` e `#13;`, porque a sintaxe aceita um nó por linha. Entre aspas, `() [] {} |` e o texto vazio valem.
+    /// Texto entre aspas. Escapes simétricos preservam caracteres que afetam as linhas da sintaxe Mermaid.
     private static func quote(_ text: String) -> String {
         let escaped =
             text
@@ -174,13 +173,18 @@ public enum Mermaid {
             .replacingOccurrences(of: "\"", with: "#quot;")
             .replacingOccurrences(of: "\n", with: "#10;")
             .replacingOccurrences(of: "\r", with: "#13;")
+            .replacingOccurrences(of: "\u{0085}", with: "#133;")
+            .replacingOccurrences(of: "\u{2028}", with: "#8232;")
+            .replacingOccurrences(of: "\u{2029}", with: "#8233;")
         return "\"" + escaped + "\""
     }
 
     /// O inverso de `quote`, numa passagem só (`#35;quot;` volta a `#quot;`, e não a `"`).
     private static func unescape(_ text: String) -> String {
         guard text.contains("#") else { return text }
-        let table = ["quot": "\"", "35": "#", "10": "\n", "13": "\r"]
+        let table = [
+            "quot": "\"", "35": "#", "10": "\n", "13": "\r", "133": "\u{0085}", "8232": "\u{2028}", "8233": "\u{2029}",
+        ]
         var result = ""
         var rest = Substring(text)
         while let hash = rest.firstIndex(of: "#") {

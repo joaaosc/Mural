@@ -127,6 +127,16 @@ import Testing
         #expect(parsed.edges[0].label == label)
     }
 
+    @Test func roundTripsUnicodeLineSeparators() throws {
+        let label = "um\u{0085}dois\u{2028}três\u{2029}quatro"
+        let diagram = Diagram(
+            nodes: [.init(id: "A", label: label), .init(id: "B", label: "B")],
+            edges: [.init(source: "A", target: "B", label: label)])
+        let parsed = try Mermaid.parse(Mermaid.export(diagram))
+        #expect(parsed.nodes[0].label == label)
+        #expect(parsed.edges[0].label == label)
+    }
+
     @Test func errorsDescribeLineAndColumnInPortuguese() {
         let error = MermaidError(line: 3, column: 7, message: "Cor inválida")
         #expect(error.errorDescription == "Linha 3, coluna 7: Cor inválida.")
