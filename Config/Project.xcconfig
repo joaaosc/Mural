@@ -7,8 +7,13 @@ SWIFT_STRICT_CONCURRENCY = complete
 CLOUD_MARKETING_VERSION = 2.1.7
 CLOUD_BUILD_NUMBER = 32
 
-// A interface é toda em português: CFBundleDevelopmentRegion sai do Info.plist gerado dos dois alvos com este valor.
-DEVELOPMENT_LANGUAGE = pt-BR
+// Os textos nascem em português (origem pt-BR dos catálogos), mas a região de desenvolvimento é o inglês: vira o
+// CFBundleDevelopmentRegion dos dois apps, o idioma que o sistema usa para quem tem um idioma sem tradução (italiano, japonês).
+DEVELOPMENT_LANGUAGE = en
+// Com a região en, o catálogo não geraria a pasta da língua de origem (pt-BR.lproj) e quem usa português veria inglês.
+XCSTRINGS_FORCE_BUILD_ALL_STRINGS = YES
+// Extrai os textos do código Swift para os catálogos; os alvos de teste desligam no próprio alvo.
+SWIFT_EMIT_LOC_STRINGS = YES
 
 // Debug sem otimização: exigido pelo RenderPreview e pelos previews do Xcode.
 SWIFT_OPTIMIZATION_LEVEL[config=Debug] = -Onone
