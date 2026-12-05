@@ -230,6 +230,24 @@ import Testing
         #expect(expected.nodes[0].style == diagram.nodes[0].style)
     }
 
+    /// Todos os caracteres que o `parse` trata como fim de linha (`CharacterSet.newlines`) saem escapados e voltam iguais.
+    @Test(arguments: ["\n", "\u{000B}", "\u{000C}", "\r", "\u{0085}", "\u{2028}", "\u{2029}"])
+    func everyLineSeparatorSurvivesExportAndParse(separator: String) throws {
+        let label = "antes\(separator)depois"
+        let diagram = Diagram(
+            nodes: [.init(id: "A", label: label), .init(id: "B", label: "B")],
+            edges: [.init(source: "A", target: "B", label: label, arrow: true)])
+        let parsed = try Mermaid.parse(Mermaid.export(diagram))
+        #expect(parsed.nodes.map(\.label) == [label, "B"])
+        #expect(parsed.edges == diagram.edges)
+    }
+
+    @Test func everyLineSeparatorTogetherSurvivesExportAndParse() throws {
+        let label = "a\n\u{000B}\u{000C}\r\u{0085}\u{2028}\u{2029}b#c\"d"
+        let diagram = Diagram(nodes: [.init(id: "A", label: label)])
+        #expect(try Mermaid.parse(Mermaid.export(diagram)).nodes.map(\.label) == [label])
+    }
+
     @Test func twoStyleLinesOfTheSameNodeAreMerged() throws {
         let diagram = try Mermaid.parse("flowchart TB\nA[A]\nstyle A fill:#111111\nstyle A stroke:#222222")
         #expect(diagram.nodes[0].style == .init(fill: "#111111", stroke: "#222222", color: nil))
