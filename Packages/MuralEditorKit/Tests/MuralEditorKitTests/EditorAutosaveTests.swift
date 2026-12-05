@@ -146,6 +146,43 @@ struct EditorAutosaveTests {
         #expect(try #require(await makeAutosave(in: place).restore()).text == "agora")
     }
 
+    @Test("Digitação durante a restauração é salva antes da saída, mesmo se o texto for apagado", arguments: [false, true])
+    func editsDuringRestoreAreSavedBeforeExit(clearsText: Bool) async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let original = TextEditorDocument()
+        original.text = "Rascunho anterior"
+        await makeAutosave(in: place).saveNow(original)
+
+        let autosave = makeAutosave(in: place, delay: .milliseconds(80))
+        let document = TextEditorDocument()
+        let restoration = Task.immediate { await autosave.restore(into: document) }
+        try #require(autosave.isRestoring)
+
+        document.text = "Texto novo"
+        autosave.scheduleSave(document)
+        if clearsText {
+            document.clear()
+            autosave.scheduleSave(document)
+        }
+        await autosave.saveNow(document)
+        let wasRestoringAfterSave = autosave.isRestoring
+        let writesAfterSave = autosave.writeCount
+        await autosave.waitUntilSettled()
+        let settledWrites = autosave.writeCount
+        _ = await restoration.value
+
+        #expect(!wasRestoringAfterSave, "saveNow espera o término da restauração")
+        #expect(writesAfterSave == 1, "a edição, mesmo vazia, substitui o rascunho anterior")
+        #expect(settledWrites == 1, "não há uma gravação atrasada depois da saída")
+        let saved = await makeAutosave(in: place).restore()
+        if clearsText {
+            #expect(saved == nil)
+        } else {
+            #expect(try #require(saved).text == "Texto novo")
+        }
+    }
+
     @Test("Documento vazio, ou só com espaços, apaga o rascunho")
     func emptyDocumentDeletesDraft() async throws {
         let place = try place()

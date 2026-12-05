@@ -47,7 +47,9 @@ public final class EditorAutosave {
     @ObservationIgnored private var waiting: Task<Void, Never>?
     /// A última gravação pedida: a próxima só começa quando ela acaba.
     @ObservationIgnored private var lastWrite: Task<Void, Never>?
-    @ObservationIgnored private var isRestoring = false
+    @ObservationIgnored private var restoreTask: Task<TextEditorDraft.Contents?, Never>?
+    @ObservationIgnored private var pendingDocument: TextEditorDocument?
+    @ObservationIgnored private(set) var isRestoring = false
     /// O `Draft` ilegível não saiu do lugar: um documento vazio não pode apagá-lo até uma gravação com texto o trocar.
     @ObservationIgnored private var protectsDraft = false
     /// Quantas gravações acabaram. Para os testes.
@@ -74,7 +76,10 @@ public final class EditorAutosave {
 
     /// Pede para guardar o documento daqui a `delay`; um pedido novo antes disso ocupa o lugar do anterior.
     public func scheduleSave(_ document: TextEditorDocument) {
-        guard !isRestoring else { return }
+        guard !isRestoring else {
+            pendingDocument = document
+            return
+        }
         waiting?.cancel()
         waiting = Task { [weak self, delay] in
             do { try await Task.sleep(for: delay) } catch { return }
@@ -87,7 +92,13 @@ public final class EditorAutosave {
     public func saveNow(_ document: TextEditorDocument) async {
         waiting?.cancel()
         waiting = nil
-        guard !isRestoring else { return }
+        if isRestoring {
+            pendingDocument = document
+            _ = await restoreTask?.value
+            // A restauração agenda o pedido adiado ao terminar; a gravação imediata o substitui.
+            waiting?.cancel()
+            waiting = nil
+        }
         await write(Snapshot(document))
     }
 
@@ -113,17 +124,32 @@ public final class EditorAutosave {
     /// que ela escreveu vale mais. As gravações ficam paradas até o texto voltar.
     @discardableResult
     public func restore(into document: TextEditorDocument? = nil) async -> TextEditorDraft.Contents? {
+        if let restoreTask { return await restoreTask.value }
         isRestoring = true
-        defer { isRestoring = false }
         waiting?.cancel()
         waiting = nil
+        let task = Task { await performRestore(into: document) }
+        restoreTask = task
+        let contents = await task.value
+        restoreTask = nil
+        return contents
+    }
+
+    private func performRestore(into document: TextEditorDocument?) async -> TextEditorDraft.Contents? {
+        defer {
+            isRestoring = false
+            if let pendingDocument {
+                self.pendingDocument = nil
+                scheduleSave(pendingDocument)
+            }
+        }
         await lastWrite?.value
         let loaded = await store.load()
         let contents = loaded.contents
         protectsDraft = loaded.badDraftRemains
         Self.logger.notice("Rascunho lido na abertura: \(contents.map { "\($0.text.count) caracteres" } ?? "nenhum", privacy: .public)")
         if let contents, let document {
-            if document.isEmpty {
+            if document.isEmpty, pendingDocument == nil {
                 // Cartões e imagens antes do texto: o campo redesenha os anexos a partir deles quando o texto muda.
                 document.embeds = contents.embeds
                 document.images = contents.images
