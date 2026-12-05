@@ -205,6 +205,7 @@ private enum TolerantTextExtractor {
             end += 1
         }
         let after = min(end + 1, scalars.count)
+        let selfClosing = end < scalars.count && scalars[end - 1] == "/"
 
         var nameIndex = start + 1
         let closing = nameIndex < scalars.count && scalars[nameIndex] == "/"
@@ -216,7 +217,7 @@ private enum TolerantTextExtractor {
         }
         name = localName(name).lowercased()
 
-        if !closing, name == "script" || name == "style" {
+        if !closing, !selfClosing, name == "script" || name == "style" {
             // Pula até o fechamento; sem fechamento, o resto do arquivo é código e some.
             return find("</\(name)", in: scalars, from: after).flatMap { close in
                 scalars[close...].firstIndex(of: ">").map { $0 + 1 }

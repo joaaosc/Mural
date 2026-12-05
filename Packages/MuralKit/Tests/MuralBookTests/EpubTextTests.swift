@@ -64,6 +64,11 @@ struct EpubTextTests {
         #expect(text(html) == "T Linha um linha dois — — & fim Outro parágrafo final")
     }
 
+    @Test func scriptEStyleAutofechadosPreservamTextoSeguinte() {
+        let html = #"<body><script src="cap.js"/> antes<br>depois <style type="text/css"/> fim&nbsp; do capítulo</body>"#
+        #expect(text(html) == "antes depois fim do capítulo")
+    }
+
     @Test func menorQueSoltoNoModoTolerante() {
         // Sem marca fechada o XML falha; "a < b" não pode engolir o texto até o próximo `>`.
         #expect(text("<p>se a < b e c > d então<br>vale") == "se a < b e c > d então vale")
