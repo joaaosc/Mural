@@ -139,6 +139,10 @@ final class BoardWindowSession {
     @ObservationIgnored var fileReferenceRefreshTask: Task<Void, Never>?
     private(set) var isDirty = false
     private(set) var isSaving = false
+    /// O rascunho está virando mural salvo (`promoteDraft`): um segundo pedido é ignorado e o ⌘S fica desligado.
+    private(set) var isPromoting = false
+    /// A promoção já gravou e copia o rascunho para o mural salvo: o modelo fica só para ver até ela acabar.
+    private var isCopyingDraft = false
     private(set) var navigationGeneration: UInt64 = 0
     private(set) var readingPositions: [UUID: ReadingPosition] = [:]
     /// Tema próprio do mural (nome da paleta), copiado do estado de visualização como `readingPositions`: quem lê só isto
@@ -357,6 +361,7 @@ final class BoardWindowSession {
     /// ou quando o motivo é outro (restaurando, página de um item).
     var editRefusalMessage: String? {
         guard !isClosed, !canEdit, let model else { return nil }
+        if isCopyingDraft { return "O rascunho está sendo salvo. Aguarde terminar para adicionar conteúdo." }
         if isAwaitingCloud { return "Este mural ainda está baixando do iCloud. Aguarde terminar para adicionar conteúdo." }
         return model.isReadOnly ? "Este mural é somente leitura: não dá para adicionar conteúdo." : nil
     }
@@ -384,16 +389,17 @@ final class BoardWindowSession {
     /// se misturar com o que vai chegar. Quem liga e desliga é a sincronização (`CloudSyncController`), pelos avisos dos coordenadores.
     private(set) var isAwaitingCloud = false
 
-    /// O modelo só deixa ver: o mural espera o iCloud, ou esta pessoa só tem permissão de leitura nele.
-    private var isReadOnlyByCloud: Bool {
-        isAwaitingCloud || (cloud?.isViewOnly ?? false)
+    /// O modelo só deixa ver: o mural espera o iCloud, esta pessoa só tem permissão de leitura nele, ou o rascunho está sendo
+    /// copiado para o mural salvo.
+    private var isViewOnly: Bool {
+        isAwaitingCloud || (cloud?.isViewOnly ?? false) || isCopyingDraft
     }
 
     /// Liga ou desliga o modo "aguardando o iCloud" e põe o modelo em só leitura, ou volta ao que a permissão do `cloud` manda.
     func setAwaitingCloud(_ awaiting: Bool) {
         guard isAwaitingCloud != awaiting else { return }
         isAwaitingCloud = awaiting
-        model?.isReadOnly = isReadOnlyByCloud
+        model?.isReadOnly = isViewOnly
         deactivateInkIfDrawingUnavailable()
     }
 
@@ -458,7 +464,7 @@ final class BoardWindowSession {
             let store = BoardStore(directory: packageURL)
             let loadedModel = BoardModel(board: board, store: store, persistence: .deferred)
             // Quem só pode ver o mural recebe as mudanças (`applyMergedBoard`), mas não edita.
-            loadedModel.isReadOnly = isReadOnlyByCloud
+            loadedModel.isReadOnly = isViewOnly
             loadedModel.visibleArea = { [weak self] in
                 self?.visibleBoardRect.map { BoardRect(x: $0.minX, y: $0.minY, width: $0.width, height: $0.height) }
             }
@@ -1849,7 +1855,11 @@ final class BoardWindowSession {
 
     @discardableResult
     func promoteDraft(named requestedName: String) async -> BoardRoute? {
-        guard case .welcomeDraft = route else { return nil }
+        // Um segundo ⌘S (ou a tecla repetindo) chega com o primeiro esperando o disco: promover de novo faria outro mural igual,
+        // ou daria erro falso depois de o primeiro apagar o rascunho. Com a janela fechada, o rascunho já virou mural.
+        guard case .welcomeDraft = route, !isClosed, !isPromoting else { return nil }
+        isPromoting = true
+        defer { isPromoting = false }
         // O nome vem do rascunho, sem campo para corrigir: o que o macOS não aceita num nome de arquivo vira traço.
         let name = BoardName.sanitized(Self.normalizedName(requestedName))
         // A janela fecha logo depois da promoção (`markClosed`), sem outra gravação de saída: o histórico de desfazer acaba antes da
@@ -1858,6 +1868,13 @@ final class BoardWindowSession {
         commitCaptionDrafts()
         endUndoHistory()
         guard await flushAndPrepareToLeaveSuccessfully() else { return nil }
+        // O mural salvo é cópia do que acabou de ser gravado: uma edição feita durante a cópia dos `Items` (segundos com vídeo ou
+        // PDF) não entraria nele e sumiria com a janela. O modelo a recusa até a promoção acabar; antes da gravação ele não
+        // pode recusar, porque ela ainda publica as notas e a forma em edição, e o que muda durante ela entra na gravação.
+        let errorBeforeCopy = model?.lastError
+        isCopyingDraft = true
+        model?.isReadOnly = isViewOnly
+        deactivateInkIfDrawingUnavailable()
         do {
             let promoted = try await registry.promoteWelcomeDraft(name: name)
             // O registry já aposentou a sessão do rascunho; esta janela não grava mais,
@@ -1869,6 +1886,10 @@ final class BoardWindowSession {
             notice = SessionNotice(title: "Mural salvo", message: "O rascunho agora é um mural salvo.")
             return promoted
         } catch let promotionError {
+            isCopyingDraft = false
+            model?.isReadOnly = isViewOnly
+            // O aviso de "só para ver" de uma edição recusada durante a cópia esconderia o erro da promoção.
+            model?.lastError = errorBeforeCopy
             self.error = "Não foi possível salvar o rascunho: \(ErrorMessage.message(for: promotionError))"
             return nil
         }
@@ -1927,7 +1948,7 @@ final class BoardWindowSession {
                 let wasDirty = await domainSession.isDirty
                 let persisted = try await domainSession.flush()
                 self.cloud = cloud
-                model.isReadOnly = self.isReadOnlyByCloud
+                model.isReadOnly = self.isViewOnly
                 self.deactivateInkIfDrawingUnavailable()
                 // Gravação local como qualquer outra: avisa quem envia ao iCloud.
                 if wasDirty {

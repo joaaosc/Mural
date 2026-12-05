@@ -135,7 +135,7 @@ final class FocusedBoardActions {
         guard let session else { return false }
         switch session.route {
         case .welcomeDraft(_):
-            return session.model != nil
+            return session.model != nil && !session.isPromoting
         case .library, .saved(_):
             return false
         }

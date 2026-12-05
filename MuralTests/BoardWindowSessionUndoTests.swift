@@ -568,6 +568,66 @@ struct BoardWindowSessionUndoTests {
         #expect(try #require(try await library.open(promoted)).board.item(id: image.id) == nil)
     }
 
+    @Test("Dois pedidos de salvar o rascunho ao mesmo tempo dão um mural salvo só, sem erro")
+    func concurrentPromotionsSaveOnce() async throws {
+        let fixture = try await makeFixture(draft: true)
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let library = BoardLibrary(rootDirectory: fixture.directory)
+        let savedBefore = try await library.listSaved().count
+        let session = fixture.session
+
+        // Dois ⌘S seguidos: o segundo chega com o primeiro esperando a gravação ou a cópia.
+        let first = Task { await session.promoteDraft(named: "Promovido") }
+        let second = Task { await session.promoteDraft(named: "Promovido") }
+        let routes = [await first.value, await second.value].compactMap(\.self)
+
+        #expect(routes.count == 1, "só um dos pedidos promove o rascunho")
+        #expect(session.error == nil, "o segundo pedido não vira erro falso")
+        #expect(try await library.listSaved().count == savedBefore + 1, "um mural salvo só")
+    }
+
+    @Test("Uma edição feita durante a cópia do rascunho é recusada ou entra no mural salvo, nunca some")
+    func editDuringPromotionIsNeverLost() async throws {
+        let fixture = try await makeFixture(draft: true)
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        let promotion = Task { await session.promoteDraft(named: "Promovido") }
+
+        // A gravação de saída vem antes da cópia e grava de novo o que mudar enquanto roda (e logo depois); o risco é o que muda
+        // durante a cópia. O laço cede a vez a cada volta, então vê a gravação começar e acabar; algumas voltas depois dela a
+        // promoção já passou à cópia, e a partir daí ele tenta editar a cada passo, como a pessoa faria.
+        var sawLeaveFlush = false
+        var quietTurns = 0
+        var attemptsAfterFlush = 0
+        var accepted: [UUID] = []
+        var turns = 0
+        while turns < 200_000, !session.isClosed, session.error == nil, accepted.count < 20 {
+            turns += 1
+            if session.isSaving {
+                sawLeaveFlush = true
+                quietTurns = 0
+            } else if sawLeaveFlush {
+                quietTurns += 1
+            }
+            if quietTurns > 10 {
+                attemptsAfterFlush += 1
+                if let note = fixture.model.importText("Durante a cópia") {
+                    // O `RootView` faz isto a cada mudança do mural.
+                    session.captureBoardIfNeeded()
+                    accepted.append(note.id)
+                }
+            }
+            await Task.yield()
+        }
+
+        let promoted = try #require(await promotion.value)
+        #expect(sawLeaveFlush && attemptsAfterFlush > 0, "o teste chegou a editar depois da gravação de saída")
+        let saved = try #require(try await BoardLibrary(rootDirectory: fixture.directory).open(promoted))
+        for id in accepted {
+            #expect(saved.board.item(id: id) != nil, "a edição aceita durante a cópia está no mural salvo")
+        }
+    }
+
     // MARK: Tinta
 
     private static func stroke(at x: Double, tool: InkTool = .pen) -> InkStroke {
