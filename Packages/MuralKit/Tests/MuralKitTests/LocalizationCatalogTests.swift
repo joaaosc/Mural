@@ -52,6 +52,16 @@ struct LocalizationCatalogTests {
         #expect(Self.needsTranslation(key) == expected)
     }
 
+    @Test("Frases de atalho (stringSet) e variações de plural entram na conferência")
+    func setsAndVariationsAreRead() throws {
+        let json = #"""
+            {"stringSet": {"state": "translated", "values": ["Open"]},
+             "variations": {"plural": {"one": {"stringUnit": {"state": "new", "value": ""}}}}}
+            """#
+        let localization = try JSONDecoder().decode(Catalog.Localization.self, from: Data(json.utf8))
+        #expect(localization.states.sorted() == ["new", "translated"])
+    }
+
     /// Chave só com marcadores de valor (`%@`, `%lld`, `%1$@`, `${applicationName}`), números e pontuação não tem o que traduzir.
     private static func needsTranslation(_ key: String) -> Bool {
         key.replacing(/%(\d+\$)?[-+ 0#.\d*]*(hh|h|ll|l|q|z|t|j|L)?[@a-zA-Z%]/, with: "")
@@ -71,11 +81,13 @@ private struct Catalog: Decodable {
     struct Localization: Decodable {
         struct Unit: Decodable { let state: String }
         let stringUnit: Unit?
+        /// O conjunto de frases de um atalho (`AppShortcuts.xcstrings`) tem o próprio estado.
+        let stringSet: Unit?
         /// Variações por plural ou por aparelho: cada uma tem a sua unidade de texto.
         let variations: [String: [String: Localization]]?
 
         var states: [String] {
-            (stringUnit.map { [$0.state] } ?? []) + (variations ?? [:]).values.flatMap { $0.values.flatMap(\.states) }
+            [stringUnit, stringSet].compactMap { $0?.state } + (variations ?? [:]).values.flatMap { $0.values.flatMap(\.states) }
         }
     }
 
