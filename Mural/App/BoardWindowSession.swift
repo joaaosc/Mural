@@ -1061,7 +1061,7 @@ final class BoardWindowSession {
             return
         }
         let created = model.commit(prepared, into: destination.folderID, at: destination.anchor)
-        recordCreation("Importar Arquivos", items: Set(created.map(\.id)))
+        recordCreation(LocalizedStringResource("Importar Arquivos"), items: Set(created.map(\.id)))
         // Sem cartão novo (tudo falhou, mural só para ver) o aviso de erro já fala; "concluída" contradiria.
         if !created.isEmpty {
             announceImport(String(localized: "Importação concluída", comment: "Aviso falado quando uma importação termina"))
@@ -1219,7 +1219,7 @@ final class BoardWindowSession {
         let created = withAnimation(animation) {
             model.commit(prepared, into: destination.folderID, at: destination.anchor)
         }
-        recordCreation("Importar Fotos", items: Set(created.map(\.id)))
+        recordCreation(LocalizedStringResource("Importar Fotos"), items: Set(created.map(\.id)))
         if !created.isEmpty {
             announceImport(String(localized: "Importação concluída", comment: "Aviso falado quando uma importação termina"))
         }
@@ -1299,7 +1299,7 @@ final class BoardWindowSession {
                     localized: "Nenhum dos endereços copiados pôde virar um cartão.",
                     comment: "Erro ao colar endereços da web que não viraram cartão")
             }
-            recordCreation("Importar Links", items: Set(created.map(\.id)))
+            recordCreation(LocalizedStringResource("Importar Links"), items: Set(created.map(\.id)))
             captureBoardIfNeeded()
             return
         case .text(let text):
@@ -1332,7 +1332,7 @@ final class BoardWindowSession {
         let created = withAnimation(animation) {
             model.commit(prepared, into: folderID, at: anchor)
         }
-        recordCreation("Importar Arquivos", items: Set(created.map(\.id)))
+        recordCreation(LocalizedStringResource("Importar Arquivos"), items: Set(created.map(\.id)))
         if !created.isEmpty {
             announceImport(String(localized: "Importação concluída", comment: "Aviso falado quando uma importação termina"))
         }
@@ -1468,7 +1468,7 @@ final class BoardWindowSession {
         // A pasta guardada ao abrir a folha pode ter sido apagada (por outro Mac) enquanto ela estava aberta: vai para a raiz.
         let parentID = folderID.flatMap { id in model.item(id: id)?.kind == .folder ? id : nil }
         let created = model.addReminders(snapshots, into: parentID, anchor: visibleBoardAnchor)
-        recordCreation("Adicionar Lembretes", items: Set(created.map(\.id)))
+        recordCreation(LocalizedStringResource("Adicionar Lembretes"), items: Set(created.map(\.id)))
         captureBoardIfNeeded()
         return created.map(\.id)
     }

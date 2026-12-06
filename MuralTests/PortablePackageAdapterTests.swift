@@ -330,7 +330,9 @@ struct PortablePackageAdapterTests {
 
         await session.finishSaveCopy(.success(directory.appendingPathComponent("saved.mural")), operationID: transfer.operationID)
 
-        #expect(session.error == "Não foi possível apagar os arquivos temporários da cópia: \(ErrorMessage.message(for: injectedError))")
+        // Sem motivo específico, só a frase do contexto: o aviso genérico não se repete depois dela.
+        #expect(ErrorMessage.specificMessage(for: injectedError) == nil)
+        #expect(session.error == "Não foi possível apagar os arquivos temporários da cópia.")
         #expect(session.error?.contains(injectedError.localizedDescription) == false)
     }
 }

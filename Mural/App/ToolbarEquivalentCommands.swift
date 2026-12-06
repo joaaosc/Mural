@@ -31,7 +31,7 @@ struct ToolbarEquivalentCommands: Commands {
         }
     }
 
-    private func galleryToggle(_ title: String, layout: BoardGalleryLayout) -> some View {
+    private func galleryToggle(_ title: LocalizedStringKey, layout: BoardGalleryLayout) -> some View {
         Toggle(
             title,
             isOn: Binding(
