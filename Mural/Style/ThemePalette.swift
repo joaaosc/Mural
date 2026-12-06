@@ -34,21 +34,21 @@ enum ThemePalette: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .neutral: "Neutro"
-        case .warm: "Quente"
-        case .cool: "Frio"
-        case .sage: "Verde"
-        case .lavender: "Lavanda"
-        case .rose: "Rosa"
-        case .peach: "Pêssego"
-        case .mint: "Menta"
-        case .sky: "Céu"
-        case .navy: "Marinho"
-        case .olive: "Oliva"
-        case .terracotta: "Terracota"
-        case .graphite: "Grafite"
-        case .plum: "Ameixa"
-        case .custom: "Personalizado"
+        case .neutral: String(localized: "Neutro", comment: "Nome de um tema de cor do mural")
+        case .warm: String(localized: "Quente", comment: "Nome de um tema de cor do mural")
+        case .cool: String(localized: "Frio", comment: "Nome de um tema de cor do mural")
+        case .sage: String(localized: "Verde", comment: "Nome de um tema de cor do mural")
+        case .lavender: String(localized: "Lavanda", comment: "Nome de um tema de cor do mural")
+        case .rose: String(localized: "Rosa", comment: "Nome de um tema de cor do mural")
+        case .peach: String(localized: "Pêssego", comment: "Nome de um tema de cor do mural")
+        case .mint: String(localized: "Menta", comment: "Nome de um tema de cor do mural")
+        case .sky: String(localized: "Céu", comment: "Nome de um tema de cor do mural")
+        case .navy: String(localized: "Marinho", comment: "Nome de um tema de cor do mural")
+        case .olive: String(localized: "Oliva", comment: "Nome de um tema de cor do mural")
+        case .terracotta: String(localized: "Terracota", comment: "Nome de um tema de cor do mural")
+        case .graphite: String(localized: "Grafite", comment: "Nome de um tema de cor do mural")
+        case .plum: String(localized: "Ameixa", comment: "Nome de um tema de cor do mural")
+        case .custom: String(localized: "Personalizado", comment: "Nome do tema de cor próprio, escolhido pela pessoa")
         }
     }
 

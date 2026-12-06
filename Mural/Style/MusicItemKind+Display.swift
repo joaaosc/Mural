@@ -5,10 +5,10 @@ extension MusicItemKind {
     /// Nome do tipo, para a linha do cartão e para a acessibilidade.
     var displayName: String {
         switch self {
-        case .album: "Álbum"
-        case .song: "Música"
-        case .playlist: "Playlist"
-        case .station: "Estação"
+        case .album: String(localized: "Álbum", comment: "Tipo de item do Apple Music")
+        case .song: String(localized: "Música", comment: "Tipo de item do Apple Music: uma faixa")
+        case .playlist: String(localized: "Playlist", comment: "Tipo de item do Apple Music")
+        case .station: String(localized: "Estação", comment: "Tipo de item do Apple Music: estação de rádio")
         }
     }
 
@@ -26,7 +26,11 @@ extension MusicItemKind {
 extension MusicSnapshot {
     /// Linha curta sob o título: "Álbum · 12 faixas", "Música · 3:33", "Playlist" ou "Estação".
     var detailLine: String {
-        detailValue.map { "\(kind.displayName) · \($0)" } ?? kind.displayName
+        detailValue.map {
+            String(
+                localized: "\(kind.displayName) · \($0)",
+                comment: "Linha do cartão de música. Os valores são o tipo e o detalhe, como Álbum · 12 faixas.")
+        } ?? kind.displayName
     }
 
     /// A parte de valor de `detailLine`, sem o nome do tipo: "12 faixas" ou "3:33"; `nil` quando não há.
@@ -34,7 +38,7 @@ extension MusicSnapshot {
         switch kind {
         case .album:
             guard let trackCount, trackCount >= 0 else { return nil }
-            return "\(trackCount) \(trackCount == 1 ? "faixa" : "faixas")"
+            return String(localized: "\(trackCount) faixas", comment: "Quantas faixas tem o álbum; o valor é a quantidade")
         case .song:
             // Acima do teto a conversão para inteiro poderia travar; mostra só o nome, como para valor inválido.
             guard let duration, duration >= 0, duration <= Self.maxDisplayedDuration else { return nil }

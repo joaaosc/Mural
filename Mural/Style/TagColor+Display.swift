@@ -6,13 +6,13 @@ extension TagColor {
     /// Nome da cor para o menu e a acessibilidade.
     var displayName: String {
         switch self {
-        case .red: "Vermelho"
-        case .orange: "Laranja"
-        case .yellow: "Amarelo"
-        case .green: "Verde"
-        case .blue: "Azul"
-        case .purple: "Roxo"
-        case .gray: "Cinza"
+        case .red: String(localized: "Vermelho", comment: "Nome da cor de uma etiqueta de cartão")
+        case .orange: String(localized: "Laranja", comment: "Nome da cor de uma etiqueta de cartão")
+        case .yellow: String(localized: "Amarelo", comment: "Nome da cor de uma etiqueta de cartão")
+        case .green: String(localized: "Verde", comment: "Nome da cor de uma etiqueta de cartão")
+        case .blue: String(localized: "Azul", comment: "Nome da cor de uma etiqueta de cartão")
+        case .purple: String(localized: "Roxo", comment: "Nome da cor de uma etiqueta de cartão")
+        case .gray: String(localized: "Cinza", comment: "Nome da cor de uma etiqueta de cartão")
         }
     }
 
