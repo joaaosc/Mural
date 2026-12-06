@@ -24,7 +24,8 @@ struct InkToolsPanelTests {
         #expect(InkWording.instruction(for: nil) == "Escolha uma ferramenta abaixo ou tecle P, M, H ou E.")
         #expect(
             InkWording.instruction(for: .draw(.pen))
-                == "Mantenha o botão pressionado e arraste no mural. Solte para terminar. \(InkWording.escapeHint)")
+                == "Mantenha o botão pressionado e arraste no mural. Solte para terminar. "
+                + "Depois de cada gesto a ferramenta desliga; Shift ao soltar a mantém. Esc sai.")
         #expect(InkWording.instruction(for: .draw(.highlighter)) == InkWording.instruction(for: .draw(.marker)))
         #expect(InkWording.instruction(for: .shape(.curve)).hasPrefix(InkShapes.Kind.curve.hint))
         #expect(InkWording.instruction(for: .connect).hasPrefix("Arraste de um cartão até outro."))

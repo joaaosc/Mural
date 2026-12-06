@@ -36,7 +36,7 @@ struct ConnectorMenu: View {
         .disabled(!actions.canEdit)
     }
 
-    private func headToggle(_ title: String, _ head: BoardConnector.Head) -> some View {
+    private func headToggle(_ title: LocalizedStringKey, _ head: BoardConnector.Head) -> some View {
         // Como no menu Desenhar: o item marcado é o de agora, e escolher outro é um comando da sessão (com desfazer), não um estado
         // desta view.
         Toggle(title, isOn: Binding(get: { connector.head == head }, set: { _ in actions.setHead(head, connector.id) }))

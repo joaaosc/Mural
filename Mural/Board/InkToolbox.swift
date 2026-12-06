@@ -13,9 +13,9 @@ enum InkWidthLevel: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .fine: "Fina"
-        case .medium: "Média"
-        case .thick: "Grossa"
+        case .fine: String(localized: "Fina", comment: "Espessura do traço da tinta")
+        case .medium: String(localized: "Média", comment: "Espessura do traço da tinta")
+        case .thick: String(localized: "Grossa", comment: "Espessura do traço da tinta")
         }
     }
 
@@ -50,18 +50,30 @@ struct InkSwatch: Identifiable, Hashable, Sendable {
 /// As cores fixas do menu Desenhar e as que a pessoa escolheu por último em "Outra Cor…".
 enum InkPalette {
     static let swatches: [InkSwatch] = [
-        InkSwatch(name: "Preto", color: .black),
-        InkSwatch(name: "Cinza", color: InkColor(red: 0x8E, green: 0x8E, blue: 0x93)),
-        InkSwatch(name: "Branco", color: InkColor(red: 0xFF, green: 0xFF, blue: 0xFF)),
-        InkSwatch(name: "Vermelho", color: InkColor(red: 0xE5, green: 0x39, blue: 0x35)),
-        InkSwatch(name: "Laranja", color: InkColor(red: 0xFF, green: 0x95, blue: 0x00)),
-        InkSwatch(name: "Amarelo", color: InkColor(red: 0xFF, green: 0xD6, blue: 0x0A)),
-        InkSwatch(name: "Verde", color: InkColor(red: 0x34, green: 0xC7, blue: 0x59)),
-        InkSwatch(name: "Azul-Petróleo", color: InkColor(red: 0x00, green: 0x7C, blue: 0x89)),
-        InkSwatch(name: "Azul", color: InkColor(red: 0x00, green: 0x7A, blue: 0xFF)),
-        InkSwatch(name: "Roxo", color: InkColor(red: 0xAF, green: 0x52, blue: 0xDE)),
-        InkSwatch(name: "Rosa", color: InkColor(red: 0xFF, green: 0x2D, blue: 0x78)),
-        InkSwatch(name: "Marrom", color: InkColor(red: 0x8B, green: 0x5A, blue: 0x2B)),
+        InkSwatch(name: String(localized: "Preto", comment: "Nome de uma cor da tinta"), color: .black),
+        InkSwatch(
+            name: String(localized: "Cinza", comment: "Nome de uma cor da tinta"), color: InkColor(red: 0x8E, green: 0x8E, blue: 0x93)),
+        InkSwatch(
+            name: String(localized: "Branco", comment: "Nome de uma cor da tinta"), color: InkColor(red: 0xFF, green: 0xFF, blue: 0xFF)),
+        InkSwatch(
+            name: String(localized: "Vermelho", comment: "Nome de uma cor da tinta"), color: InkColor(red: 0xE5, green: 0x39, blue: 0x35)),
+        InkSwatch(
+            name: String(localized: "Laranja", comment: "Nome de uma cor da tinta"), color: InkColor(red: 0xFF, green: 0x95, blue: 0x00)),
+        InkSwatch(
+            name: String(localized: "Amarelo", comment: "Nome de uma cor da tinta"), color: InkColor(red: 0xFF, green: 0xD6, blue: 0x0A)),
+        InkSwatch(
+            name: String(localized: "Verde", comment: "Nome de uma cor da tinta"), color: InkColor(red: 0x34, green: 0xC7, blue: 0x59)),
+        InkSwatch(
+            name: String(localized: "Azul-Petróleo", comment: "Nome de uma cor da tinta"),
+            color: InkColor(red: 0x00, green: 0x7C, blue: 0x89)),
+        InkSwatch(
+            name: String(localized: "Azul", comment: "Nome de uma cor da tinta"), color: InkColor(red: 0x00, green: 0x7A, blue: 0xFF)),
+        InkSwatch(
+            name: String(localized: "Roxo", comment: "Nome de uma cor da tinta"), color: InkColor(red: 0xAF, green: 0x52, blue: 0xDE)),
+        InkSwatch(
+            name: String(localized: "Rosa", comment: "Nome de uma cor da tinta"), color: InkColor(red: 0xFF, green: 0x2D, blue: 0x78)),
+        InkSwatch(
+            name: String(localized: "Marrom", comment: "Nome de uma cor da tinta"), color: InkColor(red: 0x8B, green: 0x5A, blue: 0x2B)),
     ]
 
     /// Quantas cores de "Outra Cor…" o menu lembra.
@@ -422,9 +434,9 @@ extension InkTool {
     /// O nome no menu Desenhar.
     var menuTitle: String {
         switch self {
-        case .pen: "Lápis"
-        case .marker: "Marcador"
-        case .highlighter: "Marca-texto"
+        case .pen: String(localized: "Lápis", comment: "Ferramenta de desenho")
+        case .marker: String(localized: "Marcador", comment: "Ferramenta de desenho")
+        case .highlighter: String(localized: "Marca-texto", comment: "Ferramenta de desenho")
         }
     }
 
@@ -451,11 +463,11 @@ extension InkShapes.Kind {
     /// O nome no menu Desenhar e no painel.
     var menuTitle: String {
         switch self {
-        case .line: "Linha"
-        case .arrow: "Seta"
-        case .rectangle: "Retângulo"
-        case .ellipse: "Elipse"
-        case .curve: "Curva"
+        case .line: String(localized: "Linha", comment: "Forma que a tinta desenha")
+        case .arrow: String(localized: "Seta", comment: "Forma que a tinta desenha")
+        case .rectangle: String(localized: "Retângulo", comment: "Forma que a tinta desenha")
+        case .ellipse: String(localized: "Elipse", comment: "Forma que a tinta desenha")
+        case .curve: String(localized: "Curva", comment: "Forma que a tinta desenha")
         }
     }
 
@@ -483,57 +495,76 @@ extension InkShapes.Kind {
     /// Como desenhar, para a dica do menu e do painel: o que o arrasto faz e o que o Shift trava.
     var hint: String {
         switch self {
-        case .line, .arrow: "Arraste de uma ponta à outra; com Shift, em ângulos de 45°"
-        case .rectangle: "Arraste de um canto ao oposto; com Shift, quadrado"
-        case .ellipse: "Arraste de um canto ao oposto; com Shift, círculo"
-        case .curve: "Arraste do começo ao fim e puxe as alças para curvar; com Shift, em ângulos de 45°"
+        case .line, .arrow:
+            String(
+                localized: "Arraste de uma ponta à outra; com Shift, em ângulos de 45°", comment: "Dica de como desenhar uma linha ou seta")
+        case .rectangle:
+            String(localized: "Arraste de um canto ao oposto; com Shift, quadrado", comment: "Dica de como desenhar um retângulo")
+        case .ellipse:
+            String(localized: "Arraste de um canto ao oposto; com Shift, círculo", comment: "Dica de como desenhar uma elipse")
+        case .curve:
+            String(
+                localized: "Arraste do começo ao fim e puxe as alças para curvar; com Shift, em ângulos de 45°",
+                comment: "Dica de como desenhar uma curva")
         }
     }
 }
 
 /// Os textos do desenho que o menu Desenhar, o painel da barra lateral e o VoiceOver compartilham.
 enum InkWording {
-    static let eraser = "Apagador"
-    static let noTool = "Nenhuma Ferramenta"
+    static let eraser = String(localized: "Apagador", comment: "Ferramenta de desenho que apaga traços")
+    static let noTool = String(localized: "Nenhuma Ferramenta", comment: "Item do menu Desenhar que desliga a ferramenta de desenho")
     /// O nome da mesma escolha no painel da barra lateral, onde o ícone é o ponteiro.
-    static let cursor = "Cursor"
-    static let customColor = "Cor personalizada"
+    static let cursor = String(localized: "Cursor", comment: "Painel Desenhar: nenhuma ferramenta ligada, o ponteiro comum")
+    static let customColor = String(localized: "Cor personalizada", comment: "Fala: uma cor da tinta escolhida pela pessoa, fora da paleta")
     /// A tecla do apagador, sem modificador, com o mural em foco (as das ferramentas ficam em `InkTool.shortcutKey`).
     static let eraserKey: Character = "e"
     /// Como a dica mostra a tecla que desliga a ferramenta.
     static let noToolKeyName = "Esc"
     /// A ferramenta que liga dois cartões com uma seta que acompanha os cartões; tecla C, sem modificador, como as formas.
-    static let connect = "Ligar Cartões"
+    static let connect = String(localized: "Ligar Cartões", comment: "Ferramenta de desenho que liga dois cartões com uma seta")
     static let connectKey: Character = "c"
     static let connectSystemImage = "rectangle.connected.to.line.below"
-    static let connectHint = "Arraste de um cartão até outro"
+    static let connectHint = String(localized: "Arraste de um cartão até outro", comment: "Dica da ferramenta Ligar Cartões")
 
     /// O que Ligar Cartões faz, em uma frase, para o painel.
-    static let connectSummary = "Liga dois cartões com uma seta."
-    /// Fim das instruções de quem desenha: como sair da ferramenta.
-    static let escapeHint = "Depois de cada gesto a ferramenta desliga; Shift ao soltar a mantém. Esc sai."
+    static let connectSummary = String(
+        localized: "Liga dois cartões com uma seta.", comment: "Painel Desenhar: o que a ferramenta Ligar Cartões faz")
     /// O trecho do aviso no mural que ensina a manter a ferramenta.
-    static let keepToolHint = "desliga ao soltar · ⇧ mantém"
+    static let keepToolHint = String(
+        localized: "desliga ao soltar · ⇧ mantém", comment: "Aviso sobre o mural com uma ferramenta de desenho ligada")
 
     /// O que fazer com a forma recém-desenhada, ainda nas alças: o aviso no mural acrescenta isto.
-    static let pendingShapeHint = "Arraste as alças · Return conclui · ⌫ apaga"
+    static let pendingShapeHint = String(
+        localized: "Arraste as alças · Return conclui · ⌫ apaga", comment: "Aviso sobre o mural com uma forma nas alças")
     /// O mesmo, em frases, para a instrução do painel.
-    static let pendingShapeInstruction = "Arraste as alças para ajustar a forma. Return conclui e ⌫ apaga."
+    static let pendingShapeInstruction = String(
+        localized: "Arraste as alças para ajustar a forma. Return conclui e ⌫ apaga.",
+        comment: "Painel Desenhar: instrução com uma forma nas alças")
     /// O aviso falado quando a forma solta vai para as alças.
-    static let pendingShapeAnnouncement = "Ajuste as alças; Return conclui"
+    static let pendingShapeAnnouncement = String(
+        localized: "Ajuste as alças; Return conclui", comment: "Aviso falado: a forma foi para as alças")
     /// O aviso da curva nas alças: nela, Return continua a curva a partir da ponta, e quem conclui é o Esc.
-    static let pendingCurveHint = "Arraste as alças · Return continua · Esc conclui · ⌫ apaga"
+    static let pendingCurveHint = String(
+        localized: "Arraste as alças · Return continua · Esc conclui · ⌫ apaga", comment: "Aviso sobre o mural com uma curva nas alças")
     /// O mesmo, em frases, para a instrução do painel.
-    static let pendingCurveInstruction =
-        "Arraste as alças para ajustar a curva. Return continua a curva a partir da ponta, Esc conclui e ⌫ apaga."
+    static let pendingCurveInstruction = String(
+        localized: "Arraste as alças para ajustar a curva. Return continua a curva a partir da ponta, Esc conclui e ⌫ apaga.",
+        comment: "Painel Desenhar: instrução com uma curva nas alças")
     /// O aviso falado quando a curva solta vai para as alças.
-    static let pendingCurveAnnouncement = "Ajuste as alças; Return continua a curva, Esc conclui"
+    static let pendingCurveAnnouncement = String(
+        localized: "Ajuste as alças; Return continua a curva, Esc conclui", comment: "Aviso falado: a curva foi para as alças")
     /// O aviso falado quando Return acrescenta o último trecho possível (no teto, Return conclui).
-    static let curveLastPieceAnnouncement = "Curva continuada: arraste a nova ponta; Return conclui"
+    static let curveLastPieceAnnouncement = String(
+        localized: "Curva continuada: arraste a nova ponta; Return conclui",
+        comment: "Aviso falado: a curva ganhou o último trecho possível")
     /// O aviso falado quando não há espaço à vista para um trecho novo: a curva é concluída.
-    static let curveNoRoomAnnouncement = "Sem espaço para continuar a curva; ela foi concluída"
+    static let curveNoRoomAnnouncement = String(
+        localized: "Sem espaço para continuar a curva; ela foi concluída",
+        comment: "Aviso falado: não coube outro trecho e a curva terminou")
     /// O aviso falado quando Return acrescenta um trecho à curva: o trecho novo aparece sem nada falar dele.
-    static let curveContinuedAnnouncement = "Curva continuada: arraste a nova ponta; Esc conclui"
+    static let curveContinuedAnnouncement = String(
+        localized: "Curva continuada: arraste a nova ponta; Esc conclui", comment: "Aviso falado: a curva ganhou um trecho novo")
 
     /// A instrução do painel Desenhar, que muda com a ferramenta. Clicar no botão da ferramenta não desenha nada: é preciso
     /// manter o botão pressionado e arrastar no mural, e foi isso que as pessoas não perceberam. Com uma forma nas alças
@@ -543,11 +574,32 @@ enum InkWording {
             return kind == .curve && canContinueCurve ? pendingCurveInstruction : pendingShapeInstruction
         }
         return switch mode {
-        case nil: "Escolha uma ferramenta abaixo ou tecle P, M, H ou E."
-        case .draw: "Mantenha o botão pressionado e arraste no mural. Solte para terminar. \(escapeHint)"
-        case .erase: "Mantenha o botão pressionado e arraste sobre os traços para apagá-los. \(escapeHint)"
-        case .shape(let kind): "\(kind.hint). Forma solta com Shift mantém a ferramenta. \(escapeHint)"
-        case .connect: "Arraste de um cartão até outro. \(escapeHint)"
+        case nil:
+            String(localized: "Escolha uma ferramenta abaixo ou tecle P, M, H ou E.", comment: "Painel Desenhar: nenhuma ferramenta ligada")
+        case .draw:
+            String(
+                localized: """
+                    Mantenha o botão pressionado e arraste no mural. Solte para terminar. \
+                    Depois de cada gesto a ferramenta desliga; Shift ao soltar a mantém. Esc sai.
+                    """, comment: "Painel Desenhar: instrução do lápis, marcador e marca-texto")
+        case .erase:
+            String(
+                localized: """
+                    Mantenha o botão pressionado e arraste sobre os traços para apagá-los. \
+                    Depois de cada gesto a ferramenta desliga; Shift ao soltar a mantém. Esc sai.
+                    """, comment: "Painel Desenhar: instrução do apagador")
+        case .shape(let kind):
+            String(
+                localized: """
+                    \(kind.hint). Forma solta com Shift mantém a ferramenta. \
+                    Depois de cada gesto a ferramenta desliga; Shift ao soltar a mantém. Esc sai.
+                    """, comment: "Painel Desenhar: instrução das formas. O valor é a dica de como desenhar a forma.")
+        case .connect:
+            String(
+                localized: """
+                    Arraste de um cartão até outro. \
+                    Depois de cada gesto a ferramenta desliga; Shift ao soltar a mantém. Esc sai.
+                    """, comment: "Painel Desenhar: instrução de Ligar Cartões")
         }
     }
 
@@ -561,7 +613,8 @@ enum InkWording {
         }
     }
 
-    static let howToSuffix = "mantenha pressionado e arraste"
+    static let howToSuffix = String(
+        localized: "mantenha pressionado e arraste", comment: "Aviso sobre o mural nas primeiras vezes que uma ferramenta liga")
 
     /// O aviso pequeno sobre o mural com uma ferramenta ligada: “Lápis · desliga ao soltar · ⇧ mantém”. Nas primeiras ativações lembra também de
     /// manter o botão pressionado. `pending` é o ponto de entrada para o texto de uma forma já começada (a frente das formas
@@ -586,19 +639,24 @@ enum InkWording {
     static func strokeCount(_ count: Int) -> String {
         switch count {
         case 0: ""
-        case 1: "1 traço"
-        default: "\(count) traços"
+        default: String(localized: "\(count) traços", comment: "Fala: quantos traços de tinta o mural tem; o valor é a contagem")
         }
     }
 
     /// O aviso falado ao ligar, trocar ou desligar a ferramenta: o ponteiro muda de papel sem nada na tela dizer isso.
     static func announcement(for mode: InkToolbox.Mode?) -> String {
         switch mode {
-        case .draw(let tool): "\(tool.menuTitle) ligado"
-        case .shape(let kind): "\(kind.menuTitle) \(kind == .rectangle ? "ligado" : "ligada")"
-        case .erase: "\(eraser) ligado"
-        case .connect: "Ferramenta \(connect) ligada"
-        case nil: "Ferramenta de desenho desligada"
+        case .draw(.pen): String(localized: "Lápis ligado", comment: "Aviso falado ao ligar a ferramenta de desenho")
+        case .draw(.marker): String(localized: "Marcador ligado", comment: "Aviso falado ao ligar a ferramenta de desenho")
+        case .draw(.highlighter): String(localized: "Marca-texto ligado", comment: "Aviso falado ao ligar a ferramenta de desenho")
+        case .shape(.line): String(localized: "Linha ligada", comment: "Aviso falado ao ligar a ferramenta de forma")
+        case .shape(.arrow): String(localized: "Seta ligada", comment: "Aviso falado ao ligar a ferramenta de forma")
+        case .shape(.rectangle): String(localized: "Retângulo ligado", comment: "Aviso falado ao ligar a ferramenta de forma")
+        case .shape(.ellipse): String(localized: "Elipse ligada", comment: "Aviso falado ao ligar a ferramenta de forma")
+        case .shape(.curve): String(localized: "Curva ligada", comment: "Aviso falado ao ligar a ferramenta de forma")
+        case .erase: String(localized: "Apagador ligado", comment: "Aviso falado ao ligar o apagador")
+        case .connect: String(localized: "Ferramenta Ligar Cartões ligada", comment: "Aviso falado ao ligar a ferramenta Ligar Cartões")
+        case nil: String(localized: "Ferramenta de desenho desligada", comment: "Aviso falado ao desligar a ferramenta de desenho")
         }
     }
 }

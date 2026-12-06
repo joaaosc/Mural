@@ -153,9 +153,11 @@ private struct MinimapScene: View {
 
     /// "Minimapa, mostrando 35 % do mural". Texto pronto (`verbatim`): o `%` solto numa chave localizada viraria formato.
     private func accessibilityLabel(visible: CGRect) -> String {
-        guard let bounds = artwork.bounds else { return "Minimapa" }
+        guard let bounds = artwork.bounds else { return String(localized: "Minimapa", comment: "Rótulo falado do minimapa do mural") }
         let percent = Int((MinimapGeometry.visibleFraction(visible: visible, content: bounds) * 100).rounded())
-        return "Minimapa, mostrando \(percent) % do mural"
+        return String(
+            localized: "Minimapa, mostrando \(percent) % do mural",
+            comment: "Rótulo falado do minimapa. O valor é a porcentagem do mural que a janela mostra, como 35.")
     }
 
     private func goToCenter() {

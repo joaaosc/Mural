@@ -24,6 +24,11 @@ struct BoardFreeTextView: View {
     /// Letra do texto na caixa padrão.
     private static let standardFontSize: CGFloat = 20
 
+    /// O rótulo falado do texto livre: o próprio texto, ou "Texto livre vazio" quando não há nada escrito.
+    static func accessibilityLabel(for freeText: BoardFreeText) -> String {
+        freeText.text.isEmpty ? String(localized: "Texto livre vazio", comment: "Rótulo falado de um texto livre sem texto") : freeText.text
+    }
+
     /// Tamanho da letra de um texto livre mostrado em `size`: 20 pontos na caixa padrão e, a partir daí, proporcional ao tamanho
     /// (`BoardLayout.contentScale`). A capa usa a mesma conta para desenhar o texto como o mural.
     static func fontSize(for size: BoardSize) -> CGFloat {
@@ -47,46 +52,50 @@ struct BoardFreeTextView: View {
     }
 
     private var content: some View {
-        Text(rendersContent ? (freeText.text.isEmpty ? "Texto livre" : freeText.text) : "")
-            .font(.system(size: Self.fontSize(for: size), weight: .regular, design: .default))
-            .multilineTextAlignment(.center)
-            // O conteúdo continua limitado no domínio a 280 caracteres; o limite
-            // visual mantém a anotação dentro da caixa em vez de alterar
-            // sua proporção quando o texto é longo.
-            .lineLimit(10)
-            .minimumScaleFactor(0.65)
-            .frame(
-                width: size.width,
-                height: size.height,
-                alignment: .center
-            )
-            .clipped()
-            .contentShape(Rectangle())
-            .background {
-                if rendersContent {
-                    RoundedRectangle(cornerRadius: 24)
-                        .fill(reduceTransparency ? AnyShapeStyle(Color(nsColor: .windowBackgroundColor)) : AnyShapeStyle(.regularMaterial))
-                }
+        Text(
+            rendersContent
+                ? (freeText.text.isEmpty
+                    ? String(localized: "Texto livre", comment: "Espaço reservado de um texto livre ainda vazio") : freeText.text) : ""
+        )
+        .font(.system(size: Self.fontSize(for: size), weight: .regular, design: .default))
+        .multilineTextAlignment(.center)
+        // O conteúdo continua limitado no domínio a 280 caracteres; o limite
+        // visual mantém a anotação dentro da caixa em vez de alterar
+        // sua proporção quando o texto é longo.
+        .lineLimit(10)
+        .minimumScaleFactor(0.65)
+        .frame(
+            width: size.width,
+            height: size.height,
+            alignment: .center
+        )
+        .clipped()
+        .contentShape(Rectangle())
+        .background {
+            if rendersContent {
+                RoundedRectangle(cornerRadius: 24)
+                    .fill(reduceTransparency ? AnyShapeStyle(Color(nsColor: .windowBackgroundColor)) : AnyShapeStyle(.regularMaterial))
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(freeText.text.isEmpty ? "Texto livre vazio" : freeText.text)
-            .accessibilityHint("Clique duas vezes para editar.")
-            .accessibilityAction(named: "Editar", onEdit)
-            .nudgeActions(onNudge)
-            .onTapGesture(count: 2, perform: onEdit)
-            .contextMenu {
-                Button("Editar", systemImage: "pencil", action: onEdit)
-                if let onResize {
-                    BoardSizeMenu(
-                        sizes: BoardLayout.freeTextPresetSizes,
-                        isStandard: size.width == BoardLayout.freeTextSize.width && size.height == BoardLayout.freeTextSize.height,
-                        systemImage: "arrow.up.left.and.arrow.down.right",
-                        onSelect: onResize)
-                }
-                if onDelete != nil {
-                    Button("Apagar…", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
-                }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Self.accessibilityLabel(for: freeText))
+        .accessibilityHint("Clique duas vezes para editar.")
+        .accessibilityAction(named: "Editar", onEdit)
+        .nudgeActions(onNudge)
+        .onTapGesture(count: 2, perform: onEdit)
+        .contextMenu {
+            Button("Editar", systemImage: "pencil", action: onEdit)
+            if let onResize {
+                BoardSizeMenu(
+                    sizes: BoardLayout.freeTextPresetSizes,
+                    isStandard: size.width == BoardLayout.freeTextSize.width && size.height == BoardLayout.freeTextSize.height,
+                    systemImage: "arrow.up.left.and.arrow.down.right",
+                    onSelect: onResize)
             }
+            if onDelete != nil {
+                Button("Apagar…", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
+            }
+        }
     }
 }
 

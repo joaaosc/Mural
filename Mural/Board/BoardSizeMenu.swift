@@ -14,8 +14,6 @@ struct BoardSizeMenu: View {
     /// Recebe o tamanho escolhido; `nil` devolve o elemento ao tamanho padrão.
     var onSelect: (BoardSize?) -> Void
 
-    private static let names = ["Pequeno", "Médio", "Grande", "Muito grande"]
-
     /// Predefinições quadradas (post-it): cada lado vira um quadrado.
     init(sides: [Double], isStandard: Bool, systemImage: String? = nil, onSelect: @escaping (BoardSize?) -> Void) {
         self.init(
@@ -51,6 +49,12 @@ struct BoardSizeMenu: View {
 
     /// Uma predefinição a mais no domínio, sem nome aqui, aparece pelo lado em vez de sumir.
     private static func name(at index: Int, width: Double) -> String {
-        names.indices.contains(index) ? names[index] : "\(Int(width)) pt"
+        switch index {
+        case 0: String(localized: "Pequeno", comment: "Tamanho predefinido de um item, no menu Tamanho")
+        case 1: String(localized: "Médio", comment: "Tamanho predefinido de um item, no menu Tamanho")
+        case 2: String(localized: "Grande", comment: "Tamanho predefinido de um item, no menu Tamanho")
+        case 3: String(localized: "Muito grande", comment: "Tamanho predefinido de um item, no menu Tamanho")
+        default: "\(Int(width)) pt"
+        }
     }
 }

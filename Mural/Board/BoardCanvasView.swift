@@ -273,7 +273,7 @@ struct BoardCanvasView: View {
                     if rendered.isStandIn(freeText: freeText.id, mode: accessibilityMode) {
                         // O mesmo rótulo de `BoardFreeTextView`.
                         CanvasAccessibleStandIn(
-                            label: freeText.text.isEmpty ? "Texto livre vazio" : freeText.text, isButton: false,
+                            label: BoardFreeTextView.accessibilityLabel(for: freeText), isButton: false,
                             frame: CGRect(
                                 x: freeText.position.x, y: freeText.position.y, width: freeTextSize.width, height: freeTextSize.height),
                             zoom: zoom

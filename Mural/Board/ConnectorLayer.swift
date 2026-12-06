@@ -63,11 +63,17 @@ struct ConnectorLayer: View {
     static func accessibilityLabel(for connector: BoardConnector, title: (UUID) -> String) -> String {
         let from = displayTitle(title(connector.from))
         let to = displayTitle(title(connector.to))
-        return connector.head == .end ? "Ligação de \(from) para \(to)" : "Ligação entre \(from) e \(to)"
+        return connector.head == .end
+            ? String(
+                localized: "Ligação de \(from) para \(to)",
+                comment: "Rótulo falado de uma ligação com seta. Os valores são os títulos dos dois cartões.")
+            : String(
+                localized: "Ligação entre \(from) e \(to)",
+                comment: "Rótulo falado de uma ligação sem seta ou com seta nas duas pontas. Os valores são os títulos dos dois cartões.")
     }
 
     private static func displayTitle(_ title: String) -> String {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "cartão sem título" : trimmed
+        return trimmed.isEmpty ? String(localized: "cartão sem título", comment: "Fala: o cartão da ligação não tem título") : trimmed
     }
 }

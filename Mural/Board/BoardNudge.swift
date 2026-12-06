@@ -22,10 +22,10 @@ enum NudgeDirection: CaseIterable {
 
     var title: String {
         switch self {
-        case .left: "Mover para a esquerda"
-        case .right: "Mover para a direita"
-        case .up: "Mover para cima"
-        case .down: "Mover para baixo"
+        case .left: String(localized: "Mover para a esquerda", comment: "Ação de acessibilidade: deslocar o item no mural")
+        case .right: String(localized: "Mover para a direita", comment: "Ação de acessibilidade: deslocar o item no mural")
+        case .up: String(localized: "Mover para cima", comment: "Ação de acessibilidade: deslocar o item no mural")
+        case .down: String(localized: "Mover para baixo", comment: "Ação de acessibilidade: deslocar o item no mural")
         }
     }
 
