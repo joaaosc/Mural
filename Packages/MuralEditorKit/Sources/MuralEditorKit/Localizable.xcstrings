@@ -1,104 +1,375 @@
 {
   "sourceLanguage" : "pt-BR",
   "strings" : {
+    "%@ (%@)" : {
+      "comment" : "Dica de um botão do editor: o nome da ação e, entre parênteses, o atalho do teclado. Ex.: Negrito (⌘B).",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "%@, %@" : {
+      "comment" : "Leitura de tela de um cartão embutido no texto. Os valores são o tipo (Música, Lembrete, Link ou Contato) e o título. Ex.: Música, Abbey Road.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%lld caracteres" : {
+      "comment" : "Contagem de caracteres do texto no rodapé do editor. O valor é a quantidade de caracteres."
+    },
+    "%lld imagens ficaram fora do rascunho guardado. Tire imagens do texto para guardar tudo." : {
+      "comment" : "Aviso do editor: o rascunho guardado não tem todas as imagens do texto. O valor é quantas ficaram de fora (variação por plural)."
+    },
+    "%lld itens não puderam ser lidos." : {
+      "comment" : "Aviso ao inserir arquivos ou fotos: quantos itens não puderam ser lidos. O valor é a quantidade."
+    },
+    "%lld palavras" : {
+      "comment" : "Contagem de palavras do texto no rodapé do editor. O valor é a quantidade de palavras."
+    },
+    "A pasta compartilhada com o Buvard não está disponível." : {
+      "comment" : "Erro do Editor do Buvard: a pasta em que o texto é entregue ao Buvard não pôde ser aberta."
+    },
+    "Abrir Ajustes do Sistema" : {
+      "comment" : "Botão que abre os Ajustes do Sistema do macOS. Use o nome oficial do app no seu idioma."
+    },
     "Arrumar espaços, juntar linhas, maiúsculas e minúsculas" : {
-
+      "comment" : "Dica do menu Transformar texto: lista o que ele faz."
+    },
+    "As imagens passam de %lld MB somadas." : {
+      "comment" : "Aviso ao colar no Buvard: as imagens juntas são pesadas demais. O valor é o limite em MB."
+    },
+    "As últimas mudanças não foram guardadas no rascunho." : {
+      "comment" : "Aviso do editor: a gravação automática do rascunho falhou."
     },
     "Aumentar Letra" : {
-
+      "comment" : "Item do menu Fonte: aumenta o tamanho da letra do editor."
+    },
+    "Automática" : {
+      "comment" : "Opção de aparência do app (concorda com 'aparência'): segue o macOS, claro ou escuro."
+    },
+    "Bloco de código" : {
+      "comment" : "Estilo de parágrafo: bloco de código com várias linhas."
+    },
+    "Cancelado no Buvard" : {
+      "comment" : "Etiqueta do Editor do Buvard: a pessoa fechou a escolha do mural no Buvard sem colar o texto."
     },
     "Cancelar" : {
-
+      "comment" : "Botão que fecha a busca de músicas sem inserir nada.\nBotão que fecha a folha sem inserir o link."
+    },
+    "Célula" : {
+      "comment" : "Texto de exemplo de cada célula de uma tabela nova inserida no texto."
+    },
+    "Citação" : {
+      "comment" : "Estilo de parágrafo: citação."
+    },
+    "Clara" : {
+      "comment" : "Opção de aparência do app: sempre clara (concorda com 'aparência')."
+    },
+    "Código" : {
+      "comment" : "Formatação do texto: trecho de código dentro da linha."
+    },
+    "Colado em %@" : {
+      "comment" : "Etiqueta do Editor do Buvard depois de colar o texto. O valor é o nome do mural que o recebeu."
     },
     "Colar no Mural…" : {
-
+      "comment" : "Botão que leva o texto do editor para um mural (o quadro do app Buvard). As reticências indicam que pede a escolha do mural."
     },
     "Colar o texto num mural (⌘↩)" : {
-
+      "comment" : "Dica do botão Colar no Mural. 'Mural' é o quadro do app; o símbolo entre parênteses é o atalho: mantenha-o."
+    },
+    "Coluna 1" : {
+      "comment" : "Título da primeira coluna de uma tabela nova inserida no texto, que vem selecionado para a pessoa trocá-lo. Mantenha o número."
+    },
+    "Coluna 2" : {
+      "comment" : "Título da segunda coluna de uma tabela nova inserida no texto. Mantenha o número."
     },
     "Confira a conexão e tente de novo." : {
-
+      "comment" : "Dica quando a busca de músicas falhou."
+    },
+    "Contato" : {
+      "comment" : "Tipo de cartão embutido no texto, dito pela leitura de tela: contato."
+    },
+    "Contato…" : {
+      "comment" : "Item do menu Inserir: escolhe um contato (arquivo .vcf)."
+    },
+    "Corpo" : {
+      "comment" : "Estilo de parágrafo: texto comum, sem título."
+    },
+    "Descartar" : {
+      "comment" : "Botão que confirma apagar o texto do editor ao fechar a janela."
+    },
+    "Descartar o texto?" : {
+      "comment" : "Título da pergunta ao fechar o editor de texto: o texto atual será apagado."
     },
     "Digite o nome de uma música, de um álbum ou de uma playlist." : {
-
+      "comment" : "Dica da busca de músicas ainda sem nada digitado."
     },
-    "Digite um endereço da web (https://…), um por linha." : {
-
+    "Digite um endereço da web (https://…)." : {
+      "comment" : "Dica do botão Inserir quando o campo do link ainda não tem um endereço válido da web."
     },
     "Diminuir Letra" : {
-
+      "comment" : "Item do menu Fonte: diminui o tamanho da letra do editor."
+    },
+    "Editor de texto" : {
+      "comment" : "Título da janela do editor de texto (lido pela leitura de tela e mostrado no menu Janela)."
     },
     "Escolha imagens ou contatos (.vcf)." : {
-
+      "comment" : "Mensagem do painel de arquivos ao inserir do Finder: aceita imagens e contatos em arquivos vCard (.vcf)."
+    },
+    "Escolha o mural na janela do Buvard…" : {
+      "comment" : "Etiqueta do Editor do Buvard: espera a pessoa escolher, na janela do Buvard, o mural que recebe o texto. 'Mural' é o quadro do app."
     },
     "Escolha um contato em formato vCard (.vcf)." : {
-
+      "comment" : "Mensagem do painel de arquivos ao inserir um contato: só arquivos vCard (.vcf) servem."
     },
     "Escolha uma música, um álbum ou uma playlist na lista." : {
-
+      "comment" : "Dica do botão Inserir da busca de músicas quando nada foi escolhido."
+    },
+    "Escura" : {
+      "comment" : "Opção de aparência do app: sempre escura (concorda com 'aparência')."
     },
     "Estilo" : {
-
+      "comment" : "Lista de escolha do estilo do parágrafo na barra do editor."
     },
     "Estilo do parágrafo: corpo, títulos (⌥⌘1 a ⌥⌘3), citação (⌘') ou bloco de código (⌥⌘C)" : {
-
+      "comment" : "Dica da lista de estilos do parágrafo. Os símbolos entre parênteses são atalhos do teclado: mantenha-os."
     },
     "Exibição do texto" : {
-
+      "comment" : "Nome do seletor (lido pela leitura de tela) que alterna o editor entre Markdown e Formatado."
+    },
+    "Fechar sem %lld imagens?" : {
+      "comment" : "Título da pergunta ao fechar o editor quando imagens ficaram fora do rascunho. O valor é quantas (variação por plural)."
+    },
+    "Fechar sem a imagem" : {
+      "comment" : "Botão que confirma fechar o editor deixando uma imagem fora do rascunho."
+    },
+    "Fechar sem as imagens" : {
+      "comment" : "Botão que confirma fechar o editor deixando várias imagens fora do rascunho."
+    },
+    "Fechar sem guardar" : {
+      "comment" : "Botão que confirma fechar o editor sem guardar as últimas mudanças."
+    },
+    "Fechar sem guardar as últimas mudanças?" : {
+      "comment" : "Título da pergunta ao fechar o editor quando o rascunho não pôde ser gravado."
     },
     "Fonte" : {
-
+      "comment" : "Menu com a letra e o tamanho do texto do editor."
+    },
+    "Formatado" : {
+      "comment" : "Modo do editor de texto em que o texto aparece já formatado (títulos, listas, negrito)."
     },
     "Formatar" : {
-
+      "comment" : "Título do menu Formatar do Editor do Buvard."
+    },
+    "Fotos…" : {
+      "comment" : "Item do menu Inserir: escolhe fotos para pôr no texto."
+    },
+    "Grande" : {
+      "comment" : "Tamanho da letra do editor: grande."
     },
     "https://exemplo.com" : {
-
+      "comment" : "Texto de exemplo no campo do endereço de um link. Use um endereço de exemplo no seu idioma."
+    },
+    "Imagem" : {
+      "comment" : "Nome dado pela leitura de tela a uma imagem do texto sem descrição."
     },
     "Inserir" : {
-
+      "comment" : "Botão que confirma a inserção do link.\nBotão que insere no texto a música escolhida.\nMenu da barra do editor que insere tabela, fotos, músicas e outros itens no texto.\nSubmenu do menu Editar que insere fotos, músicas, lembretes, links e contatos no texto."
+    },
+    "Inserir link" : {
+      "comment" : "Título da folha que pede o endereço de um link para pôr no texto."
     },
     "Inserir o item escolhido" : {
-
+      "comment" : "Dica do botão Inserir da busca de músicas quando há um item escolhido."
     },
     "Inserir o link" : {
-
+      "comment" : "Dica do botão Inserir quando o endereço do link é válido."
     },
     "Inserir tabela, linha divisória, fotos, músicas, lembretes, links e contatos" : {
-
+      "comment" : "Dica do menu Inserir da barra do editor: lista o que ele insere."
+    },
+    "Itálico" : {
+      "comment" : "Formatação do texto: itálico."
+    },
+    "Lembrete" : {
+      "comment" : "Tipo de cartão embutido no texto, dito pela leitura de tela: lembrete."
+    },
+    "Lembrete…" : {
+      "comment" : "Item do menu Inserir: escolhe lembretes para pôr no texto."
     },
     "Letra" : {
-
+      "comment" : "Lista de escolha do desenho da letra do editor (Sistema, Serifa, Mono)."
     },
     "Letra e tamanho do texto do editor" : {
-
+      "comment" : "Dica do menu Fonte na barra do editor."
+    },
+    "Linha divisória" : {
+      "comment" : "Item que insere uma linha horizontal separando o texto."
+    },
+    "Link" : {
+      "comment" : "Tipo de cartão embutido no texto, dito pela leitura de tela: link da web."
+    },
+    "Link…" : {
+      "comment" : "Item do menu Inserir: pede o endereço de um link da web.\nItem que transforma o texto em link da web ou insere um link; as reticências indicam que pede o endereço."
+    },
+    "Lista com marcadores" : {
+      "comment" : "Estilo de lista: com marcadores (bolinhas)."
+    },
+    "Lista de tarefas" : {
+      "comment" : "Estilo de lista: tarefas com caixa de marcar."
+    },
+    "Lista numerada" : {
+      "comment" : "Estilo de lista: numerada."
+    },
+    "Marca-texto" : {
+      "comment" : "Formatação do texto: marca-texto, fundo colorido."
+    },
+    "Markdown" : {
+      "comment" : "Modo do editor de texto em que o texto aparece como é escrito, com os símbolos do Markdown. Nome da linguagem: não traduzir."
+    },
+    "Médio" : {
+      "comment" : "Tamanho da letra do editor: acima do padrão."
+    },
+    "Mono" : {
+      "comment" : "Desenho da letra do editor: monoespaçada."
     },
     "Mostrar formatado" : {
-
+      "comment" : "Item do menu Formatar: liga e desliga a exibição do texto já formatado (em vez de Markdown)."
     },
     "Mostrar o texto em Markdown ou formatado" : {
-
+      "comment" : "Dica do seletor que alterna o editor entre Markdown e Formatado."
+    },
+    "Muito grande" : {
+      "comment" : "Tamanho da letra do editor: o maior."
+    },
+    "Música" : {
+      "comment" : "Tipo de cartão embutido no texto, dito pela leitura de tela: música."
+    },
+    "Música…" : {
+      "comment" : "Item do menu Inserir: procura uma música no Apple Music."
+    },
+    "Não foi possível abrir o Buvard." : {
+      "comment" : "Erro do Editor do Buvard: o Buvard não abriu para receber o texto."
     },
     "Não foi possível inserir" : {
-
+      "comment" : "Título do aviso quando arquivos ou fotos não puderam ser inseridos no texto."
+    },
+    "Não foi possível preparar o texto para o Buvard." : {
+      "comment" : "Erro do Editor do Buvard: o texto não pôde ser gravado para seguir ao Buvard."
     },
     "Não foi possível procurar" : {
-
+      "comment" : "Título quando a busca de músicas falhou."
+    },
+    "Negrito" : {
+      "comment" : "Formatação do texto: negrito."
+    },
+    "O acesso ao Apple Music está desligado. Ative o %@ em Ajustes do Sistema › Privacidade e Segurança › Mídia e Apple Music." : {
+      "comment" : "Folha de busca de música com a permissão negada. O valor é o nome do app. O caminho depois de 'Ative' é o do macOS: use os nomes oficiais do macOS no seu idioma (Ajustes do Sistema, Privacidade e Segurança, Mídia e Apple Music)."
+    },
+    "O rascunho guarda até %lld imagens e %lld MB. Ao abrir de novo, o texto volta sem ela." : {
+      "comment" : "Explicação da pergunta ao fechar, no singular: 'ela' é a única imagem que ficou de fora. Os valores são o máximo de imagens e o tamanho máximo em MB.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "O rascunho guarda até %1$lld imagens e %2$lld MB. Ao abrir de novo, o texto volta sem ela."
+          }
+        }
+      }
+    },
+    "O rascunho guarda até %lld imagens e %lld MB. Ao abrir de novo, o texto volta sem elas." : {
+      "comment" : "Explicação da pergunta ao fechar, no plural: 'elas' são as imagens que ficaram de fora. Os valores são o máximo de imagens e o tamanho máximo em MB.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "O rascunho guarda até %1$lld imagens e %2$lld MB. Ao abrir de novo, o texto volta sem elas."
+          }
+        }
+      }
+    },
+    "O rascunho não pôde ser gravado. Ao abrir de novo, volta o que estava guardado antes, se havia algo." : {
+      "comment" : "Explicação da pergunta ao fechar o editor quando o rascunho não pôde ser gravado."
+    },
+    "O texto passa de %lld MB; divida em partes." : {
+      "comment" : "Aviso ao colar no Buvard: o texto é grande demais. O valor é o limite em MB."
+    },
+    "O texto tem %lld imagens; vão até %lld de uma vez." : {
+      "comment" : "Aviso ao colar no Buvard: imagens demais. Os valores são quantas há no texto e o máximo permitido.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "O texto tem %1$lld imagens; vão até %2$lld de uma vez."
+          }
+        }
+      }
     },
     "OK" : {
-
+      "comment" : "Botão que fecha um aviso."
+    },
+    "Padrão" : {
+      "comment" : "Tamanho da letra do editor: o padrão do macOS."
+    },
+    "Para procurar músicas, o %@ precisa de acesso ao Apple Music." : {
+      "comment" : "Folha de busca de música sem a permissão decidida. O valor é o nome do app (Buvard ou Editor do Buvard). Apple Music é o nome do app da Apple."
+    },
+    "Pequeno" : {
+      "comment" : "Tamanho da letra do editor: o menor."
+    },
+    "Permitir acesso" : {
+      "comment" : "Botão que pede ao macOS a permissão de acesso ao Apple Music."
     },
     "Procurando…" : {
-
+      "comment" : "Indicador de que a busca de músicas está em andamento."
     },
     "Procurar no Apple Music" : {
-
+      "comment" : "Campo de busca de músicas, álbuns e playlists. Apple Music é o nome do app da Apple."
+    },
+    "Procurar no Finder…" : {
+      "comment" : "Item do menu Inserir: abre o painel de arquivos do Finder. Finder é o nome do app da Apple."
+    },
+    "Serifa" : {
+      "comment" : "Desenho da letra do editor: com serifa (New York)."
+    },
+    "Sistema" : {
+      "comment" : "Desenho da letra do editor: a fonte do sistema."
+    },
+    "Tabela" : {
+      "comment" : "Item que insere uma tabela no texto."
+    },
+    "Tachado" : {
+      "comment" : "Formatação do texto: tachado, com um risco no meio."
     },
     "Tamanho" : {
-
+      "comment" : "Lista de escolha do tamanho da letra do editor."
+    },
+    "Texto do cartão" : {
+      "comment" : "Nome do campo de texto do editor para a leitura de tela. 'Cartão' é o cartão do mural."
+    },
+    "Título 1" : {
+      "comment" : "Estilo de parágrafo: título de nível 1, o maior."
+    },
+    "Título 2" : {
+      "comment" : "Estilo de parágrafo: título de nível 2."
+    },
+    "Título 3" : {
+      "comment" : "Estilo de parágrafo: título de nível 3."
+    },
+    "Transformar em link" : {
+      "comment" : "Título da folha que pede o endereço de um link; o texto selecionado passa a ser o texto do link."
     },
     "Transformar texto" : {
-
+      "comment" : "Menu da barra do editor com as transformações do texto (arrumar espaços, maiúsculas, minúsculas)."
     }
   },
   "version" : "1.0"

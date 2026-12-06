@@ -1,7 +1,470 @@
 {
   "sourceLanguage" : "pt-BR",
   "strings" : {
-
+    "%lld diagramas deste mural não puderam ser lidos (arquivo de uma versão mais nova ou alterado fora do Buvard). Para não perdê-los, nada é gravado. Em Diagramas, na barra lateral, dá para removê-los e voltar a editar." : {
+      "comment" : "Aviso ao abrir um mural com diagramas que não puderam ser lidos. O valor é a quantidade (plural). «mural» é o quadro de cartões do app. «Diagramas» é o nome de uma seção da barra lateral: use o mesmo texto dela."
+    },
+    "A biblioteca foi salva por uma versão mais nova do Buvard (formato %lld)." : {
+      "comment" : "Erro: a lista de murais vem de uma versão mais nova do app. O valor é o número do formato do arquivo."
+    },
+    "A conexão demorou demais. Tente novamente." : {
+      "comment" : "Erro de rede: tempo esgotado."
+    },
+    "A conta do iCloud está temporariamente indisponível. Tente novamente." : {
+      "comment" : "Erro do iCloud: conta indisponível por enquanto."
+    },
+    "A operação foi cancelada." : {
+      "comment" : "Aviso de que uma ação foi cancelada, por quem a fez ou pelo sistema."
+    },
+    "A tinta deste mural chegou ao limite de %@ pontos. Apague alguns traços para desenhar mais." : {
+      "comment" : "Aviso ao desenhar: o limite de pontos de tinta foi atingido. O valor é o limite, já formatado. «mural» é o quadro de cartões do app."
+    },
+    "Arquivo" : {
+      "comment" : "Lido em voz alta (VoiceOver): o cartão aponta para um arquivo do Mac."
+    },
+    "As informações do mural estão ilegíveis." : {
+      "comment" : "Erro: o arquivo de informações do mural está danificado."
+    },
+    "As informações do pacote estão ilegíveis." : {
+      "comment" : "Erro ao importar: o arquivo de informações do pacote está danificado."
+    },
+    "Atalhos" : {
+      "comment" : "Nome do app Atalhos da Apple. Use o nome oficial do app no seu idioma."
+    },
+    "Calendário" : {
+      "comment" : "Nome do app Calendário da Apple. Use o nome oficial do app no seu idioma."
+    },
+    "Cartões de link não guardam imagens nem cartões" : {
+      "comment" : "Dica de uma opção desligada ao colar: os cartões de link (um por endereço da web) não aceitam imagens nem cartões dentro deles."
+    },
+    "Como está" : {
+      "comment" : "Opção ao colar um texto: colar sem mudar nada."
+    },
+    "Contato" : {
+      "comment" : "Nome mostrado num cartão de contato que não tem nome nem organização. Substantivo: a pessoa na agenda."
+    },
+    "Dois cartões do pacote usam o mesmo arquivo (%@)." : {
+      "comment" : "Erro ao importar: dois cartões apontam para o mesmo arquivo. O valor é o nome do arquivo."
+    },
+    "Duas versões diferentes do mural tentaram ser salvas ao mesmo tempo; nada foi sobrescrito." : {
+      "comment" : "Erro: duas gravações colidiram."
+    },
+    "Este livro tem páginas de layout fixo, que o Buvard ainda não sabe mostrar." : {
+      "comment" : "Erro ao importar um livro EPUB cujas páginas têm layout fixo, que o leitor de texto do app não mostra."
+    },
+    "Este livro tem proteção (DRM) e não pode ser adicionado ao Buvard." : {
+      "comment" : "Erro ao importar um livro EPUB com proteção contra cópia (DRM)."
+    },
+    "Este mural é só para ver: quem compartilhou não deu permissão para editar." : {
+      "comment" : "Aviso ao tentar editar um mural compartilhado só para leitura. «mural» é o quadro de cartões do app."
+    },
+    "Este mural foi fechado nesta janela e não aceita mais alterações." : {
+      "comment" : "Erro: a sessão do mural já foi encerrada."
+    },
+    "Este mural foi salvo por uma versão mais nova do Buvard (formato %lld)." : {
+      "comment" : "Erro: o mural vem de uma versão mais nova do app. O valor é o número do formato do arquivo."
+    },
+    "Este mural foi salvo por uma versão mais nova do Buvard (formato %lld). Nada foi alterado." : {
+      "comment" : "Erro: o mural vem de uma versão mais nova do app. O valor é o número do formato do arquivo."
+    },
+    "Este mural já tem o máximo de %@ ligações. Apague algumas para ligar mais cartões." : {
+      "comment" : "Aviso ao ligar cartões: o limite de ligações foi atingido. O valor é o limite, já formatado. «mural» é o quadro de cartões do app."
+    },
+    "Este mural já tem o máximo de %@ traços de tinta. Apague alguns para desenhar mais." : {
+      "comment" : "Aviso ao desenhar: o limite de traços foi atingido. O valor é o limite, já formatado. «mural» é o quadro de cartões do app."
+    },
+    "Este mural mudou em outro dispositivo. Atualize e tente novamente." : {
+      "comment" : "Erro do iCloud: conflito de versões. «mural» é o quadro de cartões do app."
+    },
+    "Este mural não está mais disponível. Ele pode ter sido renomeado, promovido ou apagado." : {
+      "comment" : "Erro: o mural que se tentou abrir não existe mais. «Promovido» é um rascunho que virou mural salvo."
+    },
+    "Este tipo de arquivo não pode ser adicionado ao Buvard." : {
+      "comment" : "Erro ao importar: o tipo de arquivo não vira cartão."
+    },
+    "Estes cartões já estão ligados neste sentido." : {
+      "comment" : "Aviso ao ligar cartões: já existe uma ligação entre eles nesse sentido."
+    },
+    "Falta um arquivo de mídia no pacote (%@)." : {
+      "comment" : "Erro ao importar: falta uma foto, vídeo ou áudio. O valor é o nome do arquivo."
+    },
+    "Inicie sessão no iCloud para sincronizar os murais." : {
+      "comment" : "Erro do iCloud: a pessoa não está com a conta ativa. «mural» é o quadro de cartões do app."
+    },
+    "Já existe um arquivo com esse nome." : {
+      "comment" : "Erro de gravação: já há um arquivo com o nome escolhido."
+    },
+    "Já existe um item nesse destino." : {
+      "comment" : "Erro ao gravar: o destino já está ocupado."
+    },
+    "Já existe uma ligação neste sentido entre estes cartões." : {
+      "comment" : "Aviso ao inverter uma ligação: o par já tem uma ligação no sentido contrário."
+    },
+    "Juntar linhas" : {
+      "comment" : "Opção ao colar um texto: unir as linhas num parágrafo só."
+    },
+    "Limpar espaços" : {
+      "comment" : "Opção ao colar um texto: tirar espaços e linhas em branco a mais."
+    },
+    "Lista com marcadores" : {
+      "comment" : "Opção ao colar um texto: uma linha por item, com marcador."
+    },
+    "Lista de tarefas" : {
+      "comment" : "Opção ao colar um texto: uma linha por tarefa, com caixa de seleção."
+    },
+    "Lista não guarda imagens nem cartões" : {
+      "comment" : "Dica de uma opção desligada ao colar: uma lista de tarefas não aceita imagens nem cartões dentro dela."
+    },
+    "livro danificado ou incompleto" : {
+      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um livro EPUB que não foi importado."
+    },
+    "livro de layout fixo, que o Buvard ainda não abre" : {
+      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um livro EPUB que não foi importado."
+    },
+    "livro protegido" : {
+      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um livro EPUB que não foi importado (proteção DRM)."
+    },
+    "Livros" : {
+      "comment" : "Nome do app Livros da Apple. Use o nome oficial do app no seu idioma."
+    },
+    "MAIÚSCULAS" : {
+      "comment" : "Opção ao colar um texto: passar tudo para maiúsculas. Escreva o nome com maiúsculas, como o resultado."
+    },
+    "Mapas" : {
+      "comment" : "Nome do app Mapas da Apple. Use o nome oficial do app no seu idioma."
+    },
+    "minúsculas" : {
+      "comment" : "Opção ao colar um texto: passar tudo para minúsculas. Escreva o nome com minúsculas, como o resultado."
+    },
+    "não encontrado" : {
+      "comment" : "Lido em voz alta (VoiceOver) quando o arquivo ou a pasta de um cartão não existe mais.\nLido em voz alta (VoiceOver) quando o evento do Calendário de um cartão não existe mais."
+    },
+    "Não foi possível abrir o mural salvo. %@ Nada será gravado para não sobrescrevê-lo." : {
+      "comment" : "Aviso ao abrir um mural. O valor é o motivo, uma frase completa já traduzida. «mural» é o quadro de cartões do app."
+    },
+    "Não foi possível abrir o mural salvo. Nada será gravado para não sobrescrevê-lo." : {
+      "comment" : "Aviso ao abrir um mural, sem motivo específico. «mural» é o quadro de cartões do app."
+    },
+    "Não foi possível acessar o arquivo." : {
+      "comment" : "Erro de arquivo genérico, sem motivo conhecido."
+    },
+    "Não foi possível acessar o conteúdo pela internet. Verifique a conexão e tente novamente." : {
+      "comment" : "Erro de rede: sem conexão ou servidor inacessível."
+    },
+    "Não foi possível apagar as ligações: %@" : {
+      "comment" : "Aviso ao apagar ligações entre cartões. O valor é o motivo, uma frase completa já traduzida."
+    },
+    "Não foi possível apagar as ligações: a persistência está suspensa." : {
+      "comment" : "Aviso: a gravação do mural está suspensa e por isso as ligações entre cartões não foram apagadas."
+    },
+    "Não foi possível apagar as ligações." : {
+      "comment" : "Aviso ao apagar ligações entre cartões, sem motivo específico."
+    },
+    "Não foi possível apagar o item: a persistência está suspensa. Nenhum arquivo foi removido." : {
+      "comment" : "Aviso: a gravação do mural está suspensa e por isso o cartão não foi apagado. «Item» é um cartão ou uma pasta."
+    },
+    "Não foi possível apagar o item. %@ Nenhum arquivo foi removido." : {
+      "comment" : "Aviso ao apagar um cartão ou pasta. O valor é o motivo, uma frase completa já traduzida."
+    },
+    "Não foi possível apagar o item. Nenhum arquivo foi removido." : {
+      "comment" : "Aviso ao apagar um cartão ou pasta, sem motivo específico."
+    },
+    "Não foi possível apagar o texto livre: %@" : {
+      "comment" : "Aviso ao apagar um texto solto do mural. O valor é o motivo, uma frase completa já traduzida."
+    },
+    "Não foi possível apagar o texto livre: a persistência está suspensa." : {
+      "comment" : "Aviso: a gravação do mural está suspensa e por isso o texto solto não foi apagado. «Texto livre» é um texto posto direto no mural, fora de cartões."
+    },
+    "Não foi possível apagar o texto livre." : {
+      "comment" : "Aviso ao apagar um texto solto do mural, sem motivo específico."
+    },
+    "Não foi possível apagar os traços: %@" : {
+      "comment" : "Aviso ao apagar traços de tinta. O valor é o motivo, uma frase completa já traduzida."
+    },
+    "Não foi possível apagar os traços: a persistência está suspensa." : {
+      "comment" : "Aviso: a gravação do mural está suspensa e por isso os traços de tinta não foram apagados."
+    },
+    "Não foi possível apagar os traços." : {
+      "comment" : "Aviso ao apagar traços de tinta, sem motivo específico."
+    },
+    "Não foi possível aplicar o que chegou do iCloud: a persistência está suspensa. Nenhum arquivo foi removido." : {
+      "comment" : "Aviso: a gravação do mural está suspensa e por isso as mudanças vindas do iCloud não foram aplicadas."
+    },
+    "Não foi possível aplicar o que chegou do iCloud. %@ Nenhum arquivo foi removido." : {
+      "comment" : "Aviso ao receber mudanças do iCloud. O valor é o motivo, uma frase completa já traduzida."
+    },
+    "Não foi possível aplicar o que chegou do iCloud. Nenhum arquivo foi removido." : {
+      "comment" : "Aviso ao receber mudanças do iCloud, sem motivo específico."
+    },
+    "Não foi possível concluir a operação pela internet." : {
+      "comment" : "Erro de rede genérico, sem motivo conhecido."
+    },
+    "Não foi possível concluir esta ação. Tente novamente." : {
+      "comment" : "Aviso genérico de erro, quando não há um motivo específico."
+    },
+    "Não foi possível desenhar: a persistência está suspensa." : {
+      "comment" : "Aviso: a gravação do mural está suspensa e por isso o desenho não foi aceito."
+    },
+    "Não foi possível gravar o mural sem os diagramas ilegíveis: %@" : {
+      "comment" : "Aviso ao descartar diagramas ilegíveis. O valor é o motivo, uma frase completa já traduzida. «mural» é o quadro de cartões do app."
+    },
+    "Não foi possível gravar o mural sem os diagramas ilegíveis." : {
+      "comment" : "Aviso ao descartar diagramas ilegíveis, sem motivo específico. «mural» é o quadro de cartões do app."
+    },
+    "Não foi possível guardar o conteúdo colado." : {
+      "comment" : "Aviso ao colar uma imagem ou outro conteúdo que não pôde ser gravado."
+    },
+    "Não foi possível importar: %@." : {
+      "comment" : "Aviso ao importar arquivos. O valor é a lista dos arquivos que falharam, separados por vírgula; cada um pode trazer o motivo entre parênteses."
+    },
+    "Não foi possível ler este livro: o arquivo EPUB está danificado ou incompleto." : {
+      "comment" : "Erro ao importar um livro EPUB danificado."
+    },
+    "não foi possível ler ou copiar o arquivo" : {
+      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um arquivo que não foi importado."
+    },
+    "Não foi possível ler ou gravar a biblioteca de murais." : {
+      "comment" : "Erro de leitura ou gravação da lista de murais."
+    },
+    "Não foi possível ler ou gravar o pacote." : {
+      "comment" : "Erro de leitura ou gravação de um pacote de mural."
+    },
+    "Não foi possível ler ou gravar os arquivos do mural." : {
+      "comment" : "Erro de leitura ou gravação dos arquivos de um mural."
+    },
+    "Não foi possível ligar os cartões: a persistência está suspensa." : {
+      "comment" : "Aviso: a gravação do mural está suspensa e por isso a ligação entre cartões não foi criada."
+    },
+    "Não foi possível ligar os cartões: um deles não está mais no mural." : {
+      "comment" : "Aviso ao ligar cartões: um dos cartões foi apagado. «mural» é o quadro de cartões do app."
+    },
+    "Não foi possível limpar a tinta: %@" : {
+      "comment" : "Aviso ao limpar toda a tinta do mural. O valor é o motivo, uma frase completa já traduzida."
+    },
+    "Não foi possível limpar a tinta: a persistência está suspensa." : {
+      "comment" : "Aviso: a gravação do mural está suspensa e por isso a tinta não foi limpa."
+    },
+    "Não foi possível limpar a tinta." : {
+      "comment" : "Aviso ao limpar toda a tinta do mural, sem motivo específico."
+    },
+    "Não foi possível migrar o mural antigo." : {
+      "comment" : "Erro: um mural de formato antigo não pôde ser convertido."
+    },
+    "Não foi possível salvar o diagrama: %@" : {
+      "comment" : "Aviso ao gravar um diagrama. O valor é o motivo, uma frase completa já traduzida."
+    },
+    "Não foi possível salvar o diagrama." : {
+      "comment" : "Aviso ao gravar um diagrama, sem motivo específico."
+    },
+    "Não foi possível salvar o mural: %@" : {
+      "comment" : "Aviso ao gravar um mural. O valor é o motivo, uma frase completa já traduzida. «mural» é o quadro de cartões do app."
+    },
+    "Não foi possível salvar o mural." : {
+      "comment" : "Aviso ao gravar um mural, sem motivo específico. «mural» é o quadro de cartões do app."
+    },
+    "Não foi possível sincronizar agora. Verifique a conexão e tente novamente." : {
+      "comment" : "Erro do iCloud: falha de rede ou serviço ocupado."
+    },
+    "Não foi possível sincronizar este mural pelo iCloud." : {
+      "comment" : "Erro do iCloud genérico, sem motivo conhecido. «mural» é o quadro de cartões do app."
+    },
+    "Não foi possível tirar a localização do vídeo “%@”. Marque “Incluir a localização” para salvar mesmo assim." : {
+      "comment" : "Erro ao salvar uma cópia: a localização do vídeo não saiu. O valor é o nome do vídeo. «Incluir a localização» é o nome de uma opção na tela de salvar; use o mesmo texto dela."
+    },
+    "Não foi possível tirar os dados da câmera ou a localização da imagem “%@”." : {
+      "comment" : "Erro ao salvar uma cópia: os dados de câmera e localização da imagem não saíram. O valor é o nome da imagem."
+    },
+    "Não há espaço suficiente para gravar o arquivo." : {
+      "comment" : "Erro de gravação: o disco está cheio."
+    },
+    "Notas" : {
+      "comment" : "Nome do app Notas da Apple. Use o nome oficial do app no seu idioma."
+    },
+    "O acesso ao %@ está restrito neste Mac, por Tempo de Uso ou por um perfil de gerenciamento. Não dá para mudar por aqui; fale com quem administra o Mac." : {
+      "comment" : "Aviso quando um app não pode pedir uma permissão. O valor é o nome de um app (por exemplo, Apple Música ou app Calendário). «Tempo de Uso» é o recurso do macOS: use o nome oficial no seu idioma."
+    },
+    "O arquivo “%@” não foi encontrado." : {
+      "comment" : "Erro ao importar: o arquivo escolhido não existe mais. O valor é o nome do arquivo."
+    },
+    "O arquivo %@ é grande demais (limite de %@)." : {
+      "comment" : "Erro ao importar: arquivo acima do tamanho aceito. Os valores são o nome do arquivo e o limite, com a unidade (por exemplo, 50 MB).",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "O arquivo %1$@ é grande demais (limite de %2$@)."
+          }
+        }
+      }
+    },
+    "O arquivo é grande demais para ser lido." : {
+      "comment" : "Erro de arquivo: tamanho acima do aceito."
+    },
+    "O arquivo escolhido não é um pacote de mural." : {
+      "comment" : "Erro ao importar: o arquivo escolhido não é um mural."
+    },
+    "O arquivo está ilegível ou danificado." : {
+      "comment" : "Erro de arquivo: o conteúdo não pôde ser lido."
+    },
+    "o arquivo não foi encontrado" : {
+      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um arquivo que não foi importado."
+    },
+    "O arquivo não foi encontrado." : {
+      "comment" : "Erro de arquivo: o arquivo não existe mais."
+    },
+    "O Buvard não tem permissão para acessar este arquivo." : {
+      "comment" : "Erro de acesso: o app não tem permissão para um arquivo. «Buvard» é o nome do app."
+    },
+    "O caminho escolhido está fora da área permitida." : {
+      "comment" : "Erro ao importar: o arquivo está fora da pasta que o app pode ler."
+    },
+    "O conteúdo do mural está ilegível." : {
+      "comment" : "Erro: o arquivo de conteúdo do mural está danificado."
+    },
+    "O conteúdo do pacote está ilegível." : {
+      "comment" : "Erro ao importar: o conteúdo do mural está danificado."
+    },
+    "O conteúdo escolhido está vazio." : {
+      "comment" : "Erro ao importar: o texto ou arquivo escolhido não tem conteúdo."
+    },
+    "O endereço informado não é válido." : {
+      "comment" : "Erro de rede: endereço da web inválido."
+    },
+    "O espaço disponível no iCloud foi excedido." : {
+      "comment" : "Erro do iCloud: cota de armazenamento esgotada."
+    },
+    "O estado da biblioteca de murais está ilegível." : {
+      "comment" : "Erro: o arquivo da biblioteca de murais está danificado."
+    },
+    "O estado visual deste mural vem de uma versão mais nova do Buvard (formato %lld)." : {
+      "comment" : "Erro: a posição e o zoom guardados vêm de uma versão mais nova do app. O valor é o número do formato do arquivo."
+    },
+    "O identificador do mural é inválido." : {
+      "comment" : "Erro: o identificador interno do mural não vale."
+    },
+    "O mural “%@” está incompleto ou danificado." : {
+      "comment" : "Erro: o pacote de um mural não pode ser lido. O valor é o nome do mural."
+    },
+    "O mural está sendo salvo. Tente de novo em instantes." : {
+      "comment" : "Erro: o mural está em gravação."
+    },
+    "O mural mudou enquanto a alteração era aplicada. Tente de novo." : {
+      "comment" : "Erro: o mural mudou durante uma alteração."
+    },
+    "O mural não foi encontrado." : {
+      "comment" : "Erro: o mural não existe no disco."
+    },
+    "O mural salvo está ilegível e não pôde ser guardado à parte. Nada será gravado até isso ser resolvido." : {
+      "comment" : "Aviso ao abrir: o arquivo do mural está danificado e nem pôde ser posto de lado. «mural» é o quadro de cartões do app."
+    },
+    "O mural salvo estava ilegível e foi guardado como %@. Um mural novo foi criado." : {
+      "comment" : "Aviso ao abrir: o arquivo do mural estava danificado e foi posto de lado. O valor é o novo nome desse arquivo. «mural» é o quadro de cartões do app."
+    },
+    "O nome do arquivo não é válido." : {
+      "comment" : "Erro de arquivo: nome recusado pelo sistema."
+    },
+    "O nome do mural não pode ter “%@”, que o macOS não aceita em nomes de arquivo." : {
+      "comment" : "Aviso sob o campo do nome de um mural. O valor é o caractere proibido (: ou /). «mural» é o quadro de cartões do app."
+    },
+    "O nome do mural não pode ter quebras de linha nem caracteres invisíveis." : {
+      "comment" : "Aviso sob o campo do nome de um mural. «mural» é o quadro de cartões do app."
+    },
+    "O pacote contém pastas dentro de Items, o que não é permitido." : {
+      "comment" : "Erro ao importar: «Items» é o nome de uma pasta interna do pacote e não se traduz."
+    },
+    "O pacote contém um atalho (link simbólico), o que não é permitido." : {
+      "comment" : "Erro ao importar: o pacote tem um atalho de arquivo, que o app recusa por segurança."
+    },
+    "O pacote é grande demais (limite de %@)." : {
+      "comment" : "Erro ao importar: o mural inteiro passa do tamanho aceito. O valor é o limite, com a unidade (por exemplo, 500 MB)."
+    },
+    "O pacote está incompleto ou contém um item inesperado (%@)." : {
+      "comment" : "Erro ao importar: falta um item ou sobra um item que não pertence ao mural. O valor é o nome do item."
+    },
+    "O pacote foi criado por uma versão mais nova do Buvard (formato %lld)." : {
+      "comment" : "Erro ao importar: o pacote vem de uma versão mais nova do app. O valor é o número do formato do arquivo."
+    },
+    "O pacote tem cartões demais (limite de %@)." : {
+      "comment" : "Erro ao importar: mais cartões que o aceito. O valor é o máximo de cartões."
+    },
+    "O pacote tem cartões repetidos." : {
+      "comment" : "Erro ao importar: dois cartões com o mesmo identificador."
+    },
+    "O pacote tem textos soltos demais (limite de %@)." : {
+      "comment" : "Erro ao importar: mais textos soltos (fora de cartões) que o aceito. O valor é o máximo."
+    },
+    "O pacote tem um arquivo que nenhum cartão usa (%@)." : {
+      "comment" : "Erro ao importar: sobrou um arquivo sem cartão. O valor é o nome do arquivo."
+    },
+    "O pacote tem um cartão com posição inválida." : {
+      "comment" : "Erro ao importar: a posição de um cartão está fora do que o app aceita."
+    },
+    "O pacote tem um cartão com texto grande demais." : {
+      "comment" : "Erro ao importar: um cartão tem texto acima do tamanho aceito."
+    },
+    "O pacote tem um cartão de app inválido." : {
+      "comment" : "Erro ao importar: um cartão que abre um app da Apple está danificado."
+    },
+    "O pacote tem um cartão de contato inválido." : {
+      "comment" : "Erro ao importar: um cartão de contato está danificado."
+    },
+    "O pacote tem um cartão de lembrete inválido." : {
+      "comment" : "Erro ao importar: um cartão de lembrete está danificado."
+    },
+    "O pacote tem um cartão de música inválido." : {
+      "comment" : "Erro ao importar: um cartão de música está danificado."
+    },
+    "O pacote tem um cartão de referência a arquivo inválido." : {
+      "comment" : "Erro ao importar: um cartão que aponta para um arquivo do Mac está danificado."
+    },
+    "O pacote tem um cartão dentro de uma pasta que não existe." : {
+      "comment" : "Erro ao importar: um cartão aponta para uma pasta que não está no mural."
+    },
+    "O pacote tem um nome de arquivo inválido." : {
+      "comment" : "Erro ao importar: o nome de um arquivo do pacote não é aceito."
+    },
+    "O tipo de um arquivo do pacote não combina com o cartão." : {
+      "comment" : "Erro ao importar: por exemplo, uma foto num cartão de vídeo."
+    },
+    "O volume permite apenas leitura. Escolha outro local para gravar o arquivo." : {
+      "comment" : "Erro de gravação: o volume só permite leitura."
+    },
+    "Ocorreu uma falha simulada." : {
+      "comment" : "Erro de teste, provocado de propósito."
+    },
+    "Os arquivos encontrados pertencem a outro mural." : {
+      "comment" : "Erro: os arquivos lidos são de outro mural."
+    },
+    "Pasta" : {
+      "comment" : "Lido em voz alta (VoiceOver): o cartão aponta para uma pasta do Mac."
+    },
+    "Post-it não guarda imagens nem cartões" : {
+      "comment" : "Dica de uma opção desligada ao colar: um post-it (nota adesiva) não aceita imagens nem cartões dentro dele."
+    },
+    "sem conteúdo" : {
+      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um arquivo que não foi importado."
+    },
+    "Sem título" : {
+      "comment" : "Nome mostrado no sumário de uma nota para um título vazio."
+    },
+    "Tempo" : {
+      "comment" : "Nome do app Tempo (previsão do tempo) da Apple. Use o nome oficial do app no seu idioma."
+    },
+    "tipo de arquivo não aceito" : {
+      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um arquivo que não foi importado."
+    },
+    "Um arquivo de mídia do mural está faltando (%@)." : {
+      "comment" : "Erro: falta uma foto, vídeo ou áudio de um cartão. O valor é o nome do arquivo."
+    },
+    "Um cartão não pode ser ligado a ele mesmo." : {
+      "comment" : "Aviso ao ligar cartões: origem e destino são o mesmo cartão."
+    },
+    "Uma versão mais nova deste mural já foi salva; a alteração antiga foi descartada." : {
+      "comment" : "Erro: uma gravação atrasada foi recusada."
+    },
+    "Você não tem permissão para acessar este mural no iCloud." : {
+      "comment" : "Erro do iCloud: permissão negada num mural compartilhado. «mural» é o quadro de cartões do app."
+    }
   },
   "version" : "1.0"
 }

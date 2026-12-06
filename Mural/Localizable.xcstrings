@@ -17,6 +17,28 @@
     "%@" : {
 
     },
+    "%@ · %@" : {
+      "comment" : "Linha do cartão de música. Os valores são o tipo e o detalhe, como Álbum · 12 faixas.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ %lld" : {
+      "comment" : "Texto de um nó novo que repete um nome: a forma e um número, como Retângulo 2",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$lld"
+          }
+        }
+      }
+    },
     "%@ → %@" : {
       "localizations" : {
         "pt-BR" : {
@@ -37,7 +59,33 @@
         }
       }
     },
+    "%@ em %@" : {
+      "comment" : "Resumo da busca: o primeiro valor é a quantidade de resultados (ex.: 12 resultados), o segundo a de murais (ex.: 3 murais)",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ em %2$@"
+          }
+        }
+      }
+    },
+    "%@ para %@" : {
+      "comment" : "Fala de uma ligação do diagrama. Os valores são os textos dos dois nós.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ para %2$@"
+          }
+        }
+      }
+    },
+    "%@ resultados" : {
+      "comment" : "Contador da busca no livro quando há mais do que o limite; o valor é o número com um +, como 100+"
+    },
     "%@, %@" : {
+      "comment" : "Prazo de um lembrete: data e hora. Os valores são a data, como seg., 3 de nov., e a hora.\nResultado de busca: onde o termo foi achado (ex.: no texto) seguido da página ou do capítulo (ex.: página 12)",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -47,7 +95,88 @@
         }
       }
     },
+    "%@, %lld %% da largura" : {
+      "comment" : "Fala de uma imagem da nota. Os valores são o nome e a porcentagem da largura da página.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld %% da largura"
+          }
+        }
+      }
+    },
+    "%@, %lld cartões" : {
+      "comment" : "Rótulo de acessibilidade de uma sugestão de etiqueta: o nome dela e a quantidade de cartões que a têm",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld cartões"
+          }
+        }
+      }
+    },
+    "%@, em %@" : {
+      "comment" : "Rótulo de acessibilidade de um resultado de busca: título do cartão e o lugar dele (mural e pastas)",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, em %2$@"
+          }
+        }
+      }
+    },
+    "%@, em %@, achado %@" : {
+      "comment" : "Rótulo de acessibilidade de um resultado de busca: título do cartão, o lugar dele (mural e pastas) e onde o termo foi achado (ex.: no texto)",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, em %2$@, achado %3$@"
+          }
+        }
+      }
+    },
+    "%@, fonte: %@" : {
+      "comment" : "Fala do cartão do tempo. Os valores são a previsão falada e o nome do serviço de dados.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, fonte: %2$@"
+          }
+        }
+      }
+    },
     "%@, mural, achado no nome do mural" : {
+
+    },
+    "%@, página %lld" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, página %2$lld"
+          }
+        }
+      }
+    },
+    "%@, página %lld, selecionado" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, página %2$lld, selecionado"
+          }
+        }
+      }
+    },
+    "%@, selecionada" : {
+      "comment" : "Fala da aba selecionada do painel de leitura; o valor é o nome da aba"
+    },
+    "%@, selecionado" : {
 
     },
     "%@:" : {
@@ -73,11 +202,45 @@
         }
       }
     },
+    "%@. Forma solta com Shift mantém a ferramenta. Depois de cada gesto a ferramenta desliga; Shift ao soltar a mantém. Esc sai." : {
+      "comment" : "Painel Desenhar: instrução das formas. O valor é a dica de como desenhar a forma."
+    },
     "%lld" : {
 
     },
+    "%lld áudios" : {
+      "comment" : "Contagem de áudios; o valor é a quantidade"
+    },
+    "%lld cartões de app" : {
+      "comment" : "Contagem de cartões de apps da Apple; o valor é a quantidade"
+    },
+    "%lld cartões movidos para %@." : {
+      "comment" : "Aviso falado depois de mover cartões marcados: o primeiro valor é a quantidade de cartões, o segundo o nome da pasta de destino",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld cartões movidos para %2$@."
+          }
+        }
+      }
+    },
     "%lld concluídos ocultos" : {
 
+    },
+    "%lld contatos" : {
+      "comment" : "Contagem de contatos; o valor é a quantidade"
+    },
+    "%lld de %@" : {
+      "comment" : "Contador da busca. Os valores são a posição do achado atual e o total, como 3 de 12.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld de %2$@"
+          }
+        }
+      }
     },
     "%lld de %lld caracteres" : {
       "localizations" : {
@@ -99,14 +262,65 @@
         }
       }
     },
+    "%lld diagramas não puderam ser lidos" : {
+      "comment" : "Aviso do mural; o valor é quantos diagramas não puderam ser lidos"
+    },
+    "%lld faixas" : {
+      "comment" : "Quantas faixas tem o álbum; o valor é a quantidade"
+    },
+    "%lld imagens" : {
+      "comment" : "Contagem de imagens; o valor é a quantidade"
+    },
     "%lld itens" : {
-
+      "comment" : "Quantos itens há numa pasta; o valor é a contagem"
+    },
+    "%lld lembretes" : {
+      "comment" : "Contagem de lembretes; o valor é a quantidade"
+    },
+    "%lld links" : {
+      "comment" : "Contagem de cartões de link; o valor é a quantidade"
+    },
+    "%lld listas" : {
+      "comment" : "Contagem de listas de tarefas; o valor é a quantidade"
+    },
+    "%lld livros" : {
+      "comment" : "Contagem de livros; o valor é a quantidade"
     },
     "%lld marcados em outros calendários" : {
 
     },
     "%lld murais" : {
-
+      "comment" : "Resumo da busca: o valor é a quantidade de murais com resultados"
+    },
+    "%lld músicas" : {
+      "comment" : "Contagem de cartões de música; o valor é a quantidade"
+    },
+    "%lld notas" : {
+      "comment" : "Contagem de notas; o valor é a quantidade"
+    },
+    "%lld pastas" : {
+      "comment" : "Contagem de pastas; o valor é a quantidade"
+    },
+    "%lld PDFs" : {
+      "comment" : "Contagem de PDFs; o valor é a quantidade"
+    },
+    "%lld por cento lido" : {
+      "comment" : "Fala do progresso na nota; o valor é de 0 a 100"
+    },
+    "%lld post-its" : {
+      "comment" : "Contagem de post-its; o valor é a quantidade"
+    },
+    "%lld referências a arquivo" : {
+      "comment" : "Contagem de referências a arquivos do Mac; o valor é a quantidade"
+    },
+    "%lld resultados" : {
+      "comment" : "Contador da busca no livro; o valor é a quantidade\nResumo da busca: o valor é a quantidade de resultados"
+    },
+    "%lld traços" : {
+      "comment" : "Fala: quantos traços de tinta o mural tem; o valor é a contagem"
+    },
+    "%lld vídeos" : {
+      "comment" : "Contagem de vídeos; o valor é a quantidade"
     },
     "%lld/%lld" : {
       "localizations" : {
@@ -122,10 +336,7 @@
 
     },
     "+%lld linhas" : {
-
-    },
-    "+1 linha" : {
-
+      "comment" : "Selo no canto de uma nota cortada; o valor é quantas linhas ficaram de fora"
     },
     "1 concluído oculto" : {
 
@@ -136,8 +347,79 @@
     "1 mural" : {
 
     },
+    "A App Store informou que a compra foi revogada." : {
+      "comment" : "Estado da verificação da compra do app, nos Ajustes"
+    },
+    "A compra ainda não foi verificada." : {
+      "comment" : "Estado da verificação da compra do app, nos Ajustes"
+    },
+    "A cópia do mural foi salva." : {
+      "comment" : "Mensagem do aviso de que a cópia do mural foi salva"
+    },
+    "A exportação foi cancelada porque o mural mudou." : {
+      "comment" : "Erro ao exportar uma cópia: o mural mudou durante o preparo"
+    },
     "A fazer" : {
 
+    },
+    "A imagem colada não pôde ser lida." : {
+      "comment" : "Erro ao colar uma imagem numa nota"
+    },
+    "A imagem copiada não pôde ser lida." : {
+      "comment" : "Erro ao colar uma imagem que não pôde ser convertida"
+    },
+    "A imagem já está no tamanho máximo" : {
+      "comment" : "Aviso falado ao tentar aumentar uma imagem no limite"
+    },
+    "A imagem já está no tamanho mínimo" : {
+      "comment" : "Aviso falado ao tentar diminuir uma imagem no limite"
+    },
+    "A importação anterior ainda está sendo cancelada. Espere um instante e tente de novo." : {
+      "comment" : "Aviso ao tentar importar enquanto a importação anterior termina de ser cancelada"
+    },
+    "A importação foi descartada porque o mural mudou enquanto o painel estava aberto." : {
+      "comment" : "Erro de importação: o mural mudou enquanto o painel de escolher arquivos estava aberto"
+    },
+    "A importação foi descartada porque o mural mudou enquanto o seletor estava aberto." : {
+      "comment" : "Erro de importação: o mural mudou enquanto o seletor de fotos estava aberto"
+    },
+    "A loja de livros limitou os pedidos; tente de novo em instantes." : {
+      "comment" : "Erro na busca de livros"
+    },
+    "A loja de livros respondeu de um jeito que não deu para ler." : {
+      "comment" : "Erro na busca de livros"
+    },
+    "A pasta Buvard do iCloud Drive não está disponível neste Mac." : {
+      "comment" : "Erro: o iCloud Drive não está disponível; \"Buvard\" é o nome do app e da pasta, não traduzir."
+    },
+    "A pasta compartilhada com o Editor do Buvard não está disponível." : {
+      "comment" : "Erro ao receber um texto do Editor do Buvard; «Editor do Buvard» é o nome do app auxiliar"
+    },
+    "A pasta e os %lld itens dentro dela serão removidos." : {
+      "comment" : "Aviso antes de apagar uma pasta; o valor é quantos itens há dentro, de todos os níveis"
+    },
+    "A pasta selecionada não existe mais neste mural." : {
+      "comment" : "Erro de importação: a pasta de destino foi apagada enquanto a pessoa escolhia"
+    },
+    "A pasta vazia será removida." : {
+      "comment" : "Aviso antes de apagar uma pasta sem nada dentro"
+    },
+    "A seleção tem %lld trechos, e o máximo por PDF é %lld. Selecione um trecho menor e destaque por partes." : {
+      "comment" : "Aviso ao destacar um trecho grande demais: o primeiro valor é a quantidade de trechos da seleção, o segundo o máximo por PDF",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "A seleção tem %1$lld trechos, e o máximo por PDF é %2$lld. Selecione um trecho menor e destaque por partes."
+          }
+        }
+      }
+    },
+    "A sincronização com o iCloud está desligada neste Mac." : {
+      "comment" : "Erro ao mexer no iCloud de um mural"
+    },
+    "A verificação está indisponível. Confira sua conexão e sua conta na App Store." : {
+      "comment" : "Estado da verificação da compra do app, nos Ajustes"
     },
     "A verificação pode pedir autenticação na App Store. Seus murais continuam disponíveis se ela estiver indisponível." : {
 
@@ -148,11 +430,17 @@
     "Abra um mural para desenhar" : {
 
     },
+    "Abra um mural para inserir o diagrama." : {
+      "comment" : "Motivo de o botão Inserir no Mural estar desligado"
+    },
     "Abre o app %@; o lembrete criado lá aparece nesta lista" : {
 
     },
     "Abre o app Calendário; o evento criado lá aparece nesta lista" : {
 
+    },
+    "Abre o endereço no navegador." : {
+      "comment" : "Dica falada de um cartão de link embutido numa nota"
     },
     "Abre o mural de origem" : {
 
@@ -203,10 +491,13 @@
 
     },
     "Abrir no %@" : {
-
+      "comment" : "Legenda do cartão de um app da Apple. O valor é o nome do app, como Notas."
     },
     "Abrir no app padrão" : {
-
+      "comment" : "Botão que abre o arquivo no app que o Mac usa para ele"
+    },
+    "Abrir no Lembretes" : {
+      "comment" : "Botão. Lembretes é o app da Apple: use o nome dele no seu idioma."
     },
     "Abrir no Livros" : {
 
@@ -218,7 +509,7 @@
 
     },
     "Abrir no navegador" : {
-
+      "comment" : "Botão da página do link\nBotão que abre o link no navegador"
     },
     "Abrir o editor de texto como app separado" : {
 
@@ -242,7 +533,7 @@
 
     },
     "Adicionar" : {
-
+      "comment" : "Botão que adiciona o livro escolhido ao mural"
     },
     "Adicionar %@" : {
 
@@ -256,13 +547,28 @@
     "Adicionar Arquivos…" : {
 
     },
+    "Adicionar Cartões de App" : {
+
+    },
+    "Adicionar círculo" : {
+      "comment" : "Botão do editor de diagramas"
+    },
+    "Adicionar Contato" : {
+
+    },
     "Adicionar Contato…" : {
+
+    },
+    "Adicionar Contatos" : {
 
     },
     "Adicionar de App" : {
 
     },
     "Adicionar de um app da Apple: Atalhos, Gravador, Mapas, Livros, Contatos ou Tempo" : {
+
+    },
+    "Adicionar Diagrama" : {
 
     },
     "Adicionar do app %@…" : {
@@ -274,10 +580,16 @@
     "Adicionar do app Lembretes…" : {
 
     },
+    "Adicionar do app Livros" : {
+      "comment" : "Título da folha de busca de livros. Livros é o app da Apple: use o nome dele no seu idioma."
+    },
     "Adicionar do app Livros…" : {
 
     },
     "Adicionar etiquetas…" : {
+
+    },
+    "Adicionar Eventos" : {
 
     },
     "Adicionar fotos e vídeos do app Fotos" : {
@@ -289,11 +601,29 @@
     "Adicionar legenda…" : {
 
     },
+    "Adicionar Lembretes" : {
+
+    },
     "Adicionar lembretes do app Lembretes" : {
 
     },
+    "Adicionar losango" : {
+      "comment" : "Botão do editor de diagramas"
+    },
+    "Adicionar Música" : {
+
+    },
+    "Adicionar Músicas" : {
+
+    },
+    "Adicionar retângulo" : {
+      "comment" : "Botão do editor de diagramas"
+    },
     "Adicionar Título…" : {
 
+    },
+    "Adicione um nó para inserir o diagrama." : {
+      "comment" : "Motivo de o botão Inserir no Mural estar desligado"
     },
     "Afastar" : {
 
@@ -304,8 +634,20 @@
     "Ajustar à Janela" : {
 
     },
+    "Ajustar à largura" : {
+
+    },
     "Ajustar à Largura" : {
 
+    },
+    "Ajustar à página" : {
+
+    },
+    "Ajuste as alças; Return conclui" : {
+      "comment" : "Aviso falado: a forma foi para as alças"
+    },
+    "Ajuste as alças; Return continua a curva, Esc conclui" : {
+      "comment" : "Aviso falado: a curva foi para as alças"
     },
     "Ajustes" : {
 
@@ -316,11 +658,35 @@
     "Ajustes…" : {
 
     },
+    "Álbum" : {
+      "comment" : "Tipo de item do Apple Music"
+    },
     "Aleatório" : {
 
     },
+    "Alfinete" : {
+      "comment" : "Símbolo de alfinete de fixar (pin)"
+    },
+    "Alta" : {
+      "comment" : "Prioridade de um lembrete"
+    },
+    "Alterações em %@ ainda não foram gravadas. Sair agora pode perder essas alterações." : {
+      "comment" : "Texto do alerta ao sair com gravação pendente: o valor é a lista de títulos dos murais, separados por vírgula"
+    },
     "Alternar entre ajustar e tamanho real" : {
 
+    },
+    "Amanhã" : {
+      "comment" : "Prazo de um lembrete: amanhã, sem hora"
+    },
+    "Amanhã, %@" : {
+      "comment" : "Prazo de um lembrete: amanhã. O valor é a hora, como 09:30."
+    },
+    "Amarelo" : {
+      "comment" : "Nome da cor de um post-it\nNome da cor de uma etiqueta de cartão\nNome de uma cor da tinta"
+    },
+    "Ameixa" : {
+      "comment" : "Nome de um tema de cor do mural"
     },
     "Amostra do tema: matiz %lld graus, saturação %@, profundidade %@" : {
       "localizations" : {
@@ -332,17 +698,32 @@
         }
       }
     },
+    "Ampla" : {
+      "comment" : "Entrelinha da leitura"
+    },
     "Ao clicar no ícone" : {
 
     },
     "Apaga todos os traços deste mural, depois de confirmar" : {
 
     },
+    "Apagado no Calendário" : {
+      "comment" : "Faixa do cartão: o evento foi apagado no app Calendário"
+    },
+    "apagado no Lembretes" : {
+      "comment" : "Fala: o lembrete foi apagado no app Lembretes da Apple"
+    },
     "Apagado no Lembretes" : {
-
+      "comment" : "Cartão embutido: o lembrete foi apagado no app Lembretes\nFaixa do cartão: o lembrete foi apagado no app Lembretes"
+    },
+    "Apagador" : {
+      "comment" : "Ferramenta de desenho que apaga traços"
+    },
+    "Apagador ligado" : {
+      "comment" : "Aviso falado ao ligar o apagador"
     },
     "Apagar" : {
-
+      "comment" : "Botão que apaga o cartão"
     },
     "Apagar “%@”?" : {
 
@@ -351,6 +732,15 @@
 
     },
     "Apagar cartão" : {
+
+    },
+    "Apagar Cartão" : {
+
+    },
+    "Apagar cartão: %@" : {
+      "comment" : "Rótulo falado do botão de apagar. O valor é o aviso da faixa, como Arquivo não encontrado."
+    },
+    "Apagar Cartões" : {
 
     },
     "Apagar diagrama" : {
@@ -374,6 +764,12 @@
     "Apagar Pasta…" : {
 
     },
+    "Apagar Texto" : {
+
+    },
+    "Apagar Traços" : {
+
+    },
     "Apagar…" : {
 
     },
@@ -392,13 +788,28 @@
     "App Store" : {
 
     },
+    "Apps" : {
+
+    },
     "Apps…" : {
 
     },
     "Aproximar" : {
 
     },
+    "Arquivo" : {
+      "comment" : "Tipo de uma referência a arquivo do Mac, quando o tamanho é desconhecido"
+    },
+    "arquivo não encontrado" : {
+      "comment" : "Fala: o arquivo do cartão sumiu do Mac"
+    },
     "Arquivo não encontrado" : {
+      "comment" : "Faixa do cartão: o arquivo sumiu do Mac"
+    },
+    "Arquivo não salvo" : {
+      "comment" : "Título do alerta quando o painel de salvar um arquivo exportado termina com erro"
+    },
+    "Arquivos" : {
 
     },
     "Arquivos…" : {
@@ -406,6 +817,36 @@
     },
     "Arrastar para o mural" : {
 
+    },
+    "Arraste as alças · Return conclui · ⌫ apaga" : {
+      "comment" : "Aviso sobre o mural com uma forma nas alças"
+    },
+    "Arraste as alças · Return continua · Esc conclui · ⌫ apaga" : {
+      "comment" : "Aviso sobre o mural com uma curva nas alças"
+    },
+    "Arraste as alças para ajustar a curva. Return continua a curva a partir da ponta, Esc conclui e ⌫ apaga." : {
+      "comment" : "Painel Desenhar: instrução com uma curva nas alças"
+    },
+    "Arraste as alças para ajustar a forma. Return conclui e ⌫ apaga." : {
+      "comment" : "Painel Desenhar: instrução com uma forma nas alças"
+    },
+    "Arraste de um canto ao oposto; com Shift, círculo" : {
+      "comment" : "Dica de como desenhar uma elipse"
+    },
+    "Arraste de um canto ao oposto; com Shift, quadrado" : {
+      "comment" : "Dica de como desenhar um retângulo"
+    },
+    "Arraste de um cartão até outro" : {
+      "comment" : "Dica da ferramenta Ligar Cartões"
+    },
+    "Arraste de um cartão até outro. Depois de cada gesto a ferramenta desliga; Shift ao soltar a mantém. Esc sai." : {
+      "comment" : "Painel Desenhar: instrução de Ligar Cartões"
+    },
+    "Arraste de uma ponta à outra; com Shift, em ângulos de 45°" : {
+      "comment" : "Dica de como desenhar uma linha ou seta"
+    },
+    "Arraste do começo ao fim e puxe as alças para curvar; com Shift, em ângulos de 45°" : {
+      "comment" : "Dica de como desenhar uma curva"
     },
     "Arraste murais da barra lateral para uma pasta, ou favorite um mural pelo coração." : {
 
@@ -417,7 +858,7 @@
 
     },
     "Aspas para uma frase exata: \"café da manhã\"" : {
-
+      "comment" : "Ajuda da busca avançada: exemplo de frase exata entre aspas"
     },
     "Atalho" : {
 
@@ -425,13 +866,25 @@
     "Atalho para abrir o painel" : {
 
     },
+    "Atrasado, %@" : {
+      "comment" : "Prazo vencido de um lembrete; o valor é a data, como Ontem, 09:00"
+    },
+    "Atrasado, prazo: %@" : {
+      "comment" : "Fala do prazo vencido de um lembrete. O valor é a data, como Hoje, 14:00."
+    },
     "Atualizar" : {
 
     },
     "Atualizar prévia" : {
 
     },
+    "Áudio" : {
+      "comment" : "Fala do tipo do cartão de áudio\nTipo de cartão"
+    },
     "Áudio não encontrado" : {
+
+    },
+    "Áudios" : {
 
     },
     "Aumentar" : {
@@ -452,10 +905,28 @@
     "Automática" : {
 
     },
+    "Automática (cor do sistema)" : {
+      "comment" : "Primeira cor da folha de pasta: a pasta usa a cor de destaque dos Ajustes do Sistema"
+    },
     "Automática segue o macOS; Clara e Escura valem só para o Buvard e o Editor do Buvard" : {
 
     },
+    "Avião" : {
+
+    },
+    "Azul" : {
+      "comment" : "Nome da cor de um post-it\nNome da cor de uma etiqueta de cartão\nNome de uma cor da tinta"
+    },
+    "Azul-Petróleo" : {
+      "comment" : "Nome de uma cor da tinta"
+    },
+    "Baixa" : {
+      "comment" : "Prioridade de um lembrete"
+    },
     "Baixando do iCloud…" : {
+
+    },
+    "Bandeira" : {
 
     },
     "Bloquear conteúdo da web" : {
@@ -464,14 +935,38 @@
     "Boas-vindas ao Buvard" : {
 
     },
+    "Branco" : {
+      "comment" : "Nome de uma cor da tinta"
+    },
+    "Brilho" : {
+      "comment" : "Símbolo de brilhos, estrelas pequenas (sparkles)"
+    },
+    "Busca" : {
+      "comment" : "Aba do painel de leitura"
+    },
     "Busca avançada" : {
 
     },
     "Buscando…" : {
-
+      "comment" : "Contador da busca no painel de leitura, enquanto procura"
     },
     "Buscar Anterior" : {
 
+    },
+    "Buscar livro" : {
+      "comment" : "Campo de busca da folha de livros"
+    },
+    "Buscar na nota" : {
+      "comment" : "Campo de busca do painel de leitura"
+    },
+    "Buscar no documento" : {
+      "comment" : "Campo de busca do painel de leitura"
+    },
+    "Buscar no livro" : {
+      "comment" : "Campo de busca do painel de leitura"
+    },
+    "Buscar nos murais" : {
+      "comment" : "Texto de fundo do campo de busca da barra lateral"
     },
     "Buscar nos Murais" : {
 
@@ -485,20 +980,86 @@
     "Busque um livro" : {
 
     },
+    "Busque um livro e veja a capa antes de adicionar." : {
+      "comment" : "Subtítulo da folha de busca de livros"
+    },
     "Busque um lugar" : {
 
     },
     "Busque uma cidade" : {
 
     },
+    "Cadeado" : {
+
+    },
+    "Caixa de entrada" : {
+
+    },
+    "Calendário" : {
+
+    },
     "Calendário…" : {
 
     },
-    "Cancelar" : {
+    "Câmera" : {
 
     },
+    "Cancelando a importação" : {
+      "comment" : "Aviso falado depois de pedir o cancelamento de uma importação"
+    },
+    "Cancelando a importação…" : {
+      "comment" : "Texto de progresso depois de pedir o cancelamento de uma importação"
+    },
+    "Cancelar" : {
+      "comment" : "Botão de um alerta"
+    },
+    "Cap. %lld de %lld · pág. %lld de %lld" : {
+      "comment" : "Progresso do livro na pílula de zoom. Os valores são capítulo, total de capítulos, página e total de páginas.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Cap. %1$lld de %2$lld · pág. %3$lld de %4$lld"
+          }
+        }
+      }
+    },
+    "capítulo “%@”" : {
+      "comment" : "Resultado de busca num livro EPUB: o valor é o título do capítulo"
+    },
+    "capítulo %lld" : {
+      "comment" : "Resultado de busca num livro EPUB sem título de capítulo: o valor é o número do capítulo"
+    },
+    "Capítulo %lld" : {
+      "comment" : "Linha do sumário de um livro sem sumário; o valor é o número\nOnde está o achado da busca no livro; o valor é o número do capítulo"
+    },
+    "Capítulo %lld · %@" : {
+      "comment" : "Onde está o achado da busca no livro. Os valores são o número e o título do capítulo.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Capítulo %1$lld · %2$@"
+          }
+        }
+      }
+    },
+    "Capítulo %lld de %lld · página %lld de %lld" : {
+      "comment" : "Fala do progresso do livro. Os valores são capítulo, total de capítulos, página e total de páginas.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Capítulo %1$lld de %2$lld · página %3$lld de %4$lld"
+          }
+        }
+      }
+    },
     "Carregando" : {
-
+      "comment" : "Botão do cartão: a faixa está carregando"
+    },
+    "Carregando %@" : {
+      "comment" : "Rótulo falado do botão enquanto carrega. O valor é o título do cartão."
     },
     "Carregando a página" : {
 
@@ -515,8 +1076,47 @@
     "Carregar conteúdo da web" : {
 
     },
+    "Carrinho" : {
+
+    },
+    "Carro" : {
+
+    },
     "Cartão" : {
 
+    },
+    "Cartão de app" : {
+      "comment" : "Tipo de cartão: atalho para um app da Apple"
+    },
+    "Cartão em tamanho grande" : {
+      "comment" : "Aviso falado depois de mudar o tamanho do cartão de evento"
+    },
+    "Cartão em tamanho médio" : {
+      "comment" : "Aviso falado depois de mudar o tamanho do cartão de evento"
+    },
+    "Cartão em tamanho pequeno" : {
+      "comment" : "Aviso falado depois de mudar o tamanho do cartão de evento"
+    },
+    "cartão sem título" : {
+      "comment" : "Fala: o cartão da ligação não tem título"
+    },
+    "Casa" : {
+
+    },
+    "Casa e vida" : {
+
+    },
+    "Céu" : {
+      "comment" : "Nome de um tema de cor do mural"
+    },
+    "Cinza" : {
+      "comment" : "Nome da cor de uma etiqueta de cartão\nNome de uma cor da tinta"
+    },
+    "Círculo" : {
+      "comment" : "Forma de um nó do diagrama"
+    },
+    "Clipe" : {
+      "comment" : "Símbolo de clipe de papel (paperclip)"
     },
     "Clique duas vezes para editar." : {
 
@@ -545,29 +1145,52 @@
     "Colar no Mural" : {
 
     },
+    "Colar Nota" : {
+
+    },
     "Colar texto como" : {
 
     },
+    "Com serifa" : {
+      "comment" : "Fonte da leitura"
+    },
     "Começa a gravar outra" : {
 
+    },
+    "Compacta" : {
+      "comment" : "Entrelinha da leitura"
     },
     "Compartilhado" : {
 
     },
     "Compartilhado com você" : {
-
+      "comment" : "Popover Compartilhar: mural recebido por convite, sem o nome de quem compartilhou"
     },
     "Compartilhado pelo iCloud" : {
 
     },
     "Compartilhado por %@" : {
-
+      "comment" : "Popover Compartilhar: o valor é o nome de quem compartilhou o mural"
     },
     "Compartilhar" : {
 
     },
     "Compartilhar “%@”" : {
 
+    },
+    "Compartilhar %@" : {
+      "comment" : "Rótulo de acessibilidade do botão Compartilhar enquanto o mural carrega: o valor é o título da aba"
+    },
+    "Compartilhar %@, %@" : {
+      "comment" : "Rótulo de acessibilidade do botão Compartilhar: o nome do mural e o estado da sincronização com o iCloud",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Compartilhar %1$@, %2$@"
+          }
+        }
+      }
     },
     "Compartilhar ou exportar" : {
 
@@ -578,10 +1201,31 @@
     "Compartilhar…" : {
 
     },
+    "Completos" : {
+      "comment" : "Nível dos efeitos visuais, nos Ajustes"
+    },
+    "Compra verificada pela App Store." : {
+      "comment" : "Estado da verificação da compra do app, nos Ajustes"
+    },
+    "Computador" : {
+
+    },
     "Concluído" : {
 
     },
+    "Concluir" : {
+      "comment" : "Botão que termina a edição da nota"
+    },
     "Conexões" : {
+
+    },
+    "Contato" : {
+      "comment" : "Fala do tipo de um cartão embutido numa nota\nFala do tipo do cartão de contato\nTipo de cartão: contato do app Contatos"
+    },
+    "Contato, %@" : {
+      "comment" : "Rótulo falado do cartão de contato. O valor é o nome."
+    },
+    "Contatos" : {
 
     },
     "Conteúdo" : {
@@ -596,11 +1240,23 @@
     "Continuar…" : {
 
     },
+    "Convidado" : {
+      "comment" : "Nome de reserva de uma pessoa convidada para um mural quando o iCloud não diz o nome"
+    },
     "Convidar pessoas…" : {
 
     },
+    "Convite do iCloud" : {
+      "comment" : "Título do alerta de um convite do iCloud que não deu certo"
+    },
+    "convite pendente" : {
+      "comment" : "Estado de uma pessoa convidada que ainda não aceitou, na lista do popover Compartilhar"
+    },
+    "Cópia salva" : {
+      "comment" : "Título do aviso de que a cópia do mural foi salva"
+    },
     "Copiar" : {
-
+      "comment" : "Botão que copia o cartão"
     },
     "Copiar %@" : {
 
@@ -614,11 +1270,14 @@
     "Copiar como Mermaid" : {
 
     },
+    "Copiar e Revisar" : {
+      "comment" : "Botão de um alerta"
+    },
     "Copiar Endereço" : {
 
     },
     "Copiar link" : {
-
+      "comment" : "Botão da página do link"
     },
     "Copiar Link" : {
 
@@ -626,8 +1285,14 @@
     "Copiar os rascunhos mantidos nesta janela" : {
 
     },
+    "Copiar rascunho" : {
+      "comment" : "Botão que copia o rascunho da nota"
+    },
     "Copiar rascunhos" : {
 
+    },
+    "Copiar Tudo" : {
+      "comment" : "Botão de um alerta"
     },
     "Copie imagens, vídeos, PDFs, links ou texto e cole aqui com ⌘V, ou arraste para a janela." : {
 
@@ -635,19 +1300,51 @@
     "Cor" : {
 
     },
+    "cor %@" : {
+      "comment" : "Rótulo de acessibilidade de uma pasta: o valor é o nome da cor"
+    },
+    "cor %@, ícone %@" : {
+      "comment" : "Rótulo de acessibilidade de uma pasta: o primeiro valor é o nome da cor, o segundo o nome do ícone (símbolo ou emoji)",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "cor %1$@, ícone %2$@"
+          }
+        }
+      }
+    },
     "Cor do Destaque" : {
-
+      "comment" : "Item de menu de contexto do PDF"
     },
     "Cor do post-it" : {
 
     },
+    "Cor do sistema" : {
+      "comment" : "Dica da primeira cor da folha de pasta: a cor de destaque dos Ajustes do Sistema"
+    },
     "Cor dos marcados" : {
 
     },
+    "Cor personalizada" : {
+      "comment" : "Fala: uma cor da tinta escolhida pela pessoa, fora da paleta"
+    },
+    "Cor: %@" : {
+      "comment" : "Fala da cor do cartão. O valor é o nome da cor."
+    },
     "cor:azul mostra os cartões dessa cor" : {
+      "comment" : "Ajuda da busca avançada. As palavras são digitadas pela pessoa: o app aceita «cor»/«color» e as cores em português ou inglês (azul/blue); manter palavras aceitas"
+    },
+    "Coração" : {
+
+    },
+    "Cores" : {
 
     },
     "Cria um mural na biblioteca do Buvard e abre sua janela." : {
+
+    },
+    "Criação e lazer" : {
 
     },
     "Criada em" : {
@@ -686,6 +1383,24 @@
     "Crie um mural para começar a juntar fotos, notas, links e músicas." : {
 
     },
+    "Cursor" : {
+      "comment" : "Painel Desenhar: nenhuma ferramenta ligada, o ponteiro comum"
+    },
+    "Curva" : {
+      "comment" : "Forma que a tinta desenha"
+    },
+    "Curva continuada: arraste a nova ponta; Esc conclui" : {
+      "comment" : "Aviso falado: a curva ganhou um trecho novo"
+    },
+    "Curva continuada: arraste a nova ponta; Return conclui" : {
+      "comment" : "Aviso falado: a curva ganhou o último trecho possível"
+    },
+    "Curva ligada" : {
+      "comment" : "Aviso falado ao ligar a ferramenta de forma"
+    },
+    "Data" : {
+      "comment" : "Rótulo da data da foto, na coluna de informações"
+    },
     "Deixe o campo vazio para remover a legenda." : {
 
     },
@@ -693,22 +1408,46 @@
 
     },
     "Descartar" : {
-
+      "comment" : "Botão de um alerta"
     },
     "Descartar as mudanças do diagrama?" : {
 
     },
+    "Descartar o texto?" : {
+      "comment" : "Título de um alerta"
+    },
+    "Descartar os rascunhos?" : {
+      "comment" : "Título de um alerta"
+    },
+    "Descartar…" : {
+      "comment" : "Botão de um alerta"
+    },
     "Desenhar" : {
-
+      "comment" : "Modo da barra lateral: ferramentas de desenho à mão livre\nNome da ação no menu Editar (Desfazer Desenhar)"
     },
     "Desfavoritar" : {
 
     },
-    "Desfazer %@" : {
-
+    "Desfazer desligar conexão" : {
+      "comment" : "Botão do editor de diagramas"
+    },
+    "Desfazer novo diagrama" : {
+      "comment" : "Botão do editor de diagramas"
+    },
+    "Desfazer remoção do nó" : {
+      "comment" : "Botão do editor de diagramas"
+    },
+    "Desfazer reorganização" : {
+      "comment" : "Botão do editor de diagramas"
+    },
+    "desliga ao soltar · ⇧ mantém" : {
+      "comment" : "Aviso sobre o mural com uma ferramenta de desenho ligada"
     },
     "Desligado" : {
 
+    },
+    "Desligados" : {
+      "comment" : "Nível dos efeitos visuais, nos Ajustes"
     },
     "Desligar %@ de %@" : {
       "localizations" : {
@@ -727,7 +1466,7 @@
 
     },
     "Destacar" : {
-
+      "comment" : "Item de menu de contexto do PDF"
     },
     "Destacar %@" : {
 
@@ -735,11 +1474,55 @@
     "Destacar a cor" : {
 
     },
+    "Destacar com a Cor" : {
+      "comment" : "Item de menu de contexto do PDF"
+    },
     "Destacar uma cor" : {
 
     },
-    "Diagramas" : {
+    "Destaques" : {
+      "comment" : "Aba do painel de leitura"
+    },
+    "Diagrama" : {
+      "comment" : "Rótulo falado de um diagrama vazio no mural"
+    },
+    "Diagrama marcado" : {
+      "comment" : "Rótulo falado de um diagrama vazio e marcado no mural"
+    },
+    "Diagrama marcado: %@" : {
 
+    },
+    "Diagrama marcado: %@. Ligações: %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Diagrama marcado: %1$@. Ligações: %2$@"
+          }
+        }
+      }
+    },
+    "Diagrama redimensionado" : {
+      "comment" : "Aviso falado depois de mudar o tamanho do diagrama"
+    },
+    "Diagrama: %@" : {
+
+    },
+    "Diagrama: %@. Ligações: %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Diagrama: %1$@. Ligações: %2$@"
+          }
+        }
+      }
+    },
+    "Diagramas" : {
+      "comment" : "Modo da barra lateral: ferramentas de diagramas"
+    },
+    "Diagramas ilegíveis removidos" : {
+      "comment" : "Aviso falado depois de remover os diagramas"
     },
     "Digite o título ou o autor." : {
 
@@ -783,25 +1566,37 @@
     "Dobrar parágrafos: ligado" : {
 
     },
+    "Documento" : {
+
+    },
     "Duplicar Diagrama" : {
 
     },
-    "Editar" : {
+    "E-mails" : {
 
+    },
+    "Editar" : {
+      "comment" : "Botão que começa a editar a nota"
     },
     "Editar diagrama" : {
 
     },
     "Editar Diagrama" : {
-
+      "comment" : "Nome da ação no menu Editar > Desfazer\nTítulo da folha de edição de um diagrama"
     },
     "Editar etiquetas" : {
+
+    },
+    "Editar Etiquetas" : {
 
     },
     "Editar etiquetas…" : {
 
     },
     "Editar legenda" : {
+
+    },
+    "Editar Legenda" : {
 
     },
     "Editar legenda…" : {
@@ -822,13 +1617,28 @@
     "Eles saem deste mural e o resto volta a ser gravado. Não dá para desfazer." : {
 
     },
+    "Elipse" : {
+      "comment" : "Forma que a tinta desenha"
+    },
+    "Elipse ligada" : {
+      "comment" : "Aviso falado ao ligar a ferramenta de forma"
+    },
     "Emoji" : {
 
     },
     "Emoji…" : {
 
     },
+    "Engrenagem" : {
+
+    },
+    "Entre no iCloud nos Ajustes do Sistema para compartilhar" : {
+
+    },
     "Entrelinha" : {
+
+    },
+    "Enviando ao iCloud…" : {
 
     },
     "Enviar Cópia…" : {
@@ -852,8 +1662,14 @@
     "Escolha uma cidade" : {
 
     },
+    "Escolha uma ferramenta abaixo ou tecle P, M, H ou E." : {
+      "comment" : "Painel Desenhar: nenhuma ferramenta ligada"
+    },
     "Escolhe este mural para receber o texto." : {
 
+    },
+    "Escuro" : {
+      "comment" : "Papel da leitura"
     },
     "Espessura" : {
 
@@ -864,23 +1680,102 @@
     "Esta nota não tem títulos." : {
 
     },
+    "Estação" : {
+      "comment" : "Tipo de item do Apple Music: estação de rádio"
+    },
+    "Este convite não é de um mural do Buvard." : {
+      "comment" : "Aviso de convite do iCloud; «Buvard» é o nome do app"
+    },
+    "Este diagrama foi apagado em outro Mac. A edição continua aqui: dá para inseri-la como um diagrama novo." : {
+      "comment" : "Aviso na folha de edição quando o diagrama foi apagado em outro Mac e há o botão de inserir como novo"
+    },
+    "Este diagrama foi apagado em outro Mac. A edição continua aqui." : {
+      "comment" : "Aviso na folha de edição quando o diagrama foi apagado em outro Mac"
+    },
     "Este documento não tem sumário." : {
 
+    },
+    "Este item já está no mural." : {
+      "comment" : "Erro ao adicionar um cartão de app que já existe no mural"
     },
     "Este livro não tem sumário." : {
 
     },
-    "Etiqueta" : {
+    "Este livro tem páginas de layout fixo, que o leitor do Buvard não mostra. O app Livros mostra." : {
+      "comment" : "Aviso ao abrir um livro de layout fixo. Livros é o app da Apple: use o nome dele no seu idioma."
+    },
+    "Este livro tem proteção contra cópia. O Buvard não abre livros protegidos; o app Livros abre." : {
+      "comment" : "Aviso ao abrir um livro protegido. Livros é o app da Apple: use o nome dele no seu idioma."
+    },
+    "Este Mac já tem um mural com o mesmo identificador, e ele não foi substituído pelo convite." : {
+      "comment" : "Aviso ao aceitar um convite de mural do iCloud"
+    },
+    "Este mural ainda está baixando do iCloud. Aguarde terminar para adicionar conteúdo." : {
+      "comment" : "Aviso ao colar ou soltar num mural que ainda baixa do iCloud"
+    },
+    "Este mural é seu, e não um convite recebido." : {
+      "comment" : "Erro: ação do iCloud só permitida a quem recebeu o convite"
+    },
+    "Este mural é seu, mas ainda não está neste Mac." : {
+      "comment" : "Aviso ao abrir o convite do próprio mural, que não está neste Mac"
+    },
+    "Este mural é somente leitura: não dá para adicionar conteúdo." : {
+      "comment" : "Aviso ao colar ou soltar num mural somente leitura"
+    },
+    "Este mural é somente leitura." : {
+      "comment" : "Erro ao adicionar um cartão de app a um mural somente leitura"
+    },
+    "Este mural já está no iCloud." : {
+      "comment" : "Erro ao pôr no iCloud um mural que já está lá"
+    },
+    "Este mural não está no iCloud." : {
+      "comment" : "Erro ao tirar do iCloud um mural que não está lá"
+    },
+    "Este mural pede uma versão mais nova do Buvard. Atualize o app para sincronizar" : {
 
     },
-    "etiqueta:nome mostra os cartões com a etiqueta" : {
+    "Este PDF já tem %lld destaques, e o máximo é %lld. Remova algum na aba Destaques do painel de leitura para marcar outro trecho." : {
+      "comment" : "Aviso ao destacar num PDF que já tem o máximo: o primeiro valor é a quantidade de destaques do PDF, o segundo o máximo; «Destaques» é o nome de uma aba do painel de leitura",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Este PDF já tem %1$lld destaques, e o máximo é %2$lld. Remova algum na aba Destaques do painel de leitura para marcar outro trecho."
+          }
+        }
+      }
+    },
+    "Estes murais estão no iCloud de outra instalação do app e não sincronizam nesta: %@ e mais %lld." : {
+      "comment" : "Aviso de iCloud: o primeiro valor é a lista de nomes de murais entre aspas, o segundo a quantidade dos demais",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Estes murais estão no iCloud de outra instalação do app e não sincronizam nesta: %1$@ e mais %2$lld."
+          }
+        }
+      }
+    },
+    "Estes murais estão no iCloud de outra instalação do app e não sincronizam nesta: %@." : {
+      "comment" : "Aviso de iCloud: o valor é a lista de nomes de murais entre aspas"
+    },
+    "Estrela" : {
 
+    },
+    "Etiqueta" : {
+      "comment" : "Símbolo de etiqueta de preço (tag)"
+    },
+    "etiqueta:nome mostra os cartões com a etiqueta" : {
+      "comment" : "Ajuda da busca avançada. A palavra antes dos dois-pontos é digitada pela pessoa: o app aceita «etiqueta» e «tag» (inglês); manter uma delas"
     },
     "Etiquetas" : {
 
     },
     "Etiquetas de “%@”" : {
-
+      "comment" : "Título da folha de etiquetas: o valor é o nome do cartão"
+    },
+    "Etiquetas: %@" : {
+      "comment" : "Fala das etiquetas do cartão. O valor é a lista, separada por vírgulas."
     },
     "Expande o player" : {
 
@@ -918,14 +1813,23 @@
     "Extra" : {
 
     },
+    "falta espaço em disco neste Mac" : {
+      "comment" : "Motivo, em minúsculas, que completa o erro de gravação do que veio do iCloud"
+    },
+    "Falta espaço em disco neste Mac para receber os arquivos do mural “%@” que chegaram do iCloud. Libere espaço: o mural é buscado de novo sozinho." : {
+      "comment" : "Aviso de iCloud: o disco está cheio; o valor é o nome do mural"
+    },
     "Favoritar" : {
 
     },
     "Favorito" : {
 
     },
+    "Favoritos e pastas não foram gravados e podem se perder ao fechar o app. Confira o espaço em disco; a próxima mudança tenta de novo." : {
+      "comment" : "Aviso na barra lateral e fala de acessibilidade quando favoritos e pastas não puderam ser gravados no disco"
+    },
     "Fechar" : {
-
+      "comment" : "Botão de um alerta"
     },
     "Fechar aba" : {
 
@@ -951,8 +1855,32 @@
     "Fechar outras abas" : {
 
     },
+    "Ferramenta de desenho desligada" : {
+      "comment" : "Aviso falado ao desligar a ferramenta de desenho"
+    },
+    "Ferramenta Ligar Cartões ligada" : {
+      "comment" : "Aviso falado ao ligar a ferramenta Ligar Cartões"
+    },
+    "Ferramentas" : {
+
+    },
+    "Ferramentas de desenho" : {
+      "comment" : "Dica do segmento da barra lateral que mostra as ferramentas de desenho"
+    },
+    "Ferramentas de diagramas" : {
+      "comment" : "Dica do segmento da barra lateral que mostra as ferramentas de diagramas"
+    },
+    "Filme" : {
+
+    },
     "Filtro %@" : {
 
+    },
+    "Fina" : {
+      "comment" : "Espessura do traço da tinta"
+    },
+    "Folha" : {
+      "comment" : "Símbolo de folha de planta (leaf), não de papel"
     },
     "Fonte" : {
 
@@ -978,26 +1906,153 @@
     "Formatar" : {
 
     },
+    "Formatura" : {
+      "comment" : "Símbolo de capelo de formatura (graduation cap)"
+    },
+    "Foto" : {
+      "comment" : "Nome de um cartão de foto sem título"
+    },
+    "Foto inteira" : {
+      "comment" : "Etiqueta junto do canto ao redimensionar: foto sem cortar\nProporção de uma foto: sem cortar"
+    },
+    "Fotos" : {
+
+    },
     "Fotos…" : {
 
     },
+    "Frio" : {
+      "comment" : "Nome de um tema de cor do mural"
+    },
     "Galeria de murais" : {
+
+    },
+    "Galeria em Grade" : {
+
+    },
+    "Galeria em Lista" : {
+
+    },
+    "Geral" : {
 
     },
     "Gerenciar pessoas…" : {
 
     },
+    "Grafite" : {
+      "comment" : "Nome de um tema de cor do mural"
+    },
     "Grande" : {
-
+      "comment" : "Tamanho do cartão de evento\nTamanho predefinido de um item, no menu Tamanho"
+    },
+    "Grande (75 %)" : {
+      "comment" : "Tamanho de uma imagem na nota, no menu Tamanho"
     },
     "Gravar outra combinação" : {
 
     },
+    "Grossa" : {
+      "comment" : "Espessura do traço da tinta"
+    },
     "Guardar cópias no iCloud Drive" : {
 
     },
+    "Há rascunhos que não foram gravados" : {
+      "comment" : "Título de um alerta"
+    },
+    "Há rascunhos que não puderam ser gravados. Eles ficam disponíveis somente enquanto o Buvard estiver aberto." : {
+      "comment" : "Texto de um alerta"
+    },
+    "Hoje" : {
+      "comment" : "Prazo de um lembrete: hoje, sem hora"
+    },
+    "Hoje, %@" : {
+      "comment" : "Prazo de um lembrete: hoje. O valor é a hora, como 14:00."
+    },
+    "iCloud de outro ambiente" : {
+      "comment" : "Título do aviso de murais do iCloud de outra instalação do app"
+    },
+    "ícone %@" : {
+      "comment" : "Rótulo de acessibilidade de uma pasta: o valor é o nome do ícone (símbolo ou emoji)"
+    },
+    "Ideia" : {
+
+    },
+    "Imagem" : {
+      "comment" : "Fala de uma imagem da nota sem texto alternativo\nTipo de cartão"
+    },
+    "Imagem em %lld %% da largura" : {
+      "comment" : "Aviso falado depois de redimensionar uma imagem da nota; o valor é a porcentagem"
+    },
+    "Imagem não exportada" : {
+      "comment" : "Título do alerta de falha ao exportar a imagem do mural"
+    },
+    "Imagem não salva" : {
+      "comment" : "Título do alerta quando o painel de salvar a imagem de um mural termina com erro"
+    },
+    "Importação cancelada" : {
+      "comment" : "Aviso falado quando a pessoa cancela uma importação"
+    },
+    "Importação concluída" : {
+      "comment" : "Aviso falado quando uma importação termina"
+    },
+    "importado" : {
+      "comment" : "Fala: o lembrete ou evento é uma cópia, já sem ligação com o app de origem"
+    },
     "Importado" : {
 
+    },
+    "Importando %lld arquivos…" : {
+      "comment" : "Texto de progresso e aviso falado ao importar arquivos: o valor é a quantidade de arquivos"
+    },
+    "Importando %lld de %lld fotos…" : {
+      "comment" : "Texto de progresso ao importar fotos: o primeiro valor é a posição da foto atual, o segundo o total",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Importando %1$lld de %2$lld fotos…"
+          }
+        }
+      }
+    },
+    "Importando %lld fotos" : {
+      "comment" : "Aviso falado ao começar a importar fotos: o valor é a quantidade"
+    },
+    "Importando 1 arquivo…" : {
+      "comment" : "Texto de progresso e aviso falado ao importar um arquivo"
+    },
+    "Importando 1 foto" : {
+      "comment" : "Aviso falado ao começar a importar uma foto ou vídeo"
+    },
+    "Importando 1 foto…" : {
+      "comment" : "Texto de progresso ao importar uma foto ou vídeo"
+    },
+    "Importar Arquivos" : {
+
+    },
+    "Importar Fotos" : {
+
+    },
+    "Importar Links" : {
+
+    },
+    "Importar Texto" : {
+
+    },
+    "Inclui %@ com %@ dentro, que também serão removidos. Os arquivos guardados pelo Buvard serão removidos; os originais não são tocados." : {
+      "comment" : "Aviso antes de apagar vários cartões marcados. Os valores são a contagem de pastas e a de itens dentro delas.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Inclui %1$@ com %2$@ dentro, que também serão removidos. Os arquivos guardados pelo Buvard serão removidos; os originais não são tocados."
+          }
+        }
+      }
+    },
+    "Inclui %@ sem nada dentro. Os arquivos guardados pelo Buvard serão removidos; os originais não são tocados." : {
+      "comment" : "Aviso antes de apagar vários cartões marcados. O valor é a contagem de pastas, como 2 pastas."
     },
     "Incluir a localização das fotos e vídeos" : {
 
@@ -1021,26 +2076,65 @@
     "Informações do Mural…" : {
 
     },
+    "Início" : {
+      "comment" : "Achado da busca na nota antes do primeiro título"
+    },
     "Inserir como Novo Diagrama" : {
+
+    },
+    "Inserir Diagrama" : {
 
     },
     "Inserir Diagrama…" : {
 
     },
+    "Inserir link" : {
+      "comment" : "Título da folha que insere um link na nota"
+    },
     "Inserir no Mural" : {
 
+    },
+    "Instalação verificada no ambiente de testes da Apple." : {
+      "comment" : "Estado da verificação da compra do app: instalação do TestFlight, nos Ajustes"
     },
     "Inverter Direção" : {
 
     },
+    "Inverter Ligação" : {
+
+    },
     "Ir para o centro" : {
 
+    },
+    "Jogo" : {
+
+    },
+    "Lápis" : {
+      "comment" : "Ferramenta de desenho"
+    },
+    "Lápis ligado" : {
+      "comment" : "Aviso falado ao ligar a ferramenta de desenho"
+    },
+    "Laranja" : {
+      "comment" : "Nome da cor de um post-it\nNome da cor de uma etiqueta de cartão\nNome de uma cor da tinta"
+    },
+    "Largura Total" : {
+      "comment" : "Tamanho de uma imagem na nota, no menu Tamanho"
+    },
+    "Lavanda" : {
+      "comment" : "Nome de um tema de cor do mural"
     },
     "Legenda" : {
 
     },
     "Lembrar onde o painel foi deixado" : {
 
+    },
+    "Lembrete" : {
+      "comment" : "Fala do tipo de um cartão embutido numa nota\nTipo de cartão: lembrete do app Lembretes"
+    },
+    "Lembretes" : {
+      "comment" : "Nome do app Lembretes da Apple: use o nome oficial no seu idioma"
     },
     "Lembretes…" : {
 
@@ -1051,14 +2145,45 @@
     "Levar para a barra lateral" : {
 
     },
+    "Liga dois cartões com uma seta." : {
+      "comment" : "Painel Desenhar: o que a ferramenta Ligar Cartões faz"
+    },
+    "Ligação de %@ para %@" : {
+      "comment" : "Rótulo falado de uma ligação com seta. Os valores são os títulos dos dois cartões.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ligação de %1$@ para %2$@"
+          }
+        }
+      }
+    },
+    "Ligação entre %@ e %@" : {
+      "comment" : "Rótulo falado de uma ligação sem seta ou com seta nas duas pontas. Os valores são os títulos dos dois cartões.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ligação entre %1$@ e %2$@"
+          }
+        }
+      }
+    },
     "Ligado" : {
 
     },
     "Ligar a…" : {
 
     },
+    "Ligar Cartões" : {
+      "comment" : "Ferramenta de desenho que liga dois cartões com uma seta"
+    },
     "Ligar Marcados" : {
 
+    },
+    "Limite de destaques" : {
+      "comment" : "Título do aviso de que o PDF passou do máximo de destaques"
     },
     "Limpar busca" : {
 
@@ -1075,28 +2200,108 @@
     "Limpar todos os desenhos deste mural?" : {
 
     },
+    "Linha" : {
+      "comment" : "Forma que a tinta desenha"
+    },
+    "Linha ligada" : {
+      "comment" : "Aviso falado ao ligar a ferramenta de forma"
+    },
+    "Link" : {
+      "comment" : "Fala do tipo de um cartão embutido numa nota\nTipo de cartão: endereço da web"
+    },
+    "Links" : {
+
+    },
+    "Lista" : {
+      "comment" : "Tipo de cartão: lista de tarefas"
+    },
+    "Lista de murais" : {
+      "comment" : "Dica do segmento da barra lateral que mostra a lista de murais"
+    },
+    "Listas" : {
+
+    },
+    "Livro" : {
+      "comment" : "Tipo de cartão"
+    },
+    "Livro, %@" : {
+      "comment" : "Rótulo falado da capa de um livro. O valor é o título.\nRótulo falado do cartão de livro. O valor é o título."
+    },
+    "Livro, %@, de %@" : {
+      "comment" : "Rótulo falado da capa de um livro. Os valores são o título e o autor.\nRótulo falado do cartão de livro. Os valores são o título e o autor.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Livro, %1$@, de %2$@"
+          }
+        }
+      }
+    },
     "Localizando…" : {
 
+    },
+    "Losango" : {
+      "comment" : "Forma de um nó do diagrama"
     },
     "Mais %lld linhas" : {
 
     },
-    "Mais 1 linha" : {
-
+    "mais de %lld resultados" : {
+      "comment" : "Resumo da busca quando a lista foi cortada: o valor é a quantidade de resultados"
     },
     "Mais opções do atalho" : {
 
     },
+    "Maleta" : {
+      "comment" : "Símbolo de maleta de trabalho (briefcase)"
+    },
+    "Mantenha o botão pressionado e arraste no mural. Solte para terminar. Depois de cada gesto a ferramenta desliga; Shift ao soltar a mantém. Esc sai." : {
+      "comment" : "Painel Desenhar: instrução do lápis, marcador e marca-texto"
+    },
+    "Mantenha o botão pressionado e arraste sobre os traços para apagá-los. Depois de cada gesto a ferramenta desliga; Shift ao soltar a mantém. Esc sai." : {
+      "comment" : "Painel Desenhar: instrução do apagador"
+    },
+    "mantenha pressionado e arraste" : {
+      "comment" : "Aviso sobre o mural nas primeiras vezes que uma ferramenta liga"
+    },
+    "Marca-texto" : {
+      "comment" : "Ferramenta de desenho"
+    },
+    "Marca-texto ligado" : {
+      "comment" : "Aviso falado ao ligar a ferramenta de desenho"
+    },
     "Marcado" : {
 
     },
+    "Marcador" : {
+      "comment" : "Ferramenta de desenho\nSímbolo de marcador de página (bookmark)"
+    },
+    "Marcador ligado" : {
+      "comment" : "Aviso falado ao ligar a ferramenta de desenho"
+    },
+    "Marcar %@ como concluído" : {
+      "comment" : "Rótulo falado da bolinha de um lembrete pendente. O valor é o título do lembrete."
+    },
     "Marcar Cartões" : {
 
+    },
+    "Marcar como concluído" : {
+      "comment" : "Botão do lembrete pendente\nRótulo falado da bolinha de um lembrete pendente"
+    },
+    "Marinho" : {
+      "comment" : "Nome de um tema de cor do mural"
     },
     "Markdown: # título, - lista, - [ ] tarefa, > citação, **negrito**, ==marca==; tudo no menu Formatar. Imagem: ⌘V." : {
 
     },
     "Markdown…" : {
+
+    },
+    "Marrom" : {
+      "comment" : "Nome de uma cor da tinta"
+    },
+    "Martelo" : {
 
     },
     "Máx. %@ Mín. %@" : {
@@ -1108,6 +2313,24 @@
           }
         }
       }
+    },
+    "Média" : {
+      "comment" : "Espessura do traço da tinta\nPrioridade de um lembrete"
+    },
+    "Média (50 %)" : {
+      "comment" : "Tamanho de uma imagem na nota, no menu Tamanho"
+    },
+    "Médio" : {
+      "comment" : "Tamanho do cartão de evento\nTamanho predefinido de um item, no menu Tamanho"
+    },
+    "Menta" : {
+      "comment" : "Nome de um tema de cor do mural"
+    },
+    "Minimapa" : {
+      "comment" : "Rótulo falado do minimapa do mural"
+    },
+    "Minimapa, mostrando %lld %% do mural" : {
+      "comment" : "Rótulo falado do minimapa. O valor é a porcentagem do mural que a janela mostra, como 35."
     },
     "Modo da barra lateral" : {
 
@@ -1128,6 +2351,9 @@
 
     },
     "Mostrar concluídos" : {
+
+    },
+    "Mostrar duas páginas" : {
 
     },
     "Mostrar Duas Páginas" : {
@@ -1154,6 +2380,9 @@
     "Mostrar o texto inteiro desta nota" : {
 
     },
+    "Mostrar painel de leitura" : {
+
+    },
     "Mostrar Painel de Leitura" : {
 
     },
@@ -1169,8 +2398,17 @@
     "Mostrar tudo" : {
 
     },
+    "Mostrar uma página" : {
+
+    },
     "Mostrar Uma Página" : {
 
+    },
+    "Mover" : {
+
+    },
+    "Mover Diagrama" : {
+      "comment" : "Nome da ação no menu Editar > Desfazer"
     },
     "Mover Marcados para a Pasta" : {
 
@@ -1179,43 +2417,124 @@
 
     },
     "Mover para a direita" : {
-
+      "comment" : "Ação de acessibilidade: deslocar o item no mural"
     },
     "Mover para a esquerda" : {
-
+      "comment" : "Ação de acessibilidade: deslocar o item no mural"
     },
     "Mover para a pasta" : {
+
+    },
+    "Mover para a Pasta" : {
 
     },
     "Mover para a pasta de cima" : {
 
     },
-    "Mover para baixo" : {
+    "Mover para a Pasta de Cima" : {
 
+    },
+    "Mover para baixo" : {
+      "comment" : "Ação de acessibilidade: deslocar o item no mural"
     },
     "Mover para cima" : {
-
+      "comment" : "Ação de acessibilidade: deslocar o item no mural"
     },
     "Mover para o mural" : {
+
+    },
+    "Mover para o Mural" : {
+
+    },
+    "Mudar Cor" : {
+
+    },
+    "Mudar Cor da Ligação" : {
+
+    },
+    "Mudar Cor do Destaque" : {
+
+    },
+    "Mudar Ponta da Ligação" : {
+
+    },
+    "Mudar Tamanho" : {
 
     },
     "Mude o matiz e a saturação do tema" : {
 
     },
+    "Muito grande" : {
+      "comment" : "Tamanho predefinido de um item, no menu Tamanho"
+    },
+    "Mundo" : {
+      "comment" : "Símbolo de globo terrestre (globe)"
+    },
+    "Murais" : {
+      "comment" : "Modo da barra lateral: lista de murais (cada mural é um quadro de cartões)\nTítulo da seção de resultados de busca com os murais cujo nome bate"
+    },
     "Mural" : {
-
+      "comment" : "Nome de reserva de um mural quando o nome dele não pôde ser lido; «mural» é o quadro de cartões\nTítulo provisório da janela até o mural carregar; «mural» é o quadro de cartões"
     },
     "Mural %@" : {
 
     },
+    "Mural do iCloud" : {
+      "comment" : "Nome provisório de um mural que veio do iCloud, até a primeira busca trazer o nome verdadeiro"
+    },
+    "Mural fora do iCloud" : {
+      "comment" : "Título padrão do aviso de que um mural deixou de sincronizar com o iCloud"
+    },
+    "Mural grande: algumas miniaturas podem sair em cinza." : {
+      "comment" : "Aviso leve ao exportar a imagem de um mural muito grande: algumas fotos podem aparecer como retângulos cinza"
+    },
     "Mural indisponível" : {
 
+    },
+    "Mural salvo" : {
+      "comment" : "Título do aviso de que o rascunho virou um mural salvo"
     },
     "Mural vazio" : {
 
     },
     "mural:nome e pasta:nome limitam a busca" : {
+      "comment" : "Ajuda da busca avançada. As palavras antes dos dois-pontos são digitadas pela pessoa: o app aceita «mural»/«board» e «pasta»/«folder»; manter palavras aceitas"
+    },
+    "Música" : {
+      "comment" : "Fala do tipo de um cartão embutido numa nota\nTipo de item do Apple Music: uma faixa"
+    },
+    "Músicas" : {
 
+    },
+    "na etiqueta" : {
+      "comment" : "Resultado de busca: onde o termo foi achado: numa etiqueta do cartão"
+    },
+    "na legenda" : {
+      "comment" : "Resultado de busca: onde o termo foi achado: na legenda de um cartão"
+    },
+    "na lista" : {
+      "comment" : "Resultado de busca: onde o termo foi achado: numa lista de tarefas"
+    },
+    "na música" : {
+      "comment" : "Resultado de busca: onde o termo foi achado: no nome de uma música"
+    },
+    "Nada para desfazer em “%@”: a nota está em edição. Termine a edição primeiro." : {
+      "comment" : "Aviso ao desfazer: o valor é o nome da ação do menu Editar"
+    },
+    "Nada para desfazer em “%@”: o que essa ação mudou já foi alterado depois." : {
+      "comment" : "Aviso ao desfazer: o valor é o nome da ação do menu Editar"
+    },
+    "Nada para desfazer em “%@”: o texto da nota mudou depois do tamanho." : {
+      "comment" : "Aviso ao desfazer: o valor é o nome da ação do menu Editar"
+    },
+    "Nada para refazer em “%@”: a nota está em edição. Termine a edição primeiro." : {
+      "comment" : "Aviso ao refazer: o valor é o nome da ação do menu Editar"
+    },
+    "Nada para refazer em “%@”: o que essa ação mudou já foi alterado depois." : {
+      "comment" : "Aviso ao refazer: o valor é o nome da ação do menu Editar"
+    },
+    "Nada para refazer em “%@”: o texto da nota mudou depois do tamanho." : {
+      "comment" : "Aviso ao refazer: o valor é o nome da ação do menu Editar"
     },
     "Não foi possível abrir" : {
 
@@ -1223,13 +2542,58 @@
     "Não foi possível abrir a página" : {
 
     },
+    "Não foi possível abrir este livro no Livros." : {
+      "comment" : "Erro ao abrir o livro na loja. Livros é o app da Apple: use o nome dele no seu idioma."
+    },
     "Não foi possível abrir este PDF" : {
 
     },
     "Não foi possível abrir o vídeo" : {
 
     },
+    "Não foi possível aceitar o convite: %@" : {
+      "comment" : "Erro ao aceitar um convite de mural do iCloud: o valor é o motivo, uma frase completa"
+    },
+    "Não foi possível aceitar o convite." : {
+      "comment" : "Erro ao aceitar um convite de mural do iCloud, sem motivo conhecido"
+    },
+    "Não foi possível adotar o mural deste convite." : {
+      "comment" : "Erro ao aceitar um convite de mural do iCloud"
+    },
+    "Não foi possível apagar os arquivos temporários da cópia: %@" : {
+      "comment" : "Erro ao limpar os arquivos temporários de uma cópia do mural: o valor é o motivo, uma frase completa"
+    },
+    "Não foi possível apagar os arquivos temporários da cópia." : {
+      "comment" : "Erro ao limpar os arquivos temporários de uma cópia do mural, sem motivo conhecido"
+    },
     "Não foi possível atualizar; esta é a lista de antes." : {
+
+    },
+    "Não foi possível colar o texto" : {
+      "comment" : "Título do alerta de erro ao colar um texto vindo do Editor do Buvard"
+    },
+    "Não foi possível copiar os rascunhos" : {
+      "comment" : "Título de um alerta"
+    },
+    "Não foi possível desenhar a imagem do mural." : {
+      "comment" : "Erro ao exportar a imagem de um mural: falha ao desenhar"
+    },
+    "Não foi possível exportar a nota: %@" : {
+      "comment" : "Erro ao exportar uma nota: o valor é o motivo, uma frase completa"
+    },
+    "Não foi possível exportar a nota." : {
+      "comment" : "Erro ao exportar uma nota, sem motivo conhecido"
+    },
+    "Não foi possível exportar as notas: %@" : {
+      "comment" : "Erro ao exportar notas: o valor é o motivo, uma frase completa"
+    },
+    "Não foi possível exportar as notas." : {
+      "comment" : "Erro ao exportar notas, sem motivo conhecido"
+    },
+    "Não foi possível gravar a imagem do mural." : {
+      "comment" : "Erro ao exportar a imagem de um mural: falha ao gravar o arquivo"
+    },
+    "Não foi possível gravar neste Mac o que veio do iCloud" : {
 
     },
     "Não foi possível ler os lembretes" : {
@@ -1238,14 +2602,116 @@
     "Não foi possível ler os murais" : {
 
     },
+    "Não foi possível localizar" : {
+
+    },
+    "Não foi possível marcar o lembrete no app Lembretes." : {
+      "comment" : "Erro ao marcar um lembrete como feito; «Lembretes» é o nome do app da Apple"
+    },
+    "Não foi possível mover os cartões marcados para %@." : {
+      "comment" : "Aviso falado: o valor é o nome da pasta de destino"
+    },
+    "Não foi possível mudar a abertura ao iniciar sessão. Tente novamente." : {
+      "comment" : "Erro ao ligar ou desligar a abertura do app ao iniciar sessão"
+    },
+    "Não foi possível preparar a cópia do mural: %@" : {
+      "comment" : "Erro ao preparar uma cópia do mural: o valor é o motivo, uma frase completa"
+    },
+    "Não foi possível preparar a cópia do mural." : {
+      "comment" : "Erro ao preparar uma cópia do mural, sem motivo conhecido"
+    },
+    "Não foi possível preparar a importação de Fotos." : {
+      "comment" : "Erro de importação do app Fotos; «Fotos» é o nome do app da Apple"
+    },
+    "Não foi possível preparar o convite: %@" : {
+      "comment" : "Erro ao preparar o convite de um mural do iCloud: o valor é o motivo, uma frase completa"
+    },
+    "Não foi possível preparar o convite." : {
+      "comment" : "Erro ao preparar o convite de um mural do iCloud, sem motivo conhecido"
+    },
+    "Não foi possível preparar o mural para compartilhar." : {
+      "comment" : "Erro ao compartilhar uma cópia do mural"
+    },
+    "Não foi possível preparar o mural para exportação." : {
+      "comment" : "Erro ao exportar uma cópia do mural"
+    },
+    "Não foi possível renomear o mural: %@" : {
+      "comment" : "Erro ao renomear o mural: o valor é o motivo, uma frase completa\nErro ao renomear o mural: o valor é o motivo, uma frase completa (nome vazio, longo demais, etc.)"
+    },
+    "Não foi possível renomear o mural." : {
+      "comment" : "Erro ao renomear o mural, sem motivo conhecido"
+    },
+    "Não foi possível salvar a cópia do mural." : {
+      "comment" : "Erro ao salvar uma cópia do mural"
+    },
+    "Não foi possível salvar a imagem do mural." : {
+      "comment" : "Mensagem do alerta quando o painel de salvar a imagem de um mural termina com erro"
+    },
+    "Não foi possível salvar a nota." : {
+      "comment" : "Mensagem do alerta quando o painel de salvar uma nota termina com erro"
+    },
+    "Não foi possível salvar as notas." : {
+      "comment" : "Mensagem do alerta quando o painel de salvar notas termina com erro"
+    },
+    "Não foi possível salvar o arquivo." : {
+      "comment" : "Mensagem do alerta quando o painel de salvar um arquivo exportado termina com erro"
+    },
+    "Não foi possível salvar o mural: %@" : {
+      "comment" : "Erro ao gravar o mural no disco: o valor é o motivo, uma frase completa"
+    },
+    "Não foi possível salvar o mural." : {
+      "comment" : "Erro ao gravar o mural no disco, sem motivo conhecido"
+    },
+    "Não foi possível salvar o rascunho: %@" : {
+      "comment" : "Erro ao transformar o rascunho em mural salvo: o valor é o motivo, uma frase completa"
+    },
+    "Não foi possível salvar o rascunho." : {
+      "comment" : "Erro ao transformar o rascunho em mural salvo, sem motivo conhecido"
+    },
+    "Não foi possível salvar todas as alterações" : {
+      "comment" : "Título de um alerta"
+    },
+    "Não foi possível sincronizar com o iCloud" : {
+
+    },
+    "Não foi possível tocar este áudio." : {
+      "comment" : "Aviso quando o áudio do cartão não toca"
+    },
+    "Não foi possível validar a compra desta instalação." : {
+      "comment" : "Estado da verificação da compra do app, nos Ajustes"
+    },
+    "Não há área visível do mural para inserir o diagrama." : {
+      "comment" : "Erro ao inserir um diagrama"
+    },
+    "Não há nada copiado que o Buvard aceite. Copie texto, uma imagem, arquivos ou um endereço." : {
+      "comment" : "Erro ao colar quando a área de transferência está vazia ou só tem tipos que o app não aceita; «Buvard» é o nome do app"
+    },
+    "Não há nada para colar." : {
+      "comment" : "Erro ao entregar um conteúdo colado a um mural (menu, atalho ou painel)"
+    },
+    "Não localizados. O texto destas páginas mudou desde a marcação: os trechos não foram achados e não aparecem no documento." : {
+      "comment" : "Aviso sobre destaques do PDF que não foram achados no texto"
+    },
     "Não marcado" : {
 
     },
     "Não mostrar o botão de ajuda" : {
 
     },
+    "Nas Duas Pontas" : {
+
+    },
     "Nenhum atalho" : {
 
+    },
+    "Nenhum destaque ainda. Selecione um trecho do PDF e escolha Formatar › Destacar (⌃⌘H), ou clique nele com o botão direito." : {
+
+    },
+    "Nenhum dos contatos pôde virar um cartão." : {
+      "comment" : "Erro ao importar contatos"
+    },
+    "Nenhum dos endereços copiados pôde virar um cartão." : {
+      "comment" : "Erro ao colar endereços da web que não viraram cartão"
     },
     "Nenhum evento" : {
 
@@ -1265,26 +2731,74 @@
     "Nenhum mural salvo" : {
 
     },
+    "Nenhum rascunho de janela fechada" : {
+      "comment" : "Título de um alerta"
+    },
     "Nenhum resultado" : {
+      "comment" : "Contador da busca no painel de leitura"
+    },
+    "Nenhuma" : {
 
+    },
+    "Nenhuma das músicas copiadas pôde virar um cartão." : {
+      "comment" : "Erro ao colar músicas"
     },
     "Nenhuma etiqueta ainda." : {
 
     },
     "Nenhuma etiqueta ainda. Use Etiquetas… no menu de um cartão." : {
-
+      "comment" : "Sugestões da busca sem etiquetas; «Etiquetas…» é o nome do item de menu do cartão: usar a mesma tradução dele"
+    },
+    "Nenhuma Ferramenta" : {
+      "comment" : "Item do menu Desenhar que desliga a ferramenta de desenho"
     },
     "Nenhuma pasta" : {
+
+    },
+    "Neste mural" : {
+      "comment" : "Ficha de busca que limita os resultados ao mural aberto"
+    },
+    "Neutro" : {
+      "comment" : "Nome de um tema de cor do mural"
+    },
+    "no arquivo" : {
+      "comment" : "Resultado de busca: onde o termo foi achado: no nome de um arquivo referenciado"
+    },
+    "no cartão de app" : {
+      "comment" : "Resultado de busca: onde o termo foi achado: num cartão que abre um app ou item de app"
+    },
+    "no cartão embutido" : {
+      "comment" : "Resultado de busca: onde o termo foi achado: num cartão embutido dentro de outro"
+    },
+    "no contato" : {
+      "comment" : "Resultado de busca: onde o termo foi achado: nos dados de um contato"
+    },
+    "No Fim" : {
 
     },
     "No iCloud" : {
 
     },
+    "no lembrete" : {
+      "comment" : "Resultado de busca: onde o termo foi achado: no texto de um lembrete"
+    },
+    "no link" : {
+      "comment" : "Resultado de busca: onde o termo foi achado: no endereço ou título de um link"
+    },
     "no nome do mural" : {
-
+      "comment" : "Resultado de busca: o termo foi achado no nome do mural"
     },
     "Nó selecionado" : {
 
+    },
+    "no texto" : {
+      "comment" : "Resultado de busca: onde o termo foi achado: no texto de uma nota"
+    },
+    "no texto do documento" : {
+      "comment" : "Resultado de busca: onde o termo foi achado: no texto de dentro de um PDF ou livro"
+    },
+    "no título" : {
+      "comment" : "Resultado de busca: onde o termo foi achado: no título do cartão"
     },
     "Nome" : {
 
@@ -1299,7 +2813,22 @@
 
     },
     "Normal" : {
+      "comment" : "Entrelinha da leitura"
+    },
+    "Nós, textos e ligações. Return salva, Esc cancela." : {
+      "comment" : "Subtítulo da folha de edição de um diagrama"
+    },
+    "Nota" : {
+      "comment" : "Nome sugerido para o arquivo de uma nota sem título ao exportá-la; «nota» é um tipo de cartão\nTipo de cartão, nos botões de criar e no popup de colar"
+    },
+    "Nota não salva" : {
+      "comment" : "Título do alerta quando o painel de salvar uma nota termina com erro"
+    },
+    "Notas" : {
 
+    },
+    "Notas não salvas" : {
+      "comment" : "Título do alerta quando o painel de salvar notas termina com erro"
     },
     "Nova etiqueta" : {
 
@@ -1308,6 +2837,9 @@
 
     },
     "Nova nota (⇧⌘N)" : {
+
+    },
+    "Nova Pasta de Cartões" : {
 
     },
     "Nova pasta de cartões (⌃⌘N)" : {
@@ -1343,11 +2875,17 @@
     "Novo post-it (⌥⌘N)" : {
 
     },
+    "Novo Texto" : {
+
+    },
     "Novo texto livre" : {
 
     },
-    "O acesso ao Apple Music está desligado em Ajustes do Sistema › Privacidade e Segurança › Mídia e Apple Music." : {
+    "Nuvem" : {
 
+    },
+    "O acesso ao Apple Music está desligado em Ajustes do Sistema › Privacidade e Segurança › Mídia e Apple Music." : {
+      "comment" : "Caminho de menu do macOS na frase: use os nomes oficiais do macOS no seu idioma"
     },
     "O app %@ não respondeu. Tente de novo." : {
 
@@ -1358,6 +2896,9 @@
     "O arquivo deste item não está disponível." : {
 
     },
+    "O arquivo deste livro não pôde ser lido." : {
+      "comment" : "Aviso ao abrir um livro cujo arquivo não abre"
+    },
     "O arquivo pode estar danificado ou estar num formato que o Mac não reproduz." : {
 
     },
@@ -1367,8 +2908,140 @@
     "O arquivo vem de uma versão mais nova do Buvard ou foi alterado fora dele. Para não perdê-los, o mural não grava nada. Removê-los volta a gravar o resto do mural." : {
 
     },
+    "O cartão e a prévia guardada pelo Buvard serão removidos. A página original não é afetada." : {
+      "comment" : "Aviso antes de apagar um cartão de link"
+    },
+    "O cartão e o arquivo guardado pelo Buvard serão removidos. O arquivo original não é tocado." : {
+      "comment" : "Aviso antes de apagar um cartão com arquivo guardado (foto, vídeo, PDF, áudio, livro)"
+    },
+    "O cartão entrou no mural, mas a gravação falhou. Abra o mural no app para não perdê-lo." : {
+      "comment" : "Erro ao entregar um conteúdo colado a um mural"
+    },
+    "O cartão não está mais disponível para edição. O rascunho foi mantido nesta janela; copie-o antes de fechar." : {
+      "comment" : "Aviso ao sair da edição de uma nota cujo cartão sumiu"
+    },
+    "O cartão não está mais disponível para edição. Os rascunhos não gravados foram mantidos nesta janela; copie-os antes de fechar." : {
+      "comment" : "Aviso quando os rascunhos de notas não puderam ser gravados porque um cartão sumiu"
+    },
+    "O cartão será removido. O arquivo original não é tocado." : {
+      "comment" : "Aviso antes de apagar uma referência a arquivo do Mac"
+    },
+    "O cartão será removido. O contato no app Contatos não é afetado." : {
+      "comment" : "Aviso antes de apagar um cartão de contato. Contatos é o app da Apple: use o nome dele no seu idioma."
+    },
+    "O cartão será removido. O item no app de origem não é afetado." : {
+      "comment" : "Aviso antes de apagar um cartão de app da Apple"
+    },
+    "O cartão será removido. O item no app Música não é afetado." : {
+      "comment" : "Aviso antes de apagar um cartão de música. Música é o app da Apple: use o nome dele no seu idioma."
+    },
+    "O cartão será removido. O lembrete no app Lembretes não é afetado." : {
+      "comment" : "Aviso antes de apagar um cartão de lembrete. Lembretes é o app da Apple: use o nome dele no seu idioma."
+    },
+    "O conteúdo copiado não é de um tipo que o Buvard aceite." : {
+      "comment" : "Erro ao entregar um conteúdo colado a um mural; «Buvard» é o nome do app"
+    },
+    "O diagrama entra no mural, fora de pastas e páginas, e só com permissão de edição." : {
+      "comment" : "Motivo de o botão Inserir no Mural estar desligado"
+    },
+    "O diagrama não foi inserido: o mural não aceitou um diagrama novo." : {
+      "comment" : "Erro ao inserir um diagrama"
+    },
+    "O diagrama não foi salvo: o mural ficou somente leitura." : {
+      "comment" : "Erro ao salvar um diagrama"
+    },
+    "O diagrama passa dos limites do mural e não foi inserido." : {
+      "comment" : "Erro ao inserir um diagrama"
+    },
+    "O diagrama passa dos limites do mural e não foi salvo." : {
+      "comment" : "Erro ao salvar um diagrama"
+    },
+    "O diagrama passa dos limites do mural." : {
+      "comment" : "Motivo de o botão Inserir no Mural estar desligado"
+    },
+    "O iCloud não confirmou o convite deste mural." : {
+      "comment" : "Erro ao criar o convite de um mural do iCloud"
+    },
+    "O mural “%@” deixou de existir no iCloud, mas não pôde ser removido deste Mac." : {
+      "comment" : "Aviso de iCloud: o valor é o nome do mural"
+    },
+    "O mural “%@” foi apagado do iCloud em outro Mac. Ele foi movido para o Lixo." : {
+      "comment" : "Aviso de iCloud: o valor é o nome do mural; «Lixo» é a Lixeira do macOS"
+    },
+    "O mural “%@” perdeu a cópia no iCloud, mas continua marcado como sincronizado." : {
+      "comment" : "Aviso de iCloud: o valor é o nome do mural"
+    },
+    "O mural “%@” voltou a ser só deste Mac: a cópia dele no iCloud não está mais disponível." : {
+      "comment" : "Aviso de iCloud: o valor é o nome do mural"
+    },
+    "O mural ainda está sendo gravado pela aba que fechou. Tente de novo em instantes." : {
+      "comment" : "Erro ao abrir um mural que a aba anterior ainda está gravando"
+    },
+    "o mural continua com mudanças sem gravar" : {
+      "comment" : "Motivo, em minúsculas, que completa o erro de gravação do que veio do iCloud"
+    },
+    "O mural está em modo somente leitura. O rascunho foi mantido nesta janela; copie-o antes de fechar." : {
+      "comment" : "Aviso ao sair da edição de uma nota que não pôde ser gravada"
+    },
+    "O mural está em modo somente leitura. Os rascunhos não gravados foram mantidos nesta janela; copie-os antes de fechar." : {
+      "comment" : "Aviso quando os rascunhos de notas não puderam ser gravados num mural somente leitura"
+    },
     "O mural está vazio." : {
 
+    },
+    "O mural estava abrindo e fechando ao mesmo tempo. Tente de novo." : {
+      "comment" : "Erro ao entregar um conteúdo colado a um mural"
+    },
+    "O mural foi fechado antes de receber o conteúdo." : {
+      "comment" : "Erro ao entregar um conteúdo colado a um mural"
+    },
+    "O mural mudou durante o preparo da cópia. Tente enviar de novo." : {
+      "comment" : "Erro ao compartilhar uma cópia do mural"
+    },
+    "O mural não aceitou o diagrama; ele não foi inserido." : {
+      "comment" : "Erro ao inserir um diagrama"
+    },
+    "O mural não está aberto nesta janela para receber o que chegou do iCloud." : {
+      "comment" : "Erro de sincronização com o iCloud"
+    },
+    "O mural não está aberto." : {
+      "comment" : "Erro ao adicionar um cartão de app a um mural que fechou"
+    },
+    "O mural não pôde ser aberto." : {
+      "comment" : "Erro ao entregar um conteúdo colado a um mural"
+    },
+    "o mural não pôde ser trocado" : {
+      "comment" : "Motivo, em minúsculas, que completa o erro de gravação do que veio do iCloud"
+    },
+    "O nome ‘%@’ não é de um pacote de mural." : {
+      "comment" : "Erro: o valor é o nome de um arquivo da pasta do iCloud Drive; \"pacote de mural\" é o arquivo .mural."
+    },
+    "O que chegou do iCloud não pôde ser gravado neste Mac: %@" : {
+      "comment" : "Erro de sincronização com o iCloud: o valor é o motivo, uma frase ou oração curta"
+    },
+    "O rascunho agora é um mural salvo." : {
+      "comment" : "Mensagem do aviso de que o rascunho virou um mural salvo"
+    },
+    "O rascunho está sendo salvo. Aguarde terminar para adicionar conteúdo." : {
+      "comment" : "Aviso ao colar ou soltar num mural cujo rascunho está sendo salvo"
+    },
+    "O rascunho está sendo salvo. Aguarde terminar para editar." : {
+      "comment" : "Aviso ao tentar escrever enquanto o rascunho vira mural salvo"
+    },
+    "O texto colado não tem conteúdo para virar um cartão." : {
+      "comment" : "Erro ao colar um texto vazio ou só com espaços no mural"
+    },
+    "O texto copiado não tem conteúdo para virar um cartão." : {
+      "comment" : "Erro ao colar um texto vazio ou só com espaços"
+    },
+    "O texto do Editor do Buvard não pôde ser lido." : {
+      "comment" : "Erro ao receber um texto do Editor do Buvard; «Editor do Buvard» é o nome do app auxiliar"
+    },
+    "O texto do editor só está na memória e será perdido se o Buvard for encerrado." : {
+      "comment" : "Texto de um alerta"
+    },
+    "O texto não pôde virar um cartão." : {
+      "comment" : "Erro ao colar uma nota"
     },
     "O título aparece no cartão. Deixe em branco para tirar o título." : {
 
@@ -1388,6 +3061,9 @@
     "Ocultar o resumo do mural" : {
 
     },
+    "Ocultar painel de leitura" : {
+
+    },
     "Ocultar Painel de Leitura" : {
 
     },
@@ -1395,10 +3071,22 @@
 
     },
     "OK" : {
-
+      "comment" : "Botão que fecha um alerta"
+    },
+    "Oliva" : {
+      "comment" : "Nome de um tema de cor do mural"
     },
     "Organizar Mural" : {
-
+      "comment" : "Nome da ação no menu Editar (Desfazer Organizar Mural)"
+    },
+    "Original" : {
+      "comment" : "Entrelinha da editora do livro, sem troca\nFonte da editora do livro, sem troca"
+    },
+    "Os arquivos escolhidos não têm nenhum contato legível." : {
+      "comment" : "Erro ao importar arquivos de contato (vCard)"
+    },
+    "Os arquivos guardados pelo Buvard serão removidos; os originais não são tocados." : {
+      "comment" : "Aviso antes de apagar vários cartões marcados, sem pastas"
     },
     "Os atalhos criados no %@ aparecem aqui." : {
 
@@ -1406,11 +3094,23 @@
     "Os murais da pasta não são apagados: voltam para a lista geral." : {
 
     },
+    "Os rascunhos continuam disponíveis enquanto o Buvard estiver aberto." : {
+      "comment" : "Texto de um alerta"
+    },
+    "Os rascunhos das janelas abertas aparecem no próprio mural." : {
+      "comment" : "Texto de um alerta"
+    },
+    "Os textos das janelas fechadas serão perdidos." : {
+      "comment" : "Texto de um alerta"
+    },
+    "Os textos estão somente na memória e serão perdidos se o Buvard for encerrado. Copie e revise antes de sair." : {
+      "comment" : "Texto de um alerta"
+    },
     "Os traços saem do mural. Dá para trazê-los de volta com Editar › Desfazer." : {
 
     },
     "OU junta duas buscas: gato OU cachorro" : {
-
+      "comment" : "Ajuda da busca avançada. O app aceita OU e também OR (inglês) entre duas buscas: o exemplo traduzido deve usar um deles"
     },
     "Ouça no Apple Music" : {
 
@@ -1418,16 +3118,77 @@
     "Outra Cor…" : {
 
     },
+    "Outra exportação deste mural está em andamento." : {
+      "comment" : "Erro ao compartilhar uma cópia do mural"
+    },
     "Outras Cores…" : {
 
     },
     "Padrão" : {
 
     },
+    "página %@" : {
+      "comment" : "Resultado de busca num PDF: o valor é o rótulo da página (geralmente o número)"
+    },
     "Página %@" : {
-
+      "comment" : "Onde está o achado da busca no PDF; o valor é a página"
+    },
+    "Página %@, %@, não localizado, selecionado: %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Página %1$@, %2$@, não localizado, selecionado: %3$@"
+          }
+        }
+      }
+    },
+    "Página %@, %@, não localizado: %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Página %1$@, %2$@, não localizado: %3$@"
+          }
+        }
+      }
+    },
+    "Página %@, %@, selecionado: %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Página %1$@, %2$@, selecionado: %3$@"
+          }
+        }
+      }
+    },
+    "Página %@, %@: %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Página %1$@, %2$@: %3$@"
+          }
+        }
+      }
+    },
+    "Página %lld" : {
+      "comment" : "Linha do sumário de um PDF sem sumário; o valor é o número"
+    },
+    "página %lld de %lld" : {
+      "comment" : "Progresso na pílula de zoom: página atual e total",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "página %1$lld de %2$lld"
+          }
+        }
+      }
     },
     "Página %lld de %lld" : {
+      "comment" : "Fala do progresso no PDF: página atual e total",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -1438,16 +3199,35 @@
       }
     },
     "Página anterior" : {
-
+      "comment" : "Botão da página do link"
     },
     "Painel de leitura" : {
 
     },
+    "Paisagem (%lld:%lld)" : {
+      "comment" : "Proporção de uma foto. Os valores são largura e altura da razão.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Paisagem (%1$lld:%2$lld)"
+          }
+        }
+      }
+    },
     "Paleta com %lld cores" : {
 
     },
-    "Paleta com 1 cor" : {
-
+    "Panorâmica (%lld:%lld)" : {
+      "comment" : "Proporção de uma foto. Os valores são largura e altura da razão.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Panorâmica (%1$lld:%2$lld)"
+          }
+        }
+      }
     },
     "Papel" : {
 
@@ -1464,14 +3244,32 @@
     "Parar a música e fechar o miniplayer" : {
 
     },
+    "Pasta" : {
+      "comment" : "Nome do tipo do cartão de pasta, quando ela não tem etiqueta\nTipo de cartão: pasta que guarda outros cartões\nTipo de uma referência a pasta do Mac, no cartão"
+    },
+    "Pasta não encontrada" : {
+      "comment" : "Faixa do cartão: a pasta sumiu do Mac"
+    },
     "Pasta vazia" : {
 
     },
     "Pasta vazia — arraste um cartão até ela ou abra e cole links, imagens ou texto com ⌘V" : {
 
     },
-    "Pausar" : {
+    "Pastas" : {
 
+    },
+    "Pata" : {
+      "comment" : "Símbolo de pata de animal (paw print)"
+    },
+    "pausado" : {
+      "comment" : "Valor falado de uma música embutida em pausa"
+    },
+    "Pausar" : {
+      "comment" : "Botão do cartão: pausar a faixa ou o áudio"
+    },
+    "Pausar %@" : {
+      "comment" : "Rótulo falado do botão de pausar. O valor é o título do cartão."
     },
     "PDF não encontrado" : {
 
@@ -1479,11 +3277,26 @@
     "PDF…" : {
 
     },
-    "Permita buscas na internet" : {
+    "PDFs" : {
+
+    },
+    "Pequena (25 %)" : {
+      "comment" : "Tamanho de uma imagem na nota, no menu Tamanho"
+    },
+    "Pequeno" : {
+      "comment" : "Tamanho do cartão de evento\nTamanho predefinido de um item, no menu Tamanho"
+    },
+    "Perfil de cor" : {
+      "comment" : "Rótulo do perfil de cor da foto, na coluna de informações"
+    },
+    "Permita carregar conteúdo da web" : {
 
     },
     "Permita o acesso ao %@ para o cartão acompanhar o app." : {
 
+    },
+    "Permita o Buvard em Ajustes do Sistema › Geral › Itens de Início de Sessão para abrir ao iniciar sessão." : {
+      "comment" : "Orientação de permissão; o caminho de menu é o dos Ajustes do Sistema: usar o nome oficial do macOS no seu idioma. «Buvard» é o nome do app"
     },
     "Permitir acesso" : {
 
@@ -1492,10 +3305,25 @@
 
     },
     "Personalizado" : {
-
+      "comment" : "Nome do tema de cor próprio, escolhido pela pessoa"
     },
     "Personalizar Barra de Ferramentas…" : {
 
+    },
+    "Pêssego" : {
+      "comment" : "Nome de um tema de cor do mural"
+    },
+    "Pincel" : {
+
+    },
+    "Playlist" : {
+      "comment" : "Tipo de item do Apple Music"
+    },
+    "pode editar" : {
+      "comment" : "Permissão de uma pessoa convidada, na lista do popover Compartilhar"
+    },
+    "pode ver" : {
+      "comment" : "Permissão de uma pessoa convidada, na lista do popover Compartilhar"
     },
     "Política de Privacidade" : {
 
@@ -1509,11 +3337,44 @@
     "Posição na faixa" : {
 
     },
+    "Post-it" : {
+      "comment" : "Tipo de cartão: nota adesiva"
+    },
+    "Post-its" : {
+
+    },
+    "Prazo: %@" : {
+      "comment" : "Fala do prazo de um lembrete. O valor é a data, como Amanhã, 09:00."
+    },
+    "Preparando cópia…" : {
+      "comment" : "Texto de progresso ao preparar a cópia do mural para compartilhar"
+    },
+    "Preparando imagem…" : {
+      "comment" : "Texto de progresso ao exportar a imagem do mural"
+    },
+    "Preparando Markdown…" : {
+      "comment" : "Texto de progresso ao exportar notas em Markdown"
+    },
+    "Preparando PDF…" : {
+      "comment" : "Texto de progresso ao exportar uma nota em PDF"
+    },
+    "Presente" : {
+
+    },
+    "Preto" : {
+      "comment" : "Nome de uma cor da tinta"
+    },
+    "prévia carregando" : {
+      "comment" : "Fala do estado da prévia de vídeo no cartão"
+    },
     "Prévia do diagrama" : {
 
     },
     "Prévia indisponível" : {
 
+    },
+    "prévia pronta" : {
+      "comment" : "Fala do estado da prévia de vídeo no cartão"
     },
     "Prioridade %@" : {
 
@@ -1522,16 +3383,40 @@
 
     },
     "Próxima página" : {
-
+      "comment" : "Botão da página do link"
     },
     "Pular" : {
 
     },
+    "Quadrada (1:1)" : {
+      "comment" : "Proporção de uma foto"
+    },
     "Qualquer pessoa com o link pode ver" : {
 
     },
+    "Quem compartilhou este mural tirou o seu acesso a ele." : {
+      "comment" : "Aviso de convite do iCloud"
+    },
+    "Quente" : {
+      "comment" : "Nome de um tema de cor do mural"
+    },
+    "Raio" : {
+      "comment" : "Símbolo de raio elétrico (bolt)"
+    },
     "Rascunhos" : {
 
+    },
+    "Rascunhos de janelas fechadas" : {
+      "comment" : "Título de um alerta"
+    },
+    "Reabrir" : {
+      "comment" : "Botão do lembrete concluído: voltar a deixá-lo pendente"
+    },
+    "Reabrir %@" : {
+      "comment" : "Rótulo falado do botão de reabrir um lembrete. O valor é o título."
+    },
+    "Recarregar" : {
+      "comment" : "Botão da página do link"
     },
     "Recentes" : {
 
@@ -1557,11 +3442,23 @@
     "Redimensionar diagrama" : {
 
     },
+    "Redimensionar Diagrama" : {
+      "comment" : "Nome da ação no menu Editar > Desfazer"
+    },
+    "Redimensionar Imagem" : {
+      "comment" : "Nome da ação no menu Editar (Desfazer Redimensionar Imagem)"
+    },
     "Refazer a ligação" : {
 
     },
     "Refazer as posições dos nós" : {
 
+    },
+    "Refeição" : {
+      "comment" : "Símbolo de garfo e faca (refeição)"
+    },
+    "Referência a arquivo" : {
+      "comment" : "Tipo de cartão: aponta para um arquivo ou pasta do Mac"
     },
     "Remove o filtro" : {
 
@@ -1582,10 +3479,10 @@
 
     },
     "Remover Destaque" : {
-
+      "comment" : "Item de menu de contexto do PDF"
     },
     "Remover Destaques" : {
-
+      "comment" : "Item de menu de contexto do PDF, vários destaques"
     },
     "Remover nó" : {
 
@@ -1614,6 +3511,12 @@
     "Repetir" : {
 
     },
+    "Resolução" : {
+      "comment" : "Rótulo da resolução da foto, na coluna de informações"
+    },
+    "Respostas de luz e movimento nos cartões, nas pastas e nas ligações, e fundos animados." : {
+      "comment" : "Explicação do nível Completos dos efeitos visuais, nos Ajustes"
+    },
     "Restaurando mural" : {
 
     },
@@ -1626,11 +3529,28 @@
     "Resumo do mural" : {
 
     },
+    "Retângulo" : {
+      "comment" : "Forma de um nó do diagrama\nForma que a tinta desenha"
+    },
+    "Retângulo ligado" : {
+      "comment" : "Aviso falado ao ligar a ferramenta de forma"
+    },
     "Retomar Rascunho de Exemplo" : {
 
     },
     "Retorno tátil" : {
 
+    },
+    "Retrato (%lld:%lld)" : {
+      "comment" : "Proporção de uma foto. Os valores são largura e altura da razão.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Retrato (%1$lld:%2$lld)"
+          }
+        }
+      }
     },
     "Return acrescenta a etiqueta; com o campo vazio, salva. Clique com o botão direito numa etiqueta para dar cor." : {
 
@@ -1653,6 +3573,9 @@
     "Rodar o atalho" : {
 
     },
+    "Rosa" : {
+      "comment" : "Nome da cor de um post-it\nNome de um tema de cor do mural\nNome de uma cor da tinta"
+    },
     "Rótulo da conexão" : {
 
     },
@@ -1666,6 +3589,9 @@
         }
       }
     },
+    "Roxo" : {
+      "comment" : "Nome da cor de uma etiqueta de cartão\nNome de uma cor da tinta"
+    },
     "Sair do Buvard" : {
 
     },
@@ -1674,6 +3600,12 @@
     },
     "Sair do mural compartilhado…" : {
 
+    },
+    "Sair e Perder Rascunhos" : {
+      "comment" : "Botão de um alerta"
+    },
+    "Sair Mesmo Assim" : {
+      "comment" : "Botão de um alerta"
     },
     "Salvar" : {
 
@@ -1685,7 +3617,7 @@
 
     },
     "Salvar no Notas" : {
-
+      "comment" : "Botão. Notas é o app da Apple: use o nome dele no seu idioma."
     },
     "Salvar uma Cópia" : {
 
@@ -1693,14 +3625,32 @@
     "Salvar uma Cópia…" : {
 
     },
+    "Salve o mural antes de pô-lo no iCloud." : {
+      "comment" : "Erro ao pôr no iCloud um mural que ainda é rascunho"
+    },
     "Sem acesso ao %@" : {
 
+    },
+    "Sem conexão com a loja de livros." : {
+      "comment" : "Erro na busca de livros"
     },
     "Sem cor" : {
 
     },
     "Sem desenho aqui" : {
 
+    },
+    "Sem efeitos de luz: tudo muda de estado direto, sem animação extra." : {
+      "comment" : "Explicação do nível Desligados dos efeitos visuais, nos Ajustes"
+    },
+    "Sem espaço em disco" : {
+      "comment" : "Título do aviso de que o disco do Mac está cheio"
+    },
+    "Sem espaço no iCloud do dono do mural" : {
+
+    },
+    "Sem espaço para continuar a curva; ela foi concluída" : {
+      "comment" : "Aviso falado: não coube outro trecho e a curva terminou"
     },
     "Sem Ícone" : {
 
@@ -1714,20 +3664,59 @@
     "Sem o ícone e sem um atalho valendo, restam o botão da janela, o menu Janela e a Dock." : {
 
     },
+    "Sem serifa" : {
+      "comment" : "Fonte da leitura"
+    },
+    "Sem título" : {
+      "comment" : "Entrada do sumário de um PDF sem título\nEntrada do sumário de um livro sem título\nTítulo mostrado numa linha de resultado de busca quando o cartão não tem título"
+    },
+    "Sépia" : {
+      "comment" : "Papel da leitura"
+    },
+    "Seta" : {
+      "comment" : "Forma que a tinta desenha"
+    },
+    "Seta ligada" : {
+      "comment" : "Aviso falado ao ligar a ferramenta de forma"
+    },
+    "Sincronizado com o iCloud" : {
+
+    },
+    "Só as respostas curtas a uma ação (cartões, pastas, ligações); nada fica em movimento depois." : {
+      "comment" : "Explicação do nível Sutis dos efeitos visuais, nos Ajustes"
+    },
+    "Só neste Mac" : {
+
+    },
+    "Só quem criou o mural pode fazer isso." : {
+      "comment" : "Erro: ação do iCloud só permitida ao dono do mural"
+    },
     "Só você tem acesso" : {
 
     },
     "Somente leitura" : {
 
     },
+    "Sumário" : {
+      "comment" : "Aba do painel de leitura"
+    },
     "Suporte do Buvard" : {
 
     },
+    "Sutis" : {
+      "comment" : "Nível dos efeitos visuais, nos Ajustes"
+    },
     "Tamanho" : {
-
+      "comment" : "Rótulo do tamanho do arquivo da foto, na coluna de informações"
     },
     "Tamanho do texto" : {
 
+    },
+    "Tamanho Grande" : {
+      "comment" : "Ação de acessibilidade: levar o cartão de evento ao tamanho grande"
+    },
+    "Tamanho Médio" : {
+      "comment" : "Ação de acessibilidade: levar o cartão de evento ao tamanho médio"
     },
     "Tamanho padrão" : {
 
@@ -1738,11 +3727,26 @@
     "Tamanho padrão do texto (⌘0)" : {
 
     },
+    "Tamanho Pequeno" : {
+      "comment" : "Ação de acessibilidade: levar o cartão de evento ao tamanho pequeno"
+    },
+    "Tamanho real" : {
+
+    },
     "Tamanho Real" : {
 
     },
-    "Tema" : {
+    "Teatro" : {
+      "comment" : "Símbolo de máscaras de teatro"
+    },
+    "Tecnologia" : {
 
+    },
+    "Telefones" : {
+
+    },
+    "Tema" : {
+      "comment" : "Papel da leitura: o do tema do mural"
     },
     "Tema %@" : {
 
@@ -1768,19 +3772,31 @@
     "Tentar novamente" : {
 
     },
+    "Terracota" : {
+      "comment" : "Nome de um tema de cor do mural"
+    },
     "Texto" : {
 
     },
     "Texto colado" : {
 
     },
+    "Texto da nota em Markdown" : {
+      "comment" : "Rótulo falado do campo de edição da nota"
+    },
     "Texto do post-it" : {
 
     },
     "Texto livre" : {
-
+      "comment" : "Espaço reservado de um texto livre ainda vazio\nTexto de um cartão de texto livre ainda vazio, desenhado na capa do mural"
+    },
+    "Texto livre vazio" : {
+      "comment" : "Rótulo falado de um texto livre sem texto"
     },
     "tipo:foto, tipo:nota, tipo:link…" : {
+      "comment" : "Ajuda da busca avançada. As palavras são digitadas pela pessoa: o app aceita «tipo» ou «type»; os valores em português (foto, nota, link…) e alguns em inglês (image, music, contact, file, folder, text, book); manter palavras aceitas"
+    },
+    "Tipos" : {
 
     },
     "Tira o tema próprio deste mural: ele volta a seguir o tema padrão, escolhido nos Ajustes" : {
@@ -1798,8 +3814,25 @@
     "Título da nota" : {
 
     },
+    "Título: %@\nTexto: %@\nCor: %@" : {
+      "comment" : "Texto de resgate de uma nota não gravada: o título, o texto e o nome da cor do post-it, cada um numa linha",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Título: %1$@\nTexto: %2$@\nCor: %3$@"
+          }
+        }
+      }
+    },
     "título:nome procura só nos títulos" : {
-
+      "comment" : "Ajuda da busca avançada. A palavra antes dos dois-pontos é digitada pela pessoa: o app aceita «título» (com ou sem acento) e «title» (inglês); manter uma delas"
+    },
+    "Toca ou pausa no Apple Music." : {
+      "comment" : "Dica falada de um cartão de música embutido numa nota"
+    },
+    "tocando" : {
+      "comment" : "Valor falado de uma música embutida que está tocando"
     },
     "Tocando agora" : {
 
@@ -1808,10 +3841,10 @@
 
     },
     "Tocar" : {
-
+      "comment" : "Botão do cartão: tocar a faixa ou o áudio"
     },
     "Tocar %@" : {
-
+      "comment" : "Rótulo falado do botão de tocar. O valor é o título do cartão."
     },
     "Todas as Cores" : {
 
@@ -1825,8 +3858,26 @@
     "Toque no trackpad Force Touch ao encaixar proporções e liberar a pasta." : {
 
     },
-    "Um menos antes da palavra exclui: -rascunho" : {
+    "Trabalho e estudo" : {
 
+    },
+    "Transformar em link" : {
+      "comment" : "Título da folha que cria um link a partir do texto selecionado"
+    },
+    "Um cartão é grande demais para o iCloud e não será enviado" : {
+
+    },
+    "Um menos antes da palavra exclui: -rascunho" : {
+      "comment" : "Ajuda da busca avançada: exemplo de palavra excluída com um sinal de menos"
+    },
+    "Uma imagem não pôde ser colada." : {
+      "comment" : "Erro ao colar uma nota com imagens"
+    },
+    "Uma importação já está em andamento. Espere ela terminar ou cancele-a antes de importar de novo." : {
+      "comment" : "Aviso ao tentar importar enquanto outra importação está em andamento"
+    },
+    "Usar como prévia" : {
+      "comment" : "Botão que guarda a página como prévia do cartão de link"
     },
     "Usar o padrão do app" : {
 
@@ -1834,11 +3885,34 @@
     "Vai para o mural %@." : {
 
     },
+    "Vazia" : {
+      "comment" : "Resumo do conteúdo de uma pasta sem nada dentro"
+    },
     "Ver quais murais não puderam ser lidos" : {
 
     },
+    "Verde" : {
+      "comment" : "Nome da cor de um post-it\nNome da cor de uma etiqueta de cartão\nNome de um tema de cor do mural\nNome de uma cor da tinta"
+    },
     "Verificar Compra na App Store…" : {
 
+    },
+    "Vermelho" : {
+      "comment" : "Nome da cor de uma etiqueta de cartão\nNome de uma cor da tinta"
+    },
+    "Vertical (%lld:%lld)" : {
+      "comment" : "Proporção de uma foto. Os valores são largura e altura da razão.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Vertical (%1$lld:%2$lld)"
+          }
+        }
+      }
+    },
+    "Vídeo" : {
+      "comment" : "Fala do tipo do cartão de vídeo\nNome de um cartão de vídeo sem título\nTipo de cartão"
     },
     "Vídeo %@" : {
 
@@ -1846,7 +3920,13 @@
     "Vídeo não encontrado" : {
 
     },
+    "Você não tem mais acesso ao mural “%@”. Ele foi movido para o Lixo." : {
+      "comment" : "Aviso de iCloud: quem compartilhou tirou o acesso; o valor é o nome do mural; «Lixo» é a Lixeira do macOS"
+    },
     "Você só pode ver" : {
+
+    },
+    "Você só pode ver este mural" : {
 
     },
     "Volta o tema personalizado à cor de partida" : {

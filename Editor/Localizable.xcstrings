@@ -1,11 +1,23 @@
 {
   "sourceLanguage" : "pt-BR",
   "strings" : {
+    "Cancelar" : {
+      "comment" : "Botão que desiste de apagar o texto atual.\nBotão que desiste de sair do Editor do Buvard."
+    },
+    "Descartar" : {
+      "comment" : "Botão que confirma apagar o texto atual para começar outro."
+    },
+    "Descartar o texto?" : {
+      "comment" : "Título da pergunta ao começar um texto novo no Editor do Buvard: o texto atual será apagado."
+    },
     "Editor do Buvard" : {
-
+      "comment" : "Nome do app auxiliar de escrita que vem dentro do Buvard, dito nas frases do editor. Mantenha 'Buvard'.\nNome do app auxiliar de escrita que vem dentro do Buvard; é o título da janela. Mantenha 'Buvard'."
     },
     "Novo" : {
 
+    },
+    "O texto atual, e o rascunho guardado dele, serão apagados." : {
+      "comment" : "Explicação da pergunta ao começar um texto novo no Editor do Buvard."
     },
     "Política de Privacidade" : {
 

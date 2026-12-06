@@ -1,7 +1,68 @@
 {
   "sourceLanguage" : "pt-BR",
   "strings" : {
-
+    "Cabeçalho ausente" : {
+      "comment" : "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+    },
+    "Cabeçalho de flowchart inválido" : {
+      "comment" : "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+    },
+    "Caractere de controle não suportado" : {
+      "comment" : "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+    },
+    "Cor inválida: use #RGB ou #RRGGBB" : {
+      "comment" : "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+    },
+    "Diagrama excede os limites suportados" : {
+      "comment" : "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+    },
+    "Diagrama possui valores inválidos ou excede os limites" : {
+      "comment" : "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+    },
+    "Estilo inválido" : {
+      "comment" : "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+    },
+    "Estilo para nó inexistente" : {
+      "comment" : "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»). «Nó» é uma caixa do diagrama."
+    },
+    "Linha %@, coluna %@: %@." : {
+      "comment" : "Erro ao ler um diagrama em Mermaid. Os valores são a linha, a coluna e a descrição do problema (uma frase curta, sem ponto final, já traduzida).",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Linha %1$@, coluna %2$@: %3$@."
+          }
+        }
+      }
+    },
+    "Linha longa demais (limite de %@ bytes)" : {
+      "comment" : "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»). O valor é o máximo de bytes por linha."
+    },
+    "Linhas demais (limite de %@ comandos)" : {
+      "comment" : "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»). O valor é o máximo de comandos."
+    },
+    "Nó declarado mais de uma vez" : {
+      "comment" : "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»). «Nó» é uma caixa do diagrama."
+    },
+    "O diagrama não cabe na sintaxe Mermaid sem perder informação" : {
+      "comment" : "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+    },
+    "O identificador \"%@\" não é representável em Mermaid" : {
+      "comment" : "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»). O valor é o identificador de uma caixa do diagrama."
+    },
+    "Propriedade de estilo não suportada" : {
+      "comment" : "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+    },
+    "Propriedade de estilo repetida" : {
+      "comment" : "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+    },
+    "Sintaxe não suportada" : {
+      "comment" : "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+    },
+    "Texto Mermaid grande demais (limite de 1 MB)" : {
+      "comment" : "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+    }
   },
   "version" : "1.0"
 }
