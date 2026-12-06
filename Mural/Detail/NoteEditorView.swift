@@ -65,7 +65,11 @@ struct NoteEditorView: View {
         )
         // Com texto selecionado, ele vira o texto do link; sem seleção, entra um link com o nome do site.
         .sheet(isPresented: $isAskingLink) {
-            LinkInsertSheet(title: controller.wrapsSelectionInLink ? "Transformar em link" : "Inserir link") { urls in
+            LinkInsertSheet(
+                title: controller.wrapsSelectionInLink
+                    ? String(localized: "Transformar em link", comment: "Título da folha que cria um link a partir do texto selecionado")
+                    : String(localized: "Inserir link", comment: "Título da folha que insere um link na nota")
+            ) { urls in
                 if let url = urls.first { controller.perform(.link(url)) }
             }
         }

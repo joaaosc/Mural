@@ -44,8 +44,10 @@ struct ReadingSearchView: View {
     }
 
     private var fieldPrompt: String {
-        if tools.isBook { return "Buscar no livro" }
-        return tools.isNote ? "Buscar na nota" : "Buscar no documento"
+        if tools.isBook { return String(localized: "Buscar no livro", comment: "Campo de busca do painel de leitura") }
+        return tools.isNote
+            ? String(localized: "Buscar na nota", comment: "Campo de busca do painel de leitura")
+            : String(localized: "Buscar no documento", comment: "Campo de busca do painel de leitura")
     }
 
     private var field: some View {

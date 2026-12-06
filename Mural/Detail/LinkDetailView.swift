@@ -71,23 +71,33 @@ struct LinkDetailView: View {
 
     private var pillActions: [LinkActionPill.Action] {
         [
-            .init(title: "Página anterior", symbol: "chevron.backward", isEnabled: controller.canGoBack, perform: controller.goBack),
-            .init(title: "Próxima página", symbol: "chevron.forward", isEnabled: controller.canGoForward, perform: controller.goForward),
-            .init(title: "Recarregar", symbol: "arrow.clockwise", isEnabled: controller.page != nil, perform: controller.reload),
             .init(
-                title: "Abrir no navegador", symbol: "safari", isEnabled: controller.browserURL != nil,
-                perform: controller.openInBrowser),
+                title: String(localized: "Página anterior", comment: "Botão da página do link"), symbol: "chevron.backward",
+                isEnabled: controller.canGoBack, perform: controller.goBack),
             .init(
-                title: "Copiar link", symbol: "link", isEnabled: controller.browserURL != nil,
+                title: String(localized: "Próxima página", comment: "Botão da página do link"), symbol: "chevron.forward",
+                isEnabled: controller.canGoForward, perform: controller.goForward),
+            .init(
+                title: String(localized: "Recarregar", comment: "Botão da página do link"), symbol: "arrow.clockwise",
+                isEnabled: controller.page != nil, perform: controller.reload),
+            .init(
+                title: String(localized: "Abrir no navegador", comment: "Botão da página do link"), symbol: "safari",
+                isEnabled: controller.browserURL != nil, perform: controller.openInBrowser),
+            .init(
+                title: String(localized: "Copiar link", comment: "Botão da página do link"), symbol: "link",
+                isEnabled: controller.browserURL != nil,
                 perform: { controller.copyLink(of: item, from: model) }),
             .init(
-                title: "Usar como prévia", symbol: controller.previewState == .saved ? "checkmark" : "camera.viewfinder",
+                title: String(localized: "Usar como prévia", comment: "Botão que guarda a página como prévia do cartão de link"),
+                symbol: controller.previewState == .saved ? "checkmark" : "camera.viewfinder",
                 isEnabled: controller.canUseAsPreview && files != nil,
                 perform: {
                     guard let files else { return }
                     controller.usePageAsPreview(itemID: item.id, in: model, files: files)
                 }),
-            .init(title: "Apagar", symbol: "trash", role: .destructive, perform: onRequestDelete),
+            .init(
+                title: String(localized: "Apagar", comment: "Botão que apaga o cartão"), symbol: "trash", role: .destructive,
+                perform: onRequestDelete),
         ]
     }
 }

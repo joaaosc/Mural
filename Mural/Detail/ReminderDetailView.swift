@@ -26,7 +26,9 @@ struct ReminderDetailView: View {
                     } else if providers.reminders.access != .granted, !reminder.isDetached {
                         // O cartão só mostra o último estado: o caminho para religar o acesso está aqui.
                         SystemAccessPrompt(
-                            app: "Lembretes", access: providers.reminders.access, pane: .reminders,
+                            app: String(
+                                localized: "Lembretes", comment: "Nome do app Lembretes da Apple: use o nome oficial no seu idioma"),
+                            access: providers.reminders.access, pane: .reminders,
                             request: { _ = await providers.reminders.requestAccess() })
                     } else if reminder.isDetached {
                         Label("Importado", systemImage: "tray.and.arrow.down")
@@ -65,7 +67,11 @@ struct ReminderDetailView: View {
             if let due = reminder.dueDescription() {
                 // O atraso é dito por texto e ícone, não só pela cor (como no cartão).
                 Label(
-                    due.isOverdue ? "Atrasado, \(due.text)" : due.text,
+                    due.isOverdue
+                        ? String(
+                            localized: "Atrasado, \(due.text)", comment: "Prazo vencido de um lembrete; o valor é a data, como Ontem, 09:00"
+                        )
+                        : due.text,
                     systemImage: due.isOverdue ? "exclamationmark.circle.fill" : "calendar"
                 )
                 .foregroundStyle(due.isOverdue ? Color.red : .primary)

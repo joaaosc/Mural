@@ -152,7 +152,7 @@ final class NoteReading {
     }
 
     /// Como a lista de achados chama o que vem antes do primeiro título.
-    static let startLabel = "Início"
+    static let startLabel = String(localized: "Início", comment: "Achado da busca na nota antes do primeiro título")
 
     private func request(block: Int, reason: NoteScrollRequest.Reason) {
         serial &+= 1

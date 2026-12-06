@@ -20,8 +20,10 @@ struct ReadingHighlightsList: View {
                         .padding(8)
                 } else if highlights.entries.isEmpty {
                     Text(
-                        "Nenhum destaque ainda. Selecione um trecho do PDF e escolha Formatar › Destacar (⌃⌘H), ou clique nele com "
-                            + "o botão direito."
+                        """
+                        Nenhum destaque ainda. Selecione um trecho do PDF e escolha Formatar › Destacar (⌃⌘H), ou clique nele com \
+                        o botão direito.
+                        """
                     )
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -55,8 +57,10 @@ struct ReadingHighlightsList: View {
         .accessibilityIdentifier("reading-highlights-list")
     }
 
-    private static let missingNote =
-        "Não localizados. O texto destas páginas mudou desde a marcação: os trechos não foram achados e não aparecem no documento."
+    private static let missingNote = String(
+        localized:
+            "Não localizados. O texto destas páginas mudou desde a marcação: os trechos não foram achados e não aparecem no documento.",
+        comment: "Aviso sobre destaques do PDF que não foram achados no texto")
 
     /// `reading-highlight-row-<n>`, contado na ordem em que as linhas aparecem.
     private func row(_ entry: ReadingHighlightEntry, number: Int) -> some View {

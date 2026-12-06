@@ -9,8 +9,8 @@ enum ReadingFontDesign: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .serif: "Com serifa"
-        case .sans: "Sem serifa"
+        case .serif: String(localized: "Com serifa", comment: "Fonte da leitura")
+        case .sans: String(localized: "Sem serifa", comment: "Fonte da leitura")
         }
     }
 
@@ -41,9 +41,9 @@ enum ReadingLineSpacing: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .compact: "Compacta"
-        case .normal: "Normal"
-        case .loose: "Ampla"
+        case .compact: String(localized: "Compacta", comment: "Entrelinha da leitura")
+        case .normal: String(localized: "Normal", comment: "Entrelinha da leitura")
+        case .loose: String(localized: "Ampla", comment: "Entrelinha da leitura")
         }
     }
 
@@ -77,7 +77,7 @@ enum BookFont: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .original: "Original"
+        case .original: String(localized: "Original", comment: "Fonte da editora do livro, sem troca")
         case .serif: ReadingFontDesign.serif.title
         case .sans: ReadingFontDesign.sans.title
         }
@@ -104,7 +104,7 @@ enum BookLineSpacing: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .original: "Original"
+        case .original: String(localized: "Original", comment: "Entrelinha da editora do livro, sem troca")
         case .compact: ReadingLineSpacing.compact.title
         case .normal: ReadingLineSpacing.normal.title
         case .loose: ReadingLineSpacing.loose.title
@@ -133,9 +133,9 @@ enum ReadingPaper: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .theme: "Tema"
-        case .sepia: "Sépia"
-        case .dark: "Escuro"
+        case .theme: String(localized: "Tema", comment: "Papel da leitura: o do tema do mural")
+        case .sepia: String(localized: "Sépia", comment: "Papel da leitura")
+        case .dark: String(localized: "Escuro", comment: "Papel da leitura")
         }
     }
 

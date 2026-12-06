@@ -15,7 +15,7 @@ struct PDFOutlineEntry: Equatable, Identifiable, Sendable {
     static let maxLevels = 8
     static let maxEntries = 2_000
     static let maxTitleLength = 200
-    static let untitled = "Sem título"
+    static let untitled = String(localized: "Sem título", comment: "Entrada do sumário de um PDF sem título")
 
     /// Achata o sumário em profundidade (a ordem em que ele é lido), parando nos tetos. `root` é o `outlineRoot` do documento, que
     /// é só um contêiner sem rótulo; `nil` (PDF sem sumário) dá lista vazia.

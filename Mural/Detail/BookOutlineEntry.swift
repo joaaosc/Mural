@@ -17,7 +17,7 @@ nonisolated struct BookOutlineEntry: Equatable, Identifiable, Sendable {
     let hasChildren: Bool
 
     static let maxTitleLength = 200
-    static let untitled = "Sem título"
+    static let untitled = String(localized: "Sem título", comment: "Entrada do sumário de um livro sem título")
 
     /// Liga as entradas do sumário aos capítulos do leitor (`chapterPaths`, na ordem de leitura).
     static func entries(from outline: EpubOutline, chapterPaths: [String]) -> [BookOutlineEntry] {

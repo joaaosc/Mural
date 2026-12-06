@@ -102,16 +102,23 @@ extension PDFKitView.Coordinator {
                         [weak tools] in tools?.apply(color, to: chosen)
                     })
             }
-            let colorItem = NSMenuItem(title: "Cor do Destaque", action: nil, keyEquivalent: "")
+            let colorItem = NSMenuItem(
+                title: String(localized: "Cor do Destaque", comment: "Item de menu de contexto do PDF"), action: nil, keyEquivalent: "")
             colorItem.submenu = colors
-            let remove = MenuAction.item(targets.count == 1 ? "Remover Destaque" : "Remover Destaques") { [weak tools] in
+            let remove = MenuAction.item(
+                targets.count == 1
+                    ? String(localized: "Remover Destaque", comment: "Item de menu de contexto do PDF")
+                    : String(localized: "Remover Destaques", comment: "Item de menu de contexto do PDF, vários destaques")
+            ) { [weak tools] in
                 tools?.remove(targets)
             }
             return [colorItem, remove]
         }
         guard PDFHighlightGeometry.hasText(view.currentSelection) else { return [] }
         let last = tools.lastColor
-        let highlight = MenuAction.item("Destacar", image: Self.swatchImage(last)) { [weak tools] in tools?.apply() }
+        let highlight = MenuAction.item(
+            String(localized: "Destacar", comment: "Item de menu de contexto do PDF"), image: Self.swatchImage(last)
+        ) { [weak tools] in tools?.apply() }
         let colors = NSMenu()
         for color in PDFHighlightGeometry.choices {
             colors.addItem(
@@ -119,7 +126,8 @@ extension PDFKitView.Coordinator {
                     tools?.apply(color)
                 })
         }
-        let colorItem = NSMenuItem(title: "Destacar com a Cor", action: nil, keyEquivalent: "")
+        let colorItem = NSMenuItem(
+            title: String(localized: "Destacar com a Cor", comment: "Item de menu de contexto do PDF"), action: nil, keyEquivalent: "")
         colorItem.submenu = colors
         return [highlight, colorItem]
     }

@@ -160,8 +160,11 @@ struct MusicDetailContent: View {
             .frame(maxWidth: layout.musicTracksWidth, alignment: .leading)
         case .denied:
             VStack(alignment: .leading, spacing: 12) {
-                Text("O acesso ao Apple Music está desligado em Ajustes do Sistema › Privacidade e Segurança › Mídia e Apple Music.")
-                    .foregroundStyle(.secondary)
+                Text(
+                    "O acesso ao Apple Music está desligado em Ajustes do Sistema › Privacidade e Segurança › Mídia e Apple Music.",
+                    comment: "Caminho de menu do macOS na frase: use os nomes oficiais do macOS no seu idioma"
+                )
+                .foregroundStyle(.secondary)
                 Button("Abrir Ajustes do Sistema") { SystemSettingsPane.media.open() }
             }
             .frame(maxWidth: layout.musicTracksWidth, alignment: .leading)

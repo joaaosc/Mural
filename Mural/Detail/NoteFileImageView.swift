@@ -23,7 +23,10 @@ struct NoteFileImageView: View {
 
     private static let columnSpace = "noteImageColumn"
     private static let presets: [(title: String, percent: Int)] = [
-        ("Pequena (25 %)", 25), ("Média (50 %)", 50), ("Grande (75 %)", 75), ("Largura Total", 100),
+        (String(localized: "Pequena (25 %)", comment: "Tamanho de uma imagem na nota, no menu Tamanho"), 25),
+        (String(localized: "Média (50 %)", comment: "Tamanho de uma imagem na nota, no menu Tamanho"), 50),
+        (String(localized: "Grande (75 %)", comment: "Tamanho de uma imagem na nota, no menu Tamanho"), 75),
+        (String(localized: "Largura Total", comment: "Tamanho de uma imagem na nota, no menu Tamanho"), 100),
     ]
     /// Passo das ações de VoiceOver.
     private static let accessibilityStep = 25
@@ -83,8 +86,12 @@ struct NoteFileImageView: View {
     }
 
     private var accessibilityText: String {
-        let name = image.alt.isEmpty ? "Imagem" : image.alt
-        return percent < 100 ? "\(name), \(percent) % da largura" : name
+        let name = image.alt.isEmpty ? String(localized: "Imagem", comment: "Fala de uma imagem da nota sem texto alternativo") : image.alt
+        return percent < 100
+            ? String(
+                localized: "\(name), \(percent) % da largura",
+                comment: "Fala de uma imagem da nota. Os valores são o nome e a porcentagem da largura da página.")
+            : name
     }
 
     private var sizeMenu: some View {
@@ -140,12 +147,24 @@ struct NoteFileImageView: View {
         let target = NoteImageMarkup.clampedPercent(newPercent)
         if target == storedPercent {
             // Só os pedidos que passaram da faixa (botões de VoiceOver) merecem aviso de limite.
-            if newPercent > target { AccessibilityNotification.Announcement("A imagem já está no tamanho máximo").post() }
-            if newPercent < target { AccessibilityNotification.Announcement("A imagem já está no tamanho mínimo").post() }
+            if newPercent > target {
+                AccessibilityNotification.Announcement(
+                    String(localized: "A imagem já está no tamanho máximo", comment: "Aviso falado ao tentar aumentar uma imagem no limite")
+                ).post()
+            }
+            if newPercent < target {
+                AccessibilityNotification.Announcement(
+                    String(localized: "A imagem já está no tamanho mínimo", comment: "Aviso falado ao tentar diminuir uma imagem no limite")
+                ).post()
+            }
             return
         }
         if session?.resizeNoteImage(item.id, source: image.source, toPercent: target) == true {
-            AccessibilityNotification.Announcement("Imagem em \(target) % da largura").post()
+            AccessibilityNotification.Announcement(
+                String(
+                    localized: "Imagem em \(target) % da largura",
+                    comment: "Aviso falado depois de redimensionar uma imagem da nota; o valor é a porcentagem")
+            ).post()
         }
     }
 }

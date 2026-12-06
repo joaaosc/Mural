@@ -84,18 +84,26 @@ struct ItemDetailView: View {
         if let session, item.kind == .text || item.kind == .sticky {
             if session.editingItemID == item.id {
                 actions.append(
-                    PillAction(title: "Concluir", symbol: "checkmark", shortcut: KeyboardShortcut(.return, modifiers: .command)) {
+                    PillAction(
+                        title: String(localized: "Concluir", comment: "Botão que termina a edição da nota"), symbol: "checkmark",
+                        shortcut: KeyboardShortcut(.return, modifiers: .command)
+                    ) {
                         session.finishEditing()
                     })
             } else if session.canEdit {
                 actions.append(
-                    PillAction(title: "Editar", symbol: "pencil", shortcut: KeyboardShortcut("e", modifiers: .command)) {
+                    PillAction(
+                        title: String(localized: "Editar", comment: "Botão que começa a editar a nota"), symbol: "pencil",
+                        shortcut: KeyboardShortcut("e", modifiers: .command)
+                    ) {
                         session.beginEditing(item.id)
                     })
             }
             if session.draftNeedingCopyItemIDs.contains(item.id) {
                 actions.append(
-                    PillAction(title: "Copiar rascunho", symbol: "doc.on.doc") {
+                    PillAction(
+                        title: String(localized: "Copiar rascunho", comment: "Botão que copia o rascunho da nota"), symbol: "doc.on.doc"
+                    ) {
                         guard let text = session.draftTextToCopy(for: item.id) else { return }
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(text, forType: .string)
@@ -106,33 +114,55 @@ struct ItemDetailView: View {
         if let session, item.kind == .reminder, let reminder = item.reminder, !reminder.isDetached {
             actions.append(
                 PillAction(
-                    title: reminder.isCompleted ? "Reabrir" : "Marcar como concluído",
+                    title: reminder.isCompleted
+                        ? String(localized: "Reabrir", comment: "Botão do lembrete concluído: voltar a deixá-lo pendente")
+                        : String(localized: "Marcar como concluído", comment: "Botão do lembrete pendente"),
                     symbol: reminder.isCompleted ? "arrow.uturn.backward.circle" : "checkmark.circle"
                 ) {
                     Task { await session.toggleReminder(item.id) }
                 })
             actions.append(
-                PillAction(title: "Abrir no Lembretes", symbol: "arrow.up.forward.app") {
+                PillAction(
+                    title: String(
+                        localized: "Abrir no Lembretes", comment: "Botão. Lembretes é o app da Apple: use o nome dele no seu idioma."),
+                    symbol: "arrow.up.forward.app"
+                ) {
                     session.openReminder(item.id)
                 })
         }
-        actions.append(PillAction(title: "Copiar", symbol: "square.on.square") { PasteboardExporter.copy(item, from: model) })
+        actions.append(
+            PillAction(title: String(localized: "Copiar", comment: "Botão que copia o cartão"), symbol: "square.on.square") {
+                PasteboardExporter.copy(item, from: model)
+            })
         if [.text, .sticky, .checklist].contains(item.kind) {
             actions.append(
-                PillAction(title: "Salvar no Notas", symbol: "square.and.arrow.up") {
+                PillAction(
+                    title: String(localized: "Salvar no Notas", comment: "Botão. Notas é o app da Apple: use o nome dele no seu idioma."),
+                    symbol: "square.and.arrow.up"
+                ) {
                     NotesSharing().share(item, model: model, from: nil)
                 })
         }
         if let url = model.fileURL(for: item) {
             actions.append(
-                PillAction(title: "Abrir no app padrão", symbol: "arrow.up.forward.app") {
+                PillAction(
+                    title: String(localized: "Abrir no app padrão", comment: "Botão que abre o arquivo no app que o Mac usa para ele"),
+                    symbol: "arrow.up.forward.app"
+                ) {
                     NSWorkspace.shared.open(url)
                 })
         }
         if let url = item.browserURL {
-            actions.append(PillAction(title: "Abrir no navegador", symbol: "safari") { NSWorkspace.shared.open(url) })
+            actions.append(
+                PillAction(title: String(localized: "Abrir no navegador", comment: "Botão que abre o link no navegador"), symbol: "safari")
+                {
+                    NSWorkspace.shared.open(url)
+                })
         }
-        actions.append(PillAction(title: "Apagar", symbol: "trash", role: .destructive) { isConfirmingDelete = true })
+        actions.append(
+            PillAction(title: String(localized: "Apagar", comment: "Botão que apaga o cartão"), symbol: "trash", role: .destructive) {
+                isConfirmingDelete = true
+            })
         return actions
     }
 }

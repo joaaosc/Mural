@@ -17,7 +17,12 @@ nonisolated struct BookSearchHit: Equatable, Identifiable, Sendable {
 
     /// "Capítulo 3 · Os faróis" (ou só "Capítulo 3" sem título): o rótulo da linha.
     var label: String {
-        chapterTitle.isEmpty ? "Capítulo \(chapterIndex + 1)" : "Capítulo \(chapterIndex + 1) · \(chapterTitle)"
+        chapterTitle.isEmpty
+            ? String(
+                localized: "Capítulo \(chapterIndex + 1)", comment: "Onde está o achado da busca no livro; o valor é o número do capítulo")
+            : String(
+                localized: "Capítulo \(chapterIndex + 1) · \(chapterTitle)",
+                comment: "Onde está o achado da busca no livro. Os valores são o número e o título do capítulo.")
     }
 
     /// O achado como a lista do painel de leitura o conhece (o mesmo molde do PDF: o "lugar" é o capítulo).

@@ -193,7 +193,7 @@ struct DetailZoomPill: View {
     }
 
     private func button(
-        _ title: String, symbol: String, shortcut: String?, isEnabled: Bool = true, action: @escaping () -> Void
+        _ title: LocalizedStringResource, symbol: String, shortcut: String?, isEnabled: Bool = true, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
@@ -205,6 +205,6 @@ struct DetailZoomPill: View {
         .foregroundStyle(.primary)
         .opacity(isEnabled ? 1 : 0.35)
         .disabled(!isEnabled)
-        .help(shortcut.map { "\(title) (\($0))" } ?? title)
+        .help(shortcut.map { "\(String(localized: title)) (\($0))" } ?? String(localized: title))
     }
 }

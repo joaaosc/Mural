@@ -260,7 +260,7 @@ struct NoteBodyEditor: NSViewRepresentable {
         textView.isAutomaticDashSubstitutionEnabled = false
         textView.usesFindBar = true
         textView.isIncrementalSearchingEnabled = true
-        textView.setAccessibilityLabel("Texto da nota em Markdown")
+        textView.setAccessibilityLabel(String(localized: "Texto da nota em Markdown", comment: "Rótulo falado do campo de edição da nota"))
 
         let style = NSMutableParagraphStyle()
         style.lineSpacing = 3

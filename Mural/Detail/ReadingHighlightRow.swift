@@ -64,7 +64,16 @@ struct ReadingHighlightRow: View {
 
     /// O estado vai no RÓTULO (o traço de seleção sozinho não chega ao teste de interface), como no `QuickOpenRow`.
     static func accessibilityText(for entry: ReadingHighlightEntry, isSelected: Bool) -> String {
-        let state = (entry.isLocated ? "" : ", não localizado") + (isSelected ? ", selecionado" : "")
-        return "Página \(entry.pageLabel), \(entry.highlight.color.displayName.lowercased())\(state): \(snippet(of: entry))"
+        let page = entry.pageLabel
+        let color = entry.highlight.color.displayName.lowercased()
+        let text = snippet(of: entry)
+        let comment: StaticString =
+            "Fala de um destaque do PDF. Os valores são a página, a cor e o trecho; pode haver o aviso de não localizado e de selecionado."
+        switch (entry.isLocated, isSelected) {
+        case (true, false): return String(localized: "Página \(page), \(color): \(text)", comment: comment)
+        case (true, true): return String(localized: "Página \(page), \(color), selecionado: \(text)", comment: comment)
+        case (false, false): return String(localized: "Página \(page), \(color), não localizado: \(text)", comment: comment)
+        case (false, true): return String(localized: "Página \(page), \(color), não localizado, selecionado: \(text)", comment: comment)
+        }
     }
 }

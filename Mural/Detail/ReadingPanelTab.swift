@@ -10,9 +10,9 @@ enum ReadingPanelTab: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .outline: "Sumário"
-        case .search: "Busca"
-        case .highlights: "Destaques"
+        case .outline: String(localized: "Sumário", comment: "Aba do painel de leitura")
+        case .search: String(localized: "Busca", comment: "Aba do painel de leitura")
+        case .highlights: String(localized: "Destaques", comment: "Aba do painel de leitura")
         }
     }
 

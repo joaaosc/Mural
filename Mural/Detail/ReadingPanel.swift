@@ -64,7 +64,13 @@ struct ReadingPanel: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(isSelected ? "\(tab.title), selecionada" : tab.title)
+        .accessibilityLabel(
+            isSelected
+                ? String(
+                    localized: "\(tab.title), selecionada", comment: "Fala da aba selecionada do painel de leitura; o valor é o nome da aba"
+                )
+                : tab.title
+        )
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier(tab.identifier)
     }

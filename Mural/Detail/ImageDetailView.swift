@@ -21,9 +21,16 @@ struct ImageDetailView: View {
 
     private var rows: [(label: String, value: String)] {
         let date = item.createdAt.formatted(.dateTime.day().month(.twoDigits).year())
-        guard let meta = item.imageMetadata else { return [("Data", date)] }
-        var rows = [("Resolução", meta.resolutionText), ("Tamanho", meta.fileSizeText), ("Data", date)]
-        if let profile = meta.colorProfile { rows.append(("Perfil de cor", profile)) }
+        let dateLabel = String(localized: "Data", comment: "Rótulo da data da foto, na coluna de informações")
+        guard let meta = item.imageMetadata else { return [(dateLabel, date)] }
+        var rows = [
+            (String(localized: "Resolução", comment: "Rótulo da resolução da foto, na coluna de informações"), meta.resolutionText),
+            (String(localized: "Tamanho", comment: "Rótulo do tamanho do arquivo da foto, na coluna de informações"), meta.fileSizeText),
+            (dateLabel, date),
+        ]
+        if let profile = meta.colorProfile {
+            rows.append((String(localized: "Perfil de cor", comment: "Rótulo do perfil de cor da foto, na coluna de informações"), profile))
+        }
         return rows
     }
 

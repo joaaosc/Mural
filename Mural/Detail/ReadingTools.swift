@@ -283,13 +283,21 @@ final class ReadingTools {
         case .idle:
             return ""
         case .searching where results.isEmpty:
-            return "Buscando…"
+            return String(localized: "Buscando…", comment: "Contador da busca no painel de leitura, enquanto procura")
         case .finished where results.isEmpty:
-            return "Nenhum resultado"
+            return String(localized: "Nenhum resultado", comment: "Contador da busca no painel de leitura")
         case .searching, .finished:
             let total = resultsAreCapped ? "\(results.count)+" : "\(results.count)"
-            if isBook, currentResult == nil { return results.count == 1 && !resultsAreCapped ? "1 resultado" : "\(total) resultados" }
-            return "\((currentResult ?? 0) + 1) de \(total)"
+            if isBook, currentResult == nil {
+                return resultsAreCapped
+                    ? String(
+                        localized: "\(total) resultados",
+                        comment: "Contador da busca no livro quando há mais do que o limite; o valor é o número com um +, como 100+")
+                    : String(localized: "\(results.count) resultados", comment: "Contador da busca no livro; o valor é a quantidade")
+            }
+            return String(
+                localized: "\((currentResult ?? 0) + 1) de \(total)",
+                comment: "Contador da busca. Os valores são a posição do achado atual e o total, como 3 de 12.")
         }
     }
 
@@ -376,6 +384,8 @@ final class ReadingTools {
 
     /// Onde a linha da lista diz que o achado está: a página (PDF), o capítulo (livro) ou a seção (nota).
     func place(of hit: PDFSearchHit) -> String {
-        isBook || isNote ? hit.pageLabel : "Página \(hit.pageLabel)"
+        isBook || isNote
+            ? hit.pageLabel
+            : String(localized: "Página \(hit.pageLabel)", comment: "Onde está o achado da busca no PDF; o valor é a página")
     }
 }

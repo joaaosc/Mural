@@ -84,7 +84,7 @@ struct ContactDetailView: View {
     // MARK: Valores
 
     @ViewBuilder
-    private func section(_ title: String, values: [LabeledValue], actions: [ContactAction]) -> some View {
+    private func section(_ title: LocalizedStringKey, values: [LabeledValue], actions: [ContactAction]) -> some View {
         if !values.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 Text(title).detailFont(.headline)

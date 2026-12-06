@@ -13,18 +13,27 @@ enum ReadingProgressValue: Equatable, Sendable {
     /// O que aparece na pílula.
     var text: String {
         switch self {
-        case .page(let current, let pages): "página \(current) de \(pages)"
+        case .page(let current, let pages):
+            String(localized: "página \(current) de \(pages)", comment: "Progresso na pílula de zoom: página atual e total")
         case .percent(let percent): Self.percentText(percent)
-        case .book(let chapter, let chapters, let page, let pages): "Cap. \(chapter) de \(chapters) · pág. \(page) de \(pages)"
+        case .book(let chapter, let chapters, let page, let pages):
+            String(
+                localized: "Cap. \(chapter) de \(chapters) · pág. \(page) de \(pages)",
+                comment: "Progresso do livro na pílula de zoom. Os valores são capítulo, total de capítulos, página e total de páginas.")
         }
     }
 
     /// O rótulo de acessibilidade: o texto por extenso (o do livro é o mesmo que o rodapé do leitor tinha).
     var spokenLabel: String {
         switch self {
-        case .page(let current, let pages): "Página \(current) de \(pages)"
-        case .percent(let percent): "\(percent) por cento lido"
-        case .book(let chapter, let chapters, let page, let pages): "Capítulo \(chapter) de \(chapters) · página \(page) de \(pages)"
+        case .page(let current, let pages):
+            String(localized: "Página \(current) de \(pages)", comment: "Fala do progresso no PDF: página atual e total")
+        case .percent(let percent):
+            String(localized: "\(percent) por cento lido", comment: "Fala do progresso na nota; o valor é de 0 a 100")
+        case .book(let chapter, let chapters, let page, let pages):
+            String(
+                localized: "Capítulo \(chapter) de \(chapters) · página \(page) de \(pages)",
+                comment: "Fala do progresso do livro. Os valores são capítulo, total de capítulos, página e total de páginas.")
         }
     }
 

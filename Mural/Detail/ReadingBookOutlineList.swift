@@ -40,7 +40,9 @@ struct ReadingBookOutlineList: View {
                 .padding(.bottom, 4)
             ForEach(0..<tools.bookChapterCount, id: \.self) { index in
                 ReadingPanelRow(
-                    title: "Capítulo \(index + 1)", pageNumber: nil, isSelected: index == tools.bookChapter,
+                    title: String(
+                        localized: "Capítulo \(index + 1)", comment: "Linha do sumário de um livro sem sumário; o valor é o número"),
+                    pageNumber: nil, isSelected: index == tools.bookChapter,
                     identifier: "reading-outline-row-\(index)"
                 ) {
                     tools.goToChapter(index)

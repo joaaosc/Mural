@@ -20,7 +20,9 @@ struct ReadingOutlineList: View {
                         .padding(.bottom, 4)
                     ForEach(0..<tools.pageCount, id: \.self) { index in
                         ReadingPanelRow(
-                            title: "Página \(index + 1)", pageNumber: nil,
+                            title: String(
+                                localized: "Página \(index + 1)", comment: "Linha do sumário de um PDF sem sumário; o valor é o número"),
+                            pageNumber: nil,
                             identifier: "reading-outline-row-\(index)"
                         ) {
                             tools.goToPage(index)

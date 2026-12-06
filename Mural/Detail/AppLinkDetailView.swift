@@ -57,7 +57,7 @@ struct AppLinkDetailView: View {
                 if snapshot.app == .calendar, let event = snapshot.event, !event.identifier.isEmpty {
                     // O cartão só mostra o último estado: o caminho para religar o acesso está aqui, como na página do lembrete.
                     SystemAccessPrompt(
-                        app: "Calendário", access: providers.calendar.access, pane: .calendars,
+                        app: AppleAppCatalog.shared.displayName(for: .calendar), access: providers.calendar.access, pane: .calendars,
                         request: { _ = await providers.calendar.requestAccess() })
                 }
                 HStack {
