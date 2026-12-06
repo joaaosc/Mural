@@ -43,8 +43,11 @@ struct BookCoverView: View {
     }
 
     private var accessibilityLabel: String {
-        guard let author, !author.isEmpty else { return "Livro, \(title)" }
-        return "Livro, \(title), de \(author)"
+        guard let author, !author.isEmpty else {
+            return String(localized: "Livro, \(title)", comment: "Rótulo falado da capa de um livro. O valor é o título.")
+        }
+        return String(
+            localized: "Livro, \(title), de \(author)", comment: "Rótulo falado da capa de um livro. Os valores são o título e o autor.")
     }
 
     // MARK: Páginas

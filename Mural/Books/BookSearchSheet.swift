@@ -36,8 +36,12 @@ private struct BookSearchContent: View {
     var body: some View {
         VStack(spacing: 0) {
             IntegrationSheetHeader(
-                symbol: "books.vertical", title: "Adicionar do app Livros",
-                subtitle: "Busque um livro e veja a capa antes de adicionar.")
+                symbol: "books.vertical",
+                title: String(
+                    localized: "Adicionar do app Livros",
+                    comment: "Título da folha de busca de livros. Livros é o app da Apple: use o nome dele no seu idioma."),
+                subtitle: String(
+                    localized: "Busque um livro e veja a capa antes de adicionar.", comment: "Subtítulo da folha de busca de livros"))
             Divider()
             HStack(spacing: 0) {
                 // A coluna de busca acompanha a folha: parte de 260 pt e cresce até 380 pt; o resto vai para a capa.
@@ -54,7 +58,9 @@ private struct BookSearchContent: View {
             }
             Divider()
             IntegrationSheetFooter(
-                addTitle: "Adicionar", addID: "book-search-add", canAdd: model.selected != nil, onCancel: { dismiss() },
+                addTitle: String(localized: "Adicionar", comment: "Botão que adiciona o livro escolhido ao mural"),
+                addID: "book-search-add",
+                canAdd: model.selected != nil, onCancel: { dismiss() },
                 onAdd: { if let book = model.selected { add(book) } })
         }
         .onChange(of: model.selectedID) { errorMessage = nil }
@@ -69,7 +75,8 @@ private struct BookSearchContent: View {
     private var searchColumn: some View {
         VStack(spacing: 0) {
             IntegrationSearchField(
-                prompt: "Buscar livro", text: $model.query, identifier: "book-search-field",
+                prompt: String(localized: "Buscar livro", comment: "Campo de busca da folha de livros"), text: $model.query,
+                identifier: "book-search-field",
                 onSubmit: { if let book = model.returnPressed() { add(book) } },
                 onDownArrow: {
                     guard let first = model.results.first else { return .ignored }
@@ -145,7 +152,9 @@ private struct BookSearchContent: View {
 
     private func open(_ book: BookSearchResult) {
         guard !BooksOpener.open(book.storeURL) else { return }
-        let message = "Não foi possível abrir este livro no Livros."
+        let message = String(
+            localized: "Não foi possível abrir este livro no Livros.",
+            comment: "Erro ao abrir o livro na loja. Livros é o app da Apple: use o nome dele no seu idioma.")
         errorMessage = message
         AccessibilityNotification.Announcement(message).post()
     }

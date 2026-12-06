@@ -11,9 +11,11 @@ nonisolated enum BookSearchError: Error, Equatable, Sendable {
 
     var message: String {
         switch self {
-        case .offline: "Sem conexão com a loja de livros."
-        case .rateLimited: "A loja de livros limitou os pedidos; tente de novo em instantes."
-        case .unreadable: "A loja de livros respondeu de um jeito que não deu para ler."
+        case .offline: String(localized: "Sem conexão com a loja de livros.", comment: "Erro na busca de livros")
+        case .rateLimited:
+            String(localized: "A loja de livros limitou os pedidos; tente de novo em instantes.", comment: "Erro na busca de livros")
+        case .unreadable:
+            String(localized: "A loja de livros respondeu de um jeito que não deu para ler.", comment: "Erro na busca de livros")
         }
     }
 }
