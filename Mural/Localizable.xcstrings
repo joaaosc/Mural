@@ -111,8 +111,36 @@
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@, %2$lld cartões"
+            "state" : "translated",
+            "value" : "%1$@, %#@cartoes@"
+          },
+          "substitutions" : {
+            "cartoes" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg cartão"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg cartões"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg cartões"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -209,18 +237,98 @@
 
     },
     "%lld áudios" : {
-      "comment" : "Contagem de áudios; o valor é a quantidade"
+      "comment" : "Contagem de áudios; o valor é a quantidade",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld áudio"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld áudios"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld áudios"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld cartões de app" : {
-      "comment" : "Contagem de cartões de apps da Apple; o valor é a quantidade"
+      "comment" : "Contagem de cartões de apps da Apple; o valor é a quantidade",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cartão de app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cartões de app"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cartões de app"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld cartões movidos para %@." : {
       "comment" : "Aviso falado depois de mover cartões marcados: o primeiro valor é a quantidade de cartões, o segundo o nome da pasta de destino",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld cartões movidos para %2$@."
+            "state" : "translated",
+            "value" : "%#@cartoes@ para %2$@."
+          },
+          "substitutions" : {
+            "cartoes" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg cartão movido"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg cartões movidos"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg cartões movidos"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -229,7 +337,33 @@
 
     },
     "%lld contatos" : {
-      "comment" : "Contagem de contatos; o valor é a quantidade"
+      "comment" : "Contagem de contatos; o valor é a quantidade",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld contato"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld contatos"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld contatos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld de %@" : {
       "comment" : "Contador da busca. Os valores são a posição do achado atual e o total, como 3 de 12.",
@@ -263,64 +397,532 @@
       }
     },
     "%lld diagramas não puderam ser lidos" : {
-      "comment" : "Aviso do mural; o valor é quantos diagramas não puderam ser lidos"
+      "comment" : "Aviso do mural; o valor é quantos diagramas não puderam ser lidos",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld diagrama não pôde ser lido"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld diagramas não puderam ser lidos"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld diagramas não puderam ser lidos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld faixas" : {
-      "comment" : "Quantas faixas tem o álbum; o valor é a quantidade"
+      "comment" : "Quantas faixas tem o álbum; o valor é a quantidade",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld faixa"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld faixas"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld faixas"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld imagens" : {
-      "comment" : "Contagem de imagens; o valor é a quantidade"
+      "comment" : "Contagem de imagens; o valor é a quantidade",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld imagem"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld imagens"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld imagens"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld itens" : {
-      "comment" : "Quantos itens há numa pasta; o valor é a contagem"
+      "comment" : "Quantos itens há numa pasta; o valor é a contagem",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld itens"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld itens"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld lembretes" : {
-      "comment" : "Contagem de lembretes; o valor é a quantidade"
+      "comment" : "Contagem de lembretes; o valor é a quantidade",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld lembrete"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld lembretes"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld lembretes"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld links" : {
-      "comment" : "Contagem de cartões de link; o valor é a quantidade"
+      "comment" : "Contagem de cartões de link; o valor é a quantidade",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld link"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld links"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld links"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld listas" : {
-      "comment" : "Contagem de listas de tarefas; o valor é a quantidade"
+      "comment" : "Contagem de listas de tarefas; o valor é a quantidade",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld lista"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld listas"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld listas"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld livros" : {
-      "comment" : "Contagem de livros; o valor é a quantidade"
+      "comment" : "Contagem de livros; o valor é a quantidade",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld livro"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld livros"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld livros"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld marcados em outros calendários" : {
 
     },
     "%lld murais" : {
-      "comment" : "Resumo da busca: o valor é a quantidade de murais com resultados"
+      "comment" : "Resumo da busca: o valor é a quantidade de murais com resultados",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mural"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld murais"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld murais"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld músicas" : {
-      "comment" : "Contagem de cartões de música; o valor é a quantidade"
+      "comment" : "Contagem de cartões de música; o valor é a quantidade",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld música"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld músicas"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld músicas"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld notas" : {
-      "comment" : "Contagem de notas; o valor é a quantidade"
+      "comment" : "Contagem de notas; o valor é a quantidade",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld nota"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld notas"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld notas"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld pastas" : {
-      "comment" : "Contagem de pastas; o valor é a quantidade"
+      "comment" : "Contagem de pastas; o valor é a quantidade",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld pasta"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld pastas"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld pastas"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld PDFs" : {
-      "comment" : "Contagem de PDFs; o valor é a quantidade"
+      "comment" : "Contagem de PDFs; o valor é a quantidade",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld PDF"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld PDFs"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld PDFs"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld por cento lido" : {
       "comment" : "Fala do progresso na nota; o valor é de 0 a 100"
     },
     "%lld post-its" : {
-      "comment" : "Contagem de post-its; o valor é a quantidade"
+      "comment" : "Contagem de post-its; o valor é a quantidade",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld post-it"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld post-its"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld post-its"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld referências a arquivo" : {
-      "comment" : "Contagem de referências a arquivos do Mac; o valor é a quantidade"
+      "comment" : "Contagem de referências a arquivos do Mac; o valor é a quantidade",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld referência a arquivo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld referências a arquivo"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld referências a arquivo"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld resultados" : {
-      "comment" : "Contador da busca no livro; o valor é a quantidade\nResumo da busca: o valor é a quantidade de resultados"
+      "comment" : "Contador da busca no livro; o valor é a quantidade\nResumo da busca: o valor é a quantidade de resultados",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld resultado"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld resultados"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld resultados"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld traços" : {
-      "comment" : "Fala: quantos traços de tinta o mural tem; o valor é a contagem"
+      "comment" : "Fala: quantos traços de tinta o mural tem; o valor é a contagem",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld traço"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld traços"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld traços"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld vídeos" : {
-      "comment" : "Contagem de vídeos; o valor é a quantidade"
+      "comment" : "Contagem de vídeos; o valor é a quantidade",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld vídeo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld vídeos"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld vídeos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld/%lld" : {
       "localizations" : {
@@ -336,7 +938,33 @@
 
     },
     "+%lld linhas" : {
-      "comment" : "Selo no canto de uma nota cortada; o valor é quantas linhas ficaram de fora"
+      "comment" : "Selo no canto de uma nota cortada; o valor é quantas linhas ficaram de fora",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld linha"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld linhas"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld linhas"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "1 concluído oculto" : {
 
@@ -396,7 +1024,33 @@
       "comment" : "Erro ao receber um texto do Editor do Buvard; «Editor do Buvard» é o nome do app auxiliar"
     },
     "A pasta e os %lld itens dentro dela serão removidos." : {
-      "comment" : "Aviso antes de apagar uma pasta; o valor é quantos itens há dentro, de todos os níveis"
+      "comment" : "Aviso antes de apagar uma pasta; o valor é quantos itens há dentro, de todos os níveis",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A pasta e o item dentro dela serão removidos."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A pasta e os %lld itens dentro dela serão removidos."
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A pasta e os %lld itens dentro dela serão removidos."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "A pasta selecionada não existe mais neste mural." : {
       "comment" : "Erro de importação: a pasta de destino foi apagada enquanto a pessoa escolhia"
@@ -2003,7 +2657,33 @@
 
     },
     "Importando %lld arquivos…" : {
-      "comment" : "Texto de progresso e aviso falado ao importar arquivos: o valor é a quantidade de arquivos"
+      "comment" : "Texto de progresso e aviso falado ao importar arquivos: o valor é a quantidade de arquivos",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Importando %lld arquivo…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Importando %lld arquivos…"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Importando %lld arquivos…"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Importando %lld de %lld fotos…" : {
       "comment" : "Texto de progresso ao importar fotos: o primeiro valor é a posição da foto atual, o segundo o total",
@@ -2245,7 +2925,32 @@
       "comment" : "Forma de um nó do diagrama"
     },
     "Mais %lld linhas" : {
-
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mais %lld linha"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mais %lld linhas"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mais %lld linhas"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "mais de %lld resultados" : {
       "comment" : "Resumo da busca quando a lista foi cortada: o valor é a quantidade de resultados"
@@ -3216,7 +3921,32 @@
       }
     },
     "Paleta com %lld cores" : {
-
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Paleta com %lld cor"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Paleta com %lld cores"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Paleta com %lld cores"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Panorâmica (%lld:%lld)" : {
       "comment" : "Proporção de uma foto. Os valores são largura e altura da razão.",
