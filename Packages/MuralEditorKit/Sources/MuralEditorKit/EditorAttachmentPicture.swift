@@ -21,7 +21,7 @@ enum EditorAttachmentPicture {
                 dark: render(strip.environment(\.colorScheme, .dark), size: size, label: label))
         case .image(let image, let alt):
             let view = EditorImageAttachmentView(image: image, alt: alt, cornerRadius: services.cardCornerRadius)
-            let picture = render(view, size: size, label: alt.isEmpty ? "Imagem" : alt)
+            let picture = render(view, size: size, label: alt.isEmpty ? EditorImageAttachmentView.defaultLabel : alt)
             return EmbeddedTextAttachment.Picture(light: picture, dark: picture)
         }
     }

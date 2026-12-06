@@ -7,6 +7,11 @@ struct EditorImageAttachmentView: View {
     let alt: String
     let cornerRadius: CGFloat
 
+    /// O nome da imagem para a leitura de tela quando ela não tem texto alternativo.
+    static var defaultLabel: String {
+        String(localized: "Imagem", bundle: #bundle, comment: "Nome dado pela leitura de tela a uma imagem do texto sem descrição.")
+    }
+
     var body: some View {
         Group {
             if let image {
@@ -19,7 +24,7 @@ struct EditorImageAttachmentView: View {
         }
         .frame(maxWidth: EmbeddedTextAttachment.maximumWidth, alignment: .leading)
         .clipShape(.rect(cornerRadius: cornerRadius))
-        .accessibilityLabel(alt.isEmpty ? "Imagem" : alt)
+        .accessibilityLabel(alt.isEmpty ? Self.defaultLabel : alt)
         .accessibilityAddTraits(.isImage)
     }
 }

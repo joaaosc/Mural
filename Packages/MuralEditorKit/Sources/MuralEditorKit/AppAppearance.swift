@@ -16,9 +16,14 @@ public enum AppAppearance: String, CaseIterable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
-        case .automatic: "Automática"
-        case .light: "Clara"
-        case .dark: "Escura"
+        case .automatic:
+            String(
+                localized: "Automática", bundle: #bundle,
+                comment: "Opção de aparência do app (concorda com 'aparência'): segue o macOS, claro ou escuro.")
+        case .light:
+            String(localized: "Clara", bundle: #bundle, comment: "Opção de aparência do app: sempre clara (concorda com 'aparência').")
+        case .dark:
+            String(localized: "Escura", bundle: #bundle, comment: "Opção de aparência do app: sempre escura (concorda com 'aparência').")
         }
     }
 

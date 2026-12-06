@@ -17,7 +17,10 @@ struct TextEditorToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
-            Picker("Estilo", selection: paragraph) {
+            Picker(
+                String(localized: "Estilo", bundle: #bundle, comment: "Lista de escolha do estilo do parágrafo na barra do editor."),
+                selection: paragraph
+            ) {
                 ForEach(MarkdownParagraphStyle.allCases) { style in
                     Text(MarkdownCommand.paragraph(style).title).tag(style)
                 }
@@ -25,7 +28,11 @@ struct TextEditorToolbar: ToolbarContent {
             .pickerStyle(.menu)
             // Largura fixa: o nome muda com a linha do cursor, e a barra não pode pular a cada linha.
             .frame(width: 132)
-            .help("Estilo do parágrafo: corpo, títulos (⌥⌘1 a ⌥⌘3), citação (⌘') ou bloco de código (⌥⌘C)")
+            .help(
+                String(
+                    localized: "Estilo do parágrafo: corpo, títulos (⌥⌘1 a ⌥⌘3), citação (⌘') ou bloco de código (⌥⌘C)", bundle: #bundle,
+                    comment: "Dica da lista de estilos do parágrafo. Os símbolos entre parênteses são atalhos do teclado: mantenha-os.")
+            )
             .disabled(!actions.canEdit)
             .accessibilityIdentifier("editor-toolbar-paragraph")
         }
@@ -55,33 +62,60 @@ struct TextEditorToolbar: ToolbarContent {
         }
         ToolbarSpacer(.fixed, placement: .principal)
         ToolbarItemGroup(placement: .principal) {
-            Menu("Fonte", systemImage: "textformat") {
+            Menu(
+                String(localized: "Fonte", bundle: #bundle, comment: "Menu com a letra e o tamanho do texto do editor."),
+                systemImage: "textformat"
+            ) {
                 EditorFontPickers(design: $fontDesign, size: $fontSize)
             }
-            .help("Letra e tamanho do texto do editor")
+            .help(
+                String(
+                    localized: "Letra e tamanho do texto do editor", bundle: #bundle,
+                    comment: "Dica do menu Fonte na barra do editor.")
+            )
             .accessibilityIdentifier("editor-toolbar-font")
             insertMenu
         }
         // As transformações também estão no menu Editar: são as primeiras a ir para o "»" numa janela estreita.
         ToolbarItem(placement: .principal) {
-            Menu("Transformar texto", systemImage: "ellipsis.circle") {
+            Menu(
+                String(
+                    localized: "Transformar texto", bundle: #bundle,
+                    comment: "Menu da barra do editor com as transformações do texto (arrumar espaços, maiúsculas, minúsculas)."),
+                systemImage: "ellipsis.circle"
+            ) {
                 ForEach(TextEditorWording.formats) { format in
                     Button(format.title, systemImage: format.symbolName) { actions.applyFormat(format) }
                         .accessibilityIdentifier("text-editor-format-\(format.rawValue)")
                 }
             }
             .disabled(!actions.canEdit)
-            .help("Arrumar espaços, juntar linhas, maiúsculas e minúsculas")
+            .help(
+                String(
+                    localized: "Arrumar espaços, juntar linhas, maiúsculas e minúsculas", bundle: #bundle,
+                    comment: "Dica do menu Transformar texto: lista o que ele faz.")
+            )
             .accessibilityIdentifier("text-editor-more-formats")
         }
         .visibilityPriority(.low)
         ToolbarItem(placement: .primaryAction) {
-            Button("Colar no Mural…", systemImage: "arrow.down.doc", action: actions.requestPaste)
-                .labelStyle(.titleAndIcon)
-                .buttonStyle(.borderedProminent)
-                .disabled(!actions.canPaste)
-                .help("Colar o texto num mural (⌘↩)")
-                .accessibilityIdentifier("text-editor-paste")
+            Button(
+                String(
+                    localized: "Colar no Mural…", bundle: #bundle,
+                    comment:
+                        "Botão que leva o texto do editor para um mural (o quadro do app Buvard). As reticências indicam que pede a escolha do mural."
+                ),
+                systemImage: "arrow.down.doc", action: actions.requestPaste
+            )
+            .labelStyle(.titleAndIcon)
+            .buttonStyle(.borderedProminent)
+            .disabled(!actions.canPaste)
+            .help(
+                String(
+                    localized: "Colar o texto num mural (⌘↩)", bundle: #bundle,
+                    comment: "Dica do botão Colar no Mural. 'Mural' é o quadro do app; o símbolo entre parênteses é o atalho: mantenha-o.")
+            )
+            .accessibilityIdentifier("text-editor-paste")
         }
         .visibilityPriority(.high)
     }
@@ -94,7 +128,12 @@ struct TextEditorToolbar: ToolbarContent {
     }
 
     private var insertMenu: some View {
-        Menu("Inserir", systemImage: "plus") {
+        Menu(
+            String(
+                localized: "Inserir", bundle: #bundle,
+                comment: "Menu da barra do editor que insere tabela, fotos, músicas e outros itens no texto."),
+            systemImage: "plus"
+        ) {
             ForEach([MarkdownCommand.table, .divider], id: \.self) { command in
                 Button(command.title, systemImage: command.symbolName) { formatting.perform(command) }
                     .labelStyle(.titleAndIcon)
@@ -109,7 +148,11 @@ struct TextEditorToolbar: ToolbarContent {
             }
         }
         .disabled(!actions.canEdit)
-        .help("Inserir tabela, linha divisória, fotos, músicas, lembretes, links e contatos")
+        .help(
+            String(
+                localized: "Inserir tabela, linha divisória, fotos, músicas, lembretes, links e contatos", bundle: #bundle,
+                comment: "Dica do menu Inserir da barra do editor: lista o que ele insere.")
+        )
         .accessibilityIdentifier("text-editor-insert")
     }
 

@@ -26,9 +26,14 @@ public struct TextEditorView: View {
     @AppStorage(EditorFontDesign.storageKey, store: EditorFontPreferences.store) private var fontDesign = EditorFontDesign.system
     @AppStorage(EditorFontSize.storageKey, store: EditorFontPreferences.store) private var fontSize = EditorFontSize.regular
 
-    public init(session: TextEditorSession, title: String = "Editor de texto") {
+    /// - Parameter title: o título já traduzido; sem ele, vale "Editor de texto".
+    public init(session: TextEditorSession, title: String? = nil) {
         self.session = session
-        self.title = title
+        self.title =
+            title
+            ?? String(
+                localized: "Editor de texto", bundle: #bundle,
+                comment: "Título da janela do editor de texto (lido pela leitura de tela e mostrado no menu Janela).")
     }
 
     private var services: any EditorServices {

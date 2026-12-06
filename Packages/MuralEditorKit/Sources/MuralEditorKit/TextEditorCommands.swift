@@ -28,7 +28,12 @@ public struct TextEditorMenuCommands: Commands {
                 // Na barra de menus um submenu fica sempre ligado (o `disabled` só apaga os itens de dentro): sem poder editar (modo
                 // Formatado), "Inserir" vira um item desligado, sem submenu, em vez de abrir uma lista toda apagada.
                 if actions?.canEdit == true {
-                    Menu("Inserir", systemImage: "plus") {
+                    Menu(
+                        String(
+                            localized: "Inserir", bundle: #bundle,
+                            comment: "Submenu do menu Editar que insere fotos, músicas, lembretes, links e contatos no texto."),
+                        systemImage: "plus"
+                    ) {
                         ForEach(actions?.insertions ?? TextEditorInsertion.allCases) { insertion in
                             if insertion == .finder { Divider() }
                             Button(insertion.title, systemImage: insertion.symbolName) { actions?.insert(insertion) }
@@ -36,7 +41,12 @@ public struct TextEditorMenuCommands: Commands {
                         }
                     }
                 } else {
-                    Button("Inserir", systemImage: "plus") {}
+                    Button(
+                        String(
+                            localized: "Inserir", bundle: #bundle,
+                            comment: "Submenu do menu Editar que insere fotos, músicas, lembretes, links e contatos no texto."),
+                        systemImage: "plus"
+                    ) {}
                 }
             }
             .disabled(!(actions?.canEdit ?? false))
@@ -54,9 +64,16 @@ public struct TextEditorPasteMenuItem: View {
     public init() {}
 
     public var body: some View {
-        Button("Colar no Mural…", systemImage: "arrow.down.doc") { actions?.requestPaste() }
-            .keyboardShortcut(.return, modifiers: .command)
-            .disabled(!(actions?.canPaste ?? false))
+        Button(
+            String(
+                localized: "Colar no Mural…", bundle: #bundle,
+                comment:
+                    "Botão que leva o texto do editor para um mural (o quadro do app Buvard). As reticências indicam que pede a escolha do mural."
+            ),
+            systemImage: "arrow.down.doc"
+        ) { actions?.requestPaste() }
+        .keyboardShortcut(.return, modifiers: .command)
+        .disabled(!(actions?.canPaste ?? false))
     }
 }
 
@@ -69,9 +86,11 @@ public struct TextEditorFormatCommands: Commands {
     public init() {}
 
     public var body: some Commands {
-        CommandMenu("Formatar") {
+        CommandMenu(String(localized: "Formatar", bundle: #bundle, comment: "Título do menu Formatar do Editor do Buvard.")) {
             Toggle(
-                "Mostrar formatado",
+                String(
+                    localized: "Mostrar formatado", bundle: #bundle,
+                    comment: "Item do menu Formatar: liga e desliga a exibição do texto já formatado (em vez de Markdown)."),
                 isOn: Binding(
                     get: { mode?.wrappedValue == .formatted },
                     set: { mode?.wrappedValue = MarkdownEditorMode(showsFormatted: $0) })

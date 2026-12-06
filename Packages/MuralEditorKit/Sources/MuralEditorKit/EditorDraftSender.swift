@@ -26,9 +26,20 @@ public final class EditorDraftSender {
         public var message: String? {
             switch self {
             case .idle: nil
-            case .waiting: "Escolha o mural na janela do Buvard…"
-            case .pasted(let board): "Colado em \(board)"
-            case .cancelled: "Cancelado no Buvard"
+            case .waiting:
+                String(
+                    localized: "Escolha o mural na janela do Buvard…", bundle: #bundle,
+                    comment:
+                        "Etiqueta do Editor do Buvard: espera a pessoa escolher, na janela do Buvard, o mural que recebe o texto. 'Mural' é o quadro do app."
+                )
+            case .pasted(let board):
+                String(
+                    localized: "Colado em \(board)", bundle: #bundle,
+                    comment: "Etiqueta do Editor do Buvard depois de colar o texto. O valor é o nome do mural que o recebeu.")
+            case .cancelled:
+                String(
+                    localized: "Cancelado no Buvard", bundle: #bundle,
+                    comment: "Etiqueta do Editor do Buvard: a pessoa fechou a escolha do mural no Buvard sem colar o texto.")
             case .failed(let reason): reason
             }
         }
@@ -56,11 +67,21 @@ public final class EditorDraftSender {
         self.openURL = openURL
     }
 
+    /// A falha de abrir o Buvard, a mesma nos dois pontos em que isso pode acontecer.
+    private static var couldNotOpenMural: String {
+        String(
+            localized: "Não foi possível abrir o Buvard.", bundle: #bundle,
+            comment: "Erro do Editor do Buvard: o Buvard não abriu para receber o texto.")
+    }
+
     /// Envia o documento ao Buvard. Um envio novo encerra a espera do anterior (o rascunho dele fica para a varredura).
     public func send(_ document: TextEditorDocument) {
         watch?.cancel()
         guard let outbox else {
-            status = .failed("A pasta compartilhada com o Buvard não está disponível.")
+            status = .failed(
+                String(
+                    localized: "A pasta compartilhada com o Buvard não está disponível.", bundle: #bundle,
+                    comment: "Erro do Editor do Buvard: a pasta em que o texto é entregue ao Buvard não pôde ser aberta."))
             return
         }
         let contents = TextEditorDraft.Contents(document)
@@ -73,7 +94,11 @@ public final class EditorDraftSender {
                 Self.logger.error("Rascunho não gravado: \(String(describing: error), privacy: .public)")
                 guard !Task.isCancelled else { return }
                 let advice = (error as? TextEditorDraft.Failure)?.advice
-                self?.status = .failed(advice ?? "Não foi possível preparar o texto para o Buvard.")
+                self?.status = .failed(
+                    advice
+                        ?? String(
+                            localized: "Não foi possível preparar o texto para o Buvard.", bundle: #bundle,
+                            comment: "Erro do Editor do Buvard: o texto não pôde ser gravado para seguir ao Buvard."))
                 return
             }
             // A pessoa voltou a escrever (ou enviou de novo) enquanto o rascunho era gravado: ele não vai.
@@ -83,7 +108,7 @@ public final class EditorDraftSender {
             }
             guard let pasteURL = EditorOutbox.pasteURL(for: id) else {
                 outbox.remove(id)
-                self?.status = .failed("Não foi possível abrir o Buvard.")
+                self?.status = .failed(Self.couldNotOpenMural)
                 return
             }
             do {
@@ -91,7 +116,7 @@ public final class EditorDraftSender {
             } catch {
                 Self.logger.error("O Buvard não abriu: \(error.localizedDescription, privacy: .public)")
                 outbox.remove(id)
-                self?.status = .failed("Não foi possível abrir o Buvard.")
+                self?.status = .failed(Self.couldNotOpenMural)
                 return
             }
             await self?.waitForOutcome(id, in: outbox)

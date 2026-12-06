@@ -46,11 +46,20 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
         public var advice: String? {
             switch self {
             case .tooManyImages(let count):
-                "O texto tem \(count) imagens; vão até \(TextEditorDraft.maximumImageCount) de uma vez."
+                String(
+                    localized: "O texto tem \(count) imagens; vão até \(TextEditorDraft.maximumImageCount) de uma vez.",
+                    bundle: #bundle,
+                    comment: "Aviso ao colar no Buvard: imagens demais. Os valores são quantas há no texto e o máximo permitido.")
             case .imagesTooLarge:
-                "As imagens passam de \(TextEditorDraft.maximumTotalImageBytes / 1_048_576) MB somadas."
+                String(
+                    localized: "As imagens passam de \(TextEditorDraft.maximumTotalImageBytes / 1_048_576) MB somadas.",
+                    bundle: #bundle,
+                    comment: "Aviso ao colar no Buvard: as imagens juntas são pesadas demais. O valor é o limite em MB.")
             case .textTooLarge:
-                "O texto passa de \(TextEditorDraft.maximumBytes / 1_048_576) MB; divida em partes."
+                String(
+                    localized: "O texto passa de \(TextEditorDraft.maximumBytes / 1_048_576) MB; divida em partes.",
+                    bundle: #bundle,
+                    comment: "Aviso ao colar no Buvard: o texto é grande demais. O valor é o limite em MB.")
             case .missing, .unreadable, .newerVersion, .invalidAttachment, .unreadableImage:
                 nil
             }

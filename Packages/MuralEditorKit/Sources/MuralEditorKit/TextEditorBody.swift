@@ -27,7 +27,10 @@ struct TextEditorBody: NSViewRepresentable {
         textView.minSize = NSSize(width: 0, height: 0)
         textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         textView.textContainer?.widthTracksTextView = true
-        textView.setAccessibilityLabel("Texto do cartão")
+        textView.setAccessibilityLabel(
+            String(
+                localized: "Texto do cartão", bundle: #bundle,
+                comment: "Nome do campo de texto do editor para a leitura de tela. 'Cartão' é o cartão do mural."))
 
         context.coordinator.bridge.services = context.environment.resolvedEditorServices
         context.coordinator.fonts = fonts

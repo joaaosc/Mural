@@ -90,17 +90,27 @@ nonisolated enum EditorCardWording {
     /// O nome do tipo, como a leitura de tela o diz.
     static func kindName(of card: EmbeddedCard) -> String {
         switch card {
-        case .music: "Música"
-        case .reminder: "Lembrete"
-        case .link: "Link"
-        case .contact: "Contato"
+        case .music:
+            String(localized: "Música", bundle: #bundle, comment: "Tipo de cartão embutido no texto, dito pela leitura de tela: música.")
+        case .reminder:
+            String(
+                localized: "Lembrete", bundle: #bundle, comment: "Tipo de cartão embutido no texto, dito pela leitura de tela: lembrete.")
+        case .link:
+            String(localized: "Link", bundle: #bundle, comment: "Tipo de cartão embutido no texto, dito pela leitura de tela: link da web.")
+        case .contact:
+            String(localized: "Contato", bundle: #bundle, comment: "Tipo de cartão embutido no texto, dito pela leitura de tela: contato.")
         }
     }
 
     /// "<tipo>, <título>": "Música, Abbey Road".
     static func label(for card: EmbeddedCard, title: String) -> String {
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        return name.isEmpty ? kindName(of: card) : "\(kindName(of: card)), \(name)"
+        guard !name.isEmpty else { return kindName(of: card) }
+        return String(
+            localized: "\(kindName(of: card)), \(name)", bundle: #bundle,
+            comment:
+                "Leitura de tela de um cartão embutido no texto. Os valores são o tipo (Música, Lembrete, Link ou Contato) e o título. Ex.: Música, Abbey Road."
+        )
     }
 
     /// A segunda linha da tira: o artista, a lista do lembrete, o site, a organização ou o contato da pessoa. `nil` sem o que dizer.

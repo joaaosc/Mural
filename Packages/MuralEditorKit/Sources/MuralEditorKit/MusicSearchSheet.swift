@@ -58,16 +58,31 @@ struct MusicSearchSheet: View {
     // MARK: Sem acesso
 
     private var notDetermined: some View {
-        message("Para procurar músicas, o \(services.appName) precisa de acesso ao Apple Music.", button: "Permitir acesso") {
+        message(
+            String(
+                localized: "Para procurar músicas, o \(services.appName) precisa de acesso ao Apple Music.", bundle: #bundle,
+                comment:
+                    "Folha de busca de música sem a permissão decidida. O valor é o nome do app (Buvard ou Editor do Buvard). Apple Music é o nome do app da Apple."
+            ),
+            button: String(
+                localized: "Permitir acesso", bundle: #bundle, comment: "Botão que pede ao macOS a permissão de acesso ao Apple Music.")
+        ) {
             Task { access = await catalog.requestAccess() }
         }
     }
 
     private var denied: some View {
         message(
-            "O acesso ao Apple Music está desligado. Ative o \(services.appName) em Ajustes do Sistema › Privacidade e Segurança › "
-                + "Mídia e Apple Music.",
-            button: "Abrir Ajustes do Sistema"
+            String(
+                localized:
+                    "O acesso ao Apple Music está desligado. Ative o \(services.appName) em Ajustes do Sistema › Privacidade e Segurança › Mídia e Apple Music.",
+                bundle: #bundle,
+                comment:
+                    "Folha de busca de música com a permissão negada. O valor é o nome do app. O caminho depois de 'Ative' é o do macOS: use os nomes oficiais do macOS no seu idioma (Ajustes do Sistema, Privacidade e Segurança, Mídia e Apple Music)."
+            ),
+            button: String(
+                localized: "Abrir Ajustes do Sistema", bundle: #bundle,
+                comment: "Botão que abre os Ajustes do Sistema do macOS. Use o nome oficial do app no seu idioma.")
         ) {
             catalog.openPrivacySettings()
         }
@@ -96,13 +111,18 @@ struct MusicSearchSheet: View {
 
     private var search: some View {
         VStack(spacing: 0) {
-            TextField("Procurar no Apple Music", text: $query)
-                .textFieldStyle(.roundedBorder)
-                .focused($fieldHasFocus)
-                .defaultFocus($fieldHasFocus, true)
-                .onAppear { fieldHasFocus = true }
-                .padding(10)
-                .accessibilityIdentifier("music-search-field")
+            TextField(
+                String(
+                    localized: "Procurar no Apple Music", bundle: #bundle,
+                    comment: "Campo de busca de músicas, álbuns e playlists. Apple Music é o nome do app da Apple."),
+                text: $query
+            )
+            .textFieldStyle(.roundedBorder)
+            .focused($fieldHasFocus)
+            .defaultFocus($fieldHasFocus, true)
+            .onAppear { fieldHasFocus = true }
+            .padding(10)
+            .accessibilityIdentifier("music-search-field")
             resultList.frame(maxHeight: .infinity)
         }
     }
@@ -111,15 +131,26 @@ struct MusicSearchSheet: View {
     private var resultList: some View {
         if failed {
             ContentUnavailableView(
-                "Não foi possível procurar", systemImage: "exclamationmark.triangle",
-                description: Text("Confira a conexão e tente de novo."))
+                String(
+                    localized: "Não foi possível procurar", bundle: #bundle,
+                    comment: "Título quando a busca de músicas falhou."),
+                systemImage: "exclamationmark.triangle",
+                description: Text("Confira a conexão e tente de novo.", bundle: #bundle, comment: "Dica quando a busca de músicas falhou."))
         } else if results.isEmpty {
             if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 ContentUnavailableView(
-                    "Procurar no Apple Music", systemImage: "music.note",
-                    description: Text("Digite o nome de uma música, de um álbum ou de uma playlist."))
+                    String(
+                        localized: "Procurar no Apple Music", bundle: #bundle,
+                        comment: "Campo de busca de músicas, álbuns e playlists. Apple Music é o nome do app da Apple."),
+                    systemImage: "music.note",
+                    description: Text(
+                        "Digite o nome de uma música, de um álbum ou de uma playlist.", bundle: #bundle,
+                        comment: "Dica da busca de músicas ainda sem nada digitado."))
             } else if isSearching {
-                ProgressView("Procurando…").frame(maxWidth: .infinity, maxHeight: .infinity)
+                ProgressView(
+                    String(localized: "Procurando…", bundle: #bundle, comment: "Indicador de que a busca de músicas está em andamento.")
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ContentUnavailableView.search(text: query)
             }
@@ -138,13 +169,26 @@ struct MusicSearchSheet: View {
     private var footer: some View {
         HStack {
             Spacer()
-            Button("Cancelar", role: .cancel) { dismiss() }
-                .keyboardShortcut(.cancelAction)
-            Button("Inserir", action: insert)
+            Button(
+                String(localized: "Cancelar", bundle: #bundle, comment: "Botão que fecha a busca de músicas sem inserir nada."),
+                role: .cancel
+            ) {
+                dismiss()
+            }
+            .keyboardShortcut(.cancelAction)
+            Button(String(localized: "Inserir", bundle: #bundle, comment: "Botão que insere no texto a música escolhida."), action: insert)
                 .keyboardShortcut(.defaultAction)
                 .buttonStyle(.borderedProminent)
                 .disabled(selected == nil)
-                .help(selected == nil ? "Escolha uma música, um álbum ou uma playlist na lista." : "Inserir o item escolhido")
+                .help(
+                    selected == nil
+                        ? String(
+                            localized: "Escolha uma música, um álbum ou uma playlist na lista.", bundle: #bundle,
+                            comment: "Dica do botão Inserir da busca de músicas quando nada foi escolhido.")
+                        : String(
+                            localized: "Inserir o item escolhido", bundle: #bundle,
+                            comment: "Dica do botão Inserir da busca de músicas quando há um item escolhido.")
+                )
                 .accessibilityIdentifier("music-search-insert")
         }
         .padding(12)

@@ -28,7 +28,7 @@ struct TextEditorInsertionPresenter: ViewModifier {
                 case .link:
                     // Com texto selecionado, ele vira o texto do link no Markdown; sem seleção, entra o cartão do link.
                     let wraps = document.wrapsSelectionInLink
-                    LinkInsertSheet(title: wraps ? "Transformar em link" : "Inserir link") { urls in
+                    LinkInsertSheet(title: wraps ? LinkInsertSheet.wrapTitle : LinkInsertSheet.insertTitle) { urls in
                         if wraps, let url = urls.first {
                             document.perform(.link(url))
                         } else {
@@ -46,12 +46,23 @@ struct TextEditorInsertionPresenter: ViewModifier {
                 allowedContentTypes: request == .contact ? TextEditorFileInsertion.contactTypes : TextEditorFileInsertion.allowedTypes,
                 allowsMultipleSelection: true, onCompletion: insertFiles
             )
-            .fileDialogMessage(request == .contact ? "Escolha um contato em formato vCard (.vcf)." : "Escolha imagens ou contatos (.vcf).")
+            .fileDialogMessage(
+                request == .contact
+                    ? String(
+                        localized: "Escolha um contato em formato vCard (.vcf).", bundle: #bundle,
+                        comment: "Mensagem do painel de arquivos ao inserir um contato: só arquivos vCard (.vcf) servem.")
+                    : String(
+                        localized: "Escolha imagens ou contatos (.vcf).", bundle: #bundle,
+                        comment: "Mensagem do painel de arquivos ao inserir do Finder: aceita imagens e contatos em arquivos vCard (.vcf).")
+            )
             .alert(
-                "Não foi possível inserir", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } }),
+                String(
+                    localized: "Não foi possível inserir", bundle: #bundle,
+                    comment: "Título do aviso quando arquivos ou fotos não puderam ser inseridos no texto."),
+                isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } }),
                 presenting: problem
             ) { _ in
-                Button("OK") {}
+                Button(String(localized: "OK", bundle: #bundle, comment: "Botão que fecha um aviso.")) {}
             } message: { problem in
                 Text(problem)
             }
@@ -107,8 +118,10 @@ struct TextEditorInsertionPresenter: ViewModifier {
         }
     }
 
-    /// A frase do aviso, com o número de itens que ficaram de fora.
+    /// A frase do aviso, com o número de itens que ficaram de fora (o singular é a variação por plural da chave).
     static func failureMessage(_ count: Int) -> String {
-        count == 1 ? "1 item não pôde ser lido." : "\(count) itens não puderam ser lidos."
+        String(
+            localized: "\(count) itens não puderam ser lidos.", bundle: #bundle,
+            comment: "Aviso ao inserir arquivos ou fotos: quantos itens não puderam ser lidos. O valor é a quantidade.")
     }
 }

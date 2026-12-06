@@ -13,8 +13,16 @@ public nonisolated enum MarkdownEditorMode: String, CaseIterable, Identifiable, 
 
     public var title: String {
         switch self {
-        case .markdown: "Markdown"
-        case .formatted: "Formatado"
+        case .markdown:
+            String(
+                localized: "Markdown", bundle: #bundle,
+                comment:
+                    "Modo do editor de texto em que o texto aparece como é escrito, com os símbolos do Markdown. Nome da linguagem: não traduzir."
+            )
+        case .formatted:
+            String(
+                localized: "Formatado", bundle: #bundle,
+                comment: "Modo do editor de texto em que o texto aparece já formatado (títulos, listas, negrito).")
         }
     }
 }
@@ -30,7 +38,12 @@ public struct MarkdownModePicker: View {
     }
 
     public var body: some View {
-        Picker("Exibição do texto", selection: $mode) {
+        Picker(
+            String(
+                localized: "Exibição do texto", bundle: #bundle,
+                comment: "Nome do seletor (lido pela leitura de tela) que alterna o editor entre Markdown e Formatado."),
+            selection: $mode
+        ) {
             ForEach(MarkdownEditorMode.allCases) { mode in
                 Text(mode.title).tag(mode)
             }
@@ -39,7 +52,11 @@ public struct MarkdownModePicker: View {
         .labelsHidden()
         .controlSize(.small)
         .fixedSize()
-        .help("Mostrar o texto em Markdown ou formatado")
+        .help(
+            String(
+                localized: "Mostrar o texto em Markdown ou formatado", bundle: #bundle,
+                comment: "Dica do seletor que alterna o editor entre Markdown e Formatado.")
+        )
         .accessibilityIdentifier(identifier)
     }
 }

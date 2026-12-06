@@ -389,9 +389,26 @@ public nonisolated enum MarkdownFormatter {
 
     // MARK: Blocos inseridos e link
 
-    private static let tablePlaceholder = "Coluna 1"
-    private static let tableTemplate = ["| Coluna 1 | Coluna 2 |", "| --- | --- |", "| Célula | Célula |", "| Célula | Célula |"]
-        .joined(separator: "\n")
+    /// O título da primeira coluna da tabela inserida: vem selecionado, para ser trocado ao digitar.
+    private static var tablePlaceholder: String {
+        String(
+            localized: "Coluna 1", bundle: #bundle,
+            comment:
+                "Título da primeira coluna de uma tabela nova inserida no texto, que vem selecionado para a pessoa trocá-lo. Mantenha o número."
+        )
+    }
+
+    /// A tabela nova: duas colunas e duas linhas, com os textos de exemplo no idioma de quem a insere.
+    private static var tableTemplate: String {
+        let secondColumn = String(
+            localized: "Coluna 2", bundle: #bundle,
+            comment: "Título da segunda coluna de uma tabela nova inserida no texto. Mantenha o número.")
+        let cell = String(
+            localized: "Célula", bundle: #bundle,
+            comment: "Texto de exemplo de cada célula de uma tabela nova inserida no texto.")
+        return ["| \(tablePlaceholder) | \(secondColumn) |", "| --- | --- |", "| \(cell) | \(cell) |", "| \(cell) | \(cell) |"]
+            .joined(separator: "\n")
+    }
 
     /// Põe o bloco num parágrafo próprio, separado do texto vizinho por linhas em branco (como os cartões embutidos): no lugar de uma
     /// linha vazia, ou depois da linha do cursor. Sem nada depois, deixa um parágrafo livre para continuar a escrever. Com

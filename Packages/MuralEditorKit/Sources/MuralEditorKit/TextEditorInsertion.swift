@@ -1,3 +1,4 @@
+import Foundation
 import MuralKit
 
 /// O que o botão Inserir do editor oferece: as imagens, cada tipo de cartão que uma nota pode embutir e a busca no Finder. Vale para a
@@ -14,12 +15,20 @@ public enum TextEditorInsertion: String, CaseIterable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
-        case .photos: "Fotos…"
-        case .music: "Música…"
-        case .reminder: "Lembrete…"
-        case .link: "Link…"
-        case .contact: "Contato…"
-        case .finder: "Procurar no Finder…"
+        case .photos:
+            String(localized: "Fotos…", bundle: #bundle, comment: "Item do menu Inserir: escolhe fotos para pôr no texto.")
+        case .music:
+            String(localized: "Música…", bundle: #bundle, comment: "Item do menu Inserir: procura uma música no Apple Music.")
+        case .reminder:
+            String(localized: "Lembrete…", bundle: #bundle, comment: "Item do menu Inserir: escolhe lembretes para pôr no texto.")
+        case .link:
+            String(localized: "Link…", bundle: #bundle, comment: "Item do menu Inserir: pede o endereço de um link da web.")
+        case .contact:
+            String(localized: "Contato…", bundle: #bundle, comment: "Item do menu Inserir: escolhe um contato (arquivo .vcf).")
+        case .finder:
+            String(
+                localized: "Procurar no Finder…", bundle: #bundle,
+                comment: "Item do menu Inserir: abre o painel de arquivos do Finder. Finder é o nome do app da Apple.")
         }
     }
 

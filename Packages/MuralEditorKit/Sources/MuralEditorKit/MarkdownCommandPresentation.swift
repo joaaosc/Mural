@@ -7,23 +7,42 @@ extension MarkdownCommand {
 
     public var title: String {
         switch self {
-        case .inline(.bold): "Negrito"
-        case .inline(.italic): "Itálico"
-        case .inline(.strikethrough): "Tachado"
-        case .inline(.code): "Código"
-        case .inline(.highlight): "Marca-texto"
-        case .paragraph(.body): "Corpo"
-        case .paragraph(.heading1): "Título 1"
-        case .paragraph(.heading2): "Título 2"
-        case .paragraph(.heading3): "Título 3"
-        case .paragraph(.quote): "Citação"
-        case .paragraph(.code): "Bloco de código"
-        case .list(.bullet): "Lista com marcadores"
-        case .list(.numbered): "Lista numerada"
-        case .list(.task): "Lista de tarefas"
-        case .divider: "Linha divisória"
-        case .table: "Tabela"
-        case .link: "Link…"
+        case .inline(.bold):
+            String(localized: "Negrito", bundle: #bundle, comment: "Formatação do texto: negrito.")
+        case .inline(.italic):
+            String(localized: "Itálico", bundle: #bundle, comment: "Formatação do texto: itálico.")
+        case .inline(.strikethrough):
+            String(localized: "Tachado", bundle: #bundle, comment: "Formatação do texto: tachado, com um risco no meio.")
+        case .inline(.code):
+            String(localized: "Código", bundle: #bundle, comment: "Formatação do texto: trecho de código dentro da linha.")
+        case .inline(.highlight):
+            String(localized: "Marca-texto", bundle: #bundle, comment: "Formatação do texto: marca-texto, fundo colorido.")
+        case .paragraph(.body):
+            String(localized: "Corpo", bundle: #bundle, comment: "Estilo de parágrafo: texto comum, sem título.")
+        case .paragraph(.heading1):
+            String(localized: "Título 1", bundle: #bundle, comment: "Estilo de parágrafo: título de nível 1, o maior.")
+        case .paragraph(.heading2):
+            String(localized: "Título 2", bundle: #bundle, comment: "Estilo de parágrafo: título de nível 2.")
+        case .paragraph(.heading3):
+            String(localized: "Título 3", bundle: #bundle, comment: "Estilo de parágrafo: título de nível 3.")
+        case .paragraph(.quote):
+            String(localized: "Citação", bundle: #bundle, comment: "Estilo de parágrafo: citação.")
+        case .paragraph(.code):
+            String(localized: "Bloco de código", bundle: #bundle, comment: "Estilo de parágrafo: bloco de código com várias linhas.")
+        case .list(.bullet):
+            String(localized: "Lista com marcadores", bundle: #bundle, comment: "Estilo de lista: com marcadores (bolinhas).")
+        case .list(.numbered):
+            String(localized: "Lista numerada", bundle: #bundle, comment: "Estilo de lista: numerada.")
+        case .list(.task):
+            String(localized: "Lista de tarefas", bundle: #bundle, comment: "Estilo de lista: tarefas com caixa de marcar.")
+        case .divider:
+            String(localized: "Linha divisória", bundle: #bundle, comment: "Item que insere uma linha horizontal separando o texto.")
+        case .table:
+            String(localized: "Tabela", bundle: #bundle, comment: "Item que insere uma tabela no texto.")
+        case .link:
+            String(
+                localized: "Link…", bundle: #bundle,
+                comment: "Item que transforma o texto em link da web ou insere um link; as reticências indicam que pede o endereço.")
         }
     }
 
@@ -87,7 +106,11 @@ extension MarkdownCommand {
     /// A dica do botão: o nome e o atalho, "Negrito (⌘B)".
     public var help: String {
         let name = title.hasSuffix("…") ? String(title.dropLast()) : title
-        return shortcutLabel.map { "\(name) (\($0))" } ?? name
+        return shortcutLabel.map {
+            String(
+                localized: "\(name) (\($0))", bundle: #bundle,
+                comment: "Dica de um botão do editor: o nome da ação e, entre parênteses, o atalho do teclado. Ex.: Negrito (⌘B).")
+        } ?? name
     }
 
     /// O identificador do botão na barra: `editor-toolbar-bold`, `editor-toolbar-codeblock`…
@@ -158,15 +181,22 @@ public struct MarkdownFormatMenuContent: View {
             item(.divider)
         }
         .disabled(formatting == nil)
-        Menu("Fonte", systemImage: "textformat") {
+        Menu(
+            String(localized: "Fonte", bundle: #bundle, comment: "Menu com a letra e o tamanho do texto do editor."),
+            systemImage: "textformat"
+        ) {
             EditorFontPickers(design: $fontDesign, size: $fontSize)
             Divider()
-            Button("Aumentar Letra") { if let larger = fontSize.larger { fontSize = larger } }
-                .keyboardShortcut(includesFontSizeShortcuts ? KeyboardShortcut("=", modifiers: .command) : nil)
-                .disabled(fontSize.larger == nil)
-            Button("Diminuir Letra") { if let smaller = fontSize.smaller { fontSize = smaller } }
-                .keyboardShortcut(includesFontSizeShortcuts ? KeyboardShortcut("-", modifiers: .command) : nil)
-                .disabled(fontSize.smaller == nil)
+            Button(
+                String(localized: "Aumentar Letra", bundle: #bundle, comment: "Item do menu Fonte: aumenta o tamanho da letra do editor.")
+            ) { if let larger = fontSize.larger { fontSize = larger } }
+            .keyboardShortcut(includesFontSizeShortcuts ? KeyboardShortcut("=", modifiers: .command) : nil)
+            .disabled(fontSize.larger == nil)
+            Button(
+                String(localized: "Diminuir Letra", bundle: #bundle, comment: "Item do menu Fonte: diminui o tamanho da letra do editor.")
+            ) { if let smaller = fontSize.smaller { fontSize = smaller } }
+            .keyboardShortcut(includesFontSizeShortcuts ? KeyboardShortcut("-", modifiers: .command) : nil)
+            .disabled(fontSize.smaller == nil)
         }
         .disabled(formatting == nil)
     }
@@ -193,11 +223,17 @@ struct EditorFontPickers: View {
     @Binding var size: EditorFontSize
 
     var body: some View {
-        Picker("Letra", selection: $design) {
+        Picker(
+            String(localized: "Letra", bundle: #bundle, comment: "Lista de escolha do desenho da letra do editor (Sistema, Serifa, Mono)."),
+            selection: $design
+        ) {
             ForEach(EditorFontDesign.allCases) { Text($0.title).tag($0) }
         }
         .pickerStyle(.inline)
-        Picker("Tamanho", selection: $size) {
+        Picker(
+            String(localized: "Tamanho", bundle: #bundle, comment: "Lista de escolha do tamanho da letra do editor."),
+            selection: $size
+        ) {
             ForEach(EditorFontSize.allCases) { Text($0.title).tag($0) }
         }
         .pickerStyle(.inline)

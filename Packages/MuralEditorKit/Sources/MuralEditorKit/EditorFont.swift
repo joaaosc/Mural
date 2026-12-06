@@ -12,9 +12,12 @@ public nonisolated enum EditorFontDesign: String, CaseIterable, Identifiable, Se
 
     public var title: String {
         switch self {
-        case .system: "Sistema"
-        case .serif: "Serifa"
-        case .mono: "Mono"
+        case .system:
+            String(localized: "Sistema", bundle: #bundle, comment: "Desenho da letra do editor: a fonte do sistema.")
+        case .serif:
+            String(localized: "Serifa", bundle: #bundle, comment: "Desenho da letra do editor: com serifa (New York).")
+        case .mono:
+            String(localized: "Mono", bundle: #bundle, comment: "Desenho da letra do editor: monoespaçada.")
         }
     }
 }
@@ -33,11 +36,11 @@ public nonisolated enum EditorFontSize: Int, CaseIterable, Identifiable, Sendabl
 
     public var title: String {
         switch self {
-        case .small: "Pequeno"
-        case .regular: "Padrão"
-        case .medium: "Médio"
-        case .large: "Grande"
-        case .extraLarge: "Muito grande"
+        case .small: String(localized: "Pequeno", bundle: #bundle, comment: "Tamanho da letra do editor: o menor.")
+        case .regular: String(localized: "Padrão", bundle: #bundle, comment: "Tamanho da letra do editor: o padrão do macOS.")
+        case .medium: String(localized: "Médio", bundle: #bundle, comment: "Tamanho da letra do editor: acima do padrão.")
+        case .large: String(localized: "Grande", bundle: #bundle, comment: "Tamanho da letra do editor: grande.")
+        case .extraLarge: String(localized: "Muito grande", bundle: #bundle, comment: "Tamanho da letra do editor: o maior.")
         }
     }
 
