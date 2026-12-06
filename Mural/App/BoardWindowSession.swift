@@ -84,8 +84,14 @@ enum BoardSyncApplyError: PortugueseLocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .unavailable: "O mural não está aberto nesta janela para receber o que chegou do iCloud."
-        case .saveFailed(let reason): "O que chegou do iCloud não pôde ser gravado neste Mac: \(reason)"
+        case .unavailable:
+            String(
+                localized: "O mural não está aberto nesta janela para receber o que chegou do iCloud.",
+                comment: "Erro de sincronização com o iCloud")
+        case .saveFailed(let reason):
+            String(
+                localized: "O que chegou do iCloud não pôde ser gravado neste Mac: \(reason)",
+                comment: "Erro de sincronização com o iCloud: o valor é o motivo, uma frase ou oração curta")
         }
     }
 }
@@ -327,7 +333,7 @@ final class BoardWindowSession {
     }
 
     var title: String {
-        domainSession.map { _ in workspaceTitle } ?? "Mural"
+        domainSession.map { _ in workspaceTitle } ?? Self.untitledPlaceholder
     }
 
     var currentFolderID: UUID? {
@@ -361,9 +367,21 @@ final class BoardWindowSession {
     /// ou quando o motivo é outro (restaurando, página de um item).
     var editRefusalMessage: String? {
         guard !isClosed, !canEdit, let model else { return nil }
-        if isCopyingDraft { return "O rascunho está sendo salvo. Aguarde terminar para adicionar conteúdo." }
-        if isAwaitingCloud { return "Este mural ainda está baixando do iCloud. Aguarde terminar para adicionar conteúdo." }
-        return model.isReadOnly ? "Este mural é somente leitura: não dá para adicionar conteúdo." : nil
+        if isCopyingDraft {
+            return String(
+                localized: "O rascunho está sendo salvo. Aguarde terminar para adicionar conteúdo.",
+                comment: "Aviso ao colar ou soltar num mural cujo rascunho está sendo salvo")
+        }
+        if isAwaitingCloud {
+            return String(
+                localized: "Este mural ainda está baixando do iCloud. Aguarde terminar para adicionar conteúdo.",
+                comment: "Aviso ao colar ou soltar num mural que ainda baixa do iCloud")
+        }
+        return model.isReadOnly
+            ? String(
+                localized: "Este mural é somente leitura: não dá para adicionar conteúdo.",
+                comment: "Aviso ao colar ou soltar num mural somente leitura")
+            : nil
     }
 
     /// Pasta nova vale no mural e dentro de pastas, até o último nível permitido pelo domínio.
@@ -377,7 +395,11 @@ final class BoardWindowSession {
         manifestName
     }
 
-    private(set) var manifestName = "Mural"
+    private(set) var manifestName = BoardWindowSession.untitledPlaceholder
+    /// O que a janela mostra como título até o mural carregar e trazer o nome verdadeiro.
+    private static var untitledPlaceholder: String {
+        String(localized: "Mural", comment: "Título provisório da janela até o mural carregar; «mural» é o quadro de cartões")
+    }
     /// Datas do manifesto, lidas ao abrir o mural (a janela de informações as mostra).
     private(set) var manifestCreatedAt: Date?
     private(set) var manifestUpdatedAt: Date?
@@ -431,7 +453,9 @@ final class BoardWindowSession {
                 return true
             }
             guard closed != nil else {
-                error = "O mural ainda está sendo gravado pela aba que fechou. Tente de novo em instantes."
+                error = String(
+                    localized: "O mural ainda está sendo gravado pela aba que fechou. Tente de novo em instantes.",
+                    comment: "Erro ao abrir um mural que a aba anterior ainda está gravando")
                 return
             }
         }
@@ -942,7 +966,10 @@ final class BoardWindowSession {
             }
             await operation()
             // O aviso sai quando a tarefa de fato parou, não no clique; o fechamento da janela também cancela e não fala.
-            if Task.isCancelled, let self, !self.windowCloseHandled { self.announceImport("Importação cancelada") }
+            if Task.isCancelled, let self, !self.windowCloseHandled {
+                self.announceImport(
+                    String(localized: "Importação cancelada", comment: "Aviso falado quando a pessoa cancela uma importação"))
+            }
         }
     }
 
@@ -959,8 +986,12 @@ final class BoardWindowSession {
         // Já cancelada, ela só espera o item em curso voltar: pedir para cancelar de novo não ajudaria.
         error =
             photoImportTask.isCancelled
-            ? "A importação anterior ainda está sendo cancelada. Espere um instante e tente de novo."
-            : "Uma importação já está em andamento. Espere ela terminar ou cancele-a antes de importar de novo."
+            ? String(
+                localized: "A importação anterior ainda está sendo cancelada. Espere um instante e tente de novo.",
+                comment: "Aviso ao tentar importar enquanto a importação anterior termina de ser cancelada")
+            : String(
+                localized: "Uma importação já está em andamento. Espere ela terminar ou cancele-a antes de importar de novo.",
+                comment: "Aviso ao tentar importar enquanto outra importação está em andamento")
         if let error { announceImport(error) }
         return true
     }
@@ -970,9 +1001,11 @@ final class BoardWindowSession {
     func cancelImport() {
         guard let photoImportTask, !photoImportTask.isCancelled else { return }
         photoImportTask.cancel()
-        importProgress = "Cancelando a importação…"
+        importProgress = String(
+            localized: "Cancelando a importação…", comment: "Texto de progresso depois de pedir o cancelamento de uma importação")
         isCancellingImport = true
-        announceImport("Cancelando a importação")
+        announceImport(
+            String(localized: "Cancelando a importação", comment: "Aviso falado depois de pedir o cancelamento de uma importação"))
     }
 
     /// Importa os arquivos escolhidos no painel; a importação inteira é uma entrada do desfazer ("Importar Arquivos").
@@ -985,12 +1018,16 @@ final class BoardWindowSession {
             destination.presentationEpoch == presentationEpoch,
             let model
         else {
-            error = "A importação foi descartada porque o mural mudou enquanto o painel estava aberto."
+            error = String(
+                localized: "A importação foi descartada porque o mural mudou enquanto o painel estava aberto.",
+                comment: "Erro de importação: o mural mudou enquanto o painel de escolher arquivos estava aberto")
             return
         }
 
         guard destination.folderID.map({ model.item(id: $0)?.kind == .folder }) ?? true else {
-            error = "A pasta selecionada não existe mais neste mural."
+            error = String(
+                localized: "A pasta selecionada não existe mais neste mural.",
+                comment: "Erro de importação: a pasta de destino foi apagada enquanto a pessoa escolhia")
             return
         }
 
@@ -1000,7 +1037,9 @@ final class BoardWindowSession {
             return
         }
 
-        let progress = urls.count == 1 ? "Importando 1 arquivo…" : "Importando \(urls.count) arquivos…"
+        let progress = String(
+            localized: "Importando \(urls.count) arquivos…",
+            comment: "Texto de progresso e aviso falado ao importar arquivos: o valor é a quantidade de arquivos")
         importProgress = progress
         announceImport(progress)
         defer { importProgress = nil }
@@ -1016,13 +1055,17 @@ final class BoardWindowSession {
         }
         guard !isClosed, boardID == destination.boardID else {
             model.discard(prepared)
-            error = "A importação foi descartada porque o mural mudou enquanto o painel estava aberto."
+            error = String(
+                localized: "A importação foi descartada porque o mural mudou enquanto o painel estava aberto.",
+                comment: "Erro de importação: o mural mudou enquanto o painel de escolher arquivos estava aberto")
             return
         }
         let created = model.commit(prepared, into: destination.folderID, at: destination.anchor)
         recordCreation("Importar Arquivos", items: Set(created.map(\.id)))
         // Sem cartão novo (tudo falhou, mural só para ver) o aviso de erro já fala; "concluída" contradiria.
-        if !created.isEmpty { announceImport("Importação concluída") }
+        if !created.isEmpty {
+            announceImport(String(localized: "Importação concluída", comment: "Aviso falado quando uma importação termina"))
+        }
         captureBoardIfNeeded()
     }
 
@@ -1038,22 +1081,33 @@ final class BoardWindowSession {
             destination.presentationEpoch == presentationEpoch,
             let model
         else {
-            error = "A importação foi descartada porque o mural mudou enquanto o seletor estava aberto."
+            error = String(
+                localized: "A importação foi descartada porque o mural mudou enquanto o seletor estava aberto.",
+                comment: "Erro de importação: o mural mudou enquanto o seletor de fotos estava aberto")
             return
         }
         guard destination.folderID.map({ model.item(id: $0)?.kind == .folder }) ?? true else {
-            error = "A pasta selecionada não existe mais neste mural."
+            error = String(
+                localized: "A pasta selecionada não existe mais neste mural.",
+                comment: "Erro de importação: a pasta de destino foi apagada enquanto a pessoa escolhia")
             return
         }
 
-        announceImport(items.count == 1 ? "Importando 1 foto" : "Importando \(items.count) fotos")
+        announceImport(
+            items.count == 1
+                ? String(localized: "Importando 1 foto", comment: "Aviso falado ao começar a importar uma foto ou vídeo")
+                : String(
+                    localized: "Importando \(items.count) fotos",
+                    comment: "Aviso falado ao começar a importar fotos: o valor é a quantidade"))
         defer { importProgress = nil }
         let operationID = UUID()
         let stagingDirectory: URL
         do {
             stagingDirectory = try await PhotoImportStaging.directory(for: operationID)
         } catch {
-            model.lastError = "Não foi possível preparar a importação de Fotos."
+            model.lastError = String(
+                localized: "Não foi possível preparar a importação de Fotos.",
+                comment: "Erro de importação do app Fotos; «Fotos» é o nome do app da Apple")
             return
         }
         PhotoImportCleanup.register(stagingDirectory)
@@ -1077,7 +1131,12 @@ final class BoardWindowSession {
         for (index, pickerItem) in items.enumerated() {
             do {
                 try Task.checkCancellation()
-                importProgress = items.count == 1 ? "Importando 1 foto…" : "Importando \(index + 1) de \(items.count) fotos…"
+                importProgress =
+                    items.count == 1
+                    ? String(localized: "Importando 1 foto…", comment: "Texto de progresso ao importar uma foto ou vídeo")
+                    : String(
+                        localized: "Importando \(index + 1) de \(items.count) fotos…",
+                        comment: "Texto de progresso ao importar fotos: o primeiro valor é a posição da foto atual, o segundo o total")
                 guard
                     let contentType = pickerItem.supportedContentTypes.first(where: {
                         ContentClassifier.kind(for: $0) == .image || ContentClassifier.kind(for: $0) == .video
@@ -1161,7 +1220,9 @@ final class BoardWindowSession {
             model.commit(prepared, into: destination.folderID, at: destination.anchor)
         }
         recordCreation("Importar Fotos", items: Set(created.map(\.id)))
-        if !created.isEmpty { announceImport("Importação concluída") }
+        if !created.isEmpty {
+            announceImport(String(localized: "Importação concluída", comment: "Aviso falado quando uma importação termina"))
+        }
         let allFailures = failures + prepared.failures
         if !allFailures.isEmpty {
             // As falhas anteriores já trazem o motivo no próprio texto.
@@ -1208,20 +1269,25 @@ final class BoardWindowSession {
         let prepared: BoardModel.PreparedImport
         switch content {
         case .files(let urls):
-            let progress = urls.count == 1 ? "Importando 1 arquivo…" : "Importando \(urls.count) arquivos…"
+            let progress = String(
+                localized: "Importando \(urls.count) arquivos…",
+                comment: "Texto de progresso e aviso falado ao importar arquivos: o valor é a quantidade de arquivos")
             importProgress = progress
             announceImport(progress)
             prepared = await model.prepareFiles(urls, parentID: folderID)
         case .data(let data, let fileExtension, let kind, let title):
-            importProgress = "Importando 1 arquivo…"
-            announceImport("Importando 1 arquivo…")
+            let progress = String(localized: "Importando 1 arquivo…", comment: "Texto de progresso e aviso falado ao importar um arquivo")
+            importProgress = progress
+            announceImport(progress)
             prepared = await model.prepareData(
                 data, fileExtension: fileExtension, kind: kind, title: title, parentID: folderID)
         case .imageNeedingConversion(let data):
-            importProgress = "Importando 1 arquivo…"
-            announceImport("Importando 1 arquivo…")
+            let progress = String(localized: "Importando 1 arquivo…", comment: "Texto de progresso e aviso falado ao importar um arquivo")
+            importProgress = progress
+            announceImport(progress)
             guard let png = await PasteboardImporter.pngData(from: data) else {
-                model.lastError = "A imagem copiada não pôde ser lida."
+                model.lastError = String(
+                    localized: "A imagem copiada não pôde ser lida.", comment: "Erro ao colar uma imagem que não pôde ser convertida")
                 return
             }
             prepared = await model.prepareData(
@@ -1229,7 +1295,9 @@ final class BoardWindowSession {
         case .links(let drafts):
             let created = withAnimation(animation) { model.importLinks(drafts, into: folderID, at: anchor) }
             if created.isEmpty {
-                model.lastError = "Nenhum dos endereços copiados pôde virar um cartão."
+                model.lastError = String(
+                    localized: "Nenhum dos endereços copiados pôde virar um cartão.",
+                    comment: "Erro ao colar endereços da web que não viraram cartão")
             }
             recordCreation("Importar Links", items: Set(created.map(\.id)))
             captureBoardIfNeeded()
@@ -1239,12 +1307,18 @@ final class BoardWindowSession {
             if let created {
                 recordCreation("Importar Texto", items: [created.id])
             } else {
-                model.lastError = "O texto copiado não tem conteúdo para virar um cartão."
+                model.lastError = String(
+                    localized: "O texto copiado não tem conteúdo para virar um cartão.",
+                    comment: "Erro ao colar um texto vazio ou só com espaços")
             }
             captureBoardIfNeeded()
             return
         case .nothing:
-            model.lastError = "Não há nada copiado que o Buvard aceite. Copie texto, uma imagem, arquivos ou um endereço."
+            model.lastError = String(
+                localized: "Não há nada copiado que o Buvard aceite. Copie texto, uma imagem, arquivos ou um endereço.",
+                comment:
+                    "Erro ao colar quando a área de transferência está vazia ou só tem tipos que o app não aceita; «Buvard» é o nome do app"
+            )
             return
         }
         if let beforePastedImportCommit {
@@ -1259,7 +1333,9 @@ final class BoardWindowSession {
             model.commit(prepared, into: folderID, at: anchor)
         }
         recordCreation("Importar Arquivos", items: Set(created.map(\.id)))
-        if !created.isEmpty { announceImport("Importação concluída") }
+        if !created.isEmpty {
+            announceImport(String(localized: "Importação concluída", comment: "Aviso falado quando uma importação termina"))
+        }
         captureBoardIfNeeded()
     }
 
@@ -1304,7 +1380,7 @@ final class BoardWindowSession {
         }
         captureBoardIfNeeded()
         if result.contains(where: { $0 == nil }) {
-            model.lastError = "A imagem colada não pôde ser lida."
+            model.lastError = String(localized: "A imagem colada não pôde ser lida.", comment: "Erro ao colar uma imagem numa nota")
         }
         return result
     }
@@ -1455,7 +1531,9 @@ final class BoardWindowSession {
             model.updateReminder(itemID, with: updated)
         } catch {
             guard !isClosed, presentationEpoch == epoch else { return }
-            model.lastError = "Não foi possível marcar o lembrete no app Lembretes."
+            model.lastError = String(
+                localized: "Não foi possível marcar o lembrete no app Lembretes.",
+                comment: "Erro ao marcar um lembrete como feito; «Lembretes» é o nome do app da Apple")
             // Sem gravar, o cartão tem de mostrar o que o app Lembretes tem agora (ele pode ter mudado ou sumido).
             await refreshReminders()
         }
@@ -1575,7 +1653,9 @@ final class BoardWindowSession {
         if let item = model.importText(paste.text, as: kind, into: paste.folderID, at: paste.anchor) {
             recordCreation("Colar no Mural", items: [item.id])
         } else {
-            model.lastError = "O texto colado não tem conteúdo para virar um cartão."
+            model.lastError = String(
+                localized: "O texto colado não tem conteúdo para virar um cartão.",
+                comment: "Erro ao colar um texto vazio ou só com espaços no mural")
         }
         captureBoardIfNeeded()
     }
@@ -1666,12 +1746,15 @@ final class BoardWindowSession {
         guard commitNoteDraft(for: itemID) else {
             editingItemID = nil
             if noteDrafts[itemID] != nil { draftNeedingCopyItemIDs.insert(itemID) }
-            let reason =
+            let message =
                 model?.isReadOnly == true
-                ? "O mural está em modo somente leitura."
-                : "O cartão não está mais disponível para edição."
-
-            let message = "\(reason) O rascunho foi mantido nesta janela; copie-o antes de fechar."
+                ? String(
+                    localized: "O mural está em modo somente leitura. O rascunho foi mantido nesta janela; copie-o antes de fechar.",
+                    comment: "Aviso ao sair da edição de uma nota que não pôde ser gravada")
+                : String(
+                    localized:
+                        "O cartão não está mais disponível para edição. O rascunho foi mantido nesta janela; copie-o antes de fechar.",
+                    comment: "Aviso ao sair da edição de uma nota cujo cartão sumiu")
             if let model {
                 model.lastError = message
             } else {
@@ -1704,12 +1787,16 @@ final class BoardWindowSession {
                 continue
             }
             if noteDrafts[itemID] != nil { draftNeedingCopyItemIDs.insert(itemID) }
-            let reason =
+            let message =
                 model?.isReadOnly == true
-                ? "O mural está em modo somente leitura."
-                : "O cartão não está mais disponível para edição."
-
-            let message = "\(reason) Os rascunhos não gravados foram mantidos nesta janela; copie-os antes de fechar."
+                ? String(
+                    localized:
+                        "O mural está em modo somente leitura. Os rascunhos não gravados foram mantidos nesta janela; copie-os antes de fechar.",
+                    comment: "Aviso quando os rascunhos de notas não puderam ser gravados num mural somente leitura")
+                : String(
+                    localized:
+                        "O cartão não está mais disponível para edição. Os rascunhos não gravados foram mantidos nesta janela; copie-os antes de fechar.",
+                    comment: "Aviso quando os rascunhos de notas não puderam ser gravados porque um cartão sumiu")
             if let model {
                 model.lastError = message
             } else {
@@ -1749,7 +1836,9 @@ final class BoardWindowSession {
     var allNoteDraftText: String? {
         let texts = noteDrafts.keys.sorted { $0.uuidString < $1.uuidString }.compactMap { id -> String? in
             guard let draft = noteDrafts[id] else { return nil }
-            return "Título: \(draft.title)\nTexto: \(draft.text)\nCor: \(draft.color.rawValue)"
+            return String(
+                localized: "Título: \(draft.title)\nTexto: \(draft.text)\nCor: \(draft.color.displayName)",
+                comment: "Texto de resgate de uma nota não gravada: o título, o texto e o nome da cor do post-it, cada um numa linha")
         }
         return texts.isEmpty ? nil : texts.joined(separator: "\n\n---\n\n")
     }
@@ -1793,7 +1882,8 @@ final class BoardWindowSession {
             route == capturedRoute,
             boardID == capturedBoardID
         else {
-            error = "Não foi possível preparar o mural para exportação."
+            error = String(
+                localized: "Não foi possível preparar o mural para exportação.", comment: "Erro ao exportar uma cópia do mural")
             return
         }
         let capturedGeneration = generation
@@ -1804,7 +1894,9 @@ final class BoardWindowSession {
                 previewsDirectory: LaunchConfiguration.linkPreviewsDirectory(for: capturedBoardID))
             guard boardID == capturedBoardID, generation == capturedGeneration else {
                 try? await registry.library.cleanupTransfer(packageURL)
-                error = "A exportação foi cancelada porque o mural mudou."
+                error = String(
+                    localized: "A exportação foi cancelada porque o mural mudou.",
+                    comment: "Erro ao exportar uma cópia: o mural mudou durante o preparo")
                 return
             }
             exportTransfer = MuralExportTransfer(
@@ -1816,7 +1908,15 @@ final class BoardWindowSession {
             exportDocument = MuralPackageDocument(stagingURL: packageURL)
             isExporterPresented = true
         } catch let exportError {
-            self.error = "Não foi possível preparar a cópia do mural: \(ErrorMessage.message(for: exportError))"
+            self.error =
+                ErrorMessage.specificMessage(for: exportError).map {
+                    String(
+                        localized: "Não foi possível preparar a cópia do mural: \($0)",
+                        comment: "Erro ao preparar uma cópia do mural: o valor é o motivo, uma frase completa")
+                }
+                ?? String(
+                    localized: "Não foi possível preparar a cópia do mural.",
+                    comment: "Erro ao preparar uma cópia do mural, sem motivo conhecido")
         }
     }
 
@@ -1836,7 +1936,15 @@ final class BoardWindowSession {
         do {
             try await cleanupTransferOperation(transfer.packageURL)
         } catch let cleanupError {
-            self.error = "Não foi possível apagar os arquivos temporários da cópia: \(ErrorMessage.message(for: cleanupError))"
+            self.error =
+                ErrorMessage.specificMessage(for: cleanupError).map {
+                    String(
+                        localized: "Não foi possível apagar os arquivos temporários da cópia: \($0)",
+                        comment: "Erro ao limpar os arquivos temporários de uma cópia do mural: o valor é o motivo, uma frase completa")
+                }
+                ?? String(
+                    localized: "Não foi possível apagar os arquivos temporários da cópia.",
+                    comment: "Erro ao limpar os arquivos temporários de uma cópia do mural, sem motivo conhecido")
             return
         }
         let completedResult = pendingSaveCopyResult
@@ -1845,9 +1953,11 @@ final class BoardWindowSession {
         exportDocument = nil
         error = nil
         if case .some(.failure) = completedResult {
-            error = "Não foi possível salvar a cópia do mural."
+            error = String(localized: "Não foi possível salvar a cópia do mural.", comment: "Erro ao salvar uma cópia do mural")
         } else if completedResult != nil {
-            notice = SessionNotice(title: "Cópia salva", message: "A cópia do mural foi salva.")
+            notice = SessionNotice(
+                title: String(localized: "Cópia salva", comment: "Título do aviso de que a cópia do mural foi salva"),
+                message: String(localized: "A cópia do mural foi salva.", comment: "Mensagem do aviso de que a cópia do mural foi salva"))
         }
     }
 
@@ -1890,13 +2000,24 @@ final class BoardWindowSession {
             markClosed()
             // A música continua tocando: a fonte passa a apontar para o mural salvo.
             musicPlayback.moveSource(from: boardID, to: promoted, title: name)
-            notice = SessionNotice(title: "Mural salvo", message: "O rascunho agora é um mural salvo.")
+            notice = SessionNotice(
+                title: String(localized: "Mural salvo", comment: "Título do aviso de que o rascunho virou um mural salvo"),
+                message: String(
+                    localized: "O rascunho agora é um mural salvo.", comment: "Mensagem do aviso de que o rascunho virou um mural salvo"))
             return promoted
         } catch let promotionError {
             isCopyingDraft = false
             model?.isReadOnly = isViewOnly
             model?.lastError = errorBeforePromotion
-            self.error = "Não foi possível salvar o rascunho: \(ErrorMessage.message(for: promotionError))"
+            self.error =
+                ErrorMessage.specificMessage(for: promotionError).map {
+                    String(
+                        localized: "Não foi possível salvar o rascunho: \($0)",
+                        comment: "Erro ao transformar o rascunho em mural salvo: o valor é o motivo, uma frase completa")
+                }
+                ?? String(
+                    localized: "Não foi possível salvar o rascunho.",
+                    comment: "Erro ao transformar o rascunho em mural salvo, sem motivo conhecido")
             return nil
         }
     }
@@ -1907,7 +2028,9 @@ final class BoardWindowSession {
         let name = Self.normalizedName(requestedName)
         // A folha já bloqueia o nome; esta trava cobre quem chamar por outro caminho. O nome que chega do iCloud não passa aqui.
         if let issue = BoardName.issue(in: name) {
-            error = "Não foi possível renomear o mural: \(issue.message)"
+            error = String(
+                localized: "Não foi possível renomear o mural: \(issue.message)",
+                comment: "Erro ao renomear o mural: o valor é o motivo, uma frase completa (nome vazio, longo demais, etc.)")
             return
         }
         guard !isClosed, let domainSession else { return }
@@ -1928,7 +2051,12 @@ final class BoardWindowSession {
                     self.onPersisted?(persisted.board, false)
                 }
             } catch let renameError {
-                self.error = "Não foi possível renomear o mural: \(ErrorMessage.message(for: renameError))"
+                self.error =
+                    ErrorMessage.specificMessage(for: renameError).map {
+                        String(
+                            localized: "Não foi possível renomear o mural: \($0)",
+                            comment: "Erro ao renomear o mural: o valor é o motivo, uma frase completa")
+                    } ?? String(localized: "Não foi possível renomear o mural.", comment: "Erro ao renomear o mural, sem motivo conhecido")
             }
             self.isDirty = await domainSession.isDirty
         }
@@ -2029,7 +2157,11 @@ final class BoardWindowSession {
             draftNeedingCopyItemIDs = previousCopyIDs
             // Gravação suspensa (diagrama que não foi lido): a recusa não passa sozinha, e o coordenador não refaz a busca à toa.
             if model.isPersistenceSuspended { throw BoardSyncHostError.persistenceSuspended }
-            throw BoardSyncApplyError.saveFailed(model.lastError ?? "o mural não pôde ser trocado")
+            throw BoardSyncApplyError.saveFailed(
+                model.lastError
+                    ?? String(
+                        localized: "o mural não pôde ser trocado",
+                        comment: "Motivo, em minúsculas, que completa o erro de gravação do que veio do iCloud"))
         }
 
         let remainingIDs = Set(merged.items.map(\.id))
@@ -2047,7 +2179,10 @@ final class BoardWindowSession {
         }
         let stillDirty = await domainSession.isDirty
         if autosaveFailed || stillDirty {
-            throw BoardSyncApplyError.saveFailed("o mural continua com mudanças sem gravar")
+            throw BoardSyncApplyError.saveFailed(
+                String(
+                    localized: "o mural continua com mudanças sem gravar",
+                    comment: "Motivo, em minúsculas, que completa o erro de gravação do que veio do iCloud"))
         }
     }
 
@@ -2296,7 +2431,9 @@ final class BoardWindowSession {
 
     /// O aviso de quem tenta escrever enquanto o rascunho vira mural salvo.
     private func refuseEditDuringPromotion() {
-        model?.lastError = "O rascunho está sendo salvo. Aguarde terminar para editar."
+        model?.lastError = String(
+            localized: "O rascunho está sendo salvo. Aguarde terminar para editar.",
+            comment: "Aviso ao tentar escrever enquanto o rascunho vira mural salvo")
     }
 
     /// Publica drafts no BoardModel antes de capturar o snapshot. A operação é
@@ -2326,8 +2463,9 @@ final class BoardWindowSession {
     }
 
     /// O nome de apagar um cartão no menu Editar.
-    private func deleteActionName(for itemID: UUID) -> String {
-        model?.item(id: itemID)?.kind == .folder ? "Apagar Pasta" : "Apagar Cartão"
+    private func deleteActionName(for itemID: UUID) -> LocalizedStringResource {
+        if model?.item(id: itemID)?.kind == .folder { return "Apagar Pasta" }
+        return "Apagar Cartão"
     }
 
     /// Apaga sem passar pelo desfazer: o cartão novo que ficou vazio some como se não tivesse sido criado.
@@ -2403,7 +2541,7 @@ final class BoardWindowSession {
             guard let reverse, let undoManager else { return }
             session.registerUndo(of: reverse, in: undoManager, animation: animation)
         }
-        undoManager.setActionName("Organizar Mural")
+        undoManager.setActionName(String(localized: "Organizar Mural", comment: "Nome da ação no menu Editar (Desfazer Organizar Mural)"))
     }
 
     // MARK: Desfazer
@@ -2432,6 +2570,18 @@ final class BoardWindowSession {
     /// As ligações dos cartões citados entram sozinhas no retrato: apagar um cartão e desfazer devolve o cartão e as ligações dele.
     @discardableResult
     func recordUndo<Result>(
+        _ name: LocalizedStringResource, items: Set<UUID> = [], freeTexts: Set<UUID> = [], strokes: Set<UUID> = [],
+        connectors: Set<UUID> = [], diagrams: Set<UUID> = [], includingContents: Bool = false, _ change: () -> Result
+    ) -> Result {
+        recordUndo(
+            String(localized: name), items: items, freeTexts: freeTexts, strokes: strokes, connectors: connectors,
+            diagrams: diagrams, includingContents: includingContents, change)
+    }
+
+    /// A mesma entrada com o nome já em texto (de uma fonte que não é literal). O literal prefere a versão traduzível acima.
+    @_disfavoredOverload
+    @discardableResult
+    func recordUndo<Result>(
         _ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = [], strokes: Set<UUID> = [],
         connectors: Set<UUID> = [], diagrams: Set<UUID> = [], includingContents: Bool = false, _ change: () -> Result
     ) -> Result {
@@ -2446,6 +2596,16 @@ final class BoardWindowSession {
 
     /// Põe na pilha de desfazer a criação destes cartões, textos, traços ou ligações, que já estão no mural: desfazer os apaga,
     /// refazer os devolve. `reveals: false` quando quem chama já levou (ou vai levar) o mural até o cartão novo.
+    func recordCreation(
+        _ name: LocalizedStringResource, items: Set<UUID> = [], freeTexts: Set<UUID> = [], strokes: Set<UUID> = [],
+        connectors: Set<UUID> = [], reveals: Bool = true
+    ) {
+        recordCreation(
+            String(localized: name), items: items, freeTexts: freeTexts, strokes: strokes, connectors: connectors, reveals: reveals)
+    }
+
+    /// A mesma entrada com o nome já em texto (de uma fonte que não é literal). O literal prefere a versão traduzível acima.
+    @_disfavoredOverload
     func recordCreation(
         _ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = [], strokes: Set<UUID> = [], connectors: Set<UUID> = [],
         reveals: Bool = true
@@ -2489,7 +2649,7 @@ final class BoardWindowSession {
             shapeCreationTokens[id] = nil
             undoShapeCreation(id)
         }
-        undoManager.setActionName("Desenhar")
+        undoManager.setActionName(String(localized: "Desenhar", comment: "Nome da ação no menu Editar (Desfazer Desenhar)"))
     }
 
     /// A forma ainda tem a entrada "Desenhar" na pilha (sem desfazer quando ela foi solta, não tem).
@@ -2567,8 +2727,14 @@ final class BoardWindowSession {
             // Tudo que a ação mudou já mudou de novo (aqui ou no iCloud): não há caminho de volta para registrar. O mural só para
             // ver já avisou pelo próprio `revert`.
             if !model.isReadOnly, !model.isPersistenceSuspended {
-                let verb = undoManager?.isRedoing == true ? "refazer" : "desfazer"
-                model.lastError = "Nada para \(verb) em “\(name)”: o que essa ação mudou já foi alterado depois."
+                model.lastError =
+                    undoManager?.isRedoing == true
+                    ? String(
+                        localized: "Nada para refazer em “\(name)”: o que essa ação mudou já foi alterado depois.",
+                        comment: "Aviso ao refazer: o valor é o nome da ação do menu Editar")
+                    : String(
+                        localized: "Nada para desfazer em “\(name)”: o que essa ação mudou já foi alterado depois.",
+                        comment: "Aviso ao desfazer: o valor é o nome da ação do menu Editar")
             }
             return
         }
@@ -2741,7 +2907,12 @@ final class BoardWindowSession {
         let itemIDs = currentSelection
         selectedItemIDs = []
         guard let first = itemIDs.first else { return }
-        let name = itemIDs.count == 1 ? deleteActionName(for: first) : "Apagar Cartões"
+        let name: LocalizedStringResource
+        if itemIDs.count == 1 {
+            name = deleteActionName(for: first)
+        } else {
+            name = "Apagar Cartões"
+        }
         let departing = departureSnapshots(of: itemIDs)
         recordUndo(name, items: itemIDs, includingContents: true) {
             for itemID in itemIDs {
@@ -2825,7 +2996,12 @@ final class BoardWindowSession {
     func moveUp(_ itemID: UUID) {
         guard !isClosed else { return }
         let parentID = model?.item(id: itemID)?.parentID
-        let name = parentID.flatMap { model?.item(id: $0)?.parentID } == nil ? "Mover para o Mural" : "Mover para a Pasta de Cima"
+        let name: LocalizedStringResource
+        if parentID.flatMap({ model?.item(id: $0)?.parentID }) == nil {
+            name = "Mover para o Mural"
+        } else {
+            name = "Mover para a Pasta de Cima"
+        }
         recordUndo(name, items: [itemID]) { model?.moveUp(itemID) }
         canonicalizeWorkspaceAfterContentMutation()
         captureBoardIfNeeded()
@@ -2841,8 +3017,9 @@ final class BoardWindowSession {
     }
 
     /// O nome da ação de cor no menu Editar.
-    private static func colorActionName(_ color: TagColor?) -> String {
-        color == nil ? "Remover Cor" : "Mudar Cor"
+    private static func colorActionName(_ color: TagColor?) -> LocalizedStringResource {
+        if color == nil { return "Remover Cor" }
+        return "Mudar Cor"
     }
 
     /// Renomeia a pasta e agenda a gravação; nome vazio ou igual ao atual não muda nada.
@@ -3146,7 +3323,12 @@ final class BoardWindowSession {
             }
             isDirty = true
             autosaveFailed = true
-            self.error = "Não foi possível salvar o mural: \(ErrorMessage.message(for: error))"
+            self.error =
+                ErrorMessage.specificMessage(for: error).map {
+                    String(
+                        localized: "Não foi possível salvar o mural: \($0)",
+                        comment: "Erro ao gravar o mural no disco: o valor é o motivo, uma frase completa")
+                } ?? String(localized: "Não foi possível salvar o mural.", comment: "Erro ao gravar o mural no disco, sem motivo conhecido")
             return error
         }
     }
