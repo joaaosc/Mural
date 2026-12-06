@@ -182,8 +182,14 @@ nonisolated enum DriveMirrorError: PortugueseLocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .unavailable: "A pasta Buvard do iCloud Drive não está disponível neste Mac."
-        case .invalidFileName(let name): "O nome ‘\(name)’ não é de um pacote de mural."
+        case .unavailable:
+            String(
+                localized: "A pasta Buvard do iCloud Drive não está disponível neste Mac.",
+                comment: "Erro: o iCloud Drive não está disponível; \"Buvard\" é o nome do app e da pasta, não traduzir.")
+        case .invalidFileName(let name):
+            String(
+                localized: "O nome ‘\(name)’ não é de um pacote de mural.",
+                comment: "Erro: o valor é o nome de um arquivo da pasta do iCloud Drive; \"pacote de mural\" é o arquivo .mural.")
         }
     }
 }
