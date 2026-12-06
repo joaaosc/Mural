@@ -102,13 +102,28 @@ public enum PasteTextFormat: String, CaseIterable, Identifiable, Sendable {
     /// o efeito no próprio nome.
     public var title: String {
         switch self {
-        case .original: "Como está"
-        case .tidy: "Limpar espaços"
-        case .joinedLines: "Juntar linhas"
-        case .bulletList: "Lista com marcadores"
-        case .taskList: "Lista de tarefas"
-        case .lowercase: "minúsculas"
-        case .uppercase: "MAIÚSCULAS"
+        case .original:
+            String(localized: "Como está", bundle: #bundle, comment: "Opção ao colar um texto: colar sem mudar nada.")
+        case .tidy:
+            String(
+                localized: "Limpar espaços", bundle: #bundle, comment: "Opção ao colar um texto: tirar espaços e linhas em branco a mais.")
+        case .joinedLines:
+            String(localized: "Juntar linhas", bundle: #bundle, comment: "Opção ao colar um texto: unir as linhas num parágrafo só.")
+        case .bulletList:
+            String(
+                localized: "Lista com marcadores", bundle: #bundle, comment: "Opção ao colar um texto: uma linha por item, com marcador.")
+        case .taskList:
+            String(
+                localized: "Lista de tarefas", bundle: #bundle,
+                comment: "Opção ao colar um texto: uma linha por tarefa, com caixa de seleção.")
+        case .lowercase:
+            String(
+                localized: "minúsculas", bundle: #bundle,
+                comment: "Opção ao colar um texto: passar tudo para minúsculas. Escreva o nome com minúsculas, como o resultado.")
+        case .uppercase:
+            String(
+                localized: "MAIÚSCULAS", bundle: #bundle,
+                comment: "Opção ao colar um texto: passar tudo para maiúsculas. Escreva o nome com maiúsculas, como o resultado.")
         }
     }
 

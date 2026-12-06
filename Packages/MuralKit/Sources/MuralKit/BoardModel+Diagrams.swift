@@ -44,7 +44,17 @@ extension BoardModel {
         candidate.formatVersion = candidate.requiredFormatVersion
         if persistence == .immediate {
             do { try store.save(candidate) } catch {
-                lastError = "Não foi possível salvar o diagrama: \(ErrorMessage.message(for: error))"
+                lastError =
+                    switch ErrorMessage.specificMessage(for: error) {
+                    case let reason?:
+                        String(
+                            localized: "Não foi possível salvar o diagrama: \(reason)", bundle: #bundle,
+                            comment: "Aviso ao gravar um diagrama. O valor é o motivo, uma frase completa já traduzida.")
+                    case nil:
+                        String(
+                            localized: "Não foi possível salvar o diagrama.", bundle: #bundle,
+                            comment: "Aviso ao gravar um diagrama, sem motivo específico.")
+                    }
                 return false
             }
         }

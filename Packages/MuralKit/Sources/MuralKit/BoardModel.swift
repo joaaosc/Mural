@@ -142,18 +142,40 @@ public final class BoardModel {
             board = empty
             do {
                 let moved = try store.quarantineCorruptedFile()
-                lastError = "O mural salvo estava ilegível e foi guardado como \(moved.lastPathComponent). Um mural novo foi criado."
+                lastError = String(
+                    localized: "O mural salvo estava ilegível e foi guardado como \(moved.lastPathComponent). Um mural novo foi criado.",
+                    bundle: #bundle,
+                    comment:
+                        "Aviso ao abrir: o arquivo do mural estava danificado e foi posto de lado. O valor é o novo nome desse arquivo. «mural» é o quadro de cartões do app."
+                )
                 persist()
             } catch {
                 isPersistenceSuspended = true
-                lastError = "O mural salvo está ilegível e não pôde ser guardado à parte. Nada será gravado até isso ser resolvido."
+                lastError = String(
+                    localized: "O mural salvo está ilegível e não pôde ser guardado à parte. Nada será gravado até isso ser resolvido.",
+                    bundle: #bundle,
+                    comment:
+                        "Aviso ao abrir: o arquivo do mural está danificado e nem pôde ser posto de lado. «mural» é o quadro de cartões do app."
+                )
             }
         } catch {
             board = empty
             isPersistenceSuspended = true
             lastError =
-                "Não foi possível abrir o mural salvo. \(ErrorMessage.message(for: error))"
-                + " Nada será gravado para não sobrescrevê-lo."
+                switch ErrorMessage.specificMessage(for: error) {
+                case let reason?:
+                    String(
+                        localized: "Não foi possível abrir o mural salvo. \(reason) Nada será gravado para não sobrescrevê-lo.",
+                        bundle: #bundle,
+                        comment:
+                            "Aviso ao abrir um mural. O valor é o motivo, uma frase completa já traduzida. «mural» é o quadro de cartões do app."
+                    )
+                case nil:
+                    String(
+                        localized: "Não foi possível abrir o mural salvo. Nada será gravado para não sobrescrevê-lo.",
+                        bundle: #bundle,
+                        comment: "Aviso ao abrir um mural, sem motivo específico. «mural» é o quadro de cartões do app.")
+                }
         }
     }
 
@@ -177,9 +199,13 @@ public final class BoardModel {
     }
 
     static func unreadableDiagramsMessage(count: Int) -> String {
-        let what = count == 1 ? "1 diagrama deste mural não pôde ser lido" : "\(count) diagramas deste mural não puderam ser lidos"
-        return "\(what) (arquivo de uma versão mais nova ou alterado fora do Buvard). Para não perdê-los, nada é gravado. "
-            + "Em Diagramas, na barra lateral, dá para removê-los e voltar a editar."
+        String(
+            localized:
+                "\(count) diagramas deste mural não puderam ser lidos (arquivo de uma versão mais nova ou alterado fora do Buvard). Para não perdê-los, nada é gravado. Em Diagramas, na barra lateral, dá para removê-los e voltar a editar.",
+            bundle: #bundle,
+            comment:
+                "Aviso ao abrir um mural com diagramas que não puderam ser lidos. O valor é a quantidade (plural). «mural» é o quadro de cartões do app. «Diagramas» é o nome de uma seção da barra lateral: use o mesmo texto dela."
+        )
     }
 
     /// A saída que a pessoa escolhe: os diagramas que não puderam ser lidos ficam para trás e o mural volta a gravar, sem eles.
@@ -194,7 +220,19 @@ public final class BoardModel {
         updated.formatVersion = updated.requiredFormatVersion
         if persistence == .immediate {
             do { try store.save(updated) } catch {
-                lastError = "Não foi possível gravar o mural sem os diagramas ilegíveis: \(ErrorMessage.message(for: error))"
+                lastError =
+                    switch ErrorMessage.specificMessage(for: error) {
+                    case let reason?:
+                        String(
+                            localized: "Não foi possível gravar o mural sem os diagramas ilegíveis: \(reason)", bundle: #bundle,
+                            comment:
+                                "Aviso ao descartar diagramas ilegíveis. O valor é o motivo, uma frase completa já traduzida. «mural» é o quadro de cartões do app."
+                        )
+                    case nil:
+                        String(
+                            localized: "Não foi possível gravar o mural sem os diagramas ilegíveis.", bundle: #bundle,
+                            comment: "Aviso ao descartar diagramas ilegíveis, sem motivo específico. «mural» é o quadro de cartões do app.")
+                    }
                 return false
             }
         }
@@ -585,7 +623,9 @@ public final class BoardModel {
             persist()
             return placed
         } catch {
-            lastError = "Não foi possível guardar o conteúdo colado."
+            lastError = String(
+                localized: "Não foi possível guardar o conteúdo colado.", bundle: #bundle,
+                comment: "Aviso ao colar uma imagem ou outro conteúdo que não pôde ser gravado.")
             return nil
         }
     }
@@ -605,19 +645,48 @@ public final class BoardModel {
         let items = names.enumerated().map { index, name in
             reasons.indices.contains(index) && !reasons[index].isEmpty ? "\(name) (\(reasons[index]))" : name
         }
-        return "Não foi possível importar: \(items.joined(separator: ", "))."
+        let list = items.joined(separator: ", ")
+        return String(
+            localized: "Não foi possível importar: \(list).", bundle: #bundle,
+            comment:
+                "Aviso ao importar arquivos. O valor é a lista dos arquivos que falharam, separados por vírgula; cada um pode trazer o motivo entre parênteses."
+        )
     }
 
     /// O motivo em palavras da pessoa para um arquivo que não entrou.
     nonisolated static func importFailureReason(_ error: any Error) -> String {
-        guard let importError = error as? ImportError else { return "não foi possível ler ou copiar o arquivo" }
+        guard let importError = error as? ImportError else {
+            return String(
+                localized: "não foi possível ler ou copiar o arquivo", bundle: #bundle,
+                comment: "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um arquivo que não foi importado.")
+        }
         switch importError {
-        case .fileNotFound: return "o arquivo não foi encontrado"
-        case .unsupportedType: return "tipo de arquivo não aceito"
-        case .emptyText: return "sem conteúdo"
-        case .protectedBook: return "livro protegido"
-        case .fixedLayoutBook: return "livro de layout fixo, que o Buvard ainda não abre"
-        case .unreadableBook: return "livro danificado ou incompleto"
+        case .fileNotFound:
+            return String(
+                localized: "o arquivo não foi encontrado", bundle: #bundle,
+                comment: "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um arquivo que não foi importado.")
+        case .unsupportedType:
+            return String(
+                localized: "tipo de arquivo não aceito", bundle: #bundle,
+                comment: "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um arquivo que não foi importado.")
+        case .emptyText:
+            return String(
+                localized: "sem conteúdo", bundle: #bundle,
+                comment: "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um arquivo que não foi importado.")
+        case .protectedBook:
+            return String(
+                localized: "livro protegido", bundle: #bundle,
+                comment:
+                    "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um livro EPUB que não foi importado (proteção DRM)."
+            )
+        case .fixedLayoutBook:
+            return String(
+                localized: "livro de layout fixo, que o Buvard ainda não abre", bundle: #bundle,
+                comment: "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um livro EPUB que não foi importado.")
+        case .unreadableBook:
+            return String(
+                localized: "livro danificado ou incompleto", bundle: #bundle,
+                comment: "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um livro EPUB que não foi importado.")
         }
     }
 
@@ -1169,7 +1238,11 @@ public final class BoardModel {
     public func deleteFreeText(_ freeTextID: UUID) -> Bool {
         guard !isReadOnly else { return refuseEdit(false) }
         guard !isPersistenceSuspended else {
-            lastError = "Não foi possível apagar o texto livre: a persistência está suspensa."
+            lastError = String(
+                localized: "Não foi possível apagar o texto livre: a persistência está suspensa.", bundle: #bundle,
+                comment:
+                    "Aviso: a gravação do mural está suspensa e por isso o texto solto não foi apagado. «Texto livre» é um texto posto direto no mural, fora de cartões."
+            )
             return false
         }
         var candidate = board
@@ -1178,7 +1251,17 @@ public final class BoardModel {
             do {
                 try store.save(candidate)
             } catch {
-                lastError = "Não foi possível apagar o texto livre: \(ErrorMessage.message(for: error))"
+                lastError =
+                    switch ErrorMessage.specificMessage(for: error) {
+                    case let reason?:
+                        String(
+                            localized: "Não foi possível apagar o texto livre: \(reason)", bundle: #bundle,
+                            comment: "Aviso ao apagar um texto solto do mural. O valor é o motivo, uma frase completa já traduzida.")
+                    case nil:
+                        String(
+                            localized: "Não foi possível apagar o texto livre.", bundle: #bundle,
+                            comment: "Aviso ao apagar um texto solto do mural, sem motivo específico.")
+                    }
                 return false
             }
             board = candidate
@@ -1319,7 +1402,9 @@ public final class BoardModel {
     public func delete(_ itemID: UUID) {
         guard !isReadOnly else { return refuseEdit() }
         guard !isPersistenceSuspended else {
-            lastError = "Não foi possível apagar o item: a persistência está suspensa. Nenhum arquivo foi removido."
+            lastError = String(
+                localized: "Não foi possível apagar o item: a persistência está suspensa. Nenhum arquivo foi removido.", bundle: #bundle,
+                comment: "Aviso: a gravação do mural está suspensa e por isso o cartão não foi apagado. «Item» é um cartão ou uma pasta.")
             return
         }
 
@@ -1340,7 +1425,17 @@ public final class BoardModel {
             // ou apagar os arquivos que ele ainda referencia.
             try store.save(candidate)
         } catch {
-            lastError = "Não foi possível apagar o item. \(ErrorMessage.message(for: error)) Nenhum arquivo foi removido."
+            lastError =
+                switch ErrorMessage.specificMessage(for: error) {
+                case let reason?:
+                    String(
+                        localized: "Não foi possível apagar o item. \(reason) Nenhum arquivo foi removido.", bundle: #bundle,
+                        comment: "Aviso ao apagar um cartão ou pasta. O valor é o motivo, uma frase completa já traduzida.")
+                case nil:
+                    String(
+                        localized: "Não foi possível apagar o item. Nenhum arquivo foi removido.", bundle: #bundle,
+                        comment: "Aviso ao apagar um cartão ou pasta, sem motivo específico.")
+                }
             return
         }
 
@@ -1406,7 +1501,10 @@ public final class BoardModel {
     public func applyMergedBoard(_ merged: Board) -> Bool {
         guard merged != board else { return true }
         guard !isPersistenceSuspended else {
-            lastError = "Não foi possível aplicar o que chegou do iCloud: a persistência está suspensa. Nenhum arquivo foi removido."
+            lastError = String(
+                localized: "Não foi possível aplicar o que chegou do iCloud: a persistência está suspensa. Nenhum arquivo foi removido.",
+                bundle: #bundle,
+                comment: "Aviso: a gravação do mural está suspensa e por isso as mudanças vindas do iCloud não foram aplicadas.")
             return false
         }
 
@@ -1420,7 +1518,18 @@ public final class BoardModel {
             // Como em `delete`: o mural novo precisa estar gravado antes de valer em memória ou de apagar arquivos.
             try store.save(merged)
         } catch {
-            lastError = "Não foi possível aplicar o que chegou do iCloud. \(ErrorMessage.message(for: error)) Nenhum arquivo foi removido."
+            lastError =
+                switch ErrorMessage.specificMessage(for: error) {
+                case let reason?:
+                    String(
+                        localized: "Não foi possível aplicar o que chegou do iCloud. \(reason) Nenhum arquivo foi removido.",
+                        bundle: #bundle,
+                        comment: "Aviso ao receber mudanças do iCloud. O valor é o motivo, uma frase completa já traduzida.")
+                case nil:
+                    String(
+                        localized: "Não foi possível aplicar o que chegou do iCloud. Nenhum arquivo foi removido.", bundle: #bundle,
+                        comment: "Aviso ao receber mudanças do iCloud, sem motivo específico.")
+                }
             return false
         }
         board = merged
@@ -1436,7 +1545,11 @@ public final class BoardModel {
     }
 
     /// O aviso de `lastError` quando uma ação da pessoa é recusada num mural só para ver.
-    static let readOnlyMessage = "Este mural é só para ver: quem compartilhou não deu permissão para editar."
+    static var readOnlyMessage: String {
+        String(
+            localized: "Este mural é só para ver: quem compartilhou não deu permissão para editar.", bundle: #bundle,
+            comment: "Aviso ao tentar editar um mural compartilhado só para leitura. «mural» é o quadro de cartões do app.")
+    }
 
     /// Recusa uma ação da pessoa num mural só para ver: avisa em `lastError` e devolve o valor de "nada feito" do método.
     func refuseEdit<Value>(_ nothingDone: Value) -> Value {
@@ -1509,7 +1622,19 @@ public final class BoardModel {
             try store.save(board)
             return true
         } catch {
-            lastError = "Não foi possível salvar o mural: \(ErrorMessage.message(for: error))"
+            lastError =
+                switch ErrorMessage.specificMessage(for: error) {
+                case let reason?:
+                    String(
+                        localized: "Não foi possível salvar o mural: \(reason)", bundle: #bundle,
+                        comment:
+                            "Aviso ao gravar um mural. O valor é o motivo, uma frase completa já traduzida. «mural» é o quadro de cartões do app."
+                    )
+                case nil:
+                    String(
+                        localized: "Não foi possível salvar o mural.", bundle: #bundle,
+                        comment: "Aviso ao gravar um mural, sem motivo específico. «mural» é o quadro de cartões do app.")
+                }
             return false
         }
     }

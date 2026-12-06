@@ -79,9 +79,20 @@ public struct FileReferenceInfo: Codable, Hashable, Sendable {
 
     /// "Pasta" ou "Arquivo", o tamanho e o aviso de não encontrado, na ordem em que a voz os lê; o nome fica por conta do rótulo.
     public var spokenDetails: [String] {
-        var parts = [isDirectory ? "Pasta" : "Arquivo"]
+        var parts = [
+            isDirectory
+                ? String(
+                    localized: "Pasta", bundle: #bundle, comment: "Lido em voz alta (VoiceOver): o cartão aponta para uma pasta do Mac.")
+                : String(
+                    localized: "Arquivo", bundle: #bundle, comment: "Lido em voz alta (VoiceOver): o cartão aponta para um arquivo do Mac.")
+        ]
         if !isDirectory, let byteCount { parts.append(ByteCountFormatter.string(fromByteCount: byteCount, countStyle: .file)) }
-        if isMissing { parts.append("não encontrado") }
+        if isMissing {
+            parts.append(
+                String(
+                    localized: "não encontrado", bundle: #bundle,
+                    comment: "Lido em voz alta (VoiceOver) quando o arquivo ou a pasta de um cartão não existe mais."))
+        }
         return parts
     }
 }

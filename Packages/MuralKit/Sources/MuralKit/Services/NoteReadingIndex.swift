@@ -45,7 +45,9 @@ public struct NoteReadingIndex: Sendable, Equatable {
     /// Teto de achados de uma busca.
     public static let maximumHits = 500
     public static let maximumTitleLength = 200
-    public static let untitled = "Sem título"
+    public static var untitled: String {
+        String(localized: "Sem título", bundle: #bundle, comment: "Nome mostrado no sumário de uma nota para um título vazio.")
+    }
 
     /// Os blocos da nota com todos os trechos abertos.
     public let blocks: [ReadingBlock]

@@ -17,12 +17,19 @@ extension BoardModel {
         guard !isReadOnly else { return refuseEdit(nil) }
         // Como na tinta: com a gravação suspensa, a ligação sumiria ao fechar o mural sem a pessoa saber.
         guard !isPersistenceSuspended else {
-            lastError = "Não foi possível ligar os cartões: a persistência está suspensa."
+            lastError = String(
+                localized: "Não foi possível ligar os cartões: a persistência está suspensa.", bundle: #bundle,
+                comment: "Aviso: a gravação do mural está suspensa e por isso a ligação entre cartões não foi criada.")
             return nil
         }
         guard board.connectors.count < Board.maximumConnectors else {
-            lastError =
-                "Este mural já tem o máximo de \(Board.maximumConnectors.formatted()) ligações. Apague algumas para ligar mais cartões."
+            lastError = String(
+                localized:
+                    "Este mural já tem o máximo de \(Board.maximumConnectors.formatted()) ligações. Apague algumas para ligar mais cartões.",
+                bundle: #bundle,
+                comment:
+                    "Aviso ao ligar cartões: o limite de ligações foi atingido. O valor é o limite, já formatado. «mural» é o quadro de cartões do app."
+            )
             return nil
         }
         let connector = BoardConnector(from: from, to: to)
@@ -46,9 +53,10 @@ extension BoardModel {
         guard !isReadOnly else { return refuseEdit(false) }
         var candidate = board
         guard candidate.removeConnectors(ids: ids) > 0 else { return false }
-        let failure = "Não foi possível apagar as ligações"
         guard !isPersistenceSuspended else {
-            lastError = "\(failure): a persistência está suspensa."
+            lastError = String(
+                localized: "Não foi possível apagar as ligações: a persistência está suspensa.", bundle: #bundle,
+                comment: "Aviso: a gravação do mural está suspensa e por isso as ligações entre cartões não foram apagadas.")
             return false
         }
         // Como em `removeStrokes`: no modo imediato, o mural sem as ligações é gravado antes de valer em memória; se a gravação
@@ -57,7 +65,17 @@ extension BoardModel {
             do {
                 try store.save(candidate)
             } catch {
-                lastError = "\(failure): \(ErrorMessage.message(for: error))"
+                lastError =
+                    switch ErrorMessage.specificMessage(for: error) {
+                    case let reason?:
+                        String(
+                            localized: "Não foi possível apagar as ligações: \(reason)", bundle: #bundle,
+                            comment: "Aviso ao apagar ligações entre cartões. O valor é o motivo, uma frase completa já traduzida.")
+                    case nil:
+                        String(
+                            localized: "Não foi possível apagar as ligações.", bundle: #bundle,
+                            comment: "Aviso ao apagar ligações entre cartões, sem motivo específico.")
+                    }
                 return false
             }
         }
@@ -85,7 +103,9 @@ extension BoardModel {
     @discardableResult
     public func reverseConnector(id: UUID) -> Bool {
         if !isReadOnly, let connector = board.connector(id: id), board.connectorRefusal(for: connector.reversed()) == .pairTaken {
-            lastError = "Já existe uma ligação neste sentido entre estes cartões."
+            lastError = String(
+                localized: "Já existe uma ligação neste sentido entre estes cartões.", bundle: #bundle,
+                comment: "Aviso ao inverter uma ligação: o par já tem uma ligação no sentido contrário.")
             return false
         }
         return changeConnector(id: id) { $0 = $0.reversed() }
@@ -107,9 +127,18 @@ extension BoardModel {
     /// O aviso de `lastError` para uma ligação que as regras recusam.
     private static func message(for refusal: Board.ConnectorRefusal) -> String {
         switch refusal {
-        case .sameItem: "Um cartão não pode ser ligado a ele mesmo."
-        case .missingItem: "Não foi possível ligar os cartões: um deles não está mais no mural."
-        case .pairTaken: "Estes cartões já estão ligados neste sentido."
+        case .sameItem:
+            String(
+                localized: "Um cartão não pode ser ligado a ele mesmo.", bundle: #bundle,
+                comment: "Aviso ao ligar cartões: origem e destino são o mesmo cartão.")
+        case .missingItem:
+            String(
+                localized: "Não foi possível ligar os cartões: um deles não está mais no mural.", bundle: #bundle,
+                comment: "Aviso ao ligar cartões: um dos cartões foi apagado. «mural» é o quadro de cartões do app.")
+        case .pairTaken:
+            String(
+                localized: "Estes cartões já estão ligados neste sentido.", bundle: #bundle,
+                comment: "Aviso ao ligar cartões: já existe uma ligação entre eles nesse sentido.")
         }
     }
 }

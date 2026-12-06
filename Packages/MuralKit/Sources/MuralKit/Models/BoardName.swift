@@ -21,9 +21,16 @@ public enum BoardName {
         public var message: String {
             switch self {
             case .forbiddenCharacter(let character):
-                "O nome do mural não pode ter “\(character)”, que o macOS não aceita em nomes de arquivo."
+                String(
+                    localized: "O nome do mural não pode ter “\(String(character))”, que o macOS não aceita em nomes de arquivo.",
+                    bundle: #bundle,
+                    comment:
+                        "Aviso sob o campo do nome de um mural. O valor é o caractere proibido (: ou /). «mural» é o quadro de cartões do app."
+                )
             case .controlCharacter:
-                "O nome do mural não pode ter quebras de linha nem caracteres invisíveis."
+                String(
+                    localized: "O nome do mural não pode ter quebras de linha nem caracteres invisíveis.", bundle: #bundle,
+                    comment: "Aviso sob o campo do nome de um mural. «mural» é o quadro de cartões do app.")
             }
         }
     }

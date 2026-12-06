@@ -327,8 +327,9 @@ public actor BoardPortablePackageService {
         let manifestURL = package.appendingPathComponent("manifest.json")
         let boardURL = package.appendingPathComponent("board.json")
         let itemsURL = package.appendingPathComponent("Items", isDirectory: true)
-        guard try entryKind(manifestURL) != .missing, try entryKind(boardURL) != .missing, try entryKind(itemsURL) != .missing else {
-            throw BoardPortablePackageError.unexpectedEntry("required entry missing")
+        // Quem recebe o erro mostra o nome do item que falta (a mensagem diz que o pacote está incompleto).
+        for required in [manifestURL, boardURL, itemsURL] {
+            if try entryKind(required) == .missing { throw BoardPortablePackageError.unexpectedEntry(required.lastPathComponent) }
         }
         guard try entryKind(itemsURL) == .directory else {
             try ensureNotSymlink(itemsURL)

@@ -22,8 +22,11 @@ struct ErrorMessageTests {
         #expect(ErrorMessage.message(for: BoardSessionError.flushInProgress) == "O mural está sendo salvo. Tente de novo em instantes.")
         #expect(ErrorMessage.message(for: BoardRepositoryError.corruptedBoard("detalhe")) == "O conteúdo do mural está ilegível.")
         #expect(
-            ErrorMessage.message(for: BoardPortablePackageError.unexpectedEntry("required entry missing"))
-                == "O pacote está incompleto ou contém um item inesperado.")
+            ErrorMessage.message(for: BoardPortablePackageError.unexpectedEntry("board.json"))
+                == "O pacote está incompleto ou contém um item inesperado (board.json).")
+        #expect(
+            ErrorMessage.message(for: ImportError.fileNotFound(URL(fileURLWithPath: "/tmp/sumiu.png")))
+                == "O arquivo “sumiu.png” não foi encontrado.")
     }
 
     @Test("Não mostra a descrição em inglês de um LocalizedError arbitrário")
@@ -127,5 +130,11 @@ struct ErrorMessageTests {
 
         #expect(message == "Não foi possível ler ou gravar os arquivos do mural.")
         #expect(!message.contains(secretPath))
+    }
+
+    @Test("O aviso genérico não vira motivo específico")
+    func specificMessageSkipsGenericFallback() {
+        #expect(ErrorMessage.specificMessage(for: EnglishLocalizedError()) == nil)
+        #expect(ErrorMessage.specificMessage(for: BoardRepositoryError.corruptedBoard("detalhe")) == "O conteúdo do mural está ilegível.")
     }
 }

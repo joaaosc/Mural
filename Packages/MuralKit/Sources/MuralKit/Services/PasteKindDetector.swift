@@ -48,9 +48,23 @@ public struct PasteKindSuggestion: Equatable, Sendable {
 ///
 /// Uma exceção à regra de que a sugestão está entre as opções: o texto em branco devolve `suggested: .text` com `options` vazio.
 public enum PasteKindDetector {
-    static let stickyVeto = "Post-it não guarda imagens nem cartões"
-    static let linksVeto = "Cartões de link não guardam imagens nem cartões"
-    static let checklistVeto = "Lista não guarda imagens nem cartões"
+    static var stickyVeto: String {
+        String(
+            localized: "Post-it não guarda imagens nem cartões", bundle: #bundle,
+            comment: "Dica de uma opção desligada ao colar: um post-it (nota adesiva) não aceita imagens nem cartões dentro dele.")
+    }
+    static var linksVeto: String {
+        String(
+            localized: "Cartões de link não guardam imagens nem cartões", bundle: #bundle,
+            comment:
+                "Dica de uma opção desligada ao colar: os cartões de link (um por endereço da web) não aceitam imagens nem cartões dentro deles."
+        )
+    }
+    static var checklistVeto: String {
+        String(
+            localized: "Lista não guarda imagens nem cartões", bundle: #bundle,
+            comment: "Dica de uma opção desligada ao colar: uma lista de tarefas não aceita imagens nem cartões dentro dela.")
+    }
 
     /// - Parameters:
     ///   - text: o texto colado.

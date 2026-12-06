@@ -27,7 +27,12 @@ public enum SystemSettingsPane: Sendable {
 /// O texto de quando uma permissão está bloqueada por Tempo de Uso ou por um perfil de gerenciamento: a pessoa não controla a chave.
 public enum RestrictedAccessText {
     public static func message(for app: String) -> String {
-        "O acesso ao \(app) está restrito neste Mac, por Tempo de Uso ou por um perfil de gerenciamento. "
-            + "Não dá para mudar por aqui; fale com quem administra o Mac."
+        String(
+            localized:
+                "O acesso ao \(app) está restrito neste Mac, por Tempo de Uso ou por um perfil de gerenciamento. Não dá para mudar por aqui; fale com quem administra o Mac.",
+            bundle: #bundle,
+            comment:
+                "Aviso quando um app não pode pedir uma permissão. O valor é o nome de um app (por exemplo, Apple Música ou app Calendário). «Tempo de Uso» é o recurso do macOS: use o nome oficial no seu idioma."
+        )
     }
 }

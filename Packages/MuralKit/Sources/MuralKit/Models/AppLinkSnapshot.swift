@@ -7,15 +7,25 @@ public enum AppLinkApp: String, Codable, Sendable, CaseIterable, Identifiable {
 
     public var id: String { rawValue }
 
-    /// Nome em português, reserva para a busca e para quando não há o nome localizado do sistema.
+    /// Nome no idioma do app, reserva para a busca e para quando não há o nome localizado do sistema.
     public var displayName: String {
         switch self {
-        case .notes: "Notas"
-        case .shortcuts: "Atalhos"
-        case .maps: "Mapas"
-        case .calendar: "Calendário"
-        case .weather: "Tempo"
-        case .books: "Livros"
+        case .notes:
+            String(localized: "Notas", bundle: #bundle, comment: "Nome do app Notas da Apple. Use o nome oficial do app no seu idioma.")
+        case .shortcuts:
+            String(localized: "Atalhos", bundle: #bundle, comment: "Nome do app Atalhos da Apple. Use o nome oficial do app no seu idioma.")
+        case .maps:
+            String(localized: "Mapas", bundle: #bundle, comment: "Nome do app Mapas da Apple. Use o nome oficial do app no seu idioma.")
+        case .calendar:
+            String(
+                localized: "Calendário", bundle: #bundle,
+                comment: "Nome do app Calendário da Apple. Use o nome oficial do app no seu idioma.")
+        case .weather:
+            String(
+                localized: "Tempo", bundle: #bundle,
+                comment: "Nome do app Tempo (previsão do tempo) da Apple. Use o nome oficial do app no seu idioma.")
+        case .books:
+            String(localized: "Livros", bundle: #bundle, comment: "Nome do app Livros da Apple. Use o nome oficial do app no seu idioma.")
         }
     }
 }
@@ -272,7 +282,12 @@ public struct AppLinkSnapshot: Codable, Hashable, Sendable {
     public var spokenDetails: [String] {
         var parts = [app.displayName]
         if let subtitle, !subtitle.isEmpty { parts.append(subtitle) }
-        if event?.isMissing == true { parts.append("não encontrado") }
+        if event?.isMissing == true {
+            parts.append(
+                String(
+                    localized: "não encontrado", bundle: #bundle,
+                    comment: "Lido em voz alta (VoiceOver) quando o evento do Calendário de um cartão não existe mais."))
+        }
         return parts
     }
 }

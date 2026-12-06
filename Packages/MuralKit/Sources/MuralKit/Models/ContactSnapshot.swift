@@ -59,10 +59,12 @@ public struct ContactSnapshot: Codable, Hashable, Sendable {
         thumbnailFile = try container.decodeIfPresent(String.self, forKey: .thumbnailFile)
     }
 
-    private static let fallbackName = "Contato"
+    /// Nome que entra na `dedupeKey` de um contato sem nome nem organização. Fica em português e fora da tradução de propósito: a
+    /// chave é comparada entre Macs (junção do iCloud) e não pode depender do idioma de quem a calcula.
+    private static let dedupeFallbackName = "Contato"
 
-    /// Nome e sobrenome juntos; sem eles, a organização; sem nada, "Contato".
-    public var displayName: String {
+    /// Nome e sobrenome juntos; sem eles, a organização; sem nada, `nil`.
+    private var namedDisplayName: String? {
         let person = [givenName, familyName]
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
@@ -71,7 +73,15 @@ public struct ContactSnapshot: Codable, Hashable, Sendable {
         if let organization = organization?.trimmingCharacters(in: .whitespacesAndNewlines), !organization.isEmpty {
             return organization
         }
-        return Self.fallbackName
+        return nil
+    }
+
+    /// Nome e sobrenome juntos; sem eles, a organização; sem nada, "Contato".
+    public var displayName: String {
+        namedDisplayName
+            ?? String(
+                localized: "Contato", bundle: #bundle,
+                comment: "Nome mostrado num cartão de contato que não tem nome nem organização. Substantivo: a pessoa na agenda.")
     }
 
     /// Até duas iniciais, em maiúsculas, para o círculo sem foto: a do nome e a do sobrenome, ou as duas primeiras palavras do
@@ -98,6 +108,6 @@ public struct ContactSnapshot: Codable, Hashable, Sendable {
     /// falta dele, o primeiro telefone.
     public var dedupeKey: String {
         let reach = (primaryEmail ?? primaryPhone ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return "\(displayName.lowercased())|\(reach)"
+        return "\((namedDisplayName ?? Self.dedupeFallbackName).lowercased())|\(reach)"
     }
 }
