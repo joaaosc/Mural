@@ -21,7 +21,7 @@ struct SearchBoardNameRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.manifest.name)
                         .lineLimit(1)
-                    Text("no nome do mural")
+                    Text("no nome do mural", comment: "Resultado de busca: o termo foi achado no nome do mural")
                         .font(.caption2.weight(.medium))
                         .foregroundStyle(.secondary)
                 }

@@ -27,7 +27,7 @@ struct TagEditorSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Etiquetas de “\(title)”")
+            Text("Etiquetas de “\(title)”", comment: "Título da folha de etiquetas: o valor é o nome do cartão")
                 .font(.headline)
             currentTags
             HStack {

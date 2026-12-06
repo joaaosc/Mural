@@ -84,7 +84,9 @@ struct SearchHitRow: View {
             let name = CardAccessibilityValue.name(kind: kind, title: document.title)
             if !name.isEmpty { return name }
         }
-        return document.title.isEmpty ? "Sem título" : document.title
+        return document.title.isEmpty
+            ? String(localized: "Sem título", comment: "Título mostrado numa linha de resultado de busca quando o cartão não tem título")
+            : document.title
     }
 
     private var symbol: String {
@@ -105,18 +107,31 @@ struct SearchHitRow: View {
 
     private var accessibilityText: String {
         let place = ([document.boardName] + document.path).joined(separator: " › ")
-        let found = Self.locationDescription(of: hit).map { ", achado \($0)" } ?? ""
-        return "\(Self.shownTitle(of: document)), em \(place)\(found)"
+        let title = Self.shownTitle(of: document)
+        guard let found = Self.locationDescription(of: hit) else {
+            return String(
+                localized: "\(title), em \(place)",
+                comment: "Rótulo de acessibilidade de um resultado de busca: título do cartão e o lugar dele (mural e pastas)")
+        }
+        return String(
+            localized: "\(title), em \(place), achado \(found)",
+            comment:
+                "Rótulo de acessibilidade de um resultado de busca: título do cartão, o lugar dele (mural e pastas) e onde o termo foi achado (ex.: no texto)"
+        )
     }
 
     /// Onde a consulta apareceu neste resultado. Sem campo e sem realce no título, a consulta era só de filtros: nada a dizer.
     static func locationDescription(of hit: SearchHit) -> String? {
         if let field = hit.field {
             guard let location = hit.location else { return field.foundDescription }
-            return "\(field.foundDescription), \(location.foundDescription)"
+            return String(
+                localized: "\(field.foundDescription), \(location.foundDescription)",
+                comment: "Resultado de busca: onde o termo foi achado (ex.: no texto) seguido da página ou do capítulo (ex.: página 12)")
         }
         guard !hit.titleMatches.isEmpty else { return nil }
-        return hit.document.kind == .board ? "no nome do mural" : SearchField.title.foundDescription
+        return hit.document.kind == .board
+            ? String(localized: "no nome do mural", comment: "Resultado de busca: o termo foi achado no nome do mural")
+            : SearchField.title.foundDescription
     }
 
     /// O texto com os intervalos achados em negrito e fundo amarelo.

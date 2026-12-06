@@ -61,7 +61,7 @@ struct SearchResultsView: View {
                 .accessibilityIdentifier("search-summary")
         }
         if !indexedBoardHits.isEmpty || !nameOnly.isEmpty {
-            sectionTitle("Murais")
+            sectionTitle(String(localized: "Murais", comment: "Título da seção de resultados de busca com os murais cujo nome bate"))
                 .accessibilityIdentifier("search-section-murais")
             ForEach(indexedBoardHits) { hit in
                 SearchHitRow(hit: hit)
@@ -112,7 +112,17 @@ struct SearchResultsView: View {
     private func summary(_ results: SearchResults) -> String {
         let hits = results.totalHits
         let boards = results.groups.count
-        let hitsText = results.isTruncated ? "mais de \(hits) resultados" : (hits == 1 ? "1 resultado" : "\(hits) resultados")
-        return "\(hitsText) em \(boards == 1 ? "1 mural" : "\(boards) murais")"
+        let hitsText =
+            results.isTruncated
+            ? String(
+                localized: "mais de \(hits) resultados",
+                comment: "Resumo da busca quando a lista foi cortada: o valor é a quantidade de resultados")
+            : String(localized: "\(hits) resultados", comment: "Resumo da busca: o valor é a quantidade de resultados")
+        let boardsText = String(localized: "\(boards) murais", comment: "Resumo da busca: o valor é a quantidade de murais com resultados")
+        return String(
+            localized: "\(hitsText) em \(boardsText)",
+            comment:
+                "Resumo da busca: o primeiro valor é a quantidade de resultados (ex.: 12 resultados), o segundo a de murais (ex.: 3 murais)"
+        )
     }
 }

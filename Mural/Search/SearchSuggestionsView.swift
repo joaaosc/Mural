@@ -36,16 +36,19 @@ struct SearchSuggestionsView: View {
                     .controlSize(.small)
                     .accessibilityIdentifier("search-indexing")
             } else {
-                Text("Nenhuma etiqueta ainda. Use Etiquetas… no menu de um cartão.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(
+                    "Nenhuma etiqueta ainda. Use Etiquetas… no menu de um cartão.",
+                    comment: "Sugestões da busca sem etiquetas; «Etiquetas…» é o nome do item de menu do cartão: usar a mesma tradução dele"
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
         } else {
             chips(remainingTags.map { (SearchToken.tag($0.name), $0.count) })
         }
     }
 
-    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+    private func section(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.subheadline.weight(.semibold))
@@ -66,7 +69,14 @@ struct SearchSuggestionsView: View {
                 // Fora do Tab: o bloco só existe com o campo em foco; um botão dele com o teclado tiraria o foco do campo, o bloco sairia da
                 // árvore e o foco se perderia. Clique e VoiceOver continuam.
                 .focusable(false)
-                .accessibilityLabel(count.map { "\(token.title), \($0) cartões" } ?? token.title)
+                .accessibilityLabel(
+                    count.map {
+                        String(
+                            localized: "\(token.title), \($0) cartões",
+                            comment: "Rótulo de acessibilidade de uma sugestão de etiqueta: o nome dela e a quantidade de cartões que a têm"
+                        )
+                    } ?? token.title
+                )
                 .accessibilityIdentifier("search-suggestion-\(token.kind.rawValue)-\(token.value)")
             }
         }
@@ -76,14 +86,41 @@ struct SearchSuggestionsView: View {
     private var advanced: some View {
         DisclosureGroup("Busca avançada") {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Aspas para uma frase exata: \"café da manhã\"")
-                Text("Um menos antes da palavra exclui: -rascunho")
-                Text("OU junta duas buscas: gato OU cachorro")
-                Text("etiqueta:nome mostra os cartões com a etiqueta")
-                Text("título:nome procura só nos títulos")
-                Text("tipo:foto, tipo:nota, tipo:link…")
-                Text("cor:azul mostra os cartões dessa cor")
-                Text("mural:nome e pasta:nome limitam a busca")
+                Text(
+                    "Aspas para uma frase exata: \"café da manhã\"", comment: "Ajuda da busca avançada: exemplo de frase exata entre aspas")
+                Text(
+                    "Um menos antes da palavra exclui: -rascunho",
+                    comment: "Ajuda da busca avançada: exemplo de palavra excluída com um sinal de menos")
+                Text(
+                    "OU junta duas buscas: gato OU cachorro",
+                    comment:
+                        "Ajuda da busca avançada. O app aceita OU e também OR (inglês) entre duas buscas: o exemplo traduzido deve usar um deles"
+                )
+                Text(
+                    "etiqueta:nome mostra os cartões com a etiqueta",
+                    comment:
+                        "Ajuda da busca avançada. A palavra antes dos dois-pontos é digitada pela pessoa: o app aceita «etiqueta» e «tag» (inglês); manter uma delas"
+                )
+                Text(
+                    "título:nome procura só nos títulos",
+                    comment:
+                        "Ajuda da busca avançada. A palavra antes dos dois-pontos é digitada pela pessoa: o app aceita «título» (com ou sem acento) e «title» (inglês); manter uma delas"
+                )
+                Text(
+                    "tipo:foto, tipo:nota, tipo:link…",
+                    comment:
+                        "Ajuda da busca avançada. As palavras são digitadas pela pessoa: o app aceita «tipo» ou «type»; os valores em português (foto, nota, link…) e alguns em inglês (image, music, contact, file, folder, text, book); manter palavras aceitas"
+                )
+                Text(
+                    "cor:azul mostra os cartões dessa cor",
+                    comment:
+                        "Ajuda da busca avançada. As palavras são digitadas pela pessoa: o app aceita «cor»/«color» e as cores em português ou inglês (azul/blue); manter palavras aceitas"
+                )
+                Text(
+                    "mural:nome e pasta:nome limitam a busca",
+                    comment:
+                        "Ajuda da busca avançada. As palavras antes dos dois-pontos são digitadas pela pessoa: o app aceita «mural»/«board» e «pasta»/«folder»; manter palavras aceitas"
+                )
             }
             .font(.caption)
             .foregroundStyle(.secondary)
