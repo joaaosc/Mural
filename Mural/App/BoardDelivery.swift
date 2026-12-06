@@ -52,12 +52,30 @@ final class BoardDelivery {
 
     /// Quantas vezes se confere o estado do mural antes de desistir: ele muda se a aba fecha (ou reabre) durante a espera.
     private static let maximumAttempts = 3
-    private static let nothingToPasteMessage = "Não há nada para colar."
-    private static let unreadableMessage = "O conteúdo copiado não é de um tipo que o Buvard aceite."
-    private static let unopenedMessage = "O mural não pôde ser aberto."
-    private static let closedMessage = "O mural foi fechado antes de receber o conteúdo."
-    private static let busyMessage = "O mural estava abrindo e fechando ao mesmo tempo. Tente de novo."
-    private static let unsavedMessage = "O cartão entrou no mural, mas a gravação falhou. Abra o mural no app para não perdê-lo."
+    private static var nothingToPasteMessage: String {
+        String(localized: "Não há nada para colar.", comment: "Erro ao entregar um conteúdo colado a um mural (menu, atalho ou painel)")
+    }
+    private static var unreadableMessage: String {
+        String(
+            localized: "O conteúdo copiado não é de um tipo que o Buvard aceite.",
+            comment: "Erro ao entregar um conteúdo colado a um mural; «Buvard» é o nome do app")
+    }
+    private static var unopenedMessage: String {
+        String(localized: "O mural não pôde ser aberto.", comment: "Erro ao entregar um conteúdo colado a um mural")
+    }
+    private static var closedMessage: String {
+        String(localized: "O mural foi fechado antes de receber o conteúdo.", comment: "Erro ao entregar um conteúdo colado a um mural")
+    }
+    private static var busyMessage: String {
+        String(
+            localized: "O mural estava abrindo e fechando ao mesmo tempo. Tente de novo.",
+            comment: "Erro ao entregar um conteúdo colado a um mural")
+    }
+    private static var unsavedMessage: String {
+        String(
+            localized: "O cartão entrou no mural, mas a gravação falhou. Abra o mural no app para não perdê-lo.",
+            comment: "Erro ao entregar um conteúdo colado a um mural")
+    }
 
     /// - Parameters:
     ///   - registry: de onde as sessões avulsas tiram a sessão de domínio do mural.

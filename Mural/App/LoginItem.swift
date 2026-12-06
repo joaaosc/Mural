@@ -98,9 +98,15 @@ final class LoginItemModel {
         // que o código do erro seja outro: há relatos de "Operation not permitted" (código 1) nesse caso.
         let deniedByUser = failure.domain == SMAppServiceErrorDomain && failure.code == kSMErrorLaunchDeniedByUser
         if deniedByUser || (on && needsApproval) {
-            errorMessage = "Permita o Buvard em Ajustes do Sistema › Geral › Itens de Início de Sessão para abrir ao iniciar sessão."
+            errorMessage = String(
+                localized: "Permita o Buvard em Ajustes do Sistema › Geral › Itens de Início de Sessão para abrir ao iniciar sessão.",
+                comment:
+                    "Orientação de permissão; o caminho de menu é o dos Ajustes do Sistema: usar o nome oficial do macOS no seu idioma. «Buvard» é o nome do app"
+            )
         } else {
-            errorMessage = "Não foi possível mudar a abertura ao iniciar sessão. Tente novamente."
+            errorMessage = String(
+                localized: "Não foi possível mudar a abertura ao iniciar sessão. Tente novamente.",
+                comment: "Erro ao ligar ou desligar a abertura do app ao iniciar sessão")
         }
     }
 

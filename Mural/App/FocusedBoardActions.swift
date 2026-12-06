@@ -290,8 +290,14 @@ final class FocusedBoardActions {
         let moved = session?.moveMarkedIntoFolder(destination.id) ?? 0
         let message =
             moved == 0
-            ? "Não foi possível mover os cartões marcados para \(destination.title)."
-            : moved == 1 ? "1 cartão movido para \(destination.title)." : "\(moved) cartões movidos para \(destination.title)."
+            ? String(
+                localized: "Não foi possível mover os cartões marcados para \(destination.title).",
+                comment: "Aviso falado: o valor é o nome da pasta de destino")
+            : String(
+                localized: "\(moved) cartões movidos para \(destination.title).",
+                comment:
+                    "Aviso falado depois de mover cartões marcados: o primeiro valor é a quantidade de cartões, o segundo o nome da pasta de destino"
+            )
         AccessibilityNotification.Announcement(message).post()
     }
 

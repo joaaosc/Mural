@@ -13,12 +13,26 @@ final class AppPurchaseVerification {
 
         var message: String {
             switch self {
-            case .notChecked: "A compra ainda não foi verificada."
-            case .verified: "Compra verificada pela App Store."
-            case .testing: "Instalação verificada no ambiente de testes da Apple."
-            case .unverified: "Não foi possível validar a compra desta instalação."
-            case .revoked: "A App Store informou que a compra foi revogada."
-            case .unavailable: "A verificação está indisponível. Confira sua conexão e sua conta na App Store."
+            case .notChecked:
+                String(localized: "A compra ainda não foi verificada.", comment: "Estado da verificação da compra do app, nos Ajustes")
+            case .verified:
+                String(localized: "Compra verificada pela App Store.", comment: "Estado da verificação da compra do app, nos Ajustes")
+            case .testing:
+                String(
+                    localized: "Instalação verificada no ambiente de testes da Apple.",
+                    comment: "Estado da verificação da compra do app: instalação do TestFlight, nos Ajustes")
+            case .unverified:
+                String(
+                    localized: "Não foi possível validar a compra desta instalação.",
+                    comment: "Estado da verificação da compra do app, nos Ajustes")
+            case .revoked:
+                String(
+                    localized: "A App Store informou que a compra foi revogada.",
+                    comment: "Estado da verificação da compra do app, nos Ajustes")
+            case .unavailable:
+                String(
+                    localized: "A verificação está indisponível. Confira sua conexão e sua conta na App Store.",
+                    comment: "Estado da verificação da compra do app, nos Ajustes")
             }
         }
 

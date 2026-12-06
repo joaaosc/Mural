@@ -95,19 +95,22 @@ final class OpenBoardSessions {
         let snapshot = closedDraftSnapshot
         guard !snapshot.drafts.isEmpty else {
             let alert = NSAlert()
-            alert.messageText = "Nenhum rascunho de janela fechada"
-            alert.informativeText = "Os rascunhos das janelas abertas aparecem no próprio mural."
+            alert.messageText = String(localized: "Nenhum rascunho de janela fechada", comment: "Título de um alerta")
+            alert.informativeText = String(
+                localized: "Os rascunhos das janelas abertas aparecem no próprio mural.", comment: "Texto de um alerta")
             alert.runModal()
             return
         }
         let alert = NSAlert()
-        alert.messageText = "Rascunhos de janelas fechadas"
+        alert.messageText = String(localized: "Rascunhos de janelas fechadas", comment: "Título de um alerta")
         alert.informativeText =
-            "Há rascunhos que não puderam ser gravados. Eles ficam disponíveis somente enquanto o Buvard estiver aberto."
-        alert.addButton(withTitle: "Copiar Tudo")
+            String(
+                localized: "Há rascunhos que não puderam ser gravados. Eles ficam disponíveis somente enquanto o Buvard estiver aberto.",
+                comment: "Texto de um alerta")
+        alert.addButton(withTitle: String(localized: "Copiar Tudo", comment: "Botão de um alerta"))
         // Esc fecha o aviso sem descartar nada.
-        alert.addButton(withTitle: "Fechar").keyEquivalent = "\u{1b}"
-        alert.addButton(withTitle: "Descartar…")
+        alert.addButton(withTitle: String(localized: "Fechar", comment: "Botão de um alerta")).keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle: String(localized: "Descartar…", comment: "Botão de um alerta"))
         switch alert.runModal() {
         case .alertFirstButtonReturn:
             let text = retainedDrafts.filter { snapshot.drafts[ObjectIdentifier($0)] == $0.noteDrafts }.compactMap { session in
@@ -120,10 +123,11 @@ final class OpenBoardSessions {
         case .alertThirdButtonReturn:
             let confirmation = NSAlert()
             confirmation.alertStyle = .warning
-            confirmation.messageText = "Descartar os rascunhos?"
-            confirmation.informativeText = "Os textos das janelas fechadas serão perdidos."
-            confirmation.addButton(withTitle: "Cancelar")
-            confirmation.addButton(withTitle: "Descartar")
+            confirmation.messageText = String(localized: "Descartar os rascunhos?", comment: "Título de um alerta")
+            confirmation.informativeText = String(
+                localized: "Os textos das janelas fechadas serão perdidos.", comment: "Texto de um alerta")
+            confirmation.addButton(withTitle: String(localized: "Cancelar", comment: "Botão de um alerta"))
+            confirmation.addButton(withTitle: String(localized: "Descartar", comment: "Botão de um alerta"))
             if confirmation.runModal() == .alertSecondButtonReturn { discardRetainedDrafts(snapshot) }
         default: break
         }
@@ -132,8 +136,9 @@ final class OpenBoardSessions {
     static func showCopyFailure() {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Não foi possível copiar os rascunhos"
-        alert.informativeText = "Os rascunhos continuam disponíveis enquanto o Buvard estiver aberto."
+        alert.messageText = String(localized: "Não foi possível copiar os rascunhos", comment: "Título de um alerta")
+        alert.informativeText = String(
+            localized: "Os rascunhos continuam disponíveis enquanto o Buvard estiver aberto.", comment: "Texto de um alerta")
         alert.runModal()
     }
 
@@ -385,12 +390,14 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
     private static func askAboutDrafts(_ text: String?) -> Bool {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Há rascunhos que não foram gravados"
+        alert.messageText = String(localized: "Há rascunhos que não foram gravados", comment: "Título de um alerta")
         alert.informativeText =
-            "Os textos estão somente na memória e serão perdidos se o Buvard for encerrado. Copie e revise antes de sair."
-        alert.addButton(withTitle: "Cancelar")
-        alert.addButton(withTitle: "Copiar e Revisar")
-        alert.addButton(withTitle: "Sair e Perder Rascunhos")
+            String(
+                localized: "Os textos estão somente na memória e serão perdidos se o Buvard for encerrado. Copie e revise antes de sair.",
+                comment: "Texto de um alerta")
+        alert.addButton(withTitle: String(localized: "Cancelar", comment: "Botão de um alerta"))
+        alert.addButton(withTitle: String(localized: "Copiar e Revisar", comment: "Botão de um alerta"))
+        alert.addButton(withTitle: String(localized: "Sair e Perder Rascunhos", comment: "Botão de um alerta"))
         MuralAppDelegate.activateForQuitPrompt()
         switch alert.runModal() {
         case .alertSecondButtonReturn:
@@ -411,10 +418,11 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
     private static func askToDiscardEditorText() -> Bool {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Descartar o texto?"
-        alert.informativeText = "O texto do editor só está na memória e será perdido se o Buvard for encerrado."
-        alert.addButton(withTitle: "Cancelar")
-        alert.addButton(withTitle: "Descartar")
+        alert.messageText = String(localized: "Descartar o texto?", comment: "Título de um alerta")
+        alert.informativeText = String(
+            localized: "O texto do editor só está na memória e será perdido se o Buvard for encerrado.", comment: "Texto de um alerta")
+        alert.addButton(withTitle: String(localized: "Cancelar", comment: "Botão de um alerta"))
+        alert.addButton(withTitle: String(localized: "Descartar", comment: "Botão de um alerta"))
         MuralAppDelegate.activateForQuitPrompt()
         return alert.runModal() == .alertSecondButtonReturn
     }
@@ -422,12 +430,14 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
     private static func askToQuitAnyway(_ titles: [String]) -> Bool {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Não foi possível salvar todas as alterações"
+        alert.messageText = String(localized: "Não foi possível salvar todas as alterações", comment: "Título de um alerta")
         alert.informativeText =
-            "Alterações em \(titles.joined(separator: ", ")) ainda não foram gravadas. "
-            + "Sair agora pode perder essas alterações."
-        alert.addButton(withTitle: "Cancelar")
-        alert.addButton(withTitle: "Sair Mesmo Assim")
+            String(
+                localized:
+                    "Alterações em \(titles.joined(separator: ", ")) ainda não foram gravadas. Sair agora pode perder essas alterações.",
+                comment: "Texto do alerta ao sair com gravação pendente: o valor é a lista de títulos dos murais, separados por vírgula")
+        alert.addButton(withTitle: String(localized: "Cancelar", comment: "Botão de um alerta"))
+        alert.addButton(withTitle: String(localized: "Sair Mesmo Assim", comment: "Botão de um alerta"))
         MuralAppDelegate.activateForQuitPrompt()
         return alert.runModal() == .alertSecondButtonReturn
     }

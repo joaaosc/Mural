@@ -89,7 +89,10 @@ final class EditorDraftInbox: NSObject {
 
     private func deliver(_ id: UUID, to destination: PasteDestinationModel) async {
         guard let outbox else {
-            reportFailure("A pasta compartilhada com o Editor do Buvard não está disponível.")
+            reportFailure(
+                String(
+                    localized: "A pasta compartilhada com o Editor do Buvard não está disponível.",
+                    comment: "Erro ao receber um texto do Editor do Buvard; «Editor do Buvard» é o nome do app auxiliar"))
             return
         }
         let copies = copiesDirectory.appending(path: Self.copyPrefix + id.uuidString, directoryHint: .isDirectory)
@@ -106,7 +109,11 @@ final class EditorDraftInbox: NSObject {
             // O auxiliar para de esperar; o alerta daqui diz por quê.
             try? outbox.markCancelled(id)
             let advice = (error as? TextEditorDraft.Failure)?.advice
-            reportFailure(advice ?? "O texto do Editor do Buvard não pôde ser lido.")
+            reportFailure(
+                advice
+                    ?? String(
+                        localized: "O texto do Editor do Buvard não pôde ser lido.",
+                        comment: "Erro ao receber um texto do Editor do Buvard; «Editor do Buvard» é o nome do app auxiliar"))
             return
         }
         destination.receive(
@@ -147,9 +154,10 @@ final class EditorDraftInbox: NSObject {
 
     private static func showAlert(_ message: String) {
         let alert = NSAlert()
-        alert.messageText = "Não foi possível colar o texto"
+        alert.messageText = String(
+            localized: "Não foi possível colar o texto", comment: "Título do alerta de erro ao colar um texto vindo do Editor do Buvard")
         alert.informativeText = message
-        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: String(localized: "OK", comment: "Botão que fecha um alerta"))
         NSApp.activate()
         alert.runModal()
     }
