@@ -38,10 +38,16 @@ nonisolated enum DiagramInsertAvailability: Equatable {
     var message: String? {
         switch self {
         case .ready: nil
-        case .noBoard: "Abra um mural para inserir o diagrama."
-        case .unavailable: "O diagrama entra no mural, fora de pastas e páginas, e só com permissão de edição."
-        case .empty: "Adicione um nó para inserir o diagrama."
-        case .invalid: "O diagrama passa dos limites do mural."
+        case .noBoard:
+            String(localized: "Abra um mural para inserir o diagrama.", comment: "Motivo de o botão Inserir no Mural estar desligado")
+        case .unavailable:
+            String(
+                localized: "O diagrama entra no mural, fora de pastas e páginas, e só com permissão de edição.",
+                comment: "Motivo de o botão Inserir no Mural estar desligado")
+        case .empty:
+            String(localized: "Adicione um nó para inserir o diagrama.", comment: "Motivo de o botão Inserir no Mural estar desligado")
+        case .invalid:
+            String(localized: "O diagrama passa dos limites do mural.", comment: "Motivo de o botão Inserir no Mural estar desligado")
         }
     }
 }
@@ -115,12 +121,14 @@ struct DiagramPanel: View {
     private func insert() {
         insertError = nil
         guard let session, let anchor = session.visibleBoardAnchor else {
-            return fail("Não há área visível do mural para inserir o diagrama.")
+            return fail(String(localized: "Não há área visível do mural para inserir o diagrama.", comment: "Erro ao inserir um diagrama"))
         }
         let diagram = model.finalDiagram
         let size = diagram.extent
         let position = BoardPoint(x: anchor.x - size.width / 2, y: anchor.y - size.height / 2)
-        if !session.addDiagram(diagram, at: position) { fail("O mural não aceitou o diagrama; ele não foi inserido.") }
+        if !session.addDiagram(diagram, at: position) {
+            fail(String(localized: "O mural não aceitou o diagrama; ele não foi inserido.", comment: "Erro ao inserir um diagrama"))
+        }
     }
 
     private func fail(_ message: String) {

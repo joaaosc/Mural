@@ -40,7 +40,8 @@ final class DiagramEditorModel {
     }
     /// O diagrama de antes da última ação desfazível (reorganizar, remover nó, desligar conexão; um nível só) e o nome dela.
     private(set) var undoSnapshot: Diagram?
-    private(set) var undoName = ""
+    /// O título do botão de desfazer (frase inteira), do último passo desfazível.
+    private(set) var undoTitle = ""
     @ObservationIgnored private var keepsSnapshot = false
     var canUndo: Bool { undoSnapshot != nil }
     private(set) var isValid: Bool
@@ -111,17 +112,13 @@ final class DiagramEditorModel {
     // MARK: Nós
 
     func addNode(_ shape: Diagram.Shape) {
-        let base: String
-        switch shape {
-        case .rectangle: base = "Retângulo"
-        case .diamond: base = "Losango"
-        case .circle: base = "Círculo"
-        }
+        let base = shape.title
         // Nomes iguais ficam indistinguíveis no menu "Ligar a…" e na lista de conexões: o repetido ganha número.
         var title = base
         var number = 2
         while diagram.nodes.contains(where: { $0.label == title }) {
-            title = "\(base) \(number)"
+            title = String(
+                localized: "\(base) \(number)", comment: "Texto de um nó novo que repete um nome: a forma e um número, como Retângulo 2")
             number += 1
         }
         // Ao lado do nó selecionado; sem seleção, no centro da área visível; diagrama vazio, na grade a partir da origem.
@@ -143,7 +140,9 @@ final class DiagramEditorModel {
 
     func removeSelectedNode() {
         guard let id = selectedID else { return }
-        let removed = undoable("Remoção do nó") { diagram.removeNode(id: id) }
+        let removed = undoable(String(localized: "Desfazer remoção do nó", comment: "Botão do editor de diagramas")) {
+            diagram.removeNode(id: id)
+        }
         guard removed else { return }
         selectedID = nil
         revalidate()
@@ -193,7 +192,7 @@ final class DiagramEditorModel {
 
     func removeEdge(_ rowID: String) {
         guard let index = index(ofEdge: rowID) else { return }
-        undoable("Desligar conexão") { diagram.removeEdge(at: index) }
+        undoable(String(localized: "Desfazer desligar conexão", comment: "Botão do editor de diagramas")) { diagram.removeEdge(at: index) }
         revalidate()
     }
 
@@ -207,21 +206,23 @@ final class DiagramEditorModel {
 
     /// Refaz as posições na direção que o diagrama já tem (a do Mermaid de origem, ou de cima para baixo).
     func reorganize() {
-        undoable("Reorganização") { diagram.reorganize(direction: diagram.direction) }
+        undoable(String(localized: "Desfazer reorganização", comment: "Botão do editor de diagramas")) {
+            diagram.reorganize(direction: diagram.direction)
+        }
         revalidate()
     }
 
     /// Roda a mudança guardando o diagrama de antes para o "Desfazer". Se nada mudou (reorganizar de novo dá o mesmo arranjo),
     /// o instantâneo anterior fica, em vez de ser trocado por um estado igual ao atual.
     @discardableResult
-    private func undoable<Result>(_ name: String, _ change: () -> Result) -> Result {
+    private func undoable<Result>(_ title: String, _ change: () -> Result) -> Result {
         let before = diagram
         keepsSnapshot = true
         let result = change()
         keepsSnapshot = false
         if diagram != before {
             undoSnapshot = before
-            undoName = name
+            undoTitle = title
         }
         return result
     }
@@ -229,7 +230,7 @@ final class DiagramEditorModel {
     /// Zera o rascunho do painel (o "Novo Diagrama"); entra no desfazer, então não pede confirmação.
     func startOver() {
         guard hasNodes else { return }
-        undoable("Novo diagrama") { diagram = Diagram() }
+        undoable(String(localized: "Desfazer novo diagrama", comment: "Botão do editor de diagramas")) { diagram = Diagram() }
         selectedID = nil
         revalidate()
     }
@@ -243,6 +244,17 @@ final class DiagramEditorModel {
         // O nó marcado pode ter deixado de existir (ou voltado): a seleção só fica se o nó está lá.
         if selectedID != nil, selectedNode == nil { selectedID = nil }
         revalidate()
+    }
+}
+
+extension Diagram.Shape {
+    /// O nome da forma, no botão, na lista e na fala do nó. Também é o texto de um nó novo, que a pessoa pode trocar.
+    var title: String {
+        switch self {
+        case .rectangle: String(localized: "Retângulo", comment: "Forma de um nó do diagrama")
+        case .diamond: String(localized: "Losango", comment: "Forma de um nó do diagrama")
+        case .circle: String(localized: "Círculo", comment: "Forma de um nó do diagrama")
+        }
     }
 }
 

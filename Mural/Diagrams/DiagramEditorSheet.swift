@@ -21,7 +21,8 @@ struct DiagramEditorSheet: View {
     private let onInsertAsNew: ((BoardDiagram) -> Bool)?
 
     init(
-        item: BoardDiagram, title: String = "Editar Diagrama", isMissing: Bool = false,
+        item: BoardDiagram, title: String = String(localized: "Editar Diagrama", comment: "Título da folha de edição de um diagrama"),
+        isMissing: Bool = false,
         onSave: @escaping (BoardDiagram) -> Bool, onInsertAsNew: ((BoardDiagram) -> Bool)? = nil
     ) {
         self.item = item
@@ -36,7 +37,9 @@ struct DiagramEditorSheet: View {
         VStack(spacing: 0) {
             IntegrationSheetHeader(
                 symbol: "point.3.connected.trianglepath.dotted", title: title,
-                subtitle: "Nós, textos e ligações. Return salva, Esc cancela.")
+                subtitle: String(
+                    localized: "Nós, textos e ligações. Return salva, Esc cancela.", comment: "Subtítulo da folha de edição de um diagrama")
+            )
             ScrollView {
                 DiagramEditorView(model: model, previewHeight: 320).padding([.horizontal, .bottom])
             }
@@ -97,8 +100,13 @@ struct DiagramEditorSheet: View {
 
     /// O aviso do diagrama apagado. Só promete inserir como diagrama novo quando o botão existe.
     static func missingMessage(canInsertAsNew: Bool) -> String {
-        let base = "Este diagrama foi apagado em outro Mac. A edição continua aqui"
-        return canInsertAsNew ? base + ": dá para inseri-la como um diagrama novo." : base + "."
+        canInsertAsNew
+            ? String(
+                localized: "Este diagrama foi apagado em outro Mac. A edição continua aqui: dá para inseri-la como um diagrama novo.",
+                comment: "Aviso na folha de edição quando o diagrama foi apagado em outro Mac e há o botão de inserir como novo")
+            : String(
+                localized: "Este diagrama foi apagado em outro Mac. A edição continua aqui.",
+                comment: "Aviso na folha de edição quando o diagrama foi apagado em outro Mac")
     }
 
     /// Salvar vale com diagrama válido, com nós e ainda no mural: apagado em outro Mac, só resta inseri-lo como um diagrama novo.
@@ -126,9 +134,13 @@ struct DiagramEditorSheet: View {
     private func save() {
         guard Self.canSave(isValid: model.isValid, hasNodes: model.hasNodes, isMissing: isMissing) else { return }
         let saved = Self.edited(item, with: model.finalDiagram)
-        guard saved.isValid else { return refuse("O diagrama passa dos limites do mural e não foi salvo.") }
+        guard saved.isValid else {
+            return refuse(
+                String(localized: "O diagrama passa dos limites do mural e não foi salvo.", comment: "Erro ao salvar um diagrama"))
+        }
         guard onSave(saved) else {
-            return refuse("O diagrama não foi salvo: o mural ficou somente leitura.")
+            return refuse(
+                String(localized: "O diagrama não foi salvo: o mural ficou somente leitura.", comment: "Erro ao salvar um diagrama"))
         }
         dismiss()
     }
@@ -137,8 +149,16 @@ struct DiagramEditorSheet: View {
     private func insertAsNew() {
         guard let onInsertAsNew, Self.canInsertAsNew(isValid: model.isValid, hasNodes: model.hasNodes) else { return }
         let edited = Self.edited(item, with: model.finalDiagram)
-        guard edited.isValid else { return refuse("O diagrama passa dos limites do mural e não foi inserido.") }
-        guard onInsertAsNew(edited) else { return refuse("O diagrama não foi inserido: o mural não aceitou um diagrama novo.") }
+        guard edited.isValid else {
+            return refuse(
+                String(localized: "O diagrama passa dos limites do mural e não foi inserido.", comment: "Erro ao inserir um diagrama"))
+        }
+        guard onInsertAsNew(edited) else {
+            return refuse(
+                String(
+                    localized: "O diagrama não foi inserido: o mural não aceitou um diagrama novo.", comment: "Erro ao inserir um diagrama")
+            )
+        }
         dismiss()
     }
 

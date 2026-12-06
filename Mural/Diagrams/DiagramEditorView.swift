@@ -33,7 +33,7 @@ struct DiagramEditorView: View {
                     .help("Refazer as posições dos nós")
                     .accessibilityIdentifier("diagram-editor-reorganize")
                 if model.canUndo {
-                    Button("Desfazer \(model.undoName.lowercased())") { model.undo() }
+                    Button(model.undoTitle) { model.undo() }
                         .help("Voltar ao diagrama de antes")
                         .accessibilityIdentifier("diagram-editor-undo-reorganize")
                 }
@@ -46,8 +46,8 @@ struct DiagramEditorView: View {
             ForEach(Self.shapes, id: \.self) { shape in
                 Button(shape.title, systemImage: shape.symbol) { model.addNode(shape) }
                     .labelStyle(.iconOnly)
-                    .help("Adicionar \(shape.title.lowercased())")
-                    .accessibilityLabel("Adicionar \(shape.title.lowercased())")
+                    .help(shape.addTitle)
+                    .accessibilityLabel(shape.addTitle)
                     .accessibilityIdentifier("diagram-editor-add-\(shape.rawValue)")
             }
             Spacer()
@@ -246,11 +246,12 @@ private struct DiagramEdgesSection: View {
 }
 
 extension Diagram.Shape {
-    fileprivate var title: String {
+    /// "Adicionar retângulo": a frase inteira do botão de cada forma.
+    fileprivate var addTitle: String {
         switch self {
-        case .rectangle: "Retângulo"
-        case .diamond: "Losango"
-        case .circle: "Círculo"
+        case .rectangle: String(localized: "Adicionar retângulo", comment: "Botão do editor de diagramas")
+        case .diamond: String(localized: "Adicionar losango", comment: "Botão do editor de diagramas")
+        case .circle: String(localized: "Adicionar círculo", comment: "Botão do editor de diagramas")
         }
     }
 

@@ -1,3 +1,5 @@
+import Foundation
+
 /// O que uma alteração de diagrama faz, para o desfazer ter o nome certo no menu Editar.
 enum DiagramChange {
     case edit
@@ -6,9 +8,9 @@ enum DiagramChange {
 
     var undoName: String {
         switch self {
-        case .edit: "Editar Diagrama"
-        case .move: "Mover Diagrama"
-        case .resize: "Redimensionar Diagrama"
+        case .edit: String(localized: "Editar Diagrama", comment: "Nome da ação no menu Editar > Desfazer")
+        case .move: String(localized: "Mover Diagrama", comment: "Nome da ação no menu Editar > Desfazer")
+        case .resize: String(localized: "Redimensionar Diagrama", comment: "Nome da ação no menu Editar > Desfazer")
         }
     }
 }

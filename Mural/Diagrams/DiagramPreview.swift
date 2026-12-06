@@ -144,13 +144,7 @@ private struct DiagramNodeView: View, Equatable {
         return node.fontName.map { .custom($0, size: size) } ?? .system(size: size)
     }
 
-    private var shapeName: String {
-        switch node.shape {
-        case .rectangle: "Retângulo"
-        case .diamond: "Losango"
-        case .circle: "Círculo"
-        }
-    }
+    private var shapeName: String { node.shape.title }
 
     var body: some View {
         Text(showsText ? node.label : "")

@@ -52,12 +52,21 @@ struct DiagramCanvasItem: View {
         // As ligações entram no rótulo ("A para B"): só os nós não dizem como o diagrama se conecta.
         let links = item.diagram.edges.compactMap { edge -> String? in
             guard let from = names[edge.source], let to = names[edge.target], !from.isEmpty, !to.isEmpty else { return nil }
-            return "\(from) para \(to)"
+            return String(
+                localized: "\(from) para \(to)", comment: "Fala de uma ligação do diagrama. Os valores são os textos dos dois nós.")
         }
-        let name = isSelected ? "Diagrama marcado" : "Diagrama"
-        var text = labels.isEmpty ? name : name + ": " + labels.joined(separator: ", ")
-        if !links.isEmpty { text += ". Ligações: " + links.joined(separator: ", ") }
-        return text
+        // Frases inteiras (marcado ou não, com ou sem ligações): o idioma decide a ordem e a pontuação.
+        let nodeList = labels.joined(separator: ", ")
+        let linkList = links.joined(separator: ", ")
+        let comment: StaticString = "Rótulo falado do diagrama no mural. Os valores são a lista dos textos dos nós e a das ligações."
+        switch (isSelected, labels.isEmpty, links.isEmpty) {
+        case (false, true, _): return String(localized: "Diagrama", comment: "Rótulo falado de um diagrama vazio no mural")
+        case (true, true, _): return String(localized: "Diagrama marcado", comment: "Rótulo falado de um diagrama vazio e marcado no mural")
+        case (false, false, true): return String(localized: "Diagrama: \(nodeList)", comment: comment)
+        case (true, false, true): return String(localized: "Diagrama marcado: \(nodeList)", comment: comment)
+        case (false, false, false): return String(localized: "Diagrama: \(nodeList). Ligações: \(linkList)", comment: comment)
+        case (true, false, false): return String(localized: "Diagrama marcado: \(nodeList). Ligações: \(linkList)", comment: comment)
+        }
     }
 
     /// Escala o diagrama por igual (alça e ações de acessibilidade); a fonte acompanha. Sem efeito se passaria dos tetos.
@@ -68,7 +77,11 @@ struct DiagramCanvasItem: View {
         var changed = item
         changed.diagram = scaled
         onUpdate(changed, .resize)
-        if announces { AccessibilityNotification.Announcement("Diagrama redimensionado").post() }
+        if announces {
+            AccessibilityNotification.Announcement(
+                String(localized: "Diagrama redimensionado", comment: "Aviso falado depois de mudar o tamanho do diagrama")
+            ).post()
+        }
     }
 
     /// Move o diagrama por `delta` pontos do mural: o fim do arrasto e as ações de acessibilidade gravam pelo mesmo caminho, com o

@@ -18,9 +18,9 @@ nonisolated enum VisualEffectsLevel: String, CaseIterable, Identifiable, Sendabl
 
     var title: String {
         switch self {
-        case .full: "Completos"
-        case .subtle: "Sutis"
-        case .off: "Desligados"
+        case .full: String(localized: "Completos", comment: "Nível dos efeitos visuais, nos Ajustes")
+        case .subtle: String(localized: "Sutis", comment: "Nível dos efeitos visuais, nos Ajustes")
+        case .off: String(localized: "Desligados", comment: "Nível dos efeitos visuais, nos Ajustes")
         }
     }
 

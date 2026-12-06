@@ -8,7 +8,9 @@ struct UnreadableDiagramsNotice: View {
     @State private var isConfirming = false
 
     private var title: String {
-        count == 1 ? "1 diagrama não pôde ser lido" : "\(count) diagramas não puderam ser lidos"
+        String(
+            localized: "\(count) diagramas não puderam ser lidos",
+            comment: "Aviso do mural; o valor é quantos diagramas não puderam ser lidos")
     }
 
     var body: some View {
@@ -41,6 +43,8 @@ struct UnreadableDiagramsNotice: View {
     private func discard() {
         // Se a gravação falhar, o modelo explica no aviso de erro da janela e o mural continua protegido.
         guard onDiscard() else { return }
-        AccessibilityNotification.Announcement("Diagramas ilegíveis removidos").post()
+        AccessibilityNotification.Announcement(
+            String(localized: "Diagramas ilegíveis removidos", comment: "Aviso falado depois de remover os diagramas")
+        ).post()
     }
 }
