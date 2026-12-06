@@ -292,9 +292,14 @@ struct CardButton: View {
     private var missingMessage: String? {
         switch item.kind {
         case .fileReference: item.fileReference.flatMap(FileReferenceCard.missingMessage(for:))
-        case .reminder: item.reminder?.isMissing == true ? "Apagado no Lembretes" : nil
-        case .appLink: item.appLink?.event?.isMissing == true ? "Apagado no Calendário" : nil
-        case .image, .video, .audio, .pdf, .book: isMediaMissing ? "Arquivo não encontrado" : nil
+        case .reminder:
+            item.reminder?.isMissing == true
+                ? String(localized: "Apagado no Lembretes", comment: "Faixa do cartão: o lembrete foi apagado no app Lembretes") : nil
+        case .appLink:
+            item.appLink?.event?.isMissing == true
+                ? String(localized: "Apagado no Calendário", comment: "Faixa do cartão: o evento foi apagado no app Calendário") : nil
+        case .image, .video, .audio, .pdf, .book:
+            isMediaMissing ? String(localized: "Arquivo não encontrado", comment: "Faixa do cartão: o arquivo sumiu do Mac") : nil
         default: nil
         }
     }
@@ -303,13 +308,41 @@ struct CardButton: View {
 /// Os rótulos de acessibilidade dos botões sobre o cartão. Dizem de QUAL cartão falam ("Tocar Faixa"): com o VoiceOver ou o
 /// Controle por Voz, vários cartões iguais ficam na tela e "Tocar" sozinho não aponta nenhum. Sem título, só a ação.
 enum CardButtonLabel {
-    static func action(_ verb: String, title: String) -> String {
-        title.isEmpty ? verb : "\(verb) \(title)"
+    /// A ação do botão. Cada uma é uma frase inteira com o título ("Tocar Faixa 1"): traduzir verbo e título em separado
+    /// não serve a idiomas que mudam a ordem.
+    enum Verb {
+        case play, pause, loading, reopen
+
+        /// Só a ação, para o texto de ajuda do botão e para o cartão sem título.
+        var name: String {
+            switch self {
+            case .play: String(localized: "Tocar", comment: "Botão do cartão: tocar a faixa ou o áudio")
+            case .pause: String(localized: "Pausar", comment: "Botão do cartão: pausar a faixa ou o áudio")
+            case .loading: String(localized: "Carregando", comment: "Botão do cartão: a faixa está carregando")
+            case .reopen: String(localized: "Reabrir", comment: "Botão do lembrete concluído: voltar a deixá-lo pendente")
+            }
+        }
+    }
+
+    static func action(_ verb: Verb, title: String) -> String {
+        if title.isEmpty { return verb.name }
+        return switch verb {
+        case .play: String(localized: "Tocar \(title)", comment: "Rótulo falado do botão de tocar. O valor é o título do cartão.")
+        case .pause: String(localized: "Pausar \(title)", comment: "Rótulo falado do botão de pausar. O valor é o título do cartão.")
+        case .loading:
+            String(localized: "Carregando \(title)", comment: "Rótulo falado do botão enquanto carrega. O valor é o título do cartão.")
+        case .reopen:
+            String(localized: "Reabrir \(title)", comment: "Rótulo falado do botão de reabrir um lembrete. O valor é o título.")
+        }
     }
 
     static func reminderToggle(title: String, isCompleted: Bool) -> String {
-        if isCompleted { return action("Reabrir", title: title) }
-        return title.isEmpty ? "Marcar como concluído" : "Marcar \(title) como concluído"
+        if isCompleted { return action(.reopen, title: title) }
+        return title.isEmpty
+            ? String(localized: "Marcar como concluído", comment: "Rótulo falado da bolinha de um lembrete pendente")
+            : String(
+                localized: "Marcar \(title) como concluído",
+                comment: "Rótulo falado da bolinha de um lembrete pendente. O valor é o título do lembrete.")
     }
 }
 
@@ -369,7 +402,7 @@ private struct MusicToggleButton: View {
     private static let side: CGFloat = 26
 
     var body: some View {
-        let verb = phase == .playing ? "Pausar" : phase == .loading ? "Carregando" : "Tocar"
+        let verb: CardButtonLabel.Verb = phase == .playing ? .pause : phase == .loading ? .loading : .play
         Button {
             action(itemID)
         } label: {
@@ -390,7 +423,7 @@ private struct MusicToggleButton: View {
         .padding(6)
         .accessibilityLabel(CardButtonLabel.action(verb, title: title))
         .accessibilityIdentifier("music-toggle")
-        .help(verb)
+        .help(verb.name)
     }
 }
 
@@ -432,10 +465,11 @@ private struct AudioToggleButton: View {
     var body: some View {
         let player = AudioPlaybackController.shared
         let playing = player.isPlaying(itemID)
-        let verb = playing ? "Pausar" : "Tocar"
+        let verb: CardButtonLabel.Verb = playing ? .pause : .play
         Button {
             player.toggle(itemID: itemID, url: url, owner: ObjectIdentifier(model)) { [model] in
-                model.lastError = "Não foi possível tocar este áudio."
+                model.lastError = String(
+                    localized: "Não foi possível tocar este áudio.", comment: "Aviso quando o áudio do cartão não toca")
             }
         } label: {
             Image(systemName: playing ? "pause.fill" : "play.fill")
@@ -449,6 +483,6 @@ private struct AudioToggleButton: View {
         .padding(8)
         .accessibilityLabel(CardButtonLabel.action(verb, title: title))
         .accessibilityIdentifier("audio-toggle")
-        .help(verb)
+        .help(verb.name)
     }
 }

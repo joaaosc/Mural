@@ -19,7 +19,11 @@ struct MissingTargetStrip: View {
 
     static let deleteIdentifier = "card-missing-delete"
 
-    static func deleteLabel(for message: String) -> String { "Apagar cartão: \(message)" }
+    static func deleteLabel(for message: String) -> String {
+        String(
+            localized: "Apagar cartão: \(message)",
+            comment: "Rótulo falado do botão de apagar. O valor é o aviso da faixa, como Arquivo não encontrado.")
+    }
 
     /// Só onde há seletor (mural e pasta aberta) e com ele fechado: a prévia de pasta não apaga, e com o seletor aberto o clique marca.
     static func isShown(message: String?, hasSelector: Bool, selectorIsActive: Bool) -> Bool {

@@ -21,7 +21,8 @@ struct ReminderCardTests {
     private var now: Date { date(2025, 10, 31, 10) }
 
     private func text(_ due: Date, hasTime: Bool = true) -> String {
-        ReminderDueText.text(for: due, hasTime: hasTime, now: now, calendar: Self.calendar)
+        ReminderDueText.text(
+            for: due, hasTime: hasTime, now: now, calendar: Self.calendar, locale: Locale(identifier: "pt_BR"))
     }
 
     @Test("Hoje e amanhã, com e sem hora")
@@ -34,9 +35,9 @@ struct ReminderCardTests {
 
     @Test("Outro dia mostra o dia da semana, e o ano só quando muda")
     func otherDay() {
-        #expect(text(date(2025, 11, 3), hasTime: false) == "seg., 3 nov.")
-        #expect(text(date(2025, 11, 3, 8)) == "seg., 3 nov., 08:00")
-        #expect(text(date(2026, 1, 5), hasTime: false) == "seg., 5 jan. 2026")
+        #expect(text(date(2025, 11, 3), hasTime: false) == "seg., 3 de nov.")
+        #expect(text(date(2025, 11, 3, 8)) == "seg., 3 de nov., 08:00")
+        #expect(text(date(2026, 1, 5), hasTime: false) == "seg., 5 de jan. de 2026")
     }
 
     @Test("Atraso: com hora vale o instante, sem hora vale o dia")

@@ -66,7 +66,8 @@ struct MapPlaceCard: View {
                 Spacer(minLength: 0)
                 Text(title).font(CardType.title).lineLimit(2)
                 if snapshot.subtitle == MapLinkResolver.failureSubtitle {
-                    Text(MapLinkResolver.failureSubtitle).font(CardType.caption).foregroundStyle(.secondary)
+                    // O mesmo texto de `MapLinkResolver.failureSubtitle`, que fica gravado no cartão: só a exibição é traduzida.
+                    Text("Não foi possível localizar").font(CardType.caption).foregroundStyle(.secondary)
                 } else if needsResolution && !gaveUp {
                     HStack(spacing: 4) {
                         LoadingIndicator()
@@ -74,7 +75,7 @@ struct MapPlaceCard: View {
                     }
                 } else {
                     // Sem spinner quando nada está sendo feito: sem permissão, mural só leitura ou tentativa que não deu.
-                    Text(remoteContentAllowed ? "Sem localização" : "Permita buscas na internet")
+                    Text(remoteContentAllowed ? "Sem localização" : "Permita carregar conteúdo da web")
                         .font(CardType.caption).foregroundStyle(.secondary)
                 }
             }

@@ -71,8 +71,11 @@ struct WeatherCard: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            data.map { "\(WeatherFormat.spoken($0, city: city)), fonte: \($0.attribution.serviceName)" }
-                ?? WeatherFormat.spoken(status, city: city))
+            data.map {
+                String(
+                    localized: "\(WeatherFormat.spoken($0, city: city)), fonte: \($0.attribution.serviceName)",
+                    comment: "Fala do cartão do tempo. Os valores são a previsão falada e o nome do serviço de dados.")
+            } ?? WeatherFormat.spoken(status, city: city))
     }
 
     private var status: WeatherStatus {

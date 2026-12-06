@@ -8,9 +8,9 @@ import Testing
 struct CardButtonLabelTests {
     @Test("Tocar e pausar levam o título do cartão; sem título, só a ação")
     func playAndPause() {
-        #expect(CardButtonLabel.action("Tocar", title: "Faixa 1") == "Tocar Faixa 1")
-        #expect(CardButtonLabel.action("Pausar", title: "Faixa 1") == "Pausar Faixa 1")
-        #expect(CardButtonLabel.action("Tocar", title: "") == "Tocar")
+        #expect(CardButtonLabel.action(.play, title: "Faixa 1") == "Tocar Faixa 1")
+        #expect(CardButtonLabel.action(.pause, title: "Faixa 1") == "Pausar Faixa 1")
+        #expect(CardButtonLabel.action(.play, title: "") == "Tocar")
     }
 
     @Test("O lembrete diz qual lembrete marca ou reabre")

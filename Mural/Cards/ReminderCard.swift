@@ -1,21 +1,28 @@
 import MuralKit
 import SwiftUI
 
-/// Texto da data de um lembrete, em português. Funções puras: o relógio e o calendário entram por parâmetro.
+/// Texto da data de um lembrete, no idioma do sistema. Funções puras: o relógio, o calendário e o idioma entram por parâmetro.
 enum ReminderDueText {
-    /// "Hoje, 14:00", "Amanhã", "seg., 3 nov." (com o ano quando não é o atual). Sem hora quando `hasTime` é falso.
-    static func text(for date: Date, hasTime: Bool, now: Date, calendar: Calendar) -> String {
-        let time = hasTime ? format("HH:mm", date, calendar) : nil
-        let day: String
+    /// "Hoje, 14:00", "Amanhã" ou o dia da semana e a data (com o ano quando não é o atual). Sem hora quando `hasTime` é falso.
+    /// "Hoje" e "Amanhã" levam a hora na MESMA frase ("Hoje, 14:00"), para o idioma decidir a ordem e a pontuação.
+    static func text(for date: Date, hasTime: Bool, now: Date, calendar: Calendar, locale: Locale = .current) -> String {
+        let style = Date.FormatStyle(date: .omitted, time: .omitted, locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+        let time = hasTime ? date.formatted(style.hour().minute()) : nil
         if calendar.isDate(date, inSameDayAs: now) {
-            day = "Hoje"
-        } else if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) {
-            day = "Amanhã"
-        } else {
-            let sameYear = calendar.component(.year, from: date) == calendar.component(.year, from: now)
-            day = format(sameYear ? "EEE, d MMM" : "EEE, d MMM y", date, calendar)
+            guard let time else { return String(localized: "Hoje", comment: "Prazo de um lembrete: hoje, sem hora") }
+            return String(localized: "Hoje, \(time)", comment: "Prazo de um lembrete: hoje. O valor é a hora, como 14:00.")
         }
-        return time.map { "\(day), \($0)" } ?? day
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) {
+            guard let time else { return String(localized: "Amanhã", comment: "Prazo de um lembrete: amanhã, sem hora") }
+            return String(localized: "Amanhã, \(time)", comment: "Prazo de um lembrete: amanhã. O valor é a hora, como 09:30.")
+        }
+        let sameYear = calendar.component(.year, from: date) == calendar.component(.year, from: now)
+        let dayStyle = style.weekday(.abbreviated).day().month(.abbreviated)
+        let day = date.formatted(sameYear ? dayStyle : dayStyle.year())
+        guard let time else { return day }
+        return String(
+            localized: "\(day), \(time)",
+            comment: "Prazo de um lembrete: data e hora. Os valores são a data, como seg., 3 de nov., e a hora.")
     }
 
     /// Passou do prazo: com hora, o instante já ficou para trás; sem hora, o dia já acabou.
@@ -23,23 +30,6 @@ enum ReminderDueText {
         hasTime ? date < now : calendar.startOfDay(for: date) < calendar.startOfDay(for: now)
     }
 
-    /// Um formatador por padrão, criado na primeira vez: criar `DateFormatter` é caro. Todos os chamadores rodam no ator principal.
-    private static var formatters: [String: DateFormatter] = [:]
-
-    private static func format(_ pattern: String, _ date: Date, _ calendar: Calendar) -> String {
-        let formatter: DateFormatter
-        if let cached = formatters[pattern] {
-            formatter = cached
-        } else {
-            formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "pt_BR")
-            formatter.dateFormat = pattern
-            formatters[pattern] = formatter
-        }
-        if formatter.calendar != calendar { formatter.calendar = calendar }
-        if formatter.timeZone != calendar.timeZone { formatter.timeZone = calendar.timeZone }
-        return formatter.string(from: date)
-    }
 }
 
 extension ReminderSnapshot {
@@ -56,9 +46,9 @@ extension ReminderSnapshot {
     /// Nome da prioridade por extenso.
     var priorityName: String? {
         switch priority {
-        case 1...4: "Alta"
-        case 5: "Média"
-        case 6...9: "Baixa"
+        case 1...4: String(localized: "Alta", comment: "Prioridade de um lembrete")
+        case 5: String(localized: "Média", comment: "Prioridade de um lembrete")
+        case 6...9: String(localized: "Baixa", comment: "Prioridade de um lembrete")
         default: nil
         }
     }

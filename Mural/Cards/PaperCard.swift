@@ -93,7 +93,7 @@ private struct NoteMoreLinesSeal: View {
     let tint: TagColor?
 
     var body: some View {
-        Text(hiddenLines == 1 ? "+1 linha" : "+\(hiddenLines) linhas")
+        Text("+\(hiddenLines) linhas", comment: "Selo no canto de uma nota cortada; o valor é quantas linhas ficaram de fora")
             .font(CardType.caption.weight(.medium))
             .foregroundStyle(.secondary)
             .padding(.horizontal, 6)
@@ -106,7 +106,7 @@ private struct NoteMoreLinesSeal: View {
                         }
                     }
             }
-            .accessibilityLabel(hiddenLines == 1 ? "Mais 1 linha" : "Mais \(hiddenLines) linhas")
+            .accessibilityLabel("Mais \(hiddenLines) linhas")
             .accessibilityIdentifier("note-more-lines")
     }
 }

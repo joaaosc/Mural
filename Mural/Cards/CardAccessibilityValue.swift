@@ -28,8 +28,8 @@ enum VideoPreviewPhase: Equatable {
     var spokenText: String? {
         switch self {
         case .idle: nil
-        case .loading: "prévia carregando"
-        case .ready: "prévia pronta"
+        case .loading: String(localized: "prévia carregando", comment: "Fala do estado da prévia de vídeo no cartão")
+        case .ready: String(localized: "prévia pronta", comment: "Fala do estado da prévia de vídeo no cartão")
         }
     }
 }
@@ -42,13 +42,17 @@ enum CardAccessibilityValue {
     static func label(for item: BoardItem) -> String {
         switch item.kind {
         case .contact:
-            return "Contato, \(item.title)"
+            return String(localized: "Contato, \(item.title)", comment: "Rótulo falado do cartão de contato. O valor é o nome.")
         case .book:
-            return "Livro, \(item.title)"
+            return String(localized: "Livro, \(item.title)", comment: "Rótulo falado do cartão de livro. O valor é o título.")
         case .appLink:
             guard let snapshot = item.appLink, snapshot.app == .books else { return item.title }
-            guard let author = snapshot.book?.author else { return "Livro, \(item.title)" }
-            return "Livro, \(item.title), de \(author)"
+            guard let author = snapshot.book?.author else {
+                return String(localized: "Livro, \(item.title)", comment: "Rótulo falado do cartão de livro. O valor é o título.")
+            }
+            return String(
+                localized: "Livro, \(item.title), de \(author)",
+                comment: "Rótulo falado do cartão de livro. Os valores são o título e o autor.")
         default:
             return name(for: item)
         }
@@ -61,8 +65,8 @@ enum CardAccessibilityValue {
     static func name(kind: ItemKind, title: String) -> String {
         guard title.isEmpty else { return title }
         switch kind {
-        case .image: return "Foto"
-        case .video: return "Vídeo"
+        case .image: return String(localized: "Foto", comment: "Nome de um cartão de foto sem título")
+        case .video: return String(localized: "Vídeo", comment: "Nome de um cartão de vídeo sem título")
         default: return title
         }
     }
@@ -80,13 +84,22 @@ enum CardAccessibilityValue {
         case .link:
             if let site = item.link?.displaySiteName, !site.isEmpty { parts.append(site) }
         case .folder:
-            parts.append(childCount == 1 ? "1 item" : "\(childCount) itens")
+            parts.append(String(localized: "\(childCount) itens", comment: "Quantos itens há numa pasta; o valor é a contagem"))
         case .reminder:
             if let due = item.reminder?.dueDescription(now: now, calendar: calendar) {
-                parts.append(due.isOverdue ? "Atrasado, prazo: \(due.text)" : "Prazo: \(due.text)")
+                parts.append(
+                    due.isOverdue
+                        ? String(
+                            localized: "Atrasado, prazo: \(due.text)",
+                            comment: "Fala do prazo vencido de um lembrete. O valor é a data, como Hoje, 14:00.")
+                        : String(
+                            localized: "Prazo: \(due.text)",
+                            comment: "Fala do prazo de um lembrete. O valor é a data, como Amanhã, 09:00."))
             }
-            if item.reminder?.isMissing == true { parts.append("apagado no Lembretes") }
-            if item.reminder?.isDetached == true { parts.append("importado") }
+            if item.reminder?.isMissing == true {
+                parts.append(String(localized: "apagado no Lembretes", comment: "Fala: o lembrete foi apagado no app Lembretes da Apple"))
+            }
+            if item.reminder?.isDetached == true { parts.append(Self.importedText) }
             if item.reminder?.isDetached == false, let accessNotice { parts.append(accessNotice.lowercasedFirst) }
         case .music:
             parts += item.music?.spokenDetails ?? []
@@ -97,7 +110,7 @@ enum CardAccessibilityValue {
         case .appLink:
             if let snapshot = item.appLink, snapshot.app == .calendar, let event = snapshot.event {
                 parts += CalendarEventFormat.spokenParts(event, locale: locale, timeZone: timeZone)
-                if event.identifier.isEmpty { parts.append("importado") }
+                if event.identifier.isEmpty { parts.append(Self.importedText) }
                 if !event.identifier.isEmpty, let accessNotice { parts.append(accessNotice.lowercasedFirst) }
             } else {
                 parts += item.appLink?.spokenDetails ?? []
@@ -107,24 +120,35 @@ enum CardAccessibilityValue {
                 parts.append(weather.map { WeatherFormat.spoken($0, city: city) } ?? WeatherFormat.spoken(weatherStatus, city: city))
             }
         case .audio:
-            parts.append("Áudio")
+            parts.append(String(localized: "Áudio", comment: "Fala do tipo do cartão de áudio"))
             if let audioDuration { parts.append(NowPlayingTime.spoken(audioDuration)) }
         case .video:
             // Sem título o rótulo já é "Vídeo" (`label(for:)`): dizê-lo de novo repetiria.
-            if !item.title.isEmpty { parts.append("Vídeo") }
+            if !item.title.isEmpty { parts.append(String(localized: "Vídeo", comment: "Fala do tipo do cartão de vídeo")) }
             if let preview = videoPreview.spokenText { parts.append(preview) }
         default:
             break
         }
-        if isTargetMissing, [.image, .video, .pdf, .audio, .book].contains(item.kind) { parts.append("arquivo não encontrado") }
-        if let color = item.colorTag { parts.append("Cor: \(color.displayName)") }
+        if isTargetMissing, [.image, .video, .pdf, .audio, .book].contains(item.kind) {
+            parts.append(String(localized: "arquivo não encontrado", comment: "Fala: o arquivo do cartão sumiu do Mac"))
+        }
+        if let color = item.colorTag {
+            parts.append(String(localized: "Cor: \(color.displayName)", comment: "Fala da cor do cartão. O valor é o nome da cor."))
+        }
         if !item.tags.isEmpty { parts.append(tagsText(item.tags)) }
         return parts.joined(separator: ", ")
     }
 
     /// "Etiquetas: A, B": o mesmo texto vai no valor do cartão e no rótulo da fileira de cápsulas.
     static func tagsText(_ tags: [String]) -> String {
-        "Etiquetas: \(tags.joined(separator: ", "))"
+        String(
+            localized: "Etiquetas: \(tags.joined(separator: ", "))",
+            comment: "Fala das etiquetas do cartão. O valor é a lista, separada por vírgulas.")
+    }
+
+    /// "importado": lembrete ou evento que virou cópia solta, sem o app de origem.
+    private static var importedText: String {
+        String(localized: "importado", comment: "Fala: o lembrete ou evento é uma cópia, já sem ligação com o app de origem")
     }
 }
 

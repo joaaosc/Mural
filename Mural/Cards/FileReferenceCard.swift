@@ -76,15 +76,19 @@ struct FileReferenceCard: View {
 
     /// "2,3 MB" ou "Pasta".
     static func sizeText(for reference: FileReferenceInfo) -> String {
-        if reference.isDirectory { return "Pasta" }
-        guard let byteCount = reference.byteCount else { return "Arquivo" }
+        if reference.isDirectory { return String(localized: "Pasta", comment: "Tipo de uma referência a pasta do Mac, no cartão") }
+        guard let byteCount = reference.byteCount else {
+            return String(localized: "Arquivo", comment: "Tipo de uma referência a arquivo do Mac, quando o tamanho é desconhecido")
+        }
         return byteFormatter.string(fromByteCount: byteCount)
     }
 
     /// Mensagem da faixa quando o alvo sumiu; `nil` quando está ao alcance.
     static func missingMessage(for reference: FileReferenceInfo) -> String? {
         guard reference.isMissing else { return nil }
-        return reference.isDirectory ? "Pasta não encontrada" : "Arquivo não encontrado"
+        return reference.isDirectory
+            ? String(localized: "Pasta não encontrada", comment: "Faixa do cartão: a pasta sumiu do Mac")
+            : String(localized: "Arquivo não encontrado", comment: "Faixa do cartão: o arquivo sumiu do Mac")
     }
 }
 

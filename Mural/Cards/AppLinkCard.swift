@@ -42,10 +42,15 @@ struct AppLinkCard: View {
             Text(title)
                 .font(CardType.title)
                 .lineLimit(2)
-            Text(snapshot.subtitle ?? "Abrir no \(AppleAppCatalog.shared.displayName(for: appleApp))")
-                .font(CardType.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            Text(
+                snapshot.subtitle
+                    ?? String(
+                        localized: "Abrir no \(AppleAppCatalog.shared.displayName(for: appleApp))",
+                        comment: "Legenda do cartão de um app da Apple. O valor é o nome do app, como Notas.")
+            )
+            .font(CardType.caption)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
         }
         .paperSheet(tint: colorScheme == .dark ? nil : Color(nsColor: .systemYellow))
         .accessibilityElement(children: .ignore)

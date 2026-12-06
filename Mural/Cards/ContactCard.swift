@@ -62,7 +62,8 @@ struct ContactCard: View {
     }
 
     private var accessibilityText: String {
-        (["Contato", contact.displayName] + contact.spokenDetails).joined(separator: ", ")
+        ([String(localized: "Contato", comment: "Fala do tipo do cartão de contato"), contact.displayName] + contact.spokenDetails)
+            .joined(separator: ", ")
     }
 }
 
