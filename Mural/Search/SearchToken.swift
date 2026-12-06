@@ -39,7 +39,10 @@ struct SearchToken: Identifiable, Hashable {
     }
 
     static func scope(_ boardID: BoardID) -> SearchToken {
-        SearchToken(kind: .scope, value: boardID.description, title: "Neste mural", symbol: "rectangle.on.rectangle", color: nil)
+        SearchToken(
+            kind: .scope, value: boardID.description,
+            title: String(localized: "Neste mural", comment: "Ficha de busca que limita os resultados ao mural aberto"),
+            symbol: "rectangle.on.rectangle", color: nil)
     }
 
     /// O mural da ficha de escopo.
@@ -69,11 +72,12 @@ enum SearchTokenCatalog {
         color("Cinza", "cinza", .gray),
     ]
 
-    private static func type(_ title: String, _ value: String, _ kind: ItemKind) -> SearchToken {
-        SearchToken(kind: .type, value: value, title: title, symbol: kind.creationSymbol, color: nil)
+    /// `value` é a palavra que a consulta entende (`tipo:foto`) e não muda com o idioma; só o título da ficha é traduzido.
+    private static func type(_ title: LocalizedStringResource, _ value: String, _ kind: ItemKind) -> SearchToken {
+        SearchToken(kind: .type, value: value, title: String(localized: title), symbol: kind.creationSymbol, color: nil)
     }
 
-    private static func color(_ title: String, _ value: String, _ color: TagColor) -> SearchToken {
-        SearchToken(kind: .color, value: value, title: title, symbol: nil, color: color)
+    private static func color(_ title: LocalizedStringResource, _ value: String, _ color: TagColor) -> SearchToken {
+        SearchToken(kind: .color, value: value, title: String(localized: title), symbol: nil, color: color)
     }
 }

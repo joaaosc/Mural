@@ -10,9 +10,9 @@ enum SidebarMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .murals: "Murais"
-        case .draw: "Desenhar"
-        case .diagrams: "Diagramas"
+        case .murals: String(localized: "Murais", comment: "Modo da barra lateral: lista de murais (cada mural é um quadro de cartões)")
+        case .draw: String(localized: "Desenhar", comment: "Modo da barra lateral: ferramentas de desenho à mão livre")
+        case .diagrams: String(localized: "Diagramas", comment: "Modo da barra lateral: ferramentas de diagramas")
         }
     }
 
@@ -26,16 +26,19 @@ enum SidebarMode: String, CaseIterable, Identifiable {
 
     var help: String {
         switch self {
-        case .murals: "Lista de murais"
-        case .draw: "Ferramentas de desenho"
-        case .diagrams: "Ferramentas de diagramas"
+        case .murals: String(localized: "Lista de murais", comment: "Dica do segmento da barra lateral que mostra a lista de murais")
+        case .draw:
+            String(localized: "Ferramentas de desenho", comment: "Dica do segmento da barra lateral que mostra as ferramentas de desenho")
+        case .diagrams:
+            String(
+                localized: "Ferramentas de diagramas", comment: "Dica do segmento da barra lateral que mostra as ferramentas de diagramas")
         }
     }
 
     /// O texto de fundo do campo de busca; o modo Desenhar não tem campo.
     var searchPrompt: String {
         switch self {
-        case .murals: "Buscar nos murais"
+        case .murals: String(localized: "Buscar nos murais", comment: "Texto de fundo do campo de busca da barra lateral")
         case .draw, .diagrams: ""
         }
     }
