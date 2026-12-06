@@ -1,3 +1,4 @@
+import Foundation
 import MuralSearch
 
 extension SearchField {
