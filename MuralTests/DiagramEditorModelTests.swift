@@ -145,7 +145,7 @@ struct DiagramEditorModelTests {
         model.undo()
         #expect(model.diagram == diagram, "a segunda reorganização não sobrescreve o instantâneo")
         model.removeEdge(try #require(model.edgeRows.first?.id))
-        #expect(model.undoName == "Desligar conexão" && model.diagram.edges.count == 1)
+        #expect(model.undoTitle == "Desfazer desligar conexão" && model.diagram.edges.count == 1)
         model.undo()
         #expect(model.diagram == diagram)
         model.selectedID = "n2"
@@ -162,7 +162,7 @@ struct DiagramEditorModelTests {
         model.addNode(.circle)
         let before = model.diagram
         model.startOver()
-        #expect(model.diagram.nodes.isEmpty && model.selectedID == nil && model.undoName == "Novo diagrama")
+        #expect(model.diagram.nodes.isEmpty && model.selectedID == nil && model.undoTitle == "Desfazer novo diagrama")
         model.undo()
         #expect(model.diagram == before)
     }
