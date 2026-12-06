@@ -36,20 +36,25 @@ struct EditorApp: App {
 
     var body: some Scene {
         Window("Editor do Buvard", id: TextEditorWindow.sceneID) {
-            TextEditorView(session: session, title: "Editor do Buvard")
-                .environment(\.editorServices, services)
-                .overlay(alignment: .bottomLeading) {
-                    DraftStatusLabel(status: sender.status)
-                }
-                // Acima da faixa do seletor Markdown/Formatado do canto (4 + controle pequeno + 4 + 10 pt) e da etiqueta do envio.
-                .overlay(alignment: .bottomLeading) {
-                    DraftSaveWarning(result: EditorAutosave.shared?.lastSave ?? .saved)
-                        .padding(.bottom, 40)
-                }
-                .onChange(of: session.document.text) {
-                    sender.textDidChange()
-                    EditorAutosave.shared?.scheduleSave(session.document)
-                }
+            TextEditorView(
+                session: session,
+                title: String(
+                    localized: "Editor do Buvard",
+                    comment: "Nome do app auxiliar de escrita que vem dentro do Buvard; é o título da janela. Mantenha 'Buvard'.")
+            )
+            .environment(\.editorServices, services)
+            .overlay(alignment: .bottomLeading) {
+                DraftStatusLabel(status: sender.status)
+            }
+            // Acima da faixa do seletor Markdown/Formatado do canto (4 + controle pequeno + 4 + 10 pt) e da etiqueta do envio.
+            .overlay(alignment: .bottomLeading) {
+                DraftSaveWarning(result: EditorAutosave.shared?.lastSave ?? .saved)
+                    .padding(.bottom, 40)
+            }
+            .onChange(of: session.document.text) {
+                sender.textDidChange()
+                EditorAutosave.shared?.scheduleSave(session.document)
+            }
         }
         .defaultSize(width: 1000, height: 600)
         .windowResizability(.contentSize)
@@ -198,7 +203,8 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
         close.hasDestructiveAction = true
         // Sem botão padrão: Return não fecha sem ler (HIG, Alerts); Esc cancela.
         close.keyEquivalent = ""
-        alert.addButton(withTitle: "Cancelar").keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle: String(localized: "Cancelar", comment: "Botão que desiste de sair do Editor do Buvard.")).keyEquivalent =
+            "\u{1b}"
         alert.beginSheetModal(for: window) { [weak self] response in
             // `.abort` vem do Buvard saindo (folha fechada pelo watcher, que já pediu a saída): nada a fazer aqui.
             guard response == .alertFirstButtonReturn else { return }
@@ -217,12 +223,18 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
 
     private static func confirmDiscard() -> Bool {
         let alert = NSAlert()
-        alert.messageText = "Descartar o texto?"
-        alert.informativeText = "O texto atual, e o rascunho guardado dele, serão apagados."
-        let discard = alert.addButton(withTitle: "Descartar")
+        alert.messageText = String(
+            localized: "Descartar o texto?",
+            comment: "Título da pergunta ao começar um texto novo no Editor do Buvard: o texto atual será apagado.")
+        alert.informativeText = String(
+            localized: "O texto atual, e o rascunho guardado dele, serão apagados.",
+            comment: "Explicação da pergunta ao começar um texto novo no Editor do Buvard.")
+        let discard = alert.addButton(
+            withTitle: String(localized: "Descartar", comment: "Botão que confirma apagar o texto atual para começar outro."))
         discard.hasDestructiveAction = true
         discard.keyEquivalent = ""
-        alert.addButton(withTitle: "Cancelar").keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle: String(localized: "Cancelar", comment: "Botão que desiste de apagar o texto atual.")).keyEquivalent =
+            "\u{1b}"
         return alert.runModal() == .alertFirstButtonReturn
     }
 }

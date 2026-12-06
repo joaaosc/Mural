@@ -1,3 +1,4 @@
+import Foundation
 import MuralEditorKit
 
 /// Os serviços do Editor do Buvard para o editor de texto: a tira dos cartões e as cores que o pacote desenha sozinho, e a busca do
@@ -6,7 +7,11 @@ import MuralEditorKit
 final class HelperEditorServices: EditorServices {
     private let catalog = MusicKitCatalog()
 
-    var appName: String { "Editor do Buvard" }
+    var appName: String {
+        String(
+            localized: "Editor do Buvard",
+            comment: "Nome do app auxiliar de escrita que vem dentro do Buvard, dito nas frases do editor. Mantenha 'Buvard'.")
+    }
 
     var musicCatalog: (any EditorMusicCatalog)? { catalog }
 }
