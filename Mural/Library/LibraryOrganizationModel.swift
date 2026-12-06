@@ -24,8 +24,12 @@ final class LibraryOrganizationModel {
     /// de novo, e o aviso some quando uma gravação passa.
     private(set) var saveFailed = false
     /// O texto do aviso da lista e da fala: mora aqui porque é o modelo que anuncia, uma vez, quando a falha começa.
-    static let saveFailedMessage =
-        "Favoritos e pastas não foram gravados e podem se perder ao fechar o app. Confira o espaço em disco; a próxima mudança tenta de novo."
+    static var saveFailedMessage: String {
+        String(
+            localized:
+                "Favoritos e pastas não foram gravados e podem se perder ao fechar o app. Confira o espaço em disco; a próxima mudança tenta de novo.",
+            comment: "Aviso na barra lateral e fala de acessibilidade quando favoritos e pastas não puderam ser gravados no disco")
+    }
 
     /// A lista de murais avisa que favoritos e pastas não puderam ser lidos ou gravados. Só depois da leitura inicial: antes dela
     /// o valor ainda é o de partida, e o aviso piscaria a cada abertura.

@@ -95,7 +95,11 @@ struct FolderEditorSheet: View {
 
     private func colorButton(_ choice: TagColor?) -> some View {
         let isSelected = color == choice
-        let label = choice.map(\.displayName) ?? "Automática (cor do sistema)"
+        let label =
+            choice.map(\.displayName)
+            ?? String(
+                localized: "Automática (cor do sistema)",
+                comment: "Primeira cor da folha de pasta: a pasta usa a cor de destaque dos Ajustes do Sistema")
         return Button {
             color = choice
         } label: {
@@ -118,7 +122,12 @@ struct FolderEditorSheet: View {
             .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .help(choice == nil ? "Cor do sistema" : label)
+        .help(
+            choice == nil
+                ? String(
+                    localized: "Cor do sistema", comment: "Dica da primeira cor da folha de pasta: a cor de destaque dos Ajustes do Sistema"
+                ) : label
+        )
         .accessibilityLabel(label)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("folder-editor-color-\(choice?.rawValue ?? "auto")")
@@ -161,7 +170,7 @@ struct FolderEditorSheet: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .help(symbol.title)
+        .help(Text(symbol.title))
         .accessibilityLabel(symbol.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("folder-editor-symbol-\(symbol.name)")
