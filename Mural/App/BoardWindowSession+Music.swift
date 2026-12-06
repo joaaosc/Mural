@@ -15,7 +15,7 @@ extension BoardWindowSession {
             model.importMusic(drafts.map(\.snapshot), into: folderID, at: anchor)
         }
         if created.isEmpty {
-            model.lastError = "Nenhuma das músicas copiadas pôde virar um cartão."
+            model.lastError = String(localized: "Nenhuma das músicas copiadas pôde virar um cartão.", comment: "Erro ao colar músicas")
         } else {
             for item in created {
                 guard let key = item.music?.dedupeKey,

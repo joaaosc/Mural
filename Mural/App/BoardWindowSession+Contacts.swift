@@ -25,7 +25,7 @@ extension BoardWindowSession {
             model.importContacts(drafts.map(\.snapshot), into: folderID, at: anchor)
         }
         if created.isEmpty {
-            model.lastError = "Nenhum dos contatos pôde virar um cartão."
+            model.lastError = String(localized: "Nenhum dos contatos pôde virar um cartão.", comment: "Erro ao importar contatos")
         } else {
             contactThumbnailStore()?.store(drafts, for: created)
             recordCreation(created.count == 1 ? "Adicionar Contato" : "Adicionar Contatos", items: Set(created.map(\.id)))
@@ -54,10 +54,14 @@ extension BoardWindowSession {
     func importContactFiles(_ urls: [URL], destination: BoardImportDestination) async -> String? {
         let drafts = await Self.readContactFiles(urls)
         guard !isClosed, boardID == destination.boardID, presentationEpoch == destination.presentationEpoch else {
-            return "A importação foi descartada porque o mural mudou enquanto o painel estava aberto."
+            return String(
+                localized: "A importação foi descartada porque o mural mudou enquanto o painel estava aberto.",
+                comment: "Erro de importação: o mural mudou enquanto o painel de escolher arquivos estava aberto")
         }
         guard !drafts.isEmpty else {
-            model?.lastError = "Os arquivos escolhidos não têm nenhum contato legível."
+            model?.lastError = String(
+                localized: "Os arquivos escolhidos não têm nenhum contato legível.", comment: "Erro ao importar arquivos de contato (vCard)"
+            )
             return nil
         }
         importContacts(drafts, into: destination.folderID, at: destination.anchor, animation: nil)

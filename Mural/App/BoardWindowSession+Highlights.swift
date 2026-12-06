@@ -14,18 +14,24 @@ extension BoardWindowSession {
         guard highlights.count <= PDFHighlight.maximumCount else {
             // Uma seleção só (um ⌘A num livro) já passa do teto: dizer "já tem 0 destaques" seria enganoso.
             notice = SessionNotice(
-                title: "Limite de destaques",
-                message:
-                    "A seleção tem \(highlights.count) trechos, e o máximo por PDF é \(PDFHighlight.maximumCount). "
-                    + "Selecione um trecho menor e destaque por partes.")
+                title: String(localized: "Limite de destaques", comment: "Título do aviso de que o PDF passou do máximo de destaques"),
+                message: String(
+                    localized:
+                        "A seleção tem \(highlights.count) trechos, e o máximo por PDF é \(PDFHighlight.maximumCount). Selecione um trecho menor e destaque por partes.",
+                    comment:
+                        "Aviso ao destacar um trecho grande demais: o primeiro valor é a quantidade de trechos da seleção, o segundo o máximo por PDF"
+                ))
             return false
         }
         guard item.highlights.count + highlights.count <= PDFHighlight.maximumCount else {
             notice = SessionNotice(
-                title: "Limite de destaques",
-                message:
-                    "Este PDF já tem \(item.highlights.count) destaques, e o máximo é \(PDFHighlight.maximumCount). "
-                    + "Remova algum na aba Destaques do painel de leitura para marcar outro trecho.")
+                title: String(localized: "Limite de destaques", comment: "Título do aviso de que o PDF passou do máximo de destaques"),
+                message: String(
+                    localized:
+                        "Este PDF já tem \(item.highlights.count) destaques, e o máximo é \(PDFHighlight.maximumCount). Remova algum na aba Destaques do painel de leitura para marcar outro trecho.",
+                    comment:
+                        "Aviso ao destacar num PDF que já tem o máximo: o primeiro valor é a quantidade de destaques do PDF, o segundo o máximo; «Destaques» é o nome de uma aba do painel de leitura"
+                ))
             return false
         }
         let existing = item.highlights.map { highlight in
@@ -59,7 +65,7 @@ extension BoardWindowSession {
     }
 
     @discardableResult
-    private func commitHighlights(_ highlights: [PDFHighlight], of itemID: UUID, named name: String) -> Bool {
+    private func commitHighlights(_ highlights: [PDFHighlight], of itemID: UUID, named name: LocalizedStringResource) -> Bool {
         guard recordUndo(name, items: [itemID], { model?.setHighlights(highlights, for: itemID) == true }) else { return false }
         captureBoardIfNeeded()
         return true

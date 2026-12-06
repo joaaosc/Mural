@@ -2,7 +2,9 @@ import Foundation
 import MuralKit
 
 extension BoardWindowSession {
-    private static let resizeActionName = "Redimensionar Imagem"
+    private static var resizeActionName: String {
+        String(localized: "Redimensionar Imagem", comment: "Nome da ação no menu Editar (Desfazer Redimensionar Imagem)")
+    }
 
     /// Muda a largura de uma imagem da nota aberta na leitura, com uma entrada de desfazer ("Redimensionar Imagem").
     /// Recusa em mural só para ver, com a nota em edição (o rascunho é a fonte do texto) ou fora do mural.
@@ -27,11 +29,18 @@ extension BoardWindowSession {
         undoManager.registerUndo(withTarget: self) { session in
             session.revealForUndo?()
             // Pela sessão (referência fraca): o `undoManager` preso no fecho faria um ciclo enquanto a entrada vive.
-            let verb = session.undoManager?.isRedoing == true ? "refazer" : "desfazer"
+            let isRedoing = session.undoManager?.isRedoing == true
+            let actionName = Self.resizeActionName
             // Com a nota em edição ou com rascunho, o rascunho é a fonte do texto e gravaria por cima do desfazer.
             guard session.editingItemID != itemID, session.noteDrafts[itemID] == nil else {
                 session.model?.lastError =
-                    "Nada para \(verb) em “\(Self.resizeActionName)”: a nota está em edição. Termine a edição primeiro."
+                    isRedoing
+                    ? String(
+                        localized: "Nada para refazer em “\(actionName)”: a nota está em edição. Termine a edição primeiro.",
+                        comment: "Aviso ao refazer: o valor é o nome da ação do menu Editar")
+                    : String(
+                        localized: "Nada para desfazer em “\(actionName)”: a nota está em edição. Termine a edição primeiro.",
+                        comment: "Aviso ao desfazer: o valor é o nome da ação do menu Editar")
                 return
             }
             guard let model = session.model else { return }
@@ -39,7 +48,13 @@ extension BoardWindowSession {
                 // Só o mural para ver já avisou pelo próprio `replaceNoteText`.
                 if !model.isReadOnly {
                     model.lastError =
-                        "Nada para \(verb) em “\(Self.resizeActionName)”: o texto da nota mudou depois do tamanho."
+                        isRedoing
+                        ? String(
+                            localized: "Nada para refazer em “\(actionName)”: o texto da nota mudou depois do tamanho.",
+                            comment: "Aviso ao refazer: o valor é o nome da ação do menu Editar")
+                        : String(
+                            localized: "Nada para desfazer em “\(actionName)”: o texto da nota mudou depois do tamanho.",
+                            comment: "Aviso ao desfazer: o valor é o nome da ação do menu Editar")
                 }
                 return
             }

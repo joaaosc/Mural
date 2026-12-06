@@ -92,7 +92,7 @@ extension BoardWindowSession {
     }
 
     /// Faz a mudança no domínio dentro do desfazer, com o nome do menu Editar; nada é registrado quando a ligação já estava assim.
-    private func changeConnector(named name: String, id: UUID, _ change: (BoardModel) -> Bool) {
+    private func changeConnector(named name: LocalizedStringResource, id: UUID, _ change: (BoardModel) -> Bool) {
         guard !isClosed, let model, model.board.connector(id: id) != nil,
             recordUndo(name, connectors: [id], { change(model) })
         else { return }

@@ -20,7 +20,7 @@ extension BoardWindowSession {
         let name = BoardName.sanitized(title)
         let files = LinkPreviewFiles(directory: LaunchConfiguration.linkPreviewsDirectory(for: boardID))
         let board = model.board
-        exportProgress = "Preparando imagem…"
+        exportProgress = String(localized: "Preparando imagem…", comment: "Texto de progresso ao exportar a imagem do mural")
         Task { @MainActor [weak self] in
             guard let self else { return }
             let failure = await fileExport.begin(
@@ -29,7 +29,9 @@ extension BoardWindowSession {
             // A janela fechou durante o desenho: o PNG pronto não tem para quem ser mostrado.
             if isClosed { fileExport.finish() }
             if let failure {
-                notice = SessionNotice(title: "Imagem não exportada", message: failure)
+                notice = SessionNotice(
+                    title: String(localized: "Imagem não exportada", comment: "Título do alerta de falha ao exportar a imagem do mural"),
+                    message: failure)
             } else if fileExport.lastWasIncomplete {
                 showExportWarning(BoardImageExporter.incompleteWarning)
             }
@@ -40,7 +42,7 @@ extension BoardWindowSession {
     func imageFileForSharing(colorScheme: ColorScheme) async throws -> URL {
         guard let model, canExportImage else { throw BoardImageExportError.renderFailed }
         ink.commitPendingShape()
-        exportProgress = "Preparando imagem…"
+        exportProgress = String(localized: "Preparando imagem…", comment: "Texto de progresso ao exportar a imagem do mural")
         defer { exportProgress = nil }
         let file = try await BoardImageExporter.writePNG(
             board: model.board, model: model,
@@ -58,7 +60,8 @@ extension BoardWindowSession {
     /// quem recebe vê. Fica lá até o sistema limpar a pasta temporária; `TemporaryExports.sweep` apaga as esquecidas no lançamento.
     func copyFileForSharing() async throws -> URL {
         guard canBeginSaveCopy else { throw BoardCopyShareError.busy }
-        exportProgress = "Preparando cópia…"
+        exportProgress = String(
+            localized: "Preparando cópia…", comment: "Texto de progresso ao preparar a cópia do mural para compartilhar")
         defer { exportProgress = nil }
         let capturedRoute = route
         let capturedBoardID = boardID
@@ -116,7 +119,7 @@ extension BoardWindowSession {
     func exportNotes(_ itemIDs: [UUID], music: any MusicProviding = MusicCenter.shared) {
         if itemIDs.count == 1, let itemID = itemIDs.first { return exportNote(itemID, music: music) }
         guard itemIDs.count > 1, itemIDs.allSatisfy(canExportNote), let model else { return }
-        exportProgress = "Preparando Markdown…"
+        exportProgress = String(localized: "Preparando Markdown…", comment: "Texto de progresso ao exportar notas em Markdown")
         Task { @MainActor [weak self] in
             guard let self else { return }
             defer { exportProgress = nil }
@@ -124,13 +127,23 @@ extension BoardWindowSession {
             let name = BoardName.sanitized("\(title) – notas")
             do {
                 let folder = try await notesFolder(for: items, name: name, model: model, music: music)
-                let failure = SessionNotice(title: "Notas não salvas", message: "Não foi possível salvar as notas.")
+                let failure = SessionNotice(
+                    title: String(
+                        localized: "Notas não salvas", comment: "Título do alerta quando o painel de salvar notas termina com erro"),
+                    message: String(
+                        localized: "Não foi possível salvar as notas.",
+                        comment: "Mensagem do alerta quando o painel de salvar notas termina com erro"))
                 // A janela fechou durante o preparo, ou outro painel abriu: a pasta pronta não tem para quem ser mostrada.
                 if isClosed || !fileExport.present(folder, contentType: .folder, name: name, failure: failure) {
                     try? FileManager.default.removeItem(at: folder.deletingLastPathComponent())
                 }
             } catch {
-                model.lastError = "Não foi possível exportar as notas: \(ErrorMessage.message(for: error))"
+                model.lastError =
+                    ErrorMessage.specificMessage(for: error).map {
+                        String(
+                            localized: "Não foi possível exportar as notas: \($0)",
+                            comment: "Erro ao exportar notas: o valor é o motivo, uma frase completa")
+                    } ?? String(localized: "Não foi possível exportar as notas.", comment: "Erro ao exportar notas, sem motivo conhecido")
             }
         }
     }
@@ -151,7 +164,10 @@ extension BoardWindowSession {
     /// Exporta a nota para um arquivo e abre o painel de salvar: `Nome.md` (ou a pasta `Nome/`, se a nota tem imagens) ou `Nome.pdf`.
     func exportNote(_ itemID: UUID, format: NoteExportFormat = .markdown, music: any MusicProviding = MusicCenter.shared) {
         guard canExportNote(itemID), let model else { return }
-        exportProgress = format == .pdf ? "Preparando PDF…" : "Preparando Markdown…"
+        exportProgress =
+            format == .pdf
+            ? String(localized: "Preparando PDF…", comment: "Texto de progresso ao exportar uma nota em PDF")
+            : String(localized: "Preparando Markdown…", comment: "Texto de progresso ao exportar notas em Markdown")
         Task { @MainActor [weak self] in
             guard let self else { return }
             defer { exportProgress = nil }
@@ -159,13 +175,23 @@ extension BoardWindowSession {
             let name = Self.exportName(for: item)
             do {
                 let (url, type) = try await noteFile(for: item, name: name, format: format, model: model, music: music)
-                let failure = SessionNotice(title: "Nota não salva", message: "Não foi possível salvar a nota.")
+                let failure = SessionNotice(
+                    title: String(
+                        localized: "Nota não salva", comment: "Título do alerta quando o painel de salvar uma nota termina com erro"),
+                    message: String(
+                        localized: "Não foi possível salvar a nota.",
+                        comment: "Mensagem do alerta quando o painel de salvar uma nota termina com erro"))
                 // A janela fechou durante o preparo, ou outro painel abriu: o arquivo pronto não tem para quem ser mostrado.
                 if isClosed || !fileExport.present(url, contentType: type, name: name, failure: failure) {
                     try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
                 }
             } catch {
-                model.lastError = "Não foi possível exportar a nota: \(ErrorMessage.message(for: error))"
+                model.lastError =
+                    ErrorMessage.specificMessage(for: error).map {
+                        String(
+                            localized: "Não foi possível exportar a nota: \($0)",
+                            comment: "Erro ao exportar uma nota: o valor é o motivo, uma frase completa")
+                    } ?? String(localized: "Não foi possível exportar a nota.", comment: "Erro ao exportar uma nota, sem motivo conhecido")
             }
         }
     }
@@ -200,7 +226,7 @@ extension BoardWindowSession {
     /// Copia a nota como texto Markdown (imagens só como texto alternativo).
     func copyNoteAsMarkdown(_ itemID: UUID, music: any MusicProviding = MusicCenter.shared) {
         guard canExportNote(itemID), let model else { return }
-        exportProgress = "Preparando Markdown…"
+        exportProgress = String(localized: "Preparando Markdown…", comment: "Texto de progresso ao exportar notas em Markdown")
         Task { @MainActor [weak self] in
             guard let self else { return }
             defer { exportProgress = nil }
@@ -230,7 +256,10 @@ extension BoardWindowSession {
 
     /// O nome do arquivo: o título da nota; sem título, "Nota".
     static func exportName(for item: BoardItem) -> String {
-        item.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Nota" : BoardName.sanitized(item.title)
+        item.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? String(
+                localized: "Nota", comment: "Nome sugerido para o arquivo de uma nota sem título ao exportá-la; «nota» é um tipo de cartão")
+            : BoardName.sanitized(item.title)
     }
 
     /// Mostra um aviso leve que some depois de alguns segundos.
@@ -250,9 +279,13 @@ enum BoardCopyShareError: PortugueseLocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notReady: "Não foi possível preparar o mural para compartilhar."
-        case .busy: "Outra exportação deste mural está em andamento."
-        case .changedDuringExport: "O mural mudou durante o preparo da cópia. Tente enviar de novo."
+        case .notReady:
+            String(localized: "Não foi possível preparar o mural para compartilhar.", comment: "Erro ao compartilhar uma cópia do mural")
+        case .busy: String(localized: "Outra exportação deste mural está em andamento.", comment: "Erro ao compartilhar uma cópia do mural")
+        case .changedDuringExport:
+            String(
+                localized: "O mural mudou durante o preparo da cópia. Tente enviar de novo.",
+                comment: "Erro ao compartilhar uma cópia do mural")
         }
     }
 }

@@ -40,7 +40,7 @@ extension BoardWindowSession {
         }
         guard let item = model.importText(text, as: .text, into: nil, at: anchor) else {
             for attachment in attachments { model.discardNoteImage(attachment) }
-            model.lastError = "O texto não pôde virar um cartão."
+            model.lastError = String(localized: "O texto não pôde virar um cartão.", comment: "Erro ao colar uma nota")
             return nil
         }
         if let title = note.title { model.renameItem(item.id, to: title) }
@@ -51,7 +51,9 @@ extension BoardWindowSession {
                 fileName: NoteImageMarkup.cardAttachmentName(for: id), pixelWidth: 0, pixelHeight: 0, card: card)
             model.addNoteAttachment(attachment, to: item.id)
         }
-        if stored.contains(where: { $0.attachment == nil }) { model.lastError = "Uma imagem não pôde ser colada." }
+        if stored.contains(where: { $0.attachment == nil }) {
+            model.lastError = String(localized: "Uma imagem não pôde ser colada.", comment: "Erro ao colar uma nota com imagens")
+        }
         // Já com o título e os anexos: desfazer tira o cartão pronto, e o mural vai até ele se nasceu fora da área útil.
         recordCreation("Colar Nota", items: [item.id])
         captureBoardIfNeeded()

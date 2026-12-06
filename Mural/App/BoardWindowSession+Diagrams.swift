@@ -3,7 +3,7 @@ import MuralDiagram
 import MuralKit
 
 extension BoardWindowSession {
-    func addDiagram(_ diagram: Diagram, at position: BoardPoint, undoName: String = "Adicionar Diagrama") -> Bool {
+    func addDiagram(_ diagram: Diagram, at position: BoardPoint, undoName: LocalizedStringResource = "Adicionar Diagrama") -> Bool {
         guard acceptsNewContent, path.isEmpty, let model else { return false }
         let item = BoardDiagram(position: position, diagram: diagram)
         let changed = recordUndo(undoName, diagrams: [item.id]) { model.addDiagram(item) }
@@ -35,7 +35,7 @@ extension BoardWindowSession {
         let offset = isReturning ? 0.0 : 40.0
         _ = addDiagram(
             item.diagram, at: BoardPoint(x: item.position.x + offset, y: item.position.y + offset),
-            undoName: isReturning ? "Inserir Diagrama" : "Duplicar Diagrama")
+            undoName: isReturning ? LocalizedStringResource("Inserir Diagrama") : LocalizedStringResource("Duplicar Diagrama"))
     }
 
     func deleteDiagram(_ id: UUID) {
