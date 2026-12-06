@@ -139,11 +139,16 @@ final class CloudSyncBridge: BoardSyncHost {
             if diskFullBoards.insert(session.boardID).inserted {
                 notify(
                     CloudSyncNotice(
-                        message:
-                            "Falta espaço em disco neste Mac para receber os arquivos do mural “\(session.manifestName)” que chegaram do iCloud. Libere espaço: o mural é buscado de novo sozinho.",
-                        title: "Sem espaço em disco"))
+                        message: String(
+                            localized:
+                                "Falta espaço em disco neste Mac para receber os arquivos do mural “\(session.manifestName)” que chegaram do iCloud. Libere espaço: o mural é buscado de novo sozinho.",
+                            comment: "Aviso de iCloud: o disco está cheio; o valor é o nome do mural"),
+                        title: String(localized: "Sem espaço em disco", comment: "Título do aviso de que o disco do Mac está cheio")))
             }
-            throw BoardSyncApplyError.saveFailed("falta espaço em disco neste Mac")
+            throw BoardSyncApplyError.saveFailed(
+                String(
+                    localized: "falta espaço em disco neste Mac",
+                    comment: "Motivo, em minúsculas, que completa o erro de gravação do que veio do iCloud"))
         }
         diskFullBoards.remove(session.boardID)
     }
@@ -199,7 +204,12 @@ final class CloudSyncBridge: BoardSyncHost {
     // MARK: Mural novo
 
     /// O nome do pacote adotado até a primeira busca trazer o verdadeiro.
-    private static let provisionalName = "Mural do iCloud"
+    /// Gravado como nome do pacote (não é só exibição): a primeira busca o troca pelo nome verdadeiro.
+    private static var provisionalName: String {
+        String(
+            localized: "Mural do iCloud",
+            comment: "Nome provisório de um mural que veio do iCloud, até a primeira busca trazer o nome verdadeiro")
+    }
 
     /// Cria o pacote local do mural que já existe no iCloud e este Mac ainda não tem (convite aceito, ou mural do dono vindo de outro
     /// Mac dele): vazio, com o `id` da zona e o `cloud` no manifesto. Ainda não há sessão nem aba desse mural, então nada passa pela
@@ -242,7 +252,11 @@ final class CloudSyncBridge: BoardSyncHost {
         let route = BoardRoute.saved(id)
         let snapshot = try? await registry.library.open(route)
         let database = snapshot?.manifest.cloud?.database ?? BoardCloudInfo.Database(rawValue: scope.rawValue) ?? .private
-        let name = snapshot?.manifest.name ?? "Mural"
+        let name =
+            snapshot?.manifest.name
+            ?? String(
+                localized: "Mural",
+                comment: "Nome de reserva de um mural quando o nome dele não pôde ser lido; «mural» é o quadro de cartões")
         if database == .private, reason != .zoneDeleted {
             await keepLocally(id, name: name)
         } else {
@@ -266,14 +280,22 @@ final class CloudSyncBridge: BoardSyncHost {
         } catch {
             Self.log.error("Mural removido não apagado: \(String(describing: error), privacy: .public)")
             notify(
-                CloudSyncNotice(boardID: id, message: "O mural “\(name)” deixou de existir no iCloud, mas não pôde ser removido deste Mac.")
+                CloudSyncNotice(
+                    boardID: id,
+                    message: String(
+                        localized: "O mural “\(name)” deixou de existir no iCloud, mas não pôde ser removido deste Mac.",
+                        comment: "Aviso de iCloud: o valor é o nome do mural"))
             )
             return
         }
         let message =
             database == .shared
-            ? "Você não tem mais acesso ao mural “\(name)”. Ele foi movido para o Lixo."
-            : "O mural “\(name)” foi apagado do iCloud em outro Mac. Ele foi movido para o Lixo."
+            ? String(
+                localized: "Você não tem mais acesso ao mural “\(name)”. Ele foi movido para o Lixo.",
+                comment: "Aviso de iCloud: quem compartilhou tirou o acesso; o valor é o nome do mural; «Lixo» é a Lixeira do macOS")
+            : String(
+                localized: "O mural “\(name)” foi apagado do iCloud em outro Mac. Ele foi movido para o Lixo.",
+                comment: "Aviso de iCloud: o valor é o nome do mural; «Lixo» é a Lixeira do macOS")
         notify(CloudSyncNotice(boardID: id, message: message))
     }
 
@@ -291,12 +313,17 @@ final class CloudSyncBridge: BoardSyncHost {
             notify(
                 CloudSyncNotice(
                     boardID: id,
-                    message: "O mural “\(name)” voltou a ser só deste Mac: a cópia dele no iCloud não está mais disponível."))
+                    message: String(
+                        localized: "O mural “\(name)” voltou a ser só deste Mac: a cópia dele no iCloud não está mais disponível.",
+                        comment: "Aviso de iCloud: o valor é o nome do mural")))
         } catch {
             Self.log.error("Mural não voltou a ser local: \(String(describing: error), privacy: .public)")
             notify(
                 CloudSyncNotice(
-                    boardID: id, message: "O mural “\(name)” perdeu a cópia no iCloud, mas continua marcado como sincronizado."))
+                    boardID: id,
+                    message: String(
+                        localized: "O mural “\(name)” perdeu a cópia no iCloud, mas continua marcado como sincronizado.",
+                        comment: "Aviso de iCloud: o valor é o nome do mural")))
         }
     }
 

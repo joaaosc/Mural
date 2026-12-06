@@ -27,7 +27,13 @@ struct ShareToolbarControl: View {
         .fixedSize()
         .disabled(!isLoaded || !tabs.hasVisibleBoard)
         .help("Compartilhar")
-        .accessibilityLabel(isLoaded ? display.accessibilityLabel : "Compartilhar \(tab.title)")
+        .accessibilityLabel(
+            isLoaded
+                ? display.accessibilityLabel
+                : String(
+                    localized: "Compartilhar \(tab.title)",
+                    comment: "Rótulo de acessibilidade do botão Compartilhar enquanto o mural carrega: o valor é o título da aba")
+        )
         .accessibilityIdentifier("share-button")
         .popover(isPresented: $isPresented, arrowEdge: .bottom) {
             SharePopoverHost(tab: tab, tabs: tabs, sync: sync, dismiss: { isPresented = false })

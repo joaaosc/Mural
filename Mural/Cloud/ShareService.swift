@@ -47,7 +47,17 @@ final class ShareService {
         do {
             return try await makeShare(for: id)
         } catch {
-            sync?.postInvitationNotice("Não foi possível preparar o convite: \(ErrorMessage.message(for: error))")
+            if let reason = ErrorMessage.specificMessage(for: error) {
+                sync?.postInvitationNotice(
+                    String(
+                        localized: "Não foi possível preparar o convite: \(reason)",
+                        comment: "Erro ao preparar o convite de um mural do iCloud: o valor é o motivo, uma frase completa"))
+            } else {
+                sync?.postInvitationNotice(
+                    String(
+                        localized: "Não foi possível preparar o convite.",
+                        comment: "Erro ao preparar o convite de um mural do iCloud, sem motivo conhecido"))
+            }
             throw error
         }
     }
@@ -120,7 +130,8 @@ enum ShareServiceError: PortugueseLocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .shareNotSaved: "O iCloud não confirmou o convite deste mural."
+        case .shareNotSaved:
+            String(localized: "O iCloud não confirmou o convite deste mural.", comment: "Erro ao criar o convite de um mural do iCloud")
         }
     }
 }

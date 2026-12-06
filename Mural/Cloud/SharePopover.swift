@@ -25,9 +25,19 @@ nonisolated struct ShareDisplay: Equatable {
 
         init(_ participant: ShareSummary.Participant, index: Int) {
             id = participant.userRecordName ?? "participante-\(index)"
-            name = participant.displayName ?? "Convidado"
+            name =
+                participant.displayName
+                ?? String(
+                    localized: "Convidado", comment: "Nome de reserva de uma pessoa convidada para um mural quando o iCloud não diz o nome")
             // A permissão real: convites antigos criados com edição continuam assim no servidor.
-            detail = !participant.isAccepted ? "convite pendente" : participant.permission == .readWrite ? "pode editar" : "pode ver"
+            detail =
+                !participant.isAccepted
+                ? String(
+                    localized: "convite pendente",
+                    comment: "Estado de uma pessoa convidada que ainda não aceitou, na lista do popover Compartilhar")
+                : participant.permission == .readWrite
+                    ? String(localized: "pode editar", comment: "Permissão de uma pessoa convidada, na lista do popover Compartilhar")
+                    : String(localized: "pode ver", comment: "Permissão de uma pessoa convidada, na lista do popover Compartilhar")
         }
     }
 
@@ -87,7 +97,9 @@ nonisolated struct ShareDisplay: Equatable {
 
     /// O rótulo de acessibilidade do botão: o mural e o estado da sincronização.
     var accessibilityLabel: String {
-        "Compartilhar \(boardName), \(status.text)"
+        String(
+            localized: "Compartilhar \(boardName), \(status.text)",
+            comment: "Rótulo de acessibilidade do botão Compartilhar: o nome do mural e o estado da sincronização com o iCloud")
     }
 }
 
@@ -145,7 +157,15 @@ struct SharePopover: View {
         switch display.role {
         case .guest(let ownerName):
             VStack(alignment: .leading, spacing: 4) {
-                Text(ownerName.map { "Compartilhado por \($0)" } ?? "Compartilhado com você")
+                Text(
+                    ownerName.map {
+                        String(
+                            localized: "Compartilhado por \($0)",
+                            comment: "Popover Compartilhar: o valor é o nome de quem compartilhou o mural")
+                    }
+                        ?? String(
+                            localized: "Compartilhado com você",
+                            comment: "Popover Compartilhar: mural recebido por convite, sem o nome de quem compartilhou"))
                 Text("Você só pode ver")
                     .foregroundStyle(.secondary)
             }

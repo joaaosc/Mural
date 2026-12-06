@@ -19,8 +19,11 @@ nonisolated enum ShareAcceptance {
         /// O texto do aviso para a pessoa.
         var message: String {
             switch self {
-            case .otherContainer, .notAZoneShare, .notABoardZone: "Este convite não é de um mural do Buvard."
-            case .accessRemoved: "Quem compartilhou este mural tirou o seu acesso a ele."
+            case .otherContainer, .notAZoneShare, .notABoardZone:
+                String(
+                    localized: "Este convite não é de um mural do Buvard.", comment: "Aviso de convite do iCloud; «Buvard» é o nome do app")
+            case .accessRemoved:
+                String(localized: "Quem compartilhou este mural tirou o seu acesso a ele.", comment: "Aviso de convite do iCloud")
             }
         }
     }

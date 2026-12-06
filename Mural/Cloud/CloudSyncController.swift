@@ -23,7 +23,8 @@ struct CloudSyncNotice: Identifiable, Equatable, Sendable {
     var boardID: BoardID?
     var message: String
     /// O título do alerta. O padrão é o de um mural que saiu do iCloud.
-    var title = "Mural fora do iCloud"
+    var title = String(
+        localized: "Mural fora do iCloud", comment: "Título padrão do aviso de que um mural deixou de sincronizar com o iCloud")
 }
 
 /// O controlador da sincronização no app: monta, para cada banco do iCloud (privado e compartilhado), o coordenador e o motor, liga
@@ -439,7 +440,10 @@ final class CloudSyncController {
     /// Avisa a pessoa de um convite que não deu certo (preparar, aceitar ou abrir). Não é de um mural que saiu do iCloud: o convite
     /// dele, se houver, continua valendo.
     func postInvitationNotice(_ message: String) {
-        post(CloudSyncNotice(message: message, title: "Convite do iCloud"))
+        post(
+            CloudSyncNotice(
+                message: message,
+                title: String(localized: "Convite do iCloud", comment: "Título do alerta de um convite do iCloud que não deu certo")))
     }
 
     #if DEBUG
@@ -478,9 +482,20 @@ final class CloudSyncController {
         }
         guard !names.isEmpty else { return }
         let shown = names.prefix(Self.otherEnvironmentNameLimit).map { "‘\($0)’" }.joined(separator: ", ")
-        let rest = names.count > Self.otherEnvironmentNameLimit ? " e mais \(names.count - Self.otherEnvironmentNameLimit)" : ""
-        let intro = "Estes murais estão no iCloud de outra instalação do app e não sincronizam nesta: "
-        post(CloudSyncNotice(message: "\(intro)\(shown)\(rest).", title: "iCloud de outro ambiente"))
+        let extra = names.count - Self.otherEnvironmentNameLimit
+        let message =
+            extra > 0
+            ? String(
+                localized: "Estes murais estão no iCloud de outra instalação do app e não sincronizam nesta: \(shown) e mais \(extra).",
+                comment: "Aviso de iCloud: o primeiro valor é a lista de nomes de murais entre aspas, o segundo a quantidade dos demais")
+            : String(
+                localized: "Estes murais estão no iCloud de outra instalação do app e não sincronizam nesta: \(shown).",
+                comment: "Aviso de iCloud: o valor é a lista de nomes de murais entre aspas")
+        post(
+            CloudSyncNotice(
+                message: message,
+                title: String(
+                    localized: "iCloud de outro ambiente", comment: "Título do aviso de murais do iCloud de outra instalação do app")))
     }
 
     // MARK: Convites
@@ -681,14 +696,27 @@ final class CloudSyncController {
             }
         } catch {
             Self.log.error("Convite não aceito: \(String(describing: error), privacy: .public)")
-            postInvitationNotice("Não foi possível aceitar o convite: \(ErrorMessage.message(for: error))")
+            if let reason = ErrorMessage.specificMessage(for: error) {
+                postInvitationNotice(
+                    String(
+                        localized: "Não foi possível aceitar o convite: \(reason)",
+                        comment: "Erro ao aceitar um convite de mural do iCloud: o valor é o motivo, uma frase completa"))
+            } else {
+                postInvitationNotice(
+                    String(
+                        localized: "Não foi possível aceitar o convite.",
+                        comment: "Erro ao aceitar um convite de mural do iCloud, sem motivo conhecido"))
+            }
         }
     }
 
     /// A dona abriu o link do próprio mural: abre a aba dele, se o mural está neste Mac.
     private func openOwnBoard(_ id: BoardID) async {
         guard (try? await registry.library.open(.saved(id))) != nil else {
-            postInvitationNotice("Este mural é seu, mas ainda não está neste Mac.")
+            postInvitationNotice(
+                String(
+                    localized: "Este mural é seu, mas ainda não está neste Mac.",
+                    comment: "Aviso ao abrir o convite do próprio mural, que não está neste Mac"))
             return
         }
         await showBoard(id, fallbackTitle: nil)
@@ -715,10 +743,15 @@ final class CloudSyncController {
         case .adopted, .alreadyTracked:
             break
         case .conflict:
-            postInvitationNotice("Este Mac já tem um mural com o mesmo identificador, e ele não foi substituído pelo convite.")
+            postInvitationNotice(
+                String(
+                    localized: "Este Mac já tem um mural com o mesmo identificador, e ele não foi substituído pelo convite.",
+                    comment: "Aviso ao aceitar um convite de mural do iCloud"))
             return
         case .declined, .notABoardZone:
-            postInvitationNotice("Não foi possível adotar o mural deste convite.")
+            postInvitationNotice(
+                String(
+                    localized: "Não foi possível adotar o mural deste convite.", comment: "Erro ao aceitar um convite de mural do iCloud"))
             return
         }
         await fetch()
@@ -960,12 +993,18 @@ enum CloudSyncControllerError: PortugueseLocalizedError, Equatable {
     /// O texto que o alerta da janela mostra.
     var errorDescription: String? {
         switch self {
-        case .disabled: "A sincronização com o iCloud está desligada neste Mac."
-        case .notASavedBoard: "Salve o mural antes de pô-lo no iCloud."
-        case .alreadyInCloud: "Este mural já está no iCloud."
-        case .notInCloud: "Este mural não está no iCloud."
-        case .notOwner: "Só quem criou o mural pode fazer isso."
-        case .notGuest: "Este mural é seu, e não um convite recebido."
+        case .disabled:
+            String(localized: "A sincronização com o iCloud está desligada neste Mac.", comment: "Erro ao mexer no iCloud de um mural")
+        case .notASavedBoard:
+            String(localized: "Salve o mural antes de pô-lo no iCloud.", comment: "Erro ao pôr no iCloud um mural que ainda é rascunho")
+        case .alreadyInCloud: String(localized: "Este mural já está no iCloud.", comment: "Erro ao pôr no iCloud um mural que já está lá")
+        case .notInCloud: String(localized: "Este mural não está no iCloud.", comment: "Erro ao tirar do iCloud um mural que não está lá")
+        case .notOwner:
+            String(localized: "Só quem criou o mural pode fazer isso.", comment: "Erro: ação do iCloud só permitida ao dono do mural")
+        case .notGuest:
+            String(
+                localized: "Este mural é seu, e não um convite recebido.",
+                comment: "Erro: ação do iCloud só permitida a quem recebeu o convite")
         case .schemaPreparationFailed(let message): message
         }
     }

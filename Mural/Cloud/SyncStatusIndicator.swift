@@ -47,9 +47,9 @@ nonisolated struct SyncStatusDisplay: Equatable {
         }
     }
 
-    private init(_ symbolName: String, _ text: String, isWarning: Bool) {
+    private init(_ symbolName: String, _ text: LocalizedStringResource, isWarning: Bool) {
         self.symbolName = symbolName
-        self.text = text
+        self.text = String(localized: text)
         self.isWarning = isWarning
     }
 }
