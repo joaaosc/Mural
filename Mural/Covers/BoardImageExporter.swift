@@ -81,7 +81,7 @@ struct ExportFreeText: View {
     }
 
     var body: some View {
-        Text(text.isEmpty ? "Texto livre" : text)
+        Text(text.isEmpty ? CoverFreeText.placeholder : text)
             .font(.system(size: BoardFreeTextView.fontSize(for: size)))
             .foregroundStyle(Self.ink(for: colorScheme))
             .multilineTextAlignment(.center)
@@ -118,7 +118,11 @@ enum BoardImageExporter {
     /// Há miniaturas demais para o cache garantir todas.
     static func exceedsThumbnailBudget(requestCount: Int) -> Bool { requestCount > maximumThumbnails }
     /// Frase do aviso leve quando a imagem pode ter miniaturas em cinza.
-    static let incompleteWarning = "Mural grande: algumas miniaturas podem sair em cinza."
+    static var incompleteWarning: String {
+        String(
+            localized: "Mural grande: algumas miniaturas podem sair em cinza.",
+            comment: "Aviso leve ao exportar a imagem de um mural muito grande: algumas fotos podem aparecer como retângulos cinza")
+    }
 
     /// Respiro entre o conteúdo e a borda da imagem, em pontos.
     static let margin: CGFloat = 80
@@ -233,8 +237,14 @@ enum BoardImageExportError: PortugueseLocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .renderFailed: "Não foi possível desenhar a imagem do mural."
-        case .writeFailed: "Não foi possível gravar a imagem do mural."
+        case .renderFailed:
+            String(
+                localized: "Não foi possível desenhar a imagem do mural.",
+                comment: "Erro ao exportar a imagem de um mural: falha ao desenhar")
+        case .writeFailed:
+            String(
+                localized: "Não foi possível gravar a imagem do mural.",
+                comment: "Erro ao exportar a imagem de um mural: falha ao gravar o arquivo")
         }
     }
 }
@@ -278,7 +288,12 @@ final class FileExportController {
     /// O tipo do arquivo mostrado no painel.
     private(set) var contentType: UTType = .png
     /// O aviso de falha do tipo de exportação em curso, mostrado se o painel terminar com erro.
-    private(set) var failureNotice = SessionNotice(title: "Arquivo não salvo", message: "Não foi possível salvar o arquivo.")
+    private(set) var failureNotice = SessionNotice(
+        title: String(
+            localized: "Arquivo não salvo", comment: "Título do alerta quando o painel de salvar um arquivo exportado termina com erro"),
+        message: String(
+            localized: "Não foi possível salvar o arquivo.",
+            comment: "Mensagem do alerta quando o painel de salvar um arquivo exportado termina com erro"))
     var isExporterPresented = false
     private(set) var isRendering = false
     /// A última imagem pronta pode ter miniaturas em cinza (mural grande).
@@ -301,7 +316,13 @@ final class FileExportController {
             isRendering = false
             present(
                 file.url, contentType: .png, name: name,
-                failure: SessionNotice(title: "Imagem não salva", message: "Não foi possível salvar a imagem do mural."))
+                failure: SessionNotice(
+                    title: String(
+                        localized: "Imagem não salva",
+                        comment: "Título do alerta quando o painel de salvar a imagem de um mural termina com erro"),
+                    message: String(
+                        localized: "Não foi possível salvar a imagem do mural.",
+                        comment: "Mensagem do alerta quando o painel de salvar a imagem de um mural termina com erro")))
             return nil
         } catch {
             return ErrorMessage.message(for: error)

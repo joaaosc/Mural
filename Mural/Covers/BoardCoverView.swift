@@ -76,8 +76,13 @@ struct CoverFreeText: View {
     /// Tamanho do texto no mural, em pontos do mural.
     let size: BoardSize
 
+    /// Texto mostrado enquanto o cartão de texto livre ainda está vazio.
+    static var placeholder: String {
+        String(localized: "Texto livre", comment: "Texto de um cartão de texto livre ainda vazio, desenhado na capa do mural")
+    }
+
     var body: some View {
-        Text(text.isEmpty ? "Texto livre" : text)
+        Text(text.isEmpty ? Self.placeholder : text)
             .font(.system(size: BoardFreeTextView.fontSize(for: size)))
             .multilineTextAlignment(.center)
             .lineLimit(10)
