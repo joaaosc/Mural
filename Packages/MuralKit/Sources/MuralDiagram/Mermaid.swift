@@ -33,7 +33,13 @@ public enum Mermaid {
 
     public static func parse(_ text: String) throws -> Diagram {
         guard text.utf8.count <= maximumTextBytes else {
-            throw MermaidError(line: 1, column: 1, message: "Texto Mermaid grande demais (limite de 1 MB)")
+            throw MermaidError(
+                line: 1, column: 1,
+                message: String(
+                    localized: "Texto Mermaid grande demais (limite de 1 MB)", bundle: #bundle,
+                    comment:
+                        "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+                ))
         }
         // "\r\n" é um quebra só; sem isto o separador por `.newlines` o contaria duas vezes e os diagnósticos dobrariam a linha.
         let lines = text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: .newlines)
@@ -55,11 +61,23 @@ public enum Mermaid {
             let number = offset + 1
             // Antes de qualquer expressão regular: uma linha enorme não pode custar tempo desproporcional.
             guard raw.utf8.count <= maximumLineBytes else {
-                throw MermaidError(line: number, column: 1, message: "Linha longa demais (limite de \(maximumLineBytes) bytes)")
+                throw MermaidError(
+                    line: number, column: 1,
+                    message: String(
+                        localized: "Linha longa demais (limite de \(String(maximumLineBytes)) bytes)", bundle: #bundle,
+                        comment:
+                            "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»). O valor é o máximo de bytes por linha."
+                    ))
             }
             statements += 1
             guard statements <= maximumStatements else {
-                throw MermaidError(line: number, column: 1, message: "Linhas demais (limite de \(maximumStatements) comandos)")
+                throw MermaidError(
+                    line: number, column: 1,
+                    message: String(
+                        localized: "Linhas demais (limite de \(String(maximumStatements)) comandos)", bundle: #bundle,
+                        comment:
+                            "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»). O valor é o máximo de comandos."
+                    ))
             }
             func fail(_ message: String, near fragment: String? = nil) -> MermaidError {
                 var column = raw.prefix(while: { $0.isWhitespace }).count + 1
@@ -68,7 +86,14 @@ public enum Mermaid {
                 }
                 return MermaidError(line: number, column: column, message: message)
             }
-            guard !line.contains("\u{1}") else { throw fail("Caractere de controle não suportado") }
+            guard !line.contains("\u{1}") else {
+                throw fail(
+                    String(
+                        localized: "Caractere de controle não suportado", bundle: #bundle,
+                        comment:
+                            "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+                    ))
+            }
             // Textos entre aspas viram marcadores, para o resto da linha seguir as regras sem aspas; voltam ao valor ao atribuir.
             var quoted: [String] = []
             let flat = quoteRegex.matches(in: line, range: NSRange(line.startIndex..., in: line)).reversed().reduce(line) { text, hit in
@@ -79,7 +104,14 @@ public enum Mermaid {
             // Repetir a declaração com a mesma forma e o mesmo texto é aceito; com outro conteúdo, é conflito.
             func declare(_ id: String, _ shape: Diagram.Shape, _ label: String) throws {
                 let signature = "\(shape.rawValue)\u{1}\(label)"
-                if let previous = defined[id], previous != signature { throw fail("Nó declarado mais de uma vez") }
+                if let previous = defined[id], previous != signature {
+                    throw fail(
+                        String(
+                            localized: "Nó declarado mais de uma vez", bundle: #bundle,
+                            comment:
+                                "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»). «Nó» é uma caixa do diagrama."
+                        ))
+                }
                 defined[id] = signature
             }
             func restore(_ label: String) -> String {
@@ -89,7 +121,12 @@ public enum Mermaid {
             }
             if diagram == nil {
                 guard let parts = match(headerRegex, line) else {
-                    throw fail("Cabeçalho de flowchart inválido")
+                    throw fail(
+                        String(
+                            localized: "Cabeçalho de flowchart inválido", bundle: #bundle,
+                            comment:
+                                "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+                        ))
                 }
                 diagram = Diagram(direction: Diagram.Direction(rawValue: parts[1] == "TD" ? "TB" : parts[1])!)
                 continue
@@ -100,20 +137,45 @@ public enum Mermaid {
                 var seen = Set<String>()
                 for property in parts[2].split(separator: ",", omittingEmptySubsequences: false) {
                     let pair = property.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
-                    guard pair.count == 2 else { throw fail("Estilo inválido") }
+                    guard pair.count == 2 else {
+                        throw fail(
+                            String(
+                                localized: "Estilo inválido", bundle: #bundle,
+                                comment:
+                                    "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+                            ))
+                    }
                     let key = pair[0].trimmingCharacters(in: .whitespaces)
                     let value = pair[1].trimmingCharacters(in: .whitespaces)
-                    guard seen.insert(key).inserted else { throw fail("Propriedade de estilo repetida", near: key) }
+                    guard seen.insert(key).inserted else {
+                        throw fail(
+                            String(
+                                localized: "Propriedade de estilo repetida", bundle: #bundle,
+                                comment:
+                                    "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+                            ), near: key)
+                    }
                     // O desenho só entende #RRGGBB: #RGB é expandido aqui e nomes de cor são recusados com o lugar do erro.
                     guard let hex = match(hexColorRegex, value)?[1] else {
-                        throw fail("Cor inválida: use #RGB ou #RRGGBB", near: value)
+                        throw fail(
+                            String(
+                                localized: "Cor inválida: use #RGB ou #RRGGBB", bundle: #bundle,
+                                comment:
+                                    "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+                            ), near: value)
                     }
                     let color = "#" + (hex.count == 3 ? hex.map { "\($0)\($0)" }.joined() : hex)
                     switch key {
                     case "fill": style.fill = color
                     case "stroke": style.stroke = color
                     case "color": style.color = color
-                    default: throw fail("Propriedade de estilo não suportada", near: key)
+                    default:
+                        throw fail(
+                            String(
+                                localized: "Propriedade de estilo não suportada", bundle: #bundle,
+                                comment:
+                                    "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+                            ), near: key)
                     }
                 }
                 styles.append((number, parts[1], style))
@@ -140,21 +202,53 @@ public enum Mermaid {
                 current.nodes[index].shape = shape
                 current.nodes[index].label = label
             } else {
-                throw fail("Sintaxe não suportada")
+                throw fail(
+                    String(
+                        localized: "Sintaxe não suportada", bundle: #bundle,
+                        comment:
+                            "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+                    ))
             }
             guard current.nodes.count <= 1_000, current.edges.count <= 3_000, styles.count <= maximumStyles else {
-                throw fail("Diagrama excede os limites suportados")
+                throw fail(
+                    String(
+                        localized: "Diagrama excede os limites suportados", bundle: #bundle,
+                        comment:
+                            "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+                    ))
             }
             diagram = current
         }
-        guard var result = diagram else { throw MermaidError(line: 1, column: 1, message: "Cabeçalho ausente") }
+        guard var result = diagram else {
+            throw MermaidError(
+                line: 1, column: 1,
+                message: String(
+                    localized: "Cabeçalho ausente", bundle: #bundle,
+                    comment:
+                        "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+                ))
+        }
         // Os textos uma vez, no fim: conferir todos a cada linha custava tempo quadrático no diagrama grande.
         guard result.nodes.allSatisfy({ $0.label.utf8.count <= 4_096 }),
             result.edges.allSatisfy({ ($0.label?.utf8.count ?? 0) <= 4_096 })
-        else { throw MermaidError(line: 1, column: 1, message: "Diagrama excede os limites suportados") }
+        else {
+            throw MermaidError(
+                line: 1, column: 1,
+                message: String(
+                    localized: "Diagrama excede os limites suportados", bundle: #bundle,
+                    comment:
+                        "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+                ))
+        }
         for (line, id, style) in styles {
             guard let index = nodeIndex[id] else {
-                throw MermaidError(line: line, column: 1, message: "Estilo para nó inexistente")
+                throw MermaidError(
+                    line: line, column: 1,
+                    message: String(
+                        localized: "Estilo para nó inexistente", bundle: #bundle,
+                        comment:
+                            "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»). «Nó» é uma caixa do diagrama."
+                    ))
             }
             // Várias linhas `style` do mesmo nó se somam; a última vence só no que repete.
             result.nodes[index].style.fill = style.fill ?? result.nodes[index].style.fill
@@ -213,11 +307,25 @@ public enum Mermaid {
                     && node.height.isFinite && node.height > 0 && node.fontSize.isFinite && node.fontSize > 0
             }),
             diagram.edges.allSatisfy({ ($0.label?.utf8.count ?? 0) <= 4_096 })
-        else { throw MermaidError(line: 1, column: 1, message: "Diagrama possui valores inválidos ou excede os limites") }
+        else {
+            throw MermaidError(
+                line: 1, column: 1,
+                message: String(
+                    localized: "Diagrama possui valores inválidos ou excede os limites", bundle: #bundle,
+                    comment:
+                        "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+                ))
+        }
         var lines = ["flowchart \(diagram.direction.rawValue)"]
         for node in diagram.nodes {
             guard match(identifierRegex, node.id) != nil else {
-                throw MermaidError(line: 1, column: 1, message: "O identificador \"\(node.id)\" não é representável em Mermaid")
+                throw MermaidError(
+                    line: 1, column: 1,
+                    message: String(
+                        localized: "O identificador \"\(node.id)\" não é representável em Mermaid", bundle: #bundle,
+                        comment:
+                            "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»). O valor é o identificador de uma caixa do diagrama."
+                    ))
             }
             let text = quote(node.label)
             let label: String
@@ -246,7 +354,13 @@ public enum Mermaid {
                 $0.id == $1.id && $0.label == $1.label && $0.shape == $1.shape && $0.style == $1.style
             })
         else {
-            throw MermaidError(line: 1, column: 1, message: "O diagrama não cabe na sintaxe Mermaid sem perder informação")
+            throw MermaidError(
+                line: 1, column: 1,
+                message: String(
+                    localized: "O diagrama não cabe na sintaxe Mermaid sem perder informação", bundle: #bundle,
+                    comment:
+                        "Erro de sintaxe ao ler um diagrama escrito em Mermaid (linguagem de texto para diagramas; não traduza «Mermaid» nem «flowchart»)."
+                ))
         }
         return output
     }

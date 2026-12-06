@@ -101,5 +101,11 @@ public struct MermaidError: Error, Equatable, Sendable, LocalizedError {
         self.column = column
         self.message = message
     }
-    public var errorDescription: String? { "Linha \(line), coluna \(column): \(message)." }
+    public var errorDescription: String? {
+        String(
+            localized: "Linha \(String(line)), coluna \(String(column)): \(message).", bundle: #bundle,
+            comment:
+                "Erro ao ler um diagrama em Mermaid. Os valores são a linha, a coluna e a descrição do problema (uma frase curta, sem ponto final, já traduzida)."
+        )
+    }
 }
