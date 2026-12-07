@@ -100,9 +100,9 @@ struct SelectionBar: View {
 
     private var title: String {
         switch count {
-        case 0: "Marque cartões"
-        case 1: "1 selecionado"
-        default: "\(count) selecionados"
+        case 0: String(localized: "Marque cartões", comment: "Instrução quando nenhum cartão está marcado")
+        default:
+            String(localized: "\(count) selecionados", comment: "Quantidade de cartões marcados; one 1 selecionado, other N selecionados")
         }
     }
 }

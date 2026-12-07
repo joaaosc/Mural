@@ -21,9 +21,17 @@ enum BoardFilter: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .notes: "Notas"
-        case .folders: "Pastas"
-        case .tasks: "Listas"
+        case .notes: String(localized: "Notas", comment: "Nome do filtro de notas")
+        case .folders: String(localized: "Pastas", comment: "Nome do filtro de pastas")
+        case .tasks: String(localized: "Listas", comment: "Nome do filtro de listas")
+        }
+    }
+
+    var highlightHelp: String {
+        switch self {
+        case .notes: String(localized: "Destacar notas", comment: "Ajuda do filtro de notas")
+        case .folders: String(localized: "Destacar pastas", comment: "Ajuda do filtro de pastas")
+        case .tasks: String(localized: "Destacar listas", comment: "Ajuda do filtro de listas")
         }
     }
 

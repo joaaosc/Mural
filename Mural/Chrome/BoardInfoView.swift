@@ -19,9 +19,9 @@ struct BoardInfoView: View {
 
         var text: String {
             switch self {
-            case .calculating: "Calculando…"
+            case .calculating: String(localized: "Calculando…", comment: "Estado de leitura do tamanho do mural")
             case .bytes(let bytes): BoardInfoView.byteCount(bytes)
-            case .unavailable: "Indisponível"
+            case .unavailable: String(localized: "Indisponível", comment: "Tamanho do mural indisponível")
             }
         }
     }
@@ -35,11 +35,17 @@ struct BoardInfoView: View {
             }
 
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 6) {
-                if let created = session.manifestCreatedAt { dateRow("Criado", created) }
-                if let updated = session.manifestUpdatedAt { dateRow("Atualizado", updated) }
-                row("Tamanho", diskSize.text)
-                row("Tema", themeName)
-                row("Zoom", "\(Int((session.zoom.zoom * 100).rounded()))%")
+                if let created = session.manifestCreatedAt {
+                    dateRow(String(localized: "Criado", comment: "Campo da data de criação do mural"), created)
+                }
+                if let updated = session.manifestUpdatedAt {
+                    dateRow(String(localized: "Atualizado", comment: "Campo da data de atualização do mural"), updated)
+                }
+                row(String(localized: "Tamanho", comment: "Campo do tamanho ocupado pelo mural"), diskSize.text)
+                row(String(localized: "Tema", comment: "Campo do tema de cor do mural"), themeName)
+                row(
+                    String(localized: "Zoom", comment: "Campo do nível de zoom do mural"),
+                    ZoomToolbarMenu.percentText(Int((session.zoom.zoom * 100).rounded())))
             }
             .font(.callout)
 
@@ -93,7 +99,7 @@ struct BoardInfoView: View {
                 .font(.callout)
                 // Símbolo, nome e número viram uma frase só: "3 fotos".
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Self.kindLabel(count: summary.count(of: kind), style: style))
+                .accessibilityLabel(Self.kindLabel(count: summary.count(of: kind), kind: kind))
             }
         }
     }
@@ -128,39 +134,85 @@ struct BoardInfoView: View {
     }
 
     private var themeName: String {
-        session.themePalette.flatMap { ThemePalette(rawValue: $0)?.title } ?? "Padrão"
+        session.themePalette.flatMap { ThemePalette(rawValue: $0)?.title }
+            ?? String(localized: "Padrão", comment: "Tema padrão do mural")
     }
 
     /// - Parameter hasParticipants: o convite do mural já tem ao menos uma pessoa (aceita ou pendente); só o dono a vê.
     static func location(of cloud: BoardCloudInfo?, syncRole: BoardCloudInfo.Database?, hasParticipants: Bool = false) -> String {
-        guard let cloud, syncRole != nil else { return "Neste Mac" }
+        guard let cloud, syncRole != nil else { return String(localized: "Neste Mac", comment: "Local de armazenamento do mural") }
         switch cloud.database {
-        case .private: return hasParticipants ? "Compartilhado por você" : "iCloud (privado)"
-        case .shared: return "Compartilhado por \(cloud.ownerDisplayName ?? "outra pessoa")"
+        case .private:
+            return hasParticipants
+                ? String(localized: "Compartilhado por você", comment: "Mural privado compartilhado pelo próprio dono")
+                : String(localized: "iCloud (privado)", comment: "Local e tipo de armazenamento do mural")
+        case .shared:
+            if let owner = cloud.ownerDisplayName {
+                return String(
+                    localized: "Compartilhado por \(owner)", comment: "Local do mural compartilhado; owner é o nome de uma pessoa")
+            }
+            return String(localized: "Compartilhado por outra pessoa", comment: "Local do mural compartilhado sem nome do dono")
         }
     }
 
     /// "7 itens em 2 pastas", "1 item", "2 itens", "3 textos livres", "2 itens e 1 texto livre".
     /// Um mural só com textos livres não tem "0 itens": a linha fala só dos textos.
-    static func diagramsLine(_ count: Int) -> String { count == 1 ? "1 diagrama" : "\(count) diagramas" }
+    static func diagramsLine(_ count: Int) -> String {
+        String(localized: "\(count) diagramas", comment: "Resumo do mural; singular: 1 diagrama; plural: N diagramas")
+    }
 
     static func itemsLine(items: Int, folders: Int, freeTexts: Int = 0) -> String {
-        let freeText = freeTexts == 1 ? "1 texto livre" : "\(freeTexts) textos livres"
-        if items == 0, freeTexts > 0 { return freeText }
-        let itemsText = items == 1 ? "1 item" : "\(items) itens"
-        var line: String
-        switch folders {
-        case 0: line = itemsText
-        case 1: line = "\(itemsText) em 1 pasta"
-        default: line = "\(itemsText) em \(folders) pastas"
+        if freeTexts > 0, items == 0 {
+            return String(
+                localized: "\(freeTexts) textos livres",
+                comment: "Resumo de textos livres no mural; quantidade: one 1 texto livre, other N textos livres")
         }
-        if freeTexts > 0 { line += " e \(freeText)" }
-        return line
+        if freeTexts <= 0, folders == 0 {
+            return String(localized: "\(items) itens", comment: "Resumo de cartões; quantidade: one 1 item, other N itens")
+        }
+        if freeTexts <= 0 {
+            return String(
+                localized: "\(items) itens em \(folders) pastas",
+                comment: "Resumo de cartões em pastas; item e pasta usam one no singular e other no plural")
+        }
+        if folders == 0 {
+            return String(
+                localized: "\(items) itens e \(freeTexts) textos livres",
+                comment: "Resumo de cartões e textos livres; item e texto usam one no singular e other no plural")
+        }
+        return String(
+            localized: "\(items) itens em \(folders) pastas e \(freeTexts) textos livres",
+            comment: "Resumo de cartões em pastas e textos livres; item, pasta e texto usam one no singular e other no plural")
     }
 
     /// "1 foto", "3 fotos": o que o VoiceOver lê numa linha de tipo.
-    static func kindLabel(count: Int, style: (symbol: String, color: Color, title: String, singular: String)) -> String {
-        "\(count) \(count == 1 ? style.singular : style.title.lowercased())"
+    static func kindLabel(count: Int, kind: ItemKind) -> String {
+        switch kind {
+        case .image: String(localized: "\(count) fotos", comment: "Rótulo acessível de fotos; singular: 1 foto; plural: N fotos")
+        case .video: String(localized: "\(count) vídeos", comment: "Rótulo acessível de vídeos; singular: 1 vídeo; plural: N vídeos")
+        case .audio: String(localized: "\(count) áudios", comment: "Rótulo acessível de áudios; singular: 1 áudio; plural: N áudios")
+        case .text: String(localized: "\(count) notas", comment: "Rótulo acessível de notas; singular: 1 nota; plural: N notas")
+        case .sticky:
+            String(localized: "\(count) post-its", comment: "Rótulo acessível de post-its; singular: 1 post-it; plural: N post-its")
+        case .link: String(localized: "\(count) links", comment: "Rótulo acessível de links; singular: 1 link; plural: N links")
+        case .music: String(localized: "\(count) músicas", comment: "Rótulo acessível de músicas; singular: 1 música; plural: N músicas")
+        case .checklist: String(localized: "\(count) listas", comment: "Rótulo acessível de listas; singular: 1 lista; plural: N listas")
+        case .reminder:
+            String(localized: "\(count) lembretes", comment: "Rótulo acessível de lembretes; singular: 1 lembrete; plural: N lembretes")
+        case .pdf: String(localized: "\(count) PDFs", comment: "Rótulo acessível de PDFs; singular: 1 PDF; plural: N PDFs")
+        case .book: String(localized: "\(count) livros", comment: "Rótulo acessível de livros; singular: 1 livro; plural: N livros")
+        case .contact:
+            String(localized: "\(count) contatos", comment: "Rótulo acessível de contatos; singular: 1 contato; plural: N contatos")
+        case .fileReference:
+            String(
+                localized: "\(count) referências a arquivo",
+                comment: "Rótulo acessível de referências a arquivo; one: 1 referência a arquivo; other: N referências a arquivo")
+        case .appLink:
+            String(
+                localized: "\(count) cartões de app",
+                comment: "Rótulo acessível de cartões de app; one: 1 cartão de app; other: N cartões de app")
+        case .folder: String(localized: "\(count) pastas", comment: "Rótulo acessível de pastas; singular: 1 pasta; plural: N pastas")
+        }
     }
 
     static func byteCount(_ bytes: Int64) -> String {
@@ -168,23 +220,23 @@ struct BoardInfoView: View {
     }
 
     /// Símbolo, cor e nome (no plural) de cada tipo de cartão; o resumo da barra lateral usa os mesmos.
-    static func style(of kind: ItemKind) -> (symbol: String, color: Color, title: String, singular: String) {
+    static func style(of kind: ItemKind) -> (symbol: String, color: Color, title: String) {
         switch kind {
-        case .image: ("photo", .blue, "Fotos", "foto")
-        case .video: ("film", .purple, "Vídeos", "vídeo")
-        case .audio: ("waveform", .purple, "Áudios", "áudio")
-        case .text: ("text.document", .gray, "Notas", "nota")
-        case .sticky: ("square.text.square", .yellow, "Post-its", "post-it")
-        case .link: ("link", .teal, "Links", "link")
-        case .music: ("music.note", .pink, "Músicas", "música")
-        case .checklist: ("checklist", .green, "Listas", "lista")
-        case .reminder: ("bell", .orange, "Lembretes", "lembrete")
-        case .pdf: ("richtext.page", .red, "PDFs", "PDF")
-        case .book: ("richtext.page", .red, "Livros", "livro")
-        case .contact: ("person.crop.circle", .indigo, "Contatos", "contato")
-        case .fileReference: ("document", .gray, "Referências a arquivo", "referência a arquivo")
-        case .appLink: ("app", .blue, "Cartões de app", "cartão de app")
-        case .folder: ("folder", .brown, "Pastas", "pasta")
+        case .image: ("photo", .blue, String(localized: "Fotos", comment: "Tipo de cartão"))
+        case .video: ("film", .purple, String(localized: "Vídeos", comment: "Tipo de cartão"))
+        case .audio: ("waveform", .purple, String(localized: "Áudios", comment: "Tipo de cartão"))
+        case .text: ("text.document", .gray, String(localized: "Notas", comment: "Tipo de cartão"))
+        case .sticky: ("square.text.square", .yellow, String(localized: "Post-its", comment: "Tipo de cartão"))
+        case .link: ("link", .teal, String(localized: "Links", comment: "Tipo de cartão"))
+        case .music: ("music.note", .pink, String(localized: "Músicas", comment: "Tipo de cartão"))
+        case .checklist: ("checklist", .green, String(localized: "Listas", comment: "Tipo de cartão"))
+        case .reminder: ("bell", .orange, String(localized: "Lembretes", comment: "Tipo de cartão"))
+        case .pdf: ("richtext.page", .red, String(localized: "PDFs", comment: "Tipo de cartão"))
+        case .book: ("richtext.page", .red, String(localized: "Livros", comment: "Tipo de cartão"))
+        case .contact: ("person.crop.circle", .indigo, String(localized: "Contatos", comment: "Tipo de cartão"))
+        case .fileReference: ("document", .gray, String(localized: "Referências a arquivo", comment: "Tipo de cartão"))
+        case .appLink: ("app", .blue, String(localized: "Cartões de app", comment: "Tipo de cartão"))
+        case .folder: ("folder", .brown, String(localized: "Pastas", comment: "Tipo de cartão"))
         }
     }
 }

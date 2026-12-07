@@ -109,7 +109,10 @@ struct ThemePopover: View {
 
     /// O tema que vale neste mural: o dele, ou o padrão do app com o nome entre parênteses.
     private var currentThemeName: String {
-        boardPalette?.title ?? "Padrão do app (\(store.defaultPalette.title))"
+        boardPalette?.title
+            ?? String(
+                localized: "Padrão do app (\(store.defaultPalette.title))",
+                comment: "Nome do tema padrão do app com o nome da paleta atual")
     }
 
     /// O teto da altura da seção que rola: o popover nasce sob a barra da janela e o sistema não o encolhe; mais alto que o

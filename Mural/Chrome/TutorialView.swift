@@ -19,34 +19,48 @@ struct TutorialPage: Equatable {
 
     static let all: [TutorialPage] = [
         TutorialPage(
-            symbol: "square.grid.2x2", title: "Crie e abra murais",
-            text: "Use o botão + ou ⌘N para criar um mural. Os que você já tem ficam "
-                + "na barra lateral, e cada um aberto vira uma aba."),
+            symbol: "square.grid.2x2", title: String(localized: "Crie e abra murais", comment: "Título de uma página da ajuda"),
+            text: String(
+                localized:
+                    "Use o botão + ou ⌘N para criar um mural. Os que você já tem ficam na barra lateral, e cada um aberto vira uma aba.",
+                comment: "Instrução completa sobre criar e abrir murais")),
         TutorialPage(
-            symbol: "list.clipboard", title: "Cole e arraste",
-            text: "Cole com ⌘V textos, imagens e links, ou arraste arquivos do Finder para o "
-                + "mural. Cada um vira um cartão que você move como quiser."),
+            symbol: "list.clipboard", title: String(localized: "Cole e arraste", comment: "Título de uma página da ajuda"),
+            text: String(
+                localized:
+                    "Cole com ⌘V textos, imagens e links, ou arraste arquivos do Finder para o mural. Cada um vira um cartão que você move como quiser.",
+                comment: "Instrução completa sobre colar e arrastar conteúdo")),
         TutorialPage(
-            symbol: "folder", title: "Pastas e prévia",
-            text: "Solte um cartão sobre uma pasta para guardá-lo nela. Passe o ponteiro "
-                + "sobre a pasta para espiar o que há dentro, sem abri-la."),
+            symbol: "folder", title: String(localized: "Pastas e prévia", comment: "Título de uma página da ajuda"),
+            text: String(
+                localized:
+                    "Solte um cartão sobre uma pasta para guardá-lo nela. Passe o ponteiro sobre a pasta para espiar o que há dentro, sem abri-la.",
+                comment: "Instrução completa sobre pastas e prévia")),
         TutorialPage(
-            symbol: "pencil.tip", title: "Desenhar",
-            text: "Escolha a ferramenta na aba Desenhar da barra lateral ou pelas teclas. Depois, mantenha o botão do mouse "
-                + "(ou do trackpad) pressionado e arraste no mural; clicar na ferramenta não desenha nada sozinho. "
-                + "Solte para terminar, Esc sai da ferramenta e ⌘Z desfaz."),
+            symbol: "pencil.tip", title: String(localized: "Desenhar", comment: "Título de uma página da ajuda"),
+            text: String(
+                localized:
+                    "Escolha a ferramenta na aba Desenhar da barra lateral ou pelas teclas. Depois, mantenha o botão do mouse (ou do trackpad) pressionado e arraste no mural; clicar na ferramenta não desenha nada sozinho. Solte para terminar, Esc sai da ferramenta e ⌘Z desfaz.",
+                comment: "Instrução completa sobre desenhar no mural")),
         TutorialPage(
-            symbol: "rectangle.on.rectangle", title: "Painel da barra de menus",
-            text: "O ícone na barra de menus abre o painel com todos os murais. Ele também abre "
-                + "pelo atalho global, pelo botão da janela e pelo menu Janela."),
+            symbol: "rectangle.on.rectangle",
+            title: String(localized: "Painel da barra de menus", comment: "Título de uma página da ajuda"),
+            text: String(
+                localized:
+                    "O ícone na barra de menus abre o painel com todos os murais. Ele também abre pelo atalho global, pelo botão da janela e pelo menu Janela.",
+                comment: "Instrução completa sobre abrir o painel da barra de menus")),
         TutorialPage(
-            symbol: "text.document", title: "Editor de texto",
-            text: "Abra o editor pelo menu Janela ou pelo painel para escrever com calma. Depois, "
-                + "\"Colar no Mural\" leva o texto para o mural que você escolher."),
+            symbol: "text.document", title: String(localized: "Editor de texto", comment: "Título de uma página da ajuda"),
+            text: String(
+                localized:
+                    "Abra o editor pelo menu Janela ou pelo painel para escrever com calma. Depois, \"Colar no Mural\" leva o texto para o mural que você escolher.",
+                comment: "Instrução completa sobre o editor de texto")),
         TutorialPage(
-            symbol: "icloud", title: "iCloud e compartilhar",
-            text: "Guarde murais no iCloud para vê-los em outros Macs e convide pessoas pelo botão "
-                + "Compartilhar. Para enviar uma imagem ou uma cópia, use \"Compartilhar ou exportar\"."),
+            symbol: "icloud", title: String(localized: "iCloud e compartilhar", comment: "Título de uma página da ajuda"),
+            text: String(
+                localized:
+                    "Guarde murais no iCloud para vê-los em outros Macs e convide pessoas pelo botão Compartilhar. Para enviar uma imagem ou uma cópia, use \"Compartilhar ou exportar\".",
+                comment: "Instrução completa sobre iCloud e compartilhamento")),
     ]
 }
 
@@ -92,7 +106,9 @@ struct TutorialView: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Página \(index + 1) de \(pages.count)")
+            .accessibilityLabel(
+                String(localized: "Página \(index + 1) de \(pages.count)", comment: "Página atual e número total de páginas da ajuda")
+            )
             .accessibilityIdentifier("tutorial-page-dots")
 
             HStack {

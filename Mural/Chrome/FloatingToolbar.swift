@@ -90,7 +90,7 @@ struct FloatingToolbar: View {
                 .background {
                     if isSelected { SelectionHighlight(shape: .rect(cornerRadius: 10), tinted: true, opacity: 0.16) }
                 }
-                .help(isSelected ? "Mostrar tudo" : "Destacar \(option.title.lowercased())")
+                .help(isSelected ? String(localized: "Mostrar tudo", comment: "Ajuda para desativar o filtro") : option.highlightHelp)
                 // Sem legenda (barra horizontal), o nome precisa vir explícito para a acessibilidade.
                 .accessibilityLabel(option.title)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -112,9 +112,15 @@ extension FloatingToolbar {
 
     /// Destaque por cor: as sete cores do menu dos cartões; a escolhida esmaece os cartões de outra cor.
     fileprivate var colorFilterMenu: some View {
+        let help =
+            colorFilter.map {
+                String(
+                    localized: "Destacando \($0.displayName.lowercased()) (clique para trocar)",
+                    comment: "Ajuda do filtro de cor; valor é o nome localizado da cor")
+            } ?? String(localized: "Destacar uma cor", comment: "Ajuda para abrir o filtro de cor")
         // O visual é um rótulo comum, igual ao dos vizinhos (ícone sobre a legenda); o `Menu` fica por cima, transparente, só para
         // abrir as opções: ele desenha o próprio rótulo (ícone ao lado do texto, maior e cinza) e ignora estilo de rótulo.
-        ToolbarStackedLabel(icon: Image(systemName: colorFilterSymbol), title: Text("Cor"), showsTitle: isRail)
+        return ToolbarStackedLabel(icon: Image(systemName: colorFilterSymbol), title: Text("Cor"), showsTitle: isRail)
             .foregroundStyle(colorFilter.map { AnyShapeStyle($0.color) } ?? AnyShapeStyle(.primary))
             .background {
                 if colorFilter != nil { SelectionHighlight(shape: .rect(cornerRadius: 10), tinted: true, opacity: 0.16) }
@@ -138,9 +144,11 @@ extension FloatingToolbar {
                 .menuStyle(.button)
                 .buttonStyle(.borderless)
                 .menuIndicator(.hidden)
-                .help(colorFilter.map { "Destacando \($0.displayName.lowercased()) (clique para trocar)" } ?? "Destacar uma cor")
+                .help(help)
                 .accessibilityLabel("Destacar a cor")
-                .accessibilityValue(colorFilter?.displayName ?? "Todas")
+                .accessibilityValue(
+                    colorFilter?.displayName ?? String(localized: "Todas", comment: "Valor acessível quando nenhuma cor está destacada")
+                )
                 .accessibilityIdentifier("color-filter")
             }
     }
