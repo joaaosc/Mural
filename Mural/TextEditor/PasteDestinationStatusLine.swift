@@ -10,8 +10,13 @@ struct PasteDestinationStatusLine: View {
     private var spokenText: String? {
         switch status {
         case .idle: nil
-        case .pasting: "Colando…"
-        case .pasted(let message): warning.map { "\(message). \($0)" } ?? message
+        case .pasting: String(localized: "Colando…")
+        case .pasted(let message):
+            warning.map {
+                String(
+                    localized: "\(message). \($0)",
+                    comment: "Confirmação de colagem com aviso; valores: resultado da entrega e aviso sobre conteúdo que não foi colado")
+            } ?? message
         case .failed(let message): message
         }
     }
@@ -27,7 +32,7 @@ struct PasteDestinationStatusLine: View {
             case .pasted(let message):
                 Image(systemName: warning == nil ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                     .foregroundStyle(warning == nil ? .green : .orange)
-                Text(warning.map { "\(message). \($0)" } ?? message)
+                Text(spokenText ?? message)
             case .failed(let message):
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                 Text(message)

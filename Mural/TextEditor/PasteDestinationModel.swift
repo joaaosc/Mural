@@ -338,7 +338,9 @@ final class PasteDestinationModel {
 
     private func perform(_ request: PasteRequest) async -> Bool {
         guard let entry = request.entry else {
-            if generation == request.generation { status = .failed("Não há um mural para receber o texto.") }
+            if generation == request.generation {
+                status = .failed(String(localized: "Não há um mural para receber o texto."))
+            }
             return false
         }
         switch await delivery.deliver(request.content, textKind: request.textKind, to: entry) {
@@ -349,7 +351,8 @@ final class PasteDestinationModel {
             // A galeria já mostra outro texto: o resultado deste colar não é dela.
             guard generation == request.generation else { return true }
             warning = delivery.lastWarning
-            status = .pasted("Colado em \(entry.manifest.name)")
+            status = .pasted(
+                String(localized: "Colado em \(entry.manifest.name)", comment: "Confirmação de colagem; valor: nome do mural de destino"))
             return true
         case .failed(let message):
             guard generation == request.generation else { return false }

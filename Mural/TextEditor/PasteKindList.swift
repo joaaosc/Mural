@@ -26,9 +26,21 @@ struct PasteKindList: View {
                         summary: PasteKindWording.summary(unavailable: reason, board: boardName),
                         isSelected: reason == nil && kind == selectedKind,
                         namespace: selectionPill,
-                        help: reason ?? "\(title) em \(boardName)",
-                        accessibilityLabel: reason.map { "\(title), indisponível: \($0)" } ?? "\(title) em \(boardName)",
-                        accessibilityHint: reason == nil ? "Escolhe como o texto vira cartão." : "",
+                        help: reason
+                            ?? String(
+                                localized: "\(title) em \(boardName)",
+                                comment: "Dica da opção de colagem; valores: tipo de cartão e nome do mural de destino"),
+                        accessibilityLabel: reason.map {
+                            String(
+                                localized: "\(title), indisponível: \($0)",
+                                comment: "Rótulo falado de uma opção de colagem indisponível; valores: tipo de cartão e motivo")
+                        }
+                            ?? String(
+                                localized: "\(title) em \(boardName)",
+                                comment: "Rótulo falado da opção de colagem; valores: tipo de cartão e nome do mural de destino"),
+                        accessibilityHint: reason == nil
+                            ? String(localized: "Escolhe como o texto vira cartão.", comment: "Dica de acessibilidade da opção de colagem")
+                            : "",
                         alwaysShowsSummary: reason != nil,
                         action: { choose(kind) }
                     )
