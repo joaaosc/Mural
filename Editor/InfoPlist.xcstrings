@@ -47,7 +47,8 @@
             "value" : "© 2026 João Pedro Costa"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     }
   },
   "version" : "1.0"

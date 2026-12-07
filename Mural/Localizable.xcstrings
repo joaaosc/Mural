@@ -9,10 +9,11 @@
             "value" : " %1$@ %2$@ "
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "%@" : {
-
+      "shouldTranslate" : false
     },
     "%@ · %@" : {
       "comment" : "Linha do cartão de música. Os valores são o tipo e o detalhe, como Álbum · 12 faixas.",
@@ -23,7 +24,8 @@
             "value" : "%1$@ · %2$@"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "%@ (%@)" : {
       "comment" : "Dica da ferramenta Ligar Cartões com sua tecla de atalho\nDica da ferramenta de desenho com sua tecla de atalho\nDica da forma com sua tecla de atalho\nRótulo acessível de uma pasta, incluindo cor ou ícone; o nome é fornecido pela pessoa",
@@ -34,7 +36,8 @@
             "value" : "%1$@ (%2$@)"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "%@ %lld" : {
       "comment" : "Texto de um nó novo que repete um nome: a forma e um número, como Retângulo 2",
@@ -45,7 +48,8 @@
             "value" : "%1$@ %2$lld"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "%@ → %@" : {
       "localizations" : {
@@ -55,7 +59,8 @@
             "value" : "%1$@ → %2$@"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "%@ de %@" : {
       "localizations" : {
@@ -101,7 +106,8 @@
             "value" : "%1$@, %2$@"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "%@, %@, atalho %@" : {
       "comment" : "Comando do Abrir Rápido com atalho para o VoiceOver; valores: título, tipo (mural, cartão ou comando) e combinação de teclas",
@@ -293,6 +299,7 @@
       "comment" : "Valor de acessibilidade: data e mural no iCloud"
     },
     "%@, página %lld" : {
+      "comment" : "Fala de uma linha do painel de leitura. Valores: título da seção e número da página.",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -303,6 +310,7 @@
       }
     },
     "%@, página %lld, selecionado" : {
+      "comment" : "Fala de uma linha selecionada do painel de leitura. Valores: título da seção e número da página.",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -316,10 +324,11 @@
       "comment" : "Fala da aba selecionada do painel de leitura; o valor é o nome da aba"
     },
     "%@, selecionado" : {
-
+      "comment" : "Fala de uma linha selecionada do painel de leitura sem número de página. Valor: título da seção."
     },
     "%@:" : {
-      "comment" : "Nome do controle deslizante do tema, seguido de dois-pontos."
+      "comment" : "Nome do controle deslizante do tema, seguido de dois-pontos.",
+      "shouldTranslate" : false
     },
     "%@: %@" : {
       "comment" : "Uma linha da lista de erros de murais ilegíveis",
@@ -330,7 +339,8 @@
             "value" : "%1$@: %2$@"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "%@. %@" : {
       "comment" : "Confirmação de colagem com aviso; valores: resultado da entrega e aviso sobre conteúdo que não foi colado",
@@ -341,13 +351,14 @@
             "value" : "%1$@. %2$@"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "%@. Forma solta com Shift mantém a ferramenta. Depois de cada gesto a ferramenta desliga; Shift ao soltar a mantém. Esc sai." : {
       "comment" : "Painel Desenhar: instrução das formas. O valor é a dica de como desenhar a forma."
     },
     "%lld" : {
-
+      "shouldTranslate" : false
     },
     "%lld arquivos ignorados (não são áudio)" : {
       "comment" : "Quantidade de arquivos arrastados que não são áudio",
@@ -1198,32 +1209,6 @@
             "value" : "%#@murais@ · %#@icloud@"
           },
           "substitutions" : {
-            "murais" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg mural"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg murais"
-                    }
-                  },
-                  "zero" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg murais"
-                    }
-                  }
-                }
-              }
-            },
             "icloud" : {
               "argNum" : 2,
               "formatSpecifier" : "lld",
@@ -1245,6 +1230,32 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg no iCloud"
+                    }
+                  }
+                }
+              }
+            },
+            "murais" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg mural"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg murais"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg murais"
                     }
                   }
                 }
@@ -1713,13 +1724,15 @@
             "value" : "%1$lld/%2$lld"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "%lld°" : {
-      "comment" : "Temperatura arredondada, em graus"
+      "comment" : "Temperatura arredondada, em graus",
+      "shouldTranslate" : false
     },
     "+%lld" : {
-
+      "shouldTranslate" : false
     },
     "+%lld linhas" : {
       "comment" : "Selo no canto de uma nota cortada; o valor é quantas linhas ficaram de fora",
@@ -3214,9 +3227,10 @@
       "comment" : "Rótulo falado de um diagrama vazio e marcado no mural"
     },
     "Diagrama marcado: %@" : {
-
+      "comment" : "Rótulo falado do diagrama marcado no mural sem ligações. Valor: lista dos textos dos nós."
     },
     "Diagrama marcado: %@. Ligações: %@" : {
+      "comment" : "Rótulo falado do diagrama marcado no mural. Valores: lista dos textos dos nós e lista das ligações.",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -3230,9 +3244,10 @@
       "comment" : "Aviso falado depois de mudar o tamanho do diagrama"
     },
     "Diagrama: %@" : {
-
+      "comment" : "Rótulo falado do diagrama no mural sem ligações. Valor: lista dos textos dos nós."
     },
     "Diagrama: %@. Ligações: %@" : {
+      "comment" : "Rótulo falado do diagrama no mural. Valores: lista dos textos dos nós e lista das ligações.",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -3603,9 +3618,6 @@
     "Faixa anterior" : {
       "comment" : "Ajuda do controle de música anterior"
     },
-    "falta espaço em disco neste Mac" : {
-      "comment" : "Motivo, em minúsculas, que completa o erro de gravação do que veio do iCloud"
-    },
     "Falta espaço em disco neste Mac para receber os arquivos do mural “%@” que chegaram do iCloud. Libere espaço: o mural é buscado de novo sozinho." : {
       "comment" : "Aviso de iCloud: o disco está cheio; o valor é o nome do mural"
     },
@@ -3860,13 +3872,33 @@
       }
     },
     "Importando %lld fotos" : {
-      "comment" : "Aviso falado ao começar a importar fotos: o valor é a quantidade"
-    },
-    "Importando 1 arquivo…" : {
-      "comment" : "Texto de progresso e aviso falado ao importar um arquivo"
-    },
-    "Importando 1 foto" : {
-      "comment" : "Aviso falado ao começar a importar uma foto ou vídeo"
+      "comment" : "Aviso falado ao começar a importar fotos ou vídeos: o valor é a quantidade",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Importando %lld foto"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Importando %lld fotos"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Importando %lld fotos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Importando 1 foto…" : {
       "comment" : "Texto de progresso ao importar uma foto ou vídeo"
@@ -5190,9 +5222,6 @@
     "O mural ainda está sendo gravado pela aba que fechou. Tente de novo em instantes." : {
       "comment" : "Erro ao abrir um mural que a aba anterior ainda está gravando"
     },
-    "o mural continua com mudanças sem gravar" : {
-      "comment" : "Motivo, em minúsculas, que completa o erro de gravação do que veio do iCloud"
-    },
     "O mural continua neste Mac, mas sai dos seus outros Macs e as pessoas convidadas e quem tem o link perdem o acesso." : {
       "comment" : "Tirar do iCloud com pessoas convidadas e link público"
     },
@@ -5237,9 +5266,6 @@
     },
     "O mural não pôde ser aberto." : {
       "comment" : "Erro ao entregar um conteúdo colado a um mural"
-    },
-    "o mural não pôde ser trocado" : {
-      "comment" : "Motivo, em minúsculas, que completa o erro de gravação do que veio do iCloud"
     },
     "O mural sai deste Mac e você deixa de recebê-lo. Quem compartilhou continua com ele." : {
       "comment" : "Confirmação para sair de um mural compartilhado"
@@ -5314,8 +5340,20 @@
     "O nome não pôde ser gravado. Confira o mural e tente de novo." : {
       "comment" : "Erro ao gravar o nome de um mural"
     },
+    "O que chegou do iCloud não pôde ser gravado neste Mac por falta de espaço em disco." : {
+      "comment" : "Erro de sincronização com o iCloud quando não há espaço livre no Mac"
+    },
+    "O que chegou do iCloud não pôde ser gravado neste Mac porque o mural continua com mudanças sem gravar." : {
+      "comment" : "Erro de sincronização com o iCloud quando alterações ficaram pendentes após gravar"
+    },
+    "O que chegou do iCloud não pôde ser gravado neste Mac porque o mural não pôde ser atualizado." : {
+      "comment" : "Erro de sincronização com o iCloud quando o mural em memória não aceitou a atualização"
+    },
     "O que chegou do iCloud não pôde ser gravado neste Mac: %@" : {
-      "comment" : "Erro de sincronização com o iCloud: o valor é o motivo, uma frase ou oração curta"
+      "comment" : "Erro de sincronização com o iCloud: o valor é o motivo específico, uma frase completa"
+    },
+    "O que chegou do iCloud não pôde ser gravado neste Mac." : {
+      "comment" : "Erro genérico de sincronização com o iCloud ao gravar no disco"
     },
     "O rascunho agora é um mural salvo." : {
       "comment" : "Mensagem do aviso de que o rascunho virou um mural salvo"
@@ -5465,6 +5503,7 @@
       "comment" : "Onde está o achado da busca no PDF; o valor é a página"
     },
     "Página %@, %@, não localizado, selecionado: %@" : {
+      "comment" : "Fala de um destaque não localizado e selecionado no PDF. Valores: página, cor e trecho destacado.",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -5475,6 +5514,7 @@
       }
     },
     "Página %@, %@, não localizado: %@" : {
+      "comment" : "Fala de um destaque não localizado no PDF. Valores: página, cor e trecho destacado.",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -5485,6 +5525,7 @@
       }
     },
     "Página %@, %@, selecionado: %@" : {
+      "comment" : "Fala de um destaque selecionado do PDF. Valores: página, cor e trecho destacado.",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -5495,6 +5536,7 @@
       }
     },
     "Página %@, %@: %@" : {
+      "comment" : "Fala de um destaque do PDF. Valores: página, cor e trecho destacado.",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {

@@ -10,7 +10,7 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld diagrama deste mural não pôde ser lido (arquivo de uma versão mais nova ou alterado fora do Buvard). Para não perdê-los, nada é gravado. Em Diagramas, na barra lateral, dá para removê-los e voltar a editar."
+                  "value" : "%lld diagrama deste mural não pôde ser lido (arquivo de uma versão mais nova ou alterado fora do Buvard). Para não perdê-lo, nada é gravado. Em Diagramas, na barra lateral, dá para removê-lo e voltar a editar."
                 }
               },
               "other" : {

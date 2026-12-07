@@ -10,7 +10,8 @@
             "value" : "%1$@ (%2$@)"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "%@, %@" : {
       "comment" : "Leitura de tela de um cartão embutido no texto. Os valores são o tipo (Música, Lembrete, Link ou Contato) e o título. Ex.: Música, Abbey Road.",
@@ -21,7 +22,8 @@
             "value" : "%1$@, %2$@"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "%lld caracteres" : {
       "comment" : "Contagem de caracteres do texto no rodapé do editor. O valor é a quantidade de caracteres.",
