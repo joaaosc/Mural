@@ -6,8 +6,10 @@ extension XCUIApplication {
     /// em inglês eles sairiam em inglês. Todo lançamento dos testes de interface passa por aqui.
     @MainActor
     func launchInPortuguese() {
+        // Os pares vêm ANTES de flags sem valor como "-uiTesting"; depois dela, o NSArgumentDomain leria "-AppleLanguages" como
+        // valor de "-uiTesting" e descartaria "(pt-BR)".
         if !launchArguments.contains("-AppleLanguages") {
-            launchArguments += ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
+            launchArguments.insert(contentsOf: ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"], at: 0)
         }
         launch()
     }
