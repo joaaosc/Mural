@@ -12,6 +12,7 @@ enum PromisedAudioReceiver {
     enum ReceiveError: PortugueseLocalizedError {
         case tooLarge(String)
         case failed(String)
+        case stagingUnavailable
 
         var errorDescription: String? {
             switch self {
@@ -19,6 +20,10 @@ enum PromisedAudioReceiver {
                 String(localized: "A gravação “\(name)” passa de 2 GB e não foi importada.", comment: "Valor: nome do arquivo de áudio")
             case .failed(let name):
                 String(localized: "Não foi possível receber a gravação “\(name)”.", comment: "Valor: nome do arquivo de áudio")
+            case .stagingUnavailable:
+                String(
+                    localized: "Não foi possível receber a gravação.",
+                    comment: "Erro ao preparar a pasta temporária para receber áudio arrastado")
             }
         }
     }
@@ -94,8 +99,7 @@ enum PromisedAudioReceiver {
         do {
             directory = try newDirectory()
         } catch {
-            let audio = String(localized: "áudio", comment: "Tipo de arquivo quando o nome do áudio não está disponível")
-            return ErrorMessage.message(for: ReceiveError.failed(audio))
+            return ErrorMessage.message(for: ReceiveError.stagingUnavailable)
         }
         defer { try? FileManager.default.removeItem(at: directory) }
         do {
