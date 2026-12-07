@@ -18,16 +18,22 @@ struct NowPlayingSidebarSection: View {
             HStack(spacing: 0) {
                 if summary.canSkipBackward {
                     control(
-                        "Faixa anterior", symbol: "backward.fill", id: "sidebar-now-playing-previous",
+                        String(localized: "Faixa anterior", comment: "Ajuda do controle de música anterior"), symbol: "backward.fill",
+                        id: "sidebar-now-playing-previous",
                         action: actions.previous)
                 }
                 playPauseButton
-                control("Próxima faixa", symbol: "forward.fill", id: "sidebar-now-playing-next", action: actions.next)
+                control(
+                    String(localized: "Próxima faixa", comment: "Ajuda do controle de próxima música"),
+                    symbol: "forward.fill", id: "sidebar-now-playing-next", action: actions.next)
                 Spacer(minLength: 0)
                 control(
-                    "Voltar ao miniplayer", symbol: "pip.enter", id: "sidebar-now-playing-return",
+                    String(localized: "Voltar ao miniplayer", comment: "Ajuda do controle para devolver a música ao miniplayer"),
+                    symbol: "pip.enter", id: "sidebar-now-playing-return",
                     action: returnToMiniPlayer)
-                control("Parar", symbol: "xmark", id: "sidebar-now-playing-stop", action: actions.stop)
+                control(
+                    String(localized: "Parar", comment: "Ajuda do controle para parar a música"), symbol: "xmark",
+                    id: "sidebar-now-playing-stop", action: actions.stop)
             }
             .font(.callout.weight(.medium))
         }
@@ -62,13 +68,22 @@ struct NowPlayingSidebarSection: View {
         .buttonStyle(.plain)
         .focusable(false)
         .help("Abrir o mural \(summary.boardTitle)")
-        .accessibilityLabel(summary.artist.map { "\(summary.title), \($0)" } ?? summary.title)
+        .accessibilityLabel(
+            summary.artist.map {
+                String(localized: "\(summary.title), \($0)", comment: "Nome da música e artista para o VoiceOver")
+            } ?? summary.title
+        )
         .accessibilityHint("Abre o mural de origem")
     }
 
     private var playPauseButton: some View {
         let isLoading = summary.phase == .loading
-        let title = isLoading ? "Carregando" : (summary.phase == .playing ? "Pausar" : "Tocar")
+        let title =
+            isLoading
+            ? String(localized: "Carregando", comment: "Estado do controle de reprodução")
+            : (summary.phase == .playing
+                ? String(localized: "Pausar", comment: "Ação de pausar a música")
+                : String(localized: "Tocar", comment: "Ação de tocar a música"))
         return Button(action: actions.playPause) {
             Group {
                 if isLoading {

@@ -46,10 +46,14 @@ struct NowPlayingBar: View {
         HStack(spacing: 0) {
             sourceButton
             if summary.canSkipBackward {
-                transport("Faixa anterior", symbol: "backward.fill", id: "now-playing-bar-previous", action: actions.previous)
+                transport(
+                    String(localized: "Faixa anterior", comment: "Ajuda do controle de música anterior"),
+                    symbol: "backward.fill", id: "now-playing-bar-previous", action: actions.previous)
             }
             playPauseButton
-            transport("Próxima faixa", symbol: "forward.fill", id: "now-playing-next", action: actions.next)
+            transport(
+                String(localized: "Próxima faixa", comment: "Ajuda do controle de próxima música"),
+                symbol: "forward.fill", id: "now-playing-next", action: actions.next)
         }
         .font(.callout.weight(.medium))
         .padding(.horizontal, 6)
@@ -84,14 +88,23 @@ struct NowPlayingBar: View {
         }
         .buttonStyle(.plain)
         .help("Expandir o player")
-        .accessibilityLabel(summary.artist.map { "\(summary.title), \($0)" } ?? summary.title)
+        .accessibilityLabel(
+            summary.artist.map {
+                String(localized: "\(summary.title), \($0)", comment: "Nome da música e artista para o VoiceOver")
+            } ?? summary.title
+        )
         .accessibilityHint("Expande o player")
         .accessibilityIdentifier("now-playing-source")
     }
 
     private var playPauseButton: some View {
         let isLoading = summary.phase == .loading
-        let title = isLoading ? "Carregando" : (summary.phase == .playing ? "Pausar" : "Tocar")
+        let title =
+            isLoading
+            ? String(localized: "Carregando", comment: "Estado do controle de reprodução")
+            : (summary.phase == .playing
+                ? String(localized: "Pausar", comment: "Ação de pausar a música")
+                : String(localized: "Tocar", comment: "Ação de tocar a música"))
         return Button(action: actions.playPause) {
             Group {
                 if isLoading {

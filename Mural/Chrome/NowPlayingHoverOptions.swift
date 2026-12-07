@@ -17,10 +17,12 @@ struct NowPlayingHoverOptions: View {
     var body: some View {
         HStack(spacing: 6) {
             option(
-                "Barra lateral", symbol: "sidebar.left", help: "Levar para a barra lateral",
+                String(localized: "Barra lateral", comment: "Rótulo do botão para levar a música à barra lateral"), symbol: "sidebar.left",
+                help: String(localized: "Levar para a barra lateral", comment: "Ajuda do botão para levar a música à barra lateral"),
                 id: "now-playing-option-sidebar", action: moveToSidebar)
             option(
-                "Fechar", symbol: "xmark", help: "Parar a música e fechar o miniplayer",
+                String(localized: "Fechar", comment: "Rótulo do botão para parar e fechar o miniplayer"), symbol: "xmark",
+                help: String(localized: "Parar a música e fechar o miniplayer", comment: "Ajuda do botão para parar e fechar o miniplayer"),
                 id: "now-playing-option-close", action: stop)
         }
     }
