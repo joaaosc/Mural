@@ -446,7 +446,9 @@ private struct LoadedRootView: View {
                 let opensMediaSettings = modelError == MusicPlayback.accessOffMessage
                 ErrorBanner(
                     message: message,
-                    actionTitle: isSaveFailure ? "Tentar gravar novamente" : (opensMediaSettings ? "Abrir Ajustes do Sistema" : nil),
+                    actionTitle: isSaveFailure
+                        ? String(localized: "Tentar gravar novamente")
+                        : (opensMediaSettings ? String(localized: "Abrir Ajustes do Sistema") : nil),
                     action: isSaveFailure
                         ? { session.retryFlush() } : (opensMediaSettings ? { SystemSettingsPane.media.open() } : nil)
                 ) {
@@ -532,8 +534,9 @@ private struct LoadedRootView: View {
 
     /// A pergunta da faixa: o mural de outra pessoa (convite do iCloud) não veio de um arquivo.
     private var remoteContentQuestion: String {
-        (session.cloud?.database == .shared ? "Este mural foi compartilhado com você." : "Este mural veio de um arquivo.")
-            + " Carregar conteúdo da web?"
+        session.cloud?.database == .shared
+            ? String(localized: "Este mural foi compartilhado com você. Carregar conteúdo da web?")
+            : String(localized: "Este mural veio de um arquivo. Carregar conteúdo da web?")
     }
 
     private func setupPreviewCoordinators() {
@@ -983,7 +986,7 @@ private struct LoadedRootView: View {
 
     private var selectionDeleteTitle: String {
         let count = session.currentSelection.count
-        return count == 1 ? "Apagar 1 cartão?" : "Apagar \(count) cartões?"
+        return String(localized: "Apagar \(count) cartões?", comment: "Confirmação de exclusão; valor: quantidade de cartões marcados")
     }
 
     private var selectionDeleteWarning: String {
@@ -1004,19 +1007,23 @@ private struct LoadedRootView: View {
             .dropDestination(for: DiagramTransfer.self) { handleDiagramDrop($0, location: $1) }
             .sheet(isPresented: $isRenamePresented) {
                 NameSheet(
-                    title: "Renomear mural", text: $boardNameDraft, actionTitle: "Renomear", validate: BoardName.issue(in:),
+                    title: String(localized: "Renomear mural", comment: "Título da folha para mudar o nome de um quadro da biblioteca"),
+                    text: $boardNameDraft, actionTitle: "Renomear", validate: BoardName.issue(in:),
                     onCancel: { isRenamePresented = false }, onConfirm: { renameBoard(to: boardNameDraft) })
             }
             .sheet(isPresented: $isNewFolderPresented) {
                 NameSheet(
-                    title: "Nova Pasta de Cartões", placeholder: "Nome da pasta", text: $folderNameDraft, actionTitle: "Criar",
+                    title: String(localized: "Nova Pasta de Cartões"), placeholder: "Nome da pasta", text: $folderNameDraft,
+                    actionTitle: "Criar",
                     onCancel: { isNewFolderPresented = false }, onConfirm: { createFolder(named: folderNameDraft) })
             }
             .sheet(item: $renamingCard) { request in
                 let kind = model.item(id: request.id)?.kind
                 let isMedia = kind == .image || kind == .video
                 NameSheet(
-                    title: isMedia ? (kind == .image ? "Título da foto" : "Título do vídeo") : "Renomear cartão",
+                    title: isMedia
+                        ? (kind == .image ? String(localized: "Título da foto") : String(localized: "Título do vídeo"))
+                        : String(localized: "Renomear cartão"),
                     placeholder: isMedia ? "Título" : "Nome do cartão", text: $cardNameDraft,
                     actionTitle: isMedia ? "Salvar" : "Renomear",
                     hint: isMedia ? "O título aparece no cartão. Deixe em branco para tirar o título." : nil,
@@ -1029,7 +1036,9 @@ private struct LoadedRootView: View {
                 tagsSheet(for: request.id)
             }
             .sheet(isPresented: $isNewDiagramPresented) {
-                DiagramEditorSheet(item: BoardDiagram(position: BoardPoint(x: 0, y: 0), diagram: Diagram()), title: "Novo Diagrama") {
+                DiagramEditorSheet(
+                    item: BoardDiagram(position: BoardPoint(x: 0, y: 0), diagram: Diagram()), title: String(localized: "Novo Diagrama")
+                ) {
                     insertNewDiagram($0.diagram)
                 }
             }
@@ -1090,8 +1099,11 @@ private struct LoadedRootView: View {
     @ViewBuilder
     private func captionSheet(for itemID: UUID) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(model.item(id: itemID)?.caption == nil ? "Adicionar legenda" : "Editar legenda")
-                .font(.headline)
+            Text(
+                model.item(id: itemID)?.caption == nil
+                    ? String(localized: "Adicionar legenda") : String(localized: "Editar legenda")
+            )
+            .font(.headline)
             TextField("Legenda", text: $cardCaptionDraft, axis: .vertical)
                 .textFieldStyle(.roundedBorder)
                 .lineLimit(2...4)
@@ -1386,9 +1398,9 @@ extension RootView {
     /// O que a dica do mural vazio diz abaixo de "Mural vazio": como pôr conteúdo, só quando dá para pôr; num mural que só se vê
     /// ou que ainda baixa do iCloud não há barra embaixo e colar é recusado, então a dica diz o motivo.
     static func emptyBoardMessage(acceptsNewContent: Bool, isAwaitingCloud: Bool, isReadOnly: Bool) -> String? {
-        if acceptsNewContent { return "Cole com ⌘V, arraste arquivos para a janela ou use a barra embaixo." }
-        if isAwaitingCloud { return "Baixando do iCloud…" }
-        return isReadOnly ? "Somente leitura" : nil
+        if acceptsNewContent { return String(localized: "Cole com ⌘V, arraste arquivos para a janela ou use a barra embaixo.") }
+        if isAwaitingCloud { return String(localized: "Baixando do iCloud…") }
+        return isReadOnly ? String(localized: "Somente leitura") : nil
     }
 }
 
@@ -1423,9 +1435,7 @@ private struct SaveCopyOptionsSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Salvar uma Cópia").font(.headline)
             Text(
-                "A cópia leva os cartões, as imagens, os vídeos e as prévias dos links. Ficam de fora a origem dos downloads, "
-                    + "as etiquetas do Finder, os vínculos com o Lembretes e com a biblioteca do Música, os números de série "
-                    + "das câmeras e a posição de leitura. Documentos PDF vão como estão."
+                "A cópia leva os cartões, as imagens, os vídeos e as prévias dos links. Ficam de fora a origem dos downloads, as etiquetas do Finder, os vínculos com o Lembretes e com a biblioteca do Música, os números de série das câmeras e a posição de leitura. Documentos PDF vão como estão."
             )
             .font(.callout)
             .foregroundStyle(.secondary)
