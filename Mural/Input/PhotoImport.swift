@@ -92,21 +92,26 @@ enum PhotoImportDiagnostics {
         return .other
     }
 
-    /// Text added to the failed item in the "Não foi possível importar" banner.
-    /// It always starts with "Item N" so the position in the selection stays visible.
+    /// Rótulo do item que falhou; o número mantém visível a posição na seleção.
     nonisolated static func label(forItemAt index: Int, reason: Reason) -> String {
-        let item = "Item \(index + 1)"
         switch reason {
         case .unsupportedType:
-            return "\(item) (tipo de arquivo sem suporte)"
+            return String(
+                localized: "Item \(index + 1) (tipo de arquivo sem suporte)",
+                comment: "Aviso de importação; valor: posição do item na seleção")
         case .noRepresentation:
-            return "\(item) (o Fotos não entregou o arquivo neste formato)"
+            return String(
+                localized: "Item \(index + 1) (o Fotos não entregou o arquivo neste formato)",
+                comment: "Aviso de importação; valor: posição do item na seleção")
         case .photosUnavailable:
-            return "\(item) (o Fotos não conseguiu entregar o arquivo; verifique a conexão e o iCloud Fotos)"
+            return String(
+                localized: "Item \(index + 1) (o Fotos não conseguiu entregar o arquivo; verifique a conexão e o iCloud Fotos)",
+                comment: "Aviso de importação; valor: posição do item na seleção")
         case .outOfSpace:
-            return "\(item) (sem espaço livre no Mac)"
+            return String(
+                localized: "Item \(index + 1) (sem espaço livre no Mac)", comment: "Aviso de importação; valor: posição do item na seleção")
         case .other:
-            return item
+            return String(localized: "Item \(index + 1)", comment: "Aviso de importação; valor: posição do item na seleção")
         }
     }
 
@@ -185,11 +190,11 @@ enum PhotoImportCapacityPolicy {
     nonisolated static func message(for error: PhotoImportCapacityError) -> String {
         switch error {
         case .fileSizeUnavailable, .invalidFileSize:
-            "Não foi possível medir um arquivo selecionado em Fotos."
+            String(localized: "Não foi possível medir um arquivo selecionado em Fotos.")
         case .capacityUnavailable:
-            "Não foi possível verificar o espaço livre para continuar a importação de Fotos."
+            String(localized: "Não foi possível verificar o espaço livre para continuar a importação de Fotos.")
         case .arithmeticOverflow, .insufficientCapacity:
-            "Não há espaço livre suficiente para continuar a importação de Fotos."
+            String(localized: "Não há espaço livre suficiente para continuar a importação de Fotos.")
         }
     }
 

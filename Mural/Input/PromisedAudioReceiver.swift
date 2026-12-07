@@ -15,8 +15,10 @@ enum PromisedAudioReceiver {
 
         var errorDescription: String? {
             switch self {
-            case .tooLarge(let name): "A gravação “\(name)” passa de 2 GB e não foi importada."
-            case .failed(let name): "Não foi possível receber a gravação “\(name)”."
+            case .tooLarge(let name):
+                String(localized: "A gravação “\(name)” passa de 2 GB e não foi importada.", comment: "Valor: nome do arquivo de áudio")
+            case .failed(let name):
+                String(localized: "Não foi possível receber a gravação “\(name)”.", comment: "Valor: nome do arquivo de áudio")
             }
         }
     }
@@ -89,11 +91,16 @@ enum PromisedAudioReceiver {
     /// Recebe, importa com `importer` e apaga a pasta de passagem. Devolve a mensagem de erro, se houve.
     static func receive(_ providers: [NSItemProvider], importer: ([URL]) async -> Void) async -> String? {
         let directory: URL
-        do { directory = try newDirectory() } catch { return ErrorMessage.message(for: ReceiveError.failed("áudio")) }
+        do {
+            directory = try newDirectory()
+        } catch {
+            let audio = String(localized: "áudio", comment: "Tipo de arquivo quando o nome do áudio não está disponível")
+            return ErrorMessage.message(for: ReceiveError.failed(audio))
+        }
         defer { try? FileManager.default.removeItem(at: directory) }
         do {
             let urls = try await stage(providers, in: directory)
-            guard !urls.isEmpty else { return "Nenhum arquivo é de áudio." }
+            guard !urls.isEmpty else { return String(localized: "Nenhum arquivo é de áudio.") }
             await importer(urls)
             return nil
         } catch {
