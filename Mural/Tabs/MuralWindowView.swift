@@ -405,10 +405,13 @@ struct MuralWindowView: View {
                     "Mural ‘\(name)’ importado como uma cópia interna. O arquivo original não será alterado. O estado visual estava corrompido (\(filename)); a visualização padrão foi usada.",
                 comment: "Confirmação de importação de um mural cujo estado visual estava corrompido")
         case .futureSchema(let version):
+            let versionLabel = String(version)
             return String(
                 localized:
-                    "Mural ‘\(name)’ importado como uma cópia interna. O arquivo original não será alterado. O estado visual usa uma versão futura (\(version.formatted())); a visualização padrão foi usada.",
-                comment: "Confirmação de importação de um mural cujo estado visual usa uma versão futura")
+                    "Mural ‘\(name)’ importado como uma cópia interna. O arquivo original não será alterado. O estado visual usa uma versão futura (\(versionLabel)); a visualização padrão foi usada.",
+                comment:
+                    "Confirmação de importação de um mural cujo estado visual usa uma versão futura; primeiro valor: nome do mural; segundo: número da versão do formato"
+            )
         }
     }
 }

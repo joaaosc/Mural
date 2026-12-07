@@ -308,12 +308,11 @@ struct MuralsSidebar: View {
     private var summary: String {
         let count = entries.count
         let cloud = entries.filter { $0.manifest.cloud != nil }.count
-        let cloudCount = cloud.formatted()
         return cloud == 0
             ? String(localized: "\(count) murais", comment: "Resumo da quantidade de murais na barra lateral")
             : String(
-                localized: "\(count) murais · \(cloudCount) no iCloud",
-                comment: "Resumo dos murais e da quantidade no iCloud")
+                localized: "\(count) murais · \(cloud) no iCloud",
+                comment: "Resumo dos murais e da quantidade no iCloud; primeiro valor: total de murais; segundo: quantos estão no iCloud")
     }
 
     @ViewBuilder

@@ -56,7 +56,9 @@ struct BoardGalleryView: View {
         }
         return String(
             localized: "\(count) murais com “\(searchText)”",
-            comment: "Título da galeria durante a busca; count é a quantidade de murais mostrados")
+            comment:
+                "Título da galeria durante a busca; o primeiro valor é a quantidade de murais mostrados e o segundo é o texto digitado na busca"
+        )
     }
 
     var body: some View {
