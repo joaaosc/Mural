@@ -65,8 +65,9 @@ final class MenuBarController: NSObject {
         if visible {
             guard statusItem == nil else { return }
             let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-            item.button?.image = NSImage(systemSymbolName: "rectangle.on.rectangle", accessibilityDescription: "Buvard")
-            item.button?.toolTip = "Buvard"
+            item.button?.image = NSImage(
+                systemSymbolName: "rectangle.on.rectangle", accessibilityDescription: String(localized: "Buvard", comment: "Nome do app"))
+            item.button?.toolTip = String(localized: "Buvard", comment: "Nome do app")
             item.expandedInterfaceDelegate = self
             statusItem = item
         } else {
@@ -256,7 +257,7 @@ final class MenuBarController: NSObject {
             )
         )
         panel.identifier = NSUserInterfaceItemIdentifier("mural-menu-bar-panel")
-        panel.title = "Buvard"
+        panel.title = String(localized: "Buvard", comment: "Nome do app")
         panel.isFloatingPanel = true
         panel.hidesOnDeactivate = false
         panel.level = .statusBar

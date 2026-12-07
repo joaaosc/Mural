@@ -97,10 +97,11 @@ struct MenuBarPanelView: View {
     /// SwiftUI (`focusable(false)`): senão o foco iria ao botão e as etapas do contêiner deixariam de valer.
     private var editorRow: some View {
         PanelActionRow(
-            symbolName: "square.and.pencil", title: "Abrir editor de texto…", isSelected: model.stage == .editor,
-            help: "Abrir o editor de texto, em branco",
-            accessibilityLabel: "Abrir editor de texto",
-            accessibilityHint: "Abre o editor de texto, em branco. Se ele já estiver aberto com texto, só o traz para a frente.",
+            symbolName: "square.and.pencil", title: String(localized: "Abrir editor de texto…"), isSelected: model.stage == .editor,
+            help: String(localized: "Abrir o editor de texto, em branco"),
+            accessibilityLabel: String(localized: "Abrir editor de texto"),
+            accessibilityHint: String(
+                localized: "Abre o editor de texto, em branco. Se ele já estiver aberto com texto, só o traz para a frente."),
             action: openEditor
         )
         .focusable(false)

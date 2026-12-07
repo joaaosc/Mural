@@ -101,17 +101,20 @@ struct BoardCoverflow: View {
     /// é um elemento só), e o estado não pode ir no valor: no macOS o valor de um elemento assim vira `AXValueDescription`, que
     /// nem os testes de interface leem; o rótulo é `AXDescription`, lido por todos. O valor fica com o nome do mural do centro.
     static func spokenLabel(isPlayingHere: Bool, phase: MusicCardPhase) -> String {
-        guard isPlayingHere else { return "Murais" }
+        guard isPlayingHere else { return String(localized: "Murais", comment: "Vitrine de murais da barra de menus") }
         switch phase {
-        case .playing: return "Murais, tocando música"
-        case .paused: return "Murais, música pausada"
-        case .loading: return "Murais, carregando música"
-        case .idle: return "Murais"
+        case .playing:
+            return String(localized: "Murais, tocando música", comment: "Vitrine de murais; a música do mural central está tocando")
+        case .paused:
+            return String(localized: "Murais, música pausada", comment: "Vitrine de murais; a música do mural central está pausada")
+        case .loading:
+            return String(localized: "Murais, carregando música", comment: "Vitrine de murais; a música do mural central está carregando")
+        case .idle: return String(localized: "Murais", comment: "Vitrine de murais da barra de menus")
         }
     }
 
     private var spokenLabel: String {
-        guard let entry = selectedEntry else { return "Murais" }
+        guard let entry = selectedEntry else { return String(localized: "Murais", comment: "Vitrine de murais da barra de menus") }
         return Self.spokenLabel(isPlayingHere: nowPlaying?.boardID == entry.manifest.id, phase: nowPlaying?.phase ?? .idle)
     }
 

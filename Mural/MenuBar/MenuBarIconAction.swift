@@ -14,8 +14,8 @@ nonisolated enum MenuBarIconAction: String, CaseIterable, Identifiable, Sendable
 
     var title: String {
         switch self {
-        case .coverflow: "Mostrar os murais"
-        case .editor: "Abrir o editor de texto"
+        case .coverflow: String(localized: "Mostrar os murais")
+        case .editor: String(localized: "Abrir o editor de texto")
         }
     }
 
