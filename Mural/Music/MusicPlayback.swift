@@ -109,7 +109,7 @@ final class MusicPlayback {
                 return
             case .paused:
                 do { try await provider.resume() } catch {
-                    model.lastError = "Não foi possível retomar a música."
+                    model.lastError = String(localized: "Não foi possível retomar a música.")
                 }
                 return
             case .stopped:
@@ -261,7 +261,10 @@ final class MusicPlayback {
 
     /// O aviso de permissão desligada; o aviso do topo reconhece este texto para oferecer "Abrir Ajustes do Sistema".
     static let accessOffMessage =
-        "O acesso ao Apple Music está desligado. Ligue em Ajustes do Sistema › Privacidade e Segurança › Mídia e Apple Music."
+        String(
+            localized:
+                "O acesso ao Apple Music está desligado. Ligue em Ajustes do Sistema › Privacidade e Segurança › Mídia e Apple Music.",
+            comment: "Aviso de permissão do Apple Music. Use os nomes oficiais dos painéis do macOS no idioma da pessoa.")
     static let restrictedMessage = RestrictedAccessText.message(for: "Apple Music")
 
     private func start(
@@ -283,7 +286,7 @@ final class MusicPlayback {
             offer = MusicOfferRequest(catalogID: music.catalogID, boardID: boardID)
             return
         case .cannotPlay:
-            model.lastError = "Esta conta não pode tocar o Apple Music."
+            model.lastError = String(localized: "Esta conta não pode tocar o Apple Music.")
             return
         }
 
@@ -295,7 +298,8 @@ final class MusicPlayback {
         isLoading = true
         let cardTitle = embedded?.title ?? model.item(id: itemID)?.title ?? ""
         source = MusicPlaybackSource(
-            itemID: itemID, boardID: boardID, route: route ?? .saved(boardID), boardTitle: boardTitle ?? "Mural",
+            itemID: itemID, boardID: boardID, route: route ?? .saved(boardID),
+            boardTitle: boardTitle ?? String(localized: "Mural", comment: "Nome padrão do mural quando não há título disponível"),
             cardTitle: cardTitle.isEmpty ? music.title : cardTitle, music: music, ownerItemID: embedded?.ownerItemID)
         defer { if generation == loadGeneration { isLoading = false } }
         do {
@@ -318,12 +322,19 @@ final class MusicPlayback {
 
     private static func message(for error: any Error, music: MusicSnapshot) -> String {
         switch error as? MusicPlaybackError {
-        case .notFound: "Não foi possível achar “\(music.title)” no Apple Music."
+        case .notFound:
+            String(
+                localized: "Não foi possível achar “\(music.title)” no Apple Music.",
+                comment: "Falha ao localizar o item no catálogo; valor: título da música")
         case .ambiguousPlaylist:
-            "Há mais de uma playlist chamada “\(music.libraryPlaylistName ?? music.title)” na biblioteca."
-        case .notPlayable: "Este item não tem como tocar pelo Buvard. Abra no Música."
+            String(
+                localized: "Há mais de uma playlist chamada “\(music.libraryPlaylistName ?? music.title)” na biblioteca.",
+                comment: "Falha ao identificar uma playlist da biblioteca; valor: nome da playlist")
+        case .notPlayable: String(localized: "Este item não tem como tocar pelo Buvard. Abra no Música.")
         case .failed, .none:
-            "Não foi possível tocar “\(music.title)”. Confira a conexão e a conta do Apple Music."
+            String(
+                localized: "Não foi possível tocar “\(music.title)”. Confira a conexão e a conta do Apple Music.",
+                comment: "Falha ao tocar a música; valor: título da música")
         }
     }
 }

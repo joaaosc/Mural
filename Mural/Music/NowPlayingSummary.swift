@@ -26,7 +26,9 @@ struct NowPlayingSummary: Equatable {
     let fallbackMusic: MusicSnapshot
 
     /// De onde vem a música, para a linha de origem.
-    var sourceLine: String { "No mural \(boardTitle) · \(cardTitle)" }
+    var sourceLine: String {
+        String(localized: "No mural \(boardTitle) · \(cardTitle)", comment: "Origem da música. Valores: nome do mural e nome do cartão")
+    }
 }
 
 extension MusicPlayback {
