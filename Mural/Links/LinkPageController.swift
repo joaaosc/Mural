@@ -42,7 +42,7 @@ final class LinkPageController {
     /// Largura, em pontos, da imagem capturada: a mesma do maior lado que `LinkPreviewFiles` guarda.
     private static let snapshotWidth: CGFloat = 800
     private static let savedFeedbackDuration = Duration.milliseconds(1_500)
-    private static let previewFailureMessage = "Não foi possível usar a página como prévia."
+    private static let previewFailureMessage = String(localized: "Não foi possível usar a página como prévia.")
 
     /// A página viva; `nil` até `start(url:source:)` e quando o cartão não tem endereço da web.
     private(set) var page: WebPage?
@@ -68,7 +68,7 @@ final class LinkPageController {
     func start(url: URL?, source: Source) {
         guard page == nil, failure == nil else { return }
         guard let url else {
-            failure = Failure(message: "O endereço deste cartão não é de uma página da web.", url: nil)
+            failure = Failure(message: String(localized: "O endereço deste cartão não é de uma página da web."), url: nil)
             return
         }
         entryURL = url
@@ -201,9 +201,9 @@ final class LinkPageController {
             guard !Self.isCancellation(underlying) else { return }
             failure = Failure(message: ErrorMessage.message(for: underlying), url: Self.failingURL(of: underlying) ?? lastRequestedURL)
         case .webContentProcessTerminated:
-            failure = Failure(message: "A página parou de responder.", url: lastRequestedURL ?? entryURL)
+            failure = Failure(message: String(localized: "A página parou de responder."), url: lastRequestedURL ?? entryURL)
         case .invalidURL:
-            failure = Failure(message: "O endereço da página não é válido.", url: nil)
+            failure = Failure(message: String(localized: "O endereço da página não é válido."), url: nil)
         case .pageClosed:
             break
         @unknown default:
@@ -318,7 +318,7 @@ final class LinkPageController {
 
     private func showSaved() {
         previewState = .saved
-        AccessibilityNotification.Announcement("Prévia do cartão atualizada").post()
+        AccessibilityNotification.Announcement(String(localized: "Prévia do cartão atualizada")).post()
         feedbackTask?.cancel()
         feedbackTask = Task {
             try? await Task.sleep(for: Self.savedFeedbackDuration)
