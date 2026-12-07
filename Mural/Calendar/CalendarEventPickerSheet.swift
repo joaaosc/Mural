@@ -56,29 +56,49 @@ struct CalendarEventPickerSheet: View {
         VStack(spacing: 0) {
             IntegrationSheetHeader(
                 symbol: AppleApp.calendar.symbol,
-                title: "Adicionar do app \(AppleApp.calendar.fallbackName)",
-                subtitle: "Marque os eventos que viram cartões. O cartão fica ligado ao app: o que mudar no evento lá muda no cartão.")
+                title: String(
+                    localized: "Adicionar do app \(AppleApp.calendar.fallbackName)",
+                    comment: "Título da folha; o valor é o nome do app Calendário"),
+                subtitle: String(
+                    localized: "Marque os eventos que viram cartões. O cartão fica ligado ao app: o que mudar no evento lá muda no cartão.",
+                    comment: "Explica como os cartões acompanham eventos do Calendário"))
             Divider()
             switch access {
             case .notDetermined:
-                message("Para escolher eventos, o Buvard precisa de acesso ao app Calendário.", button: "Permitir acesso") {
+                message(
+                    String(
+                        localized: "Para escolher eventos, o Buvard precisa de acesso ao app Calendário.",
+                        comment: "Aviso antes de pedir acesso aos eventos"),
+                    button: String(localized: "Permitir acesso", comment: "Botão que pede acesso ao Calendário")
+                ) {
                     Task { access = await provider.requestAccess() }
                 }
                 .accessibilityIdentifier("calendar-picker-allow")
             case .denied:
                 message(
-                    "O acesso ao Calendário está desligado. Ative o Buvard em Ajustes do Sistema › Privacidade e Segurança › Calendários.",
-                    button: "Abrir Ajustes do Sistema…"
+                    String(
+                        localized:
+                            "O acesso ao Calendário está desligado. Ative o Buvard em Ajustes do Sistema › Privacidade e Segurança › Calendários.",
+                        comment: "Orienta a reativar o acesso; use os nomes oficiais dos painéis do macOS no idioma da pessoa"
+                    ),
+                    button: String(localized: "Abrir Ajustes do Sistema…", comment: "Botão que abre os Ajustes do Sistema")
                 ) {
                     SystemSettingsPane.calendars.open()
                 }
                 .accessibilityIdentifier("calendar-picker-denied")
             case .restricted:
-                Text(RestrictedAccessText.message(for: "app Calendário"))
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
-                    .padding(32)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text(
+                    String(
+                        localized:
+                            "O acesso ao app Calendário está restrito neste Mac, por Tempo de Uso ou por um perfil de gerenciamento. Não dá para mudar por aqui; fale com quem administra o Mac.",
+                        comment:
+                            "Aviso quando Tempo de Uso ou um perfil impede o acesso ao Calendário; use o nome oficial do recurso do macOS"
+                    )
+                )
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+                .padding(32)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .granted:
                 picker
             }
@@ -159,7 +179,9 @@ struct CalendarEventPickerSheet: View {
 
     private func eventColumn(_ days: [CalendarEventGrouping.Day]) -> some View {
         VStack(spacing: 0) {
-            IntegrationSearchField(prompt: "Buscar por título", text: $query, identifier: "calendar-picker-search")
+            IntegrationSearchField(
+                prompt: String(localized: "Buscar por título", comment: "Campo que filtra os eventos pelo título"), text: $query,
+                identifier: "calendar-picker-search")
             if days.isEmpty {
                 if events.isEmpty {
                     ContentUnavailableView {
@@ -237,7 +259,8 @@ struct CalendarEventPickerSheet: View {
                     .accessibilityIdentifier("calendar-picker-hidden-chosen")
             }
             IntegrationSheetFooter(
-                addTitle: "Adicionar (\(chosen.count))", addID: "calendar-picker-add", canAdd: !chosen.isEmpty,
+                addTitle: String(localized: "Adicionar (\(chosen.count))", comment: "Botão que adiciona a quantidade de eventos escolhida"),
+                addID: "calendar-picker-add", canAdd: !chosen.isEmpty,
                 onCancel: { dismiss() },
                 onAdd: {
                     onPick(chosen)

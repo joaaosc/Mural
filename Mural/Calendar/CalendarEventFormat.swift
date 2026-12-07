@@ -35,7 +35,7 @@ enum CalendarEventFormat {
     }
 
     /// O texto de um evento de dia inteiro, onde os outros mostram a hora.
-    static let allDayText = "Dia inteiro"
+    static let allDayText = String(localized: "Dia inteiro", comment: "Rótulo de um evento sem hora marcada")
 
     /// "14:00 – 15:30", só a hora de início se o fim é igual, ou "Dia inteiro".
     static func timeText(_ info: EventInfo, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
@@ -105,11 +105,13 @@ enum CalendarEventFormat {
 
     /// O que a voz lê além do título: o tipo, a data, a hora, o local e o aviso de evento apagado.
     static func spokenParts(_ info: EventInfo, locale: Locale = .current, timeZone: TimeZone = .current) -> [String] {
-        var parts = ["Evento do Calendário"]
+        var parts = [String(localized: "Evento do Calendário", comment: "Tipo de item lido em voz alta")]
         parts.append(dayHeader(info.start, locale: locale, timeZone: zone(for: info, default: timeZone)))
         parts.append(timeText(info, locale: locale, timeZone: timeZone))
         if let place = info.location, !place.isEmpty { parts.append(place) }
-        if info.isMissing { parts.append("apagado no Calendário") }
+        if info.isMissing {
+            parts.append(String(localized: "apagado no Calendário", comment: "Estado falado de um evento removido no app Calendário"))
+        }
         return parts
     }
 }
