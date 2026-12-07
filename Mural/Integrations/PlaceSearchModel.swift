@@ -180,9 +180,15 @@ final class PlaceSearchModel {
 
     var statusMessage: String? {
         let failed = status == .busy || resolveStatus == .busy
-        if failed { return "O Mapas está ocupado; tente de novo em instantes." }
-        if resolveStatus == .notFound { return "Este lugar não foi encontrado." }
-        if status == .failed || resolveStatus == .failed { return "Não foi possível buscar agora." }
+        if failed {
+            return String(localized: "O Mapas está ocupado; tente de novo em instantes.", comment: "Aviso temporário ao buscar um lugar")
+        }
+        if resolveStatus == .notFound {
+            return String(localized: "Este lugar não foi encontrado.", comment: "Aviso quando a busca não encontra o lugar escolhido")
+        }
+        if status == .failed || resolveStatus == .failed {
+            return String(localized: "Não foi possível buscar agora.", comment: "Erro temporário ao buscar lugares")
+        }
         return nil
     }
 }

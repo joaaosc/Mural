@@ -30,8 +30,10 @@ struct ShortcutPickerSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             IntegrationSheetHeader(
-                symbol: AppleApp.shortcuts.symbol, title: "Adicionar do app \(appName)",
-                subtitle: "Marque os atalhos que viram cartões no mural.")
+                symbol: AppleApp.shortcuts.symbol,
+                title: String(localized: "Adicionar do app \(appName)", comment: "Título da folha; o valor é o nome do app Atalhos"),
+                subtitle: String(
+                    localized: "Marque os atalhos que viram cartões no mural.", comment: "Explica como os atalhos marcados viram cartões"))
             Divider()
             content
             if let errorMessage {
@@ -43,7 +45,8 @@ struct ShortcutPickerSheet: View {
             }
             Divider()
             IntegrationSheetFooter(
-                addTitle: "Adicionar (\(chosen.count))", addID: "shortcut-picker-add", canAdd: !chosen.isEmpty,
+                addTitle: String(localized: "Adicionar (\(chosen.count))", comment: "Botão que adiciona a quantidade de atalhos escolhida"),
+                addID: "shortcut-picker-add", canAdd: !chosen.isEmpty,
                 onCancel: { dismiss() }, onAdd: add
             ) {
                 // Sem permissão (ou sem o Shortcuts Events), o link copiado no Atalhos continua servindo.
@@ -70,21 +73,34 @@ struct ShortcutPickerSheet: View {
             ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
         case .notDetermined:
             message(
-                "Para listar seus atalhos, o macOS vai pedir permissão para o Buvard controlar o Shortcuts Events. O Buvard só lê a lista."
+                String(
+                    localized:
+                        "Para listar seus atalhos, o macOS vai pedir permissão para o Buvard controlar o Shortcuts Events. O Buvard só lê a lista.",
+                    comment: "Explica a permissão de Automação necessária para ler os atalhos"
+                )
             ) {
                 Button("Permitir acesso") { Task { access = await provider.requestAccess() } }
                     .accessibilityIdentifier("shortcut-picker-allow")
             }
         case .denied:
             message(
-                "O acesso ao \(appName) está desligado. Ative o Buvard em Ajustes do Sistema › Privacidade e Segurança › Automação, "
-                    + "ou cole o link de um atalho."
+                String(
+                    localized:
+                        "O acesso ao \(appName) está desligado. Ative o Buvard em Ajustes do Sistema › Privacidade e Segurança › Automação, ou cole o link de um atalho.",
+                    comment: "Orienta a reativar a automação; o valor é o nome do app e os caminhos usam os nomes oficiais do macOS"
+                )
             ) {
                 Button("Abrir Ajustes do Sistema…") { SystemSettingsPane.automation.open() }
             }
             .accessibilityIdentifier("shortcut-picker-denied")
         case .unavailable:
-            message("Não deu para ler os atalhos neste Mac. No \(appName), use Compartilhar › Copiar Link iCloud e cole o link aqui.") {
+            message(
+                String(
+                    localized:
+                        "Não deu para ler os atalhos neste Mac. No \(appName), use Compartilhar › Copiar Link iCloud e cole o link aqui.",
+                    comment: "Instrução para compartilhar um link; o valor é o nome do app Atalhos"
+                )
+            ) {
                 Button("Tentar de novo") {
                     access = nil
                     Task { access = await provider.authorization() }
@@ -93,7 +109,7 @@ struct ShortcutPickerSheet: View {
             }
         case .granted:
             if loadFailed {
-                message("Não deu para ler a lista do \(appName).") {
+                message(String(localized: "Não deu para ler a lista do \(appName).", comment: "Erro ao ler a lista do app Atalhos")) {
                     Button("Tentar de novo") { Task { await load() } }
                         .accessibilityIdentifier("shortcut-picker-retry")
                 }
@@ -118,7 +134,9 @@ struct ShortcutPickerSheet: View {
     private func picker(_ entries: [ShortcutEntry]) -> some View {
         let folders = ShortcutGrouping.folders(entries, query: query)
         return VStack(spacing: 0) {
-            IntegrationSearchField(prompt: "Buscar atalho", text: $query, identifier: "shortcut-picker-search")
+            IntegrationSearchField(
+                prompt: String(localized: "Buscar atalho", comment: "Campo que filtra os atalhos"), text: $query,
+                identifier: "shortcut-picker-search")
             if folders.isEmpty {
                 if query.isEmpty {
                     ContentUnavailableView(
@@ -130,7 +148,7 @@ struct ShortcutPickerSheet: View {
             } else {
                 List {
                     ForEach(folders) { folder in
-                        Section(folder.name ?? "Sem pasta") {
+                        Section(folder.name ?? String(localized: "Sem pasta", comment: "Título dos atalhos que não estão numa pasta")) {
                             ForEach(folder.entries) { row($0) }
                         }
                     }
@@ -189,15 +207,21 @@ struct ShortcutPickerSheet: View {
     private func add() {
         let created = session.importAppLinks(chosen.compactMap(\.draft), into: request.folderID, at: request.anchor).count
         if created == 0 {
-            show("Nenhum atalho foi adicionado: eles já estão no mural, ou o mural é somente leitura.")
+            show(
+                String(
+                    localized: "Nenhum atalho foi adicionado: eles já estão no mural, ou o mural é somente leitura.",
+                    comment: "Aviso quando nenhum atalho selecionado vira cartão")
+            )
         } else if created < chosen.count {
             // Não fecha calada: parte dos marcados não virou cartão.
             let skipped = chosen.count - created
             chosen = []
             show(
-                skipped == 1
-                    ? "1 atalho já estava no mural ou tem o mesmo nome de outro."
-                    : "\(skipped) atalhos já estavam no mural ou têm o mesmo nome de outro.")
+                String(
+                    localized: "\(skipped) atalhos já estavam no mural ou têm o mesmo nome de outro.",
+                    comment: "Quantidade de atalhos ignorados porque já existem ou têm um nome repetido"
+                )
+            )
         } else {
             dismiss()
         }
@@ -205,7 +229,10 @@ struct ShortcutPickerSheet: View {
 
     private func pasteLink() {
         guard let draft = AppLinkInput.pasted(for: .shortcuts) else {
-            show("A área de transferência não tem um link do \(appName).")
+            show(
+                String(
+                    localized: "A área de transferência não tem um link do \(appName).",
+                    comment: "Aviso ao colar conteúdo; o valor é o nome do app Atalhos"))
             return
         }
         if let message = session.addAppLink(draft: draft, into: request.folderID, at: request.anchor) {

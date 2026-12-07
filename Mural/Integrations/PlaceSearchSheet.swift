@@ -52,8 +52,13 @@ private struct PlaceSearchContent: View {
         VStack(spacing: 0) {
             IntegrationSheetHeader(
                 symbol: app.symbol,
-                title: "Adicionar do app \(appName)",
-                subtitle: isCity ? "Busque uma cidade e veja a previsão antes de adicionar." : "Busque um endereço ou lugar e veja no mapa."
+                title: String(localized: "Adicionar do app \(appName)", comment: "Título da folha; o valor é o nome do app do sistema"),
+                subtitle: isCity
+                    ? String(
+                        localized: "Busque uma cidade e veja a previsão antes de adicionar.",
+                        comment: "Orientação para buscar uma cidade no Tempo")
+                    : String(
+                        localized: "Busque um endereço ou lugar e veja no mapa.", comment: "Orientação para buscar um endereço no Mapas")
             )
             Divider()
             HStack(spacing: 0) {
@@ -71,7 +76,8 @@ private struct PlaceSearchContent: View {
             }
             Divider()
             IntegrationSheetFooter(
-                addTitle: "Adicionar", addID: "place-search-add", canAdd: model.draft != nil, onCancel: { dismiss() }, onAdd: add
+                addTitle: String(localized: "Adicionar", comment: "Botão que adiciona o lugar ao mural"),
+                addID: "place-search-add", canAdd: model.draft != nil, onCancel: { dismiss() }, onAdd: add
             ) {
                 // Leitura explícita, por gesto: ler a área de transferência ao abrir faria o macOS pedir permissão sem contexto.
                 Button("Colar link do \(appName)", action: pasteLink)
@@ -92,7 +98,10 @@ private struct PlaceSearchContent: View {
     private var searchColumn: some View {
         VStack(spacing: 0) {
             IntegrationSearchField(
-                prompt: isCity ? "Buscar cidade" : "Buscar lugar", text: $model.query, identifier: "place-search-field",
+                prompt: isCity
+                    ? String(localized: "Buscar cidade", comment: "Campo que busca uma cidade no Tempo")
+                    : String(localized: "Buscar lugar", comment: "Campo que busca um lugar no Mapas"),
+                text: $model.query, identifier: "place-search-field",
                 onSubmit: { if model.returnPressed() { add() } },
                 onDownArrow: {
                     guard let first = model.suggestions.first else { return .ignored }
@@ -117,7 +126,10 @@ private struct PlaceSearchContent: View {
                 Color.clear
             default:
                 ContentUnavailableView(
-                    isCity ? "Busque uma cidade" : "Busque um lugar", systemImage: "magnifyingglass",
+                    isCity
+                        ? String(localized: "Busque uma cidade", comment: "Instrução quando a busca do Tempo ainda está vazia")
+                        : String(localized: "Busque um lugar", comment: "Instrução quando a busca do Mapas ainda está vazia"),
+                    systemImage: "magnifyingglass",
                     description: Text("Digite para ver sugestões."))
             }
         } else {
@@ -174,9 +186,13 @@ private struct PlaceSearchContent: View {
                 placeMap(place)
             }
         } else {
-            Text(isCity ? "Escolha uma cidade" : "Escolha um lugar")
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Text(
+                isCity
+                    ? String(localized: "Escolha uma cidade", comment: "Estado vazio da prévia do Tempo")
+                    : String(localized: "Escolha um lugar", comment: "Estado vazio da prévia do Mapas")
+            )
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -215,7 +231,10 @@ private struct PlaceSearchContent: View {
         if let draft = AppLinkInput.pasted(for: linkApp) {
             create(draft)
         } else {
-            let message = "A área de transferência não tem um link do \(appName)."
+            let message = String(
+                localized: "A área de transferência não tem um link do \(appName).",
+                comment: "Aviso ao colar conteúdo; o valor é o nome do app do sistema"
+            )
             errorMessage = message
             AccessibilityNotification.Announcement(message).post()
         }

@@ -58,14 +58,14 @@ enum AppleApp: String, CaseIterable, Identifiable {
     /// Frase curta do que a pessoa faz ao escolher o app na lista.
     var pickerHint: String {
         switch self {
-        case .notes: "Arrastar ou colar uma nota"
-        case .shortcuts: "Escolher um atalho"
-        case .voiceMemos: "Arrastar uma gravação"
-        case .maps: "Buscar um lugar"
-        case .calendar: "Escolher um evento"
-        case .weather: "Buscar uma cidade"
-        case .books: "Buscar um livro"
-        case .contacts: "Escolher arquivos de contato"
+        case .notes: String(localized: "Arrastar ou colar uma nota", comment: "Ação disponível para importar conteúdo do Notas")
+        case .shortcuts: String(localized: "Escolher um atalho", comment: "Ação disponível para importar conteúdo do Atalhos")
+        case .voiceMemos: String(localized: "Arrastar uma gravação", comment: "Ação disponível para importar conteúdo do Gravador")
+        case .maps: String(localized: "Buscar um lugar", comment: "Ação disponível para importar conteúdo do Mapas")
+        case .calendar: String(localized: "Escolher um evento", comment: "Ação disponível para importar conteúdo do Calendário")
+        case .weather: String(localized: "Buscar uma cidade", comment: "Ação disponível para importar conteúdo do Tempo")
+        case .books: String(localized: "Buscar um livro", comment: "Ação disponível para importar conteúdo do Livros")
+        case .contacts: String(localized: "Escolher arquivos de contato", comment: "Ação disponível para importar arquivos de contato")
         }
     }
 
@@ -110,14 +110,24 @@ enum AppleApp: String, CaseIterable, Identifiable {
 
     var helpText: String {
         switch self {
-        case .notes: "Adicionar uma nota do Notas (cole o link copiado)"
-        case .shortcuts: "Adicionar um atalho"
-        case .voiceMemos: "Adicionar uma gravação do Gravador (arraste-a para cá ou escolha o arquivo)"
-        case .maps: "Buscar um endereço ou lugar no Mapas e adicioná-lo ao mural"
-        case .calendar: "Adicionar um evento do Calendário"
-        case .weather: "Adicionar a previsão do tempo de um lugar"
-        case .books: "Buscar um livro na loja do Livros e adicioná-lo ao mural"
-        case .contacts: "Escolher arquivos de contato (.vcf) exportados do app Contatos e adicioná-los ao mural"
+        case .notes:
+            String(localized: "Adicionar uma nota do Notas (cole o link copiado)", comment: "Ajuda do botão para importar uma nota")
+        case .shortcuts: String(localized: "Adicionar um atalho", comment: "Ajuda do botão para importar um atalho")
+        case .voiceMemos:
+            String(
+                localized: "Adicionar uma gravação do Gravador (arraste-a para cá ou escolha o arquivo)",
+                comment: "Ajuda do botão para importar uma gravação")
+        case .maps:
+            String(
+                localized: "Buscar um endereço ou lugar no Mapas e adicioná-lo ao mural", comment: "Ajuda do botão para importar um lugar")
+        case .calendar: String(localized: "Adicionar um evento do Calendário", comment: "Ajuda do botão para importar um evento")
+        case .weather: String(localized: "Adicionar a previsão do tempo de um lugar", comment: "Ajuda do botão para importar a previsão")
+        case .books:
+            String(localized: "Buscar um livro na loja do Livros e adicioná-lo ao mural", comment: "Ajuda do botão para importar um livro")
+        case .contacts:
+            String(
+                localized: "Escolher arquivos de contato (.vcf) exportados do app Contatos e adicioná-los ao mural",
+                comment: "Ajuda do botão para importar contatos")
         }
     }
 }

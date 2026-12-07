@@ -17,13 +17,17 @@ struct VoiceMemoSheet: View {
         VStack(spacing: 0) {
             IntegrationSheetHeader(
                 symbol: AppleApp.voiceMemos.symbol,
-                title: "Adicionar do app \(name)",
-                subtitle: "Arraste a gravação para cá ou para o mural, ou escolha o arquivo.")
+                title: String(localized: "Adicionar do app \(name)", comment: "Título da folha; o valor é o nome do app Gravador"),
+                subtitle: String(
+                    localized: "Arraste a gravação para cá ou para o mural, ou escolha o arquivo.",
+                    comment: "Orientação para importar uma gravação"))
             Divider()
             IntegrationDropZone(
                 symbol: "waveform.badge.plus",
-                title: "Arraste uma gravação do \(name) para cá",
-                subtitle: "Aceita arquivos de áudio.",
+                title: String(
+                    localized: "Arraste uma gravação do \(name) para cá",
+                    comment: "Orientação de arrastar; o valor é o nome do app Gravador"),
+                subtitle: String(localized: "Aceita arquivos de áudio.", comment: "Formato aceito pela área de arrastar"),
                 onDrop: handleDrop,
                 onAudioProviders: handleProviders)
             if let errorMessage {
@@ -34,7 +38,8 @@ struct VoiceMemoSheet: View {
             }
             Divider()
             IntegrationSheetFooter(
-                addTitle: "Escolher arquivo…", addID: "voice-memo-choose", canAdd: true, onCancel: { dismiss() },
+                addTitle: String(localized: "Escolher arquivo…", comment: "Botão que abre o painel de arquivos"),
+                addID: "voice-memo-choose", canAdd: true, onCancel: { dismiss() },
                 onAdd: {
                     onChooseFile()
                     dismiss()
@@ -57,16 +62,23 @@ struct VoiceMemoSheet: View {
     private func handleDrop(_ urls: [URL]) -> Bool {
         let audio = urls.filter(Self.isAudio)
         guard !audio.isEmpty else {
-            fail("Nenhum arquivo é de áudio. Vídeos (mesmo com som) não são aceitos.")
+            fail(
+                String(
+                    localized: "Nenhum arquivo é de áudio. Vídeos (mesmo com som) não são aceitos.",
+                    comment: "Erro quando nenhum arquivo arrastado é áudio"))
             return false
         }
         guard session.acceptsNewContent else {
-            fail("Este mural não aceita novos itens agora.")
+            fail(String(localized: "Este mural não aceita novos itens agora.", comment: "Erro quando o mural não pode receber conteúdo"))
             return false
         }
         let ignored = urls.count - audio.count
         if ignored > 0 {
-            AccessibilityNotification.Announcement("\(ignored) arquivos ignorados (não são áudio)").post()
+            AccessibilityNotification.Announcement(
+                String(
+                    localized: "\(ignored) arquivos ignorados (não são áudio)",
+                    comment: "Quantidade de arquivos arrastados que não são áudio")
+            ).post()
         }
         let folder = request.folderID
         let anchor = request.anchor
@@ -78,7 +90,7 @@ struct VoiceMemoSheet: View {
 
     private func handleProviders(_ providers: [NSItemProvider]) -> Bool {
         guard session.acceptsNewContent else {
-            fail("Este mural não aceita novos itens agora.")
+            fail(String(localized: "Este mural não aceita novos itens agora.", comment: "Erro quando o mural não pode receber conteúdo"))
             return false
         }
         let folder = request.folderID

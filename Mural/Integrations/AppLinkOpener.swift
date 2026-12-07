@@ -69,6 +69,10 @@ enum AppLinkOpener {
         let app = AppleApp(snapshot.app)
         let name = AppleAppCatalog.shared.displayName(for: app)
         let launched = launchApp(app)
-        return .failed(message: launched ? "O \(name) não abriu este link." : "O \(name) não está neste Mac.")
+        return .failed(
+            message: launched
+                ? String(localized: "O \(name) não abriu este link.", comment: "Erro ao abrir um link; o valor é o nome do app do sistema")
+                : String(localized: "O \(name) não está neste Mac.", comment: "Erro quando o app do sistema não está instalado")
+        )
     }
 }

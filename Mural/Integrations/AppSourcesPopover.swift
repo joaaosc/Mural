@@ -59,7 +59,7 @@ struct AppSourcesPopover: View {
     private func row(_ app: AppleApp) -> some View {
         let installed = catalog.isInstalled(app)
         let name = catalog.displayName(for: app)
-        let detail = installed ? app.pickerHint : "Não instalado"
+        let detail = installed ? app.pickerHint : String(localized: "Não instalado", comment: "Estado de um app que não está instalado")
         return Button {
             onSelect(app)
         } label: {
