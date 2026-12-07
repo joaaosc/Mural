@@ -327,8 +327,7 @@
       "comment" : "Fala de uma linha selecionada do painel de leitura sem número de página. Valor: título da seção."
     },
     "%@:" : {
-      "comment" : "Nome do controle deslizante do tema, seguido de dois-pontos.",
-      "shouldTranslate" : false
+      "comment" : "Nome do controle deslizante do tema, seguido de dois-pontos."
     },
     "%@: %@" : {
       "comment" : "Uma linha da lista de erros de murais ilegíveis",
@@ -339,8 +338,7 @@
             "value" : "%1$@: %2$@"
           }
         }
-      },
-      "shouldTranslate" : false
+      }
     },
     "%@. %@" : {
       "comment" : "Confirmação de colagem com aviso; valores: resultado da entrega e aviso sobre conteúdo que não foi colado",
