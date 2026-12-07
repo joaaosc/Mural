@@ -65,7 +65,10 @@ enum WelcomeDemoScenario {
         let board = Board(items: [note(at: 16, 28), link(at: 272, 28), arriving])
         return WelcomeDemoContent(
             model: makeModel(board), arrivalID: arriving.id,
-            summary: "Mural de exemplo com uma nota, um link e um post-it, que podem ser arrastados.")
+            summary: String(
+                localized: "Mural de exemplo com uma nota, um link e um post-it, que podem ser arrastados.",
+                comment: "Descrição de acessibilidade da demonstração de boas-vindas."
+            ))
     }
 
     private static func organizeContent() -> WelcomeDemoContent {
@@ -78,7 +81,10 @@ enum WelcomeDemoScenario {
         ])
         return WelcomeDemoContent(
             model: makeModel(board), folderID: folder.id,
-            summary: "Mural de exemplo com uma pasta que já guarda uma nota, e uma nota e um post-it soltos para arrastar até ela.")
+            summary: String(
+                localized: "Mural de exemplo com uma pasta que já guarda uma nota, e uma nota e um post-it soltos para arrastar até ela.",
+                comment: "Descrição de acessibilidade da demonstração de organização das boas-vindas."
+            ))
     }
 
     private static func connectContent() -> WelcomeDemoContent {
@@ -95,6 +101,9 @@ enum WelcomeDemoScenario {
         model.addConnector(from: origin.id, to: target.id)
         return WelcomeDemoContent(
             model: model, connection: (origin.id, target.id),
-            summary: "Mural de exemplo com uma nota ligada por uma seta a um post-it, que tem um sublinhado desenhado à mão.")
+            summary: String(
+                localized: "Mural de exemplo com uma nota ligada por uma seta a um post-it, que tem um sublinhado desenhado à mão.",
+                comment: "Descrição de acessibilidade da demonstração de ligações das boas-vindas."
+            ))
     }
 }

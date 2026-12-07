@@ -1,3 +1,4 @@
+import Foundation
 import MuralKit
 import SwiftUI
 
@@ -24,7 +25,7 @@ struct WelcomeFolderPeek: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(children.isEmpty ? "Pasta vazia" : "Dentro da pasta")
+            Text(children.isEmpty ? String(localized: "Pasta vazia") : String(localized: "Dentro da pasta"))
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
             HStack(alignment: .top, spacing: Self.spacing) {

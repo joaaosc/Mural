@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 /// A folha de boas-vindas da janela principal: cinco páginas, cada uma com uma demonstração que a pessoa pode mexer, pontos de
@@ -36,7 +37,12 @@ struct WelcomeSheet: View {
         .onKeyPress(.leftArrow) { go { model.goToPreviousPage() } }
         .onKeyPress(.rightArrow) { go { model.goToNextPage() } }
         .onChange(of: model.index) { _, _ in
-            AccessibilityNotification.Announcement("Página \(model.page.number) de \(model.pages.count): \(model.page.title)").post()
+            AccessibilityNotification.Announcement(
+                String(
+                    localized: "Página \(model.page.number) de \(model.pages.count): \(model.page.title)",
+                    comment: "Aviso falado ao trocar de página nas boas-vindas; inclui número, total e título da página."
+                )
+            ).post()
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("welcome-sheet")

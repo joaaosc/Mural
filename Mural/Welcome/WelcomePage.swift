@@ -11,23 +11,28 @@ enum WelcomePage: Int, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .gather: "Junte tudo"
-        case .organize: "Organize do seu jeito"
-        case .read: "Leia com conforto"
-        case .draw: "Desenhe e ligue as ideias"
-        case .privacy: "Seus murais são seus"
+        case .gather: String(localized: "Junte tudo")
+        case .organize: String(localized: "Organize do seu jeito")
+        case .read: String(localized: "Leia com conforto")
+        case .draw: String(localized: "Desenhe e ligue as ideias")
+        case .privacy: String(localized: "Seus murais são seus")
         }
     }
 
     /// Uma frase só, que também diz o que fazer na demonstração.
     var summary: String {
         switch self {
-        case .gather: "Textos, links e post-its viram cartões. Arraste os cartões daqui para onde quiser."
+        case .gather: String(localized: "Textos, links e post-its viram cartões. Arraste os cartões daqui para onde quiser.")
         case .organize:
-            "Arraste um cartão até a pasta e solte para guardá-lo. Passe o ponteiro na pasta para espiar o que há dentro."
-        case .read: "As notas longas abrem numa página de leitura. Aumente o texto e a coluna acompanha."
-        case .draw: "Ligue cartões com setas e escreva à mão livre direto no mural."
-        case .privacy: "Murais no Mac, sincronização pelo iCloud e conteúdo de serviços online."
+            String(
+                localized: """
+                    Arraste um cartão até a pasta e solte para guardá-lo. \
+                    Passe o ponteiro na pasta para espiar o que há dentro.
+                    """
+            )
+        case .read: String(localized: "As notas longas abrem numa página de leitura. Aumente o texto e a coluna acompanha.")
+        case .draw: String(localized: "Ligue cartões com setas e escreva à mão livre direto no mural.")
+        case .privacy: String(localized: "Murais no Mac, sincronização pelo iCloud e conteúdo de serviços online.")
         }
     }
 }

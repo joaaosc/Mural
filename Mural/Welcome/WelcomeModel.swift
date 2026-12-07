@@ -22,7 +22,7 @@ final class WelcomeModel {
     var isLastPage: Bool { index == pages.count - 1 }
 
     /// O botão principal diz "Começar" na última página.
-    var continueTitle: String { isLastPage ? "Começar" : "Continuar" }
+    var continueTitle: String { isLastPage ? String(localized: "Começar") : String(localized: "Continuar") }
 
     /// Vai à página seguinte; `false` (sem mudar nada) na última.
     @discardableResult

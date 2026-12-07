@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 /// A última página: três fatos curtos sobre onde ficam os murais e, embaixo, a grade de paletas dos Ajustes para escolher o tema
@@ -7,14 +8,14 @@ struct WelcomePrivacyDemo: View {
         VStack(spacing: 24) {
             HStack(alignment: .top, spacing: 24) {
                 fact(
-                    "internaldrive", title: "Murais no seu Mac",
-                    text: "Os murais são salvos neste computador e podem ter cópias no iCloud.")
+                    "internaldrive", title: String(localized: "Murais no seu Mac"),
+                    text: String(localized: "Os murais são salvos neste computador e podem ter cópias no iCloud."))
                 fact(
-                    "icloud", title: "Sincronização pelo iCloud",
-                    text: "Os murais sincronizados ou compartilhados usam sua conta do iCloud.")
+                    "icloud", title: String(localized: "Sincronização pelo iCloud"),
+                    text: String(localized: "Os murais sincronizados ou compartilhados usam sua conta do iCloud."))
                 fact(
-                    "hand.raised", title: "Conteúdo da internet",
-                    text: "Prévias de links, mapas, livros, música e tempo consultam serviços online.")
+                    "hand.raised", title: String(localized: "Conteúdo da internet"),
+                    text: String(localized: "Prévias de links, mapas, livros, música e tempo consultam serviços online."))
             }
             VStack(spacing: 12) {
                 Text("Escolha um tema, se quiser").font(.headline)
@@ -38,6 +39,11 @@ struct WelcomePrivacyDemo: View {
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title). \(text)")
+        .accessibilityLabel(
+            String(
+                localized: "\(title). \(text)",
+                comment: "Título e descrição de um recurso de privacidade, lidos juntos pelo VoiceOver."
+            )
+        )
     }
 }
