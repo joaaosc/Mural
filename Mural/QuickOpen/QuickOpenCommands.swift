@@ -1,3 +1,4 @@
+import Foundation
 import MuralKit
 
 /// Os comandos do app que o Abrir Rápido oferece: os do menu que fazem sentido sem um alvo na tela, com o mesmo atalho e a mesma
@@ -10,13 +11,14 @@ enum QuickOpenCommands {
 
         /// Só entra o comando que o menu deixaria habilitado agora.
         func add(
-            _ id: String, _ title: String, symbol: String, shortcut: String? = nil, when isAvailable: Bool = true,
+            _ id: String, _ title: LocalizedStringResource, symbol: String, shortcut: String? = nil, when isAvailable: Bool = true,
             action: @escaping @MainActor () -> Void
         ) {
             guard isAvailable else { return }
             result.append(
                 QuickOpenItem(
-                    id: "command-\(id)", kind: .command, title: title, symbol: symbol, shortcut: shortcut, action: action))
+                    id: "command-\(id)", kind: .command, title: String(localized: title), symbol: symbol, shortcut: shortcut,
+                    action: action))
         }
 
         add("new-board", "Novo Mural…", symbol: "plus.rectangle.on.rectangle", shortcut: "⌘N") { tabs.requestNewBoard() }

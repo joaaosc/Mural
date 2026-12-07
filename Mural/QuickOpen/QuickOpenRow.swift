@@ -46,10 +46,14 @@ struct QuickOpenRow: View {
 
     private var accessibilityText: String {
         let item = row.item
-        var parts = [item.title, item.kind.spokenName]
-        if let detail = item.detail { parts.append("em \(detail)") }
-        if let shortcut = item.shortcut { parts.append("atalho \(shortcut)") }
-        if isSelected { parts.append("selecionado") }
+        var parts = [item.title, String(localized: item.kind.spokenName)]
+        if let detail = item.detail {
+            parts.append(String(localized: "em \(detail)", comment: "Contexto falado de um resultado; valor: trilha de pastas do cartão"))
+        }
+        if let shortcut = item.shortcut {
+            parts.append(String(localized: "atalho \(shortcut)", comment: "Atalho falado de um comando; valor: combinação de teclas"))
+        }
+        if isSelected { parts.append(String(localized: "selecionado", comment: "Estado da linha escolhida no Abrir Rápido")) }
         return parts.joined(separator: ", ")
     }
 

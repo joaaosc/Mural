@@ -1,3 +1,4 @@
+import Foundation
 import MuralSearch
 
 /// Uma linha possível do Abrir Rápido: um mural, um cartão do mural aberto ou um comando do app.
@@ -8,9 +9,9 @@ struct QuickOpenItem: Identifiable {
         case command
 
         /// Como o VoiceOver diz o tipo da linha.
-        var spokenName: String {
+        var spokenName: LocalizedStringResource {
             switch self {
-            case .board: "mural"
+            case .board: LocalizedStringResource("mural", comment: "Tipo de resultado: quadro de cartões da biblioteca")
             case .card: "cartão"
             case .command: "comando"
             }
