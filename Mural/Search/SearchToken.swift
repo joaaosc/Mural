@@ -59,7 +59,7 @@ struct SearchToken: Identifiable, Hashable {
 /// As sugestões fixas de fichas: os tipos de cartão e as cores que a consulta entende.
 enum SearchTokenCatalog {
     static let types: [SearchToken] = [
-        type("Fotos", "foto", .image), type("Notas", "nota", .text), type("Post-its", "postit", .sticky),
+        type("Fotos", "foto", .image), type("Notas", "nota", .text), type("Notas adesivas", "postit", .sticky),
         type("Listas", "lista", .checklist), type("Links", "link", .link), type("PDFs", "pdf", .pdf),
         type("Músicas", "musica", .music), type("Contatos", "contato", .contact),
         type("Lembretes", "lembrete", .reminder), type("Áudios", "audio", .audio), type("Arquivos", "arquivo", .fileReference),

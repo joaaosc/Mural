@@ -123,7 +123,10 @@ private struct PasteDestinationSample: View {
             PasteKindList(
                 suggestion: PasteKindSuggestion(
                     suggested: .text, options: [.sticky, .text, .checklist],
-                    unavailable: [.sticky: "Post-it não guarda imagens nem cartões", .checklist: "Lista não guarda imagens nem cartões"]),
+                    unavailable: [
+                        .sticky: "Nota adesiva não guarda imagens nem cartões",
+                        .checklist: "Lista não guarda imagens nem cartões",
+                    ]),
                 selectedKind: .text, boardName: "Obra", choose: { _ in }
             )
             .padding(16)

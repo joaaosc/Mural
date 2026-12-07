@@ -70,7 +70,7 @@ struct CreationBar: View {
         Button(ItemKind.text.creationTitle, systemImage: ItemKind.text.creationSymbol, action: onNewNote)
             .help("Nova nota (⇧⌘N)")
         Button(ItemKind.sticky.creationTitle, systemImage: ItemKind.sticky.creationSymbol, action: onNewSticky)
-            .help("Novo post-it (⌥⌘N)")
+            .help("Nova nota adesiva (⌥⌘N)")
         if let onNewFreeText {
             Button("Texto livre", systemImage: "text.aligncenter", action: onNewFreeText)
                 .help("Novo texto livre")

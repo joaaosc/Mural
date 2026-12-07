@@ -13,7 +13,7 @@ extension ItemKind {
         case .book: String(localized: "\(quantity) livros", comment: "Contagem de livros; o valor é a quantidade")
         case .text: String(localized: "\(quantity) notas", comment: "Contagem de notas; o valor é a quantidade")
         case .checklist: String(localized: "\(quantity) listas", comment: "Contagem de listas de tarefas; o valor é a quantidade")
-        case .sticky: String(localized: "\(quantity) post-its", comment: "Contagem de post-its; o valor é a quantidade")
+        case .sticky: String(localized: "\(quantity) notas adesivas", comment: "Contagem de notas adesivas; o valor é a quantidade")
         case .link: String(localized: "\(quantity) links", comment: "Contagem de cartões de link; o valor é a quantidade")
         case .reminder: String(localized: "\(quantity) lembretes", comment: "Contagem de lembretes; o valor é a quantidade")
         case .music: String(localized: "\(quantity) músicas", comment: "Contagem de cartões de música; o valor é a quantidade")

@@ -6,7 +6,7 @@ extension ItemKind {
     var creationTitle: String {
         switch self {
         case .text: String(localized: "Nota", comment: "Tipo de cartão, nos botões de criar e no popup de colar")
-        case .sticky: String(localized: "Post-it", comment: "Tipo de cartão: nota adesiva")
+        case .sticky: String(localized: "Nota adesiva", comment: "Tipo de cartão: nota adesiva")
         case .checklist: String(localized: "Lista", comment: "Tipo de cartão: lista de tarefas")
         case .image: String(localized: "Imagem", comment: "Tipo de cartão")
         case .video: String(localized: "Vídeo", comment: "Tipo de cartão")

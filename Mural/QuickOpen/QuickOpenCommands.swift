@@ -31,7 +31,7 @@ enum QuickOpenCommands {
             "new-note", "Nova Nota", symbol: "text.document", shortcut: "⇧⌘N", when: actions?.canCreateContent ?? false
         ) { actions?.newNote() }
         add(
-            "new-sticky", "Novo Post-it", symbol: "square.text.square", shortcut: "⌥⌘N", when: actions?.canCreateContent ?? false
+            "new-sticky", "Nova Nota Adesiva", symbol: "square.text.square", shortcut: "⌥⌘N", when: actions?.canCreateContent ?? false
         ) { actions?.newSticky() }
         add("new-folder", "Nova Pasta de Cartões…", symbol: "folder.badge.plus", shortcut: "⌃⌘N", when: actions?.canCreateFolder ?? false) {
             actions?.newFolder()

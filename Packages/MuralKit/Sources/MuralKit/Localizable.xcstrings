@@ -303,6 +303,9 @@
     "Não há espaço suficiente para gravar o arquivo." : {
       "comment" : "Erro de gravação: o disco está cheio."
     },
+    "Nota adesiva não guarda imagens nem cartões" : {
+      "comment" : "Dica de uma opção desligada ao colar: uma nota adesiva não aceita imagens nem cartões dentro dela."
+    },
     "Notas" : {
       "comment" : "Nome do app Notas da Apple. Use o nome oficial do app no seu idioma."
     },
@@ -463,9 +466,6 @@
     },
     "Pasta" : {
       "comment" : "Lido em voz alta (VoiceOver): o cartão aponta para uma pasta do Mac."
-    },
-    "Post-it não guarda imagens nem cartões" : {
-      "comment" : "Dica de uma opção desligada ao colar: um post-it (nota adesiva) não aceita imagens nem cartões dentro dele."
     },
     "sem conteúdo" : {
       "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um arquivo que não foi importado."

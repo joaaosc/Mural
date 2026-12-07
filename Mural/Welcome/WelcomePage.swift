@@ -22,7 +22,7 @@ enum WelcomePage: Int, CaseIterable, Identifiable {
     /// Uma frase só, que também diz o que fazer na demonstração.
     var summary: String {
         switch self {
-        case .gather: String(localized: "Textos, links e post-its viram cartões. Arraste os cartões daqui para onde quiser.")
+        case .gather: String(localized: "Textos, links e notas adesivas viram cartões. Arraste os cartões daqui para onde quiser.")
         case .organize:
             String(
                 localized: """

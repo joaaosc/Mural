@@ -1814,7 +1814,7 @@ final class MuralUITests: XCTestCase {
         // Texto solto pergunta o tipo; texto curto já vem com Post-it sugerido (Return).
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 5), "⌘V com texto deveria abrir o popup")
-        XCTAssertTrue(sheet.buttons["Post-it"].exists)
+        XCTAssertTrue(sheet.buttons["Nota adesiva"].exists)
         XCTAssertTrue(sheet.buttons["Nota"].exists)
         XCTAssertFalse(sheet.buttons["Lista"].exists, "texto sem marcadores não oferece lista")
         app.typeKey(.return, modifierFlags: [])
@@ -3186,8 +3186,8 @@ final class MuralUITests: XCTestCase {
     func testNewStickyStartsWithCursorInText() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
-        app.buttons["Post-it"].firstMatch.click()
-        let text = app.textViews["Texto do post-it"]
+        app.buttons["Nota adesiva"].firstMatch.click()
+        let text = app.textViews["Texto da nota adesiva"]
         XCTAssertTrue(text.waitForExistence(timeout: 5))
         app.typeText("Ligar para o pintor")
 
@@ -3205,8 +3205,8 @@ final class MuralUITests: XCTestCase {
             XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
             let window = app.windows.firstMatch
 
-            app.buttons["Post-it"].firstMatch.click()
-            let text = app.textViews["Texto do post-it"]
+            app.buttons["Nota adesiva"].firstMatch.click()
+            let text = app.textViews["Texto da nota adesiva"]
             XCTAssertTrue(text.waitForExistence(timeout: 5))
             // O digitar do executor às vezes perde uma letra ("Reado meio"): o teste procura pela segunda palavra.
             app.typeText("Recado meio")

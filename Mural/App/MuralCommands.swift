@@ -81,7 +81,7 @@ struct MuralCommands: Commands {
                 Button("Nova Nota", action: { actions?.newNote() })
                     .keyboardShortcut("n", modifiers: [.command, .shift])
                     .disabled(!(actions?.canCreateContent ?? false))
-                Button("Novo Post-it", action: { actions?.newSticky() })
+                Button("Nova Nota Adesiva", action: { actions?.newSticky() })
                     .keyboardShortcut("n", modifiers: [.command, .option])
                     .disabled(!(actions?.canCreateContent ?? false))
                 // ⌃⌘N, como a pasta do Finder: ⇧⌘N e ⌥⌘N já criam card e sticker.

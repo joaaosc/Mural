@@ -50,8 +50,8 @@ public struct PasteKindSuggestion: Equatable, Sendable {
 public enum PasteKindDetector {
     static var stickyVeto: String {
         String(
-            localized: "Post-it não guarda imagens nem cartões", bundle: #bundle,
-            comment: "Dica de uma opção desligada ao colar: um post-it (nota adesiva) não aceita imagens nem cartões dentro dele.")
+            localized: "Nota adesiva não guarda imagens nem cartões", bundle: #bundle,
+            comment: "Dica de uma opção desligada ao colar: uma nota adesiva não aceita imagens nem cartões dentro dela.")
     }
     static var linksVeto: String {
         String(

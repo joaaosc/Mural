@@ -433,7 +433,7 @@ struct PasteDestinationModelTests {
 
     @Test("Os textos dos jeitos de colar")
     func wording() {
-        #expect(PasteKindWording.title(of: .sticky) == "Post-it")
+        #expect(PasteKindWording.title(of: .sticky) == "Nota adesiva")
         #expect(PasteKindWording.title(of: .links(count: 1)) == "Link")
         #expect(PasteKindWording.title(of: .links(count: 3)) == "3 links")
         #expect(PasteKindWording.summary(unavailable: nil, board: "Obra") == "em Obra")

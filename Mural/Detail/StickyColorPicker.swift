@@ -28,7 +28,7 @@ struct StickyColorPicker: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Cor do post-it")
+        .accessibilityLabel("Cor da nota adesiva")
     }
 }
 

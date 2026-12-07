@@ -1447,6 +1447,35 @@
         }
       }
     },
+    "%lld notas adesivas" : {
+      "comment" : "Contagem de notas adesivas; o valor é a quantidade\nRótulo acessível de notas adesivas; singular: 1 nota adesiva; plural: N notas adesivas",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld nota adesiva"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld notas adesivas"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld notas adesivas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld pastas" : {
       "comment" : "Contagem de pastas; o valor é a quantidade\nRótulo acessível de pastas; singular: 1 pasta; plural: N pastas",
       "localizations" : {
@@ -1510,35 +1539,6 @@
     },
     "%lld por cento lido" : {
       "comment" : "Fala do progresso na nota; o valor é de 0 a 100"
-    },
-    "%lld post-its" : {
-      "comment" : "Contagem de post-its; o valor é a quantidade\nRótulo acessível de post-its; singular: 1 post-it; plural: N post-its",
-      "localizations" : {
-        "pt-BR" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld post-it"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld post-its"
-                }
-              },
-              "zero" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld post-its"
-                }
-              }
-            }
-          }
-        }
-      }
     },
     "%lld referências a arquivo" : {
       "comment" : "Contagem de referências a arquivos do Mac; o valor é a quantidade\nRótulo acessível de referências a arquivo; one: 1 referência a arquivo; other: N referências a arquivo",
@@ -2195,7 +2195,7 @@
       "comment" : "Prazo de um lembrete: amanhã. O valor é a hora, como 09:30."
     },
     "Amarelo" : {
-      "comment" : "Nome da cor de um post-it\nNome da cor de uma etiqueta de cartão\nNome de uma cor da tinta"
+      "comment" : "Nome da cor de uma etiqueta de cartão\nNome da cor de uma nota adesiva\nNome de uma cor da tinta"
     },
     "Ameixa" : {
       "comment" : "Nome de um tema de cor do mural"
@@ -2527,7 +2527,7 @@
 
     },
     "Azul" : {
-      "comment" : "Nome da cor de um post-it\nNome da cor de uma etiqueta de cartão\nNome de uma cor da tinta"
+      "comment" : "Nome da cor de uma etiqueta de cartão\nNome da cor de uma nota adesiva\nNome de uma cor da tinta"
     },
     "Azul-Petróleo" : {
       "comment" : "Nome de uma cor da tinta"
@@ -3016,11 +3016,11 @@
         }
       }
     },
+    "Cor da nota adesiva" : {
+
+    },
     "Cor do Destaque" : {
       "comment" : "Item de menu de contexto do PDF"
-    },
-    "Cor do post-it" : {
-
     },
     "Cor do sistema" : {
       "comment" : "Dica da primeira cor da folha de pasta: a cor de destaque dos Ajustes do Sistema"
@@ -3073,8 +3073,8 @@
     "Criar um mural novo (⌘N)" : {
 
     },
-    "Criar um post-it no mural" : {
-      "comment" : "Dica do botão para criar um post-it"
+    "Criar uma nota adesiva no mural" : {
+      "comment" : "Dica do botão para criar uma nota adesiva"
     },
     "Criar uma nota no mural" : {
       "comment" : "Dica do botão para criar uma nota"
@@ -4016,7 +4016,7 @@
       "comment" : "Aviso falado ao ligar a ferramenta de desenho"
     },
     "Laranja" : {
-      "comment" : "Nome da cor de um post-it\nNome da cor de uma etiqueta de cartão\nNome de uma cor da tinta"
+      "comment" : "Nome da cor de uma etiqueta de cartão\nNome da cor de uma nota adesiva\nNome de uma cor da tinta"
     },
     "Largura Total" : {
       "comment" : "Tamanho de uma imagem na nota, no menu Tamanho"
@@ -4558,13 +4558,13 @@
     "Mural %@" : {
       "comment" : "Descrição falada da prévia do mural escolhido; o valor é o nome do mural"
     },
-    "Mural de exemplo com uma nota ligada por uma seta a um post-it, que tem um sublinhado desenhado à mão." : {
+    "Mural de exemplo com uma nota ligada por uma seta a uma nota adesiva, que tem um sublinhado desenhado à mão." : {
       "comment" : "Descrição de acessibilidade da demonstração de ligações das boas-vindas."
     },
-    "Mural de exemplo com uma nota, um link e um post-it, que podem ser arrastados." : {
+    "Mural de exemplo com uma nota, um link e uma nota adesiva, que podem ser arrastados." : {
       "comment" : "Descrição de acessibilidade da demonstração de boas-vindas."
     },
-    "Mural de exemplo com uma pasta que já guarda uma nota, e uma nota e um post-it soltos para arrastar até ela." : {
+    "Mural de exemplo com uma pasta que já guarda uma nota, e uma nota e uma nota adesiva soltas para arrastar até ela." : {
       "comment" : "Descrição de acessibilidade da demonstração de organização das boas-vindas."
     },
     "Mural do iCloud" : {
@@ -5001,11 +5001,17 @@
     "Nota" : {
       "comment" : "Nome sugerido para o arquivo de uma nota sem título ao exportá-la; «nota» é um tipo de cartão\nTipo de cartão, nos botões de criar e no popup de colar"
     },
+    "Nota adesiva" : {
+      "comment" : "Tipo de cartão: nota adesiva"
+    },
     "Nota não salva" : {
       "comment" : "Título do alerta quando o painel de salvar uma nota termina com erro"
     },
     "Notas" : {
       "comment" : "Nome do app Notas da Apple: use o nome oficial no seu idioma\nNome do filtro de notas\nTipo de cartão"
+    },
+    "Notas adesivas" : {
+      "comment" : "Tipo de cartão"
     },
     "Notas não salvas" : {
       "comment" : "Título do alerta quando o painel de salvar notas termina com erro"
@@ -5017,6 +5023,12 @@
       "comment" : "Nome do botão para criar uma nota"
     },
     "Nova nota (⇧⌘N)" : {
+
+    },
+    "Nova Nota Adesiva" : {
+      "comment" : "Nome do botão para criar uma nota adesiva"
+    },
+    "Nova nota adesiva (⌥⌘N)" : {
 
     },
     "Nova Pasta de Cartões" : {
@@ -5053,12 +5065,6 @@
 
     },
     "Novo Mural…" : {
-
-    },
-    "Novo Post-it" : {
-      "comment" : "Nome do botão para criar um post-it"
-    },
-    "Novo post-it (⌥⌘N)" : {
 
     },
     "Novo Texto" : {
@@ -5768,12 +5774,6 @@
     "Posição na faixa" : {
 
     },
-    "Post-it" : {
-      "comment" : "Tipo de cartão: nota adesiva"
-    },
-    "Post-its" : {
-      "comment" : "Tipo de cartão"
-    },
     "Prazo: %@" : {
       "comment" : "Fala do prazo de um lembrete. O valor é a data, como Amanhã, 09:00."
     },
@@ -6095,7 +6095,7 @@
 
     },
     "Rosa" : {
-      "comment" : "Nome da cor de um post-it\nNome de um tema de cor do mural\nNome de uma cor da tinta"
+      "comment" : "Nome da cor de uma nota adesiva\nNome de um tema de cor do mural\nNome de uma cor da tinta"
     },
     "Rótulo da conexão" : {
 
@@ -6347,11 +6347,11 @@
     "Texto colado" : {
 
     },
+    "Texto da nota adesiva" : {
+
+    },
     "Texto da nota em Markdown" : {
       "comment" : "Rótulo falado do campo de edição da nota"
-    },
-    "Texto do post-it" : {
-
     },
     "Texto livre" : {
       "comment" : "Espaço reservado de um texto livre ainda vazio\nTexto de um cartão de texto livre ainda vazio, desenhado na capa do mural"
@@ -6359,7 +6359,7 @@
     "Texto livre vazio" : {
       "comment" : "Rótulo falado de um texto livre sem texto"
     },
-    "Textos, links e post-its viram cartões. Arraste os cartões daqui para onde quiser." : {
+    "Textos, links e notas adesivas viram cartões. Arraste os cartões daqui para onde quiser." : {
 
     },
     "tipo:foto, tipo:nota, tipo:link…" : {
@@ -6399,7 +6399,7 @@
 
     },
     "Título: %@\nTexto: %@\nCor: %@" : {
-      "comment" : "Texto de resgate de uma nota não gravada: o título, o texto e o nome da cor do post-it, cada um numa linha",
+      "comment" : "Texto de resgate de uma nota não gravada: o título, o texto e o nome da cor da nota adesiva, cada um numa linha",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -6500,7 +6500,7 @@
       "comment" : "Dica do botão que abre a galeria de murais"
     },
     "Verde" : {
-      "comment" : "Nome da cor de um post-it\nNome da cor de uma etiqueta de cartão\nNome de um tema de cor do mural\nNome de uma cor da tinta"
+      "comment" : "Nome da cor de uma etiqueta de cartão\nNome da cor de uma nota adesiva\nNome de um tema de cor do mural\nNome de uma cor da tinta"
     },
     "Verificando a compra…" : {
 

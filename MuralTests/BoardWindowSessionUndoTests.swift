@@ -368,7 +368,7 @@ struct BoardWindowSessionUndoTests {
         #expect(!fixture.undo.canUndo, "nada foi criado de fato")
 
         fixture.session.setNavigation(path: [], filter: nil)
-        expectRoundTrip(fixture, named: "Novo Post-it") {
+        expectRoundTrip(fixture, named: "Nova Nota Adesiva") {
             guard let id = fixture.session.createCard(.sticky) else { return }
             fixture.session.setNoteDraft(NoteDraft(text: "Escrito"), for: id)
             fixture.session.finishEditing()

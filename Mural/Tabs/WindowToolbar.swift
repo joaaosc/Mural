@@ -166,7 +166,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         .fit: "Visualizar › Ajustar à Janela",
         .minimap: "Visualizar › Mostrar Minimapa",
         .newNote: "Arquivo › Nova Nota",
-        .newSticky: "Arquivo › Novo Post-it",
+        .newSticky: "Arquivo › Nova Nota Adesiva",
         .appearance: "Visualizar › Aparência",
     ]
 
@@ -555,11 +555,11 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             note ? .newNote : .newSticky,
             title: note
                 ? String(localized: "Nova Nota", comment: "Nome do botão para criar uma nota")
-                : String(localized: "Novo Post-it", comment: "Nome do botão para criar um post-it"),
+                : String(localized: "Nova Nota Adesiva", comment: "Nome do botão para criar uma nota adesiva"),
             symbol: note ? "note.text" : "note", accessibilityID: note ? "toolbar-new-note" : "toolbar-new-sticky",
             help: note
                 ? String(localized: "Criar uma nota no mural", comment: "Dica do botão para criar uma nota")
-                : String(localized: "Criar um post-it no mural", comment: "Dica do botão para criar um post-it"),
+                : String(localized: "Criar uma nota adesiva no mural", comment: "Dica do botão para criar uma nota adesiva"),
             action: note ? #selector(newNote) : #selector(newSticky)
         ) { [weak self] button, _ in
             guard let tabs = self?.tabs else { return }

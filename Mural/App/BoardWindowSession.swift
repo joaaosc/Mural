@@ -1795,7 +1795,7 @@ final class BoardWindowSession {
             if item.isBlank {
                 removeItem(itemID)
             } else {
-                recordCreation(item.kind == .sticky ? "Novo Post-it" : "Nova Nota", items: [itemID])
+                recordCreation(item.kind == .sticky ? "Nova Nota Adesiva" : "Nova Nota", items: [itemID])
                 // A página do cartão ainda está no caminho: o mural só aparece depois que ela fecha (`setNavigation`).
                 if !path.isEmpty { pendingRevealItemID = itemID }
             }
@@ -1862,7 +1862,7 @@ final class BoardWindowSession {
             guard let draft = noteDrafts[id] else { return nil }
             return String(
                 localized: "Título: \(draft.title)\nTexto: \(draft.text)\nCor: \(draft.color.displayName)",
-                comment: "Texto de resgate de uma nota não gravada: o título, o texto e o nome da cor do post-it, cada um numa linha")
+                comment: "Texto de resgate de uma nota não gravada: o título, o texto e o nome da cor da nota adesiva, cada um numa linha")
         }
         return texts.isEmpty ? nil : texts.joined(separator: "\n\n---\n\n")
     }

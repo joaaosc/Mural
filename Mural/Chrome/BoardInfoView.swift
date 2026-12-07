@@ -193,7 +193,9 @@ struct BoardInfoView: View {
         case .audio: String(localized: "\(count) áudios", comment: "Rótulo acessível de áudios; singular: 1 áudio; plural: N áudios")
         case .text: String(localized: "\(count) notas", comment: "Rótulo acessível de notas; singular: 1 nota; plural: N notas")
         case .sticky:
-            String(localized: "\(count) post-its", comment: "Rótulo acessível de post-its; singular: 1 post-it; plural: N post-its")
+            String(
+                localized: "\(count) notas adesivas",
+                comment: "Rótulo acessível de notas adesivas; singular: 1 nota adesiva; plural: N notas adesivas")
         case .link: String(localized: "\(count) links", comment: "Rótulo acessível de links; singular: 1 link; plural: N links")
         case .music: String(localized: "\(count) músicas", comment: "Rótulo acessível de músicas; singular: 1 música; plural: N músicas")
         case .checklist: String(localized: "\(count) listas", comment: "Rótulo acessível de listas; singular: 1 lista; plural: N listas")
@@ -226,7 +228,7 @@ struct BoardInfoView: View {
         case .video: ("film", .purple, String(localized: "Vídeos", comment: "Tipo de cartão"))
         case .audio: ("waveform", .purple, String(localized: "Áudios", comment: "Tipo de cartão"))
         case .text: ("text.document", .gray, String(localized: "Notas", comment: "Tipo de cartão"))
-        case .sticky: ("square.text.square", .yellow, String(localized: "Post-its", comment: "Tipo de cartão"))
+        case .sticky: ("square.text.square", .yellow, String(localized: "Notas adesivas", comment: "Tipo de cartão"))
         case .link: ("link", .teal, String(localized: "Links", comment: "Tipo de cartão"))
         case .music: ("music.note", .pink, String(localized: "Músicas", comment: "Tipo de cartão"))
         case .checklist: ("checklist", .green, String(localized: "Listas", comment: "Tipo de cartão"))

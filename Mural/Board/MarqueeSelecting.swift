@@ -78,7 +78,7 @@ private struct MarqueeSelecting: ViewModifier {
                             Button("Colar", action: backgroundMenu.onPaste)
                             Divider()
                             Button("Nova Nota", action: backgroundMenu.onNewNote)
-                            Button("Novo Post-it", action: backgroundMenu.onNewSticky)
+                            Button("Nova Nota Adesiva", action: backgroundMenu.onNewSticky)
                             if let onNewFolder = backgroundMenu.onNewFolder {
                                 Button("Nova Pasta de Cartões…", action: onNewFolder)
                             }
