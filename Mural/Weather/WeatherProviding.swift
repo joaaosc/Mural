@@ -38,7 +38,7 @@ protocol WeatherProviding: Sendable {
 enum WeatherFormat {
     /// "23°", na escala do Mac (Fahrenheit nos Estados Unidos).
     static func degrees(_ value: Measurement<UnitTemperature>, fahrenheit: Bool = Locale.current.measurementSystem == .us) -> String {
-        "\(rounded(value, fahrenheit: fahrenheit))°"
+        String(localized: "\(rounded(value, fahrenheit: fahrenheit))°", comment: "Temperatura arredondada, em graus")
     }
 
     static func rounded(_ value: Measurement<UnitTemperature>, fahrenheit: Bool) -> Int {
@@ -52,13 +52,28 @@ enum WeatherFormat {
         let now = rounded(data.temperature, fahrenheit: fahrenheit)
         let high = rounded(data.high, fahrenheit: fahrenheit)
         let low = rounded(data.low, fahrenheit: fahrenheit)
-        return "Previsão do tempo em \(city): \(now) graus, \(data.condition.lowercased()), máxima \(high), mínima \(low)"
+        return String(
+            localized: "Previsão do tempo em \(city): \(now) graus, \(data.condition.lowercased()), máxima \(high), mínima \(low)",
+            comment:
+                "Fala da previsão do tempo. Valores: nome da cidade, temperatura atual em graus, condição do tempo em minúsculas, máxima e mínima em graus."
+        )
     }
 
     static func unavailable(city: String) -> String { spoken(.unavailable, city: city) }
 
     static func spoken(_ status: WeatherStatus, city: String) -> String {
-        "Previsão do tempo em \(city): \(status.spokenText)"
+        switch status {
+        case .loading:
+            String(localized: "Previsão do tempo em \(city): carregando", comment: "Fala do cartão do tempo; valor: nome da cidade")
+        case .blocked:
+            String(
+                localized: "Previsão do tempo em \(city): permita buscas na internet",
+                comment: "Fala do cartão do tempo; valor: nome da cidade")
+        case .noLocation:
+            String(localized: "Previsão do tempo em \(city): sem localização", comment: "Fala do cartão do tempo; valor: nome da cidade")
+        case .unavailable:
+            String(localized: "Previsão do tempo em \(city): indisponível", comment: "Fala do cartão do tempo; valor: nome da cidade")
+        }
     }
 
     /// Por que o cartão não tem previsão: o lugar ainda não existe, a rede está proibida, a busca falhou ou ainda não voltou.
@@ -86,19 +101,10 @@ enum WeatherStatus: Equatable {
 
     var text: String {
         switch self {
-        case .loading: "Carregando previsão…"
-        case .blocked: "Permita buscas na internet"
-        case .noLocation: "Sem localização"
-        case .unavailable: "Previsão indisponível"
-        }
-    }
-
-    var spokenText: String {
-        switch self {
-        case .loading: "carregando"
-        case .blocked: "permita buscas na internet"
-        case .noLocation: "sem localização"
-        case .unavailable: "indisponível"
+        case .loading: String(localized: "Carregando previsão…", comment: "Estado breve do cartão do tempo")
+        case .blocked: String(localized: "Permita buscas na internet", comment: "Estado do cartão do tempo bloqueado para conteúdo da web")
+        case .noLocation: String(localized: "Sem localização", comment: "Estado do cartão do tempo sem localização")
+        case .unavailable: String(localized: "Previsão indisponível", comment: "Estado do cartão do tempo após falha")
         }
     }
 }
