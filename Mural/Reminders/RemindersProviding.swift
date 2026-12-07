@@ -32,8 +32,17 @@ enum SystemAccessNotice {
     }
 
     /// Os dois avisos, lidos do provedor DA SESSÃO (o que o teste injeta): o Observation refaz a face quando a permissão muda.
-    static func reminders(_ provider: any RemindersProviding) -> String? { text(app: "Lembretes", access: provider.access) }
-    static func calendar(_ provider: any CalendarProviding) -> String? { text(app: "Calendário", access: provider.access) }
+    static func reminders(_ provider: any RemindersProviding) -> String? {
+        text(
+            app: String(localized: "Lembretes", comment: "Nome do app Lembretes da Apple: use o nome oficial no seu idioma"),
+            access: provider.access)
+    }
+
+    static func calendar(_ provider: any CalendarProviding) -> String? {
+        text(
+            app: String(localized: "Calendário", comment: "Nome do app Calendário da Apple: use o nome oficial no seu idioma"),
+            access: provider.access)
+    }
 }
 
 /// As pontes da sessão que as faces dos cartões leem. A raiz do mural põe as da sessão; fora dela (capas, prévias) valem as globais.

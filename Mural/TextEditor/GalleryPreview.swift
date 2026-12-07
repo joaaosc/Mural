@@ -31,7 +31,16 @@ struct GalleryPreview: View {
                 .accessibilityIdentifier("paste-destination-board-name")
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(entry.map { "Mural \($0.manifest.name)" } ?? "Nenhum mural")
+        .accessibilityLabel(
+            entry.map {
+                String(
+                    localized: "Mural \($0.manifest.name)",
+                    comment: "Descrição falada da prévia do mural escolhido; o valor é o nome do mural")
+            }
+                ?? String(
+                    localized: "Nenhum mural",
+                    comment: "Descrição falada da prévia quando nenhum mural está selecionado")
+        )
         .accessibilityIdentifier("paste-destination-preview")
     }
 }

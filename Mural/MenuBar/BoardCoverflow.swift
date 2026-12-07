@@ -253,9 +253,11 @@ struct BoardCoverflow: View {
     private func detail(of entry: BoardLibraryEntry) -> String {
         switch entry.route {
         case .welcomeDraft:
-            "Rascunho de exemplo"
+            String(localized: "Rascunho de exemplo", comment: "Subtítulo do mural de exemplo na vitrine do painel")
         case .library, .saved:
-            "Editado \(entry.manifest.updatedAt.formatted(.relative(presentation: .named)))"
+            String(
+                localized: "Editado \(entry.manifest.updatedAt.formatted(.relative(presentation: .named)))",
+                comment: "Subtítulo de um mural na vitrine do painel; o valor é a data relativa da última edição")
         }
     }
 

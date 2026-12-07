@@ -161,7 +161,9 @@ struct ReminderPickerSheet: View {
     }
 
     /// O nome do app (não há `AppleApp` para ele, só para os que viram cartão de app).
-    private static let appName = "Lembretes"
+    private static var appName: String {
+        String(localized: "Lembretes", comment: "Nome do app Lembretes da Apple: use o nome oficial no seu idioma")
+    }
 
     private var visible: [ReminderSnapshot] {
         ReminderPickerFilter.visible(loader.loaded, query: query, showCompleted: showCompleted)

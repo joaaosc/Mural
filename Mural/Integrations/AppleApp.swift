@@ -27,17 +27,17 @@ enum AppleApp: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Nome em pt-br para quando o app não está neste Mac.
+    /// Nome de reserva para quando o app da Apple não está neste Mac.
     var fallbackName: String {
         switch self {
-        case .notes: "Notas"
-        case .shortcuts: "Atalhos"
-        case .voiceMemos: "Gravador"
-        case .maps: "Mapas"
-        case .calendar: "Calendário"
-        case .weather: "Tempo"
-        case .books: "Livros"
-        case .contacts: "Contatos"
+        case .notes: String(localized: "Notas", comment: "Nome do app Notas da Apple: use o nome oficial no seu idioma")
+        case .shortcuts: String(localized: "Atalhos", comment: "Nome do app Atalhos da Apple: use o nome oficial no seu idioma")
+        case .voiceMemos: String(localized: "Gravador", comment: "Nome do app Gravador da Apple: use o nome oficial no seu idioma")
+        case .maps: String(localized: "Mapas", comment: "Nome do app Mapas da Apple: use o nome oficial no seu idioma")
+        case .calendar: String(localized: "Calendário", comment: "Nome do app Calendário da Apple: use o nome oficial no seu idioma")
+        case .weather: String(localized: "Tempo", comment: "Nome do app Tempo da Apple: use o nome oficial no seu idioma")
+        case .books: String(localized: "Livros", comment: "Nome do app Livros da Apple: use o nome oficial no seu idioma")
+        case .contacts: String(localized: "Contatos", comment: "Nome do app Contatos da Apple: use o nome oficial no seu idioma")
         }
     }
 
