@@ -12,8 +12,9 @@ enum PanelHotKeyFailure: Equatable, Sendable {
 
     var message: String {
         switch self {
-        case .inUse: "Outro app já usa este atalho. Escolha outra combinação."
-        case .refused(let status): "O macOS recusou este atalho (erro \(status))."
+        case .inUse: String(localized: "Outro app já usa este atalho. Escolha outra combinação.")
+        case .refused(let status):
+            String(localized: "O macOS recusou este atalho (erro \(status)).", comment: "Valor: código de erro do registro do atalho")
         }
     }
 }
