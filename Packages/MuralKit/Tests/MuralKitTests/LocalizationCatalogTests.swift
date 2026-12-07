@@ -52,14 +52,15 @@ struct LocalizationCatalogTests {
         #expect(Self.needsTranslation(key) == expected)
     }
 
-    @Test("Frases de atalho (stringSet) e variações de plural entram na conferência")
-    func setsAndVariationsAreRead() throws {
+    @Test("Frases de atalho (stringSet), variações de plural e substituições entram na conferência")
+    func setsVariationsAndSubstitutionsAreRead() throws {
         let json = #"""
             {"stringSet": {"state": "translated", "values": ["Open"]},
-             "variations": {"plural": {"one": {"stringUnit": {"state": "new", "value": ""}}}}}
+             "variations": {"plural": {"one": {"stringUnit": {"state": "new", "value": ""}}}},
+             "substitutions": {"itens": {"variations": {"plural": {"other": {"stringUnit": {"state": "needs_review", "value": "%arg itens"}}}}}}}
             """#
         let localization = try JSONDecoder().decode(Catalog.Localization.self, from: Data(json.utf8))
-        #expect(localization.states.sorted() == ["new", "translated"])
+        #expect(localization.states.sorted() == ["needs_review", "new", "translated"])
     }
 
     /// Chave só com marcadores de valor (`%@`, `%lld`, `%1$@`, `${applicationName}`), números e pontuação não tem o que traduzir.
@@ -80,14 +81,22 @@ private struct Catalog: Decodable {
 
     struct Localization: Decodable {
         struct Unit: Decodable { let state: String }
+        struct Substitution: Decodable {
+            let variations: [String: [String: Localization]]?
+        }
+
         let stringUnit: Unit?
         /// O conjunto de frases de um atalho (`AppShortcuts.xcstrings`) tem o próprio estado.
         let stringSet: Unit?
         /// Variações por plural ou por aparelho: cada uma tem a sua unidade de texto.
         let variations: [String: [String: Localization]]?
+        /// Substituições para chaves com vários números/valores: cada variação precisa ser conferida.
+        let substitutions: [String: Substitution]?
 
         var states: [String] {
-            [stringUnit, stringSet].compactMap { $0?.state } + (variations ?? [:]).values.flatMap { $0.values.flatMap(\.states) }
+            [stringUnit, stringSet].compactMap { $0?.state }
+                + (variations ?? [:]).values.flatMap { $0.values.flatMap(\.states) }
+                + (substitutions ?? [:]).values.flatMap { ($0.variations ?? [:]).values.flatMap { $0.values.flatMap(\.states) } }
         }
     }
 

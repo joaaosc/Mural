@@ -345,6 +345,22 @@ struct AppLinkSnapshotTests {
         #expect(model.item(id: id)?.appLink?.title == "Reunião")
     }
 
+    @Test("Evento sem título criado em outro idioma continua acompanhando o Calendário sem sobrescrever nome dado pela pessoa")
+    @MainActor
+    func calendarTitleFillsBlankStoredTitleAcrossLanguages() {
+        let (model, id, directory) = Self.titledModel(storedTitle: "", cardTitle: "Calendar")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        #expect(model.updateCalendarEvent(itemID: id, event: Self.event(), title: "Reunião") == true)
+        #expect(model.item(id: id)?.title == "Reunião")
+        #expect(model.item(id: id)?.appLink?.title == "Reunião")
+
+        let (renamed, renamedID, renamedDir) = Self.titledModel(storedTitle: "", cardTitle: "Meu encontro")
+        defer { try? FileManager.default.removeItem(at: renamedDir) }
+        #expect(renamed.updateCalendarEvent(itemID: renamedID, event: Self.event(), title: "Reunião") == true)
+        #expect(renamed.item(id: renamedID)?.title == "Meu encontro")
+        #expect(renamed.item(id: renamedID)?.appLink?.title == "Reunião")
+    }
+
     @Test("Cartão renomeado no Mural guarda o título do Calendário só no snapshot")
     @MainActor
     func calendarTitleKeepsRenamedCard() {

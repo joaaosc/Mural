@@ -66,10 +66,17 @@ extension BoardModel {
         }
         var changed = snapshot.event != event
         snapshot.event = event
-        // Aparar DEPOIS do corte: o resultado é o próprio `displayName` que fica guardado, então a conferência seguinte o acha igual.
+        // Aparar DEPOIS do corte: o resultado é o próprio título que fica guardado, então a conferência seguinte o acha igual.
+        let storedTitle = snapshot.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let calendarTitle = title.map { String($0.prefix(AppLinkSnapshot.maxTitleLength)).trimmingCharacters(in: .whitespacesAndNewlines) }
-        if let calendarTitle, !calendarTitle.isEmpty, calendarTitle != snapshot.displayName {
-            if item.title == snapshot.displayName { item.title = calendarTitle }
+        if let calendarTitle, !calendarTitle.isEmpty, calendarTitle != storedTitle {
+            let matchesUnrenamedCard =
+                if storedTitle.isEmpty {
+                    item.title == snapshot.app.displayName || Self.defaultCalendarTitles.contains(item.title)
+                } else {
+                    item.title == storedTitle
+                }
+            if matchesUnrenamedCard { item.title = calendarTitle }
             snapshot.title = calendarTitle
             changed = true
         }
@@ -79,6 +86,12 @@ extension BoardModel {
         persist()
         return true
     }
+
+    /// Nomes padrão do app Calendário nos idiomas do Buvard: um evento criado sem título em um idioma e aberto em outro continua
+    /// acompanhando o título do Calendário sem sobrescrever cartões renomeados pela pessoa.
+    private static let defaultCalendarTitles: Set<String> = [
+        "Calendário", "Calendar", "Calendario", "Kalender", "Calendrier",
+    ]
 
     /// Marca o evento como não encontrado no Calendário deste Mac, mantendo o último estado conhecido.
     ///

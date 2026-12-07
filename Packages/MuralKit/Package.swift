@@ -21,8 +21,16 @@ let package = Package(
     ],
     targets: [
         // As mensagens de erro do Mermaid aparecem para a pessoa: o alvo tem catálogo próprio.
-        .target(name: "MuralDiagram", resources: [.process("Localizable.xcstrings")]),
-        .testTarget(name: "MuralDiagramTests", dependencies: ["MuralDiagram"]),
+        .target(
+            name: "MuralDiagram",
+            resources: [.process("Localizable.xcstrings")],
+            swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
+        ),
+        .testTarget(
+            name: "MuralDiagramTests",
+            dependencies: ["MuralDiagram"],
+            swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
+        ),
         .target(
             name: "MuralKit",
             dependencies: [
