@@ -275,7 +275,7 @@ struct CustomThemeEditor: View {
     }
 
     private func percent(_ value: Double) -> String {
-        Int((value * 100).rounded()).formatted() + "%"
+        value.formatted(.percent.precision(.fractionLength(0)))
     }
 
     /// O ponteiro começou ou terminou um ajuste; ao terminar, a receita é gravada na hora. Vale também quando o app já

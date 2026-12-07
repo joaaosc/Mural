@@ -48,7 +48,7 @@ struct PanelSettingsView: View {
             } footer: {
                 Text(
                     "Abre e fecha o painel de qualquer app, sem pedir permissão de Acessibilidade. O padrão é \(PanelHotKey.standard.displayString): grave outra combinação ou remova o atalho no menu ao lado. Se o macOS ou outro app já usar a combinação, escolha outra.",
-                    comment: "Instrução do atalho padrão do painel; o valor interpolado é a combinação de teclas atual."
+                    comment: "Instrução do atalho padrão do painel; o valor interpolado é a combinação de teclas padrão."
                 )
             }
 

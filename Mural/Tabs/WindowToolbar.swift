@@ -143,77 +143,31 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
 
     /// O comando da barra de menus que faz o mesmo que cada botão da barra (padrão e paleta); a borda da lista não é botão. Todo
     /// item novo da barra entra aqui: a ação precisa ter caminho pelo teclado e pelo menu (HIG › Toolbars), e o teste de
-    /// `SidebarEdgeMetricsTests` falha se algum identificador ficar sem comando.
+    /// `SidebarEdgeMetricsTests` falha se algum identificador ficar sem comando. Não aparece na interface, então não entra no catálogo.
     static let menuEquivalents: [NSToolbarItem.Identifier: String] = [
-        .sidebar: String(
-            localized: "Visualizar › Mostrar Barra Lateral",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão da barra lateral"),
-        .undo: String(
-            localized: "Editar › Desfazer",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Desfazer"),
-        .redo: String(
-            localized: "Editar › Refazer", comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Refazer"
-        ),
-        .zoom: String(
-            localized: "Visualizar › Aproximar, Afastar, Tamanho Real",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Zoom"),
-        .theme: String(
-            localized: "Visualizar › Tema do Mural…",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Tema"),
-        .textEditor: String(
-            localized: "Janela › Abrir Editor de Texto",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Editor de Texto"),
-        .favorite: String(
-            localized: "Arquivo › Adicionar aos Favoritos",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Favorito"),
-        .tabs: String(
-            localized: "Janela › Mostrar Aba Seguinte, Mostrar Aba Anterior",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma à faixa de abas"),
-        .info: String(
-            localized: "Arquivo › Informações do Mural…",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Informações"),
-        .export: String(
-            localized: "Arquivo › Exportar como Imagem…, Salvar uma Cópia…",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Exportar"),
-        .help: String(
-            localized: "Ajuda › Ajuda do Buvard",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Ajuda"),
-        .iCloudShare: String(
-            localized: "Arquivo › Compartilhar…",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Compartilhar"),
-        .home: String(
-            localized: "Visualizar › Galeria em Grade, Galeria em Lista",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Todos os Murais"),
-        .galleryGrid: String(
-            localized: "Visualizar › Galeria em Grade",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão da galeria em grade"),
-        .galleryList: String(
-            localized: "Visualizar › Galeria em Lista",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão da galeria em lista"),
-        .panel: String(
-            localized: "Janela › Abrir Painel de Murais",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Painel de Murais"),
-        .newBoardFolder: String(
-            localized: "Arquivo › Nova Pasta de Murais…",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Nova Pasta de Murais"),
-        .newBoard: String(
-            localized: "Arquivo › Novo Mural…",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Novo Mural"),
-        .fit: String(
-            localized: "Visualizar › Ajustar à Janela",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Ajustar à Janela"),
-        .minimap: String(
-            localized: "Visualizar › Mostrar Minimapa",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Minimapa"),
-        .newNote: String(
-            localized: "Arquivo › Nova Nota",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Nova Nota"),
-        .newSticky: String(
-            localized: "Arquivo › Novo Post-it",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Novo Post-it"),
-        .appearance: String(
-            localized: "Visualizar › Aparência",
-            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Aparência"),
+        .sidebar: "Visualizar › Mostrar Barra Lateral",
+        .undo: "Editar › Desfazer",
+        .redo: "Editar › Refazer",
+        .zoom: "Visualizar › Aproximar, Afastar, Tamanho Real",
+        .theme: "Visualizar › Tema do Mural…",
+        .textEditor: "Janela › Abrir Editor de Texto",
+        .favorite: "Arquivo › Adicionar aos Favoritos",
+        .tabs: "Janela › Mostrar Aba Seguinte, Mostrar Aba Anterior",
+        .info: "Arquivo › Informações do Mural…",
+        .export: "Arquivo › Exportar como Imagem…, Salvar uma Cópia…",
+        .help: "Ajuda › Ajuda do Buvard",
+        .iCloudShare: "Arquivo › Compartilhar…",
+        .home: "Visualizar › Galeria em Grade, Galeria em Lista",
+        .galleryGrid: "Visualizar › Galeria em Grade",
+        .galleryList: "Visualizar › Galeria em Lista",
+        .panel: "Janela › Abrir Painel de Murais",
+        .newBoardFolder: "Arquivo › Nova Pasta de Murais…",
+        .newBoard: "Arquivo › Novo Mural…",
+        .fit: "Visualizar › Ajustar à Janela",
+        .minimap: "Visualizar › Mostrar Minimapa",
+        .newNote: "Arquivo › Nova Nota",
+        .newSticky: "Arquivo › Novo Post-it",
+        .appearance: "Visualizar › Aparência",
     ]
 
     /// A borda e o botão da lista ficam sempre nas duas primeiras posições: personalizar não os move.

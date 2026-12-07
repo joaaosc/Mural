@@ -147,7 +147,7 @@ struct BoardGalleryView: View {
             Text(
                 String(
                     localized: "\(count) murais",
-                    comment: "Contagem acessível de murais mostrados na galeria")
+                    comment: "Contagem de murais mostrados na galeria")
             )
             .font(.callout)
             .foregroundStyle(.secondary)
