@@ -28,6 +28,78 @@
     "%lld caracteres" : {
       "comment" : "Contagem de caracteres do texto no rodapé do editor. O valor é a quantidade de caracteres.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Zeichen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Zeichen"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld character"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld characters"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld carácter"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld caracteres"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld caractère"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld caractères"
+                }
+              }
+            }
+          }
+        },
         "pt-BR" : {
           "variations" : {
             "plural" : {
@@ -57,6 +129,78 @@
     "%lld imagens ficaram fora do rascunho guardado. Tire imagens do texto para guardar tudo." : {
       "comment" : "Aviso do editor: o rascunho guardado não tem todas as imagens do texto. O valor é quantas ficaram de fora (variação por plural).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Bild wurde nicht im Entwurf gesichert. Entferne Bilder aus dem Text, um alles zu sichern."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Bilder wurden nicht im Entwurf gesichert. Entferne Bilder aus dem Text, um alles zu sichern."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld image was left out of the saved draft. Remove images from the text to save everything."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld images were left out of the saved draft. Remove images from the text to save everything."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld imagen quedó fuera del borrador guardado. Quita imágenes del texto para guardarlo todo."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld imágenes quedaron fuera del borrador guardado. Quita imágenes del texto para guardarlo todo."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld image n’est pas incluse dans le brouillon enregistré. Retirez des images du texte pour tout enregistrer."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld images ne sont pas incluses dans le brouillon enregistré. Retirez des images du texte pour tout enregistrer."
+                }
+              }
+            }
+          }
+        },
         "pt-BR" : {
           "variations" : {
             "plural" : {
@@ -86,6 +230,78 @@
     "%lld itens não puderam ser lidos." : {
       "comment" : "Aviso ao inserir arquivos ou fotos: quantos itens não puderam ser lidos. O valor é a quantidade.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Objekt konnte nicht gelesen werden."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Objekte konnten nicht gelesen werden."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld item couldn’t be read."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld items couldn’t be read."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "No se pudo leer %lld elemento."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "No se pudieron leer %lld elementos."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld élément n’a pas pu être lu."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld éléments n’ont pas pu être lus."
+                }
+              }
+            }
+          }
+        },
         "pt-BR" : {
           "variations" : {
             "plural" : {
@@ -115,6 +331,78 @@
     "%lld palavras" : {
       "comment" : "Contagem de palavras do texto no rodapé do editor. O valor é a quantidade de palavras.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Wort"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Wörter"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld word"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld words"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld palabra"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld palabras"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld mot"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld mots"
+                }
+              }
+            }
+          }
+        },
         "pt-BR" : {
           "variations" : {
             "plural" : {
@@ -142,119 +430,1153 @@
       }
     },
     "A pasta compartilhada com o Buvard não está disponível." : {
-      "comment" : "Erro do Editor do Buvard: a pasta em que o texto é entregue ao Buvard não pôde ser aberta."
+      "comment" : "Erro do Editor do Buvard: a pasta em que o texto é entregue ao Buvard não pôde ser aberta.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der mit Buvard geteilte Ordner ist nicht verfügbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The folder shared with Buvard isn’t available."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La carpeta compartida con Buvard no está disponible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le dossier partagé avec Buvard n’est pas disponible."
+          }
+        }
+      }
     },
     "Abrir Ajustes do Sistema" : {
-      "comment" : "Botão que abre os Ajustes do Sistema do macOS. Use o nome oficial do app no seu idioma."
+      "comment" : "Botão que abre os Ajustes do Sistema do macOS. Use o nome oficial do app no seu idioma.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Systemeinstellungen öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Open System Settings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abrir Ajustes del Sistema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ouvrir Réglages Système"
+          }
+        }
+      }
     },
     "Arrumar espaços, juntar linhas, maiúsculas e minúsculas" : {
-      "comment" : "Dica do menu Transformar texto: lista o que ele faz."
+      "comment" : "Dica do menu Transformar texto: lista o que ele faz.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Leerzeichen bereinigen, Zeilen verbinden, Groß-/Kleinschreibung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clean up spaces, join lines, and change case"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Corregir espacios, unir líneas, mayúsculas y minúsculas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Corriger les espaces, joindre les lignes, majuscules et minuscules"
+          }
+        }
+      }
     },
     "As imagens passam de %lld MB somadas." : {
-      "comment" : "Aviso ao colar no Buvard: as imagens juntas são pesadas demais. O valor é o limite em MB."
+      "comment" : "Aviso ao colar no Buvard: as imagens juntas são pesadas demais. O valor é o limite em MB.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Bilder überschreiten zusammen %lld MB."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The images exceed %lld MB in total."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las imágenes superan los %lld MB en total."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La taille totale des images dépasse %lld Mo."
+          }
+        }
+      }
     },
     "As últimas mudanças não foram guardadas no rascunho." : {
-      "comment" : "Aviso do editor: a gravação automática do rascunho falhou."
+      "comment" : "Aviso do editor: a gravação automática do rascunho falhou.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die letzten Änderungen wurden nicht im Entwurf gesichert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The latest changes weren’t saved to the draft."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los últimos cambios no se guardaron en el borrador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les dernières modifications n’ont pas été enregistrées dans le brouillon."
+          }
+        }
+      }
     },
     "Aumentar Letra" : {
-      "comment" : "Item do menu Fonte: aumenta o tamanho da letra do editor."
+      "comment" : "Item do menu Fonte: aumenta o tamanho da letra do editor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Schrift vergrößern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Increase Font Size"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aumentar letra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agrandir la police"
+          }
+        }
+      }
     },
     "Automática" : {
-      "comment" : "Opção de aparência do app (concorda com 'aparência'): segue o macOS, claro ou escuro."
+      "comment" : "Opção de aparência do app (concorda com 'aparência'): segue o macOS, claro ou escuro.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Automatisch"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Automatic"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Automática"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Automatique"
+          }
+        }
+      }
     },
     "Bloco de código" : {
-      "comment" : "Estilo de parágrafo: bloco de código com várias linhas."
+      "comment" : "Estilo de parágrafo: bloco de código com várias linhas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Codeblock"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Code Block"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bloque de código"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bloc de code"
+          }
+        }
+      }
     },
     "Cancelado no Buvard" : {
-      "comment" : "Etiqueta do Editor do Buvard: a pessoa fechou a escolha do mural no Buvard sem colar o texto."
+      "comment" : "Etiqueta do Editor do Buvard: a pessoa fechou a escolha do mural no Buvard sem colar o texto.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In Buvard abgebrochen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Canceled in Buvard"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cancelado en Buvard"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Annulé dans Buvard"
+          }
+        }
+      }
     },
     "Cancelar" : {
-      "comment" : "Botão que fecha a busca de músicas sem inserir nada.\nBotão que fecha a folha sem inserir o link."
+      "comment" : "Botão que fecha a busca de músicas sem inserir nada.\nBotão que fecha a folha sem inserir o link.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abbrechen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cancel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cancelar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Annuler"
+          }
+        }
+      }
     },
     "Célula" : {
-      "comment" : "Texto de exemplo de cada célula de uma tabela nova inserida no texto."
+      "comment" : "Texto de exemplo de cada célula de uma tabela nova inserida no texto.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zelle"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cell"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Celda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cellule"
+          }
+        }
+      }
     },
     "Citação" : {
-      "comment" : "Estilo de parágrafo: citação."
+      "comment" : "Estilo de parágrafo: citação.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zitat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quote"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cita"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Citation"
+          }
+        }
+      }
     },
     "Clara" : {
-      "comment" : "Opção de aparência do app: sempre clara (concorda com 'aparência')."
+      "comment" : "Opção de aparência do app: sempre clara (concorda com 'aparência').",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hell"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Light"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clara"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clair"
+          }
+        }
+      }
     },
     "Código" : {
-      "comment" : "Formatação do texto: trecho de código dentro da linha."
+      "comment" : "Formatação do texto: trecho de código dentro da linha.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Code"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Code"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Código"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Code"
+          }
+        }
+      }
     },
     "Colado em %@" : {
-      "comment" : "Etiqueta do Editor do Buvard depois de colar o texto. O valor é o nome do mural que o recebeu."
+      "comment" : "Etiqueta do Editor do Buvard depois de colar o texto. O valor é o nome do mural que o recebeu.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In %@ eingefügt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pasted to %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pegado en %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Collé dans %@"
+          }
+        }
+      }
     },
     "Colar no Mural…" : {
-      "comment" : "Botão que leva o texto do editor para um mural (o quadro do app Buvard). As reticências indicam que pede a escolha do mural."
+      "comment" : "Botão que leva o texto do editor para um mural (o quadro do app Buvard). As reticências indicam que pede a escolha do mural.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In Board einfügen…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Paste to Board…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pegar en tablero…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Coller dans le tableau…"
+          }
+        }
+      }
     },
     "Colar o texto num mural (⌘↩)" : {
-      "comment" : "Dica do botão Colar no Mural. 'Mural' é o quadro do app; o símbolo entre parênteses é o atalho: mantenha-o."
+      "comment" : "Dica do botão Colar no Mural. 'Mural' é o quadro do app; o símbolo entre parênteses é o atalho: mantenha-o.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Text in ein Board einfügen (⌘↩)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Paste text to a board (⌘↩)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pegar el texto en un tablero (⌘↩)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Coller le texte dans un tableau (⌘↩)"
+          }
+        }
+      }
     },
     "Coluna 1" : {
-      "comment" : "Título da primeira coluna de uma tabela nova inserida no texto, que vem selecionado para a pessoa trocá-lo. Mantenha o número."
+      "comment" : "Título da primeira coluna de uma tabela nova inserida no texto, que vem selecionado para a pessoa trocá-lo. Mantenha o número.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Spalte 1"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Column 1"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Columna 1"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Colonne 1"
+          }
+        }
+      }
     },
     "Coluna 2" : {
-      "comment" : "Título da segunda coluna de uma tabela nova inserida no texto. Mantenha o número."
+      "comment" : "Título da segunda coluna de uma tabela nova inserida no texto. Mantenha o número.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Spalte 2"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Column 2"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Columna 2"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Colonne 2"
+          }
+        }
+      }
     },
     "Confira a conexão e tente de novo." : {
-      "comment" : "Dica quando a busca de músicas falhou."
+      "comment" : "Dica quando a busca de músicas falhou.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Prüfe die Verbindung und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Check your connection and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Comprueba la conexión e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vérifiez votre connexion et réessayez."
+          }
+        }
+      }
     },
     "Contato" : {
-      "comment" : "Tipo de cartão embutido no texto, dito pela leitura de tela: contato."
+      "comment" : "Tipo de cartão embutido no texto, dito pela leitura de tela: contato.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kontakt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Contact"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Contacto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Contact"
+          }
+        }
+      }
     },
     "Contato…" : {
-      "comment" : "Item do menu Inserir: escolhe um contato (arquivo .vcf)."
+      "comment" : "Item do menu Inserir: escolhe um contato (arquivo .vcf).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kontakt…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Contact…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Contacto…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Contact…"
+          }
+        }
+      }
     },
     "Corpo" : {
-      "comment" : "Estilo de parágrafo: texto comum, sem título."
+      "comment" : "Estilo de parágrafo: texto comum, sem título.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fließtext"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Body"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cuerpo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Corps"
+          }
+        }
+      }
     },
     "Descartar" : {
-      "comment" : "Botão que confirma apagar o texto do editor ao fechar a janela."
+      "comment" : "Botão que confirma apagar o texto do editor ao fechar a janela.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verwerfen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Discard"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Descartar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Supprimer"
+          }
+        }
+      }
     },
     "Descartar o texto?" : {
-      "comment" : "Título da pergunta ao fechar o editor de texto: o texto atual será apagado."
+      "comment" : "Título da pergunta ao fechar o editor de texto: o texto atual será apagado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Text verwerfen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Discard text?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Descartar el texto?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Supprimer le texte ?"
+          }
+        }
+      }
     },
     "Digite o nome de uma música, de um álbum ou de uma playlist." : {
-      "comment" : "Dica da busca de músicas ainda sem nada digitado."
+      "comment" : "Dica da busca de músicas ainda sem nada digitado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gib den Namen eines Titels, Albums oder einer Playlist ein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enter the name of a song, album, or playlist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escribe el nombre de una canción, un álbum o una playlist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saisissez le nom d’un morceau, d’un album ou d’une playlist."
+          }
+        }
+      }
     },
     "Digite um endereço da web (https://…)." : {
-      "comment" : "Dica do botão Inserir quando o campo do link ainda não tem um endereço válido da web."
+      "comment" : "Dica do botão Inserir quando o campo do link ainda não tem um endereço válido da web.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gib eine Webadresse ein (https://…)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enter a web address (https://…)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escribe una dirección web (https://…)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saisissez une adresse web (https://…)."
+          }
+        }
+      }
     },
     "Diminuir Letra" : {
-      "comment" : "Item do menu Fonte: diminui o tamanho da letra do editor."
+      "comment" : "Item do menu Fonte: diminui o tamanho da letra do editor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Schrift verkleinern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Decrease Font Size"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reducir letra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Réduire la police"
+          }
+        }
+      }
     },
     "Editor de texto" : {
-      "comment" : "Título da janela do editor de texto (lido pela leitura de tela e mostrado no menu Janela)."
+      "comment" : "Título da janela do editor de texto (lido pela leitura de tela e mostrado no menu Janela).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texteditor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Text Editor"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Editor de texto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Éditeur de texte"
+          }
+        }
+      }
     },
     "Escolha imagens ou contatos (.vcf)." : {
-      "comment" : "Mensagem do painel de arquivos ao inserir do Finder: aceita imagens e contatos em arquivos vCard (.vcf)."
+      "comment" : "Mensagem do painel de arquivos ao inserir do Finder: aceita imagens e contatos em arquivos vCard (.vcf).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle Bilder oder Kontakte (.vcf) aus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choose images or contacts (.vcf)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige imágenes o contactos (.vcf)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez des images ou des contacts (.vcf)."
+          }
+        }
+      }
     },
     "Escolha o mural na janela do Buvard…" : {
-      "comment" : "Etiqueta do Editor do Buvard: espera a pessoa escolher, na janela do Buvard, o mural que recebe o texto. 'Mural' é o quadro do app."
+      "comment" : "Etiqueta do Editor do Buvard: espera a pessoa escolher, na janela do Buvard, o mural que recebe o texto. 'Mural' é o quadro do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle das Board im Buvard-Fenster…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choose a board in the Buvard window…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige el tablero en la ventana de Buvard…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez le tableau dans la fenêtre de Buvard…"
+          }
+        }
+      }
     },
     "Escolha um contato em formato vCard (.vcf)." : {
-      "comment" : "Mensagem do painel de arquivos ao inserir um contato: só arquivos vCard (.vcf) servem."
+      "comment" : "Mensagem do painel de arquivos ao inserir um contato: só arquivos vCard (.vcf) servem.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle einen Kontakt im vCard-Format (.vcf) aus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choose a contact in vCard (.vcf) format."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige un contacto en formato vCard (.vcf)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez un contact au format vCard (.vcf)."
+          }
+        }
+      }
     },
     "Escolha uma música, um álbum ou uma playlist na lista." : {
-      "comment" : "Dica do botão Inserir da busca de músicas quando nada foi escolhido."
+      "comment" : "Dica do botão Inserir da busca de músicas quando nada foi escolhido.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle einen Titel, ein Album oder eine Playlist aus der Liste."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choose a song, album, or playlist from the list."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige una canción, un álbum o una playlist de la lista."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez un morceau, un album ou une playlist dans la liste."
+          }
+        }
+      }
     },
     "Escura" : {
-      "comment" : "Opção de aparência do app: sempre escura (concorda com 'aparência')."
+      "comment" : "Opção de aparência do app: sempre escura (concorda com 'aparência').",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dunkel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dark"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Oscura"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sombre"
+          }
+        }
+      }
     },
     "Estilo" : {
-      "comment" : "Lista de escolha do estilo do parágrafo na barra do editor."
+      "comment" : "Lista de escolha do estilo do parágrafo na barra do editor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stil"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Style"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Estilo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Style"
+          }
+        }
+      }
     },
     "Estilo do parágrafo: corpo, títulos (⌥⌘1 a ⌥⌘3), citação (⌘') ou bloco de código (⌥⌘C)" : {
-      "comment" : "Dica da lista de estilos do parágrafo. Os símbolos entre parênteses são atalhos do teclado: mantenha-os."
+      "comment" : "Dica da lista de estilos do parágrafo. Os símbolos entre parênteses são atalhos do teclado: mantenha-os.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Absatzstil: Fließtext, Überschriften (⌥⌘1 bis ⌥⌘3), Zitat (⌘') oder Codeblock (⌥⌘C)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Paragraph style: body, headings (⌥⌘1 to ⌥⌘3), quote (⌘'), or code block (⌥⌘C)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Estilo de párrafo: cuerpo, títulos (⌥⌘1 a ⌥⌘3), cita (⌘') o bloque de código (⌥⌘C)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Style de paragraphe : corps, titres (⌥⌘1 à ⌥⌘3), citation (⌘') ou bloc de code (⌥⌘C)"
+          }
+        }
+      }
     },
     "Exibição do texto" : {
-      "comment" : "Nome do seletor (lido pela leitura de tela) que alterna o editor entre Markdown e Formatado."
+      "comment" : "Nome do seletor (lido pela leitura de tela) que alterna o editor entre Markdown e Formatado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Textdarstellung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Text display"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Visualización del texto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Affichage du texte"
+          }
+        }
+      }
     },
     "Fechar sem %lld imagens?" : {
       "comment" : "Título da pergunta ao fechar o editor quando imagens ficaram fora do rascunho. O valor é quantas (variação por plural).",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Ohne %lld Bild schließen?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Ohne %lld Bilder schließen?"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Close without %lld image?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Close without %lld images?"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "¿Cerrar sin %lld imagen?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "¿Cerrar sin %lld imágenes?"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Fermer sans %lld image ?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Fermer sans %lld images ?"
+                }
+              }
+            }
+          }
+        },
         "pt-BR" : {
           "variations" : {
             "plural" : {
@@ -282,134 +1604,1250 @@
       }
     },
     "Fechar sem a imagem" : {
-      "comment" : "Botão que confirma fechar o editor deixando uma imagem fora do rascunho."
+      "comment" : "Botão que confirma fechar o editor deixando uma imagem fora do rascunho.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ohne das Bild schließen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Close Without the Image"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cerrar sin la imagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fermer sans l’image"
+          }
+        }
+      }
     },
     "Fechar sem as imagens" : {
-      "comment" : "Botão que confirma fechar o editor deixando várias imagens fora do rascunho."
+      "comment" : "Botão que confirma fechar o editor deixando várias imagens fora do rascunho.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ohne die Bilder schließen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Close Without the Images"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cerrar sin las imágenes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fermer sans les images"
+          }
+        }
+      }
     },
     "Fechar sem guardar" : {
-      "comment" : "Botão que confirma fechar o editor sem guardar as últimas mudanças."
+      "comment" : "Botão que confirma fechar o editor sem guardar as últimas mudanças.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ohne Sichern schließen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Close Without Saving"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cerrar sin guardar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fermer sans enregistrer"
+          }
+        }
+      }
     },
     "Fechar sem guardar as últimas mudanças?" : {
-      "comment" : "Título da pergunta ao fechar o editor quando o rascunho não pôde ser gravado."
+      "comment" : "Título da pergunta ao fechar o editor quando o rascunho não pôde ser gravado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Schließen, ohne die letzten Änderungen zu sichern?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Close without saving the latest changes?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Cerrar sin guardar los últimos cambios?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fermer sans enregistrer les dernières modifications ?"
+          }
+        }
+      }
     },
     "Fonte" : {
-      "comment" : "Menu com a letra e o tamanho do texto do editor."
+      "comment" : "Menu com a letra e o tamanho do texto do editor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Schrift"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Font"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fuente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Police"
+          }
+        }
+      }
     },
     "Formatado" : {
-      "comment" : "Modo do editor de texto em que o texto aparece já formatado (títulos, listas, negrito)."
+      "comment" : "Modo do editor de texto em que o texto aparece já formatado (títulos, listas, negrito).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Formatiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Formatted"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Con formato"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Formaté"
+          }
+        }
+      }
     },
     "Formatar" : {
-      "comment" : "Título do menu Formatar do Editor do Buvard."
+      "comment" : "Título do menu Formatar do Editor do Buvard.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Format"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Format"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Formato"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Format"
+          }
+        }
+      }
     },
     "Fotos…" : {
-      "comment" : "Item do menu Inserir: escolhe fotos para pôr no texto."
+      "comment" : "Item do menu Inserir: escolhe fotos para pôr no texto.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fotos…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Photos…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fotos…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Photos…"
+          }
+        }
+      }
     },
     "Grande" : {
-      "comment" : "Tamanho da letra do editor: grande."
+      "comment" : "Tamanho da letra do editor: grande.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Groß"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Large"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grande"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grande"
+          }
+        }
+      }
     },
     "https://exemplo.com" : {
-      "comment" : "Texto de exemplo no campo do endereço de um link. Use um endereço de exemplo no seu idioma."
+      "comment" : "Texto de exemplo no campo do endereço de um link. Use um endereço de exemplo no seu idioma.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "https://beispiel.de"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "https://example.com"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "https://ejemplo.com"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "https://exemple.com"
+          }
+        }
+      }
     },
     "Imagem" : {
-      "comment" : "Nome dado pela leitura de tela a uma imagem do texto sem descrição."
+      "comment" : "Nome dado pela leitura de tela a uma imagem do texto sem descrição.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bild"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Image"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Imagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Image"
+          }
+        }
+      }
     },
     "Inserir" : {
-      "comment" : "Botão que confirma a inserção do link.\nBotão que insere no texto a música escolhida.\nMenu da barra do editor que insere tabela, fotos, músicas e outros itens no texto.\nSubmenu do menu Editar que insere fotos, músicas, lembretes, links e contatos no texto."
+      "comment" : "Botão que confirma a inserção do link.\nBotão que insere no texto a música escolhida.\nMenu da barra do editor que insere tabela, fotos, músicas e outros itens no texto.\nSubmenu do menu Editar que insere fotos, músicas, lembretes, links e contatos no texto.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Einfügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Insert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Insertar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Insérer"
+          }
+        }
+      }
     },
     "Inserir link" : {
-      "comment" : "Título da folha que pede o endereço de um link para pôr no texto."
+      "comment" : "Título da folha que pede o endereço de um link para pôr no texto.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Link einfügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Insert Link"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Insertar enlace"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Insérer un lien"
+          }
+        }
+      }
     },
     "Inserir o item escolhido" : {
-      "comment" : "Dica do botão Inserir da busca de músicas quando há um item escolhido."
+      "comment" : "Dica do botão Inserir da busca de músicas quando há um item escolhido.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ausgewähltes Objekt einfügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Insert the selected item"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Insertar el elemento seleccionado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Insérer l’élément sélectionné"
+          }
+        }
+      }
     },
     "Inserir o link" : {
-      "comment" : "Dica do botão Inserir quando o endereço do link é válido."
+      "comment" : "Dica do botão Inserir quando o endereço do link é válido.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Link einfügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Insert the link"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Insertar el enlace"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Insérer le lien"
+          }
+        }
+      }
     },
     "Inserir tabela, linha divisória, fotos, músicas, lembretes, links e contatos" : {
-      "comment" : "Dica do menu Inserir da barra do editor: lista o que ele insere."
+      "comment" : "Dica do menu Inserir da barra do editor: lista o que ele insere.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tabelle, Trennlinie, Fotos, Musik, Erinnerungen, Links und Kontakte einfügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Insert a table, divider, photos, music, reminders, links, and contacts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Insertar tabla, línea divisoria, fotos, canciones, recordatorios, enlaces y contactos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Insérer un tableau, une ligne de séparation, des photos, de la musique, des rappels, des liens et des contacts"
+          }
+        }
+      }
     },
     "Itálico" : {
-      "comment" : "Formatação do texto: itálico."
+      "comment" : "Formatação do texto: itálico.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kursiv"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Italic"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cursiva"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Italique"
+          }
+        }
+      }
     },
     "Lembrete" : {
-      "comment" : "Tipo de cartão embutido no texto, dito pela leitura de tela: lembrete."
+      "comment" : "Tipo de cartão embutido no texto, dito pela leitura de tela: lembrete.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Erinnerung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reminder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Recordatorio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rappel"
+          }
+        }
+      }
     },
     "Lembrete…" : {
-      "comment" : "Item do menu Inserir: escolhe lembretes para pôr no texto."
+      "comment" : "Item do menu Inserir: escolhe lembretes para pôr no texto.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Erinnerung…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reminder…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Recordatorio…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rappel…"
+          }
+        }
+      }
     },
     "Letra" : {
-      "comment" : "Lista de escolha do desenho da letra do editor (Sistema, Serifa, Mono)."
+      "comment" : "Lista de escolha do desenho da letra do editor (Sistema, Serifa, Mono).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Schriftart"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Typeface"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tipo de letra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Police"
+          }
+        }
+      }
     },
     "Letra e tamanho do texto do editor" : {
-      "comment" : "Dica do menu Fonte na barra do editor."
+      "comment" : "Dica do menu Fonte na barra do editor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Schriftart und -größe im Editor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Editor typeface and text size"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tipo de letra y tamaño del texto del editor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Police et taille du texte de l’éditeur"
+          }
+        }
+      }
     },
     "Linha divisória" : {
-      "comment" : "Item que insere uma linha horizontal separando o texto."
+      "comment" : "Item que insere uma linha horizontal separando o texto.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Trennlinie"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Divider"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Línea divisoria"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ligne de séparation"
+          }
+        }
+      }
     },
     "Link" : {
-      "comment" : "Tipo de cartão embutido no texto, dito pela leitura de tela: link da web."
+      "comment" : "Tipo de cartão embutido no texto, dito pela leitura de tela: link da web.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Link"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Link"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enlace"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lien"
+          }
+        }
+      }
     },
     "Link…" : {
-      "comment" : "Item do menu Inserir: pede o endereço de um link da web.\nItem que transforma o texto em link da web ou insere um link; as reticências indicam que pede o endereço."
+      "comment" : "Item do menu Inserir: pede o endereço de um link da web.\nItem que transforma o texto em link da web ou insere um link; as reticências indicam que pede o endereço.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Link…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Link…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enlace…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lien…"
+          }
+        }
+      }
     },
     "Lista com marcadores" : {
-      "comment" : "Estilo de lista: com marcadores (bolinhas)."
+      "comment" : "Estilo de lista: com marcadores (bolinhas).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aufzählung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bulleted List"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lista con viñetas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Liste à puces"
+          }
+        }
+      }
     },
     "Lista de tarefas" : {
-      "comment" : "Estilo de lista: tarefas com caixa de marcar."
+      "comment" : "Estilo de lista: tarefas com caixa de marcar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Checkliste"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Checklist"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lista de tareas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Liste de tâches"
+          }
+        }
+      }
     },
     "Lista numerada" : {
-      "comment" : "Estilo de lista: numerada."
+      "comment" : "Estilo de lista: numerada.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nummerierte Liste"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Numbered List"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lista numerada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Liste numérotée"
+          }
+        }
+      }
     },
     "Marca-texto" : {
-      "comment" : "Formatação do texto: marca-texto, fundo colorido."
+      "comment" : "Formatação do texto: marca-texto, fundo colorido.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hervorhebung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Highlight"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Resaltado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Surlignage"
+          }
+        }
+      }
     },
     "Markdown" : {
-      "comment" : "Modo do editor de texto em que o texto aparece como é escrito, com os símbolos do Markdown. Nome da linguagem: não traduzir."
+      "comment" : "Modo do editor de texto em que o texto aparece como é escrito, com os símbolos do Markdown. Nome da linguagem: não traduzir.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Markdown"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Markdown"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Markdown"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Markdown"
+          }
+        }
+      }
     },
     "Médio" : {
-      "comment" : "Tamanho da letra do editor: acima do padrão."
+      "comment" : "Tamanho da letra do editor: acima do padrão.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mittel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Medium"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mediano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Moyenne"
+          }
+        }
+      }
     },
     "Mono" : {
-      "comment" : "Desenho da letra do editor: monoespaçada."
+      "comment" : "Desenho da letra do editor: monoespaçada.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mono"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mono"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chasse fixe"
+          }
+        }
+      }
     },
     "Mostrar formatado" : {
-      "comment" : "Item do menu Formatar: liga e desliga a exibição do texto já formatado (em vez de Markdown)."
+      "comment" : "Item do menu Formatar: liga e desliga a exibição do texto já formatado (em vez de Markdown).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Formatiert anzeigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Show Formatted"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mostrar con formato"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Afficher le formatage"
+          }
+        }
+      }
     },
     "Mostrar o texto em Markdown ou formatado" : {
-      "comment" : "Dica do seletor que alterna o editor entre Markdown e Formatado."
+      "comment" : "Dica do seletor que alterna o editor entre Markdown e Formatado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Text als Markdown oder formatiert anzeigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Show text as Markdown or formatted"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mostrar el texto en Markdown o con formato"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Afficher le texte en Markdown ou formaté"
+          }
+        }
+      }
     },
     "Muito grande" : {
-      "comment" : "Tamanho da letra do editor: o maior."
+      "comment" : "Tamanho da letra do editor: o maior.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sehr groß"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Extra Large"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Muy grande"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Très grande"
+          }
+        }
+      }
     },
     "Música" : {
-      "comment" : "Tipo de cartão embutido no texto, dito pela leitura de tela: música."
+      "comment" : "Tipo de cartão embutido no texto, dito pela leitura de tela: música.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Musik"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Music"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Música"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Musique"
+          }
+        }
+      }
     },
     "Música…" : {
-      "comment" : "Item do menu Inserir: procura uma música no Apple Music."
+      "comment" : "Item do menu Inserir: procura uma música no Apple Music.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Musik…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Music…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Música…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Musique…"
+          }
+        }
+      }
     },
     "Não foi possível abrir o Buvard." : {
-      "comment" : "Erro do Editor do Buvard: o Buvard não abriu para receber o texto."
+      "comment" : "Erro do Editor do Buvard: o Buvard não abriu para receber o texto.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard konnte nicht geöffnet werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t open Buvard."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo abrir Buvard."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’ouvrir Buvard."
+          }
+        }
+      }
     },
     "Não foi possível inserir" : {
-      "comment" : "Título do aviso quando arquivos ou fotos não puderam ser inseridos no texto."
+      "comment" : "Título do aviso quando arquivos ou fotos não puderam ser inseridos no texto.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Einfügen nicht möglich"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t insert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo insertar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Insertion impossible"
+          }
+        }
+      }
     },
     "Não foi possível preparar o texto para o Buvard." : {
-      "comment" : "Erro do Editor do Buvard: o texto não pôde ser gravado para seguir ao Buvard."
+      "comment" : "Erro do Editor do Buvard: o texto não pôde ser gravado para seguir ao Buvard.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Text konnte nicht für Buvard vorbereitet werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t prepare the text for Buvard."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo preparar el texto para Buvard."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de préparer le texte pour Buvard."
+          }
+        }
+      }
     },
     "Não foi possível procurar" : {
-      "comment" : "Título quando a busca de músicas falhou."
+      "comment" : "Título quando a busca de músicas falhou.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Suche nicht möglich"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t search"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo buscar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Recherche impossible"
+          }
+        }
+      }
     },
     "Negrito" : {
-      "comment" : "Formatação do texto: negrito."
+      "comment" : "Formatação do texto: negrito.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fett"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bold"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Negrita"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gras"
+          }
+        }
+      }
     },
     "O acesso ao Apple Music está desligado. Ative o %@ em Ajustes do Sistema › Privacidade e Segurança › Mídia e Apple Music." : {
-      "comment" : "Folha de busca de música com a permissão negada. O valor é o nome do app. O caminho depois de 'Ative' é o do macOS: use os nomes oficiais do macOS no seu idioma (Ajustes do Sistema, Privacidade e Segurança, Mídia e Apple Music)."
+      "comment" : "Folha de busca de música com a permissão negada. O valor é o nome do app. O caminho depois de 'Ative' é o do macOS: use os nomes oficiais do macOS no seu idioma (Ajustes do Sistema, Privacidade e Segurança, Mídia e Apple Music).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Zugriff auf Apple Music ist deaktiviert. Aktiviere %@ unter Systemeinstellungen › Datenschutz & Sicherheit › Medien & Apple Music."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music access is off. Turn on %@ in System Settings › Privacy & Security › Media & Apple Music."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El acceso a Apple Music está desactivado. Activa %@ en Ajustes del Sistema › Privacidad y seguridad › Multimedia y Apple Music."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "L’accès à Apple Music est désactivé. Activez %@ dans Réglages Système › Confidentialité et sécurité › Médias et Apple Music."
+          }
+        }
+      }
     },
     "O rascunho guarda até %lld imagens e %lld MB. Ao abrir de novo, o texto volta sem ela." : {
       "comment" : "Explicação da pergunta ao fechar, no singular: 'ela' é a única imagem que ficou de fora. Os valores são o máximo de imagens e o tamanho máximo em MB.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Entwurf sichert bis zu %1$lld Bilder und %2$lld MB. Beim nächsten Öffnen erscheint der Text ohne das Bild."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Drafts save up to %1$lld images and %2$lld MB. When you open the editor again, the text will appear without that image."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El borrador guarda hasta %1$lld imágenes y %2$lld MB. Al volver a abrirlo, el texto aparecerá sin ella."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le brouillon enregistre jusqu’à %1$lld images et %2$lld Mo. À la réouverture, le texte s’affichera sans cette image."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "new",
@@ -421,6 +2859,30 @@
     "O rascunho guarda até %lld imagens e %lld MB. Ao abrir de novo, o texto volta sem elas." : {
       "comment" : "Explicação da pergunta ao fechar, no plural: 'elas' são as imagens que ficaram de fora. Os valores são o máximo de imagens e o tamanho máximo em MB.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Entwurf sichert bis zu %1$lld Bilder und %2$lld MB. Beim nächsten Öffnen erscheint der Text ohne die Bilder."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Drafts save up to %1$lld images and %2$lld MB. When you open the editor again, the text will appear without those images."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El borrador guarda hasta %1$lld imágenes y %2$lld MB. Al volver a abrirlo, el texto aparecerá sin ellas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le brouillon enregistre jusqu’à %1$lld images et %2$lld Mo. À la réouverture, le texte s’affichera sans ces images."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "new",
@@ -430,14 +2892,90 @@
       }
     },
     "O rascunho não pôde ser gravado. Ao abrir de novo, volta o que estava guardado antes, se havia algo." : {
-      "comment" : "Explicação da pergunta ao fechar o editor quando o rascunho não pôde ser gravado."
+      "comment" : "Explicação da pergunta ao fechar o editor quando o rascunho não pôde ser gravado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Entwurf konnte nicht gesichert werden. Beim nächsten Öffnen wird der zuvor gesicherte Stand wiederhergestellt, sofern vorhanden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The draft couldn’t be saved. When you open the editor again, the previously saved version will appear, if there was one."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo guardar el borrador. Al volver a abrir el editor, se recuperará lo que estaba guardado antes, si había algo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le brouillon n’a pas pu être enregistré. À la réouverture, le contenu précédemment enregistré sera restauré, s’il y en avait un."
+          }
+        }
+      }
     },
     "O texto passa de %lld MB; divida em partes." : {
-      "comment" : "Aviso ao colar no Buvard: o texto é grande demais. O valor é o limite em MB."
+      "comment" : "Aviso ao colar no Buvard: o texto é grande demais. O valor é o limite em MB.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Text überschreitet %lld MB; teile ihn in Abschnitte auf."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The text exceeds %lld MB; split it into parts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El texto supera los %lld MB; divídelo en partes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le texte dépasse %lld Mo ; divisez-le en plusieurs parties."
+          }
+        }
+      }
     },
     "O texto tem %lld imagens; vão até %lld de uma vez." : {
       "comment" : "Aviso ao colar no Buvard: imagens demais. Os valores são quantas há no texto e o máximo permitido.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Text enthält %1$lld Bilder; es sind höchstens %2$lld auf einmal möglich."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The text has %1$lld images; up to %2$lld can be pasted at once."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El texto tiene %1$lld imágenes; se admiten hasta %2$lld a la vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le texte contient %1$lld images ; la limite est de %2$lld à la fois."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "new",
@@ -447,61 +2985,555 @@
       }
     },
     "OK" : {
-      "comment" : "Botão que fecha um aviso."
+      "comment" : "Botão que fecha um aviso.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "OK"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "OK"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aceptar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "OK"
+          }
+        }
+      }
     },
     "Padrão" : {
-      "comment" : "Tamanho da letra do editor: o padrão do macOS."
+      "comment" : "Tamanho da letra do editor: o padrão do macOS.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Standard"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Default"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Predeterminado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Par défaut"
+          }
+        }
+      }
     },
     "Para procurar músicas, o %@ precisa de acesso ao Apple Music." : {
-      "comment" : "Folha de busca de música sem a permissão decidida. O valor é o nome do app (Buvard ou Editor do Buvard). Apple Music é o nome do app da Apple."
+      "comment" : "Folha de busca de música sem a permissão decidida. O valor é o nome do app (Buvard ou Editor do Buvard). Apple Music é o nome do app da Apple.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Um nach Musik zu suchen, benötigt %@ Zugriff auf Apple Music."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "To search for music, %@ needs access to Apple Music."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Para buscar canciones, %@ necesita acceso a Apple Music."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pour rechercher des morceaux, %@ a besoin d’accéder à Apple Music."
+          }
+        }
+      }
     },
     "Pequeno" : {
-      "comment" : "Tamanho da letra do editor: o menor."
+      "comment" : "Tamanho da letra do editor: o menor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Klein"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Small"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pequeño"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Petite"
+          }
+        }
+      }
     },
     "Permitir acesso" : {
-      "comment" : "Botão que pede ao macOS a permissão de acesso ao Apple Music."
+      "comment" : "Botão que pede ao macOS a permissão de acesso ao Apple Music.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zugriff erlauben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Allow Access"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Permitir acceso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Autoriser l’accès"
+          }
+        }
+      }
     },
     "Procurando…" : {
-      "comment" : "Indicador de que a busca de músicas está em andamento."
+      "comment" : "Indicador de que a busca de músicas está em andamento.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Suchen…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Searching…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buscando…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Recherche…"
+          }
+        }
+      }
     },
     "Procurar no Apple Music" : {
-      "comment" : "Campo de busca de músicas, álbuns e playlists. Apple Music é o nome do app da Apple."
+      "comment" : "Campo de busca de músicas, álbuns e playlists. Apple Music é o nome do app da Apple.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In Apple Music suchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Search Apple Music"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buscar en Apple Music"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rechercher dans Apple Music"
+          }
+        }
+      }
     },
     "Procurar no Finder…" : {
-      "comment" : "Item do menu Inserir: abre o painel de arquivos do Finder. Finder é o nome do app da Apple."
+      "comment" : "Item do menu Inserir: abre o painel de arquivos do Finder. Finder é o nome do app da Apple.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Im Finder auswählen…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Browse in Finder…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buscar en el Finder…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Parcourir dans le Finder…"
+          }
+        }
+      }
     },
     "Serifa" : {
-      "comment" : "Desenho da letra do editor: com serifa (New York)."
+      "comment" : "Desenho da letra do editor: com serifa (New York).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Serif"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Serif"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Serif"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Serif"
+          }
+        }
+      }
     },
     "Sistema" : {
-      "comment" : "Desenho da letra do editor: a fonte do sistema."
+      "comment" : "Desenho da letra do editor: a fonte do sistema.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "System"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "System"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sistema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Système"
+          }
+        }
+      }
     },
     "Tabela" : {
-      "comment" : "Item que insere uma tabela no texto."
+      "comment" : "Item que insere uma tabela no texto.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tabelle"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Table"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tabla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tableau"
+          }
+        }
+      }
     },
     "Tachado" : {
-      "comment" : "Formatação do texto: tachado, com um risco no meio."
+      "comment" : "Formatação do texto: tachado, com um risco no meio.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Durchgestrichen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Strikethrough"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tachado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Barré"
+          }
+        }
+      }
     },
     "Tamanho" : {
-      "comment" : "Lista de escolha do tamanho da letra do editor."
+      "comment" : "Lista de escolha do tamanho da letra do editor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Größe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Size"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tamaño"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Taille"
+          }
+        }
+      }
     },
     "Texto do cartão" : {
-      "comment" : "Nome do campo de texto do editor para a leitura de tela. 'Cartão' é o cartão do mural."
+      "comment" : "Nome do campo de texto do editor para a leitura de tela. 'Cartão' é o cartão do mural.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kartentext"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Card text"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texto de la tarjeta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texte de la carte"
+          }
+        }
+      }
     },
     "Título 1" : {
-      "comment" : "Estilo de parágrafo: título de nível 1, o maior."
+      "comment" : "Estilo de parágrafo: título de nível 1, o maior.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Überschrift 1"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Heading 1"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Título 1"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Titre 1"
+          }
+        }
+      }
     },
     "Título 2" : {
-      "comment" : "Estilo de parágrafo: título de nível 2."
+      "comment" : "Estilo de parágrafo: título de nível 2.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Überschrift 2"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Heading 2"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Título 2"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Titre 2"
+          }
+        }
+      }
     },
     "Título 3" : {
-      "comment" : "Estilo de parágrafo: título de nível 3."
+      "comment" : "Estilo de parágrafo: título de nível 3.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Überschrift 3"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Heading 3"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Título 3"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Titre 3"
+          }
+        }
+      }
     },
     "Transformar em link" : {
-      "comment" : "Título da folha que pede o endereço de um link; o texto selecionado passa a ser o texto do link."
+      "comment" : "Título da folha que pede o endereço de um link; o texto selecionado passa a ser o texto do link.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In Link umwandeln"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Turn Into Link"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Convertir en enlace"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Convertir en lien"
+          }
+        }
+      }
     },
     "Transformar texto" : {
-      "comment" : "Menu da barra do editor com as transformações do texto (arrumar espaços, maiúsculas, minúsculas)."
+      "comment" : "Menu da barra do editor com as transformações do texto (arrumar espaços, maiúsculas, minúsculas).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Text umwandeln"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Transform Text"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Transformar texto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Transformer le texte"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

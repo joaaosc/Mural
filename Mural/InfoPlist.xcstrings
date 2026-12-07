@@ -2,13 +2,88 @@
   "sourceLanguage" : "pt-BR",
   "strings" : {
     "Apple Music Item" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music-Objekt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music Item"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elemento de Apple Music"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Élément Apple Music"
+          }
+        }
+      }
     },
     "Apple Music Playlist Name" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music-Playlist-Name"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music Playlist Name"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nombre de playlist de Apple Music"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nom de playlist Apple Music"
+          }
+        }
+      }
     },
     "Apple Music Track Metadata" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music-Titelmetadaten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music Track Metadata"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Metadatos de pista de Apple Music"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Métadonnées de morceau Apple Music"
+          }
+        }
+      }
     },
     "CFBundleDisplayName" : {
       "comment" : "Bundle display name",
@@ -37,15 +112,89 @@
       "shouldTranslate" : false
     },
     "Diagrama do Buvard" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard-Diagramm"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard Diagram"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diagrama de Buvard"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diagramme Buvard"
+          }
+        }
+      }
     },
     "Mural do Buvard" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard-Board"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard Board"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tablero de Buvard"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tableau Buvard"
+          }
+        }
+      }
     },
     "NSAppleEventsUsageDescription" : {
       "comment" : "Privacy - AppleEvents Sending Usage Description",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard listet die Kurzbefehle aus der App „Kurzbefehle“ auf, damit du auswählen kannst, welchen du zum Board hinzufügen möchtest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard lists shortcuts from the Shortcuts app so you can choose which one to add to your board."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard muestra los atajos de la app Atajos para que elijas cuál añadir al tablero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard répertorie les raccourcis de l’app Raccourcis pour vous permettre de choisir lequel ajouter au tableau."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "new",
@@ -58,6 +207,30 @@
       "comment" : "Privacy - Media Library Usage Description",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard verwendet Apple Music, um die Titel der Alben und Playlists wiederzugeben und anzuzeigen, die du zum Board hinzufügst, und prüft die Playlists deiner Mediathek, um die daraus stammenden zu finden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard uses Apple Music to play and display tracks from the albums and playlists you add to your board, and checks your library playlists to identify those from your library."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard usa Apple Music para reproducir y mostrar las pistas de los álbumes y las playlists que añades al tablero, y consulta las playlists de tu biblioteca para encontrar las que provienen de ella."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard utilise Apple Music pour lire et afficher les morceaux des albums et des playlists que vous ajoutez au tableau, et consulte les playlists de votre bibliothèque pour retrouver celles qui en proviennent."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "new",
@@ -70,6 +243,30 @@
       "comment" : "Privacy - Calendars Full Access Usage Description",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard zeigt die von dir ausgewählten Ereignisse aus „Kalender“ auf dem Board an und hält sie aktuell."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard displays the Calendar events you choose on your board and keeps them up to date."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard muestra en el tablero los eventos de Calendario que elijas y los mantiene actualizados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard affiche dans le tableau les événements de Calendrier que vous choisissez et les maintient à jour."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "new",
@@ -95,6 +292,30 @@
       "comment" : "Privacy - Reminders Full Access Usage Description",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard zeigt die von dir ausgewählten Erinnerungen auf dem Board an und markiert diejenigen als erledigt, die du auf der Karte abhakst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard displays the reminders you choose on your board and marks them as completed when you check them off on the card."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard muestra en el tablero los recordatorios que elijas y marca como completados los que marques en la tarjeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard affiche dans le tableau les rappels que vous choisissez et marque comme terminés ceux que vous cochez dans la carte."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "new",
@@ -104,7 +325,32 @@
       }
     },
     "Referência a Mural do Buvard" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard-Board-Referenz"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard Board Reference"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Referencia a tablero de Buvard"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Référence de tableau Buvard"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

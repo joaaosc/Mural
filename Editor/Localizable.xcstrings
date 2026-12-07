@@ -2,28 +2,233 @@
   "sourceLanguage" : "pt-BR",
   "strings" : {
     "Cancelar" : {
-      "comment" : "Botão que desiste de apagar o texto atual.\nBotão que desiste de sair do Editor do Buvard."
+      "comment" : "Botão que desiste de apagar o texto atual.\nBotão que desiste de sair do Editor do Buvard.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abbrechen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cancel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cancelar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Annuler"
+          }
+        }
+      }
     },
     "Descartar" : {
-      "comment" : "Botão que confirma apagar o texto atual para começar outro."
+      "comment" : "Botão que confirma apagar o texto atual para começar outro.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verwerfen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Discard"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Descartar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Supprimer"
+          }
+        }
+      }
     },
     "Descartar o texto?" : {
-      "comment" : "Título da pergunta ao começar um texto novo no Editor do Buvard: o texto atual será apagado."
+      "comment" : "Título da pergunta ao começar um texto novo no Editor do Buvard: o texto atual será apagado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Text verwerfen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Discard text?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Descartar el texto?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Supprimer le texte ?"
+          }
+        }
+      }
     },
     "Editor do Buvard" : {
-      "comment" : "Nome do app auxiliar de escrita que vem dentro do Buvard, dito nas frases do editor. Mantenha 'Buvard'.\nNome do app auxiliar de escrita que vem dentro do Buvard; é o título da janela. Mantenha 'Buvard'."
+      "comment" : "Nome do app auxiliar de escrita que vem dentro do Buvard, dito nas frases do editor. Mantenha 'Buvard'.\nNome do app auxiliar de escrita que vem dentro do Buvard; é o título da janela. Mantenha 'Buvard'.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard-Editor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard Editor"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Editor de Buvard"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Éditeur Buvard"
+          }
+        }
+      }
     },
     "Novo" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Neu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "New"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nouveau"
+          }
+        }
+      }
     },
     "O texto atual, e o rascunho guardado dele, serão apagados." : {
-      "comment" : "Explicação da pergunta ao começar um texto novo no Editor do Buvard."
+      "comment" : "Explicação da pergunta ao começar um texto novo no Editor do Buvard.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der aktuelle Text und der gesicherte Entwurf werden gelöscht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The current text and its saved draft will be deleted."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se eliminarán el texto actual y su borrador guardado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le texte actuel et son brouillon enregistré seront supprimés."
+          }
+        }
+      }
     },
     "Política de Privacidade" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Datenschutzrichtlinie"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Privacy Policy"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Política de privacidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Politique de confidentialité"
+          }
+        }
+      }
     },
     "Suporte do Buvard" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard-Support"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard Support"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Soporte de Buvard"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Assistance Buvard"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

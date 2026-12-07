@@ -4,6 +4,78 @@
     "%lld diagramas deste mural não puderam ser lidos (arquivo de uma versão mais nova ou alterado fora do Buvard). Para não perdê-los, nada é gravado. Em Diagramas, na barra lateral, dá para removê-los e voltar a editar." : {
       "comment" : "Aviso ao abrir um mural com diagramas que não puderam ser lidos. O valor é a quantidade (plural). «mural» é o quadro de cartões do app. «Diagramas» é o nome de uma seção da barra lateral: use o mesmo texto dela.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Diagramm auf diesem Board konnte nicht gelesen werden (Datei aus einer neueren Version oder außerhalb von Buvard geändert). Um es nicht zu verlieren, wird nichts gesichert. Unter „Diagramme“ in der Seitenleiste kannst du es entfernen, um das Board wieder zu bearbeiten."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Diagramme auf diesem Board konnten nicht gelesen werden (Datei aus einer neueren Version oder außerhalb von Buvard geändert). Um sie nicht zu verlieren, wird nichts gesichert. Unter „Diagramme“ in der Seitenleiste kannst du sie entfernen, um das Board wieder zu bearbeiten."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld diagram in this board couldn’t be read (file from a newer version or modified outside Buvard). To avoid losing it, changes won’t be saved. Under Diagrams in the sidebar, you can remove it and resume editing."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld diagrams in this board couldn’t be read (files from a newer version or modified outside Buvard). To avoid losing them, changes won’t be saved. Under Diagrams in the sidebar, you can remove them and resume editing."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "No se pudo leer %lld diagrama de este tablero (archivo de una versión más reciente o modificado fuera de Buvard). Para no perderlo, no se guarda ningún cambio. En Diagramas, en la barra lateral, puedes eliminarlo y volver a editar."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "No se pudieron leer %lld diagramas de este tablero (archivos de una versión más reciente o modificados fuera de Buvard). Para no perderlos, no se guarda ningún cambio. En Diagramas, en la barra lateral, puedes eliminarlos y volver a editar."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld diagramme de ce tableau n’a pas pu être lu (fichier d’une version plus récente ou modifié hors de Buvard). Pour ne pas le perdre, aucune modification n’est enregistrée. Vous pouvez le supprimer depuis Diagrammes dans la barre latérale pour reprendre l’édition."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld diagrammes de ce tableau n’ont pas pu être lus (fichiers d’une version plus récente ou modifiés hors de Buvard). Pour ne pas les perdre, aucune modification n’est enregistrée. Vous pouvez les supprimer depuis Diagrammes dans la barre latérale pour reprendre l’édition."
+                }
+              }
+            }
+          }
+        },
         "pt-BR" : {
           "variations" : {
             "plural" : {
@@ -31,293 +103,2787 @@
       }
     },
     "A biblioteca foi salva por uma versão mais nova do Buvard (formato %lld)." : {
-      "comment" : "Erro: a lista de murais vem de uma versão mais nova do app. O valor é o número do formato do arquivo."
+      "comment" : "Erro: a lista de murais vem de uma versão mais nova do app. O valor é o número do formato do arquivo.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Bibliothek wurde mit einer neueren Version von Buvard gesichert (Format %lld)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The library was saved by a newer version of Buvard (format %lld)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La biblioteca se guardó con una versión más reciente de Buvard (formato %lld)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La bibliothèque a été enregistrée par une version plus récente de Buvard (format %lld)."
+          }
+        }
+      }
     },
     "A conexão demorou demais. Tente novamente." : {
-      "comment" : "Erro de rede: tempo esgotado."
+      "comment" : "Erro de rede: tempo esgotado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zeitüberschreitung bei der Verbindung. Versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The connection timed out. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La conexión tardó demasiado. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La connexion a expiré. Réessayez."
+          }
+        }
+      }
     },
     "A conta do iCloud está temporariamente indisponível. Tente novamente." : {
-      "comment" : "Erro do iCloud: conta indisponível por enquanto."
+      "comment" : "Erro do iCloud: conta indisponível por enquanto.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der iCloud-Account ist vorübergehend nicht verfügbar. Versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Your iCloud account is temporarily unavailable. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La cuenta de iCloud no está disponible temporalmente. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le compte iCloud est temporairement indisponible. Réessayez."
+          }
+        }
+      }
     },
     "A operação foi cancelada." : {
-      "comment" : "Aviso de que uma ação foi cancelada, por quem a fez ou pelo sistema."
+      "comment" : "Aviso de que uma ação foi cancelada, por quem a fez ou pelo sistema.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Vorgang wurde abgebrochen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The operation was canceled."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se canceló la operación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "L’opération a été annulée."
+          }
+        }
+      }
     },
     "A tinta deste mural chegou ao limite de %@ pontos. Apague alguns traços para desenhar mais." : {
-      "comment" : "Aviso ao desenhar: o limite de pontos de tinta foi atingido. O valor é o limite, já formatado. «mural» é o quadro de cartões do app."
+      "comment" : "Aviso ao desenhar: o limite de pontos de tinta foi atingido. O valor é o limite, já formatado. «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Tinte auf diesem Board hat das Limit von %@ Punkten erreicht. Lösche einige Striche, um weiterzuzeichnen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The ink on this board has reached the limit of %@ points. Delete some strokes to draw more."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La tinta de este tablero alcanzó el límite de %@ puntos. Elimina algunos trazos para dibujar más."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "L’encre de ce tableau a atteint la limite de %@ points. Supprimez quelques traits pour continuer à dessiner."
+          }
+        }
+      }
     },
     "Arquivo" : {
-      "comment" : "Lido em voz alta (VoiceOver): o cartão aponta para um arquivo do Mac."
+      "comment" : "Lido em voz alta (VoiceOver): o cartão aponta para um arquivo do Mac.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Datei"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "File"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Archivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fichier"
+          }
+        }
+      }
     },
     "As informações do mural estão ilegíveis." : {
-      "comment" : "Erro: o arquivo de informações do mural está danificado."
+      "comment" : "Erro: o arquivo de informações do mural está danificado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Board-Informationen sind nicht lesbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The board information is unreadable."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La información del tablero es ilegible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les informations du tableau sont illisibles."
+          }
+        }
+      }
     },
     "As informações do pacote estão ilegíveis." : {
-      "comment" : "Erro ao importar: o arquivo de informações do pacote está danificado."
+      "comment" : "Erro ao importar: o arquivo de informações do pacote está danificado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Paketinformationen sind nicht lesbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package information is unreadable."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La información del paquete es ilegible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les informations du paquet sont illisibles."
+          }
+        }
+      }
     },
     "Atalhos" : {
-      "comment" : "Nome do app Atalhos da Apple. Use o nome oficial do app no seu idioma."
+      "comment" : "Nome do app Atalhos da Apple. Use o nome oficial do app no seu idioma.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kurzbefehle"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Shortcuts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Atajos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Raccourcis"
+          }
+        }
+      }
     },
     "Calendário" : {
-      "comment" : "Nome do app Calendário da Apple. Use o nome oficial do app no seu idioma."
+      "comment" : "Nome do app Calendário da Apple. Use o nome oficial do app no seu idioma.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kalender"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Calendar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Calendario"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Calendrier"
+          }
+        }
+      }
     },
     "Cartões de link não guardam imagens nem cartões" : {
-      "comment" : "Dica de uma opção desligada ao colar: os cartões de link (um por endereço da web) não aceitam imagens nem cartões dentro deles."
+      "comment" : "Dica de uma opção desligada ao colar: os cartões de link (um por endereço da web) não aceitam imagens nem cartões dentro deles.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Link-Karten können keine Bilder oder Karten enthalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Link cards can’t contain images or cards"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las tarjetas de enlace no admiten imágenes ni tarjetas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les cartes de lien n’acceptent ni images ni cartes"
+          }
+        }
+      }
     },
     "Como está" : {
-      "comment" : "Opção ao colar um texto: colar sem mudar nada."
+      "comment" : "Opção ao colar um texto: colar sem mudar nada.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Unverändert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "As Is"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tal como está"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tel quel"
+          }
+        }
+      }
     },
     "Contato" : {
-      "comment" : "Nome mostrado num cartão de contato que não tem nome nem organização. Substantivo: a pessoa na agenda."
+      "comment" : "Nome mostrado num cartão de contato que não tem nome nem organização. Substantivo: a pessoa na agenda.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kontakt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Contact"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Contacto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Contact"
+          }
+        }
+      }
     },
     "Dois cartões do pacote usam o mesmo arquivo (%@)." : {
-      "comment" : "Erro ao importar: dois cartões apontam para o mesmo arquivo. O valor é o nome do arquivo."
+      "comment" : "Erro ao importar: dois cartões apontam para o mesmo arquivo. O valor é o nome do arquivo.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zwei Karten im Paket verwenden dieselbe Datei (%@)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Two cards in the package use the same file (%@)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dos tarjetas del paquete usan el mismo archivo (%@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deux cartes du paquet utilisent le même fichier (%@)."
+          }
+        }
+      }
     },
     "Duas versões diferentes do mural tentaram ser salvas ao mesmo tempo; nada foi sobrescrito." : {
-      "comment" : "Erro: duas gravações colidiram."
+      "comment" : "Erro: duas gravações colidiram.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zwei verschiedene Versionen des Boards sollten gleichzeitig gesichert werden; es wurde nichts überschrieben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Two different versions of the board tried to save at the same time; nothing was overwritten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se intentó guardar dos versiones distintas del tablero al mismo tiempo; no se sobrescribió nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’enregistrer deux versions différentes du tableau en même temps ; rien n’a été écrasé."
+          }
+        }
+      }
     },
     "Este livro tem páginas de layout fixo, que o Buvard ainda não sabe mostrar." : {
-      "comment" : "Erro ao importar um livro EPUB cujas páginas têm layout fixo, que o leitor de texto do app não mostra."
+      "comment" : "Erro ao importar um livro EPUB cujas páginas têm layout fixo, que o leitor de texto do app não mostra.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieses Buch hat Seiten mit festem Layout, die Buvard noch nicht darstellen kann."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This book has fixed-layout pages, which Buvard can’t display yet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este libro tiene páginas de diseño fijo, que Buvard aún no puede mostrar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce livre utilise une mise en page fixe, que Buvard ne peut pas encore afficher."
+          }
+        }
+      }
     },
     "Este livro tem proteção (DRM) e não pode ser adicionado ao Buvard." : {
-      "comment" : "Erro ao importar um livro EPUB com proteção contra cópia (DRM)."
+      "comment" : "Erro ao importar um livro EPUB com proteção contra cópia (DRM).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieses Buch ist kopiergeschützt (DRM) und kann nicht zu Buvard hinzugefügt werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This book is DRM-protected and can’t be added to Buvard."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este libro tiene protección (DRM) y no se puede añadir a Buvard."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce livre est protégé (DRM) et ne peut pas être ajouté à Buvard."
+          }
+        }
+      }
     },
     "Este mural é só para ver: quem compartilhou não deu permissão para editar." : {
-      "comment" : "Aviso ao tentar editar um mural compartilhado só para leitura. «mural» é o quadro de cartões do app."
+      "comment" : "Aviso ao tentar editar um mural compartilhado só para leitura. «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieses Board kann nur angesehen werden: Wer es geteilt hat, hat keine Berechtigung zum Bearbeiten erteilt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This board is view-only: the person who shared it didn’t grant editing permission."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este tablero es de solo lectura: quien lo compartió no dio permiso para editarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce tableau est en lecture seule : la personne qui l’a partagé n’a pas autorisé sa modification."
+          }
+        }
+      }
     },
     "Este mural foi fechado nesta janela e não aceita mais alterações." : {
-      "comment" : "Erro: a sessão do mural já foi encerrada."
+      "comment" : "Erro: a sessão do mural já foi encerrada.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieses Board wurde in diesem Fenster geschlossen und akzeptiert keine Änderungen mehr."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This board was closed in this window and no longer accepts changes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este tablero se cerró en esta ventana y ya no admite cambios."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce tableau a été fermé dans cette fenêtre et n’accepte plus de modifications."
+          }
+        }
+      }
     },
     "Este mural foi salvo por uma versão mais nova do Buvard (formato %lld)." : {
-      "comment" : "Erro: o mural vem de uma versão mais nova do app. O valor é o número do formato do arquivo."
+      "comment" : "Erro: o mural vem de uma versão mais nova do app. O valor é o número do formato do arquivo.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieses Board wurde mit einer neueren Version von Buvard gesichert (Format %lld)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This board was saved by a newer version of Buvard (format %lld)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este tablero se guardó con una versión más reciente de Buvard (formato %lld)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce tableau a été enregistré par une version plus récente de Buvard (format %lld)."
+          }
+        }
+      }
     },
     "Este mural foi salvo por uma versão mais nova do Buvard (formato %lld). Nada foi alterado." : {
-      "comment" : "Erro: o mural vem de uma versão mais nova do app. O valor é o número do formato do arquivo."
+      "comment" : "Erro: o mural vem de uma versão mais nova do app. O valor é o número do formato do arquivo.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieses Board wurde mit einer neueren Version von Buvard gesichert (Format %lld). Es wurde nichts geändert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This board was saved by a newer version of Buvard (format %lld). Nothing was changed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este tablero se guardó con una versión más reciente de Buvard (formato %lld). No se modificó nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce tableau a été enregistré par une version plus récente de Buvard (format %lld). Rien n’a été modifié."
+          }
+        }
+      }
     },
     "Este mural já tem o máximo de %@ ligações. Apague algumas para ligar mais cartões." : {
-      "comment" : "Aviso ao ligar cartões: o limite de ligações foi atingido. O valor é o limite, já formatado. «mural» é o quadro de cartões do app."
+      "comment" : "Aviso ao ligar cartões: o limite de ligações foi atingido. O valor é o limite, já formatado. «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieses Board hat bereits das Maximum von %@ Verbindungen erreicht. Lösche einige, um weitere Karten zu verbinden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This board has reached the maximum of %@ connectors. Delete some to connect more cards."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este tablero ya tiene el máximo de %@ conexiones. Elimina algunas para conectar más tarjetas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce tableau comporte déjà le maximum de %@ liens. Supprimez-en quelques-uns pour relier d’autres cartes."
+          }
+        }
+      }
     },
     "Este mural já tem o máximo de %@ traços de tinta. Apague alguns para desenhar mais." : {
-      "comment" : "Aviso ao desenhar: o limite de traços foi atingido. O valor é o limite, já formatado. «mural» é o quadro de cartões do app."
+      "comment" : "Aviso ao desenhar: o limite de traços foi atingido. O valor é o limite, já formatado. «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieses Board hat bereits das Maximum von %@ Tintenstrichen erreicht. Lösche einige, um weiterzuzeichnen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This board has reached the maximum of %@ ink strokes. Delete some to draw more."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este tablero ya tiene el máximo de %@ trazos de tinta. Elimina algunos para dibujar más."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce tableau comporte déjà le maximum de %@ traits d’encre. Supprimez-en quelques-uns pour continuer à dessiner."
+          }
+        }
+      }
     },
     "Este mural mudou em outro dispositivo. Atualize e tente novamente." : {
-      "comment" : "Erro do iCloud: conflito de versões. «mural» é o quadro de cartões do app."
+      "comment" : "Erro do iCloud: conflito de versões. «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieses Board wurde auf einem anderen Gerät geändert. Aktualisiere es und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This board changed on another device. Refresh and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este tablero cambió en otro dispositivo. Actualiza e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce tableau a été modifié sur un autre appareil. Actualisez et réessayez."
+          }
+        }
+      }
     },
     "Este mural não está mais disponível. Ele pode ter sido renomeado, promovido ou apagado." : {
-      "comment" : "Erro: o mural que se tentou abrir não existe mais. «Promovido» é um rascunho que virou mural salvo."
+      "comment" : "Erro: o mural que se tentou abrir não existe mais. «Promovido» é um rascunho que virou mural salvo.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieses Board ist nicht mehr verfügbar. Es wurde möglicherweise umbenannt, als Board gesichert oder gelöscht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This board is no longer available. It may have been renamed, saved as a board, or deleted."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este tablero ya no está disponible. Es posible que se haya renombrado, guardado como tablero o eliminado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce tableau n’est plus disponible. Il a peut-être été renommé, converti en tableau enregistré ou supprimé."
+          }
+        }
+      }
     },
     "Este tipo de arquivo não pode ser adicionado ao Buvard." : {
-      "comment" : "Erro ao importar: o tipo de arquivo não vira cartão."
+      "comment" : "Erro ao importar: o tipo de arquivo não vira cartão.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieser Dateityp kann nicht zu Buvard hinzugefügt werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This file type can’t be added to Buvard."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este tipo de archivo no se puede añadir a Buvard."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce type de fichier ne peut pas être ajouté à Buvard."
+          }
+        }
+      }
     },
     "Estes cartões já estão ligados neste sentido." : {
-      "comment" : "Aviso ao ligar cartões: já existe uma ligação entre eles nesse sentido."
+      "comment" : "Aviso ao ligar cartões: já existe uma ligação entre eles nesse sentido.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diese Karten sind in dieser Richtung bereits verbunden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "These cards are already connected in this direction."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Estas tarjetas ya están conectadas en este sentido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ces cartes sont déjà reliées dans ce sens."
+          }
+        }
+      }
     },
     "Falta um arquivo de mídia no pacote (%@)." : {
-      "comment" : "Erro ao importar: falta uma foto, vídeo ou áudio. O valor é o nome do arquivo."
+      "comment" : "Erro ao importar: falta uma foto, vídeo ou áudio. O valor é o nome do arquivo.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Im Paket fehlt eine Mediendatei (%@)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A media file is missing from the package (%@)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Falta un archivo multimedia en el paquete (%@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un fichier multimédia est manquant dans le paquet (%@)."
+          }
+        }
+      }
     },
     "Inicie sessão no iCloud para sincronizar os murais." : {
-      "comment" : "Erro do iCloud: a pessoa não está com a conta ativa. «mural» é o quadro de cartões do app."
+      "comment" : "Erro do iCloud: a pessoa não está com a conta ativa. «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Melde dich bei iCloud an, um Boards zu synchronisieren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sign in to iCloud to sync your boards."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Inicia sesión en iCloud para sincronizar los tableros."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Connectez-vous à iCloud pour synchroniser vos tableaux."
+          }
+        }
+      }
     },
     "Já existe um arquivo com esse nome." : {
-      "comment" : "Erro de gravação: já há um arquivo com o nome escolhido."
+      "comment" : "Erro de gravação: já há um arquivo com o nome escolhido.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Es existiert bereits eine Datei mit diesem Namen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A file with this name already exists."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ya existe un archivo con ese nombre."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un fichier portant ce nom existe déjà."
+          }
+        }
+      }
     },
     "Já existe um item nesse destino." : {
-      "comment" : "Erro ao gravar: o destino já está ocupado."
+      "comment" : "Erro ao gravar: o destino já está ocupado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An diesem Zielort existiert bereits ein Objekt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An item already exists at this destination."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ya existe un elemento en ese destino."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un élément existe déjà à cet emplacement."
+          }
+        }
+      }
     },
     "Já existe uma ligação neste sentido entre estes cartões." : {
-      "comment" : "Aviso ao inverter uma ligação: o par já tem uma ligação no sentido contrário."
+      "comment" : "Aviso ao inverter uma ligação: o par já tem uma ligação no sentido contrário.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zwischen diesen Karten besteht bereits eine Verbindung in dieser Richtung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A connector in this direction already exists between these cards."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ya existe una conexión en este sentido entre estas tarjetas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un lien existe déjà dans ce sens entre ces cartes."
+          }
+        }
+      }
     },
     "Juntar linhas" : {
-      "comment" : "Opção ao colar um texto: unir as linhas num parágrafo só."
+      "comment" : "Opção ao colar um texto: unir as linhas num parágrafo só.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zeilen zusammenführen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Join Lines"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Unir líneas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fusionner les lignes"
+          }
+        }
+      }
     },
     "Limpar espaços" : {
-      "comment" : "Opção ao colar um texto: tirar espaços e linhas em branco a mais."
+      "comment" : "Opção ao colar um texto: tirar espaços e linhas em branco a mais.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Leerzeichen bereinigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clean Up Whitespace"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Limpiar espacios"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nettoyer les espaces"
+          }
+        }
+      }
     },
     "Lista com marcadores" : {
-      "comment" : "Opção ao colar um texto: uma linha por item, com marcador."
+      "comment" : "Opção ao colar um texto: uma linha por item, com marcador.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aufzählungsliste"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bulleted List"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lista con viñetas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Liste à puces"
+          }
+        }
+      }
     },
     "Lista de tarefas" : {
-      "comment" : "Opção ao colar um texto: uma linha por tarefa, com caixa de seleção."
+      "comment" : "Opção ao colar um texto: uma linha por tarefa, com caixa de seleção.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Checkliste"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Checklist"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lista de tareas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Liste de tâches"
+          }
+        }
+      }
     },
     "Lista não guarda imagens nem cartões" : {
-      "comment" : "Dica de uma opção desligada ao colar: uma lista de tarefas não aceita imagens nem cartões dentro dela."
+      "comment" : "Dica de uma opção desligada ao colar: uma lista de tarefas não aceita imagens nem cartões dentro dela.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Checklisten können keine Bilder oder Karten enthalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Checklists can’t contain images or cards"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La lista de tareas no admite imágenes ni tarjetas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Une liste de tâches n’accepte ni images ni cartes"
+          }
+        }
+      }
     },
     "livro danificado ou incompleto" : {
-      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um livro EPUB que não foi importado."
+      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um livro EPUB que não foi importado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buch beschädigt oder unvollständig"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "damaged or incomplete book"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "libro dañado o incompleto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "livre endommagé ou incomplet"
+          }
+        }
+      }
     },
     "livro de layout fixo, que o Buvard ainda não abre" : {
-      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um livro EPUB que não foi importado."
+      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um livro EPUB que não foi importado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buch mit festem Layout, das Buvard noch nicht öffnen kann"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "fixed-layout book, which Buvard can’t open yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "libro de diseño fijo, que Buvard aún no abre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "livre à mise en page fixe, que Buvard n’ouvre pas encore"
+          }
+        }
+      }
     },
     "livro protegido" : {
-      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um livro EPUB que não foi importado (proteção DRM)."
+      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um livro EPUB que não foi importado (proteção DRM).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "kopiergeschütztes Buch"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "protected book"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "libro protegido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "livre protégé"
+          }
+        }
+      }
     },
     "Livros" : {
-      "comment" : "Nome do app Livros da Apple. Use o nome oficial do app no seu idioma."
+      "comment" : "Nome do app Livros da Apple. Use o nome oficial do app no seu idioma.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bücher"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Books"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Libros"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Livres"
+          }
+        }
+      }
     },
     "MAIÚSCULAS" : {
-      "comment" : "Opção ao colar um texto: passar tudo para maiúsculas. Escreva o nome com maiúsculas, como o resultado."
+      "comment" : "Opção ao colar um texto: passar tudo para maiúsculas. Escreva o nome com maiúsculas, como o resultado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "GROSSBUCHSTABEN"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "UPPERCASE"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "MAYÚSCULAS"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "MAJUSCULES"
+          }
+        }
+      }
     },
     "Mapas" : {
-      "comment" : "Nome do app Mapas da Apple. Use o nome oficial do app no seu idioma."
+      "comment" : "Nome do app Mapas da Apple. Use o nome oficial do app no seu idioma.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Karten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Maps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mapas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Plans"
+          }
+        }
+      }
     },
     "minúsculas" : {
-      "comment" : "Opção ao colar um texto: passar tudo para minúsculas. Escreva o nome com minúsculas, como o resultado."
+      "comment" : "Opção ao colar um texto: passar tudo para minúsculas. Escreva o nome com minúsculas, como o resultado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "kleinbuchstaben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "lowercase"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "minúsculas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "minuscules"
+          }
+        }
+      }
     },
     "não encontrado" : {
-      "comment" : "Lido em voz alta (VoiceOver) quando o arquivo ou a pasta de um cartão não existe mais.\nLido em voz alta (VoiceOver) quando o evento do Calendário de um cartão não existe mais."
+      "comment" : "Lido em voz alta (VoiceOver) quando o arquivo ou a pasta de um cartão não existe mais.\nLido em voz alta (VoiceOver) quando o evento do Calendário de um cartão não existe mais.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "nicht gefunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "not found"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "no encontrado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "introuvable"
+          }
+        }
+      }
     },
     "Não foi possível abrir o mural salvo. %@ Nada será gravado para não sobrescrevê-lo." : {
-      "comment" : "Aviso ao abrir um mural. O valor é o motivo, uma frase completa já traduzida. «mural» é o quadro de cartões do app."
+      "comment" : "Aviso ao abrir um mural. O valor é o motivo, uma frase completa já traduzida. «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das gesicherte Board konnte nicht geöffnet werden. %@ Es wird nichts gesichert, um es nicht zu überschreiben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t open the saved board. %@ Nothing will be saved to avoid overwriting it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo abrir el tablero guardado. %@ No se guardará nada para evitar sobrescribirlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’ouvrir le tableau enregistré. %@ Aucune modification ne sera enregistrée afin de ne pas l’écraser."
+          }
+        }
+      }
     },
     "Não foi possível abrir o mural salvo. Nada será gravado para não sobrescrevê-lo." : {
-      "comment" : "Aviso ao abrir um mural, sem motivo específico. «mural» é o quadro de cartões do app."
+      "comment" : "Aviso ao abrir um mural, sem motivo específico. «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das gesicherte Board konnte nicht geöffnet werden. Es wird nichts gesichert, um es nicht zu überschreiben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t open the saved board. Nothing will be saved to avoid overwriting it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo abrir el tablero guardado. No se guardará nada para evitar sobrescribirlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’ouvrir le tableau enregistré. Aucune modification ne sera enregistrée afin de ne pas l’écraser."
+          }
+        }
+      }
     },
     "Não foi possível acessar o arquivo." : {
-      "comment" : "Erro de arquivo genérico, sem motivo conhecido."
+      "comment" : "Erro de arquivo genérico, sem motivo conhecido.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auf die Datei konnte nicht zugegriffen werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t access the file."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo acceder al archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’accéder au fichier."
+          }
+        }
+      }
     },
     "Não foi possível acessar o conteúdo pela internet. Verifique a conexão e tente novamente." : {
-      "comment" : "Erro de rede: sem conexão ou servidor inacessível."
+      "comment" : "Erro de rede: sem conexão ou servidor inacessível.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Inhalte konnten nicht über das Internet abgerufen werden. Überprüfe deine Verbindung und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t access the content over the internet. Check your connection and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo acceder al contenido por internet. Comprueba la conexión e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’accéder au contenu sur Internet. Vérifiez votre connexion et réessayez."
+          }
+        }
+      }
     },
     "Não foi possível apagar as ligações: %@" : {
-      "comment" : "Aviso ao apagar ligações entre cartões. O valor é o motivo, uma frase completa já traduzida."
+      "comment" : "Aviso ao apagar ligações entre cartões. O valor é o motivo, uma frase completa já traduzida.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Verbindungen konnten nicht gelöscht werden: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t delete the connectors: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudieron eliminar las conexiones: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de supprimer les liens : %@"
+          }
+        }
+      }
     },
     "Não foi possível apagar as ligações: a persistência está suspensa." : {
-      "comment" : "Aviso: a gravação do mural está suspensa e por isso as ligações entre cartões não foram apagadas."
+      "comment" : "Aviso: a gravação do mural está suspensa e por isso as ligações entre cartões não foram apagadas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Verbindungen konnten nicht gelöscht werden: Das Sichern ist ausgesetzt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t delete the connectors: saving is suspended."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudieron eliminar las conexiones: el guardado está suspendido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de supprimer les liens : l’enregistrement du tableau est suspendu."
+          }
+        }
+      }
     },
     "Não foi possível apagar as ligações." : {
-      "comment" : "Aviso ao apagar ligações entre cartões, sem motivo específico."
+      "comment" : "Aviso ao apagar ligações entre cartões, sem motivo específico.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Verbindungen konnten nicht gelöscht werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t delete the connectors."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudieron eliminar las conexiones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de supprimer les liens."
+          }
+        }
+      }
     },
     "Não foi possível apagar o item: a persistência está suspensa. Nenhum arquivo foi removido." : {
-      "comment" : "Aviso: a gravação do mural está suspensa e por isso o cartão não foi apagado. «Item» é um cartão ou uma pasta."
+      "comment" : "Aviso: a gravação do mural está suspensa e por isso o cartão não foi apagado. «Item» é um cartão ou uma pasta.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Objekt konnte nicht gelöscht werden: Das Sichern ist ausgesetzt. Es wurden keine Dateien entfernt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t delete the item: saving is suspended. No files were removed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo eliminar el elemento: el guardado está suspendido. No se eliminó ningún archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de supprimer l’élément : l’enregistrement du tableau est suspendu. Aucun fichier n’a été supprimé."
+          }
+        }
+      }
     },
     "Não foi possível apagar o item. %@ Nenhum arquivo foi removido." : {
-      "comment" : "Aviso ao apagar um cartão ou pasta. O valor é o motivo, uma frase completa já traduzida."
+      "comment" : "Aviso ao apagar um cartão ou pasta. O valor é o motivo, uma frase completa já traduzida.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Objekt konnte nicht gelöscht werden. %@ Es wurden keine Dateien entfernt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t delete the item. %@ No files were removed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo eliminar el elemento. %@ No se eliminó ningún archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de supprimer l’élément. %@ Aucun fichier n’a été supprimé."
+          }
+        }
+      }
     },
     "Não foi possível apagar o item. Nenhum arquivo foi removido." : {
-      "comment" : "Aviso ao apagar um cartão ou pasta, sem motivo específico."
+      "comment" : "Aviso ao apagar um cartão ou pasta, sem motivo específico.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Objekt konnte nicht gelöscht werden. Es wurden keine Dateien entfernt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t delete the item. No files were removed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo eliminar el elemento. No se eliminó ningún archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de supprimer l’élément. Aucun fichier n’a été supprimé."
+          }
+        }
+      }
     },
     "Não foi possível apagar o texto livre: %@" : {
-      "comment" : "Aviso ao apagar um texto solto do mural. O valor é o motivo, uma frase completa já traduzida."
+      "comment" : "Aviso ao apagar um texto solto do mural. O valor é o motivo, uma frase completa já traduzida.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Freitext konnte nicht gelöscht werden: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t delete the free text: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo eliminar el texto libre: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de supprimer le texte libre : %@"
+          }
+        }
+      }
     },
     "Não foi possível apagar o texto livre: a persistência está suspensa." : {
-      "comment" : "Aviso: a gravação do mural está suspensa e por isso o texto solto não foi apagado. «Texto livre» é um texto posto direto no mural, fora de cartões."
+      "comment" : "Aviso: a gravação do mural está suspensa e por isso o texto solto não foi apagado. «Texto livre» é um texto posto direto no mural, fora de cartões.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Freitext konnte nicht gelöscht werden: Das Sichern ist ausgesetzt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t delete the free text: saving is suspended."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo eliminar el texto libre: el guardado está suspendido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de supprimer le texte libre : l’enregistrement du tableau est suspendu."
+          }
+        }
+      }
     },
     "Não foi possível apagar o texto livre." : {
-      "comment" : "Aviso ao apagar um texto solto do mural, sem motivo específico."
+      "comment" : "Aviso ao apagar um texto solto do mural, sem motivo específico.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Freitext konnte nicht gelöscht werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t delete the free text."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo eliminar el texto libre."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de supprimer le texte libre."
+          }
+        }
+      }
     },
     "Não foi possível apagar os traços: %@" : {
-      "comment" : "Aviso ao apagar traços de tinta. O valor é o motivo, uma frase completa já traduzida."
+      "comment" : "Aviso ao apagar traços de tinta. O valor é o motivo, uma frase completa já traduzida.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Striche konnten nicht gelöscht werden: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t delete the strokes: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudieron eliminar los trazos: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de supprimer les traits : %@"
+          }
+        }
+      }
     },
     "Não foi possível apagar os traços: a persistência está suspensa." : {
-      "comment" : "Aviso: a gravação do mural está suspensa e por isso os traços de tinta não foram apagados."
+      "comment" : "Aviso: a gravação do mural está suspensa e por isso os traços de tinta não foram apagados.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Striche konnten nicht gelöscht werden: Das Sichern ist ausgesetzt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t delete the strokes: saving is suspended."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudieron eliminar los trazos: el guardado está suspendido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de supprimer les traits : l’enregistrement du tableau est suspendu."
+          }
+        }
+      }
     },
     "Não foi possível apagar os traços." : {
-      "comment" : "Aviso ao apagar traços de tinta, sem motivo específico."
+      "comment" : "Aviso ao apagar traços de tinta, sem motivo específico.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Striche konnten nicht gelöscht werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t delete the strokes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudieron eliminar los trazos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de supprimer les traits."
+          }
+        }
+      }
     },
     "Não foi possível aplicar o que chegou do iCloud: a persistência está suspensa. Nenhum arquivo foi removido." : {
-      "comment" : "Aviso: a gravação do mural está suspensa e por isso as mudanças vindas do iCloud não foram aplicadas."
+      "comment" : "Aviso: a gravação do mural está suspensa e por isso as mudanças vindas do iCloud não foram aplicadas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Änderungen aus iCloud konnten nicht übernommen werden: Das Sichern ist ausgesetzt. Es wurden keine Dateien entfernt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t apply changes from iCloud: saving is suspended. No files were removed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudieron aplicar los cambios recibidos de iCloud: el guardado está suspendido. No se eliminó ningún archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’appliquer les modifications reçues d’iCloud : l’enregistrement du tableau est suspendu. Aucun fichier n’a été supprimé."
+          }
+        }
+      }
     },
     "Não foi possível aplicar o que chegou do iCloud. %@ Nenhum arquivo foi removido." : {
-      "comment" : "Aviso ao receber mudanças do iCloud. O valor é o motivo, uma frase completa já traduzida."
+      "comment" : "Aviso ao receber mudanças do iCloud. O valor é o motivo, uma frase completa já traduzida.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Änderungen aus iCloud konnten nicht übernommen werden. %@ Es wurden keine Dateien entfernt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t apply changes from iCloud. %@ No files were removed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudieron aplicar los cambios recibidos de iCloud. %@ No se eliminó ningún archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’appliquer les modifications reçues d’iCloud. %@ Aucun fichier n’a été supprimé."
+          }
+        }
+      }
     },
     "Não foi possível aplicar o que chegou do iCloud. Nenhum arquivo foi removido." : {
-      "comment" : "Aviso ao receber mudanças do iCloud, sem motivo específico."
+      "comment" : "Aviso ao receber mudanças do iCloud, sem motivo específico.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Änderungen aus iCloud konnten nicht übernommen werden. Es wurden keine Dateien entfernt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t apply changes from iCloud. No files were removed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudieron aplicar los cambios recibidos de iCloud. No se eliminó ningún archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’appliquer les modifications reçues d’iCloud. Aucun fichier n’a été supprimé."
+          }
+        }
+      }
     },
     "Não foi possível concluir a operação pela internet." : {
-      "comment" : "Erro de rede genérico, sem motivo conhecido."
+      "comment" : "Erro de rede genérico, sem motivo conhecido.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Vorgang konnte nicht über das Internet abgeschlossen werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t complete the network operation."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo completar la operación por internet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de terminer l’opération via Internet."
+          }
+        }
+      }
     },
     "Não foi possível concluir esta ação. Tente novamente." : {
-      "comment" : "Aviso genérico de erro, quando não há um motivo específico."
+      "comment" : "Aviso genérico de erro, quando não há um motivo específico.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diese Aktion konnte nicht abgeschlossen werden. Versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t complete this action. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo completar esta acción. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’effectuer cette action. Réessayez."
+          }
+        }
+      }
     },
     "Não foi possível desenhar: a persistência está suspensa." : {
-      "comment" : "Aviso: a gravação do mural está suspensa e por isso o desenho não foi aceito."
+      "comment" : "Aviso: a gravação do mural está suspensa e por isso o desenho não foi aceito.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Es konnte nicht gezeichnet werden: Das Sichern ist ausgesetzt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t draw: saving is suspended."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo dibujar: el guardado está suspendido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de dessiner : l’enregistrement du tableau est suspendu."
+          }
+        }
+      }
     },
     "Não foi possível gravar o mural sem os diagramas ilegíveis: %@" : {
-      "comment" : "Aviso ao descartar diagramas ilegíveis. O valor é o motivo, uma frase completa já traduzida. «mural» é o quadro de cartões do app."
+      "comment" : "Aviso ao descartar diagramas ilegíveis. O valor é o motivo, uma frase completa já traduzida. «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Board konnte nicht ohne die nicht lesbaren Diagramme gesichert werden: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t save the board without the unreadable diagrams: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo guardar el tablero sin los diagramas ilegibles: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’enregistrer le tableau sans les diagrammes illisibles : %@"
+          }
+        }
+      }
     },
     "Não foi possível gravar o mural sem os diagramas ilegíveis." : {
-      "comment" : "Aviso ao descartar diagramas ilegíveis, sem motivo específico. «mural» é o quadro de cartões do app."
+      "comment" : "Aviso ao descartar diagramas ilegíveis, sem motivo específico. «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Board konnte nicht ohne die nicht lesbaren Diagramme gesichert werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t save the board without the unreadable diagrams."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo guardar el tablero sin los diagramas ilegibles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’enregistrer le tableau sans les diagrammes illisibles."
+          }
+        }
+      }
     },
     "Não foi possível guardar o conteúdo colado." : {
-      "comment" : "Aviso ao colar uma imagem ou outro conteúdo que não pôde ser gravado."
+      "comment" : "Aviso ao colar uma imagem ou outro conteúdo que não pôde ser gravado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der eingefügte Inhalt konnte nicht gesichert werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t save the pasted content."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo guardar el contenido pegado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’enregistrer le contenu collé."
+          }
+        }
+      }
     },
     "Não foi possível importar: %@." : {
-      "comment" : "Aviso ao importar arquivos. O valor é a lista dos arquivos que falharam, separados por vírgula; cada um pode trazer o motivo entre parênteses."
+      "comment" : "Aviso ao importar arquivos. O valor é a lista dos arquivos que falharam, separados por vírgula; cada um pode trazer o motivo entre parênteses.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Import fehlgeschlagen: %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t import: %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo importar: %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’importer : %@."
+          }
+        }
+      }
     },
     "Não foi possível ler este livro: o arquivo EPUB está danificado ou incompleto." : {
-      "comment" : "Erro ao importar um livro EPUB danificado."
+      "comment" : "Erro ao importar um livro EPUB danificado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieses Buch konnte nicht gelesen werden: Die EPUB-Datei ist beschädigt oder unvollständig."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t read this book: the EPUB file is damaged or incomplete."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo leer este libro: el archivo EPUB está dañado o incompleto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de lire ce livre : le fichier EPUB est endommagé ou incomplet."
+          }
+        }
+      }
     },
     "não foi possível ler ou copiar o arquivo" : {
-      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um arquivo que não foi importado."
+      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um arquivo que não foi importado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Datei konnte nicht gelesen oder kopiert werden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "couldn’t read or copy the file"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "no se pudo leer ni copiar el archivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "impossible de lire ou de copier le fichier"
+          }
+        }
+      }
     },
     "Não foi possível ler ou gravar a biblioteca de murais." : {
-      "comment" : "Erro de leitura ou gravação da lista de murais."
+      "comment" : "Erro de leitura ou gravação da lista de murais.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Board-Bibliothek konnte nicht gelesen oder gesichert werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t read or write the board library."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo leer ni guardar la biblioteca de tableros."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de lire ou d’enregistrer la bibliothèque de tableaux."
+          }
+        }
+      }
     },
     "Não foi possível ler ou gravar o pacote." : {
-      "comment" : "Erro de leitura ou gravação de um pacote de mural."
+      "comment" : "Erro de leitura ou gravação de um pacote de mural.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket konnte nicht gelesen oder gesichert werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t read or write the package."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo leer ni guardar el paquete."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de lire ou d’enregistrer le paquet."
+          }
+        }
+      }
     },
     "Não foi possível ler ou gravar os arquivos do mural." : {
-      "comment" : "Erro de leitura ou gravação dos arquivos de um mural."
+      "comment" : "Erro de leitura ou gravação dos arquivos de um mural.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Dateien des Boards konnten nicht gelesen oder gesichert werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t read or write the board files."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudieron leer ni guardar los archivos del tablero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de lire ou d’enregistrer les fichiers du tableau."
+          }
+        }
+      }
     },
     "Não foi possível ligar os cartões: a persistência está suspensa." : {
-      "comment" : "Aviso: a gravação do mural está suspensa e por isso a ligação entre cartões não foi criada."
+      "comment" : "Aviso: a gravação do mural está suspensa e por isso a ligação entre cartões não foi criada.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Karten konnten nicht verbunden werden: Das Sichern ist ausgesetzt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t connect the cards: saving is suspended."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudieron conectar las tarjetas: el guardado está suspendido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de relier les cartes : l’enregistrement du tableau est suspendu."
+          }
+        }
+      }
     },
     "Não foi possível ligar os cartões: um deles não está mais no mural." : {
-      "comment" : "Aviso ao ligar cartões: um dos cartões foi apagado. «mural» é o quadro de cartões do app."
+      "comment" : "Aviso ao ligar cartões: um dos cartões foi apagado. «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Karten konnten nicht verbunden werden: Eine davon befindet sich nicht mehr auf dem Board."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t connect the cards: one of them is no longer on the board."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudieron conectar las tarjetas: una de ellas ya no está en el tablero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de relier les cartes : l’une d’elles n’est plus dans le tableau."
+          }
+        }
+      }
     },
     "Não foi possível limpar a tinta: %@" : {
-      "comment" : "Aviso ao limpar toda a tinta do mural. O valor é o motivo, uma frase completa já traduzida."
+      "comment" : "Aviso ao limpar toda a tinta do mural. O valor é o motivo, uma frase completa já traduzida.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Tinte konnte nicht entfernt werden: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t clear the ink: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo borrar la tinta: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’effacer l’encre : %@"
+          }
+        }
+      }
     },
     "Não foi possível limpar a tinta: a persistência está suspensa." : {
-      "comment" : "Aviso: a gravação do mural está suspensa e por isso a tinta não foi limpa."
+      "comment" : "Aviso: a gravação do mural está suspensa e por isso a tinta não foi limpa.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Tinte konnte nicht entfernt werden: Das Sichern ist ausgesetzt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t clear the ink: saving is suspended."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo borrar la tinta: el guardado está suspendido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’effacer l’encre : l’enregistrement du tableau est suspendu."
+          }
+        }
+      }
     },
     "Não foi possível limpar a tinta." : {
-      "comment" : "Aviso ao limpar toda a tinta do mural, sem motivo específico."
+      "comment" : "Aviso ao limpar toda a tinta do mural, sem motivo específico.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Tinte konnte nicht entfernt werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t clear the ink."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo borrar la tinta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’effacer l’encre."
+          }
+        }
+      }
     },
     "Não foi possível migrar o mural antigo." : {
-      "comment" : "Erro: um mural de formato antigo não pôde ser convertido."
+      "comment" : "Erro: um mural de formato antigo não pôde ser convertido.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das alte Board konnte nicht migriert werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t migrate the older board."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo migrar el tablero antiguo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de migrer l’ancien tableau."
+          }
+        }
+      }
     },
     "Não foi possível salvar o diagrama: %@" : {
-      "comment" : "Aviso ao gravar um diagrama. O valor é o motivo, uma frase completa já traduzida."
+      "comment" : "Aviso ao gravar um diagrama. O valor é o motivo, uma frase completa já traduzida.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Diagramm konnte nicht gesichert werden: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t save the diagram: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo guardar el diagrama: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’enregistrer le diagramme : %@"
+          }
+        }
+      }
     },
     "Não foi possível salvar o diagrama." : {
-      "comment" : "Aviso ao gravar um diagrama, sem motivo específico."
+      "comment" : "Aviso ao gravar um diagrama, sem motivo específico.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Diagramm konnte nicht gesichert werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t save the diagram."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo guardar el diagrama."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’enregistrer le diagramme."
+          }
+        }
+      }
     },
     "Não foi possível salvar o mural: %@" : {
-      "comment" : "Aviso ao gravar um mural. O valor é o motivo, uma frase completa já traduzida. «mural» é o quadro de cartões do app."
+      "comment" : "Aviso ao gravar um mural. O valor é o motivo, uma frase completa já traduzida. «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Board konnte nicht gesichert werden: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t save the board: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo guardar el tablero: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’enregistrer le tableau : %@"
+          }
+        }
+      }
     },
     "Não foi possível salvar o mural." : {
-      "comment" : "Aviso ao gravar um mural, sem motivo específico. «mural» é o quadro de cartões do app."
+      "comment" : "Aviso ao gravar um mural, sem motivo específico. «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Board konnte nicht gesichert werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t save the board."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo guardar el tablero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’enregistrer le tableau."
+          }
+        }
+      }
     },
     "Não foi possível sincronizar agora. Verifique a conexão e tente novamente." : {
-      "comment" : "Erro do iCloud: falha de rede ou serviço ocupado."
+      "comment" : "Erro do iCloud: falha de rede ou serviço ocupado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Synchronisierung ist derzeit nicht möglich. Überprüfe deine Verbindung und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t sync right now. Check your connection and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo sincronizar ahora. Comprueba la conexión e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de synchroniser pour le moment. Vérifiez votre connexion et réessayez."
+          }
+        }
+      }
     },
     "Não foi possível sincronizar este mural pelo iCloud." : {
-      "comment" : "Erro do iCloud genérico, sem motivo conhecido. «mural» é o quadro de cartões do app."
+      "comment" : "Erro do iCloud genérico, sem motivo conhecido. «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieses Board konnte nicht über iCloud synchronisiert werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t sync this board with iCloud."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo sincronizar este tablero con iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de synchroniser ce tableau via iCloud."
+          }
+        }
+      }
     },
     "Não foi possível tirar a localização do vídeo “%@”. Marque “Incluir a localização” para salvar mesmo assim." : {
-      "comment" : "Erro ao salvar uma cópia: a localização do vídeo não saiu. O valor é o nome do vídeo. «Incluir a localização» é o nome de uma opção na tela de salvar; use o mesmo texto dela."
+      "comment" : "Erro ao salvar uma cópia: a localização do vídeo não saiu. O valor é o nome do vídeo. «Incluir a localização» é o nome de uma opção na tela de salvar; use o mesmo texto dela.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Standort konnte nicht aus dem Video „%@“ entfernt werden. Aktiviere „Standort einschließen“, um es trotzdem zu sichern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t remove location data from the video “%@”. Select “Include Location” to save anyway."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo eliminar la ubicación del vídeo “%@”. Marca “Incluir la ubicación” para guardarlo de todos modos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de supprimer la localisation de la vidéo « %@ ». Cochez « Inclure la localisation » pour enregistrer malgré tout."
+          }
+        }
+      }
     },
     "Não foi possível tirar os dados da câmera ou a localização da imagem “%@”." : {
-      "comment" : "Erro ao salvar uma cópia: os dados de câmera e localização da imagem não saíram. O valor é o nome da imagem."
+      "comment" : "Erro ao salvar uma cópia: os dados de câmera e localização da imagem não saíram. O valor é o nome da imagem.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Kameradaten oder der Standort konnten nicht aus dem Bild „%@“ entfernt werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t remove camera or location data from the image “%@”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudieron eliminar los datos de la cámara ni la ubicación de la imagen “%@”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de supprimer les données de l’appareil photo ou la localisation de l’image « %@ »."
+          }
+        }
+      }
     },
     "Não há espaço suficiente para gravar o arquivo." : {
-      "comment" : "Erro de gravação: o disco está cheio."
+      "comment" : "Erro de gravação: o disco está cheio.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Es ist nicht genügend Speicherplatz vorhanden, um die Datei zu sichern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "There isn’t enough space to save the file."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No hay espacio suficiente para guardar el archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "L’espace disponible est insuffisant pour enregistrer le fichier."
+          }
+        }
+      }
     },
     "Nota adesiva não guarda imagens nem cartões" : {
-      "comment" : "Dica de uma opção desligada ao colar: uma nota adesiva não aceita imagens nem cartões dentro dela."
+      "comment" : "Dica de uma opção desligada ao colar: uma nota adesiva não aceita imagens nem cartões dentro dela.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Haftnotizen können keine Bilder oder Karten enthalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sticky notes can’t contain images or cards"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La nota adhesiva no admite imágenes ni tarjetas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Une note adhésive n’accepte ni images ni cartes"
+          }
+        }
+      }
     },
     "Notas" : {
-      "comment" : "Nome do app Notas da Apple. Use o nome oficial do app no seu idioma."
+      "comment" : "Nome do app Notas da Apple. Use o nome oficial do app no seu idioma.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Notizen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Notes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Notas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Notes"
+          }
+        }
+      }
     },
     "O acesso ao %@ está restrito neste Mac, por Tempo de Uso ou por um perfil de gerenciamento. Não dá para mudar por aqui; fale com quem administra o Mac." : {
-      "comment" : "Aviso quando um app não pode pedir uma permissão. O valor é o nome de um app (por exemplo, Apple Música ou app Calendário). «Tempo de Uso» é o recurso do macOS: use o nome oficial no seu idioma."
+      "comment" : "Aviso quando um app não pode pedir uma permissão. O valor é o nome de um app (por exemplo, Apple Música ou app Calendário). «Tempo de Uso» é o recurso do macOS: use o nome oficial no seu idioma.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Zugriff auf %@ ist auf diesem Mac durch Bildschirmzeit oder ein Verwaltungsprofil eingeschränkt. Dies lässt sich hier nicht ändern; wende dich an die Person, die diesen Mac verwaltet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Access to %@ is restricted on this Mac by Screen Time or a management profile. This can’t be changed here; contact the person who manages this Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El acceso a %@ está restringido en este Mac por Tiempo de uso o por un perfil de gestión. No se puede cambiar desde aquí; consulta con quien administra el Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "L’accès à %@ est restreint sur ce Mac par Temps d’écran ou par un profil de gestion. Ce réglage ne peut pas être modifié ici ; contactez la personne qui administre ce Mac."
+          }
+        }
+      }
     },
     "O arquivo “%@” não foi encontrado." : {
-      "comment" : "Erro ao importar: o arquivo escolhido não existe mais. O valor é o nome do arquivo."
+      "comment" : "Erro ao importar: o arquivo escolhido não existe mais. O valor é o nome do arquivo.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Datei „%@“ wurde nicht gefunden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The file “%@” couldn’t be found."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se encontró el archivo “%@”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le fichier « %@ » est introuvable."
+          }
+        }
+      }
     },
     "O arquivo %@ é grande demais (limite de %@)." : {
       "comment" : "Erro ao importar: arquivo acima do tamanho aceito. Os valores são o nome do arquivo e o limite, com a unidade (por exemplo, 50 MB).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Datei %1$@ ist zu groß (Limit: %2$@)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The file %1$@ is too large (limit: %2$@)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El archivo %1$@ es demasiado grande (límite de %2$@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le fichier %1$@ est trop volumineux (limite : %2$@)."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "new",
@@ -327,169 +2893,1599 @@
       }
     },
     "O arquivo é grande demais para ser lido." : {
-      "comment" : "Erro de arquivo: tamanho acima do aceito."
+      "comment" : "Erro de arquivo: tamanho acima do aceito.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Datei ist zu groß zum Lesen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The file is too large to read."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El archivo es demasiado grande para leerlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le fichier est trop volumineux pour être lu."
+          }
+        }
+      }
     },
     "O arquivo escolhido não é um pacote de mural." : {
-      "comment" : "Erro ao importar: o arquivo escolhido não é um mural."
+      "comment" : "Erro ao importar: o arquivo escolhido não é um mural.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die ausgewählte Datei ist kein Board-Paket."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The selected file isn’t a board package."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El archivo seleccionado no es un paquete de tablero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le fichier sélectionné n’est pas un paquet de tableau."
+          }
+        }
+      }
     },
     "O arquivo está ilegível ou danificado." : {
-      "comment" : "Erro de arquivo: o conteúdo não pôde ser lido."
+      "comment" : "Erro de arquivo: o conteúdo não pôde ser lido.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Datei ist nicht lesbar oder beschädigt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The file is unreadable or damaged."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El archivo es ilegible o está dañado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le fichier est illisible ou endommagé."
+          }
+        }
+      }
     },
     "o arquivo não foi encontrado" : {
-      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um arquivo que não foi importado."
+      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um arquivo que não foi importado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Datei wurde nicht gefunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "file not found"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "no se encontró el archivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "fichier introuvable"
+          }
+        }
+      }
     },
     "O arquivo não foi encontrado." : {
-      "comment" : "Erro de arquivo: o arquivo não existe mais."
+      "comment" : "Erro de arquivo: o arquivo não existe mais.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Datei wurde nicht gefunden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The file couldn’t be found."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se encontró el archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le fichier est introuvable."
+          }
+        }
+      }
     },
     "O Buvard não tem permissão para acessar este arquivo." : {
-      "comment" : "Erro de acesso: o app não tem permissão para um arquivo. «Buvard» é o nome do app."
+      "comment" : "Erro de acesso: o app não tem permissão para um arquivo. «Buvard» é o nome do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard hat keine Berechtigung, auf diese Datei zuzugreifen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard doesn’t have permission to access this file."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard no tiene permiso para acceder a este archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard n’a pas l’autorisation d’accéder à ce fichier."
+          }
+        }
+      }
     },
     "O caminho escolhido está fora da área permitida." : {
-      "comment" : "Erro ao importar: o arquivo está fora da pasta que o app pode ler."
+      "comment" : "Erro ao importar: o arquivo está fora da pasta que o app pode ler.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der ausgewählte Pfad liegt außerhalb des zulässigen Bereichs."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The selected path is outside the allowed location."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La ruta seleccionada está fuera del área permitida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le chemin sélectionné se trouve en dehors de la zone autorisée."
+          }
+        }
+      }
     },
     "O conteúdo do mural está ilegível." : {
-      "comment" : "Erro: o arquivo de conteúdo do mural está danificado."
+      "comment" : "Erro: o arquivo de conteúdo do mural está danificado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Inhalt des Boards ist nicht lesbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The board content is unreadable."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El contenido del tablero es ilegible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le contenu du tableau est illisible."
+          }
+        }
+      }
     },
     "O conteúdo do pacote está ilegível." : {
-      "comment" : "Erro ao importar: o conteúdo do mural está danificado."
+      "comment" : "Erro ao importar: o conteúdo do mural está danificado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Inhalt des Pakets ist nicht lesbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package content is unreadable."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El contenido del paquete es ilegible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le contenu du paquet est illisible."
+          }
+        }
+      }
     },
     "O conteúdo escolhido está vazio." : {
-      "comment" : "Erro ao importar: o texto ou arquivo escolhido não tem conteúdo."
+      "comment" : "Erro ao importar: o texto ou arquivo escolhido não tem conteúdo.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der ausgewählte Inhalt ist leer."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The selected content is empty."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El contenido seleccionado está vacío."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le contenu sélectionné est vide."
+          }
+        }
+      }
     },
     "O endereço informado não é válido." : {
-      "comment" : "Erro de rede: endereço da web inválido."
+      "comment" : "Erro de rede: endereço da web inválido.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die angegebene Adresse ist ungültig."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The provided address isn’t valid."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La dirección indicada no es válida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "L’adresse indiquée n’est pas valide."
+          }
+        }
+      }
     },
     "O espaço disponível no iCloud foi excedido." : {
-      "comment" : "Erro do iCloud: cota de armazenamento esgotada."
+      "comment" : "Erro do iCloud: cota de armazenamento esgotada.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der verfügbare iCloud-Speicher wurde überschritten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Your iCloud storage limit has been exceeded."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se superó el espacio disponible en iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "L’espace disponible sur iCloud a été dépassé."
+          }
+        }
+      }
     },
     "O estado da biblioteca de murais está ilegível." : {
-      "comment" : "Erro: o arquivo da biblioteca de murais está danificado."
+      "comment" : "Erro: o arquivo da biblioteca de murais está danificado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Zustand der Board-Bibliothek ist nicht lesbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The board library state is unreadable."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El estado de la biblioteca de tableros es ilegible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "L’état de la bibliothèque de tableaux est illisible."
+          }
+        }
+      }
     },
     "O estado visual deste mural vem de uma versão mais nova do Buvard (formato %lld)." : {
-      "comment" : "Erro: a posição e o zoom guardados vêm de uma versão mais nova do app. O valor é o número do formato do arquivo."
+      "comment" : "Erro: a posição e o zoom guardados vêm de uma versão mais nova do app. O valor é o número do formato do arquivo.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Ansichtszustand dieses Boards stammt aus einer neueren Version von Buvard (Format %lld)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This board’s view state is from a newer version of Buvard (format %lld)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El estado visual de este tablero proviene de una versión más reciente de Buvard (formato %lld)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "L’état d’affichage de ce tableau provient d’une version plus récente de Buvard (format %lld)."
+          }
+        }
+      }
     },
     "O identificador do mural é inválido." : {
-      "comment" : "Erro: o identificador interno do mural não vale."
+      "comment" : "Erro: o identificador interno do mural não vale.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Board-Kennung ist ungültig."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The board identifier isn’t valid."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El identificador del tablero no es válido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "L’identifiant du tableau n’est pas valide."
+          }
+        }
+      }
     },
     "O mural “%@” está incompleto ou danificado." : {
-      "comment" : "Erro: o pacote de um mural não pode ser lido. O valor é o nome do mural."
+      "comment" : "Erro: o pacote de um mural não pode ser lido. O valor é o nome do mural.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Board „%@“ ist unvollständig oder beschädigt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The board “%@” is incomplete or damaged."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El tablero “%@” está incompleto o dañado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le tableau « %@ » est incomplet ou endommagé."
+          }
+        }
+      }
     },
     "O mural está sendo salvo. Tente de novo em instantes." : {
-      "comment" : "Erro: o mural está em gravação."
+      "comment" : "Erro: o mural está em gravação.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Board wird gerade gesichert. Versuche es in einem Moment erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The board is currently being saved. Try again in a moment."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El tablero se está guardando. Inténtalo de nuevo en unos instantes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le tableau est en cours d’enregistrement. Réessayez dans quelques instants."
+          }
+        }
+      }
     },
     "O mural mudou enquanto a alteração era aplicada. Tente de novo." : {
-      "comment" : "Erro: o mural mudou durante uma alteração."
+      "comment" : "Erro: o mural mudou durante uma alteração.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Board wurde geändert, während die Bearbeitung übernommen wurde. Versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The board was modified while applying the change. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El tablero cambió mientras se aplicaba la modificación. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le tableau a changé pendant l’application de la modification. Réessayez."
+          }
+        }
+      }
     },
     "O mural não foi encontrado." : {
-      "comment" : "Erro: o mural não existe no disco."
+      "comment" : "Erro: o mural não existe no disco.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Board wurde nicht gefunden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The board couldn’t be found."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se encontró el tablero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le tableau est introuvable."
+          }
+        }
+      }
     },
     "O mural salvo está ilegível e não pôde ser guardado à parte. Nada será gravado até isso ser resolvido." : {
-      "comment" : "Aviso ao abrir: o arquivo do mural está danificado e nem pôde ser posto de lado. «mural» é o quadro de cartões do app."
+      "comment" : "Aviso ao abrir: o arquivo do mural está danificado e nem pôde ser posto de lado. «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das gesicherte Board ist nicht lesbar und konnte nicht separat abgelegt werden. Bis dies behoben ist, wird nichts gesichert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The saved board is unreadable and couldn’t be set aside. Nothing will be saved until this is resolved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El tablero guardado es ilegible y no se pudo guardar aparte. No se guardará nada hasta que se resuelva."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le tableau enregistré est illisible et n’a pas pu être mis de côté. Aucune modification ne sera enregistrée tant que ce problème ne sera pas résolu."
+          }
+        }
+      }
     },
     "O mural salvo estava ilegível e foi guardado como %@. Um mural novo foi criado." : {
-      "comment" : "Aviso ao abrir: o arquivo do mural estava danificado e foi posto de lado. O valor é o novo nome desse arquivo. «mural» é o quadro de cartões do app."
+      "comment" : "Aviso ao abrir: o arquivo do mural estava danificado e foi posto de lado. O valor é o novo nome desse arquivo. «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das gesicherte Board war nicht lesbar und wurde als %@ abgelegt. Ein neues Board wurde erstellt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The saved board was unreadable and was set aside as %@. A new board was created."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El tablero guardado era ilegible y se conservó como %@. Se creó un tablero nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le tableau enregistré était illisible et a été conservé sous le nom %@. Un nouveau tableau a été créé."
+          }
+        }
+      }
     },
     "O nome do arquivo não é válido." : {
-      "comment" : "Erro de arquivo: nome recusado pelo sistema."
+      "comment" : "Erro de arquivo: nome recusado pelo sistema.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Dateiname ist ungültig."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The filename isn’t valid."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El nombre del archivo no es válido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le nom du fichier n’est pas valide."
+          }
+        }
+      }
     },
     "O nome do mural não pode ter “%@”, que o macOS não aceita em nomes de arquivo." : {
-      "comment" : "Aviso sob o campo do nome de um mural. O valor é o caractere proibido (: ou /). «mural» é o quadro de cartões do app."
+      "comment" : "Aviso sob o campo do nome de um mural. O valor é o caractere proibido (: ou /). «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Name des Boards darf „%@“ nicht enthalten, da macOS dieses Zeichen in Dateinamen nicht erlaubt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The board name can’t contain “%@”, which macOS doesn’t allow in filenames."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El nombre del tablero no puede contener “%@”, ya que macOS no lo permite en nombres de archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le nom du tableau ne peut pas contenir « %@ », que macOS n’accepte pas dans les noms de fichier."
+          }
+        }
+      }
     },
     "O nome do mural não pode ter quebras de linha nem caracteres invisíveis." : {
-      "comment" : "Aviso sob o campo do nome de um mural. «mural» é o quadro de cartões do app."
+      "comment" : "Aviso sob o campo do nome de um mural. «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Name des Boards darf keine Zeilenumbrüche oder unsichtbaren Zeichen enthalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The board name can’t contain line breaks or invisible characters."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El nombre del tablero no puede contener saltos de línea ni caracteres invisibles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le nom du tableau ne peut pas contenir de sauts de ligne ni de caractères invisibles."
+          }
+        }
+      }
     },
     "O pacote contém pastas dentro de Items, o que não é permitido." : {
-      "comment" : "Erro ao importar: «Items» é o nome de uma pasta interna do pacote e não se traduz."
+      "comment" : "Erro ao importar: «Items» é o nome de uma pasta interna do pacote e não se traduz.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket enthält Ordner in Items, was nicht zulässig ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package contains folders inside Items, which isn’t allowed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete contiene carpetas dentro de Items, lo cual no está permitido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet contient des dossiers dans Items, ce qui n’est pas autorisé."
+          }
+        }
+      }
     },
     "O pacote contém um atalho (link simbólico), o que não é permitido." : {
-      "comment" : "Erro ao importar: o pacote tem um atalho de arquivo, que o app recusa por segurança."
+      "comment" : "Erro ao importar: o pacote tem um atalho de arquivo, que o app recusa por segurança.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket enthält eine Verknüpfung (symbolischer Link), was nicht zulässig ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package contains a symbolic link, which isn’t allowed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete contiene un enlace simbólico, lo cual no está permitido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet contient un lien symbolique, ce qui n’est pas autorisé."
+          }
+        }
+      }
     },
     "O pacote é grande demais (limite de %@)." : {
-      "comment" : "Erro ao importar: o mural inteiro passa do tamanho aceito. O valor é o limite, com a unidade (por exemplo, 500 MB)."
+      "comment" : "Erro ao importar: o mural inteiro passa do tamanho aceito. O valor é o limite, com a unidade (por exemplo, 500 MB).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket ist zu groß (Limit: %@)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package is too large (limit: %@)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete es demasiado grande (límite de %@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet est trop volumineux (limite : %@)."
+          }
+        }
+      }
     },
     "O pacote está incompleto ou contém um item inesperado (%@)." : {
-      "comment" : "Erro ao importar: falta um item ou sobra um item que não pertence ao mural. O valor é o nome do item."
+      "comment" : "Erro ao importar: falta um item ou sobra um item que não pertence ao mural. O valor é o nome do item.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket ist unvollständig oder enthält ein unerwartetes Objekt (%@)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package is incomplete or contains an unexpected item (%@)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete está incompleto o contiene un elemento inesperado (%@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet est incomplet ou contient un élément inattendu (%@)."
+          }
+        }
+      }
     },
     "O pacote foi criado por uma versão mais nova do Buvard (formato %lld)." : {
-      "comment" : "Erro ao importar: o pacote vem de uma versão mais nova do app. O valor é o número do formato do arquivo."
+      "comment" : "Erro ao importar: o pacote vem de uma versão mais nova do app. O valor é o número do formato do arquivo.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket wurde mit einer neueren Version von Buvard erstellt (Format %lld)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package was created by a newer version of Buvard (format %lld)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete se creó con una versión más reciente de Buvard (formato %lld)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet a été créé par une version plus récente de Buvard (format %lld)."
+          }
+        }
+      }
     },
     "O pacote tem cartões demais (limite de %@)." : {
-      "comment" : "Erro ao importar: mais cartões que o aceito. O valor é o máximo de cartões."
+      "comment" : "Erro ao importar: mais cartões que o aceito. O valor é o máximo de cartões.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket enthält zu viele Karten (Limit: %@)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package has too many cards (limit: %@)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete tiene demasiadas tarjetas (límite de %@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet contient trop de cartes (limite : %@)."
+          }
+        }
+      }
     },
     "O pacote tem cartões repetidos." : {
-      "comment" : "Erro ao importar: dois cartões com o mesmo identificador."
+      "comment" : "Erro ao importar: dois cartões com o mesmo identificador.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket enthält doppelte Karten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package contains duplicate cards."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete tiene tarjetas duplicadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet contient des cartes en double."
+          }
+        }
+      }
     },
     "O pacote tem textos soltos demais (limite de %@)." : {
-      "comment" : "Erro ao importar: mais textos soltos (fora de cartões) que o aceito. O valor é o máximo."
+      "comment" : "Erro ao importar: mais textos soltos (fora de cartões) que o aceito. O valor é o máximo.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket enthält zu viele Freitexte (Limit: %@)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package has too many free text items (limit: %@)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete tiene demasiados textos libres (límite de %@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet contient trop de textes libres (limite : %@)."
+          }
+        }
+      }
     },
     "O pacote tem um arquivo que nenhum cartão usa (%@)." : {
-      "comment" : "Erro ao importar: sobrou um arquivo sem cartão. O valor é o nome do arquivo."
+      "comment" : "Erro ao importar: sobrou um arquivo sem cartão. O valor é o nome do arquivo.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket enthält eine Datei, die von keiner Karte verwendet wird (%@)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package contains a file that isn’t used by any card (%@)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete tiene un archivo que ninguna tarjeta usa (%@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet contient un fichier qu’aucune carte n’utilise (%@)."
+          }
+        }
+      }
     },
     "O pacote tem um cartão com posição inválida." : {
-      "comment" : "Erro ao importar: a posição de um cartão está fora do que o app aceita."
+      "comment" : "Erro ao importar: a posição de um cartão está fora do que o app aceita.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket enthält eine Karte mit ungültiger Position."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package contains a card with an invalid position."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete tiene una tarjeta con una posición no válida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet contient une carte dont la position n’est pas valide."
+          }
+        }
+      }
     },
     "O pacote tem um cartão com texto grande demais." : {
-      "comment" : "Erro ao importar: um cartão tem texto acima do tamanho aceito."
+      "comment" : "Erro ao importar: um cartão tem texto acima do tamanho aceito.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket enthält eine Karte mit zu langem Text."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package contains a card with text that is too large."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete tiene una tarjeta con texto demasiado largo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet contient une carte dont le texte est trop long."
+          }
+        }
+      }
     },
     "O pacote tem um cartão de app inválido." : {
-      "comment" : "Erro ao importar: um cartão que abre um app da Apple está danificado."
+      "comment" : "Erro ao importar: um cartão que abre um app da Apple está danificado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket enthält eine ungültige App-Karte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package contains an invalid app card."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete tiene una tarjeta de app no válida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet contient une carte d’app non valide."
+          }
+        }
+      }
     },
     "O pacote tem um cartão de contato inválido." : {
-      "comment" : "Erro ao importar: um cartão de contato está danificado."
+      "comment" : "Erro ao importar: um cartão de contato está danificado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket enthält eine ungültige Kontaktkarte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package contains an invalid contact card."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete tiene una tarjeta de contacto no válida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet contient une carte de contact non valide."
+          }
+        }
+      }
     },
     "O pacote tem um cartão de lembrete inválido." : {
-      "comment" : "Erro ao importar: um cartão de lembrete está danificado."
+      "comment" : "Erro ao importar: um cartão de lembrete está danificado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket enthält eine ungültige Erinnerungskarte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package contains an invalid reminder card."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete tiene una tarjeta de recordatorio no válida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet contient une carte de rappel non valide."
+          }
+        }
+      }
     },
     "O pacote tem um cartão de música inválido." : {
-      "comment" : "Erro ao importar: um cartão de música está danificado."
+      "comment" : "Erro ao importar: um cartão de música está danificado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket enthält eine ungültige Musikkarte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package contains an invalid music card."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete tiene una tarjeta de música no válida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet contient une carte de musique non valide."
+          }
+        }
+      }
     },
     "O pacote tem um cartão de referência a arquivo inválido." : {
-      "comment" : "Erro ao importar: um cartão que aponta para um arquivo do Mac está danificado."
+      "comment" : "Erro ao importar: um cartão que aponta para um arquivo do Mac está danificado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket enthält eine ungültige Dateireferenz."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package contains an invalid file reference card."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete tiene una tarjeta de referencia a archivo no válida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet contient une carte de référence de fichier non valide."
+          }
+        }
+      }
     },
     "O pacote tem um cartão dentro de uma pasta que não existe." : {
-      "comment" : "Erro ao importar: um cartão aponta para uma pasta que não está no mural."
+      "comment" : "Erro ao importar: um cartão aponta para uma pasta que não está no mural.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket enthält eine Karte in einem nicht vorhandenen Ordner."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package contains a card inside a folder that doesn’t exist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete tiene una tarjeta dentro de una carpeta que no existe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet contient une carte placée dans un dossier qui n’existe pas."
+          }
+        }
+      }
     },
     "O pacote tem um nome de arquivo inválido." : {
-      "comment" : "Erro ao importar: o nome de um arquivo do pacote não é aceito."
+      "comment" : "Erro ao importar: o nome de um arquivo do pacote não é aceito.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket enthält einen ungültigen Dateinamen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package contains an invalid filename."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete tiene un nombre de archivo no válido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet contient un nom de fichier non valide."
+          }
+        }
+      }
     },
     "O tipo de um arquivo do pacote não combina com o cartão." : {
-      "comment" : "Erro ao importar: por exemplo, uma foto num cartão de vídeo."
+      "comment" : "Erro ao importar: por exemplo, uma foto num cartão de vídeo.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Typ einer Datei im Paket passt nicht zur Karte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A file in the package doesn’t match its card type."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El tipo de un archivo del paquete no coincide con la tarjeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le type d’un fichier du paquet ne correspond pas à la carte."
+          }
+        }
+      }
     },
     "O volume permite apenas leitura. Escolha outro local para gravar o arquivo." : {
-      "comment" : "Erro de gravação: o volume só permite leitura."
+      "comment" : "Erro de gravação: o volume só permite leitura.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Volume ist schreibgeschützt. Wähle einen anderen Speicherort für die Datei."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The volume is read-only. Choose another location to save the file."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El volumen es de solo lectura. Elige otra ubicación para guardar el archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le volume est en lecture seule. Choisissez un autre emplacement pour enregistrer le fichier."
+          }
+        }
+      }
     },
     "Ocorreu uma falha simulada." : {
-      "comment" : "Erro de teste, provocado de propósito."
+      "comment" : "Erro de teste, provocado de propósito.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ein simulierter Fehler ist aufgetreten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A simulated failure occurred."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se produjo un error simulado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Une erreur simulée s’est produite."
+          }
+        }
+      }
     },
     "Os arquivos encontrados pertencem a outro mural." : {
-      "comment" : "Erro: os arquivos lidos são de outro mural."
+      "comment" : "Erro: os arquivos lidos são de outro mural.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die gefundenen Dateien gehören zu einem anderen Board."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The files found belong to another board."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los archivos encontrados pertenecen a otro tablero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les fichiers trouvés appartiennent à un autre tableau."
+          }
+        }
+      }
     },
     "Pasta" : {
-      "comment" : "Lido em voz alta (VoiceOver): o cartão aponta para uma pasta do Mac."
+      "comment" : "Lido em voz alta (VoiceOver): o cartão aponta para uma pasta do Mac.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ordner"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Folder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Carpeta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dossier"
+          }
+        }
+      }
     },
     "sem conteúdo" : {
-      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um arquivo que não foi importado."
+      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um arquivo que não foi importado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ohne Inhalt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "no content"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "sin contenido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "sans contenu"
+          }
+        }
+      }
     },
     "Sem título" : {
-      "comment" : "Nome mostrado no sumário de uma nota para um título vazio."
+      "comment" : "Nome mostrado no sumário de uma nota para um título vazio.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ohne Titel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Untitled"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sin título"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sans titre"
+          }
+        }
+      }
     },
     "Tempo" : {
-      "comment" : "Nome do app Tempo (previsão do tempo) da Apple. Use o nome oficial do app no seu idioma."
+      "comment" : "Nome do app Tempo (previsão do tempo) da Apple. Use o nome oficial do app no seu idioma.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wetter"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Weather"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tiempo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Météo"
+          }
+        }
+      }
     },
     "tipo de arquivo não aceito" : {
-      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um arquivo que não foi importado."
+      "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um arquivo que não foi importado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "nicht unterstützter Dateityp"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "unsupported file type"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "tipo de archivo no admitido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "type de fichier non pris en charge"
+          }
+        }
+      }
     },
     "Um arquivo de mídia do mural está faltando (%@)." : {
-      "comment" : "Erro: falta uma foto, vídeo ou áudio de um cartão. O valor é o nome do arquivo."
+      "comment" : "Erro: falta uma foto, vídeo ou áudio de um cartão. O valor é o nome do arquivo.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eine Mediendatei des Boards fehlt (%@)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A media file is missing from the board (%@)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Falta un archivo multimedia del tablero (%@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un fichier multimédia du tableau est manquant (%@)."
+          }
+        }
+      }
     },
     "Um cartão não pode ser ligado a ele mesmo." : {
-      "comment" : "Aviso ao ligar cartões: origem e destino são o mesmo cartão."
+      "comment" : "Aviso ao ligar cartões: origem e destino são o mesmo cartão.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eine Karte kann nicht mit sich selbst verbunden werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A card can’t be connected to itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Una tarjeta no se puede conectar consigo misma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Une carte ne peut pas être reliée à elle-même."
+          }
+        }
+      }
     },
     "Uma versão mais nova deste mural já foi salva; a alteração antiga foi descartada." : {
-      "comment" : "Erro: uma gravação atrasada foi recusada."
+      "comment" : "Erro: uma gravação atrasada foi recusada.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eine neuere Version dieses Boards wurde bereits gesichert; die ältere Änderung wurde verworfen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A newer version of this board has already been saved; the older change was discarded."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ya se guardó una versión más reciente de este tablero; se descartó el cambio anterior."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Une version plus récente de ce tableau a déjà été enregistrée ; l’ancienne modification a été écartée."
+          }
+        }
+      }
     },
     "Você não tem permissão para acessar este mural no iCloud." : {
-      "comment" : "Erro do iCloud: permissão negada num mural compartilhado. «mural» é o quadro de cartões do app."
+      "comment" : "Erro do iCloud: permissão negada num mural compartilhado. «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Du hast keine Berechtigung, auf dieses Board in iCloud zuzugreifen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "You don’t have permission to access this board in iCloud."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No tienes permiso para acceder a este tablero en iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vous n’avez pas l’autorisation d’accéder à ce tableau sur iCloud."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

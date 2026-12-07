@@ -4,6 +4,42 @@
     "Abrir mural no ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Board in ${applicationName} öffnen",
+              "${target} in ${applicationName} öffnen"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Open a board in ${applicationName}",
+              "Open ${target} in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Abrir tablero en ${applicationName}",
+              "Abrir ${target} en ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Ouvrir un tableau dans ${applicationName}",
+              "Ouvrir ${target} dans ${applicationName}"
+            ]
+          }
+        },
         "pt-BR" : {
           "stringSet" : {
             "state" : "new",
@@ -18,6 +54,42 @@
     "Novo mural no ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Neues Board in ${applicationName}",
+              "Board in ${applicationName} erstellen"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "New board in ${applicationName}",
+              "Create a board in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Nuevo tablero en ${applicationName}",
+              "Crear tablero en ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Nouveau tableau dans ${applicationName}",
+              "Créer un tableau dans ${applicationName}"
+            ]
+          }
+        },
         "pt-BR" : {
           "stringSet" : {
             "state" : "new",
