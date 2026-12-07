@@ -273,10 +273,62 @@
 
     },
     "%lld arquivos ignorados (não são áudio)" : {
-      "comment" : "Quantidade de arquivos arrastados que não são áudio"
+      "comment" : "Quantidade de arquivos arrastados que não são áudio",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld arquivo ignorado (não é áudio)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld arquivos ignorados (não são áudio)"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld arquivos ignorados (não são áudio)"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld atalhos já estavam no mural ou têm o mesmo nome de outro." : {
-      "comment" : "Quantidade de atalhos ignorados porque já existem ou têm um nome repetido"
+      "comment" : "Quantidade de atalhos ignorados porque já existem ou têm um nome repetido",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld atalho já estava no mural ou tem o mesmo nome de outro."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld atalhos já estavam no mural ou têm o mesmo nome de outro."
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld atalhos já estavam no mural ou têm o mesmo nome de outro."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld áudios" : {
       "comment" : "Contagem de áudios; o valor é a quantidade\nRótulo acessível de áudios; singular: 1 áudio; plural: N áudios",
@@ -376,7 +428,32 @@
       }
     },
     "%lld concluídos ocultos" : {
-
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld concluído oculto"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld concluídos ocultos"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld concluídos ocultos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld contatos" : {
       "comment" : "Contagem de contatos; o valor é a quantidade\nRótulo acessível de contatos; singular: 1 contato; plural: N contatos",
@@ -439,7 +516,33 @@
       }
     },
     "%lld diagramas" : {
-      "comment" : "Resumo do mural; singular: 1 diagrama; plural: N diagramas"
+      "comment" : "Resumo do mural; singular: 1 diagrama; plural: N diagramas",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld diagrama"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld diagramas"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld diagramas"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld diagramas não puderam ser lidos" : {
       "comment" : "Aviso do mural; o valor é quantos diagramas não puderam ser lidos",
@@ -500,10 +603,62 @@
       }
     },
     "%lld fotos" : {
-      "comment" : "Rótulo acessível de fotos; singular: 1 foto; plural: N fotos"
+      "comment" : "Rótulo acessível de fotos; singular: 1 foto; plural: N fotos",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld foto"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld fotos"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld fotos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld graus" : {
-      "comment" : "Valor falado do matiz do tema, em graus."
+      "comment" : "Valor falado do matiz do tema, em graus.",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld grau"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld graus"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld graus"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld imagens" : {
       "comment" : "Contagem de imagens; o valor é a quantidade",
@@ -568,8 +723,62 @@
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld itens e %2$lld textos livres"
+            "state" : "translated",
+            "value" : "%#@itens@ e %#@textos@"
+          },
+          "substitutions" : {
+            "itens" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg item"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg itens"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg itens"
+                    }
+                  }
+                }
+              }
+            },
+            "textos" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg texto livre"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg textos livres"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg textos livres"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -579,8 +788,62 @@
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld itens em %2$lld pastas"
+            "state" : "translated",
+            "value" : "%#@itens@ em %#@pastas@"
+          },
+          "substitutions" : {
+            "itens" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg item"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg itens"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg itens"
+                    }
+                  }
+                }
+              }
+            },
+            "pastas" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg pasta"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg pastas"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg pastas"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -590,8 +853,88 @@
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld itens em %2$lld pastas e %3$lld textos livres"
+            "state" : "translated",
+            "value" : "%#@itens@ em %#@pastas@ e %#@textos@"
+          },
+          "substitutions" : {
+            "itens" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg item"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg itens"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg itens"
+                    }
+                  }
+                }
+              }
+            },
+            "pastas" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg pasta"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg pastas"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg pastas"
+                    }
+                  }
+                }
+              }
+            },
+            "textos" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg texto livre"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg textos livres"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg textos livres"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -713,7 +1056,32 @@
       }
     },
     "%lld marcados em outros calendários" : {
-
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld marcado em outros calendários"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld marcados em outros calendários"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld marcados em outros calendários"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld murais" : {
       "comment" : "Contagem acessível de murais na seção; count é a quantidade de itens\nContagem de murais mostrados na galeria\nResumo da busca: o valor é a quantidade de murais com resultados\nResumo da quantidade de murais na barra lateral",
@@ -749,8 +1117,36 @@
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld murais · %2$@ no iCloud"
+            "state" : "translated",
+            "value" : "%#@murais@ · %2$@ no iCloud"
+          },
+          "substitutions" : {
+            "murais" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg mural"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg murais"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg murais"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -760,20 +1156,126 @@
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld murais com “%2$@”"
+            "state" : "translated",
+            "value" : "%#@murais@ com “%2$@”"
+          },
+          "substitutions" : {
+            "murais" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg mural"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg murais"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg murais"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
     },
     "%lld murais com os filtros" : {
-      "comment" : "Título da galeria filtrada; count é a quantidade de murais mostrados"
+      "comment" : "Título da galeria filtrada; count é a quantidade de murais mostrados",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mural com os filtros"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld murais com os filtros"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld murais com os filtros"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld murais e os dados da biblioteca não puderam ser lidos" : {
-      "comment" : "Alerta de murais ilegíveis e dos dados da biblioteca; boards é a quantidade"
+      "comment" : "Alerta de murais ilegíveis e dos dados da biblioteca; boards é a quantidade",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mural e os dados da biblioteca não puderam ser lidos"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld murais e os dados da biblioteca não puderam ser lidos"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld murais e os dados da biblioteca não puderam ser lidos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld murais não puderam ser lidos" : {
-      "comment" : "Alerta de murais ilegíveis; boards é a quantidade"
+      "comment" : "Alerta de murais ilegíveis; boards é a quantidade",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mural não pôde ser lido"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld murais não puderam ser lidos"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld murais não puderam ser lidos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld músicas" : {
       "comment" : "Contagem de cartões de música; o valor é a quantidade\nRótulo acessível de músicas; singular: 1 música; plural: N músicas",
@@ -985,10 +1487,62 @@
       }
     },
     "%lld selecionados" : {
-      "comment" : "Quantidade de cartões marcados; one 1 selecionado, other N selecionados"
+      "comment" : "Quantidade de cartões marcados; one 1 selecionado, other N selecionados",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld selecionado"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld selecionados"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld selecionados"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld textos livres" : {
-      "comment" : "Resumo de textos livres no mural; quantidade: one 1 texto livre, other N textos livres"
+      "comment" : "Resumo de textos livres no mural; quantidade: one 1 texto livre, other N textos livres",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld texto livre"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld textos livres"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld textos livres"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld traços" : {
       "comment" : "Fala: quantos traços de tinta o mural tem; o valor é a contagem",
@@ -1537,8 +2091,36 @@
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "Amostra do tema: matiz %1$lld graus, saturação %2$@, profundidade %3$@"
+            "state" : "translated",
+            "value" : "Amostra do tema: matiz %#@graus@, saturação %2$@, profundidade %3$@"
+          },
+          "substitutions" : {
+            "graus" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg grau"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg graus"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg graus"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -1580,7 +2162,33 @@
       "comment" : "Confirmação para apagar um mural deste Mac"
     },
     "Apagar %lld cartões?" : {
-      "comment" : "Confirmação de exclusão; valor: quantidade de cartões marcados"
+      "comment" : "Confirmação de exclusão; valor: quantidade de cartões marcados",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apagar %lld cartão?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apagar %lld cartões?"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apagar %lld cartões?"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Apagar a pasta “%@”?" : {
       "comment" : "Confirmação para apagar uma pasta de murais"
@@ -3532,8 +4140,36 @@
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "matiz %1$lld graus, saturação %2$lld por cento"
+            "state" : "translated",
+            "value" : "matiz %#@graus@, saturação %2$lld por cento"
+          },
+          "substitutions" : {
+            "graus" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg grau"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg graus"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg graus"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -4512,10 +5148,62 @@
       "comment" : "Apagar do iCloud sem convidados nem link público"
     },
     "O mural sai do iCloud e de todos os seus Macs. %lld pessoas e quem tem o link perdem o acesso." : {
-      "comment" : "Apagar do iCloud com convidados e link público"
+      "comment" : "Apagar do iCloud com convidados e link público",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "O mural sai do iCloud e de todos os seus Macs. %lld pessoa e quem tem o link perdem o acesso."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "O mural sai do iCloud e de todos os seus Macs. %lld pessoas e quem tem o link perdem o acesso."
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "O mural sai do iCloud e de todos os seus Macs. %lld pessoas e quem tem o link perdem o acesso."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "O mural sai do iCloud e de todos os seus Macs. %lld pessoas perdem o acesso." : {
-      "comment" : "Apagar do iCloud com convidados"
+      "comment" : "Apagar do iCloud com convidados",
+      "localizations" : {
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "O mural sai do iCloud e de todos os seus Macs. %lld pessoa perde o acesso."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "O mural sai do iCloud e de todos os seus Macs. %lld pessoas perdem o acesso."
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "O mural sai do iCloud e de todos os seus Macs. %lld pessoas perdem o acesso."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "O mural sai do iCloud e de todos os seus Macs. quem tem o link perde o acesso." : {
       "comment" : "Apagar do iCloud sem convidados, mas com link público"
@@ -4990,8 +5678,36 @@
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "Previsão do tempo em %1$@: %2$lld graus, %3$@, máxima %4$lld, mínima %5$lld"
+            "state" : "translated",
+            "value" : "Previsão do tempo em %1$@: %#@graus@, %3$@, máxima %4$lld, mínima %5$lld"
+          },
+          "substitutions" : {
+            "graus" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg grau"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg graus"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg graus"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
