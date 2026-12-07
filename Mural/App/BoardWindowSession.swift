@@ -79,8 +79,14 @@ typealias ReadingPresentationFinalizer = @MainActor () -> Void
 enum BoardSyncApplyError: PortugueseLocalizedError, Equatable {
     /// A janela ainda não carregou o mural ou já fechou: quem chama usa outra sessão do mesmo mural.
     case unavailable
-    /// A junção não pôde ser gravada no disco; o motivo vem do sistema.
-    case saveFailed(String)
+    /// A junção não pôde ser gravada no disco; o motivo específico do erro é opcional.
+    case saveFailed(String?)
+    /// Faltou espaço em disco neste Mac ao copiar arquivos vindos do iCloud.
+    case diskFull
+    /// O modelo recusou trocar o mural em memória (ex.: mural bloqueado para edição).
+    case boardCouldNotBeReplaced
+    /// A sessão permaneceu com alterações pendentes após a gravação.
+    case pendingChangesRemain
 
     var errorDescription: String? {
         switch self {
@@ -88,10 +94,26 @@ enum BoardSyncApplyError: PortugueseLocalizedError, Equatable {
             String(
                 localized: "O mural não está aberto nesta janela para receber o que chegou do iCloud.",
                 comment: "Erro de sincronização com o iCloud")
-        case .saveFailed(let reason):
+        case .saveFailed(let reason?):
             String(
                 localized: "O que chegou do iCloud não pôde ser gravado neste Mac: \(reason)",
-                comment: "Erro de sincronização com o iCloud: o valor é o motivo, uma frase ou oração curta")
+                comment: "Erro de sincronização com o iCloud: o valor é o motivo específico, uma frase completa")
+        case .saveFailed(nil):
+            String(
+                localized: "O que chegou do iCloud não pôde ser gravado neste Mac.",
+                comment: "Erro genérico de sincronização com o iCloud ao gravar no disco")
+        case .diskFull:
+            String(
+                localized: "O que chegou do iCloud não pôde ser gravado neste Mac por falta de espaço em disco.",
+                comment: "Erro de sincronização com o iCloud quando não há espaço livre no Mac")
+        case .boardCouldNotBeReplaced:
+            String(
+                localized: "O que chegou do iCloud não pôde ser gravado neste Mac porque o mural não pôde ser atualizado.",
+                comment: "Erro de sincronização com o iCloud quando o mural em memória não aceitou a atualização")
+        case .pendingChangesRemain:
+            String(
+                localized: "O que chegou do iCloud não pôde ser gravado neste Mac porque o mural continua com mudanças sem gravar.",
+                comment: "Erro de sincronização com o iCloud quando alterações ficaram pendentes após gravar")
         }
     }
 }
@@ -1094,11 +1116,9 @@ final class BoardWindowSession {
         }
 
         announceImport(
-            items.count == 1
-                ? String(localized: "Importando 1 foto", comment: "Aviso falado ao começar a importar uma foto ou vídeo")
-                : String(
-                    localized: "Importando \(items.count) fotos",
-                    comment: "Aviso falado ao começar a importar fotos: o valor é a quantidade"))
+            String(
+                localized: "Importando \(items.count) fotos",
+                comment: "Aviso falado ao começar a importar fotos ou vídeos: o valor é a quantidade"))
         defer { importProgress = nil }
         let operationID = UUID()
         let stagingDirectory: URL
@@ -1276,13 +1296,17 @@ final class BoardWindowSession {
             announceImport(progress)
             prepared = await model.prepareFiles(urls, parentID: folderID)
         case .data(let data, let fileExtension, let kind, let title):
-            let progress = String(localized: "Importando 1 arquivo…", comment: "Texto de progresso e aviso falado ao importar um arquivo")
+            let progress = String(
+                localized: "Importando \(1) arquivos…",
+                comment: "Texto de progresso e aviso falado ao importar arquivos: o valor é a quantidade de arquivos")
             importProgress = progress
             announceImport(progress)
             prepared = await model.prepareData(
                 data, fileExtension: fileExtension, kind: kind, title: title, parentID: folderID)
         case .imageNeedingConversion(let data):
-            let progress = String(localized: "Importando 1 arquivo…", comment: "Texto de progresso e aviso falado ao importar um arquivo")
+            let progress = String(
+                localized: "Importando \(1) arquivos…",
+                comment: "Texto de progresso e aviso falado ao importar arquivos: o valor é a quantidade de arquivos")
             importProgress = progress
             announceImport(progress)
             guard let png = await PasteboardImporter.pngData(from: data) else {
@@ -2102,7 +2126,7 @@ final class BoardWindowSession {
 
     private static func normalizedName(_ value: String) -> String {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "Mural sem título" : trimmed
+        return trimmed.isEmpty ? BoardName.untitled : trimmed
     }
 
     // MARK: Receber do iCloud
@@ -2138,7 +2162,7 @@ final class BoardWindowSession {
             do {
                 try await domainSession.rename(to: name)
             } catch {
-                throw BoardSyncApplyError.saveFailed(ErrorMessage.message(for: error))
+                throw BoardSyncApplyError.saveFailed(ErrorMessage.specificMessage(for: error))
             }
             manifestName = name
         }
@@ -2157,11 +2181,10 @@ final class BoardWindowSession {
             draftNeedingCopyItemIDs = previousCopyIDs
             // Gravação suspensa (diagrama que não foi lido): a recusa não passa sozinha, e o coordenador não refaz a busca à toa.
             if model.isPersistenceSuspended { throw BoardSyncHostError.persistenceSuspended }
-            throw BoardSyncApplyError.saveFailed(
-                model.lastError
-                    ?? String(
-                        localized: "o mural não pôde ser trocado",
-                        comment: "Motivo, em minúsculas, que completa o erro de gravação do que veio do iCloud"))
+            if let lastError = model.lastError {
+                throw BoardSyncApplyError.saveFailed(lastError)
+            }
+            throw BoardSyncApplyError.boardCouldNotBeReplaced
         }
 
         let remainingIDs = Set(merged.items.map(\.id))
@@ -2175,14 +2198,11 @@ final class BoardWindowSession {
         pendingAutosaveDebounce = nil
         autosaveFailed = false
         if let failure = await write(takePendingWrite(), on: domainSession, fromRemote: !hadLocalEdits) {
-            throw BoardSyncApplyError.saveFailed(ErrorMessage.message(for: failure))
+            throw BoardSyncApplyError.saveFailed(ErrorMessage.specificMessage(for: failure))
         }
         let stillDirty = await domainSession.isDirty
         if autosaveFailed || stillDirty {
-            throw BoardSyncApplyError.saveFailed(
-                String(
-                    localized: "o mural continua com mudanças sem gravar",
-                    comment: "Motivo, em minúsculas, que completa o erro de gravação do que veio do iCloud"))
+            throw BoardSyncApplyError.pendingChangesRemain
         }
     }
 

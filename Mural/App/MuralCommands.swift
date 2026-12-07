@@ -112,7 +112,7 @@ struct MuralCommands: Commands {
             Menu("Adicionar de App") {
                 // O Livros e o Contatos já têm item logo acima, como o Calendário.
                 ForEach(AppleApp.creationSources.filter { $0 != .books && $0 != .contacts }) { app in
-                    Button("Adicionar do app \(app.fallbackName)…", systemImage: app.symbol) {
+                    Button("Adicionar do app \(AppleAppCatalog.shared.displayName(for: app))…", systemImage: app.symbol) {
                         actions?.addFromApp(app)
                     }
                     .disabled(!(actions?.canCreateContent ?? false) || !AppleAppCatalog.shared.isInstalled(app))

@@ -133,7 +133,7 @@ final class CloudSyncBridge: BoardSyncHost {
         do {
             copied = try await Self.copyFiles(files, intoPackage: package, availableCapacity: availableCapacity)
         } catch {
-            throw BoardSyncApplyError.saveFailed(ErrorMessage.message(for: error))
+            throw BoardSyncApplyError.saveFailed(ErrorMessage.specificMessage(for: error))
         }
         guard copied else {
             if diskFullBoards.insert(session.boardID).inserted {
@@ -145,10 +145,7 @@ final class CloudSyncBridge: BoardSyncHost {
                             comment: "Aviso de iCloud: o disco está cheio; o valor é o nome do mural"),
                         title: String(localized: "Sem espaço em disco", comment: "Título do aviso de que o disco do Mac está cheio")))
             }
-            throw BoardSyncApplyError.saveFailed(
-                String(
-                    localized: "falta espaço em disco neste Mac",
-                    comment: "Motivo, em minúsculas, que completa o erro de gravação do que veio do iCloud"))
+            throw BoardSyncApplyError.diskFull
         }
         diskFullBoards.remove(session.boardID)
     }

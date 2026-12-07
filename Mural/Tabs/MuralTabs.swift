@@ -621,7 +621,7 @@ final class MuralTabs {
     /// Cria o mural com o nome dado (vazio vira "Mural sem título") e o abre numa aba.
     func createBoard(named value: String) async throws {
         let name = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        let title = name.isEmpty ? "Mural sem título" : name
+        let title = name.isEmpty ? BoardName.untitled : name
         let route = try await registry.library.createNamedBoard(title)
         open(route, title: title)
     }
