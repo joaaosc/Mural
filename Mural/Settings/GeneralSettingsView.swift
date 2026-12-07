@@ -53,8 +53,11 @@ struct GeneralSettingsView: View {
                         .accessibilityIdentifier("settings-drive-mirror")
                 } footer: {
                     Text(
-                        "Os murais que você criou ganham uma cópia na pasta Buvard do iCloud Drive. Os recebidos de outras pessoas não. "
-                            + "Desligar não apaga as cópias que já existem.")
+                        """
+                        Os murais que você criou ganham uma cópia na pasta Buvard do iCloud Drive. Os recebidos de outras pessoas não. \
+                        Desligar não apaga as cópias que já existem.
+                        """
+                    )
                 }
             }
 
@@ -66,9 +69,12 @@ struct GeneralSettingsView: View {
                 Text("Aparência")
             } footer: {
                 Text(
-                    "Automática segue o claro e o escuro do macOS; Clara e Escura valem para o Buvard e o Editor do Buvard. "
-                        + "O tema é a cor do mural, das páginas e do papel dos cartões: vale para os murais sem tema "
-                        + "próprio, e cada mural pode ter o seu pela barra.")
+                    """
+                    Automática segue o claro e o escuro do macOS; Clara e Escura valem para o Buvard e o Editor do Buvard. \
+                    O tema é a cor do mural, das páginas e do papel dos cartões: vale para os murais sem tema próprio, \
+                    e cada mural pode ter o seu pela barra.
+                    """
+                )
             }
 
             Section {
@@ -77,8 +83,11 @@ struct GeneralSettingsView: View {
                     .onChange(of: editorAsSeparateApp) { _, isOn in EditorHelperLauncher.setUsesSeparateApp(isOn) }
             } footer: {
                 Text(
-                    "O Editor do Buvard tem ícone próprio no Dock, guarda o texto sozinho e fecha junto com o Buvard. Desligado, o "
-                        + "editor abre numa janela do Buvard.")
+                    """
+                    O Editor do Buvard tem ícone próprio no Dock, guarda o texto sozinho e fecha junto com o Buvard. \
+                    Desligado, o editor abre numa janela do Buvard.
+                    """
+                )
             }
 
             Section {

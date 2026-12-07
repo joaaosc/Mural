@@ -1,3 +1,5 @@
+import Foundation
+
 /// As abas da janela de Ajustes.
 enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
     /// Abrir ao iniciar sessão e sair do app.
@@ -9,8 +11,8 @@ enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .general: "Geral"
-        case .panel: "Painel"
+        case .general: String(localized: "Geral", comment: "Aba Geral dos Ajustes do Buvard.")
+        case .panel: String(localized: "Painel", comment: "Aba dos Ajustes que configura o painel da barra de menus.")
         }
     }
 

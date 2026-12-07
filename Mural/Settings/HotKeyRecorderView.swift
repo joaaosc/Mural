@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import Foundation
 import SwiftUI
 
 enum HotKeyCapturePolicy {
@@ -50,10 +51,18 @@ struct HotKeyRecorderView: View {
                 Button(recordLabel, action: toggleRecording)
                     .buttonStyle(.bordered)
                     .focused($recorderIsFocused)
-                    .help(isRecording ? "Aperte a combinação nova, ou Esc para cancelar" : "Gravar outra combinação")
+                    .help(
+                        isRecording
+                            ? String(localized: "Aperte a combinação nova, ou Esc para cancelar")
+                            : String(localized: "Gravar outra combinação")
+                    )
                     .accessibilityLabel("Atalho para abrir o painel")
                     .accessibilityValue(recordLabel)
-                    .accessibilityHint(isRecording ? "Aperte a combinação nova, ou Esc para cancelar" : "Começa a gravar outra")
+                    .accessibilityHint(
+                        isRecording
+                            ? String(localized: "Aperte a combinação nova, ou Esc para cancelar")
+                            : String(localized: "Começa a gravar outra")
+                    )
                     .accessibilityIdentifier("settings-hotkey-record")
                 Menu("Mais opções do atalho", systemImage: "ellipsis") {
                     Button("Voltar para \(PanelHotKey.standard.displayString)", action: restoreStandard)
@@ -70,8 +79,8 @@ struct HotKeyRecorderView: View {
     }
 
     private var recordLabel: String {
-        if isRecording { return "Aperte as teclas…" }
-        return center.hotKey?.displayString ?? "Gravar atalho"
+        if isRecording { return String(localized: "Aperte as teclas…") }
+        return center.hotKey?.displayString ?? String(localized: "Gravar atalho")
     }
 
     private func toggleRecording() {
@@ -83,7 +92,12 @@ struct HotKeyRecorderView: View {
         isRecording = true
         center.setRecording(true)
         recorderIsFocused = true
-        AccessibilityNotification.Announcement("Gravando. Aperte a combinação nova, ou Esc para cancelar").post()
+        AccessibilityNotification.Announcement(
+            String(
+                localized: "Gravando. Aperte a combinação nova, ou Esc para cancelar",
+                comment: "Aviso falado ao começar a gravar um atalho de teclado."
+            )
+        ).post()
         let keyObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.didResignKeyNotification, object: recorderWindow, queue: .main
         ) { _ in

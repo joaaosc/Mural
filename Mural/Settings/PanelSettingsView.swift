@@ -24,8 +24,11 @@ struct PanelSettingsView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(
-                        "O atalho, o botão da barra da janela, o menu Janela e o ícone na Dock abrem sempre o painel; "
-                            + "só o clique no ícone da barra de menus segue a escolha acima.")
+                        """
+                        O atalho, o botão da barra da janela, o menu Janela e o ícone na Dock abrem sempre o painel; \
+                        só o clique no ícone da barra de menus segue a escolha acima.
+                        """
+                    )
                     if iconHidden, hotKeys.hotKey == nil || hotKeys.failure != nil {
                         Label {
                             Text("Sem o ícone e sem um atalho valendo, restam o botão da janela, o menu Janela e a Dock.")
@@ -44,9 +47,9 @@ struct PanelSettingsView: View {
                 Text("Atalho")
             } footer: {
                 Text(
-                    "Abre e fecha o painel de qualquer app, sem pedir permissão de Acessibilidade. O padrão é "
-                        + "\(PanelHotKey.standard.displayString): grave outra combinação ou remova o atalho no menu ao lado. "
-                        + "Se o macOS ou outro app já usar a combinação, escolha outra.")
+                    "Abre e fecha o painel de qualquer app, sem pedir permissão de Acessibilidade. O padrão é \(PanelHotKey.standard.displayString): grave outra combinação ou remova o atalho no menu ao lado. Se o macOS ou outro app já usar a combinação, escolha outra.",
+                    comment: "Instrução do atalho padrão do painel; o valor interpolado é a combinação de teclas atual."
+                )
             }
 
             Section {

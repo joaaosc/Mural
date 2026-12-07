@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 /// A roda de matiz e saturação do tema próprio. O matiz é o ângulo (0 graus no alto, no sentido horário) e a saturação, a
@@ -77,7 +78,10 @@ struct ThemeWheelView: View {
 
     /// O que o VoiceOver fala como valor.
     private var spokenValue: String {
-        "matiz \(Int(hue.rounded())) graus, saturação \(Int((saturation * 100).rounded())) por cento"
+        String(
+            localized: "matiz \(Int(hue.rounded())) graus, saturação \(Int((saturation * 100).rounded())) por cento",
+            comment: "Valor falado da roda de cor; matiz é dado em graus e saturação em porcentagem."
+        )
     }
 
     private var drag: some Gesture {

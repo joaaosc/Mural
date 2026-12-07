@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 struct AppPurchaseSection: View {
@@ -5,7 +6,7 @@ struct AppPurchaseSection: View {
 
     var body: some View {
         Section {
-            Text(verification.isChecking ? "Verificando a compra…" : verification.status.message)
+            Text(verification.isChecking ? String(localized: "Verificando a compra…") : verification.status.message)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("settings-app-purchase-status")
             Button("Verificar Compra na App Store…", action: refresh)

@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 /// A regra de sincronia entre o rascunho de um editor e o `ThemeStore`, que pode estar sendo mexido por outro editor
@@ -154,7 +155,11 @@ struct CustomThemeEditor: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(isExpanded ? "Fechar o editor do tema personalizado" : "Abrir o editor do tema personalizado")
+        .accessibilityLabel(
+            isExpanded
+                ? String(localized: "Fechar o editor do tema personalizado")
+                : String(localized: "Abrir o editor do tema personalizado")
+        )
         .accessibilityIdentifier("\(identifierPrefix)-custom-disclosure")
     }
 
@@ -169,7 +174,13 @@ struct CustomThemeEditor: View {
             .allowsHitTesting(false)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(
-                "Amostra do tema: matiz \(Int(draft.hue.rounded())) graus, saturação \(percent(draft.saturation)), profundidade \(percent(draft.depth))"
+                Text(
+                    """
+                    Amostra do tema: matiz \(Int(draft.hue.rounded())) graus, saturação \(percent(draft.saturation)), \
+                    profundidade \(percent(draft.depth))
+                    """,
+                    comment: "Descrição falada da amostra do tema; matiz, saturação e profundidade são valores do rascunho."
+                )
             )
             // Sem papel o elemento único sai como "desconhecido"; é uma imagem do tema.
             .accessibilityAddTraits(.isImage)
@@ -188,16 +199,35 @@ struct CustomThemeEditor: View {
             // Em grade, para os rótulos terminarem na mesma coluna e os controles e os campos começarem alinhados.
             Grid(alignment: .leading) {
                 sliderRow(
-                    "Matiz", value: $draft.hue, range: 0...359, step: 1, scale: 1, unit: "°", fieldTitle: "Matiz em graus",
-                    spokenValue: "\(Int(draft.hue.rounded())) graus", identifier: "custom-hue")
+                    String(localized: "Matiz", comment: "Nome do controle de matiz do tema."), value: $draft.hue,
+                    range: 0...359, step: 1, scale: 1, unit: "°",
+                    fieldTitle: String(localized: "Matiz em graus", comment: "Rótulo acessível do campo de matiz."),
+                    spokenValue: String(
+                        localized: "\(Int(draft.hue.rounded())) graus",
+                        comment: "Valor falado do matiz do tema, em graus."
+                    ), identifier: "custom-hue")
                 sliderRow(
-                    "Saturação", value: $draft.saturation, range: PaletteRecipe.customSaturationRange, step: 0.01, scale: 100,
-                    unit: "%", fieldTitle: "Saturação em por cento",
-                    spokenValue: "\(Int((draft.saturation * 100).rounded())) por cento", identifier: "custom-saturation")
+                    String(localized: "Saturação", comment: "Nome do controle de saturação do tema."), value: $draft.saturation,
+                    range: PaletteRecipe.customSaturationRange, step: 0.01, scale: 100,
+                    unit: "%",
+                    fieldTitle: String(
+                        localized: "Saturação em por cento", comment: "Rótulo acessível do campo de saturação."
+                    ),
+                    spokenValue: String(
+                        localized: "\(Int((draft.saturation * 100).rounded())) por cento",
+                        comment: "Valor falado da saturação do tema, em porcentagem."
+                    ), identifier: "custom-saturation")
                 sliderRow(
-                    "Profundidade", value: $draft.depth, range: PaletteRecipe.customDepthRange, step: 0.01, scale: 100,
-                    unit: "%", fieldTitle: "Profundidade em por cento",
-                    spokenValue: "\(Int((draft.depth * 100).rounded())) por cento", identifier: "custom-depth")
+                    String(localized: "Profundidade", comment: "Nome do controle de profundidade do tema."), value: $draft.depth,
+                    range: PaletteRecipe.customDepthRange, step: 0.01, scale: 100,
+                    unit: "%",
+                    fieldTitle: String(
+                        localized: "Profundidade em por cento", comment: "Rótulo acessível do campo de profundidade."
+                    ),
+                    spokenValue: String(
+                        localized: "\(Int((draft.depth * 100).rounded())) por cento",
+                        comment: "Valor falado da profundidade do tema, em porcentagem."
+                    ), identifier: "custom-depth")
             }
 
             Button("Restaurar") { draft = .customDefault }
@@ -222,7 +252,7 @@ struct CustomThemeEditor: View {
     ) -> some View {
         GridRow {
             // O rótulo que apresenta o controle termina em dois-pontos; para o VoiceOver o nome já está no controle.
-            Text("\(title):")
+            Text("\(title):", comment: "Nome do controle deslizante do tema, seguido de dois-pontos.")
                 .gridColumnAlignment(.trailing)
                 .accessibilityHidden(true)
             Slider(value: stepped(value, by: step), in: range, onEditingChanged: { adjusting($0) }) {
@@ -245,7 +275,7 @@ struct CustomThemeEditor: View {
     }
 
     private func percent(_ value: Double) -> String {
-        "\(Int((value * 100).rounded()))%"
+        Int((value * 100).rounded()).formatted() + "%"
     }
 
     /// O ponteiro começou ou terminou um ajuste; ao terminar, a receita é gravada na hora. Vale também quando o app já

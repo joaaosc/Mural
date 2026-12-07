@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 /// O campo numérico ao lado de um controle deslizante do tema próprio: mostra o valor com a unidade ("184°", "35%") e
@@ -53,7 +54,7 @@ struct CustomThemeValueField: View {
 
     /// O texto do campo para um valor: o número inteiro e a unidade ("35%").
     static func shown(_ value: Double, scale: Double, unit: String) -> String {
-        "\(Int((value * scale).rounded()))\(unit)"
+        Int((value * scale).rounded()).formatted() + unit
     }
 
     /// O valor que um texto digitado dá: aceita o número com ou sem a unidade, na escrita do idioma (vírgula decimal),
