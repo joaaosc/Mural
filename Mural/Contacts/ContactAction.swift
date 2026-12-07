@@ -17,18 +17,19 @@ nonisolated enum ContactAction: String, CaseIterable, Sendable {
     /// O nome curto, para a dica de ferramenta e para o botão com texto da página.
     var title: String {
         switch self {
-        case .call: "Ligar"
-        case .message: "Mensagem"
-        case .email: "E-mail"
+        case .call: String(localized: "Ligar", comment: "Ação rápida de contato")
+        case .message: String(localized: "Mensagem", comment: "Ação rápida de contato")
+        case .email: String(localized: "E-mail", comment: "Ação rápida de contato")
         }
     }
 
     /// O rótulo falado, com o nome da pessoa: "Ligar para Ana".
     func spokenTitle(for name: String) -> String {
         switch self {
-        case .call: "Ligar para \(name)"
-        case .message: "Enviar mensagem para \(name)"
-        case .email: "Escrever para \(name)"
+        case .call: String(localized: "Ligar para \(name)", comment: "Rótulo falado da ação de ligar; valor: nome da pessoa")
+        case .message:
+            String(localized: "Enviar mensagem para \(name)", comment: "Rótulo falado da ação de enviar mensagem; valor: nome da pessoa")
+        case .email: String(localized: "Escrever para \(name)", comment: "Rótulo falado da ação de escrever e-mail; valor: nome da pessoa")
         }
     }
 

@@ -11,9 +11,9 @@ enum ContactActionOpener {
     ) -> String? {
         guard ExternalURLPolicy.allowsOpening(link.url), opener(link.url) else {
             switch link.action {
-            case .call: return "O Mac não conseguiu iniciar a ligação."
-            case .message: return "O Mac não conseguiu abrir o app Mensagens."
-            case .email: return "O Mac não conseguiu abrir um app de e-mail."
+            case .call: return String(localized: "O Mac não conseguiu iniciar a ligação.")
+            case .message: return String(localized: "O Mac não conseguiu abrir o app Mensagens.")
+            case .email: return String(localized: "O Mac não conseguiu abrir um app de e-mail.")
             }
         }
         return nil
