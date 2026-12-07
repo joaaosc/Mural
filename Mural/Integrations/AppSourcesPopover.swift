@@ -85,7 +85,13 @@ struct AppSourcesPopover: View {
             if inside { highlighted = app } else if highlighted == app { highlighted = nil }
         }
         .help(app.helpText)
-        .accessibilityLabel("\(name), \(installed ? app.pickerHint.lowercasedFirst : "não instalado")")
+        .accessibilityLabel(
+            installed
+                ? String(
+                    localized: "\(name), \(app.pickerHint.lowercasedFirst)",
+                    comment: "Rótulo falado de um app disponível; valores: nome do app e ação de importação")
+                : String(localized: "\(name), não instalado", comment: "Rótulo falado de um app ausente; valor: nome do app")
+        )
         .accessibilityIdentifier("create-app-\(app.rawValue)")
     }
 }

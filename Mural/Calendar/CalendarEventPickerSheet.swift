@@ -57,7 +57,7 @@ struct CalendarEventPickerSheet: View {
             IntegrationSheetHeader(
                 symbol: AppleApp.calendar.symbol,
                 title: String(
-                    localized: "Adicionar do app \(AppleApp.calendar.fallbackName)",
+                    localized: "Adicionar do app \(AppleAppCatalog.shared.displayName(for: .calendar))",
                     comment: "Título da folha; o valor é o nome do app Calendário"),
                 subtitle: String(
                     localized: "Marque os eventos que viram cartões. O cartão fica ligado ao app: o que mudar no evento lá muda no cartão.",
