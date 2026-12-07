@@ -7,10 +7,22 @@ extension XCUIApplication {
     @MainActor
     func launchInPortuguese() {
         // Os pares vêm ANTES de flags sem valor como "-uiTesting"; depois dela, o NSArgumentDomain leria "-AppleLanguages" como
-        // valor de "-uiTesting" e descartaria "(pt-BR)".
-        if !launchArguments.contains("-AppleLanguages") {
-            launchArguments.insert(contentsOf: ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"], at: 0)
+        // valor de "-uiTesting" e descartaria "(pt-BR)". Mesmo se o chamador já passar "-AppleLanguages"/"-AppleLocale", os pares
+        // sobem para o início para nunca ficarem atrás de uma flag sem valor.
+        var prefix: [String] = []
+        if let index = launchArguments.firstIndex(of: "-AppleLanguages"), index + 1 < launchArguments.count {
+            prefix += Array(launchArguments[index...(index + 1)])
+            launchArguments.removeSubrange(index...(index + 1))
+        } else {
+            prefix += ["-AppleLanguages", "(pt-BR)"]
         }
+        if let index = launchArguments.firstIndex(of: "-AppleLocale"), index + 1 < launchArguments.count {
+            prefix += Array(launchArguments[index...(index + 1)])
+            launchArguments.removeSubrange(index...(index + 1))
+        } else if prefix[1] == "(pt-BR)" {
+            prefix += ["-AppleLocale", "pt_BR"]
+        }
+        launchArguments.insert(contentsOf: prefix, at: 0)
         launch()
     }
 
