@@ -46,15 +46,55 @@ struct QuickOpenRow: View {
 
     private var accessibilityText: String {
         let item = row.item
-        var parts = [item.title, String(localized: item.kind.spokenName)]
-        if let detail = item.detail {
-            parts.append(String(localized: "em \(detail)", comment: "Contexto falado de um resultado; valor: trilha de pastas do cartão"))
+        let title = item.title
+        let kind = String(localized: item.kind.spokenName)
+        switch (item.detail, item.shortcut, isSelected) {
+        case (nil, nil, false):
+            return String(
+                localized: "\(title), \(kind)",
+                comment: "Linha do Abrir Rápido para o VoiceOver; primeiro valor: título; segundo: tipo (mural, cartão ou comando)")
+        case (nil, nil, true):
+            return String(
+                localized: "\(title), \(kind), selecionado",
+                comment:
+                    "Linha selecionada do Abrir Rápido para o VoiceOver; primeiro valor: título; segundo: tipo (mural, cartão ou comando)")
+        case (let detail?, nil, false):
+            return String(
+                localized: "\(title), \(kind), em \(detail)",
+                comment:
+                    "Linha do Abrir Rápido com contexto para o VoiceOver; valores: título, tipo (mural, cartão ou comando) e trilha de pastas"
+            )
+        case (let detail?, nil, true):
+            return String(
+                localized: "\(title), \(kind), em \(detail), selecionado",
+                comment:
+                    "Linha selecionada do Abrir Rápido com contexto para o VoiceOver; valores: título, tipo (mural, cartão ou comando) e trilha de pastas"
+            )
+        case (nil, let shortcut?, false):
+            return String(
+                localized: "\(title), \(kind), atalho \(shortcut)",
+                comment:
+                    "Comando do Abrir Rápido com atalho para o VoiceOver; valores: título, tipo (mural, cartão ou comando) e combinação de teclas"
+            )
+        case (nil, let shortcut?, true):
+            return String(
+                localized: "\(title), \(kind), atalho \(shortcut), selecionado",
+                comment:
+                    "Comando selecionado do Abrir Rápido com atalho para o VoiceOver; valores: título, tipo (mural, cartão ou comando) e combinação de teclas"
+            )
+        case (let detail?, let shortcut?, false):
+            return String(
+                localized: "\(title), \(kind), em \(detail), atalho \(shortcut)",
+                comment:
+                    "Linha do Abrir Rápido com contexto e atalho para o VoiceOver; valores: título, tipo, trilha de pastas e combinação de teclas"
+            )
+        case (let detail?, let shortcut?, true):
+            return String(
+                localized: "\(title), \(kind), em \(detail), atalho \(shortcut), selecionado",
+                comment:
+                    "Linha selecionada do Abrir Rápido com contexto e atalho para o VoiceOver; valores: título, tipo, trilha de pastas e combinação de teclas"
+            )
         }
-        if let shortcut = item.shortcut {
-            parts.append(String(localized: "atalho \(shortcut)", comment: "Atalho falado de um comando; valor: combinação de teclas"))
-        }
-        if isSelected { parts.append(String(localized: "selecionado", comment: "Estado da linha escolhida no Abrir Rápido")) }
-        return parts.joined(separator: ", ")
     }
 
     /// O título com as letras que casaram em negrito.
