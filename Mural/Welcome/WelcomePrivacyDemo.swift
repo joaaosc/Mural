@@ -39,11 +39,6 @@ struct WelcomePrivacyDemo: View {
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            String(
-                localized: "\(title). \(text)",
-                comment: "Título e descrição de um recurso de privacidade, lidos juntos pelo VoiceOver."
-            )
-        )
+        .accessibilityLabel("\(title). \(text)")
     }
 }

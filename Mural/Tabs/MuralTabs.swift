@@ -104,7 +104,7 @@ struct BoardDeletionRequest: Identifiable, Equatable, Sendable {
         guard participants > 0 else {
             return publicLink
                 ? String(
-                    localized: "O mural sai do iCloud e de todos os seus Macs. Quem tem o link perde o acesso.",
+                    localized: "O mural sai do iCloud e de todos os seus Macs. quem tem o link perde o acesso.",
                     comment: "Apagar do iCloud sem convidados, mas com link público")
                 : String(
                     localized: "O mural sai do iCloud e de todos os seus Macs.", comment: "Apagar do iCloud sem convidados nem link público"

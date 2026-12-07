@@ -106,9 +106,7 @@ struct TutorialView: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(
-                String(localized: "Página \(index + 1) de \(pages.count)", comment: "Página atual e número total de páginas da ajuda")
-            )
+            .accessibilityLabel("Página \(index + 1) de \(pages.count)")
             .accessibilityIdentifier("tutorial-page-dots")
 
             HStack {
