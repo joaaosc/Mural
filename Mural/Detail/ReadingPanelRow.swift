@@ -45,12 +45,21 @@ struct ReadingPanelRow: View {
     }
 
     private var accessibilityText: String {
-        let comment: StaticString = "Fala de uma linha do painel de leitura. Os valores são o título e o número da página."
         switch (pageNumber, isSelected) {
-        case (let page?, true): return String(localized: "\(title), página \(page), selecionado", comment: comment)
-        case (let page?, false): return String(localized: "\(title), página \(page)", comment: comment)
-        case (nil, true): return String(localized: "\(title), selecionado", comment: comment)
-        case (nil, false): return title
+        case (let page?, true):
+            return String(
+                localized: "\(title), página \(page), selecionado",
+                comment: "Fala de uma linha selecionada do painel de leitura. Valores: título da seção e número da página.")
+        case (let page?, false):
+            return String(
+                localized: "\(title), página \(page)",
+                comment: "Fala de uma linha do painel de leitura. Valores: título da seção e número da página.")
+        case (nil, true):
+            return String(
+                localized: "\(title), selecionado",
+                comment: "Fala de uma linha selecionada do painel de leitura sem número de página. Valor: título da seção.")
+        case (nil, false):
+            return title
         }
     }
 }

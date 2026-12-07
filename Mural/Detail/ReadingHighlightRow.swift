@@ -67,13 +67,23 @@ struct ReadingHighlightRow: View {
         let page = entry.pageLabel
         let color = entry.highlight.color.displayName.lowercased()
         let text = snippet(of: entry)
-        let comment: StaticString =
-            "Fala de um destaque do PDF. Os valores são a página, a cor e o trecho; pode haver o aviso de não localizado e de selecionado."
         switch (entry.isLocated, isSelected) {
-        case (true, false): return String(localized: "Página \(page), \(color): \(text)", comment: comment)
-        case (true, true): return String(localized: "Página \(page), \(color), selecionado: \(text)", comment: comment)
-        case (false, false): return String(localized: "Página \(page), \(color), não localizado: \(text)", comment: comment)
-        case (false, true): return String(localized: "Página \(page), \(color), não localizado, selecionado: \(text)", comment: comment)
+        case (true, false):
+            return String(
+                localized: "Página \(page), \(color): \(text)",
+                comment: "Fala de um destaque do PDF. Valores: página, cor e trecho destacado.")
+        case (true, true):
+            return String(
+                localized: "Página \(page), \(color), selecionado: \(text)",
+                comment: "Fala de um destaque selecionado do PDF. Valores: página, cor e trecho destacado.")
+        case (false, false):
+            return String(
+                localized: "Página \(page), \(color), não localizado: \(text)",
+                comment: "Fala de um destaque não localizado no PDF. Valores: página, cor e trecho destacado.")
+        case (false, true):
+            return String(
+                localized: "Página \(page), \(color), não localizado, selecionado: \(text)",
+                comment: "Fala de um destaque não localizado e selecionado no PDF. Valores: página, cor e trecho destacado.")
         }
     }
 }

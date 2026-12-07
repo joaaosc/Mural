@@ -58,14 +58,25 @@ struct DiagramCanvasItem: View {
         // Frases inteiras (marcado ou não, com ou sem ligações): o idioma decide a ordem e a pontuação.
         let nodeList = labels.joined(separator: ", ")
         let linkList = links.joined(separator: ", ")
-        let comment: StaticString = "Rótulo falado do diagrama no mural. Os valores são a lista dos textos dos nós e a das ligações."
         switch (isSelected, labels.isEmpty, links.isEmpty) {
         case (false, true, _): return String(localized: "Diagrama", comment: "Rótulo falado de um diagrama vazio no mural")
         case (true, true, _): return String(localized: "Diagrama marcado", comment: "Rótulo falado de um diagrama vazio e marcado no mural")
-        case (false, false, true): return String(localized: "Diagrama: \(nodeList)", comment: comment)
-        case (true, false, true): return String(localized: "Diagrama marcado: \(nodeList)", comment: comment)
-        case (false, false, false): return String(localized: "Diagrama: \(nodeList). Ligações: \(linkList)", comment: comment)
-        case (true, false, false): return String(localized: "Diagrama marcado: \(nodeList). Ligações: \(linkList)", comment: comment)
+        case (false, false, true):
+            return String(
+                localized: "Diagrama: \(nodeList)",
+                comment: "Rótulo falado do diagrama no mural sem ligações. Valor: lista dos textos dos nós.")
+        case (true, false, true):
+            return String(
+                localized: "Diagrama marcado: \(nodeList)",
+                comment: "Rótulo falado do diagrama marcado no mural sem ligações. Valor: lista dos textos dos nós.")
+        case (false, false, false):
+            return String(
+                localized: "Diagrama: \(nodeList). Ligações: \(linkList)",
+                comment: "Rótulo falado do diagrama no mural. Valores: lista dos textos dos nós e lista das ligações.")
+        case (true, false, false):
+            return String(
+                localized: "Diagrama marcado: \(nodeList). Ligações: \(linkList)",
+                comment: "Rótulo falado do diagrama marcado no mural. Valores: lista dos textos dos nós e lista das ligações.")
         }
     }
 
