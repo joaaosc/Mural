@@ -182,9 +182,7 @@ final class NotesSharing: NSObject, NSSharingServiceDelegate, NSSharingServicePi
     func sharingService(_ sharingService: NSSharingService, didFailToShareItems items: [Any], error: any Error) {
         let nsError = error as NSError
         if !(nsError.domain == NSCocoaErrorDomain && nsError.code == NSUserCancelledError) {
-            let appName = AppleAppCatalog.shared.displayName(for: .notes)
-            model?.lastError = String(
-                localized: "Não foi possível salvar no \(appName).", comment: "Aviso ao compartilhar; valor: nome localizado do app Notas")
+            model?.lastError = String(localized: "Não foi possível salvar no Notas.")
         }
         keepAlive = nil
     }
