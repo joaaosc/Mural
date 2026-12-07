@@ -25,7 +25,8 @@ struct ReminderList: Identifiable, Hashable, Sendable {
 enum SystemAccessNotice {
     static func text(app: String, access: RemindersAccess) -> String? {
         switch access {
-        case .denied, .restricted: "Sem acesso ao \(app)"
+        case .denied, .restricted:
+            String(localized: "Sem acesso ao \(app)", comment: "Aviso num cartão; o valor é o nome do app do sistema")
         case .notDetermined, .granted: nil
         }
     }

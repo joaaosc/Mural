@@ -43,7 +43,9 @@ enum ReminderPickerFilter {
 
     /// Rótulo falado da linha: o risco no título não chega à voz, então o estado entra no texto.
     static func spokenTitle(_ snapshot: ReminderSnapshot) -> String {
-        snapshot.isCompleted ? "\(snapshot.title), concluído" : snapshot.title
+        snapshot.isCompleted
+            ? String(localized: "\(snapshot.title), concluído", comment: "O valor é o título do lembrete concluído")
+            : snapshot.title
     }
 }
 
@@ -168,9 +170,13 @@ struct ReminderPickerSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             IntegrationSheetHeader(
-                symbol: "checklist.checked", title: "Adicionar do app Lembretes",
-                subtitle:
-                    "Marque os lembretes que viram cartões. O cartão fica ligado ao app: concluir no cartão conclui lá, e o que mudar lá muda no cartão."
+                symbol: "checklist.checked",
+                title: String(localized: "Adicionar do app Lembretes", comment: "Título da folha que importa lembretes"),
+                subtitle: String(
+                    localized:
+                        "Marque os lembretes que viram cartões. O cartão fica ligado ao app: concluir no cartão conclui lá, e o que mudar lá muda no cartão.",
+                    comment: "Explica como os cartões acompanham lembretes"
+                )
             )
             Divider()
             switch access {
@@ -206,7 +212,11 @@ struct ReminderPickerSheet: View {
         }
         .onDisappear { returnTask?.cancel() }
         .onChange(of: loader.loadFailed) { _, failed in
-            if failed { AccessibilityNotification.Announcement("Não foi possível ler os lembretes").post() }
+            if failed {
+                AccessibilityNotification.Announcement(
+                    String(localized: "Não foi possível ler os lembretes", comment: "Aviso falado quando a leitura dos lembretes falha")
+                ).post()
+            }
         }
     }
 
@@ -214,7 +224,10 @@ struct ReminderPickerSheet: View {
 
     private var notDetermined: some View {
         message(
-            "Para escolher lembretes, o Buvard precisa de acesso ao app Lembretes.", button: "Permitir acesso"
+            String(
+                localized: "Para escolher lembretes, o Buvard precisa de acesso ao app Lembretes.",
+                comment: "Aviso antes de pedir acesso aos lembretes"),
+            button: String(localized: "Permitir acesso", comment: "Botão que pede acesso ao Lembretes")
         ) {
             Task { access = await provider.requestAccess() }
         }
@@ -222,8 +235,12 @@ struct ReminderPickerSheet: View {
 
     private var denied: some View {
         message(
-            "O acesso ao Lembretes está desligado. Ative o Buvard em Ajustes do Sistema › Privacidade e Segurança › Lembretes.",
-            button: "Abrir Ajustes do Sistema…"
+            String(
+                localized:
+                    "O acesso ao Lembretes está desligado. Ative o Buvard em Ajustes do Sistema › Privacidade e Segurança › Lembretes.",
+                comment: "Orienta a reativar o acesso; use os nomes oficiais dos painéis do macOS no idioma da pessoa"
+            ),
+            button: String(localized: "Abrir Ajustes do Sistema…", comment: "Botão que abre os Ajustes do Sistema")
         ) {
             SystemSettingsPane.reminders.open()
         }
@@ -231,9 +248,15 @@ struct ReminderPickerSheet: View {
 
     private var restricted: some View {
         VStack(spacing: 14) {
-            Text(RestrictedAccessText.message(for: "app Lembretes"))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
+            Text(
+                String(
+                    localized:
+                        "O acesso ao app Lembretes está restrito neste Mac, por Tempo de Uso ou por um perfil de gerenciamento. Não dá para mudar por aqui; fale com quem administra o Mac.",
+                    comment: "Aviso quando Tempo de Uso ou um perfil impede o acesso ao Lembretes; use o nome oficial do recurso do macOS"
+                )
+            )
+            .multilineTextAlignment(.center)
+            .foregroundStyle(.secondary)
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -265,7 +288,9 @@ struct ReminderPickerSheet: View {
             .frame(width: 170)
             Divider()
             VStack(spacing: 0) {
-                IntegrationSearchField(prompt: "Buscar por título", text: $query, identifier: "reminder-picker-search")
+                IntegrationSearchField(
+                    prompt: String(localized: "Buscar por título", comment: "Campo que filtra os lembretes pelo título"), text: $query,
+                    identifier: "reminder-picker-search")
                 if loader.loadFailed && !loader.loaded.isEmpty { staleListNotice }
                 if loader.loadedListID != loader.selectedListID {
                     // Antes da primeira leitura da lista: sem isto aparecia "Nenhum lembrete".
@@ -329,7 +354,7 @@ struct ReminderPickerSheet: View {
                 ContentUnavailableView.search(text: query)
             case .completedHidden(let count):
                 ContentUnavailableView {
-                    Label(count == 1 ? "1 concluído oculto" : "\(count) concluídos ocultos", systemImage: "checklist.checked")
+                    Label("\(count) concluídos ocultos", systemImage: "checklist.checked")
                 } actions: {
                     Button("Mostrar concluídos") { showCompleted = true }
                         .accessibilityIdentifier("reminder-picker-show-completed")
@@ -351,7 +376,9 @@ struct ReminderPickerSheet: View {
 
     private var footer: some View {
         IntegrationSheetFooter(
-            addTitle: "Adicionar (\(loader.chosen.count))", addID: "reminder-picker-add", canAdd: !loader.chosen.isEmpty,
+            addTitle: String(
+                localized: "Adicionar (\(loader.chosen.count))", comment: "Botão que adiciona a quantidade de lembretes escolhida"),
+            addID: "reminder-picker-add", canAdd: !loader.chosen.isEmpty,
             onCancel: { dismiss() },
             onAdd: {
                 onPick(loader.chosen)
