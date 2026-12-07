@@ -93,12 +93,89 @@
       "comment" : "Contador da busca no livro quando há mais do que o limite; o valor é o número com um +, como 100+"
     },
     "%@, %@" : {
-      "comment" : "Nome da música e artista para o VoiceOver\nPrazo de um lembrete: data e hora. Os valores são a data, como seg., 3 de nov., e a hora.\nResultado de busca: onde o termo foi achado (ex.: no texto) seguido da página ou do capítulo (ex.: página 12)\nRótulo falado de um app disponível; valores: nome do app e ação de importação",
+      "comment" : "Linha do Abrir Rápido para o VoiceOver; primeiro valor: título; segundo: tipo (mural, cartão ou comando)\nNome da música e artista para o VoiceOver\nPrazo de um lembrete: data e hora. Os valores são a data, como seg., 3 de nov., e a hora.\nResultado de busca: onde o termo foi achado (ex.: no texto) seguido da página ou do capítulo (ex.: página 12)\nRótulo falado de um app disponível; valores: nome do app e ação de importação",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, %@, atalho %@" : {
+      "comment" : "Comando do Abrir Rápido com atalho para o VoiceOver; valores: título, tipo (mural, cartão ou comando) e combinação de teclas",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, atalho %3$@"
+          }
+        }
+      }
+    },
+    "%@, %@, atalho %@, selecionado" : {
+      "comment" : "Comando selecionado do Abrir Rápido com atalho para o VoiceOver; valores: título, tipo (mural, cartão ou comando) e combinação de teclas",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, atalho %3$@, selecionado"
+          }
+        }
+      }
+    },
+    "%@, %@, em %@" : {
+      "comment" : "Linha do Abrir Rápido com contexto para o VoiceOver; valores: título, tipo (mural, cartão ou comando) e trilha de pastas",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, em %3$@"
+          }
+        }
+      }
+    },
+    "%@, %@, em %@, atalho %@" : {
+      "comment" : "Linha do Abrir Rápido com contexto e atalho para o VoiceOver; valores: título, tipo, trilha de pastas e combinação de teclas",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, em %3$@, atalho %4$@"
+          }
+        }
+      }
+    },
+    "%@, %@, em %@, atalho %@, selecionado" : {
+      "comment" : "Linha selecionada do Abrir Rápido com contexto e atalho para o VoiceOver; valores: título, tipo, trilha de pastas e combinação de teclas",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, em %3$@, atalho %4$@, selecionado"
+          }
+        }
+      }
+    },
+    "%@, %@, em %@, selecionado" : {
+      "comment" : "Linha selecionada do Abrir Rápido com contexto para o VoiceOver; valores: título, tipo (mural, cartão ou comando) e trilha de pastas",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, em %3$@, selecionado"
+          }
+        }
+      }
+    },
+    "%@, %@, selecionado" : {
+      "comment" : "Linha selecionada do Abrir Rápido para o VoiceOver; primeiro valor: título; segundo: tipo (mural, cartão ou comando)",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, selecionado"
           }
         }
       }
@@ -1112,13 +1189,13 @@
         }
       }
     },
-    "%lld murais · %@ no iCloud" : {
-      "comment" : "Resumo dos murais e da quantidade no iCloud",
+    "%lld murais · %lld no iCloud" : {
+      "comment" : "Resumo dos murais e da quantidade no iCloud; primeiro valor: total de murais; segundo: quantos estão no iCloud",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@murais@ · %2$@ no iCloud"
+            "value" : "%#@murais@ · %#@icloud@"
           },
           "substitutions" : {
             "murais" : {
@@ -1146,13 +1223,39 @@
                   }
                 }
               }
+            },
+            "icloud" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg no iCloud"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg no iCloud"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg no iCloud"
+                    }
+                  }
+                }
+              }
             }
           }
         }
       }
     },
     "%lld murais com “%@”" : {
-      "comment" : "Título da galeria durante a busca; count é a quantidade de murais mostrados",
+      "comment" : "Título da galeria durante a busca; o primeiro valor é a quantidade de murais mostrados e o segundo é o texto digitado na busca",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -2352,9 +2455,6 @@
     "Atalho" : {
 
     },
-    "atalho %@" : {
-      "comment" : "Atalho falado de um comando; valor: combinação de teclas"
-    },
     "Atalho para abrir o painel" : {
 
     },
@@ -3257,7 +3357,7 @@
       "comment" : "Aviso falado ao ligar a ferramenta de forma"
     },
     "em %@" : {
-      "comment" : "Contexto falado de um resultado; valor: trilha de pastas do cartão\nResumo da opção de colagem escolhida; valor: nome do mural de destino"
+      "comment" : "Resumo da opção de colagem escolhida; valor: nome do mural de destino"
     },
     "Emoji" : {
 
@@ -4415,7 +4515,7 @@
       }
     },
     "Mural ‘%@’ importado como uma cópia interna. O arquivo original não será alterado. O estado visual usa uma versão futura (%@); a visualização padrão foi usada." : {
-      "comment" : "Confirmação de importação de um mural cujo estado visual usa uma versão futura",
+      "comment" : "Confirmação de importação de um mural cujo estado visual usa uma versão futura; primeiro valor: nome do mural; segundo: número da versão do formato",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -6023,9 +6123,6 @@
     },
     "Saturação em por cento" : {
       "comment" : "Rótulo acessível do campo de saturação."
-    },
-    "selecionado" : {
-      "comment" : "Estado da linha escolhida no Abrir Rápido"
     },
     "Sem acesso ao %@" : {
       "comment" : "Aviso num cartão; o valor é o nome do app do sistema"
