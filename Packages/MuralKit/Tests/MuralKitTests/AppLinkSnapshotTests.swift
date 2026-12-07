@@ -359,6 +359,15 @@ struct AppLinkSnapshotTests {
         #expect(renamed.updateCalendarEvent(itemID: renamedID, event: Self.event(), title: "Reunião") == true)
         #expect(renamed.item(id: renamedID)?.title == "Meu encontro")
         #expect(renamed.item(id: renamedID)?.appLink?.title == "Reunião")
+
+        // Cartão sem título explicitamente renomeado pela pessoa para "Calendar" mantém o nome escolhido.
+        let (explicit, explicitID, explicitDir) = Self.titledModel(storedTitle: "")
+        defer { try? FileManager.default.removeItem(at: explicitDir) }
+        #expect(explicit.renameItem(explicitID, to: "Calendar") == true)
+        #expect(explicit.item(id: explicitID)?.titleSetByUser == true)
+        #expect(explicit.updateCalendarEvent(itemID: explicitID, event: Self.event(), title: "Reunião") == true)
+        #expect(explicit.item(id: explicitID)?.title == "Calendar")
+        #expect(explicit.item(id: explicitID)?.appLink?.title == "Reunião")
     }
 
     @Test("Cartão renomeado no Mural guarda o título do Calendário só no snapshot")

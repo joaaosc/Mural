@@ -1014,16 +1014,18 @@ public final class BoardModel {
         guard !isReadOnly else { return refuseEdit(false) }
         guard var item = item(id: itemID) else { return false }
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        // A marca de "título da pessoa" só é lida em foto e vídeo (o título deles aparece só depois que a pessoa o dá); nos
-        // outros cartões ela mudaria os bytes gravados sem efeito na tela.
-        let marksTitle = item.kind == .image || item.kind == .video
-        // Nome vazio tira a marca da pessoa.
+        // A marca de "título da pessoa" só é gravada em foto/vídeo (o título só aparece depois que a pessoa o dá) e em cartões
+        // do Calendário (para distinguir um título escolhido pela pessoa do nome padrão do app em outro idioma). Nos demais
+        // cartões, gravá-la mudaria os bytes sem efeito.
+        let isMedia = item.kind == .image || item.kind == .video
+        let marksTitle = isMedia || item.appLink?.app == .calendar
+        // Nome vazio tira a marca da pessoa apenas em foto e vídeo.
         if clean.isEmpty {
-            guard item.titleSetByUser else { return false }
+            guard isMedia, item.titleSetByUser else { return false }
             item.titleSetByUser = false
             // O nome do arquivo já foi trocado pelo título: tirá-lo deixa a mídia sem nome, para a busca não achar o texto que a
             // pessoa tirou.
-            if marksTitle { item.title = "" }
+            item.title = ""
         } else {
             guard clean != item.title || (marksTitle && !item.titleSetByUser) else { return false }
             item.title = clean

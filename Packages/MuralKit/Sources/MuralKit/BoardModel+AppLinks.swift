@@ -71,7 +71,9 @@ extension BoardModel {
         let calendarTitle = title.map { String($0.prefix(AppLinkSnapshot.maxTitleLength)).trimmingCharacters(in: .whitespacesAndNewlines) }
         if let calendarTitle, !calendarTitle.isEmpty, calendarTitle != storedTitle {
             let matchesUnrenamedCard =
-                if storedTitle.isEmpty {
+                if item.titleSetByUser {
+                    false
+                } else if storedTitle.isEmpty {
                     item.title == snapshot.app.displayName || Self.defaultCalendarTitles.contains(item.title)
                 } else {
                     item.title == storedTitle
