@@ -145,29 +145,75 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     /// item novo da barra entra aqui: a ação precisa ter caminho pelo teclado e pelo menu (HIG › Toolbars), e o teste de
     /// `SidebarEdgeMetricsTests` falha se algum identificador ficar sem comando.
     static let menuEquivalents: [NSToolbarItem.Identifier: String] = [
-        .sidebar: "Visualizar › Mostrar Barra Lateral",
-        .undo: "Editar › Desfazer",
-        .redo: "Editar › Refazer",
-        .zoom: "Visualizar › Aproximar, Afastar, Tamanho Real",
-        .theme: "Visualizar › Tema do Mural…",
-        .textEditor: "Janela › Abrir Editor de Texto",
-        .favorite: "Arquivo › Adicionar aos Favoritos",
-        .tabs: "Janela › Mostrar Aba Seguinte, Mostrar Aba Anterior",
-        .info: "Arquivo › Informações do Mural…",
-        .export: "Arquivo › Exportar como Imagem…, Salvar uma Cópia…",
-        .help: "Ajuda › Ajuda do Buvard",
-        .iCloudShare: "Arquivo › Compartilhar…",
-        .home: "Visualizar › Galeria em Grade, Galeria em Lista",
-        .galleryGrid: "Visualizar › Galeria em Grade",
-        .galleryList: "Visualizar › Galeria em Lista",
-        .panel: "Janela › Abrir Painel de Murais",
-        .newBoardFolder: "Arquivo › Nova Pasta de Murais…",
-        .newBoard: "Arquivo › Novo Mural…",
-        .fit: "Visualizar › Ajustar à Janela",
-        .minimap: "Visualizar › Mostrar Minimapa",
-        .newNote: "Arquivo › Nova Nota",
-        .newSticky: "Arquivo › Novo Post-it",
-        .appearance: "Visualizar › Aparência",
+        .sidebar: String(
+            localized: "Visualizar › Mostrar Barra Lateral",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão da barra lateral"),
+        .undo: String(
+            localized: "Editar › Desfazer",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Desfazer"),
+        .redo: String(
+            localized: "Editar › Refazer", comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Refazer"
+        ),
+        .zoom: String(
+            localized: "Visualizar › Aproximar, Afastar, Tamanho Real",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Zoom"),
+        .theme: String(
+            localized: "Visualizar › Tema do Mural…",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Tema"),
+        .textEditor: String(
+            localized: "Janela › Abrir Editor de Texto",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Editor de Texto"),
+        .favorite: String(
+            localized: "Arquivo › Adicionar aos Favoritos",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Favorito"),
+        .tabs: String(
+            localized: "Janela › Mostrar Aba Seguinte, Mostrar Aba Anterior",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma à faixa de abas"),
+        .info: String(
+            localized: "Arquivo › Informações do Mural…",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Informações"),
+        .export: String(
+            localized: "Arquivo › Exportar como Imagem…, Salvar uma Cópia…",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Exportar"),
+        .help: String(
+            localized: "Ajuda › Ajuda do Buvard",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Ajuda"),
+        .iCloudShare: String(
+            localized: "Arquivo › Compartilhar…",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Compartilhar"),
+        .home: String(
+            localized: "Visualizar › Galeria em Grade, Galeria em Lista",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Todos os Murais"),
+        .galleryGrid: String(
+            localized: "Visualizar › Galeria em Grade",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão da galeria em grade"),
+        .galleryList: String(
+            localized: "Visualizar › Galeria em Lista",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão da galeria em lista"),
+        .panel: String(
+            localized: "Janela › Abrir Painel de Murais",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Painel de Murais"),
+        .newBoardFolder: String(
+            localized: "Arquivo › Nova Pasta de Murais…",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Nova Pasta de Murais"),
+        .newBoard: String(
+            localized: "Arquivo › Novo Mural…",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Novo Mural"),
+        .fit: String(
+            localized: "Visualizar › Ajustar à Janela",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Ajustar à Janela"),
+        .minimap: String(
+            localized: "Visualizar › Mostrar Minimapa",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Minimapa"),
+        .newNote: String(
+            localized: "Arquivo › Nova Nota",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Nova Nota"),
+        .newSticky: String(
+            localized: "Arquivo › Novo Post-it",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Novo Post-it"),
+        .appearance: String(
+            localized: "Visualizar › Aparência",
+            comment: "Caminho equivalente no menu; use o nome oficial do macOS neste idioma ao botão Aparência"),
     ]
 
     /// A borda e o botão da lista ficam sempre nas duas primeiras posições: personalizar não os move.
@@ -208,7 +254,10 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         case .tabs: tabStripItem()
         case .zoom:
             hostedMenuItem(
-                .zoom, title: "Zoom", help: "Zoom do mural", menu: zoomMenu(), content: ZoomToolbarMenu(tabs: tabs))
+                .zoom,
+                title: String(localized: "Zoom", comment: "Nome do botão de zoom da barra da janela"),
+                help: String(localized: "Zoom do mural", comment: "Dica do botão de zoom da barra da janela"),
+                menu: zoomMenu(), content: ZoomToolbarMenu(tabs: tabs))
         case .undo: undoItem(redo: false)
         case .redo: undoItem(redo: true)
         case .theme: themeItem()
@@ -216,7 +265,10 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         case .info: infoItem()
         case .export:
             hostedMenuItem(
-                .export, title: "Compartilhar ou Exportar", help: "Compartilhar ou exportar o mural", menu: exportMenu(),
+                .export,
+                title: String(localized: "Compartilhar ou Exportar", comment: "Nome do botão de compartilhar ou exportar da barra"),
+                help: String(localized: "Compartilhar ou exportar o mural", comment: "Dica do botão de compartilhar ou exportar"),
+                menu: exportMenu(),
                 content: ShareExportToolbarMenu(tabs: tabs))
         case .help: helpItem()
         case .iCloudShare: iCloudShareItem()
@@ -240,16 +292,22 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
 
     private func sidebarItem(insertsIntoToolbar: Bool) -> NSToolbarItem {
         let item = buttonItem(
-            .sidebar, title: "Murais", symbol: "sidebar.left", accessibilityID: "murals-sidebar-button",
-            help: "Mostrar ou ocultar os murais (⌃⌘S)", action: #selector(toggleSidebar)
+            .sidebar, title: String(localized: "Murais", comment: "Nome do botão da barra lateral de murais"),
+            symbol: "sidebar.left", accessibilityID: "murals-sidebar-button",
+            help: String(localized: "Mostrar ou ocultar os murais (⌃⌘S)", comment: "Dica do botão da barra lateral"),
+            action: #selector(toggleSidebar)
         ) { [weak self] button, _ in
             guard let tabs = self?.tabs else { return }
             update(button, \.isEnabled, to: tabs.canToggleSidebar)
             update(
                 button, \.toolTip,
                 to: !tabs.canToggleSidebar
-                    ? "A janela está estreita demais para mostrar os murais ao lado do mural"
-                    : tabs.isSidebarVisible ? "Ocultar os murais (⌃⌘S)" : "Mostrar todos os murais (⌃⌘S)")
+                    ? String(
+                        localized: "A janela está estreita demais para mostrar os murais ao lado do mural",
+                        comment: "Dica quando a janela não comporta a barra lateral")
+                    : tabs.isSidebarVisible
+                        ? String(localized: "Ocultar os murais (⌃⌘S)", comment: "Dica para ocultar a barra lateral")
+                        : String(localized: "Mostrar todos os murais (⌃⌘S)", comment: "Dica para mostrar a barra lateral"))
         }
         // A paleta de "Personalizar Barra…" também pede itens, sem pô-los na barra: só a cópia da barra vira a referência que
         // o espaçador mede (a da paleta some ao fechá-la, e a barra deixaria de acompanhar a lista).
@@ -318,15 +376,18 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             host.heightAnchor.constraint(equalToConstant: BoardTabStrip.itemHeight),
         ])
         let item = NSToolbarItem(itemIdentifier: .tabs)
-        item.label = "Abas"
-        item.paletteLabel = "Abas"
+        item.label = String(localized: "Abas", comment: "Nome da faixa de abas na barra de ferramentas")
+        item.paletteLabel = String(localized: "Abas", comment: "Nome da faixa de abas na paleta de personalização")
         item.view = host
         item.visibilityPriority = .high
         return item
     }
 
     private func undoItem(redo: Bool) -> NSToolbarItem {
-        let verb = redo ? "Refazer" : "Desfazer"
+        let verb =
+            redo
+            ? String(localized: "Refazer", comment: "Ação de histórico para refazer")
+            : String(localized: "Desfazer", comment: "Ação de histórico para desfazer")
         return buttonItem(
             redo ? .redo : .undo, title: verb, symbol: redo ? "arrow.uturn.forward" : "arrow.uturn.backward",
             accessibilityID: redo ? "toolbar-redo" : "toolbar-undo", help: verb,
@@ -337,45 +398,65 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             let can = redo ? undoState.canRedo : undoState.canUndo
             update(button, \.isEnabled, to: can && !tabs.showsGallery)
             let name = redo ? undoState.redoActionName : undoState.undoActionName
-            update(button, \.toolTip, to: name.isEmpty ? verb : "\(verb) \(name)")
+            update(
+                button, \.toolTip,
+                to: name.isEmpty
+                    ? verb
+                    : redo
+                        ? String(localized: "Refazer \(name)", comment: "Dica para refazer a ação cujo nome vem do histórico")
+                        : String(localized: "Desfazer \(name)", comment: "Dica para desfazer a ação cujo nome vem do histórico"))
         }
     }
 
     private func themeItem() -> NSToolbarItem {
         buttonItem(
-            .theme, title: "Tema", symbol: "paintpalette", accessibilityID: "toolbar-theme", help: "Tema do mural",
+            .theme, title: String(localized: "Tema", comment: "Nome do botão de tema do mural"),
+            symbol: "paintpalette", accessibilityID: "toolbar-theme",
+            help: String(localized: "Tema do mural", comment: "Dica do botão de tema do mural"),
             action: #selector(showTheme)
         ) { [weak self] button, _ in
             guard let tabs = self?.tabs else { return }
             update(button, \.isEnabled, to: tabs.canShowTheme)
             let theme = Self.themeDescription(tabs)
-            update(button, \.toolTip, to: "Tema do mural: \(theme)")
+            update(button, \.toolTip, to: String(localized: "Tema do mural: \(theme)", comment: "Dica com o tema ativo do mural"))
             if button.accessibilityValue() as? String != theme { button.setAccessibilityValue(theme) }
         }
     }
 
     private func favoriteItem() -> NSToolbarItem {
         buttonItem(
-            .favorite, title: "Favorito", symbol: "heart", accessibilityID: "toolbar-favorite",
-            help: "Adicionar aos favoritos", action: #selector(toggleFavorite)
+            .favorite, title: String(localized: "Favorito", comment: "Nome do botão de favorito do mural"),
+            symbol: "heart", accessibilityID: "toolbar-favorite",
+            help: String(localized: "Adicionar aos favoritos", comment: "Dica para adicionar o mural aos favoritos"),
+            action: #selector(toggleFavorite)
         ) { [weak self] button, _ in
             guard let self else { return }
             let state = tabs.favoriteState
             update(button, \.isEnabled, to: state.canToggle)
             // O rótulo não muda com o estado: o VoiceOver diz "Favorito, Sim" ou "Favorito, Não". O valor muda junto com o
             // coração e a dica: igual, nada a trocar (uma imagem nova refaria o layout da barra a cada evento).
-            let value = state.isFavorite ? "Sim" : "Não"
+            let value =
+                state.isFavorite
+                ? String(localized: "Sim", comment: "Valor de acessibilidade quando o mural é favorito")
+                : String(localized: "Não", comment: "Valor de acessibilidade quando o mural não é favorito")
             guard button.accessibilityValue() as? String != value else { return }
-            button.image = Self.symbol(state.isFavorite ? "heart.fill" : "heart", title: "Favorito")
-            button.toolTip = state.isFavorite ? "Tirar dos favoritos" : "Adicionar aos favoritos"
+            button.image = Self.symbol(
+                state.isFavorite ? "heart.fill" : "heart",
+                title: String(localized: "Favorito", comment: "Rótulo acessível do botão de favorito do mural"))
+            button.toolTip =
+                state.isFavorite
+                ? String(localized: "Tirar dos favoritos", comment: "Dica para remover o mural dos favoritos")
+                : String(localized: "Adicionar aos favoritos", comment: "Dica para adicionar o mural aos favoritos")
             button.setAccessibilityValue(value)
         }
     }
 
     private func infoItem() -> NSToolbarItem {
         buttonItem(
-            .info, title: "Informações do Mural", symbol: "info.circle", accessibilityID: "toolbar-info",
-            help: "Informações do mural", action: #selector(showInfo)
+            .info, title: String(localized: "Informações do Mural", comment: "Nome do botão de informações do mural"),
+            symbol: "info.circle", accessibilityID: "toolbar-info",
+            help: String(localized: "Informações do mural", comment: "Dica do botão de informações do mural"),
+            action: #selector(showInfo)
         ) { [weak self] button, _ in
             guard let tabs = self?.tabs else { return }
             update(button, \.isEnabled, to: tabs.canShowInfo)
@@ -384,8 +465,10 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
 
     private func helpItem() -> NSToolbarItem {
         let item = buttonItem(
-            .help, title: "Tutorial", symbol: "questionmark.circle", accessibilityID: "toolbar-help",
-            help: "Como usar o Buvard", action: #selector(showTutorial)
+            .help, title: String(localized: "Tutorial", comment: "Nome do botão de tutorial"),
+            symbol: "questionmark.circle", accessibilityID: "toolbar-help",
+            help: String(localized: "Como usar o Buvard", comment: "Dica do botão de tutorial"),
+            action: #selector(showTutorial)
         ) { _, item in
             // Quem desligou o botão nos Ajustes não o vê na barra; o item continua no conjunto, para a ordem não se perder.
             update(item, \.isHidden, to: !TutorialPreference.showsButton())
@@ -398,7 +481,8 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     /// a barra o esconde e o mostra (`applyHomeOrGalleryVisibility`), e o `onValidate` repete a regra enquanto ele está à mostra.
     private func iCloudShareItem() -> NSToolbarItem {
         let item = hostedItem(
-            .iCloudShare, title: "Compartilhar", content: ICloudShareToolbarContent(tabs: tabs))
+            .iCloudShare, title: String(localized: "Compartilhar", comment: "Nome do botão para compartilhar pelo iCloud"),
+            content: ICloudShareToolbarContent(tabs: tabs))
         item.visibilityPriority = .high
         if let validated = item as? ValidatedToolbarItem {
             validated.onValidate = { [weak self] item in update(item, \.isHidden, to: self?.tabs.shareTarget == nil) }
@@ -409,7 +493,9 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     /// A casa leva de volta à galeria (o formato guardado). Ela toma o lugar de grade e lista enquanto um mural está na frente.
     private func homeItem() -> NSToolbarItem {
         let item = buttonItem(
-            .home, title: "Todos os Murais", symbol: "house", accessibilityID: "toolbar-home", help: "Ver todos os murais",
+            .home, title: String(localized: "Todos os Murais", comment: "Nome do botão que abre a galeria de murais"),
+            symbol: "house", accessibilityID: "toolbar-home",
+            help: String(localized: "Ver todos os murais", comment: "Dica do botão que abre a galeria de murais"),
             action: #selector(showAllBoards)
         ) { [weak self] _, item in
             let hidden = self?.tabs.hasVisibleBoard != true
@@ -422,9 +508,14 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     private func galleryItem(_ layout: BoardGalleryLayout) -> NSToolbarItem {
         let isGrid = layout == .grid
         let item = buttonItem(
-            isGrid ? .galleryGrid : .galleryList, title: isGrid ? "Galeria em Grade" : "Galeria em Lista",
+            isGrid ? .galleryGrid : .galleryList,
+            title: isGrid
+                ? String(localized: "Galeria em Grade", comment: "Nome da opção de galeria em grade")
+                : String(localized: "Galeria em Lista", comment: "Nome da opção de galeria em lista"),
             symbol: isGrid ? "square.grid.2x2" : "list.bullet", accessibilityID: isGrid ? "gallery-grid" : "gallery-list",
-            help: isGrid ? "Mostrar os murais em grade" : "Mostrar os murais em lista",
+            help: isGrid
+                ? String(localized: "Mostrar os murais em grade", comment: "Dica da opção de galeria em grade")
+                : String(localized: "Mostrar os murais em lista", comment: "Dica da opção de galeria em lista"),
             action: isGrid ? #selector(toggleGalleryGrid) : #selector(toggleGalleryList)
         ) { [weak self] button, item in
             guard let self else { return }
@@ -439,8 +530,10 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
 
     private func newBoardFolderItem() -> NSToolbarItem {
         let item = buttonItem(
-            .newBoardFolder, title: "Nova Pasta de Murais", symbol: "folder.badge.plus", accessibilityID: "sidebar-new-folder",
-            help: "Nova pasta de murais na barra lateral", action: #selector(newBoardFolder)
+            .newBoardFolder, title: String(localized: "Nova Pasta de Murais", comment: "Nome do botão para criar uma pasta de murais"),
+            symbol: "folder.badge.plus", accessibilityID: "sidebar-new-folder",
+            help: String(localized: "Nova pasta de murais na barra lateral", comment: "Dica do botão para criar uma pasta de murais"),
+            action: #selector(newBoardFolder)
         ) { [weak self] button, _ in
             update(button, \.isEnabled, to: self?.tabs.organization.map { $0.isLoaded && !$0.isReadOnly } ?? false)
         }
@@ -450,24 +543,29 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
 
     private func newBoardItem() -> NSToolbarItem {
         let item = buttonItem(
-            .newBoard, title: "Novo Mural", symbol: "plus.rectangle.on.rectangle", accessibilityID: "new-board-button",
-            help: "Novo Mural (⌘N)", action: #selector(newBoard))
+            .newBoard, title: String(localized: "Novo Mural", comment: "Nome do botão para criar um mural"),
+            symbol: "plus.rectangle.on.rectangle", accessibilityID: "new-board-button",
+            help: String(localized: "Novo Mural (⌘N)", comment: "Dica do botão para criar um mural"), action: #selector(newBoard))
         item.visibilityPriority = .high
         return item
     }
 
     private func panelItem() -> NSToolbarItem {
         let item = buttonItem(
-            .panel, title: "Painel de Murais", symbol: "rectangle.on.rectangle", accessibilityID: "toolbar-panel",
-            help: "Abrir o painel de murais", action: #selector(showPanel))
+            .panel, title: String(localized: "Painel de Murais", comment: "Nome do botão para abrir o painel de murais"),
+            symbol: "rectangle.on.rectangle", accessibilityID: "toolbar-panel",
+            help: String(localized: "Abrir o painel de murais", comment: "Dica do botão para abrir o painel de murais"),
+            action: #selector(showPanel))
         item.visibilityPriority = .low
         return item
     }
 
     private func fitItem() -> NSToolbarItem {
         buttonItem(
-            .fit, title: "Ajustar à Janela", symbol: "arrow.up.left.and.arrow.down.right", accessibilityID: "toolbar-fit",
-            help: "Mostrar o mural inteiro na janela", action: #selector(fitToWindow)
+            .fit, title: String(localized: "Ajustar à Janela", comment: "Nome do botão para ajustar o mural à janela"),
+            symbol: "arrow.up.left.and.arrow.down.right", accessibilityID: "toolbar-fit",
+            help: String(localized: "Mostrar o mural inteiro na janela", comment: "Dica para ajustar o mural à janela"),
+            action: #selector(fitToWindow)
         ) { [weak self] button, _ in
             guard let session = self?.tabs.selected?.session, self?.tabs.hasVisibleBoard == true else {
                 update(button, \.isEnabled, to: false)
@@ -480,8 +578,10 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     /// Liga e desliga o minimapa: a mesma preferência do menu Visualizar (`MinimapPreference`), que o minimapa lê sozinho.
     private func minimapItem() -> NSToolbarItem {
         let item = buttonItem(
-            .minimap, title: "Minimapa", symbol: "map", accessibilityID: "toolbar-minimap",
-            help: "Mostrar ou ocultar o minimapa do mural", action: #selector(toggleMinimap)
+            .minimap, title: String(localized: "Minimapa", comment: "Nome do botão do minimapa"),
+            symbol: "map", accessibilityID: "toolbar-minimap",
+            help: String(localized: "Mostrar ou ocultar o minimapa do mural", comment: "Dica do botão do minimapa"),
+            action: #selector(toggleMinimap)
         ) { [weak self] button, _ in
             update(button, \.state, to: Self.showsMinimap ? .on : .off)
             update(button, \.isEnabled, to: self?.tabs.hasVisibleBoard == true)
@@ -498,9 +598,14 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
 
     private func newCardItem(note: Bool) -> NSToolbarItem {
         buttonItem(
-            note ? .newNote : .newSticky, title: note ? "Nova Nota" : "Novo Post-it",
+            note ? .newNote : .newSticky,
+            title: note
+                ? String(localized: "Nova Nota", comment: "Nome do botão para criar uma nota")
+                : String(localized: "Novo Post-it", comment: "Nome do botão para criar um post-it"),
             symbol: note ? "note.text" : "note", accessibilityID: note ? "toolbar-new-note" : "toolbar-new-sticky",
-            help: note ? "Criar uma nota no mural" : "Criar um post-it no mural",
+            help: note
+                ? String(localized: "Criar uma nota no mural", comment: "Dica do botão para criar uma nota")
+                : String(localized: "Criar um post-it no mural", comment: "Dica do botão para criar um post-it"),
             action: note ? #selector(newNote) : #selector(newSticky)
         ) { [weak self] button, _ in
             guard let tabs = self?.tabs else { return }
@@ -510,19 +615,22 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
 
     private func textEditorItem() -> NSToolbarItem {
         buttonItem(
-            .textEditor, title: "Editor de Texto", symbol: "square.and.pencil", accessibilityID: "toolbar-text-editor",
-            help: "Abrir o editor de texto", action: #selector(openTextEditor))
+            .textEditor, title: String(localized: "Editor de Texto", comment: "Nome do botão para abrir o editor de texto"),
+            symbol: "square.and.pencil", accessibilityID: "toolbar-text-editor",
+            help: String(localized: "Abrir o editor de texto", comment: "Dica do botão para abrir o editor de texto"),
+            action: #selector(openTextEditor))
     }
 
     /// Automática, Clara ou Escura, como nos Ajustes: o menu marca a escolha atual.
     private func appearanceItem() -> NSToolbarItem {
         let item = NSMenuToolbarItem(itemIdentifier: .appearance)
-        item.label = "Aparência"
-        item.paletteLabel = "Aparência"
-        item.toolTip = "Aparência: Automática, Clara ou Escura"
-        item.image = Self.symbol("circle.lefthalf.filled", title: "Aparência")
+        item.label = String(localized: "Aparência", comment: "Nome do botão de aparência")
+        item.paletteLabel = String(localized: "Aparência", comment: "Nome do botão de aparência na paleta de personalização")
+        item.toolTip = String(localized: "Aparência: Automática, Clara ou Escura", comment: "Dica do botão de aparência")
+        item.image = Self.symbol(
+            "circle.lefthalf.filled", title: String(localized: "Aparência", comment: "Rótulo acessível do botão de aparência"))
         item.showsIndicator = false
-        let menu = NSMenu(title: "Aparência")
+        let menu = NSMenu(title: String(localized: "Aparência", comment: "Título do menu de aparência"))
         for choice in AppAppearance.allCases {
             let entry = NSMenuItem(title: choice.title, action: #selector(chooseAppearance(_:)), keyEquivalent: "")
             entry.target = self
@@ -626,7 +734,9 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     /// "Quente" quando o mural tem tema próprio; "Padrão (Neutro)" quando segue o app.
     private static func themeDescription(_ tabs: MuralTabs) -> String {
         if let name = tabs.selectedThemeName, let own = ThemePalette(rawValue: name) { return own.title }
-        return "Padrão (\(ThemeStore.shared.defaultPalette.title))"
+        return String(
+            localized: "Padrão (\(ThemeStore.shared.defaultPalette.title))",
+            comment: "Descrição acessível do tema padrão ativo")
     }
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
@@ -734,11 +844,11 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             entry.representedObject = command
             return entry
         }
-        let menu = NSMenu(title: "Zoom")
-        menu.addItem(entry("Aproximar", .zoomIn))
-        menu.addItem(entry("Afastar", .zoomOut))
-        menu.addItem(entry("Tamanho Real", .actualSize))
-        menu.addItem(entry("Ajustar à Janela", .fitToWindow))
+        let menu = NSMenu(title: String(localized: "Zoom", comment: "Título do menu de zoom"))
+        menu.addItem(entry(String(localized: "Aproximar", comment: "Comando de zoom para aproximar"), .zoomIn))
+        menu.addItem(entry(String(localized: "Afastar", comment: "Comando de zoom para afastar"), .zoomOut))
+        menu.addItem(entry(String(localized: "Tamanho Real", comment: "Comando de zoom para voltar ao tamanho real"), .actualSize))
+        menu.addItem(entry(String(localized: "Ajustar à Janela", comment: "Comando de zoom para ajustar à janela"), .fitToWindow))
         menu.addItem(.separator())
         for preset in ZoomToolbarMenu.presets { menu.addItem(entry(ZoomToolbarMenu.percentText(preset), .preset(preset))) }
         return menu
@@ -747,8 +857,11 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
     // shortcut: faltam "Enviar Imagem…" e "Enviar Cópia…" (`ShareLink`, só no SwiftUI); levar para cá exige NSSharingServicePicker
     // e o arquivo preparado antes de abrir, se o menu » precisar deles.
     private func exportMenu() -> NSMenu {
-        let menu = NSMenu(title: "Compartilhar ou Exportar")
-        for (title, action) in [("Exportar como Imagem…", #selector(exportBoardImage)), ("Salvar uma Cópia…", #selector(saveBoardCopy))] {
+        let menu = NSMenu(title: String(localized: "Compartilhar ou Exportar", comment: "Título do menu de compartilhar e exportar"))
+        for (title, action) in [
+            (String(localized: "Exportar como Imagem…", comment: "Comando para exportar o mural como imagem"), #selector(exportBoardImage)),
+            (String(localized: "Salvar uma Cópia…", comment: "Comando para salvar uma cópia do mural"), #selector(saveBoardCopy)),
+        ] {
             let entry = NSMenuItem(title: title, action: action, keyEquivalent: "")
             entry.target = self
             menu.addItem(entry)

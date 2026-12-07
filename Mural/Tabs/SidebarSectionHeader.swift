@@ -68,7 +68,11 @@ struct SidebarSectionHeader: View {
             .disclosureKeys(isExpanded: !section.isCollapsed, isEnabled: canCollapse, toggle: onToggleCollapsed)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(headerLabel)
-            .accessibilityValue(section.entries.count == 1 ? "1 mural" : "\(section.entries.count) murais")
+            .accessibilityValue(
+                String(
+                    localized: "\(section.entries.count) murais",
+                    comment: "Contagem acessível de murais na seção; count é a quantidade de itens")
+            )
             .accessibilityAddTraits(isFilterSelected ? [.isHeader, .isSelected] : .isHeader)
             .accessibilityIdentifier(identifier)
         }
@@ -101,7 +105,9 @@ struct SidebarSectionHeader: View {
     /// O título; numa pasta com cor ou ícone próprios, eles vêm ao fim, entre parênteses (estado no rótulo).
     private var headerLabel: String {
         if case .folder(let folder) = section.kind, let appearance = folder.appearanceDescription {
-            return "\(section.title) (\(appearance))"
+            return String(
+                localized: "\(section.title) (\(appearance))",
+                comment: "Rótulo acessível de uma pasta, incluindo cor ou ícone; o nome é fornecido pela pessoa")
         }
         return section.title
     }

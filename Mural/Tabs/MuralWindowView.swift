@@ -119,13 +119,16 @@ struct MuralWindowView: View {
         .overlay { QuickOpenPanel(model: tabs.quickOpen) }
         .sheet(isPresented: $isNewBoardPresented) {
             NameSheet(
-                title: "Novo mural", text: $boardNameDraft, actionTitle: "Criar", validate: BoardName.issue(in:),
+                title: String(localized: "Novo mural", comment: "Título da folha para criar um mural"), text: $boardNameDraft,
+                actionTitle: String(localized: "Criar", comment: "Ação para criar um mural"), validate: BoardName.issue(in:),
                 onCancel: { isNewBoardPresented = false }, onConfirm: createBoard)
         }
         .sheet(isPresented: $isNewFolderPresented) {
             // Sem regra de nome: a pasta não vira arquivo, e sem texto ela se chama "Pasta sem nome".
             FolderEditorSheet(
-                title: "Nova Pasta de Murais", actionTitle: "Criar", onCancel: { isNewFolderPresented = false },
+                title: String(localized: "Nova Pasta de Murais", comment: "Título da folha para criar uma pasta de murais"),
+                actionTitle: String(localized: "Criar", comment: "Ação para criar uma pasta de murais"),
+                onCancel: { isNewFolderPresented = false },
                 onConfirm: createBoardFolder)
         }
         .sheet(item: Binding(get: { tabs.renameRequest }, set: { tabs.renameRequest = $0 })) { request in
@@ -136,8 +139,10 @@ struct MuralWindowView: View {
                     Task {
                         if await tabs.rename(request, to: name) { return }
                         alert = WindowAlert(
-                            title: "Não foi possível renomear o mural",
-                            message: "O nome não pôde ser gravado. Confira o mural e tente de novo.")
+                            title: String(localized: "Não foi possível renomear o mural", comment: "Título de erro ao renomear um mural"),
+                            message: String(
+                                localized: "O nome não pôde ser gravado. Confira o mural e tente de novo.",
+                                comment: "Erro ao gravar o nome de um mural"))
                     }
                 })
         }
@@ -162,7 +167,9 @@ struct MuralWindowView: View {
                 if let source = urls.first { importPackage(from: source) }
             case .failure(let error):
                 if !error.isFileImporterCancellation {
-                    alert = WindowAlert(title: "Não foi possível importar o mural", message: ErrorMessage.message(for: error))
+                    alert = WindowAlert(
+                        title: String(localized: "Não foi possível importar o mural", comment: "Título de erro ao importar um mural"),
+                        message: ErrorMessage.message(for: error))
                 }
             }
         }
@@ -319,7 +326,8 @@ struct MuralWindowView: View {
                 try await tabs.createBoard(named: name)
             } catch {
                 alert = WindowAlert(
-                    title: "Não foi possível criar o mural", message: ErrorMessage.message(for: error))
+                    title: String(localized: "Não foi possível criar o mural", comment: "Título de erro ao criar um mural"),
+                    message: ErrorMessage.message(for: error))
             }
         }
     }
@@ -358,11 +366,12 @@ struct MuralWindowView: View {
                 tabs.open(result.route, title: name)
                 tabs.libraryDidChange()
                 alert = WindowAlert(
-                    title: "Importação concluída",
-                    message: "Mural ‘\(name)’ importado como uma cópia interna. O arquivo original não será alterado."
-                        + Self.workspaceNotice(for: result.workspaceStatus))
+                    title: String(localized: "Importação concluída", comment: "Título de confirmação ao importar um mural"),
+                    message: Self.importMessage(name: name, status: result.workspaceStatus))
             } catch {
-                alert = WindowAlert(title: "Não foi possível importar o mural", message: ErrorMessage.message(for: error))
+                alert = WindowAlert(
+                    title: String(localized: "Não foi possível importar o mural", comment: "Título de erro ao importar um mural"),
+                    message: ErrorMessage.message(for: error))
             }
         }
     }
@@ -380,16 +389,27 @@ struct MuralWindowView: View {
         return true
     }
 
-    private static func workspaceNotice(for status: BoardPortableWorkspaceStatus) -> String {
+    private static func importMessage(name: String, status: BoardPortableWorkspaceStatus) -> String {
         switch status {
         case .loaded:
-            return ""
+            return String(
+                localized: "Mural ‘\(name)’ importado como uma cópia interna. O arquivo original não será alterado.",
+                comment: "Confirmação de importação de um mural sem avisos sobre o estado visual")
         case .missing:
-            return " O estado visual estava ausente; a visualização padrão foi usada."
+            return String(
+                localized:
+                    "Mural ‘\(name)’ importado como uma cópia interna. O arquivo original não será alterado. O estado visual estava ausente; a visualização padrão foi usada.",
+                comment: "Confirmação de importação de um mural cujo estado visual estava ausente")
         case .corrupted(let filename):
-            return " O estado visual estava corrompido (\(filename)); a visualização padrão foi usada."
+            return String(
+                localized:
+                    "Mural ‘\(name)’ importado como uma cópia interna. O arquivo original não será alterado. O estado visual estava corrompido (\(filename)); a visualização padrão foi usada.",
+                comment: "Confirmação de importação de um mural cujo estado visual estava corrompido")
         case .futureSchema(let version):
-            return " O estado visual usa uma versão futura (\(version)); a visualização padrão foi usada."
+            return String(
+                localized:
+                    "Mural ‘\(name)’ importado como uma cópia interna. O arquivo original não será alterado. O estado visual usa uma versão futura (\(version.formatted())); a visualização padrão foi usada.",
+                comment: "Confirmação de importação de um mural cujo estado visual usa uma versão futura")
         }
     }
 }
@@ -446,7 +466,9 @@ private struct BoardRenameSheet: View {
 
     var body: some View {
         NameSheet(
-            title: "Renomear mural", text: $name, actionTitle: "Renomear", validate: BoardName.issue(in:), onCancel: onCancel,
+            title: String(localized: "Renomear mural", comment: "Título da folha para renomear um mural"), text: $name,
+            actionTitle: String(localized: "Renomear", comment: "Ação para renomear um mural"),
+            validate: BoardName.issue(in:), onCancel: onCancel,
             onConfirm: { onConfirm(name) })
     }
 }

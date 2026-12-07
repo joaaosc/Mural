@@ -49,8 +49,14 @@ struct BoardGalleryView: View {
 
     /// "3 murais com “cadeira”": diz que a galeria está filtrada e por quê. Só fichas: "3 murais com os filtros".
     private func filteredTitle(count: Int) -> String {
-        let boards = count == 1 ? "1 mural" : "\(count) murais"
-        return searchText.isEmpty ? "\(boards) com os filtros" : "\(boards) com “\(searchText)”"
+        if searchText.isEmpty {
+            return String(
+                localized: "\(count) murais com os filtros",
+                comment: "Título da galeria filtrada; count é a quantidade de murais mostrados")
+        }
+        return String(
+            localized: "\(count) murais com “\(searchText)”",
+            comment: "Título da galeria durante a busca; count é a quantidade de murais mostrados")
     }
 
     var body: some View {
@@ -101,7 +107,7 @@ struct BoardGalleryView: View {
         } message: {
             Text(
                 unreadable.map { issue in
-                    "\(issue.packageName): \(issue.reason)"
+                    String(localized: "\(issue.packageName): \(issue.reason)", comment: "Uma linha da lista de erros de murais ilegíveis")
                 }.joined(separator: "\n"))
         }
         // Uma folha lê a cor: lida aqui, mudar o tema refazia a galeria inteira.
@@ -138,10 +144,14 @@ struct BoardGalleryView: View {
                 .font(.title2.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("gallery-title")
-            Text(count == 1 ? "1 mural" : "\(count) murais")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("gallery-count")
+            Text(
+                String(
+                    localized: "\(count) murais",
+                    comment: "Contagem acessível de murais mostrados na galeria")
+            )
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier("gallery-count")
             Spacer()
             // Sem o campo à vista (modo Desenhar, lista escondida) a galeria filtrada precisaria de outro jeito de voltar.
             if isSearching {
@@ -298,7 +308,9 @@ struct BoardGalleryView: View {
     /// A data, o iCloud e, se for o caso, "Favorito": o coração é só um símbolo.
     private func spokenValue(of entry: BoardLibraryEntry) -> String {
         let value = SidebarMuralRow.spokenValue(updatedAt: entry.manifest.updatedAt, role: tabs.role(for: entry.manifest.cloud))
-        return isFavorite(entry) ? "\(value), Favorito" : value
+        return isFavorite(entry)
+            ? String(localized: "\(value), Favorito", comment: "Valor de acessibilidade: última mudança e estado favorito do mural")
+            : value
     }
 
     private func isFavorite(_ entry: BoardLibraryEntry) -> Bool {

@@ -78,12 +78,16 @@ enum UnreadableNotice {
     static func title(for issues: [BoardLibraryIssue]) -> String {
         let boards = issues.filter { $0.packageName != libraryStateName }.count
         let hasState = boards < issues.count
-        switch (boards, hasState) {
-        case (0, _): return "Os dados da biblioteca não puderam ser lidos"
-        case (1, false): return "1 mural não pôde ser lido"
-        case (_, false): return "\(boards) murais não puderam ser lidos"
-        case (1, true): return "1 mural e os dados da biblioteca não puderam ser lidos"
-        case (_, true): return "\(boards) murais e os dados da biblioteca não puderam ser lidos"
+        guard boards > 0 else {
+            return String(localized: "Os dados da biblioteca não puderam ser lidos", comment: "Alerta de biblioteca ilegível")
         }
+        if hasState {
+            return String(
+                localized: "\(boards) murais e os dados da biblioteca não puderam ser lidos",
+                comment: "Alerta de murais ilegíveis e dos dados da biblioteca; boards é a quantidade")
+        }
+        return String(
+            localized: "\(boards) murais não puderam ser lidos",
+            comment: "Alerta de murais ilegíveis; boards é a quantidade")
     }
 }

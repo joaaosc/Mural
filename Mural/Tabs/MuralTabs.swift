@@ -61,16 +61,19 @@ struct BoardDeletionRequest: Identifiable, Equatable, Sendable {
 
     /// O rótulo do item de menu que pede a exclusão, conforme o papel da pessoa no mural (`MuralTabs.role(for:)`).
     static func menuTitle(role: BoardCloudInfo.Database?) -> String {
-        role == .shared ? "Sair do Mural Compartilhado…" : "Apagar Mural…"
+        role == .shared
+            ? String(localized: "Sair do Mural Compartilhado…", comment: "Ação de menu para sair de um mural compartilhado")
+            : String(localized: "Apagar Mural…", comment: "Ação de menu para apagar um mural")
     }
 
     /// O título do diálogo de confirmação.
     var title: String {
         switch kind {
-        case .local: "Apagar “\(name)”?"
-        case .everywhere: "Apagar “\(name)” em todos os seus Macs?"
-        case .leave: "Sair de “\(name)”?"
-        case .removeFromICloud: "Tirar “\(name)” do iCloud?"
+        case .local: String(localized: "Apagar “\(name)”?", comment: "Confirmação para apagar um mural deste Mac")
+        case .everywhere:
+            String(localized: "Apagar “\(name)” em todos os seus Macs?", comment: "Confirmação para apagar um mural do iCloud")
+        case .leave: String(localized: "Sair de “\(name)”?", comment: "Confirmação para sair de um mural compartilhado")
+        case .removeFromICloud: String(localized: "Tirar “\(name)” do iCloud?", comment: "Confirmação para tirar um mural do iCloud")
         }
     }
 
@@ -79,43 +82,74 @@ struct BoardDeletionRequest: Identifiable, Equatable, Sendable {
         switch kind {
         case .local:
             isDraft
-                ? "O rascunho de exemplo será descartado e não poderá ser recuperado."
-                : "O mural e os arquivos guardados nele vão para o Lixo do Mac."
+                ? String(
+                    localized: "O rascunho de exemplo será descartado e não poderá ser recuperado.",
+                    comment: "Confirmação para descartar o rascunho de exemplo")
+                : String(
+                    localized: "O mural e os arquivos guardados nele vão para o Lixo do Mac.",
+                    comment: "Confirmação para apagar um mural local")
         case .everywhere(let participants, let publicLink):
-            "O mural sai do iCloud e de todos os seus Macs." + Self.lostAccess(participants, publicLink: publicLink)
+            Self.everywhereMessage(participants: participants, publicLink: publicLink)
         case .leave:
-            "O mural sai deste Mac e você deixa de recebê-lo. Quem compartilhou continua com ele."
+            String(
+                localized: "O mural sai deste Mac e você deixa de recebê-lo. Quem compartilhou continua com ele.",
+                comment: "Confirmação para sair de um mural compartilhado")
         case .removeFromICloud(let participants, let publicLink):
-            "O mural continua neste Mac, mas sai dos seus outros Macs"
-                + (participants == 0 && !publicLink
-                    ? ""
-                    : " e "
-                        + Self.accessLosers(participants > 0 ? "as pessoas convidadas" : nil, count: participants, publicLink: publicLink))
-                + "."
+            Self.removeFromICloudMessage(participants: participants, publicLink: publicLink)
         }
     }
 
-    /// Quantas pessoas perdem o acesso, no singular ou no plural, e quem tem o link público; nada quando ninguém aceitou o convite.
-    private static func lostAccess(_ participants: Int, publicLink: Bool) -> String {
-        guard participants > 0 || publicLink else { return "" }
-        let people = participants == 0 ? nil : participants == 1 ? "1 pessoa" : "\(participants) pessoas"
-        return " " + accessLosers(people, count: participants, publicLink: publicLink) + "."
+    /// Explica quem perde o acesso, com frases completas para cada combinação de convidados e link público.
+    private static func everywhereMessage(participants: Int, publicLink: Bool) -> String {
+        guard participants > 0 else {
+            return publicLink
+                ? String(
+                    localized: "O mural sai do iCloud e de todos os seus Macs. Quem tem o link perde o acesso.",
+                    comment: "Apagar do iCloud sem convidados, mas com link público")
+                : String(
+                    localized: "O mural sai do iCloud e de todos os seus Macs.", comment: "Apagar do iCloud sem convidados nem link público"
+                )
+        }
+        return publicLink
+            ? String(
+                localized: "O mural sai do iCloud e de todos os seus Macs. \(participants) pessoas e quem tem o link perdem o acesso.",
+                comment: "Apagar do iCloud com convidados e link público")
+            : String(
+                localized: "O mural sai do iCloud e de todos os seus Macs. \(participants) pessoas perdem o acesso.",
+                comment: "Apagar do iCloud com convidados")
     }
 
-    /// "<quem> perde/perdem o acesso": verbo no singular só quando há um único sujeito singular.
-    private static func accessLosers(_ people: String?, count: Int, publicLink: Bool) -> String {
-        let subjects = [people, publicLink ? "quem tem o link" : nil].compactMap { $0 }
-        let plural = subjects.count > 1 || count > 1 || (count == 1 && people == "as pessoas convidadas")
-        return subjects.joined(separator: " e ") + (plural ? " perdem" : " perde") + " o acesso"
+    /// A cópia local continua disponível; o restante varia conforme convidados e link público.
+    private static func removeFromICloudMessage(participants: Int, publicLink: Bool) -> String {
+        if participants > 0 {
+            return publicLink
+                ? String(
+                    localized:
+                        "O mural continua neste Mac, mas sai dos seus outros Macs e as pessoas convidadas e quem tem o link perdem o acesso.",
+                    comment: "Tirar do iCloud com pessoas convidadas e link público")
+                : String(
+                    localized: "O mural continua neste Mac, mas sai dos seus outros Macs e as pessoas convidadas perdem o acesso.",
+                    comment: "Tirar do iCloud com pessoas convidadas")
+        }
+        return publicLink
+            ? String(
+                localized: "O mural continua neste Mac, mas sai dos seus outros Macs e quem tem o link perde o acesso.",
+                comment: "Tirar do iCloud sem convidados, mas com link público")
+            : String(
+                localized: "O mural continua neste Mac, mas sai dos seus outros Macs.",
+                comment: "Tirar do iCloud sem convidados nem link público")
     }
 
     /// O texto do botão que confirma.
     var confirmTitle: String {
         switch kind {
-        case .local: isDraft ? "Descartar" : "Mover para o Lixo"
-        case .everywhere: "Apagar"
-        case .leave: "Sair"
-        case .removeFromICloud: "Tirar do iCloud"
+        case .local:
+            isDraft
+                ? String(localized: "Descartar", comment: "Confirmação para descartar um rascunho")
+                : String(localized: "Mover para o Lixo", comment: "Confirmação para apagar um mural local")
+        case .everywhere: String(localized: "Apagar", comment: "Confirmação para apagar um mural do iCloud")
+        case .leave: String(localized: "Sair", comment: "Confirmação para sair de um mural compartilhado")
+        case .removeFromICloud: String(localized: "Tirar do iCloud", comment: "Confirmação para tirar um mural do iCloud")
         }
     }
 
@@ -127,9 +161,10 @@ struct BoardDeletionRequest: Identifiable, Equatable, Sendable {
     /// O título do alerta se a confirmação falhar.
     var failureTitle: String {
         switch kind {
-        case .local, .everywhere: "Não foi possível apagar o mural"
-        case .leave: "Não foi possível sair do mural"
-        case .removeFromICloud: "Não foi possível tirar o mural do iCloud"
+        case .local, .everywhere: String(localized: "Não foi possível apagar o mural", comment: "Título de erro ao apagar um mural")
+        case .leave: String(localized: "Não foi possível sair do mural", comment: "Título de erro ao sair de um mural compartilhado")
+        case .removeFromICloud:
+            String(localized: "Não foi possível tirar o mural do iCloud", comment: "Título de erro ao tirar um mural do iCloud")
         }
     }
 }

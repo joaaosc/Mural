@@ -15,7 +15,9 @@ struct BoardSummaryView: View {
                 Text(
                     freeTexts > 0
                         ? BoardInfoView.itemsLine(items: 0, folders: 0, freeTexts: freeTexts)
-                        : (summary.diagramCount > 0 ? BoardInfoView.diagramsLine(summary.diagramCount) : "Mural vazio")
+                        : (summary.diagramCount > 0
+                            ? BoardInfoView.diagramsLine(summary.diagramCount)
+                            : String(localized: "Mural vazio", comment: "Resumo de um mural sem conteúdo"))
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -30,11 +32,15 @@ struct BoardSummaryView: View {
                 }
             }
             ForEach(summary.folders) { folder in
+                let title =
+                    folder.name.isEmpty
+                    ? String(localized: "Pasta", comment: "Nome exibido para uma pasta de cartões sem nome")
+                    : folder.name
                 HStack(spacing: 6) {
                     Image(systemName: "folder.fill")
                         .foregroundStyle(folder.color?.color ?? BoardInfoView.style(of: .folder).color)
                         .accessibilityHidden(true)
-                    Text(folder.name.isEmpty ? "Pasta" : folder.name)
+                    Text(title)
                         .lineLimit(1)
                     Spacer(minLength: 4)
                     Text(folder.itemCount, format: .number)
@@ -43,8 +49,9 @@ struct BoardSummaryView: View {
                 }
                 .font(.caption)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(folder.name.isEmpty ? "Pasta" : folder.name)
-                .accessibilityValue(folder.itemCount == 1 ? "1 item" : "\(folder.itemCount) itens")
+                .accessibilityLabel(title)
+                .accessibilityValue(
+                    String(localized: "\(folder.itemCount) itens", comment: "Contagem acessível de itens dentro da pasta"))
             }
         }
         .accessibilityElement(children: .contain)
@@ -68,7 +75,7 @@ struct BoardSummaryView: View {
         // Símbolo e número viram uma frase só, a mesma da janela de informações: "8 notas". Vai no rótulo, e não no valor: no
         // macOS, um elemento que não é controle não publica valor de acessibilidade, e o VoiceOver leria só "Notas".
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(BoardInfoView.kindLabel(count: count, style: style))
+        .accessibilityLabel(BoardInfoView.kindLabel(count: count, kind: kind))
         .accessibilityIdentifier("sidebar-summary-\(kind.rawValue)")
     }
 }

@@ -62,7 +62,13 @@ struct SidebarSections: Equatable {
             let matches = entries.filter { $0.manifest.name.localizedStandardContains(trimmed) }
             sections =
                 matches.isEmpty
-                ? [] : [Section(id: Self.resultsID, kind: .results, title: "Resultados", entries: Self.alphabetical(matches))]
+                ? []
+                : [
+                    Section(
+                        id: Self.resultsID, kind: .results,
+                        title: String(localized: "Resultados", comment: "Cabeçalho da seção com os resultados da busca"),
+                        entries: Self.alphabetical(matches))
+                ]
             return
         }
         var sections: [Section] = []
@@ -71,11 +77,19 @@ struct SidebarSections: Equatable {
         // Atalhos: não tiram o mural do lugar onde ele mora.
         let open = openRoutes.compactMap { route in entries.first { $0.route == route } }
         if !open.isEmpty {
-            sections.append(Section(id: Self.openID, kind: .open, title: "Murais abertos", entries: open))
+            sections.append(
+                Section(
+                    id: Self.openID, kind: .open,
+                    title: String(localized: "Murais abertos", comment: "Cabeçalho da seção de murais em abas abertas"),
+                    entries: open))
         }
         let favorites = organization.favorites.compactMap { byID[$0] }
         if !favorites.isEmpty {
-            sections.append(Section(id: Self.favoritesID, kind: .favorites, title: "Favoritos", entries: favorites))
+            sections.append(
+                Section(
+                    id: Self.favoritesID, kind: .favorites,
+                    title: String(localized: "Favoritos", comment: "Cabeçalho da seção de murais favoritos"),
+                    entries: favorites))
         }
 
         // Lugares: cada mural fica na pasta dele ou, sem pasta, em "Recentes" ou "Outros murais".
@@ -92,13 +106,19 @@ struct SidebarSections: Equatable {
         let recent = Array(remaining.sorted { $0.manifest.updatedAt > $1.manifest.updatedAt }.prefix(Self.recentLimit))
         // Só vale a pena separar os recentes quando ainda sobra algo para a lista geral.
         if remaining.count > Self.recentLimit, !recent.isEmpty {
-            sections.append(Section(id: Self.recentID, kind: .recent, title: "Recentes", entries: recent))
+            sections.append(
+                Section(
+                    id: Self.recentID, kind: .recent,
+                    title: String(localized: "Recentes", comment: "Cabeçalho da seção de murais recentes"), entries: recent))
             remaining.removeAll { entry in recent.contains { $0.route == entry.route } }
         }
 
         if !remaining.isEmpty {
             // "Outros" só faz sentido se já há outra seção acima; sozinha, a lista é simplesmente "Murais".
-            let title = sections.isEmpty ? "Murais" : "Outros murais"
+            let title =
+                sections.isEmpty
+                ? String(localized: "Murais", comment: "Cabeçalho da lista geral de murais")
+                : String(localized: "Outros murais", comment: "Cabeçalho da seção com os outros murais")
             sections.append(Section(id: Self.othersID, kind: .others, title: title, entries: Self.alphabetical(remaining)))
         }
         for index in sections.indices {

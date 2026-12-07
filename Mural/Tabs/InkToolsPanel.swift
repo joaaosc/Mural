@@ -20,8 +20,9 @@ nonisolated enum InkPanelAvailability: Equatable {
     var message: String? {
         switch self {
         case .ready: nil
-        case .noBoard: "Abra um mural para desenhar"
-        case .unavailable: "O desenho fica no mural, fora de pastas e páginas."
+        case .noBoard: String(localized: "Abra um mural para desenhar", comment: "Painel Desenhar sem mural ativo")
+        case .unavailable:
+            String(localized: "O desenho fica no mural, fora de pastas e páginas.", comment: "Painel Desenhar indisponível nesta página")
         }
     }
 }
@@ -78,11 +79,13 @@ enum InkPanelTool: Hashable, CaseIterable, Identifiable {
 
     /// A dica com a tecla do menu Desenhar: "Lápis (P)".
     var help: String {
-        switch self {
-        case .noTool: InkWording.help(title, key: InkWording.noToolKeyName)
-        case .eraser: InkWording.help(title, key: String(InkWording.eraserKey).uppercased())
-        case .pen, .marker, .highlighter: InkWording.help(title, key: String(inkTool?.shortcutKey ?? " ").uppercased())
-        }
+        let key =
+            switch self {
+            case .noTool: InkWording.noToolKeyName
+            case .eraser: String(InkWording.eraserKey).uppercased()
+            case .pen, .marker, .highlighter: String(inkTool?.shortcutKey ?? " ").uppercased()
+            }
+        return String(localized: "\(title) (\(key))", comment: "Dica da ferramenta de desenho com sua tecla de atalho")
     }
 
     var systemImage: String {
@@ -188,11 +191,15 @@ private struct InkToolsPanelContent: View {
             // limpar, raros, ficam embaixo (limpar, destrutivo, por último).
             VStack(alignment: .leading, spacing: 14) {
                 instruction
-                InkPanelSection("Ferramentas") { tools }
-                InkPanelSection("Formas") { shapes }
-                InkPanelSection("Cor") { colors }
-                InkPanelSection("Traço") { stroke }
-                InkPanelSection("Ligar cartões") { connect }
+                InkPanelSection(String(localized: "Ferramentas", comment: "Seção do painel Desenhar com as ferramentas disponíveis")) {
+                    tools
+                }
+                InkPanelSection(String(localized: "Formas", comment: "Seção do painel Desenhar com as formas")) { shapes }
+                InkPanelSection(String(localized: "Cor", comment: "Seção do painel Desenhar com as cores")) { colors }
+                InkPanelSection(String(localized: "Traço", comment: "Seção do painel Desenhar com a espessura do traço")) { stroke }
+                InkPanelSection(String(localized: "Ligar cartões", comment: "Seção do painel Desenhar com a ferramenta de ligação")) {
+                    connect
+                }
                 Button("Limpar Desenhos…", systemImage: "trash", role: .destructive) {
                     perform { ink.isConfirmingClear = true }
                 }
@@ -265,7 +272,9 @@ private struct InkToolsPanelContent: View {
                 let isSelected = ink.shape == shape
                 InkShapeCell(
                     isSelected: isSelected, title: shape.menuTitle, systemImage: shape.systemImage,
-                    help: InkWording.help(shape.menuTitle, key: String(shape.shortcutKey).uppercased())
+                    help: String(
+                        localized: "\(shape.menuTitle) (\(String(shape.shortcutKey).uppercased()))",
+                        comment: "Dica da forma com sua tecla de atalho")
                 ) {
                     perform { chooseShape(shape) }
                 }
@@ -280,7 +289,9 @@ private struct InkToolsPanelContent: View {
             InkToolRow(
                 isSelected: ink.isConnecting, title: InkWording.connect, systemImage: InkWording.connectSystemImage,
                 key: String(InkWording.connectKey).uppercased(),
-                help: InkWording.help(InkWording.connect, key: String(InkWording.connectKey).uppercased())
+                help: String(
+                    localized: "\(InkWording.connect) (\(String(InkWording.connectKey).uppercased()))",
+                    comment: "Dica da ferramenta Ligar Cartões com sua tecla de atalho")
             ) {
                 perform { chooseConnect() }
             }

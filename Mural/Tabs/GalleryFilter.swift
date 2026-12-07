@@ -23,10 +23,11 @@ enum GalleryFilter: Equatable, Hashable {
     /// O título do cabeçalho da galeria. Uma pasta apagada enquanto filtrava volta a "Todos os murais".
     func title(in organization: LibraryOrganization) -> String {
         switch self {
-        case .all: "Todos os murais"
-        case .favorites: "Favoritos"
-        case .open: "Murais abertos"
-        case .folder(let id): organization.folder(withID: id)?.name ?? "Todos os murais"
+        case .all: String(localized: "Todos os murais", comment: "Filtro da galeria para todos os murais")
+        case .favorites: String(localized: "Favoritos", comment: "Filtro da galeria para os murais favoritos")
+        case .open: String(localized: "Murais abertos", comment: "Filtro da galeria para os murais em abas abertas")
+        case .folder(let id):
+            organization.folder(withID: id)?.name ?? String(localized: "Todos os murais", comment: "Filtro da galeria para todos os murais")
         }
     }
 

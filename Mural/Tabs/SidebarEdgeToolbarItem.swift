@@ -113,7 +113,7 @@ extension NSToolbarItem {
     static func sidebarEdge(view: SidebarEdgeView) -> NSToolbarItem {
         let item = NSToolbarItem(itemIdentifier: .sidebarEdge)
         item.label = ""
-        item.paletteLabel = "Borda da Lista"
+        item.paletteLabel = String(localized: "Borda da Lista", comment: "Nome do espaçador da lista na paleta da barra de ferramentas")
         item.view = view
         item.isBordered = false
         item.menuFormRepresentation = nil

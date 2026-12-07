@@ -105,12 +105,14 @@ struct MuralsSidebar: View {
         } message: {
             Text(
                 unreadable.map { issue in
-                    "\(issue.packageName): \(issue.reason)"
+                    String(localized: "\(issue.packageName): \(issue.reason)", comment: "Uma linha da lista de erros de murais ilegíveis")
                 }.joined(separator: "\n"))
         }
         .sheet(item: $editingFolder) { folder in
             FolderEditorSheet(
-                title: "Editar Pasta", actionTitle: "Salvar", name: folder.name, color: folder.color, icon: folder.icon,
+                title: String(localized: "Editar Pasta", comment: "Título da folha para editar uma pasta de murais"),
+                actionTitle: String(localized: "Salvar", comment: "Ação para salvar as alterações de uma pasta de murais"),
+                name: folder.name, color: folder.color, icon: folder.icon,
                 onCancel: { editingFolder = nil },
                 onConfirm: { name, color, icon in
                     editingFolder = nil
@@ -118,7 +120,9 @@ struct MuralsSidebar: View {
                 })
         }
         .confirmationDialog(
-            deletingFolder.map { "Apagar a pasta “\($0.name)”?" } ?? "",
+            deletingFolder.map {
+                String(localized: "Apagar a pasta “\($0.name)”?", comment: "Confirmação para apagar uma pasta de murais")
+            } ?? "",
             isPresented: Binding(get: { deletingFolder != nil }, set: { if !$0 { deletingFolder = nil } }),
             titleVisibility: .visible,
             presenting: deletingFolder
@@ -305,8 +309,12 @@ struct MuralsSidebar: View {
     private var summary: String {
         let count = entries.count
         let cloud = entries.filter { $0.manifest.cloud != nil }.count
-        let boards = count == 1 ? "1 mural" : "\(count) murais"
-        return cloud == 0 ? boards : "\(boards) · \(cloud) no iCloud"
+        let cloudCount = cloud.formatted()
+        return cloud == 0
+            ? String(localized: "\(count) murais", comment: "Resumo da quantidade de murais na barra lateral")
+            : String(
+                localized: "\(count) murais · \(cloudCount) no iCloud",
+                comment: "Resumo dos murais e da quantidade no iCloud")
     }
 
     @ViewBuilder

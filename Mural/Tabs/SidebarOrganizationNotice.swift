@@ -5,8 +5,12 @@ import SwiftUI
 /// "Recomeçar…" é a saída: guarda o arquivo atual ao lado (nunca o apaga) e começa uma lista vazia e gravável.
 /// Se o arquivo abriu mas a última gravação falhou, o aviso é outro e não há o que recomeçar.
 struct SidebarOrganizationNotice: View {
-    static let message = "Favoritos e pastas não puderam ser lidos; ficam como estão até recomeçar ou reabrir o app."
-    static let failureMessage = "Não foi possível guardar o arquivo antigo; nada foi alterado."
+    static let message = String(
+        localized: "Favoritos e pastas não puderam ser lidos; ficam como estão até recomeçar ou reabrir o app.",
+        comment: "Aviso de favoritos e pastas que não puderam ser lidos")
+    static let failureMessage = String(
+        localized: "Não foi possível guardar o arquivo antigo; nada foi alterado.",
+        comment: "Aviso de falha ao guardar o arquivo ilegível antes de recomeçar")
     private static let saveFailedMessage = LibraryOrganizationModel.saveFailedMessage
 
     let organization: LibraryOrganizationModel

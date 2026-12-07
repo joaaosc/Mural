@@ -181,8 +181,10 @@ struct SidebarMuralRow: View {
     static func spokenValue(updatedAt: Date, role: BoardCloudInfo.Database?) -> String {
         let date = updatedAt.formatted(.relative(presentation: .named))
         switch role {
-        case .shared: return "\(date), Compartilhado"
-        case .private: return "\(date), No iCloud"
+        case .shared:
+            return String(localized: "\(date), Compartilhado", comment: "Valor de acessibilidade: data e mural compartilhado")
+        case .private:
+            return String(localized: "\(date), No iCloud", comment: "Valor de acessibilidade: data e mural no iCloud")
         case nil: return date
         }
     }
