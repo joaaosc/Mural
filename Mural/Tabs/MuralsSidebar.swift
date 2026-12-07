@@ -110,8 +110,7 @@ struct MuralsSidebar: View {
         }
         .sheet(item: $editingFolder) { folder in
             FolderEditorSheet(
-                title: String(localized: "Editar Pasta", comment: "Título da folha para editar uma pasta de murais"),
-                actionTitle: String(localized: "Salvar", comment: "Ação para salvar as alterações de uma pasta de murais"),
+                title: "Editar Pasta", actionTitle: "Salvar",
                 name: folder.name, color: folder.color, icon: folder.icon,
                 onCancel: { editingFolder = nil },
                 onConfirm: { name, color, icon in

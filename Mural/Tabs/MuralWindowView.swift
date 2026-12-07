@@ -120,14 +120,13 @@ struct MuralWindowView: View {
         .sheet(isPresented: $isNewBoardPresented) {
             NameSheet(
                 title: String(localized: "Novo mural", comment: "Título da folha para criar um mural"), text: $boardNameDraft,
-                actionTitle: String(localized: "Criar", comment: "Ação para criar um mural"), validate: BoardName.issue(in:),
+                actionTitle: "Criar", validate: BoardName.issue(in:),
                 onCancel: { isNewBoardPresented = false }, onConfirm: createBoard)
         }
         .sheet(isPresented: $isNewFolderPresented) {
             // Sem regra de nome: a pasta não vira arquivo, e sem texto ela se chama "Pasta sem nome".
             FolderEditorSheet(
-                title: String(localized: "Nova Pasta de Murais", comment: "Título da folha para criar uma pasta de murais"),
-                actionTitle: String(localized: "Criar", comment: "Ação para criar uma pasta de murais"),
+                title: "Nova Pasta de Murais", actionTitle: "Criar",
                 onCancel: { isNewFolderPresented = false },
                 onConfirm: createBoardFolder)
         }
@@ -467,7 +466,7 @@ private struct BoardRenameSheet: View {
     var body: some View {
         NameSheet(
             title: String(localized: "Renomear mural", comment: "Título da folha para renomear um mural"), text: $name,
-            actionTitle: String(localized: "Renomear", comment: "Ação para renomear um mural"),
+            actionTitle: "Renomear",
             validate: BoardName.issue(in:), onCancel: onCancel,
             onConfirm: { onConfirm(name) })
     }

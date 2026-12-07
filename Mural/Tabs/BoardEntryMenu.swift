@@ -72,8 +72,7 @@ extension View {
     func newFolderSheet(isPresented: Binding<Bool>, boardID: BoardID, organization: LibraryOrganizationModel?) -> some View {
         sheet(isPresented: isPresented) {
             FolderEditorSheet(
-                title: String(localized: "Nova Pasta de Murais", comment: "Título da folha para criar uma pasta de murais"),
-                actionTitle: String(localized: "Criar e Mover", comment: "Ação para criar uma pasta e mover o mural para ela"),
+                title: "Nova Pasta de Murais", actionTitle: "Criar e Mover",
                 onCancel: { isPresented.wrappedValue = false },
                 onConfirm: { name, color, icon in
                     isPresented.wrappedValue = false

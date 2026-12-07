@@ -1,3 +1,4 @@
+import Foundation
 import MuralKit
 
 /// A preferência de mostrar o grupo de filtros da barra flutuante (padrão: ligado). A barra e o menu Visualizar leem a mesma chave.
