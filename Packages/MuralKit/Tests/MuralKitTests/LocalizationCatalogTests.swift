@@ -8,9 +8,7 @@ struct LocalizationCatalogTests {
     /// Os quatro idiomas traduzidos; a origem de todos os catálogos é pt-BR.
     private static let translatedLanguages = ["en", "es", "de", "fr"]
 
-    @Test(
-        "Todo texto dos catálogos tem tradução nos quatro idiomas e nada está novo ou obsoleto",
-        .disabled("liga na L4, quando as traduções existirem"))
+    @Test("Todo texto dos catálogos tem tradução nos quatro idiomas e nada está novo ou obsoleto")
     func catalogsAreFullyTranslated() throws {
         // Este arquivo fica em <raiz>/Packages/MuralKit/Tests/MuralKitTests: cinco componentes acima está a raiz do repositório.
         var root = URL(fileURLWithPath: #filePath)

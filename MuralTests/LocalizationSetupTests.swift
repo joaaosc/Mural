@@ -14,8 +14,7 @@ struct LocalizationSetupTests {
         #expect(Bundle.main.developmentLocalization == "en")
     }
 
-    // A pasta de um idioma só entra no app quando o catálogo tem texto nele: até a L4, o app leva só pt-BR e en.
-    @Test("O app pronto leva os cinco idiomas", .disabled("liga na L4, quando as traduções existirem"))
+    @Test("O app pronto leva os cinco idiomas")
     func appShipsTheFiveLanguages() {
         let shipped = Set(Bundle.main.localizations)
         for language in Self.languages {
@@ -45,7 +44,6 @@ struct LocalizationSetupTests {
 
     @Test(
         "Uma variante regional cai no idioma traduzido",
-        .disabled("liga na L4, quando as traduções existirem"),
         arguments: [(["es-MX"], "es"), (["de-AT"], "de"), (["fr-CA"], "fr")])
     func regionalVariantResolvesToTheTranslation(preferences: [String], expected: String) {
         preferenceResolvesToTheRightLanguage(preferences: preferences, expected: expected)
