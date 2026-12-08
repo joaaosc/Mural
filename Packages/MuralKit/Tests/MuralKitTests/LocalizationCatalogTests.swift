@@ -20,8 +20,8 @@ struct LocalizationCatalogTests {
                 at: root.appendingPathComponent(folder), includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
             catalogs += (files?.allObjects as? [URL] ?? []).filter { $0.pathExtension == "xcstrings" }
         }
-        // App e Editor (textos e Info.plist), frases dos Atalhos e os pacotes.
-        #expect(catalogs.count >= 7, "os catálogos precisam estar no disco: \(catalogs.map(\.lastPathComponent))")
+        // App (textos, Info.plist e Atalhos), Editor (textos e Info.plist) e os três catálogos dos pacotes.
+        #expect(catalogs.count == 8, "os 8 catálogos precisam estar no disco: \(catalogs.map(\.lastPathComponent))")
 
         for url in catalogs {
             let name = url.path.replacingOccurrences(of: root.path + "/", with: "")
@@ -30,10 +30,14 @@ struct LocalizationCatalogTests {
             for (key, entry) in catalog.strings where entry.shouldTranslate != false && Self.needsTranslation(key) {
                 #expect(entry.extractionState != "stale", "\(name): «\(key)» não existe mais no código")
                 for language in Self.translatedLanguages {
-                    let states = entry.localizations?[language]?.states ?? []
+                    let localization = entry.localizations?[language]
+                    let states = localization?.states ?? []
                     #expect(
                         !states.isEmpty && !states.contains("new") && !states.contains("stale"),
                         "\(name): «\(key)» sem tradução em \(language)")
+                    #expect(
+                        localization?.hasEmptyValue == false,
+                        "\(name): «\(key)» tem tradução vazia em \(language)")
                 }
             }
         }
@@ -59,6 +63,17 @@ struct LocalizationCatalogTests {
             """#
         let localization = try JSONDecoder().decode(Catalog.Localization.self, from: Data(json.utf8))
         #expect(localization.states.sorted() == ["needs_review", "new", "translated"])
+        #expect(localization.hasEmptyValue)
+    }
+
+    @Test("Tradução em branco é rejeitada mesmo com estado preenchido")
+    func blankTranslationValueIsFlagged() throws {
+        let blankUnit = #"{"stringUnit": {"state": "needs_review", "value": "   "}}"#
+        let emptySet = #"{"stringSet": {"state": "needs_review", "values": []}}"#
+        let validUnit = #"{"stringUnit": {"state": "needs_review", "value": "New Board"}}"#
+        #expect(try JSONDecoder().decode(Catalog.Localization.self, from: Data(blankUnit.utf8)).hasEmptyValue)
+        #expect(try JSONDecoder().decode(Catalog.Localization.self, from: Data(emptySet.utf8)).hasEmptyValue)
+        #expect(try JSONDecoder().decode(Catalog.Localization.self, from: Data(validUnit.utf8)).hasEmptyValue == false)
     }
 
     /// Chave só com marcadores de valor (`%@`, `%lld`, `%1$@`, `${applicationName}`), números e pontuação não tem o que traduzir.
@@ -78,23 +93,50 @@ private struct Catalog: Decodable {
     }
 
     struct Localization: Decodable {
-        struct Unit: Decodable { let state: String }
+        struct StringUnit: Decodable {
+            let state: String
+            let value: String
+        }
+        struct StringSet: Decodable {
+            let state: String
+            let values: [String]
+        }
         struct Substitution: Decodable {
             let variations: [String: [String: Localization]]?
         }
 
-        let stringUnit: Unit?
-        /// O conjunto de frases de um atalho (`AppShortcuts.xcstrings`) tem o próprio estado.
-        let stringSet: Unit?
+        let stringUnit: StringUnit?
+        /// O conjunto de frases de um atalho (`AppShortcuts.xcstrings`) tem o próprio estado e a lista de frases.
+        let stringSet: StringSet?
         /// Variações por plural ou por aparelho: cada uma tem a sua unidade de texto.
         let variations: [String: [String: Localization]]?
         /// Substituições para chaves com vários números/valores: cada variação precisa ser conferida.
         let substitutions: [String: Substitution]?
 
         var states: [String] {
-            [stringUnit, stringSet].compactMap { $0?.state }
+            [stringUnit?.state, stringSet?.state].compactMap(\.self)
                 + (variations ?? [:]).values.flatMap { $0.values.flatMap(\.states) }
                 + (substitutions ?? [:]).values.flatMap { ($0.variations ?? [:]).values.flatMap { $0.values.flatMap(\.states) } }
+        }
+
+        var hasEmptyValue: Bool {
+            if let unit = stringUnit, unit.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return true
+            }
+            if let set = stringSet,
+                set.values.isEmpty || set.values.contains(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
+            {
+                return true
+            }
+            if (variations ?? [:]).values.contains(where: { $0.values.contains(where: \.hasEmptyValue) }) {
+                return true
+            }
+            if (substitutions ?? [:]).values.contains(where: {
+                ($0.variations ?? [:]).values.contains(where: { $0.values.contains(where: \.hasEmptyValue) })
+            }) {
+                return true
+            }
+            return false
         }
     }
 
