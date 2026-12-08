@@ -192,9 +192,14 @@ public enum NoteMarkdownExport {
     // MARK: Título
 
     /// O título da nota é o que o app tirou do texto (`ContentClassifier.title(forText:)`) porque ninguém deu nome a ela: ele já está
-    /// no corpo, então a exportação não o repete.
+    /// no corpo (ou é o recuo automático de uma nota só com imagem em qualquer dos idiomas do app), então a exportação não o repete.
     public static func hasDerivedTitle(_ item: BoardItem) -> Bool {
-        item.kind == .text && item.title == ContentClassifier.title(forText: item.text ?? "")
+        guard item.kind == .text, !item.titleSetByUser else { return false }
+        let body = item.text ?? ""
+        if let derived = ContentClassifier.derivedTitle(forText: body) {
+            return item.title == derived
+        }
+        return ContentClassifier.defaultNoteTitles.contains(item.title)
     }
 
     /// `# título` e a linha em branco, ou nada: sem título, com título derivado do texto, ou com a primeira linha do corpo já sendo ele

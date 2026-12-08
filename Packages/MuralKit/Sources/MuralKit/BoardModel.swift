@@ -1018,7 +1018,9 @@ public final class BoardModel {
         // do Calendário (para distinguir um título escolhido pela pessoa do nome padrão do app em outro idioma). Nos demais
         // cartões, gravá-la mudaria os bytes sem efeito.
         let isMedia = item.kind == .image || item.kind == .video
-        let marksTitle = isMedia || item.appLink?.app == .calendar
+        let isExplicitNoteFallback =
+            item.kind == .text && ContentClassifier.shouldMarkExplicitNoteTitle(cleanTitle: clean, body: item.text)
+        let marksTitle = isMedia || item.appLink?.app == .calendar || isExplicitNoteFallback
         // Nome vazio tira a marca da pessoa apenas em foto e vídeo.
         if clean.isEmpty {
             guard isMedia, item.titleSetByUser else { return false }
@@ -1029,7 +1031,11 @@ public final class BoardModel {
         } else {
             guard clean != item.title || (marksTitle && !item.titleSetByUser) else { return false }
             item.title = clean
-            if marksTitle { item.titleSetByUser = true }
+            if marksTitle {
+                item.titleSetByUser = true
+            } else if item.kind == .text {
+                item.titleSetByUser = false
+            }
         }
         board.update(item)
         persist()
@@ -1053,10 +1059,12 @@ public final class BoardModel {
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : text
         let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let resolvedTitle = cleanTitle.isEmpty ? (body.map { ContentClassifier.title(forText: $0) } ?? "") : cleanTitle
-        guard item.title != resolvedTitle || item.text != body else { return }
+        let explicitTitle = ContentClassifier.shouldMarkExplicitNoteTitle(cleanTitle: cleanTitle, body: body)
+        guard item.title != resolvedTitle || item.text != body || item.titleSetByUser != explicitTitle else { return }
         if item.text != body { item.keySentences = nil }
         item.title = resolvedTitle
         item.text = body
+        item.titleSetByUser = explicitTitle
         let dropped = reconcileAttachments(of: &item)
         board.update(item)
         releaseFiles(named: dropped, saved: persist())

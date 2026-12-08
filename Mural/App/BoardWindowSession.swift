@@ -2313,6 +2313,7 @@ final class BoardWindowSession {
                 typed.text = body.isEmpty ? nil : note.text
                 let title = note.title.trimmingCharacters(in: .whitespacesAndNewlines)
                 typed.title = title.isEmpty ? (typed.text.map { ContentClassifier.title(forText: $0) } ?? "") : title
+                typed.titleSetByUser = ContentClassifier.shouldMarkExplicitNoteTitle(cleanTitle: title, body: typed.text)
             case .sticky:
                 typed.text = body.isEmpty ? nil : body
                 typed.title = typed.text.map { ContentClassifier.title(forText: $0) } ?? ""

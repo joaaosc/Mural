@@ -53,16 +53,38 @@ public enum ContentClassifier {
         return PasteChoice(suggested: kind(forText: trimmed), offersChecklist: ChecklistParser.looksLikeChecklist(trimmed))
     }
 
-    /// Título sugerido para um texto: a primeira linha, encurtada.
-    public static func title(forText text: String, limit: Int = 48) -> String {
-        // Linhas de imagem (e o marcador provisório) não servem de título.
-        let fallback = String(localized: "Nota", bundle: #bundle, comment: "Título padrão de uma nota sem texto na primeira linha.")
-        let first =
-            text.split(whereSeparator: \.isNewline)
-            .first { MarkdownImage.parse($0) == nil && !NoteImageMarkup.isPendingLine($0) }
-            .map(String.init) ?? fallback
+    /// Nome padrão de uma nota sem nenhuma linha de texto no idioma atual.
+    public static var defaultNoteTitle: String {
+        String(localized: "Nota", bundle: #bundle, comment: "Título padrão de uma nota sem texto na primeira linha.")
+    }
+
+    /// Todos os títulos automáticos conhecidos para uma nota sem texto nos cinco idiomas do app (além do idioma atual), para que
+    /// uma nota gravada num idioma continue sendo reconhecida como sem título próprio quando aberta ou exportada em outro.
+    public static var defaultNoteTitles: Set<String> {
+        [defaultNoteTitle, "Nota", "Note", "Notiz"]
+    }
+
+    /// Primeira linha de texto (fora linhas de imagem e marcador provisório), encurtada; `nil` quando o corpo não tem texto.
+    public static func derivedTitle(forText text: String, limit: Int = 48) -> String? {
+        guard
+            let first = text.split(whereSeparator: \.isNewline)
+                .first(where: { MarkdownImage.parse($0) == nil && !NoteImageMarkup.isPendingLine($0) })
+                .map(String.init)
+        else { return nil }
         let clean = first.trimmingCharacters(in: CharacterSet(charactersIn: "#-*• ").union(.whitespaces))
-        if clean.count <= limit { return clean.isEmpty ? fallback : clean }
+        guard !clean.isEmpty else { return nil }
+        if clean.count <= limit { return clean }
         return String(clean.prefix(limit)).trimmingCharacters(in: .whitespaces) + "…"
+    }
+
+    /// Verdadeiro quando a pessoa escolheu explicitamente um título que coincide com o nome automático de uma nota sem texto
+    /// ("Nota", "Note", "Notiz"): gravar `titleSetByUser` nesse caso evita que a exportação confunda o título com o recuo automático.
+    public static func shouldMarkExplicitNoteTitle(cleanTitle: String, body: String?) -> Bool {
+        !cleanTitle.isEmpty && derivedTitle(forText: body ?? "") == nil && defaultNoteTitles.contains(cleanTitle)
+    }
+
+    /// Título sugerido para um texto: a primeira linha, encurtada, ou o nome padrão de nota quando não há texto.
+    public static func title(forText text: String, limit: Int = 48) -> String {
+        derivedTitle(forText: text, limit: limit) ?? defaultNoteTitle
     }
 }

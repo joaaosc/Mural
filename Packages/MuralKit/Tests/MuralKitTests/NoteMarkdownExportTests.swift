@@ -235,6 +235,34 @@ struct NoteMarkdownExportTests {
         #expect(!NoteMarkdownExport.hasDerivedTitle(note("texto", title: "Ideias")))
     }
 
+    @Test("nota só com imagem mantém título automático reconhecido em qualquer idioma e respeita título explícito")
+    func imageOnlyDerivedTitleSurvivesLanguageChangeAndRespectsExplicitTitle() throws {
+        let imageBody = "![Foto](\(photo))"
+        for automaticTitle in ["Nota", "Note", "Notiz"] {
+            let saved = BoardItem(kind: .text, title: automaticTitle, text: imageBody)
+            #expect(NoteMarkdownExport.hasDerivedTitle(saved), "\(automaticTitle)")
+            #expect(!export(saved).hasPrefix("# "), "\(automaticTitle)")
+        }
+
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "MuralExplicitNoteTitle-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let initial = BoardItem(kind: .text, title: "Nota", text: imageBody)
+        let model = BoardModel(board: Board(items: [initial]), store: BoardStore(directory: directory), persistence: .deferred)
+
+        #expect(model.renameItem(initial.id, to: "Note"))
+        let renamed = try #require(model.item(id: initial.id))
+        #expect(renamed.titleSetByUser)
+        #expect(!NoteMarkdownExport.hasDerivedTitle(renamed))
+        #expect(export(renamed).hasPrefix("# Note\n"))
+
+        model.updateNote(initial.id, title: "", text: imageBody)
+        let cleared = try #require(model.item(id: initial.id))
+        #expect(!cleared.titleSetByUser)
+        #expect(NoteMarkdownExport.hasDerivedTitle(cleared))
+        #expect(!export(cleared).hasPrefix("# "))
+    }
+
     // MARK: Referências internas em lista e citação
 
     @Test("anexo dentro de citação e de item de lista ganha o caminho de imagens/ e perde o NN%")
