@@ -236,6 +236,7 @@ struct NoteMarkdownExportTests {
     }
 
     @Test("nota só com imagem mantém título automático reconhecido em qualquer idioma e respeita título explícito")
+    @MainActor
     func imageOnlyDerivedTitleSurvivesLanguageChangeAndRespectsExplicitTitle() throws {
         let imageBody = "![Foto](\(photo))"
         for automaticTitle in ["Nota", "Note", "Notiz"] {
