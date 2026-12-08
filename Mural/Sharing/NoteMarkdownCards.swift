@@ -52,17 +52,27 @@ enum NoteMarkdownCards {
         var details: [String] = []
         if let due = reminder.dueDate {
             // Data absoluta: "Hoje" e "Amanhã" perdem o sentido num arquivo guardado.
-            details.append("até " + due.formatted(date: .numeric, time: reminder.dueHasTime ? .shortened : .omitted))
+            let formatted = due.formatted(date: .numeric, time: reminder.dueHasTime ? .shortened : .omitted)
+            details.append(
+                String(
+                    localized: "até \(formatted)",
+                    comment: "Prazo de um lembrete embutido numa nota exportada (Markdown ou PDF). O valor é a data/hora formatada."))
         }
         let list = NoteMarkdownExport.escaped(reminder.listTitle)
-        if !list.isEmpty { details.append("lista \(list)") }
+        if !list.isEmpty {
+            details.append(
+                String(
+                    localized: "lista \(list)",
+                    comment: "Nome da lista de um lembrete embutido numa nota exportada (Markdown ou PDF). O valor é o título da lista."))
+        }
         return NoteMarkdownExport.escapingLeadingMarker(of: NoteMarkdownExport.escaped(title))
             + (details.isEmpty ? "" : dash + details.joined(separator: ", "))
     }
 
     private static func text(_ link: LinkInfo, title: String) -> String {
         let name = NoteMarkdownExport.escaped(title)
-        var head = "**Link**\(separator)"
+        let label = String(localized: "Link", comment: "Rótulo de um cartão de link embutido numa nota exportada (Markdown ou PDF)")
+        var head = "**\(label)**\(separator)"
         if WebLink.isWeb(link.url) {
             head += "[\(name)](\(NoteMarkdownExport.linkDestination(for: WebLink.removingTrackingParameters(from: link.url))))"
         } else {
@@ -90,7 +100,8 @@ enum NoteMarkdownCards {
                 details.append(label)
             }
         }
-        return "**Contato**\(separator)\(NoteMarkdownExport.escaped(name))" + joined(details)
+        let label = String(localized: "Contato", comment: "Rótulo de um cartão de contato embutido numa nota exportada (Markdown ou PDF)")
+        return "**\(label)**\(separator)\(NoteMarkdownExport.escaped(name))" + joined(details)
     }
 
     /// `" — a · b"` para uma lista não vazia, senão nada.

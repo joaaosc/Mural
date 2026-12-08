@@ -189,6 +189,27 @@ struct NoteMarkdownFileTests {
         #expect(try Data(contentsOf: images.appendingPathComponent(photo)) == Data([1]))
     }
 
+    @Test("gravação usa o nome localizado da subpasta de imagens carregado na saída")
+    func writeAndWriteFolderUseOutputImagesFolderName() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let image = directory.appendingPathComponent("1A2B3C4D-0000-4000-8000-000000000002.png")
+        try Data([9]).write(to: image)
+
+        let single = NoteMarkdownOutput(text: "![](Bilder/\(image.lastPathComponent))\n", images: [image], imagesFolderName: "Bilder")
+        let singleFolder = try NoteMarkdownFile.write(single, name: "Notiz")
+        defer { try? FileManager.default.removeItem(at: singleFolder.deletingLastPathComponent()) }
+        let singleImages = singleFolder.appendingPathComponent("Bilder", isDirectory: true)
+        #expect(FileManager.default.fileExists(atPath: singleImages.appendingPathComponent(image.lastPathComponent).path))
+
+        let batchRoot = directory.appendingPathComponent("Batch", isDirectory: true)
+        try FileManager.default.createDirectory(at: batchRoot, withIntermediateDirectories: true)
+        let batchFolder = try NoteMarkdownFile.writeFolder(
+            [("A", NoteMarkdownOutput(text: "sem foto\n", images: [])), ("B", single)], name: "Board – Notizen", in: batchRoot)
+        let batchImages = batchFolder.appendingPathComponent("Bilder", isDirectory: true)
+        #expect(FileManager.default.fileExists(atPath: batchImages.appendingPathComponent(image.lastPathComponent).path))
+    }
+
     @Test("falha ao copiar uma imagem não deixa pasta nenhuma")
     func folderOfNotesCleansUpOnFailure() throws {
         let directory = try makeDirectory()

@@ -40,7 +40,9 @@ enum PromisedAudioReceiver {
     nonisolated static func fileName(suggested: String?, type: UTType) -> String {
         let raw = (suggested ?? "").components(separatedBy: "/").last ?? ""
         var base = (raw as NSString).deletingPathExtension.trimmingCharacters(in: .whitespacesAndNewlines)
-        if base.isEmpty || base.hasPrefix(".") { base = "Gravação" }
+        if base.isEmpty || base.hasPrefix(".") {
+            base = String(localized: "Gravação", comment: "Nome padrão de um arquivo de áudio arrastado sem nome sugerido")
+        }
         // A extensão do nome sugerido vale se for de áudio (".m4a" do Gravador; o tipo genérico daria ".mp4").
         let suggestedExt = (raw as NSString).pathExtension
         let ext =

@@ -361,7 +361,9 @@ struct MuralWindowView: View {
                 let result = try await MuralPackageImport.importAsCopy(from: source, using: library)
                 // Antes de abrir o mural e a aba: o mural de um arquivo não busca nada na internet até a pessoa permitir.
                 remoteContent?.block(result.boardID)
-                let name = try await library.open(result.route)?.manifest.name ?? "Mural"
+                let name =
+                    try await library.open(result.route)?.manifest.name
+                    ?? String(localized: "Mural", comment: "Nome de recuo quando o título de um mural importado não está disponível")
                 tabs.open(result.route, title: name)
                 tabs.libraryDidChange()
                 alert = WindowAlert(

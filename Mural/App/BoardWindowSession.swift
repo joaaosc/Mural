@@ -1195,7 +1195,10 @@ final class BoardWindowSession {
                     index: index,
                     contentTypeIdentifier: contentType.identifier)
                 let kind = ContentClassifier.kind(for: contentType)
-                let title = kind == .video ? "Vídeo" : "Foto"
+                let title =
+                    kind == .video
+                    ? String(localized: "Vídeo", comment: "Título padrão de um vídeo importado da Fototeca")
+                    : String(localized: "Foto", comment: "Título padrão de uma foto importada da Fototeca")
                 stagedFiles.append(
                     BoardModel.TypedFile(
                         url: stagedURL,
@@ -1315,7 +1318,7 @@ final class BoardWindowSession {
                 return
             }
             prepared = await model.prepareData(
-                png, fileExtension: "png", kind: .image, title: "Imagem colada", parentID: folderID)
+                png, fileExtension: "png", kind: .image, title: NoteImageMarkup.defaultAlt, parentID: folderID)
         case .links(let drafts):
             let created = withAnimation(animation) { model.importLinks(drafts, into: folderID, at: anchor) }
             if created.isEmpty {

@@ -6,6 +6,8 @@ import MuralKit
 struct NoteMarkdownOutput: Sendable, Equatable {
     let text: String
     let images: [URL]
+    /// Nome sanitizado da subpasta de imagens usada no Markdown e criada no disco ao exportar.
+    var imagesFolderName: String = NoteMarkdownFile.imagesFolderName
 }
 
 /// Os formatos de exportação de uma nota em arquivo.
@@ -15,12 +17,21 @@ enum NoteExportFormat: Sendable {
 }
 
 enum NoteMarkdownFile {
+    /// Nome localizado e sanitizado da subpasta de imagens criada junto com uma nota exportada em Markdown.
+    nonisolated static var imagesFolderName: String {
+        BoardName.sanitized(
+            String(
+                localized: "imagens",
+                comment: "Nome da subpasta de imagens criada junto com uma nota exportada em Markdown (sem barras nem dois-pontos)."))
+    }
+
     /// O texto Markdown de `item`, com as músicas pobres completadas pelo catálogo. Com `includingImages`, as imagens da nota viram
-    /// `imagens/<nome>` e entram em `images`; sem ele, só o texto alternativo (para copiar como texto).
+    /// `<pasta de imagens>/<nome>` e entram em `images`; sem ele, só o texto alternativo (para copiar como texto).
     @MainActor
     static func output(
         for item: BoardItem, model: BoardModel, music: any MusicProviding, includingImages: Bool
     ) async -> NoteMarkdownOutput {
+        let folderName = imagesFolderName
         let completed = await NoteMarkdownCards.completedMusic(in: item, using: music)
         var embedded: Set<MusicSnapshot> = []
         for attachment in item.embeddedCards {
@@ -40,13 +51,13 @@ enum NoteMarkdownFile {
                     FileManager.default.fileExists(atPath: url.path)
                 else { return nil }
                 if !images.contains(url) { images.append(url) }
-                return "imagens/\(name)"
+                return "\(folderName)/\(name)"
             })
-        return NoteMarkdownOutput(text: text, images: images)
+        return NoteMarkdownOutput(text: text, images: images, imagesFolderName: folderName)
     }
 
     /// Grava o resultado numa pasta nova da pasta temporária: `Nome.md`, ou, com imagens, a pasta `Nome/` com `Nome.md` e
-    /// `imagens/`. Qualquer falha apaga o que foi criado.
+    /// `<imagesFolderName>/`. Qualquer falha apaga o que foi criado.
     /// - Returns: o arquivo ou a pasta; quem recebe apaga a pasta que o contém (`MuralExport-<uuid>`).
     nonisolated static func write(_ output: NoteMarkdownOutput, name: String) throws -> URL {
         let fileManager = FileManager.default
@@ -59,7 +70,7 @@ enum NoteMarkdownFile {
                 return file
             }
             let folder = container.appendingPathComponent(name, isDirectory: true)
-            let imagesFolder = folder.appendingPathComponent("imagens", isDirectory: true)
+            let imagesFolder = folder.appendingPathComponent(output.imagesFolderName, isDirectory: true)
             try fileManager.createDirectory(at: imagesFolder, withIntermediateDirectories: true)
             try Data(output.text.utf8).write(to: folder.appendingPathComponent("\(name).md"), options: .atomic)
             for image in output.images {
@@ -73,7 +84,7 @@ enum NoteMarkdownFile {
     }
 
     /// Grava várias notas numa pasta nova da pasta temporária: `name/` com um `<Título>.md` por nota e, se alguma tem imagens, uma
-    /// `imagens/` só, com cada arquivo copiado uma vez. Nomes repetidos (sem diferenciar maiúsculas) ganham " 2", " 3"… na ordem.
+    /// subpasta de imagens só, com cada arquivo copiado uma vez. Nomes repetidos (sem diferenciar maiúsculas) ganham " 2", " 3"… na ordem.
     /// Qualquer falha apaga o que foi criado.
     /// - Parameter directory: onde nasce `MuralExport-<uuid>`; só os testes mudam o padrão (a pasta temporária).
     /// - Returns: a pasta; quem recebe apaga a pasta que a contém (`MuralExport-<uuid>`).
@@ -85,7 +96,8 @@ enum NoteMarkdownFile {
         let container = directory.appendingPathComponent("MuralExport-\(UUID().uuidString)", isDirectory: true)
         do {
             let folder = container.appendingPathComponent(name, isDirectory: true)
-            let imagesFolder = folder.appendingPathComponent("imagens", isDirectory: true)
+            let folderName = notes.first { !$0.output.images.isEmpty }?.output.imagesFolderName ?? imagesFolderName
+            let imagesFolder = folder.appendingPathComponent(folderName, isDirectory: true)
             try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
             var usedNames: Set<String> = []
             var copiedImages: Set<String> = []

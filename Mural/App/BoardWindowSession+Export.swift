@@ -124,7 +124,10 @@ extension BoardWindowSession {
             guard let self else { return }
             defer { exportProgress = nil }
             let items = itemIDs.compactMap(noteForExport)
-            let name = BoardName.sanitized("\(title) – notas")
+            let name = BoardName.sanitized(
+                String(
+                    localized: "\(title) – notas",
+                    comment: "Nome sugerido da pasta ao exportar várias notas de um mural em Markdown. O valor é o nome do mural"))
             do {
                 let folder = try await notesFolder(for: items, name: name, model: model, music: music)
                 let failure = SessionNotice(

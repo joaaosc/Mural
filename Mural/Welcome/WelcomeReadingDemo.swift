@@ -10,32 +10,38 @@ import SwiftUI
 struct WelcomeReadingDemo: View {
     @State private var zoom = 1.0
     @State private var size = CGSize(width: 696, height: 296)
+    @State private var note = Self.makeNote()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let steps = [1.0, 1.25, 1.5, 1.75, 2.0]
     /// Quanto a página de exemplo é menor que uma página de verdade: o texto e a coluna se encolhem juntos.
     private static let miniature = 0.75
 
-    private static let note = BoardItem(
-        kind: .text, title: "Uma tarde no ateliê",
-        text: """
-            A tarde começou devagar. Abri as janelas, separei as tintas e deixei o rádio baixo, só para ter companhia. \
-            Quando o trabalho é longo, o começo importa: um bom começo diz ao resto do dia que não há pressa.
+    private static func makeNote() -> BoardItem {
+        BoardItem(
+            kind: .text,
+            title: String(localized: "Uma tarde no ateliê", comment: "Título da nota longa de exemplo na demonstração de leitura das boas-vindas"),
+            text: String(
+                localized: """
+                    A tarde começou devagar. Abri as janelas, separei as tintas e deixei o rádio baixo, só para ter companhia. \
+                    Quando o trabalho é longo, o começo importa: um bom começo diz ao resto do dia que não há pressa.
 
-            ## O que ficou combinado
+                    ## O que ficou combinado
 
-            - Terminar o estudo de cores até sexta
-            - Revisar a planta com a equipe
-            - Escolher a luminária da sala
+                    - Terminar o estudo de cores até sexta
+                    - Revisar a planta com a equipe
+                    - Escolher a luminária da sala
 
-            Na primeira conversa, a ideia era simples: uma casa que acompanhasse a luz do dia. De manhã, tons claros e frios; \
-            no fim da tarde, madeira e terracota. Cada cômodo ganhou uma cor principal e uma de apoio, e nenhuma brigava com as outras.
+                    Na primeira conversa, a ideia era simples: uma casa que acompanhasse a luz do dia. De manhã, tons claros e frios; \
+                    no fim da tarde, madeira e terracota. Cada cômodo ganhou uma cor principal e uma de apoio, e nenhuma brigava com as outras.
 
-            > Uma casa boa não grita. Ela espera você chegar.
+                    > Uma casa boa não grita. Ela espera você chegar.
 
-            O orçamento fechou na terça. Qualquer mudança daqui para a frente entra como aditivo, por escrito, com data. \
-            Foi o único ponto em que todos concordaram de imediato.
-            """)
+                    O orçamento fechou na terça. Qualquer mudança daqui para a frente entra como aditivo, por escrito, com data. \
+                    Foi o único ponto em que todos concordaram de imediato.
+                    """,
+                comment: "Corpo em Markdown da nota longa de exemplo na demonstração de leitura das boas-vindas; preservar os marcadores ##, - e >"))
+    }
 
     var body: some View {
         // A mesma conta da página de verdade, feita sobre a página "grande" que a miniatura representa.
@@ -43,7 +49,7 @@ struct WelcomeReadingDemo: View {
             pageSize: CGSize(width: size.width / Self.miniature, height: size.height / Self.miniature))
         let column = layout.noteWidth(scale: zoom) * Self.miniature
         ScrollView {
-            NotePageContent(item: Self.note, model: nil, session: nil)
+            NotePageContent(item: note, model: nil, session: nil)
                 .frame(maxWidth: column, alignment: .leading)
                 .padding(.horizontal, 28)
                 .padding(.top, 28)

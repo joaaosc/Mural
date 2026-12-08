@@ -11,7 +11,9 @@ struct ShareExportToolbarMenu: View {
     var body: some View {
         let tab = tabs.selected
         let session = tab?.session
-        let name = session?.title ?? "Mural"
+        let name =
+            session?.title
+            ?? String(localized: "Mural", comment: "Nome de recuo quando o título do mural não está disponível ao compartilhar")
         Menu {
             if let session {
                 Button("Exportar como Imagem…") { session.exportImage(colorScheme: colorScheme) }

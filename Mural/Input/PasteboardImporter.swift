@@ -36,10 +36,12 @@ enum PasteboardImporter {
             return .files(urls)
         }
         if let png = pasteboard.data(forType: .png) {
-            return .data(png, fileExtension: "png", kind: .image, title: "Imagem colada")
+            return .data(png, fileExtension: "png", kind: .image, title: NoteImageMarkup.defaultAlt)
         }
         if let pdf = pasteboard.data(forType: .pdf) {
-            return .data(pdf, fileExtension: "pdf", kind: .pdf, title: "PDF colado")
+            return .data(
+                pdf, fileExtension: "pdf", kind: .pdf,
+                title: String(localized: "PDF colado", comment: "Título padrão de um PDF colado da área de transferência"))
         }
         if let type = pasteboard.availableType(from: convertibleImageTypes), let data = pasteboard.data(forType: type) {
             return .imageNeedingConversion(data)
@@ -50,7 +52,7 @@ enum PasteboardImporter {
         }
         // Representação que só o NSImage sabe ler: converte aqui mesmo (caso raro).
         if let png = pngFromAnyImage(on: pasteboard) {
-            return .data(png, fileExtension: "png", kind: .image, title: "Imagem colada")
+            return .data(png, fileExtension: "png", kind: .image, title: NoteImageMarkup.defaultAlt)
         }
         if let text = pasteboard.string(forType: .string), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return .text(text)
