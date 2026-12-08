@@ -71,11 +71,18 @@ struct BoardLibraryTests {
         #expect(try await second.open(.welcomeDraft(secondState.stableWelcomeID)) != nil)
     }
 
-    @Test("Primeira abertura cria exemplo em português com etiquetas")
-    func firstWelcomeDraftUsesPortugueseSample() async throws {
+    @Test("Amostra dos testes de interface mantém The Cottage e Alpha intactos")
+    func uiTestingSampleKeepsStableEnglishFixture() {
+        let titles = Set(SampleBoard.make().items.map(\.title))
+        #expect(titles.contains("The Cottage"))
+        #expect(titles.contains("Alpha"))
+    }
+
+    @Test("Primeira abertura cria exemplo localizado com etiquetas")
+    func firstWelcomeDraftUsesLocalizedSample() async throws {
         let directory = try root()
         defer { try? FileManager.default.removeItem(at: directory) }
-        let library = BoardLibrary(rootDirectory: directory, initialBoard: { SampleBoard.makePortuguese() })
+        let library = BoardLibrary(rootDirectory: directory, initialBoard: { SampleBoard.makeLocalized() })
         let state = try await library.bootstrap()
         let draft = try #require(await library.open(.welcomeDraft(state.stableWelcomeID)))
         let rootItems = draft.board.items.filter { $0.parentID == nil }

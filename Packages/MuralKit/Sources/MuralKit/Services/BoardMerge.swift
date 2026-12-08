@@ -64,7 +64,6 @@ public struct BoardMergeResult: Equatable, Sendable {
 public enum BoardMerge {
     /// Quanto uma cópia de conflito se afasta do original, para não ficar escondida embaixo dele.
     private static let copyOffset = 24.0
-    private static let copyTitleSuffix = " (cópia de conflito)"
 
     // MARK: Um cartão
 
@@ -340,7 +339,11 @@ public enum BoardMerge {
         var copy = SharedFieldPolicy.shared(item)
         copy.id = UUID()
         copy.createdAt = now
-        if copy.kind != .sticky { copy.title += copyTitleSuffix }
+        if copy.kind != .sticky {
+            copy.title = String(
+                localized: "\(copy.title) (cópia de conflito)", bundle: #bundle,
+                comment: "Título de um cartão duplicado por conflito de sincronização no iCloud. O valor é o título original do cartão.")
+        }
         if copy.parentID == nil { copy.position = BoardLayout.clamped(shifted(copy.position)) }
         if let place = copy.folderPosition { copy.folderPosition = shifted(place) }
         return copy

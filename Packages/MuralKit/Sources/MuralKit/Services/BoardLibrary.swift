@@ -104,7 +104,11 @@ public actor BoardLibrary {
             } catch {
                 throw BoardLibraryError.io("legado ilegível: \(error)")
             }
-            let manifest = BoardManifest(id: state.stableWelcomeID, name: "Rascunho de exemplo")
+            let manifest = BoardManifest(
+                id: state.stableWelcomeID,
+                name: String(
+                    localized: "Rascunho de exemplo", bundle: #bundle,
+                    comment: "Nome inicial do mural de exemplo exibido na primeira abertura antes de ser salvo."))
             let snapshot = BoardRepositorySnapshot(
                 manifest: manifest,
                 board: board,

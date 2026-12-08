@@ -56,12 +56,13 @@ public enum ContentClassifier {
     /// Título sugerido para um texto: a primeira linha, encurtada.
     public static func title(forText text: String, limit: Int = 48) -> String {
         // Linhas de imagem (e o marcador provisório) não servem de título.
+        let fallback = String(localized: "Nota", bundle: #bundle, comment: "Título padrão de uma nota sem texto na primeira linha.")
         let first =
             text.split(whereSeparator: \.isNewline)
             .first { MarkdownImage.parse($0) == nil && !NoteImageMarkup.isPendingLine($0) }
-            .map(String.init) ?? "Nota"
+            .map(String.init) ?? fallback
         let clean = first.trimmingCharacters(in: CharacterSet(charactersIn: "#-*• ").union(.whitespaces))
-        if clean.count <= limit { return clean.isEmpty ? "Nota" : clean }
+        if clean.count <= limit { return clean.isEmpty ? fallback : clean }
         return String(clean.prefix(limit)).trimmingCharacters(in: .whitespaces) + "…"
     }
 }

@@ -121,10 +121,14 @@ public enum AppleMusicLink {
             if let first = spaced.first { return first.uppercased() + spaced.dropFirst() }
         }
         switch kind {
-        case .album: return "Álbum"
-        case .song: return "Música"
-        case .playlist: return "Playlist"
-        case .station: return "Estação"
+        case .album:
+            return String(localized: "Álbum", bundle: #bundle, comment: "Título padrão de um link de álbum do Apple Music sem nome.")
+        case .song:
+            return String(localized: "Música", bundle: #bundle, comment: "Título padrão de um link de faixa do Apple Music sem nome.")
+        case .playlist:
+            return String(localized: "Playlist", bundle: #bundle, comment: "Título padrão de um link de playlist do Apple Music sem nome.")
+        case .station:
+            return String(localized: "Estação", bundle: #bundle, comment: "Título padrão de um link de estação do Apple Music sem nome.")
         }
     }
 }

@@ -124,7 +124,11 @@ public struct LibraryOrganization: Codable, Equatable, Sendable {
     /// Versão do formato do arquivo; o app recusa gravar por cima de uma versão maior que esta.
     public static let currentSchemaVersion = 1
     /// Nome de uma pasta criada ou renomeada sem texto.
-    public static let untitledFolderName = "Pasta sem nome"
+    public static var untitledFolderName: String {
+        String(
+            localized: "Pasta sem nome", bundle: #bundle,
+            comment: "Nome padrão de uma pasta de murais na barra lateral criada ou renomeada sem texto.")
+    }
 
     public static let empty = LibraryOrganization()
 

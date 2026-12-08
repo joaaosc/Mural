@@ -90,46 +90,89 @@ public enum SampleBoard {
         return Board(items: items)
     }
 
-    /// Mural inicial em português para bibliotecas sem um rascunho anterior.
-    public static func makePortuguese(now: Date = .now) -> Board {
+    /// Mural inicial localizado para bibliotecas sem um rascunho anterior.
+    public static func makeLocalized(now: Date = .now) -> Board {
+        let homeTag = String(localized: "Casa", bundle: #bundle, comment: "Etiqueta de exemplo no mural de boas-vindas.")
+        let projectTag = String(localized: "Projeto", bundle: #bundle, comment: "Etiqueta de exemplo no mural de boas-vindas.")
+        let ideasTag = String(localized: "Ideias", bundle: #bundle, comment: "Etiqueta de exemplo no mural de boas-vindas.")
+        let planningTag = String(localized: "Planejamento", bundle: #bundle, comment: "Etiqueta de exemplo no mural de boas-vindas.")
+        let plantsTag = String(localized: "Plantas", bundle: #bundle, comment: "Etiqueta de exemplo no mural de boas-vindas.")
+        let routineTag = String(
+            localized: "Rotina", bundle: #bundle, comment: "Etiqueta e título de seção de exemplo no mural de boas-vindas.")
+
         let folder = BoardItem(
-            kind: .folder, title: "Casa e jardim", createdAt: now, position: BoardPoint(x: 608, y: 80), tags: ["Casa", "Projeto"])
+            kind: .folder,
+            title: String(localized: "Casa e jardim", bundle: #bundle, comment: "Título da pasta de exemplo no mural de boas-vindas."),
+            createdAt: now, position: BoardPoint(x: 608, y: 80), tags: [homeTag, projectTag])
         let checklist = ChecklistDocument(
-            title: "Preparar a varanda",
-            intro: "Pequenos passos para deixar a varanda pronta para o dia a dia.",
+            title: String(localized: "Preparar a varanda", bundle: #bundle, comment: "Título da lista de exemplo no mural de boas-vindas."),
+            intro: String(
+                localized: "Pequenos passos para deixar a varanda pronta para o dia a dia.", bundle: #bundle,
+                comment: "Introdução da lista de exemplo no mural de boas-vindas."),
             sections: [
                 ChecklistSection(
-                    title: "Antes de começar",
-                    entries: ["Medir o espaço livre", "Observar a luz ao longo do dia", "Separar vasos e ferramentas"].map {
-                        ChecklistEntry(text: $0)
-                    })
+                    title: String(
+                        localized: "Antes de começar", bundle: #bundle,
+                        comment: "Título de seção da lista de exemplo no mural de boas-vindas."),
+                    entries: [
+                        String(localized: "Medir o espaço livre", bundle: #bundle, comment: "Item de lista de exemplo no mural de boas-vindas."),
+                        String(
+                            localized: "Observar a luz ao longo do dia", bundle: #bundle,
+                            comment: "Item de lista de exemplo no mural de boas-vindas."),
+                        String(
+                            localized: "Separar vasos e ferramentas", bundle: #bundle,
+                            comment: "Item de lista de exemplo no mural de boas-vindas."),
+                    ].map { ChecklistEntry(text: $0) })
             ])
         let nestedChecklist = ChecklistDocument(
-            title: "Cuidar das plantas",
-            intro: "Acompanhar as plantas ajuda a manter o jardim saudável.",
+            title: String(
+                localized: "Cuidar das plantas", bundle: #bundle,
+                comment: "Título da lista dentro da pasta no mural de boas-vindas."),
+            intro: String(
+                localized: "Acompanhar as plantas ajuda a manter o jardim saudável.", bundle: #bundle,
+                comment: "Introdução da lista dentro da pasta no mural de boas-vindas."),
             sections: [
                 ChecklistSection(
-                    title: "Rotina",
+                    title: routineTag,
                     entries: [
-                        "Regar quando a terra estiver seca", "Retirar folhas secas", "Girar os vasos para receber luz por igual",
+                        String(
+                            localized: "Regar quando a terra estiver seca", bundle: #bundle,
+                            comment: "Item de lista dentro da pasta no mural de boas-vindas."),
+                        String(
+                            localized: "Retirar folhas secas", bundle: #bundle,
+                            comment: "Item de lista dentro da pasta no mural de boas-vindas."),
+                        String(
+                            localized: "Girar os vasos para receber luz por igual", bundle: #bundle,
+                            comment: "Item de lista dentro da pasta no mural de boas-vindas."),
                     ].map { ChecklistEntry(text: $0) })
             ])
 
         return Board(items: [
             BoardItem(
-                kind: .text, title: "Ideias para o jardim", createdAt: now, position: BoardPoint(x: 80, y: 80),
-                text: "Reservar espaço para as ervas, aproveitar a luz da manhã e escolher plantas que precisem de pouca água.",
-                tags: ["Casa", "Ideias"]),
+                kind: .text,
+                title: String(localized: "Ideias para o jardim", bundle: #bundle, comment: "Título da nota de exemplo no mural de boas-vindas."),
+                createdAt: now, position: BoardPoint(x: 80, y: 80),
+                text: String(
+                    localized: "Reservar espaço para as ervas, aproveitar a luz da manhã e escolher plantas que precisem de pouca água.",
+                    bundle: #bundle, comment: "Texto da nota de exemplo no mural de boas-vindas."),
+                tags: [homeTag, ideasTag]),
             BoardItem(
                 kind: .checklist, title: checklist.title, createdAt: now, position: BoardPoint(x: 344, y: 80),
-                checklist: checklist, tags: ["Planejamento"]),
+                checklist: checklist, tags: [planningTag]),
             folder,
             BoardItem(
-                kind: .text, title: "Plantas para a varanda", createdAt: now.addingTimeInterval(1), parentID: folder.id,
-                text: "Combinar ervas aromáticas com flores que atraiam polinizadores.", tags: ["Casa", "Plantas"]),
+                kind: .text,
+                title: String(
+                    localized: "Plantas para a varanda", bundle: #bundle,
+                    comment: "Título da nota dentro da pasta no mural de boas-vindas."),
+                createdAt: now.addingTimeInterval(1), parentID: folder.id,
+                text: String(
+                    localized: "Combinar ervas aromáticas com flores que atraiam polinizadores.", bundle: #bundle,
+                    comment: "Texto da nota dentro da pasta no mural de boas-vindas."),
+                tags: [homeTag, plantsTag]),
             BoardItem(
                 kind: .checklist, title: nestedChecklist.title, createdAt: now.addingTimeInterval(2), parentID: folder.id,
-                checklist: nestedChecklist, tags: ["Rotina"]),
+                checklist: nestedChecklist, tags: [routineTag]),
         ])
     }
 }

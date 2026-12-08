@@ -1543,7 +1543,11 @@ public final class BoardModel {
 
     private static func folderTitle(from name: String) -> String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "Nova pasta" : trimmed
+        return trimmed.isEmpty
+            ? String(
+                localized: "Nova pasta", bundle: #bundle,
+                comment: "Nome padrão de uma pasta de cartões criada no mural sem título.")
+            : trimmed
     }
 
     /// O aviso de `lastError` quando uma ação da pessoa é recusada num mural só para ver.

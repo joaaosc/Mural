@@ -297,7 +297,7 @@ public enum NoteMarkdownExport {
         if NoteImageMarkup.isCardSource(image.source) {
             let id = NoteImageMarkup.cardID(inSource: image.source)
             guard let id, let card = item.embeddedCard(id: id) else {
-                return .block(escapingLeadingMarker(of: image.alt.isEmpty ? "Cartão" : escaped(image.alt)))
+                return .block(escapingLeadingMarker(of: image.alt.isEmpty ? NoteImageMarkup.cardFallbackTitle : escaped(image.alt)))
             }
             let title = card.title.isEmpty ? image.alt : card.title
             return .block(cardLine(card, title) ?? escapingLeadingMarker(of: escaped(title)))

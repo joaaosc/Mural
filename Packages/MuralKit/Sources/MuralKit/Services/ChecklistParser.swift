@@ -41,7 +41,9 @@ public enum ChecklistParser {
             }
         }
 
-        let resolvedTitle = title.flatMap { $0.isEmpty ? nil : $0 } ?? "Lista"
+        let resolvedTitle =
+            title.flatMap { $0.isEmpty ? nil : $0 }
+            ?? String(localized: "Lista", bundle: #bundle, comment: "Título padrão de uma lista de tarefas colada sem título.")
         return ChecklistDocument(title: resolvedTitle, intro: intro.joined(separator: " "), sections: sections)
     }
 

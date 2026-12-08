@@ -8,7 +8,11 @@ public enum BoardName {
     public static let maximumBytes = 200
 
     /// Nome usado quando o pedido fica vazio.
-    public static let untitled = "Mural sem título"
+    public static var untitled: String {
+        String(
+            localized: "Mural sem título", bundle: #bundle,
+            comment: "Nome padrão de um mural criado sem título. «mural» é o quadro de cartões do app.")
+    }
 
     /// O que impede um nome de ser usado.
     public enum Issue: Equatable, Sendable {

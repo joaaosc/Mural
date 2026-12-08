@@ -21,7 +21,11 @@ public enum AppLinkClassifier {
 
         switch scheme {
         case "applenotes", "notes":
-            return AppLinkDraft(app: .notes, url: url, title: given ?? "Nota")
+            return AppLinkDraft(
+                app: .notes, url: url,
+                title: given
+                    ?? String(
+                        localized: "Nota", bundle: #bundle, comment: "Título padrão de um link do app Notas sem título."))
         case "shortcuts":
             guard host == "run-shortcut" || host == "open-shortcut", let name = clipped(query["name"], to: maximumTitleLength)
             else { return nil }
@@ -47,8 +51,21 @@ public enum AppLinkClassifier {
     private static func web(_ url: URL, host: String?, path: String, query: [String: String], title: String?) -> AppLinkDraft? {
         switch host {
         case "www.icloud.com", "icloud.com":
-            if path.hasPrefix("/notes") { return AppLinkDraft(app: .notes, url: url, title: title ?? "Nota") }
-            if path.hasPrefix("/shortcuts/") { return AppLinkDraft(app: .shortcuts, url: url, title: title ?? "Atalho do iCloud") }
+            if path.hasPrefix("/notes") {
+                return AppLinkDraft(
+                    app: .notes, url: url,
+                    title: title
+                        ?? String(
+                            localized: "Nota", bundle: #bundle, comment: "Título padrão de um link do app Notas sem título."))
+            }
+            if path.hasPrefix("/shortcuts/") {
+                return AppLinkDraft(
+                    app: .shortcuts, url: url,
+                    title: title
+                        ?? String(
+                            localized: "Atalho do iCloud", bundle: #bundle,
+                            comment: "Título padrão de um link de atalho compartilhado no iCloud sem título."))
+            }
             return nil
         case "maps.apple.com":
             return maps(url, query: query, title: title)

@@ -4,7 +4,9 @@ import StretchText
 /// Regras do Markdown das imagens coladas numa nota: a linha `![alt](arquivo)`, os nomes que a nota
 /// cita e o marcador provisório que o editor troca quando o arquivo fica pronto.
 public enum NoteImageMarkup {
-    public static let defaultAlt = "Imagem colada"
+    public static var defaultAlt: String {
+        String(localized: "Imagem colada", bundle: #bundle, comment: "Texto alternativo padrão de uma imagem colada numa nota.")
+    }
 
     private static let pendingScheme = "mural-colando:"
     private static let pendingAlt = "Colando imagem…"
@@ -64,7 +66,11 @@ public enum NoteImageMarkup {
     public static let cardScheme = "mural-card:"
 
     private static let cardExtension = "card"
-    private static let cardFallbackTitle = "Cartão"
+    public static var cardFallbackTitle: String {
+        String(
+            localized: "Cartão", bundle: #bundle,
+            comment: "Texto alternativo usado quando um cartão embutido numa nota não tem título. «cartão» é um item do mural.")
+    }
 
     /// Linha de imagem Markdown para um cartão embutido. O título perde `]` e quebras de linha, que fechariam o texto alternativo
     /// ou partiriam a linha; sem nada sobrando, vira "Cartão".
