@@ -20,7 +20,9 @@ struct WelcomeReadingDemo: View {
     private static func makeNote() -> BoardItem {
         BoardItem(
             kind: .text,
-            title: String(localized: "Uma tarde no ateliê", comment: "Título da nota longa de exemplo na demonstração de leitura das boas-vindas"),
+            title: String(
+                localized: "Uma tarde no ateliê",
+                comment: "Título da nota longa de exemplo na demonstração de leitura das boas-vindas"),
             text: String(
                 localized: """
                     A tarde começou devagar. Abri as janelas, separei as tintas e deixei o rádio baixo, só para ter companhia. \
@@ -40,7 +42,9 @@ struct WelcomeReadingDemo: View {
                     O orçamento fechou na terça. Qualquer mudança daqui para a frente entra como aditivo, por escrito, com data. \
                     Foi o único ponto em que todos concordaram de imediato.
                     """,
-                comment: "Corpo em Markdown da nota longa de exemplo na demonstração de leitura das boas-vindas; preservar os marcadores ##, - e >"))
+                comment:
+                    "Corpo em Markdown da nota longa de exemplo na demonstração de leitura das boas-vindas; preservar os marcadores ##, - e >"
+            ))
     }
 
     var body: some View {

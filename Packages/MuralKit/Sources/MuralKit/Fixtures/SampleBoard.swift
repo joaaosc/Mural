@@ -115,7 +115,9 @@ public enum SampleBoard {
                         localized: "Antes de começar", bundle: #bundle,
                         comment: "Título de seção da lista de exemplo no mural de boas-vindas."),
                     entries: [
-                        String(localized: "Medir o espaço livre", bundle: #bundle, comment: "Item de lista de exemplo no mural de boas-vindas."),
+                        String(
+                            localized: "Medir o espaço livre", bundle: #bundle,
+                            comment: "Item de lista de exemplo no mural de boas-vindas."),
                         String(
                             localized: "Observar a luz ao longo do dia", bundle: #bundle,
                             comment: "Item de lista de exemplo no mural de boas-vindas."),
@@ -150,7 +152,9 @@ public enum SampleBoard {
         return Board(items: [
             BoardItem(
                 kind: .text,
-                title: String(localized: "Ideias para o jardim", bundle: #bundle, comment: "Título da nota de exemplo no mural de boas-vindas."),
+                title: String(
+                    localized: "Ideias para o jardim", bundle: #bundle,
+                    comment: "Título da nota de exemplo no mural de boas-vindas."),
                 createdAt: now, position: BoardPoint(x: 80, y: 80),
                 text: String(
                     localized: "Reservar espaço para as ervas, aproveitar a luz da manhã e escolher plantas que precisem de pouca água.",
