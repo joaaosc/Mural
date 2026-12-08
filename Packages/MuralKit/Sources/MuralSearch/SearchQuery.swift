@@ -49,8 +49,10 @@ public struct SearchQuery: Equatable, Sendable {
 
     /// Os nomes e valores dos operadores já passam por `TagName.key`, então "TIPO:Vídeo" e "tipo:video" são o mesmo pedido.
     private static let kindNames: [String: KindFilter] = [
-        "nota": .card(.text), "postit": .card(.sticky), "post-it": .card(.sticky), "adesiva": .card(.sticky),
-        "adesivas": .card(.sticky), "lista": .card(.checklist),
+        "nota": .card(.text), "note": .card(.text), "postit": .card(.sticky), "post-it": .card(.sticky),
+        "adesiva": .card(.sticky), "adesivas": .card(.sticky), "nota adesiva": .card(.sticky),
+        "notas adesivas": .card(.sticky), "sticky": .card(.sticky), "sticky note": .card(.sticky),
+        "lista": .card(.checklist),
         "lembrete": .card(.reminder), "foto": .card(.image), "imagem": .card(.image), "image": .card(.image),
         "video": .card(.video), "pdf": .card(.pdf), "link": .card(.link), "musica": .card(.music),
         "music": .card(.music), "contato": .card(.contact), "contact": .card(.contact), "pasta": .card(.folder),

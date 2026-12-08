@@ -39,7 +39,10 @@ struct SearchQueryTests {
 
     @Test(arguments: ["tipo", "type"]) func operadorDeTipo(_ name: String) {
         let expected: [(String, SearchQuery.KindFilter)] = [
-            ("nota", .card(.text)), ("postit", .card(.sticky)), ("post-it", .card(.sticky)), ("lista", .card(.checklist)),
+            ("nota", .card(.text)), ("note", .card(.text)), ("postit", .card(.sticky)), ("post-it", .card(.sticky)),
+            ("adesiva", .card(.sticky)), ("adesivas", .card(.sticky)), ("\"nota adesiva\"", .card(.sticky)),
+            ("\"notas adesivas\"", .card(.sticky)), ("sticky", .card(.sticky)), ("\"sticky note\"", .card(.sticky)),
+            ("lista", .card(.checklist)),
             ("lembrete", .card(.reminder)), ("foto", .card(.image)), ("imagem", .card(.image)), ("image", .card(.image)),
             ("vídeo", .card(.video)), ("video", .card(.video)), ("pdf", .card(.pdf)), ("link", .card(.link)),
             ("música", .card(.music)), ("musica", .card(.music)), ("music", .card(.music)), ("contato", .card(.contact)),
