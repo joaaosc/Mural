@@ -189,25 +189,34 @@ struct NoteMarkdownFileTests {
         #expect(try Data(contentsOf: images.appendingPathComponent(photo)) == Data([1]))
     }
 
-    @Test("gravação usa o nome localizado da subpasta de imagens carregado na saída")
+    @Test("gravação usa o nome localizado da subpasta de imagens carregado em cada saída e mantém os links válidos")
     func writeAndWriteFolderUseOutputImagesFolderName() throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
-        let image = directory.appendingPathComponent("1A2B3C4D-0000-4000-8000-000000000002.png")
-        try Data([9]).write(to: image)
+        let firstImage = directory.appendingPathComponent("1A2B3C4D-0000-4000-8000-000000000002.png")
+        let secondImage = directory.appendingPathComponent("1A2B3C4D-0000-4000-8000-000000000003.png")
+        try Data([9]).write(to: firstImage)
+        try Data([8]).write(to: secondImage)
 
-        let single = NoteMarkdownOutput(text: "![](Bilder/\(image.lastPathComponent))\n", images: [image], imagesFolderName: "Bilder")
-        let singleFolder = try NoteMarkdownFile.write(single, name: "Notiz")
+        let germanLink = "Bilder/\(firstImage.lastPathComponent)"
+        let spanishLink = "imágenes/\(secondImage.lastPathComponent)"
+        let german = NoteMarkdownOutput(text: "![Foto](\(germanLink))\n", images: [firstImage], imagesFolderName: "Bilder")
+        let spanish = NoteMarkdownOutput(text: "![Foto](\(spanishLink))\n", images: [secondImage], imagesFolderName: "imágenes")
+
+        let singleFolder = try NoteMarkdownFile.write(german, name: "Notiz")
         defer { try? FileManager.default.removeItem(at: singleFolder.deletingLastPathComponent()) }
-        let singleImages = singleFolder.appendingPathComponent("Bilder", isDirectory: true)
-        #expect(FileManager.default.fileExists(atPath: singleImages.appendingPathComponent(image.lastPathComponent).path))
+        #expect(try String(contentsOf: singleFolder.appendingPathComponent("Notiz.md"), encoding: .utf8) == german.text)
+        #expect(FileManager.default.fileExists(atPath: singleFolder.appendingPathComponent(germanLink).path))
 
         let batchRoot = directory.appendingPathComponent("Batch", isDirectory: true)
         try FileManager.default.createDirectory(at: batchRoot, withIntermediateDirectories: true)
         let batchFolder = try NoteMarkdownFile.writeFolder(
-            [("A", NoteMarkdownOutput(text: "sem foto\n", images: [])), ("B", single)], name: "Board – Notizen", in: batchRoot)
-        let batchImages = batchFolder.appendingPathComponent("Bilder", isDirectory: true)
-        #expect(FileManager.default.fileExists(atPath: batchImages.appendingPathComponent(image.lastPathComponent).path))
+            [("A", NoteMarkdownOutput(text: "sem foto\n", images: [])), ("B", german), ("C", spanish)],
+            name: "Board – Notizen", in: batchRoot)
+        #expect(try String(contentsOf: batchFolder.appendingPathComponent("B.md"), encoding: .utf8) == german.text)
+        #expect(try String(contentsOf: batchFolder.appendingPathComponent("C.md"), encoding: .utf8) == spanish.text)
+        #expect(FileManager.default.fileExists(atPath: batchFolder.appendingPathComponent(germanLink).path))
+        #expect(FileManager.default.fileExists(atPath: batchFolder.appendingPathComponent(spanishLink).path))
     }
 
     @Test("falha ao copiar uma imagem não deixa pasta nenhuma")

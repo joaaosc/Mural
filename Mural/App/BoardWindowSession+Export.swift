@@ -153,9 +153,11 @@ extension BoardWindowSession {
 
     /// Monta a pasta das notas em `temp/MuralExport-<uuid>`, um `.md` por nota, na ordem de `items`.
     func notesFolder(for items: [BoardItem], name: String, model: BoardModel, music: any MusicProviding) async throws -> URL {
+        let imagesFolderName = NoteMarkdownFile.imagesFolderName
         var notes: [(name: String, output: NoteMarkdownOutput)] = []
         for item in items {
-            let output = await NoteMarkdownFile.output(for: item, model: model, music: music, includingImages: true)
+            let output = await NoteMarkdownFile.output(
+                for: item, model: model, music: music, includingImages: true, imagesFolderName: imagesFolderName)
             notes.append((Self.exportName(for: item), output))
         }
         let ready = notes

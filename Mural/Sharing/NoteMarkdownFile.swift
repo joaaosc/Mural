@@ -29,9 +29,10 @@ enum NoteMarkdownFile {
     /// `<pasta de imagens>/<nome>` e entram em `images`; sem ele, só o texto alternativo (para copiar como texto).
     @MainActor
     static func output(
-        for item: BoardItem, model: BoardModel, music: any MusicProviding, includingImages: Bool
+        for item: BoardItem, model: BoardModel, music: any MusicProviding, includingImages: Bool,
+        imagesFolderName: String = NoteMarkdownFile.imagesFolderName
     ) async -> NoteMarkdownOutput {
-        let folderName = imagesFolderName
+        let folderName = BoardName.sanitized(imagesFolderName, fallback: NoteMarkdownFile.imagesFolderName)
         let completed = await NoteMarkdownCards.completedMusic(in: item, using: music)
         var embedded: Set<MusicSnapshot> = []
         for attachment in item.embeddedCards {
@@ -96,15 +97,16 @@ enum NoteMarkdownFile {
         let container = directory.appendingPathComponent("MuralExport-\(UUID().uuidString)", isDirectory: true)
         do {
             let folder = container.appendingPathComponent(name, isDirectory: true)
-            let folderName = notes.first { !$0.output.images.isEmpty }?.output.imagesFolderName ?? imagesFolderName
-            let imagesFolder = folder.appendingPathComponent(folderName, isDirectory: true)
             try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
             var usedNames: Set<String> = []
             var copiedImages: Set<String> = []
             for note in notes {
                 let fileName = uniqueName(note.name, among: &usedNames)
                 try Data(note.output.text.utf8).write(to: folder.appendingPathComponent("\(fileName).md"), options: .atomic)
-                for image in note.output.images where copiedImages.insert(image.lastPathComponent).inserted {
+                let folderName = note.output.imagesFolderName
+                let imagesFolder = folder.appendingPathComponent(folderName, isDirectory: true)
+                for image in note.output.images
+                where copiedImages.insert("\(folderName)/\(image.lastPathComponent)").inserted {
                     try fileManager.createDirectory(at: imagesFolder, withIntermediateDirectories: true)
                     try fileManager.copyItem(at: image, to: imagesFolder.appendingPathComponent(image.lastPathComponent))
                 }
