@@ -1,6 +1,35 @@
 {
   "sourceLanguage" : "pt-BR",
   "strings" : {
+    "%@ (cópia de conflito)" : {
+      "comment" : "Título de um cartão duplicado por conflito de sincronização no iCloud. O valor é o título original do cartão.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ (Konfliktkopie)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ (conflict copy)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ (copia en conflicto)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ (copie en conflit)"
+          }
+        }
+      }
+    },
     "%lld diagramas deste mural não puderam ser lidos (arquivo de uma versão mais nova ou alterado fora do Buvard). Para não perdê-los, nada é gravado. Em Diagramas, na barra lateral, dá para removê-los e voltar a editar." : {
       "comment" : "Aviso ao abrir um mural com diagramas que não puderam ser lidos. O valor é a quantidade (plural). «mural» é o quadro de cartões do app. «Diagramas» é o nome de uma seção da barra lateral: use o mesmo texto dela.",
       "localizations" : {
@@ -247,6 +276,93 @@
         }
       }
     },
+    "Acompanhar as plantas ajuda a manter o jardim saudável." : {
+      "comment" : "Introdução da lista dentro da pasta no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wenn du deine Pflanzen im Blick behältst, bleibt der Garten gesund."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Keeping an eye on your plants helps the garden stay healthy."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cuidar las plantas con regularidad ayuda a mantener el jardín sano."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Suivre l’état des plantes aide à garder un jardin en pleine santé."
+          }
+        }
+      }
+    },
+    "Álbum" : {
+      "comment" : "Título padrão de um link de álbum do Apple Music sem nome.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Album"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Album"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Álbum"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Album"
+          }
+        }
+      }
+    },
+    "Antes de começar" : {
+      "comment" : "Título de seção da lista de exemplo no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vor dem Start"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Before starting"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Antes de empezar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Avant de commencer"
+          }
+        }
+      }
+    },
     "Arquivo" : {
       "comment" : "Lido em voz alta (VoiceOver): o cartão aponta para um arquivo do Mac.",
       "localizations" : {
@@ -334,6 +450,35 @@
         }
       }
     },
+    "Atalho do iCloud" : {
+      "comment" : "Título padrão de um link de atalho compartilhado no iCloud sem título.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud-Kurzbefehl"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud Shortcut"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Atajo de iCloud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Raccourci iCloud"
+          }
+        }
+      }
+    },
     "Atalhos" : {
       "comment" : "Nome do app Atalhos da Apple. Use o nome oficial do app no seu idioma.",
       "localizations" : {
@@ -392,6 +537,35 @@
         }
       }
     },
+    "Cartão" : {
+      "comment" : "Texto alternativo usado quando um cartão embutido numa nota não tem título. «cartão» é um item do mural.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Karte"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Card"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tarjeta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Carte"
+          }
+        }
+      }
+    },
     "Cartões de link não guardam imagens nem cartões" : {
       "comment" : "Dica de uma opção desligada ao colar: os cartões de link (um por endereço da web) não aceitam imagens nem cartões dentro deles.",
       "localizations" : {
@@ -417,6 +591,93 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Les cartes de lien n’acceptent ni images ni cartes"
+          }
+        }
+      }
+    },
+    "Casa" : {
+      "comment" : "Etiqueta de exemplo no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Haus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Home"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Casa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Maison"
+          }
+        }
+      }
+    },
+    "Casa e jardim" : {
+      "comment" : "Título da pasta de exemplo no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Haus & Garten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Home & Garden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Casa y jardín"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Maison et jardin"
+          }
+        }
+      }
+    },
+    "Combinar ervas aromáticas com flores que atraiam polinizadores." : {
+      "comment" : "Texto da nota dentro da pasta no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kräuter mit Blumen kombinieren, die Bestäuber anlocken."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pair culinary herbs with flowers that attract pollinators."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Combinar hierbas aromáticas con flores que atraigan polinizadores."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Associer des herbes aromatiques à des fleurs qui attirent les pollinisateurs."
           }
         }
       }
@@ -479,6 +740,35 @@
         }
       }
     },
+    "Cuidar das plantas" : {
+      "comment" : "Título da lista dentro da pasta no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pflanzenpflege"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Plant care"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cuidar las plantas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Soin des plantes"
+          }
+        }
+      }
+    },
     "Dois cartões do pacote usam o mesmo arquivo (%@)." : {
       "comment" : "Erro ao importar: dois cartões apontam para o mesmo arquivo. O valor é o nome do arquivo.",
       "localizations" : {
@@ -533,6 +823,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Impossible d’enregistrer deux versions différentes du tableau en même temps ; rien n’a été écrasé."
+          }
+        }
+      }
+    },
+    "Estação" : {
+      "comment" : "Título padrão de um link de estação do Apple Music sem nome.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sender"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Station"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Emisora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Station"
           }
         }
       }
@@ -914,6 +1233,122 @@
         }
       }
     },
+    "Girar os vasos para receber luz por igual" : {
+      "comment" : "Item de lista dentro da pasta no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Töpfe drehen, damit sie gleichmäßig Licht bekommen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rotate pots so they get even light"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Girar las macetas para que reciban luz por igual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tourner les pots pour qu’ils reçoivent une lumière uniforme"
+          }
+        }
+      }
+    },
+    "Ideias" : {
+      "comment" : "Etiqueta de exemplo no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ideen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ideas"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ideas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Idées"
+          }
+        }
+      }
+    },
+    "Ideias para o jardim" : {
+      "comment" : "Título da nota de exemplo no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ideen für den Garten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Garden ideas"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ideas para el jardín"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Idées pour le jardin"
+          }
+        }
+      }
+    },
+    "Imagem colada" : {
+      "comment" : "Texto alternativo padrão de uma imagem colada numa nota.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eingefügtes Bild"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pasted image"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Imagen pegada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Image collée"
+          }
+        }
+      }
+    },
     "Inicie sessão no iCloud para sincronizar os murais." : {
       "comment" : "Erro do iCloud: a pessoa não está com a conta ativa. «mural» é o quadro de cartões do app.",
       "localizations" : {
@@ -1084,6 +1519,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Nettoyer les espaces"
+          }
+        }
+      }
+    },
+    "Lista" : {
+      "comment" : "Título padrão de uma lista de tarefas colada sem título.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Checkliste"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Checklist"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lista de tareas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Liste de tâches"
           }
         }
       }
@@ -1349,6 +1813,35 @@
         }
       }
     },
+    "Medir o espaço livre" : {
+      "comment" : "Item de lista de exemplo no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Den freien Platz ausmessen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Measure the available space"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Medir el espacio libre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mesurer l’espace disponible"
+          }
+        }
+      }
+    },
     "minúsculas" : {
       "comment" : "Opção ao colar um texto: passar tudo para minúsculas. Escreva o nome com minúsculas, como o resultado.",
       "localizations" : {
@@ -1374,6 +1867,64 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "minuscules"
+          }
+        }
+      }
+    },
+    "Mural sem título" : {
+      "comment" : "Nome padrão de um mural criado sem título. «mural» é o quadro de cartões do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Unbenanntes Board"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Untitled Board"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tablero sin título"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tableau sans titre"
+          }
+        }
+      }
+    },
+    "Música" : {
+      "comment" : "Título padrão de um link de faixa do Apple Music sem nome.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Song"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Song"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Canción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Morceau"
           }
         }
       }
@@ -2741,6 +3292,35 @@
         }
       }
     },
+    "Nota" : {
+      "comment" : "Título padrão de um link do app Notas sem título.\nTítulo padrão de uma nota sem texto na primeira linha.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Notiz"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Note"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nota"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Note"
+          }
+        }
+      }
+    },
     "Nota adesiva não guarda imagens nem cartões" : {
       "comment" : "Dica de uma opção desligada ao colar: uma nota adesiva não aceita imagens nem cartões dentro dela.",
       "localizations" : {
@@ -2795,6 +3375,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Notes"
+          }
+        }
+      }
+    },
+    "Nova pasta" : {
+      "comment" : "Nome padrão de uma pasta de cartões criada no mural sem título.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Neuer Ordner"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "New Folder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nueva carpeta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nouveau dossier"
           }
         }
       }
@@ -4168,6 +4777,35 @@
         }
       }
     },
+    "Observar a luz ao longo do dia" : {
+      "comment" : "Item de lista de exemplo no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Licht im Tagesverlauf beobachten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Watch how the light shifts through the day"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Observar la luz a lo largo del día"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Observer la lumière au fil de la journée"
+          }
+        }
+      }
+    },
     "Ocorreu uma falha simulada." : {
       "comment" : "Erro de teste, provocado de propósito.",
       "localizations" : {
@@ -4255,6 +4893,383 @@
         }
       }
     },
+    "Pasta sem nome" : {
+      "comment" : "Nome padrão de uma pasta de murais na barra lateral criada ou renomeada sem texto.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Unbenannter Ordner"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Untitled Folder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Carpeta sin nombre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dossier sans nom"
+          }
+        }
+      }
+    },
+    "Pequenos passos para deixar a varanda pronta para o dia a dia." : {
+      "comment" : "Introdução da lista de exemplo no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kleine Schritte, um den Balkon für den Alltag herzurichten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Small steps to get the balcony ready for everyday use."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pequeños pasos para dejar el balcón listo para el día a día."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quelques étapes simples pour préparer le balcon au quotidien."
+          }
+        }
+      }
+    },
+    "Planejamento" : {
+      "comment" : "Etiqueta de exemplo no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Planung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Planning"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Planificación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Planification"
+          }
+        }
+      }
+    },
+    "Plantas" : {
+      "comment" : "Etiqueta de exemplo no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pflanzen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Plants"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Plantas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Plantes"
+          }
+        }
+      }
+    },
+    "Plantas para a varanda" : {
+      "comment" : "Título da nota dentro da pasta no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pflanzen für den Balkon"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Balcony plants"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Plantas para el balcón"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Plantes pour le balcon"
+          }
+        }
+      }
+    },
+    "Playlist" : {
+      "comment" : "Título padrão de um link de playlist do Apple Music sem nome.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Playlist"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Playlist"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Playlist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Playlist"
+          }
+        }
+      }
+    },
+    "Preparar a varanda" : {
+      "comment" : "Título da lista de exemplo no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Balkon herrichten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Prepare the balcony"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Preparar el balcón"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Préparer le balcon"
+          }
+        }
+      }
+    },
+    "Projeto" : {
+      "comment" : "Etiqueta de exemplo no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Projekt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Project"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Proyecto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Projet"
+          }
+        }
+      }
+    },
+    "Rascunho de exemplo" : {
+      "comment" : "Nome inicial do mural de exemplo exibido na primeira abertura antes de ser salvo.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Beispielentwurf"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sample draft"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Borrador de ejemplo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Brouillon d’exemple"
+          }
+        }
+      }
+    },
+    "Regar quando a terra estiver seca" : {
+      "comment" : "Item de lista dentro da pasta no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gießen, wenn die Erde trocken ist"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Water when the soil is dry"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Regar cuando la tierra esté seca"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arroser lorsque la terre est sèche"
+          }
+        }
+      }
+    },
+    "Reservar espaço para as ervas, aproveitar a luz da manhã e escolher plantas que precisem de pouca água." : {
+      "comment" : "Texto da nota de exemplo no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Platz für Kräuter einplanen, das Morgenlicht nutzen und Pflanzen wählen, die wenig Wasser brauchen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Set aside space for herbs, make the most of the morning light, and pick plants that need little water."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reservar espacio para las hierbas, aprovechar la luz de la mañana y elegir plantas que necesiten poca agua."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Prévoir de la place pour les herbes, profiter de la lumière du matin et choisir des plantes peu gourmandes en eau."
+          }
+        }
+      }
+    },
+    "Retirar folhas secas" : {
+      "comment" : "Item de lista dentro da pasta no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Trockene Blätter entfernen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Remove dry leaves"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Retirar las hojas secas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Retirer les feuilles sèches"
+          }
+        }
+      }
+    },
+    "Rotina" : {
+      "comment" : "Etiqueta e título de seção de exemplo no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Routine"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Routine"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rutina"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Routine"
+          }
+        }
+      }
+    },
     "sem conteúdo" : {
       "comment" : "Motivo curto, em minúsculas, que aparece entre parênteses depois do nome de um arquivo que não foi importado.",
       "localizations" : {
@@ -4309,6 +5324,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Sans titre"
+          }
+        }
+      }
+    },
+    "Separar vasos e ferramentas" : {
+      "comment" : "Item de lista de exemplo no mural de boas-vindas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Töpfe und Werkzeug bereitlegen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gather pots and tools"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reunir macetas y herramientas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rassembler les pots et les outils"
           }
         }
       }

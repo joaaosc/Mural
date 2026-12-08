@@ -15,6 +15,35 @@
     "%@" : {
       "shouldTranslate" : false
     },
+    "%@ – notas" : {
+      "comment" : "Nome sugerido da pasta ao exportar várias notas de um mural em Markdown. O valor é o nome do mural",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ – Notizen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ – notes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ – notas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ – notes"
+          }
+        }
+      }
+    },
     "%@ · %@" : {
       "comment" : "Linha do cartão de música. Os valores são o tipo e o detalhe, como Álbum · 12 faixas.",
       "localizations" : {
@@ -7069,6 +7098,35 @@
         }
       }
     },
+    "A tarde começou devagar. Abri as janelas, separei as tintas e deixei o rádio baixo, só para ter companhia. Quando o trabalho é longo, o começo importa: um bom começo diz ao resto do dia que não há pressa.\n\n## O que ficou combinado\n\n- Terminar o estudo de cores até sexta\n- Revisar a planta com a equipe\n- Escolher a luminária da sala\n\nNa primeira conversa, a ideia era simples: uma casa que acompanhasse a luz do dia. De manhã, tons claros e frios; no fim da tarde, madeira e terracota. Cada cômodo ganhou uma cor principal e uma de apoio, e nenhuma brigava com as outras.\n\n> Uma casa boa não grita. Ela espera você chegar.\n\nO orçamento fechou na terça. Qualquer mudança daqui para a frente entra como aditivo, por escrito, com data. Foi o único ponto em que todos concordaram de imediato." : {
+      "comment" : "Corpo em Markdown da nota longa de exemplo na demonstração de leitura das boas-vindas; preservar os marcadores ##, - e >",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Nachmittag begann ruhig. Ich öffnete die Fenster, stellte die Farben bereit und ließ das Radio leise laufen, einfach für etwas Gesellschaft. Wenn die Arbeit lang ist, zählt der Anfang: Ein guter Beginn sagt dem Rest des Tages, dass es keine Eile gibt.\n\n## Was wir vereinbart haben\n\n- Die Farbstudie bis Freitag abschließen\n- Den Grundriss mit dem Team prüfen\n- Die Lampe fürs Wohnzimmer auswählen\n\nIm ersten Gespräch war die Idee einfach: ein Haus, das dem Tageslicht folgt. Morgens helle, kühle Töne; am späten Nachmittag Holz und Terrakotta. Jeder Raum bekam eine Hauptfarbe und eine Begleitfarbe, und keine stritt sich mit den anderen.\n\n> Ein gutes Zuhause schreit nicht. Es wartet darauf, dass du ankommst.\n\nDas Budget stand am Dienstag fest. Jede Änderung ab jetzt kommt schriftlich und datiert als Nachtrag dazu. Das war der einzige Punkt, bei dem sich alle sofort einig waren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The afternoon started slowly. I opened the windows, set out the paints, and left the radio on low, just for company. When the work is long, the start matters: a good beginning tells the rest of the day there’s no rush.\n\n## What we agreed on\n\n- Finish the color study by Friday\n- Review the floor plan with the team\n- Pick the living room lamp\n\nIn our first conversation, the idea was simple: a home that followed the daylight. In the morning, pale, cool tones; in the late afternoon, wood and terracotta. Each room got a main color and a supporting one, and none fought the others.\n\n> A good home doesn’t shout. It waits for you to arrive.\n\nThe budget closed on Tuesday. Any change from here on goes in as an addendum, in writing, with a date. It was the one point everyone agreed on right away."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La tarde empezó despacio. Abrí las ventanas, preparé las pinturas y dejé la radio baja, solo para tener compañía. Cuando el trabajo es largo, el comienzo importa: un buen comienzo le dice al resto del día que no hay prisa.\n\n## Lo que acordamos\n\n- Terminar el estudio de color antes del viernes\n- Revisar el plano con el equipo\n- Elegir la lámpara del salón\n\nEn la primera charla, la idea era sencilla: una casa que acompañara la luz del día. Por la mañana, tonos claros y fríos; al final de la tarde, madera y terracota. Cada habitación tuvo un color principal y uno de apoyo, y ninguno chocaba con los demás.\n\n> Una buena casa no grita. Te espera para que llegues.\n\nEl presupuesto se cerró el martes. Cualquier cambio a partir de ahora entra como anexo, por escrito y con fecha. Fue el único punto en el que todos estuvieron de acuerdo de inmediato."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "L’après-midi a commencé doucement. J’ai ouvert les fenêtres, préparé les peintures et laissé la radio en fond sonore, juste pour avoir de la compagnie. Quand le travail est long, le début compte : un bon départ dit au reste de la journée qu’il n’y a aucune urgence.\n\n## Ce qui a été convenu\n\n- Terminer l’étude des couleurs d’ici vendredi\n- Revoir le plan avec l’équipe\n- Choisir le luminaire du salon\n\nLors du premier échange, l’idée était simple : une maison qui suive la lumière du jour. Le matin, des tons clairs et frais ; en fin d’après-midi, du bois et de la terre cuite. Chaque pièce a reçu une couleur principale et une couleur d’appui, sans jamais se heurter.\n\n> Une belle maison ne crie pas. Elle vous attend.\n\nLe budget a été bouclé mardi. Tout changement à partir de maintenant fera l’objet d’un avenant, par écrit et daté. C’est le seul point sur lequel tout le monde s’est mis d’accord immédiatement."
+          }
+        }
+      }
+    },
     "A verificação está indisponível. Confira sua conexão e sua conta na App Store." : {
       "comment" : "Estado da verificação da compra do app, nos Ajustes",
       "localizations" : {
@@ -12355,6 +12413,35 @@
         }
       }
     },
+    "até %@" : {
+      "comment" : "Prazo de um lembrete embutido numa nota exportada (Markdown ou PDF). O valor é a data/hora formatada.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "fällig %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "due %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "para %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "échéance %@"
+          }
+        }
+      }
+    },
     "Atrasado, %@" : {
       "comment" : "Prazo vencido de um lembrete; o valor é a data, como Ontem, 09:00",
       "localizations" : {
@@ -16293,7 +16380,7 @@
       }
     },
     "Contato" : {
-      "comment" : "Fala do tipo de um cartão embutido numa nota\nFala do tipo do cartão de contato\nTipo de cartão: contato do app Contatos",
+      "comment" : "Fala do tipo de um cartão embutido numa nota\nFala do tipo do cartão de contato\nRótulo de um cartão de contato embutido numa nota exportada (Markdown ou PDF)\nTipo de cartão: contato do app Contatos",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -18116,6 +18203,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Date"
+          }
+        }
+      }
+    },
+    "Decidir até sexta." : {
+      "comment" : "Texto da nota adesiva de exemplo na página de ligações das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bis Freitag entscheiden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Decide by Friday."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Decidir antes del viernes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Décider d’ici vendredi."
           }
         }
       }
@@ -23172,6 +23288,35 @@
         }
       }
     },
+    "Fim de semana" : {
+      "comment" : "Título da pasta de exemplo na tela de boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wochenende"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Weekend"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fin de semana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Week-end"
+          }
+        }
+      }
+    },
     "Fina" : {
       "comment" : "Espessura do traço da tinta",
       "localizations" : {
@@ -23485,7 +23630,7 @@
       }
     },
     "Foto" : {
-      "comment" : "Nome de um cartão de foto sem título",
+      "comment" : "Nome de um cartão de foto sem título\nTítulo padrão de uma foto importada da Fototeca",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -23858,6 +24003,35 @@
         }
       }
     },
+    "Gravação" : {
+      "comment" : "Nome padrão de um arquivo de áudio arrastado sem nome sugerido",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aufnahme"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Recording"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grabación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enregistrement"
+          }
+        }
+      }
+    },
     "Gravador" : {
       "comment" : "Nome do app Gravador da Apple: use o nome oficial no seu idioma",
       "localizations" : {
@@ -24054,6 +24228,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Conservez des tableaux sur iCloud pour les consulter sur d’autres Mac et invitez des personnes à l’aide du bouton Partager. Pour envoyer une image ou une copie, utilisez « Partager ou exporter »."
+          }
+        }
+      }
+    },
+    "Guia de interface da Apple" : {
+      "comment" : "Título do cartão de link de exemplo na tela de boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple-Richtlinien für Benutzeroberflächen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Human Interface Guidelines"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Guía de interfaz de Apple"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Guide d’interface d’Apple"
           }
         }
       }
@@ -24347,6 +24550,35 @@
         }
       }
     },
+    "Ideias para a sala" : {
+      "comment" : "Título da nota de exemplo na tela de boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ideen fürs Wohnzimmer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Living room ideas"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ideas para el salón"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Idées pour le salon"
+          }
+        }
+      }
+    },
     "Imagem" : {
       "comment" : "Fala de uma imagem da nota sem texto alternativo\nTipo de cartão",
       "localizations" : {
@@ -24459,6 +24691,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Image non enregistrée"
+          }
+        }
+      }
+    },
+    "imagens" : {
+      "comment" : "Nome da subpasta de imagens criada junto com uma nota exportada em Markdown (sem barras nem dois-pontos).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bilder"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "images"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "imágenes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "images"
           }
         }
       }
@@ -26408,6 +26669,35 @@
         }
       }
     },
+    "Ligar para o marceneiro amanhã." : {
+      "comment" : "Texto da nota adesiva de exemplo na tela de boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Morgen den Tischler anrufen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Call the carpenter tomorrow."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Llamar al carpintero mañana."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Appeler le menuisier demain."
+          }
+        }
+      }
+    },
     "Ligue cartões com setas e escreva à mão livre direto no mural." : {
       "localizations" : {
         "de" : {
@@ -26664,7 +26954,7 @@
       }
     },
     "Link" : {
-      "comment" : "Fala do tipo de um cartão embutido numa nota\nTipo de cartão: endereço da web\nTipo de colagem: um cartão por endereço da web",
+      "comment" : "Fala do tipo de um cartão embutido numa nota\nRótulo de um cartão de link embutido numa nota exportada (Markdown ou PDF)\nTipo de cartão: endereço da web\nTipo de colagem: um cartão por endereço da web",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -26746,6 +27036,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Liste de tâches"
+          }
+        }
+      }
+    },
+    "lista %@" : {
+      "comment" : "Nome da lista de um lembrete embutido numa nota exportada (Markdown ou PDF). O valor é o título da lista.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Liste %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "list %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "lista %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "liste %@"
           }
         }
       }
@@ -26983,6 +27302,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Losange"
+          }
+        }
+      }
+    },
+    "Luz quente, madeira à vista e um canto de leitura junto da janela. Nada de branco frio." : {
+      "comment" : "Texto da nota de exemplo na tela de boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Warmes Licht, sichtbares Holz und eine Leseecke am Fenster. Kein kaltes Weiß."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Warm light, exposed wood, and a reading nook by the window. No stark cool white."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Luz cálida, madera a la vista y un rincón de lectura junto a la ventana. Nada de blanco frío."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lumière chaude, bois apparent et coin lecture près de la fenêtre. Pas de blanc froid."
           }
         }
       }
@@ -29981,7 +30329,7 @@
       }
     },
     "Mural" : {
-      "comment" : "Nome de reserva de um mural quando o nome dele não pôde ser lido; «mural» é o quadro de cartões\nNome padrão do mural quando não há título disponível\nTítulo provisório da janela até o mural carregar; «mural» é o quadro de cartões",
+      "comment" : "Nome de recuo quando o título de um mural importado não está disponível\nNome de recuo quando o título do mural não está disponível ao compartilhar\nNome de reserva de um mural quando o nome dele não pôde ser lido; «mural» é o quadro de cartões\nNome padrão do mural quando não há título disponível\nTítulo provisório da janela até o mural carregar; «mural» é o quadro de cartões",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39920,6 +40268,35 @@
         }
       }
     },
+    "PDF colado" : {
+      "comment" : "Título padrão de um PDF colado da área de transferência",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eingefügtes PDF"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pasted PDF"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "PDF pegado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "PDF collé"
+          }
+        }
+      }
+    },
     "PDF não encontrado" : {
       "localizations" : {
         "de" : {
@@ -41240,6 +41617,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Prévisions indisponibles"
+          }
+        }
+      }
+    },
+    "Princípios e padrões para criar apps que parecem do Mac." : {
+      "comment" : "Resumo do cartão de link de exemplo na tela de boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Prinzipien und Muster für Apps, die sich auf dem Mac zu Hause anfühlen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Principles and patterns for designing apps that feel right at home on Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Principios y patrones para diseñar apps que se sienten propias del Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Principes et modèles pour concevoir des apps fidèles à l’esprit du Mac."
           }
         }
       }
@@ -42780,6 +43186,35 @@
         }
       }
     },
+    "Reservar a mesa para as oito." : {
+      "comment" : "Texto da nota adesiva de exemplo na página de organização das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Den Tisch für acht Uhr reservieren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Book the table for eight."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reservar la mesa para las ocho."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Réserver la table pour vingt heures."
+          }
+        }
+      }
+    },
     "Resolução" : {
       "comment" : "Rótulo da resolução da foto, na coluna de informações",
       "localizations" : {
@@ -43353,6 +43788,35 @@
         }
       }
     },
+    "Roteiro" : {
+      "comment" : "Título da nota dentro da pasta de exemplo na tela de boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Plan"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Itinerary"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Plan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Programme"
+          }
+        }
+      }
+    },
     "Rótulo da conexão" : {
       "localizations" : {
         "de" : {
@@ -43440,6 +43904,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Violet"
+          }
+        }
+      }
+    },
+    "Sábado: feira de manhã e almoço no parque. Domingo: museu depois do café." : {
+      "comment" : "Texto da nota dentro da pasta de exemplo na tela de boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Samstag: morgens auf den Markt und Mittagessen im Park. Sonntag: Museum nach dem Kaffee."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saturday: morning market and lunch in the park. Sunday: museum after coffee."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sábado: mercado por la mañana y almuerzo en el parque. Domingo: museo después del café."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Samedi : marché le matin et déjeuner au parc. Dimanche : musée après le café."
           }
         }
       }
@@ -46846,6 +47339,35 @@
         }
       }
     },
+    "Uma tarde no ateliê" : {
+      "comment" : "Título da nota longa de exemplo na demonstração de leitura das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ein Nachmittag im Atelier"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An afternoon in the studio"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Una tarde en el taller"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un après-midi à l’atelier"
+          }
+        }
+      }
+    },
     "Usar como prévia" : {
       "comment" : "Botão que guarda a página como prévia do cartão de link",
       "localizations" : {
@@ -47196,7 +47718,7 @@
       }
     },
     "Vídeo" : {
-      "comment" : "Fala do tipo do cartão de vídeo\nNome de um cartão de vídeo sem título\nTipo de cartão",
+      "comment" : "Fala do tipo do cartão de vídeo\nNome de um cartão de vídeo sem título\nTipo de cartão\nTítulo padrão de um vídeo importado da Fototeca",
       "localizations" : {
         "de" : {
           "stringUnit" : {
