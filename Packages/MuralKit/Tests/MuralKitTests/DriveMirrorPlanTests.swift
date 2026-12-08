@@ -297,8 +297,7 @@ struct DriveMirrorPlanTests {
         let copies: [String: BoardID?] = ["\u{0007}.mural": a]
         let copyNames = ["\u{0007}.mural": "Ideias"]
 
-        let actions = DriveMirrorPlan.plan(
-            boards: boards, awaitingFirstFetch: [], existingCopies: copies, copyNames: copyNames, pendingWrites: [], pendingTrash: [])
+        let actions = plan(boards, copies: copies, names: copyNames)
         #expect(actions.contains(.renameBoard(a, to: "Mural")))
     }
 
