@@ -109,7 +109,7 @@ struct SearchSuggestionsView: View {
                 Text(
                     "tipo:foto, tipo:nota, tipo:link…",
                     comment:
-                        "Ajuda da busca avançada. As palavras são digitadas pela pessoa: o app aceita «tipo» ou «type»; os valores em português (foto, nota, link…) e alguns em inglês (image, music, contact, file, folder, text, book); manter palavras aceitas"
+                        "Ajuda da busca avançada. As palavras são digitadas pela pessoa: o app aceita «tipo» ou «type»; os valores em português (foto, nota, link…) e em inglês (image, note, music, contact, file, folder, text, book); manter palavras aceitas"
                 )
                 Text(
                     "cor:azul mostra os cartões dessa cor",

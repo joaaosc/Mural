@@ -40183,25 +40183,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Erlaube Buvard in Systemeinstellungen › Allgemein › Anmeldeobjekte, damit es beim Anmelden geöffnet wird."
+            "value" : "Erlaube Buvard in Systemeinstellungen › Allgemein › Anmeldeobjekte & Erweiterungen, damit es beim Anmelden geöffnet wird."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Allow Buvard in System Settings › General › Login Items to open at login."
+            "value" : "Allow Buvard in System Settings › General › Login Items & Extensions to open at login."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Permite a Buvard en Ajustes del Sistema › General › Ítems de inicio para que se abra al iniciar sesión."
+            "value" : "Permite a Buvard en Ajustes del Sistema › General › Ítems de inicio y extensiones para que se abra al iniciar sesión."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Autorisez Buvard dans Réglages Système › Général › Ouverture pour le lancer à l’ouverture de session."
+            "value" : "Autorisez Buvard dans Réglages Système › Général › Ouverture et extensions pour le lancer à l’ouverture de session."
           }
         }
       }
@@ -45812,18 +45812,18 @@
       }
     },
     "tipo:foto, tipo:nota, tipo:link…" : {
-      "comment" : "Ajuda da busca avançada. As palavras são digitadas pela pessoa: o app aceita «tipo» ou «type»; os valores em português (foto, nota, link…) e alguns em inglês (image, music, contact, file, folder, text, book); manter palavras aceitas",
+      "comment" : "Ajuda da busca avançada. As palavras são digitadas pela pessoa: o app aceita «tipo» ou «type»; os valores em português (foto, nota, link…) e em inglês (image, note, music, contact, file, folder, text, book); manter palavras aceitas",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "type:image, type:text, type:link…"
+            "value" : "type:image, type:note, type:link…"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "type:image, type:text, type:link…"
+            "value" : "type:image, type:note, type:link…"
           }
         },
         "es" : {
@@ -45835,7 +45835,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "type:image, type:text, type:link…"
+            "value" : "type:image, type:note, type:link…"
           }
         }
       }
