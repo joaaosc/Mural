@@ -291,6 +291,17 @@ struct DriveMirrorPlanTests {
         #expect(DriveMirrorPlan.fileName(for: name) == expected)
     }
 
+    @Test("Cópia renomeada no Finder para caracteres de controle cai no recuo técnico fixo Mural, sem depender do idioma")
+    func finderRenameWithOnlyControlCharsUsesFixedFallback() {
+        let boards = [board(a, "Ideias")]
+        let copies: [String: BoardID?] = ["\u{0007}.mural": a]
+        let copyNames = ["\u{0007}.mural": "Ideias"]
+
+        let actions = DriveMirrorPlan.plan(
+            boards: boards, awaitingFirstFetch: [], existingCopies: copies, copyNames: copyNames, pendingWrites: [], pendingTrash: [])
+        #expect(actions.contains(.renameBoard(a, to: "Mural")))
+    }
+
     @Test("fileName(for:) corta em 120 caracteres e em 200 bytes, sem partir uma letra acentuada")
     func longNamesAreCutByCharacterAndBytes() {
         // Letras de 1 byte: o corte é o de 120 caracteres.

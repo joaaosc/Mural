@@ -168,7 +168,7 @@ public struct DriveMirrorPlan: Equatable, Sendable {
         }
         let expectedBase = stripped(fileName(for: copyName), suffix: packageExtension)
         guard !fileBase.trimmingCharacters(in: .whitespaces).isEmpty, fileBase != expectedBase else { return nil }
-        let name = BoardName.sanitized(fileBase)
+        let name = BoardName.sanitized(fileBase, fallback: fallbackName)
         return name == board.name ? nil : name
     }
 

@@ -48,9 +48,10 @@ public enum BoardName {
         return nil
     }
 
-    /// O nome com `:` e `/` trocados por `-`, sem caracteres de controle, sem espaços nem ponto inicial, com no máximo `maximumBytes`; `untitled` se nada sobrar. Serve
-    /// para o nome que não passou por um campo, como o de um pacote importado ou o de um mural salvo antes desta regra.
-    public static func sanitized(_ name: String) -> String {
+    /// O nome com `:` e `/` trocados por `-`, sem caracteres de controle, sem espaços nem ponto inicial, com no máximo `maximumBytes`;
+    /// `fallback` (ou `untitled`) se nada sobrar. Serve para o nome que não passou por um campo, como o de um pacote importado ou o de um
+    /// mural salvo antes desta regra.
+    public static func sanitized(_ name: String, fallback: String? = nil) -> String {
         let scalars = name.unicodeScalars.compactMap { scalar -> Unicode.Scalar? in
             if scalar.properties.generalCategory == .control { return nil }
             return scalar == ":" || scalar == "/" ? "-" : scalar
@@ -61,6 +62,6 @@ public enum BoardName {
         // Corta por caractere (nunca no meio de um grafema) até caber no limite de bytes.
         while cleaned.utf8.count > maximumBytes { cleaned.removeLast() }
         cleaned = cleaned.trimmingCharacters(in: .whitespacesAndNewlines)
-        return cleaned.isEmpty ? untitled : cleaned
+        return cleaned.isEmpty ? (fallback ?? untitled) : cleaned
     }
 }
