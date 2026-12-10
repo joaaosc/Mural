@@ -487,6 +487,35 @@
         }
       }
     },
+    "Apple Music indisponível nesta região" : {
+      "comment" : "Título quando o catálogo do Apple Music não está disponível na região da conta.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music in dieser Region nicht verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music unavailable in this region"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music no disponible en esta región"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music indisponible dans cette région"
+          }
+        }
+      }
+    },
     "Arrumar espaços, juntar linhas, maiúsculas e minúsculas" : {
       "comment" : "Dica do menu Transformar texto: lista o que ele faz.",
       "localizations" : {
@@ -2817,6 +2846,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "L’accès à Apple Music est désactivé. Activez %@ dans Réglages Système › Confidentialité et sécurité › Médias et Apple Music."
+          }
+        }
+      }
+    },
+    "O Apple Music não está disponível para a região desta conta." : {
+      "comment" : "Descrição quando o catálogo do Apple Music não está disponível na região da conta.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music ist für die Region dieses Accounts nicht verfügbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music isn’t available for this account’s region."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music no está disponible para la región de esta cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music n’est pas disponible pour la région de ce compte."
           }
         }
       }

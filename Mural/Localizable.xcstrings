@@ -25372,6 +25372,35 @@
         }
       }
     },
+    "Indisponível nesta região" : {
+      "comment" : "Estado do cartão do tempo quando o serviço não oferece previsão para o lugar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In dieser Region nicht verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Unavailable in this region"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No disponible en esta región"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Indisponible dans cette région"
+          }
+        }
+      }
+    },
     "Informações da pasta" : {
       "localizations" : {
         "de" : {
@@ -35688,6 +35717,35 @@
         }
       }
     },
+    "O Apple Music não está disponível nesta região." : {
+      "comment" : "Aviso quando o Apple Music não está disponível no país ou região da conta.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music ist in dieser Region nicht verfügbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music isn’t available in this region."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music no está disponible en esta región."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music n’est pas disponible dans cette région."
+          }
+        }
+      }
+    },
     "O arquivo atual é guardado na pasta da biblioteca como Organization.unreadable-<data>.json, sem ser apagado, e a lista começa vazia." : {
       "localizations" : {
         "de" : {
@@ -41530,6 +41588,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Météo à %@ : indisponible"
+          }
+        }
+      }
+    },
+    "Previsão do tempo em %@: indisponível nesta região" : {
+      "comment" : "Fala do cartão do tempo quando o serviço não cobre a região; valor: nome da cidade",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wettervorhersage für %@: in dieser Region nicht verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Weather forecast for %@: unavailable in this region"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Previsión del tiempo en %@: no disponible en esta región"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Météo à %@ : indisponible dans cette région"
           }
         }
       }
