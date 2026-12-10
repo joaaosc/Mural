@@ -15,7 +15,7 @@ Responsável: João Pedro Costa. Contato: [joaopedrocosta1@acm.org](mailto:joaop
   e ele não consegue ver os seus murais.
 - Seus murais ficam **no seu Mac** e, se você usa o iCloud, **na sua conta do iCloud**.
 - Para algumas funções o app conversa com **serviços da Apple** (Tempo, Mapas, Apple Music, busca de livros,
-  iCloud, App Store) e, quando você põe um link no mural, com **o site desse link**. O que vai em cada caso está
+  iCloud, App Store) e, quando você põe um link no mural, com **o site do link e os destinos que ele indica**. O que vai em cada caso está
   descrito abaixo.
 
 ## Onde os seus dados ficam
@@ -24,13 +24,18 @@ Responsável: João Pedro Costa. Contato: [joaopedrocosta1@acm.org](mailto:joaop
   preferências ficam na pasta do app, dentro da área protegida (sandbox) que o macOS reserva para ele
   (`~/Library/Containers/com.joaocosta.Mural`). O Editor do Buvard tem a pasta dele
   (`~/Library/Containers/com.joaocosta.Mural.Editor`). Os dois dividem uma pasta só para levar um texto do editor
-  ao mural; o que sobra nela é apagado depois de um dia.
-- **No seu iCloud**, se você usa: os murais que você põe no iCloud ficam no banco de dados privado da sua conta
-  (CloudKit) para aparecer nos seus outros Macs. Os murais que você compartilha ou recebe usam o banco de
-  compartilhamento do iCloud.
-- **No seu iCloud Drive**, quando o ajuste "Guardar cópias no iCloud Drive" está ligado: uma cópia de cada mural
-  seu na pasta Buvard. Murais recebidos de outras pessoas não são copiados.
-- Referências a arquivos ou pastas do Mac valem só naquele Mac e não vão para o iCloud.
+  ao mural; o app limpa pendências de mais de um dia ao abrir.
+- **Retenção no Mac**. O app guarda os arquivos das prévias de links e das capas de música em disco. Recortes de
+  mapas e previsões do tempo ficam em memória, fora do pacote do mural.
+- **No seu iCloud (CloudKit)**. Quando você começa a compartilhar um mural, ele é enviado ao banco privado da
+  sua conta para aparecer nos seus outros Macs. Quem aceita o convite acessa o mural pelo banco compartilhado.
+- **No seu iCloud Drive**. Com o ajuste "Guardar cópias no iCloud Drive" ligado em Buvard › Ajustes… › Geral,
+  a pasta Buvard guarda uma cópia `.mural` de cada mural seu, inclusive dos que você não compartilhou. O ajuste
+  vem ligado e pode ser desligado. Murais recebidos de outras pessoas ficam fora dessas cópias.
+- **Referências a arquivos ou pastas do Mac** só abrem no Mac de origem. O compartilhamento pelo CloudKit pode
+  levar o cartão, mas omite o caminho e a permissão de acesso ao arquivo original.
+- **Spotlight**. O Buvard disponibiliza o nome dos seus murais para a busca do Spotlight neste Mac. O índice
+  não inclui o conteúdo dos cartões nem murais que você recebeu de outras pessoas.
 
 O iCloud e o iCloud Drive são serviços da Apple na sua conta; o desenvolvedor não tem acesso a eles.
 
@@ -51,9 +56,14 @@ Esses pedidos vão direto do seu Mac para a Apple. O desenvolvedor não os receb
   com outras pessoas. O Editor do Buvard só usa a rede para procurar no catálogo do Apple Music.
 - **Busca de livros**: ao procurar um livro, o termo que você digitou (até 120 caracteres) e o país da região do
   seu Mac vão para a busca da Apple (`itunes.apple.com`), sem cookies e sem dados da sua conta.
-- **iCloud e compartilhamento (CloudKit)**: sincroniza os murais que você põe no iCloud. Ao compartilhar, quem você
-  convidar (ou quem tiver o link, se você escolher o link) pode ver o mural e as mudanças dele. Quem recebe só vê;
-  não muda o mural.
+- **iCloud e compartilhamento (CloudKit)**. As pessoas que você convida, ou que têm o link quando ele está
+  habilitado, podem ver o conteúdo do mural e acompanhar as mudanças. Isso inclui notas, dados de contatos e
+  lembretes adicionados ao mural, além de endereços de imagens remotas. Os arquivos de prévia de links e das
+  capas de álbuns ficam no Mac. Novos convites dão acesso de leitura. Convites antigos ainda podem constar no
+  iCloud com permissão de edição, embora esta versão do Buvard abra os murais recebidos apenas para leitura.
+- **Localização em fotos e vídeos**. No envio pelo CloudKit, o Buvard retira a localização que identifica nos
+  metadados das fotos e dos vídeos, conservando o original no Mac. Quando a remoção falha, o app avisa e deixa
+  o arquivo fora da sincronização. A cópia completa no iCloud Drive pode conservar a localização do original.
 - **Verificação da compra (StoreKit)**: ao abrir, o app pergunta à App Store se esta cópia foi comprada; um botão
   nos Ajustes repete a verificação quando há algum problema, e ela pode pedir a sua senha. O resultado só serve
   para mostrar um aviso: o app nunca bloqueia nem esconde os seus murais por causa dele.
@@ -64,13 +74,13 @@ feito pela Apple, não pelo app.
 
 ## Sites de terceiros: prévias de links e páginas abertas no app
 
-É o único caso em que o app fala com alguém que não é a Apple.
-
-- **Prévia de link**: quando um cartão de link aparece, o app pede a página ao site do link para pegar o título, o
-  resumo, a imagem e o ícone. O site recebe o que qualquer navegador envia ao abrir uma página: o endereço IP da sua
-  conexão, o endereço pedido, os idiomas do seu sistema (até cinco) e a identificação padrão do sistema. Esse pedido
-  não leva cookies, não guarda cookies e não usa o cache do sistema. Endereços da sua rede local são recusados.
-  "Atualizar prévia", no menu do cartão, pede de novo.
+- **Prévia de link**. Quando um cartão aparece, o Buvard pode pedir a página, a imagem e os ícones aos sites
+  indicados pelo link ou pela página. Os servidores recebem o endereço IP da conexão, o endereço solicitado, até
+  cinco idiomas preferidos do Mac e a identificação de rede padrão do sistema. A busca do Buvard não usa cookies,
+  credenciais armazenadas nem o cache do sistema. Ela recusa endereços da rede local, inclusive em redirecionamentos.
+  Se faltar o título, o macOS pode fazer uma busca de reserva sem carregar imagens e ícones. Essa busca pode seguir
+  um redirecionamento para a rede local antes da verificação. Se o destino final não for público, o Buvard descarta
+  o resultado. A opção "Atualizar prévia" no menu do cartão refaz a busca.
 - **Página aberta dentro do app**: quando você abre um cartão de link, a página é carregada como num navegador e o
   site vê o mesmo que veria num navegador. Cookies e dados de sites ficam só na memória enquanto a página está
   aberta e não são guardados no Mac.
@@ -92,20 +102,22 @@ Segurança.
   playlists da sua biblioteca para encontrar as que vieram dela.
 - **Automação do app Atalhos**: para listar os seus atalhos (nome, subtítulo, cor e pasta) e você escolher qual pôr
   no mural. O app nunca roda, cria nem muda um atalho por esse acesso; o botão Rodar de um cartão pede ao app
-  Atalhos que rode o atalho, e só em murais seus.
+  Atalhos que rode o atalho, e só em murais próprios que não foram importados.
 - **Arquivos e pastas que você escolhe**: o app abre ou grava só o que você escolhe na janela do sistema ou arrasta
   para ele.
 - **Fotos**: pelo seletor de fotos do sistema, que entrega ao app só as fotos e os vídeos que você escolher. O app não
   pede acesso à sua fototeca.
-- O app **não pede** acesso à localização, aos contatos, à câmera nem ao microfone. Um cartão de contato só nasce de
-  um contato que você copia e cola.
+- O app **não pede** acesso à localização, aos contatos, à câmera nem ao microfone. Para criar um cartão de
+  contato, cole um contato ou escolha um arquivo vCard.
 
 ## Como apagar os seus dados
 
 - **Um mural**: Arquivo › Apagar Mural… (ou o botão direito no mural). Ele vai para o Lixo do Mac; esvazie o Lixo
   para apagá-lo de vez. Um mural excluído também sai do iCloud e do iCloud Drive.
-- **Só do iCloud**: "Tirar do iCloud…" deixa o mural apenas neste Mac. Um mural recebido pode ser deixado com "Sair
-  do mural compartilhado".
+- **Parar de compartilhar**. Em Compartilhar, use "Gerenciar pessoas…" para remover convidados ou desligar
+  o link público. "Tirar do iCloud…" encerra a sincronização e remove o acesso ao mural pelo CloudKit para
+  todos, mantendo o original neste Mac e eventuais cópias no iCloud Drive. Quem recebeu um mural pode usar
+  "Sair do mural compartilhado…".
 - **Cópias no iCloud Drive**: desligue "Guardar cópias no iCloud Drive" em Buvard › Ajustes… › Geral e apague a
   pasta Buvard do iCloud Drive pelo Finder (desligar o ajuste não apaga as cópias que já existem).
 - **Tudo o que o app guardou no iCloud**: em Ajustes do Sistema, no seu nome (Conta Apple) › iCloud › Gerenciar
@@ -118,8 +130,8 @@ Como o desenvolvedor não guarda nenhum dado seu, não há nada a pedir para ser
 
 ## Crianças
 
-O Buvard tem classificação 16+ na App Store, porque abre páginas da web dentro do app sem restrição. Ele não é feito
-para crianças e não coleta dados de ninguém, inclusive de crianças.
+A classificação etária proposta para o Buvard é 16+, pelo acesso à web aberta dentro do app. O Buvard não é
+destinado a crianças. O desenvolvedor não coleta dados pessoais pelo app, inclusive de crianças.
 
 ## Mudanças nesta política
 
@@ -129,4 +141,4 @@ Se o app passar a tratar dados de outro jeito, esta página será atualizada ant
 
 Dúvidas sobre privacidade: [joaopedrocosta1@acm.org](mailto:joaopedrocosta1@acm.org).
 
-[Suporte](../suporte/) · [English](../en/privacy/)
+[Suporte](../suporte/) · [English](../en/privacy/) · [Español](../es/privacidad/) · [Deutsch](../de/datenschutz/) · [Français](../fr/confidentialite/)

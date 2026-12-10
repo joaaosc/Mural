@@ -16,7 +16,7 @@ Não mande o conteúdo dos seus murais se não quiser: ele não é necessário n
 ## Requisitos
 
 - Mac com macOS 27 ou mais novo.
-- A interface do app é em português do Brasil.
+- Disponível em português do Brasil, inglês, espanhol, alemão e francês.
 - iCloud, para sincronizar e compartilhar murais: uma conta do iCloud ligada no Mac, com o iCloud Drive.
 - Apple Music, para tocar músicas: uma assinatura do Apple Music.
 
@@ -24,21 +24,22 @@ Não mande o conteúdo dos seus murais se não quiser: ele não é necessário n
 
 ### Onde ficam os meus murais?
 
-No seu Mac, na pasta do app (`~/Library/Containers/com.joaocosta.Mural`). Cada mural é um pacote com os cartões e as
+O original fica no seu Mac, na pasta do app (`~/Library/Containers/com.joaocosta.Mural`). Cada mural é um pacote com os cartões e as
 cópias dos arquivos que você colou. Os murais que você põe no iCloud ficam também na sua conta do iCloud.
 
 ### Como funciona o iCloud?
 
-Só sincroniza o mural que você põe no iCloud; os outros ficam só no Mac. Um mural seu no iCloud aparece em todos os
-seus Macs com a mesma conta. Para compartilhar, use o botão Compartilhar da barra da janela (ou Arquivo ›
-Compartilhar…) e depois "Convidar pessoas…": quem recebe só vê o mural e acompanha as mudanças. "Tirar do iCloud…"
-deixa o mural apenas neste Mac.
+Para iniciar a sincronização de um mural, use Compartilhar na barra da janela (ou Arquivo › Compartilhar…)
+e depois "Convidar pessoas…". O mural fica disponível nos seus outros Macs com a mesma Conta Apple. Quem recebe
+um convite pode ver o mural e acompanhar as mudanças. Use "Gerenciar pessoas…" para alterar quem tem acesso.
+"Tirar do iCloud…" encerra o compartilhamento e a sincronização pelo CloudKit. As cópias no iCloud Drive são
+controladas pelo ajuste abaixo.
 
 ### O que são as cópias no iCloud Drive?
 
 Com o ajuste "Guardar cópias no iCloud Drive" ligado (Buvard › Ajustes… › Geral), a pasta Buvard do seu iCloud Drive
-guarda uma cópia (`.mural`) de cada mural seu. Murais recebidos de outras pessoas não são copiados. Desligar o ajuste
-não apaga as cópias que já existem; para isso, apague-as pelo Finder.
+guarda uma cópia (`.mural`) de cada mural seu, mesmo sem compartilhamento. O ajuste vem ligado. Murais recebidos
+de outras pessoas não são copiados. Para apagar cópias existentes, desligue o ajuste e apague-as pelo Finder.
 
 ### Por que a música não toca?
 
@@ -61,7 +62,8 @@ na App Store…" em Buvard › Ajustes… › Geral. Os seus murais continuam di
 
 Um editor de texto que vem dentro do Buvard, para escrever uma nota antes de pô-la num mural. Ele abre pela linha
 "Abrir editor de texto…" do painel da barra de menus ou por Janela › Abrir Editor de Texto, tem ícone próprio no Dock
-e fecha junto com o Buvard, guardando o texto para a próxima vez. "Colar no Mural…" (⌘↩) leva o texto para um mural.
+e fecha junto com o Buvard. Ele guarda o rascunho para a próxima abertura e pode pedir confirmação ao fechar sua
+janela se o salvamento ficar incompleto. "Colar no Mural…" (⌘↩) leva o texto para um mural.
 Se preferir o editor numa janela do próprio Buvard, desligue "Abrir o editor de texto como app separado" em Buvard ›
 Ajustes… › Geral.
 
@@ -73,6 +75,6 @@ frente.
 
 ## Privacidade
 
-O Buvard não coleta dados. Leia a [política de privacidade](../privacidade/).
+O desenvolvedor não coleta dados pelo Buvard. Leia a [política de privacidade](../privacidade/).
 
-[Início](../) · [English](../en/support/)
+[Início](../) · [English](../en/support/) · [Español](../es/soporte/) · [Deutsch](../de/support/) · [Français](../fr/assistance/)
