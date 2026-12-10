@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import MuralEditorKit
 import MuralKit
 import Testing
 
@@ -172,6 +173,36 @@ struct MusicPlaybackTests {
         #expect(rig.model.lastError == "Esta conta não pode tocar o Apple Music.")
     }
 
+    @Test("Região sem Apple Music avisa com frase própria e não abre oferta")
+    func regionUnavailableEligibility() async throws {
+        let rig = try await makeRig { $0.eligibilityResult = .regionUnavailable }
+        defer { cleanup(rig) }
+
+        await rig.playback.toggle(rig.ids[0], in: rig.model, boardID: rig.boardID)
+
+        #expect(rig.fake.played.isEmpty)
+        #expect(rig.playback.offer == nil)
+        #expect(rig.model.lastError == MusicPlayback.regionUnavailableMessage)
+        #expect(rig.model.lastError == "O Apple Music não está disponível nesta região.")
+    }
+
+    @Test("Classificação de elegibilidade e erro regional do MusicKit")
+    func regionUnavailableClassification() {
+        #expect(
+            MusicKitService.eligibility(canPlayCatalogContent: true, canBecomeSubscriber: false, storefrontAvailable: false) == .canPlay)
+        #expect(
+            MusicKitService.eligibility(canPlayCatalogContent: false, canBecomeSubscriber: true, storefrontAvailable: false)
+                == .canSubscribe)
+        #expect(
+            MusicKitService.eligibility(canPlayCatalogContent: false, canBecomeSubscriber: false, storefrontAvailable: true) == .cannotPlay)
+        #expect(
+            MusicKitService.eligibility(canPlayCatalogContent: false, canBecomeSubscriber: false, storefrontAvailable: false)
+                == .regionUnavailable)
+        #expect(MusicKitService.playbackError(for: EditorMusicSearchError.regionUnavailable) == .regionUnavailable)
+        #expect(MusicKitService.playbackError(for: MusicPlaybackError.notFound) == .notFound)
+        #expect(MusicKitService.playbackError(for: URLError(.notConnectedToInternet)) == .failed)
+    }
+
     @Test("Playlist ambígua avisa com o nome e limpa o atual")
     func ambiguousPlaylist() async throws {
         let rig = try await makeRig(
@@ -191,6 +222,7 @@ struct MusicPlaybackTests {
         let cases: [(MusicPlaybackError, String)] = [
             (.notFound, "Não foi possível achar “Álbum A” no Apple Music."),
             (.notPlayable, "Este item não tem como tocar pelo Buvard. Abra no Música."),
+            (.regionUnavailable, "O Apple Music não está disponível nesta região."),
             (.failed, "Não foi possível tocar “Álbum A”. Confira a conexão e a conta do Apple Music."),
         ]
         for (error, message) in cases {

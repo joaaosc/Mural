@@ -13,27 +13,68 @@ public enum MusicCatalogSearch {
     public static func search(term: String) async throws -> [MusicSnapshot] {
         var request = MusicCatalogSearchRequest(term: term, types: [Song.self, Album.self, Playlist.self])
         request.limit = limit
-        let response = try await request.response()
-        return response.songs.map(snapshot(of:)) + response.albums.map(snapshot(of:)) + response.playlists.map(snapshot(of:))
+        do {
+            let response = try await request.response()
+            return response.songs.map(snapshot(of:)) + response.albums.map(snapshot(of:)) + response.playlists.map(snapshot(of:))
+        } catch {
+            if error is CancellationError || error is URLError { throw error }
+            if isRegionUnavailable(error) { throw EditorMusicSearchError.regionUnavailable }
+            if await !isStorefrontAvailable() { throw EditorMusicSearchError.regionUnavailable }
+            throw error
+        }
+    }
+
+    /// Classifica se um erro do MusicKit indica indisponibilidade regional ou ausência de loja do Apple Music para a conta.
+    public nonisolated static func isRegionUnavailable(_ error: any Error) -> Bool {
+        if let searchError = error as? EditorMusicSearchError { return searchError == .regionUnavailable }
+        if let dataError = error as? MusicDataRequest.Error {
+            return isRegionUnavailable(status: dataError.status, storefrontParameter: dataError.source == .parameter("storefront"))
+        }
+        return false
+    }
+
+    /// Regras puras para o erro HTTP da Apple Music API: HTTP 451 (restrição legal/regional) ou parâmetro `storefront` rejeitado.
+    public nonisolated static func isRegionUnavailable(status: Int, storefrontParameter: Bool) -> Bool {
+        if status == 451 { return true }
+        return storefrontParameter && (status == 400 || status == 403 || status == 404)
+    }
+
+    /// Confere se o código de país devolvido pelo MusicKit representa uma loja válida.
+    public nonisolated static func isStorefrontAvailable(countryCode: String?) -> Bool {
+        guard let countryCode else { return false }
+        return !countryCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Consulta se a conta atual tem uma loja do Apple Music disponível. Só devolve `false` quando o serviço confirma ausência de
+    /// loja ou rejeita a região; falha de rede ou falta de permissão devolve `true` para não atribuir à região sem prova.
+    public static func isStorefrontAvailable() async -> Bool {
+        do {
+            let code = try await MusicDataRequest.currentCountryCode
+            return isStorefrontAvailable(countryCode: code)
+        } catch {
+            return !isRegionUnavailable(error)
+        }
     }
 
     /// Consulta o catálogo pelo tipo e pelo id do cartão e devolve o que ele sabe (artista, álbum, duração, data), mantendo o
     /// endereço e a loja do cartão. `nil` sem id ou para estação (não há conversor) e quando o catálogo não acha o item.
-    /// shortcut: a consulta usa a loja da conta da pessoa, não a `storefront` do cartão; trocar se um id existir só em outra loja.
     public static func lookup(_ source: MusicSnapshot) async throws -> MusicSnapshot? {
         guard let catalogID = source.catalogID else { return nil }
         let id = MusicItemID(catalogID)
         var found: MusicSnapshot?
         switch source.kind {
         case .song:
-            found = try await MusicCatalogResourceRequest<Song>(matching: \.id, equalTo: id).response().items.first
-                .map(snapshot(of:))
+            var request = MusicCatalogResourceRequest<Song>(matching: \.id, equalTo: id)
+            request.options = [.findEquivalents]
+            found = try await request.response().items.first.map(snapshot(of:))
         case .album:
-            found = try await MusicCatalogResourceRequest<Album>(matching: \.id, equalTo: id).response().items.first
-                .map(snapshot(of:))
+            var request = MusicCatalogResourceRequest<Album>(matching: \.id, equalTo: id)
+            request.options = [.findEquivalents]
+            found = try await request.response().items.first.map(snapshot(of:))
         case .playlist:
-            found = try await MusicCatalogResourceRequest<Playlist>(matching: \.id, equalTo: id).response().items.first
-                .map(snapshot(of:))
+            var request = MusicCatalogResourceRequest<Playlist>(matching: \.id, equalTo: id)
+            request.options = [.findEquivalents]
+            found = try await request.response().items.first.map(snapshot(of:))
         case .station:
             return nil
         }

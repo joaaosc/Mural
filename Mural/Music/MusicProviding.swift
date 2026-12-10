@@ -16,6 +16,8 @@ enum MusicPlaybackEligibility: Equatable, Sendable {
     /// Sem assinatura, mas pode assinar.
     case canSubscribe
     case cannotPlay
+    /// O serviço ou a loja do Apple Music não está disponível para a região da conta.
+    case regionUnavailable
 }
 
 /// Estado do tocador do Buvard.
@@ -39,6 +41,7 @@ enum MusicPlaybackError: Error, Equatable {
     case notFound
     case ambiguousPlaylist
     case notPlayable
+    case regionUnavailable
     case failed
 }
 

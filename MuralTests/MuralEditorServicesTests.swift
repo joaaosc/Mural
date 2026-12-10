@@ -41,6 +41,8 @@ struct MuralEditorServicesTests {
         #expect(try await catalog.search(term: "nada").isEmpty)
         fake.searchError = .failed
         await #expect(throws: MusicPlaybackError.failed) { try await catalog.search(term: "disco") }
+        fake.searchError = .regionUnavailable
+        await #expect(throws: EditorMusicSearchError.regionUnavailable) { try await catalog.search(term: "disco") }
     }
 
     @Test("O editor abre como app separado por padrão; desligado nos Ajustes ou por argumento, abre a janela do Buvard")

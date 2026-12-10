@@ -15,13 +15,18 @@ struct MusicSearchSheet: View {
     /// Quanto a busca espera a pessoa parar de digitar.
     private static let typingPause: Duration = .milliseconds(300)
 
+    private enum SearchFailure: Equatable {
+        case generic
+        case regionUnavailable
+    }
+
     @Environment(\.dismiss) private var dismiss
     @State private var access: EditorMusicAccess
     @State private var query = ""
     @State private var results: [MusicSnapshot] = []
     @State private var selectedKey: String?
     @State private var isSearching = false
-    @State private var failed = false
+    @State private var failure: SearchFailure?
     @FocusState private var fieldHasFocus: Bool
 
     init(catalog: any EditorMusicCatalog, services: any EditorServices, onPick: @escaping (MusicSnapshot) -> Void) {
@@ -129,7 +134,16 @@ struct MusicSearchSheet: View {
 
     @ViewBuilder
     private var resultList: some View {
-        if failed {
+        if failure == .regionUnavailable {
+            ContentUnavailableView(
+                String(
+                    localized: "Apple Music indisponível nesta região", bundle: #bundle,
+                    comment: "Título quando o catálogo do Apple Music não está disponível na região da conta."),
+                systemImage: "globe",
+                description: Text(
+                    "O Apple Music não está disponível para a região desta conta.", bundle: #bundle,
+                    comment: "Descrição quando o catálogo do Apple Music não está disponível na região da conta."))
+        } else if failure == .generic {
             ContentUnavailableView(
                 String(
                     localized: "Não foi possível procurar", bundle: #bundle,
@@ -202,12 +216,12 @@ struct MusicSearchSheet: View {
 
     private func runSearch() async {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        failed = false
+        failure = nil
         guard access == .granted, !term.isEmpty else {
             results = []
             return
         }
-        try? await Task.sleep(for: Self.typingPause)
+        do { try await Task.sleep(for: Self.typingPause) } catch { return }
         guard !Task.isCancelled else { return }
         isSearching = true
         defer { isSearching = false }
@@ -216,10 +230,14 @@ struct MusicSearchSheet: View {
             guard !Task.isCancelled else { return }
             results = found
             selectedKey = found.first?.dedupeKey
+        } catch EditorMusicSearchError.regionUnavailable {
+            guard !Task.isCancelled else { return }
+            results = []
+            failure = .regionUnavailable
         } catch {
             guard !Task.isCancelled else { return }
             results = []
-            failed = true
+            failure = .generic
         }
     }
 }

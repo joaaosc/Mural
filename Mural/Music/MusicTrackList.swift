@@ -15,6 +15,7 @@ final class MusicTrackList {
         case restricted
         case loading
         case loaded([MusicTrackRow])
+        case regionUnavailable
         case unavailable
     }
 
@@ -43,6 +44,8 @@ final class MusicTrackList {
             do {
                 let rows = try await playback.tracks(for: music)
                 result = rows.isEmpty ? .unavailable : .loaded(rows)
+            } catch MusicPlaybackError.regionUnavailable {
+                result = .regionUnavailable
             } catch {
                 result = .unavailable
             }

@@ -98,6 +98,14 @@ struct MusicTrackListTests {
         #expect(list.state == .unavailable)
     }
 
+    @Test("Indisponibilidade regional vira regionUnavailable")
+    func regionErrorIsRegionUnavailable() async {
+        let (fake, playback, list) = rig()
+        fake.tracksError = MusicPlaybackError.regionUnavailable
+        await list.load(album, playback: playback)
+        #expect(list.state == .regionUnavailable)
+    }
+
     @Test("O pedido mais novo vence, mesmo se o antigo terminar depois")
     func newestRequestWins() async {
         let (fake, playback, list) = rig()

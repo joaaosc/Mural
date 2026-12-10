@@ -172,6 +172,10 @@ struct MusicDetailContent: View {
             Text(RestrictedAccessText.message(for: "Apple Music"))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: layout.musicTracksWidth, alignment: .leading)
+        case .regionUnavailable:
+            Text(MusicPlayback.regionUnavailableMessage)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: layout.musicTracksWidth, alignment: .leading)
         case .unavailable:
             Text("As faixas não puderam ser carregadas.")
                 .foregroundStyle(.secondary)

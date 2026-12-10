@@ -266,6 +266,9 @@ final class MusicPlayback {
                 "O acesso ao Apple Music está desligado. Ligue em Ajustes do Sistema › Privacidade e Segurança › Mídia e Apple Music.",
             comment: "Aviso de permissão do Apple Music. Use os nomes oficiais dos painéis do macOS no idioma da pessoa.")
     static let restrictedMessage = RestrictedAccessText.message(for: "Apple Music")
+    static let regionUnavailableMessage = String(
+        localized: "O Apple Music não está disponível nesta região.",
+        comment: "Aviso quando o Apple Music não está disponível no país ou região da conta.")
 
     private func start(
         _ itemID: UUID, startingAt trackID: String?, in model: BoardModel, boardID: BoardID,
@@ -287,6 +290,9 @@ final class MusicPlayback {
             return
         case .cannotPlay:
             model.lastError = String(localized: "Esta conta não pode tocar o Apple Music.")
+            return
+        case .regionUnavailable:
+            model.lastError = Self.regionUnavailableMessage
             return
         }
 
@@ -331,6 +337,7 @@ final class MusicPlayback {
                 localized: "Há mais de uma playlist chamada “\(music.libraryPlaylistName ?? music.title)” na biblioteca.",
                 comment: "Falha ao identificar uma playlist da biblioteca; valor: nome da playlist")
         case .notPlayable: String(localized: "Este item não tem como tocar pelo Buvard. Abra no Música.")
+        case .regionUnavailable: Self.regionUnavailableMessage
         case .failed, .none:
             String(
                 localized: "Não foi possível tocar “\(music.title)”. Confira a conexão e a conta do Apple Music.",

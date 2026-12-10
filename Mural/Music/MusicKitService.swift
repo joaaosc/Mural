@@ -162,9 +162,33 @@ final class MusicKitService: MusicProviding {
     }
 
     func eligibility() async -> MusicPlaybackEligibility {
-        guard let subscription = try? await MusicSubscription.current else { return .cannotPlay }
-        if subscription.canPlayCatalogContent { return .canPlay }
-        return subscription.canBecomeSubscriber ? .canSubscribe : .cannotPlay
+        do {
+            let subscription = try await MusicSubscription.current
+            if subscription.canPlayCatalogContent { return .canPlay }
+            if subscription.canBecomeSubscriber { return .canSubscribe }
+            let storefrontAvailable = await MusicCatalogSearch.isStorefrontAvailable()
+            return Self.eligibility(
+                canPlayCatalogContent: false, canBecomeSubscriber: false, storefrontAvailable: storefrontAvailable)
+        } catch {
+            if error is CancellationError || error is URLError { return .cannotPlay }
+            if MusicCatalogSearch.isRegionUnavailable(error) { return .regionUnavailable }
+            if await !MusicCatalogSearch.isStorefrontAvailable() { return .regionUnavailable }
+            return .cannotPlay
+        }
+    }
+
+    nonisolated static func eligibility(
+        canPlayCatalogContent: Bool, canBecomeSubscriber: Bool, storefrontAvailable: Bool
+    ) -> MusicPlaybackEligibility {
+        if canPlayCatalogContent { return .canPlay }
+        if canBecomeSubscriber { return .canSubscribe }
+        return storefrontAvailable ? .cannotPlay : .regionUnavailable
+    }
+
+    nonisolated static func playbackError(for error: any Error) -> MusicPlaybackError {
+        if let playbackError = error as? MusicPlaybackError { return playbackError }
+        if MusicCatalogSearch.isRegionUnavailable(error) { return .regionUnavailable }
+        return .failed
     }
 
     // MARK: Tocar
@@ -177,6 +201,10 @@ final class MusicKitService: MusicProviding {
         } catch let error as MusicPlaybackError {
             throw error
         } catch {
+            if !(error is CancellationError), !(error is URLError) {
+                if MusicCatalogSearch.isRegionUnavailable(error) { throw MusicPlaybackError.regionUnavailable }
+                if await !MusicCatalogSearch.isStorefrontAvailable() { throw MusicPlaybackError.regionUnavailable }
+            }
             throw MusicPlaybackError.failed
         }
         observeIfNeeded()
@@ -280,15 +308,18 @@ final class MusicKitService: MusicProviding {
             let id = MusicItemID(catalogID)
             switch snapshot.kind {
             case .album:
-                let request = MusicCatalogResourceRequest<Album>(matching: \.id, equalTo: id)
+                var request = MusicCatalogResourceRequest<Album>(matching: \.id, equalTo: id)
+                request.options = [.findEquivalents]
                 guard let found = try await request.response().items.first else { throw MusicPlaybackError.notFound }
                 item = .album(found)
             case .song:
-                let request = MusicCatalogResourceRequest<Song>(matching: \.id, equalTo: id)
+                var request = MusicCatalogResourceRequest<Song>(matching: \.id, equalTo: id)
+                request.options = [.findEquivalents]
                 guard let found = try await request.response().items.first else { throw MusicPlaybackError.notFound }
                 item = .song(found)
             case .playlist:
-                let request = MusicCatalogResourceRequest<Playlist>(matching: \.id, equalTo: id)
+                var request = MusicCatalogResourceRequest<Playlist>(matching: \.id, equalTo: id)
+                request.options = [.findEquivalents]
                 guard let found = try await request.response().items.first else { throw MusicPlaybackError.notFound }
                 item = .playlist(found)
             case .station:
@@ -332,6 +363,10 @@ final class MusicKitService: MusicProviding {
         guard snapshot.kind == .album || snapshot.kind == .playlist else { return [] }
         let item: Resolved
         do { item = try await resolve(snapshot).0 } catch let error as MusicPlaybackError { throw error } catch {
+            if !(error is CancellationError), !(error is URLError) {
+                if MusicCatalogSearch.isRegionUnavailable(error) { throw MusicPlaybackError.regionUnavailable }
+                if await !MusicCatalogSearch.isStorefrontAvailable() { throw MusicPlaybackError.regionUnavailable }
+            }
             throw MusicPlaybackError.failed
         }
         do {
@@ -361,7 +396,7 @@ final class MusicKitService: MusicProviding {
                 return []
             }
         } catch {
-            throw MusicPlaybackError.failed
+            throw Self.playbackError(for: error)
         }
     }
 
@@ -390,7 +425,7 @@ final class MusicKitService: MusicProviding {
         do {
             return try await MusicCatalogSearch.search(term: term)
         } catch {
-            throw MusicPlaybackError.failed
+            throw Self.playbackError(for: error)
         }
     }
 

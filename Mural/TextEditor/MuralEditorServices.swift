@@ -54,7 +54,11 @@ final class MuralMusicCatalog: EditorMusicCatalog {
     }
 
     func search(term: String) async throws -> [MusicSnapshot] {
-        try await provider.search(term: term)
+        do {
+            return try await provider.search(term: term)
+        } catch MusicPlaybackError.regionUnavailable {
+            throw EditorMusicSearchError.regionUnavailable
+        }
     }
 }
 
