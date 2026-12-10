@@ -1,100 +1,59 @@
-# Questionário "App Privacy" (Privacidade do app) do Buvard
+# Privacidade do app no App Store Connect · App Privacy
 
-Onde: App Store Connect › Apps › Buvard › barra lateral **App Privacy** (Privacidade do app). Papel exigido: Account
-Holder, Admin ou App Manager.
+## Português (Brasil)
 
-Fontes, conferidas em 26/11/2026:
-- [Manage app privacy](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy)
-  (passos e ordem das telas).
-- [App privacy details on the App Store](https://developer.apple.com/app-store/app-privacy-details/) (o que conta
-  como "coletar").
-- Prova no código: o levantamento de privacidade de 26/11/2026, feito arquivo por arquivo e guardado fora do
-  repositório (citado como "Inventário §N"), com as correções de 26/11: Lembretes é usado (`Mural/Reminders/EventKitReminders.swift`), a capa do Apple Music não vai no pacote
-  compartilhado, e o texto novo da permissão do Apple Music.
+**Resposta proposta** no App Store Connect › Buvard › App Privacy › Get Started: **“No, we do not collect data from this app”**.
+A declaração na loja será **Dados não coletados**. As políticas ficam em `ENDEREÇO-A-DEFINIR/privacidade/`,
+`ENDEREÇO-A-DEFINIR/en/privacy/`, `ENDEREÇO-A-DEFINIR/es/privacidad/`, `ENDEREÇO-A-DEFINIR/de/datenschutz/` e
+`ENDEREÇO-A-DEFINIR/fr/confidentialite/`. O campo opcional User Privacy Choices URL fica vazio.
 
-Resultado na página da loja: **"Dados não coletados"** (Data Not Collected).
+O Buvard dispensa conta própria, servidor do desenvolvedor, publicidade, rastreamento e telemetria. O app e seu
+Editor declaram zero tipos de dados coletados e rastreamento desativado nos manifestos de privacidade.
 
-## Respostas, na ordem em que o App Store Connect pergunta
+| Dados e fluxos | Tratamento no app |
+|---|---|
+| Conteúdo de murais | Fica no Mac e, quando aplicável, na conta iCloud da pessoa. O compartilhamento por CloudKit pode incluir notas, contatos e lembretes escolhidos, metadados de links e endereços de imagens remotas. O Buvard remove a localização detectada de fotos e vídeos enviados pelo CloudKit e deixa de enviar o arquivo se a limpeza falhar. A cópia completa no iCloud Drive pode preservar a localização original. |
+| Localização e buscas | O Tempo recebe as coordenadas do lugar escolhido. Mapas, busca de livros e Apple Music recebem os termos ou dados necessários para suas funções. O Buvard dispensa acesso à localização do Mac. |
+| Permissões | EventKit lê os eventos do Calendário e permite marcar lembretes como concluídos. O seletor de fotos entrega os itens escolhidos. Contatos colados e arquivos vCard são lidos localmente. O app Atalhos só fornece a lista de atalhos após autorização. |
+| Compra e uso | A App Store processa a compra. O app consulta o StoreKit e mantém os murais acessíveis se a verificação falhar. Relatórios de falha e uso disponibilizados pela Apple dependem do compartilhamento nos Ajustes do Sistema. |
+| Spotlight | O índice recebe o nome de cada mural próprio e um identificador interno. O conteúdo dos cartões e os murais recebidos ficam fora do índice. |
+| Prévias de links e navegação | Sites de destino podem receber o IP e o endereço solicitado. Na busca do Buvard, podem receber também até cinco idiomas preferidos e a identificação padrão do sistema. A sessão de prévia não usa cookies, credenciais armazenadas ou cache do sistema e bloqueia a rede local. A busca de reserva do macOS pode seguir um redirecionamento para a rede local e o Buvard descarta o resultado se o destino final não for público. A navegação usa dados de site não persistentes. Prévias remotas em murais importados ou recebidos exigem consentimento. |
 
-### 1. Get Started › "Você ou seus parceiros terceiros coletam dados deste app?"
+A resposta proposta se baseia no que o desenvolvedor e seus parceiros recebem. Serviços da Apple processam
+suas próprias solicitações. Os sites acessados por links adicionados pelas pessoas recebem pedidos de prévia ou
+de navegação. O desenvolvedor não recebe esses dados. Consulte a orientação oficial para tráfego da web aberta.
+[App privacy details on the App Store](https://developer.apple.com/app-store/app-privacy-details/).
 
-**Resposta: "No, we do not collect data from this app"** (Não, não coletamos dados deste app). Depois, **Save**.
+**StretchText 1.1.0.** A inspeção estática das fontes dos produtos StretchText e StretchTextUI na revisão
+`e869bab65c434915944c82939f400fd337852c0b` não encontrou coleta, envio de dados nem telemetria próprios.
+**A CONFERIR** no relatório de privacidade da build final. O texto exato da primeira pergunta e os nomes dos
+controles na versão atual do App Store Connect também ficam a conferir na tela.
 
-- Por quê: a Apple chama de "coletar" mandar dados para fora do aparelho de um jeito que o desenvolvedor ou seus
-  parceiros possam acessá-los por mais tempo do que o necessário para atender o pedido na hora. O Buvard não tem
-  servidor, SDK de análise, anúncio, login nem parceiro: nenhum dado chega ao desenvolvedor.
-- Prova: Inventário §1 (nota abaixo da tabela: nenhum host próprio nem de terceiro fixo no código; os únicos são
-  `itunes.apple.com`, `maps.apple` e `maps.apple.com`), §5 (sem SDK de terceiros), §4 (os dois manifestos de
-  privacidade com `NSPrivacyCollectedDataTypes` vazio e `NSPrivacyTracking` falso).
+## English (U.S.)
 
-Com "No", o App Store Connect não faz mais perguntas: não há tipos de dado, finalidades, "ligado à pessoa" nem
-rastreamento para responder (segundo a página "Manage app privacy").
+**Proposed answer** in App Store Connect › Buvard › App Privacy › Get Started: **“No, we do not collect data from this app”**.
+The store disclosure will read **Data Not Collected**. The policies are at `ENDEREÇO-A-DEFINIR/privacidade/`,
+`ENDEREÇO-A-DEFINIR/en/privacy/`, `ENDEREÇO-A-DEFINIR/es/privacidad/`, `ENDEREÇO-A-DEFINIR/de/datenschutz/` and
+`ENDEREÇO-A-DEFINIR/fr/confidentialite/`. Leave the optional User Privacy Choices URL field blank.
 
-### 2. Publish
+Buvard uses no separate account, developer server, advertising, tracking or telemetry. The main app and its
+editor declare zero collected data types and no tracking in their privacy manifests.
 
-Clicar em **Publish** no alto e confirmar em "Publish Your App Privacy Responses?". Isso declara que as respostas são
-verdadeiras e que serão atualizadas se o app mudar.
+| Data and flows | How the app handles it |
+|---|---|
+| Board content | Stays on the Mac and, where applicable, in the user’s iCloud account. CloudKit sharing can include selected notes, contacts and reminders, link metadata and remote image addresses. Buvard removes detected location metadata from photos and videos sent through CloudKit and skips the file if removal fails. The full iCloud Drive copy may retain the original location. |
+| Location and searches | Weather receives the selected place’s coordinates. Maps, book search and Apple Music receive the terms or data needed for their features. Buvard does not request the Mac’s location. |
+| Permissions | EventKit reads Calendar events and lets users complete reminders. The photo picker supplies selected items. Pasted contacts and vCard files are read locally. The Shortcuts app supplies its list after authorization. |
+| Purchase and use | The App Store handles the purchase. Buvard checks it with StoreKit and keeps boards accessible if verification fails. Crash and usage reports from Apple depend on sharing settings in System Settings. |
+| Spotlight | The index receives each owned board’s name and an internal identifier. It excludes card content and received boards. |
+| Link previews and browsing | Destination websites can receive the IP and requested address. Buvard’s requests can also include up to five preferred languages and the system’s default identification. The preview session uses no cookies, stored credentials or system cache and blocks the local network. The macOS fallback may follow a redirect to the local network, and Buvard discards the result if the final address is not public. Browsing uses non-persistent website data. Remote previews on imported or received boards require consent. |
 
-### 3. Privacy Policy (na mesma tela, "Edit" ao lado de Privacy Policy)
+The proposed answer is based on what the developer and its partners receive. Apple services process their own
+requests. Sites reached from links people add receive preview or browsing requests. The developer does not receive
+this data. See Apple’s guidance on open-web traffic.
+[App privacy details on the App Store](https://developer.apple.com/app-store/app-privacy-details/).
 
-- **Privacy Policy URL**: `ENDEREÇO-A-DEFINIR/privacidade/` (página em `Docs/site/privacidade.md`). Na página em
-  inglês da loja, se houver: `ENDEREÇO-A-DEFINIR/en/privacy/`.
-- **User Privacy Choices URL** (opcional): deixar vazio. Não há escolhas de privacidade a fazer fora do app: nada é
-  coletado.
-- A mudança de URL sai junto com a próxima versão enviada.
-
-## Conferência por tipo de dado (para ter certeza de que "No" é a resposta certa)
-
-Cada linha é um dos tipos que o questionário listaria se a resposta fosse "Yes". Nenhum é coletado.
-
-| Tipo de dado (nome da Apple) | O que o app faz | Coletado? | Prova |
-|---|---|---|---|
-| Contact Info (nome, e-mail, telefone, endereço) | Não pede; não há conta | Não | §1, §5 |
-| Health & Fitness | Não usa | Não | §2 |
-| Financial Info | A compra é feita pela App Store; o app só pergunta à App Store se a cópia foi comprada | Não | §1 item 12 |
-| Location (precisa ou aproximada) | Não usa a localização do Mac; o Tempo manda à Apple as coordenadas do lugar escolhido no cartão, atendidas na hora | Não | §1 item 1, §2 (Localização) |
-| Sensitive Info | Não usa | Não | §2 |
-| Contacts | Não pede acesso; só lê um contato colado, no Mac | Não | §2 (Contatos) |
-| User Content (fotos, áudio, texto, outros) | Fica no Mac e no iCloud da própria pessoa; o desenvolvedor não tem acesso | Não | §1 itens 10, 11, 14; §3 |
-| Browsing History | Páginas abertas no app não são registradas nem enviadas ao desenvolvedor | Não | §1 itens 7 e 8 |
-| Search History | Buscas de lugar, de livro e de música vão à Apple e são atendidas na hora | Não | §1 itens 3, 4, 6 |
-| Identifiers (usuário, aparelho) | Não cria nem envia identificador | Não | §1, §4 |
-| Purchases | Só a Apple vê a transação | Não | §1 item 12 |
-| Usage Data | Sem telemetria | Não | §1 (nota), §5 |
-| Diagnostics | Sem código de diagnóstico no app; relatórios de falha só pelo Organizer do Xcode, quando a pessoa permite | Não | §1 item 13 |
-| Other Data | Nenhum | Não | §1 |
-
-Serviços da Apple (Tempo, Mapas, Apple Music, busca de livros, iCloud, App Store): a página da Apple diz "You are not
-responsible for disclosing data collected by Apple". O que vai para eles é atendido pela Apple e não chega ao
-desenvolvedor. O iCloud e o iCloud Drive guardam dados na conta da própria pessoa.
-
-## O caso de dúvida: prévia de link e páginas da web dentro do app
-
-É o único fluxo para alguém que não é a Apple (Inventário §1, itens 7 e 8, e a nota sobre `RemoteContentConsent`).
-
-- **O que acontece**: ao mostrar um cartão de link, o app pede a página ao site do link para tirar título, imagem e
-  ícone; o site recebe o IP, o endereço pedido, até cinco idiomas do sistema e a identificação padrão do sistema, sem
-  cookies (sessão `ephemeral`, sem armazenamento de cookies, `SystemLinkPreviewFetcher.swift:75-85`). Ao abrir o
-  cartão, a página carrega num WebKit sem dados guardados (`websiteDataStore = .nonPersistent()`,
-  `LinkPageController.swift:79`). Em mural próprio a prévia é buscada sozinha quando o cartão aparece; em mural
-  recebido de fora, só depois de a pessoa permitir.
-- **Por que continua "dados não coletados"**:
-  1. O site do link não é parceiro do desenvolvedor: não há contrato, SDK nem envio de dados a ele por conta do app.
-     É a pessoa quem escolhe o link, como num navegador.
-  2. A página da Apple diz, sobre web views: "Data collected via web traffic must be declared, unless you are
-     enabling the user to navigate the open web". Abrir qualquer site que a pessoa pôs no mural é exatamente
-     "navegar na web aberta".
-  3. Nada do que o site recebe volta ao desenvolvedor, e o app não guarda cookies nem identificador.
-- **Como a dúvida fica coberta**: a política de privacidade descreve esse fluxo com o que o site recebe (seção "Sites
-  de terceiros"), e a classificação etária responde "sim" a acesso irrestrito à web (16+).
-- **Se a revisão discordar**: o caminho menos custoso é explicar nas notas de revisão (já está em
-  `Docs/AppReviewNotes.md`); mudar a resposta para "Yes" exigiria declarar tipos que o desenvolvedor de fato não
-  recebe, o que deixaria a página da loja menos exata.
-
-## O que ficou sem conferir
-
-- O texto exato da primeira pergunta na tela (a página de ajuda descreve a pergunta, mas não a cita palavra por
-  palavra). As duas respostas ("No, we do not collect data from this app" / "Yes, we collect data from this app")
-  estão citadas na ajuda.
-- Se o pacote StretchText, a única dependência de fora (do próprio desenvolvedor), usa a rede (Inventário §5).
-  Antes de enviar: gerar o "Privacy Report" do Xcode no arquivo da build (Inventário §4).
+**StretchText 1.1.0.** Static inspection of StretchText and StretchTextUI sources at revision
+`e869bab65c434915944c82939f400fd337852c0b` found no data collection, transmission or telemetry in those products.
+**TO VERIFY** in the final build’s privacy report. The first question’s exact wording and current App Store Connect
+control labels also remain to be checked in the form.
