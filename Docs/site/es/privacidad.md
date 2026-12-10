@@ -1,5 +1,6 @@
 ---
 title: Política de privacidad de Buvard
+lang: es
 permalink: /es/privacidad/
 ---
 
@@ -56,7 +57,7 @@ iCloud e iCloud Drive son servicios de Apple en tu cuenta. El desarrollador no t
 ## Servicios de Apple que usa la app
 
 Estas solicitudes van directamente de tu Mac a Apple. El desarrollador no las recibe. Se rigen por la
-[Política de privacidad de Apple](https://www.apple.com/legal/privacy/).
+[Política de privacidad de Apple](https://www.apple.com/es/legal/privacy/).
 
 - **Tiempo (WeatherKit)**
 
@@ -149,7 +150,10 @@ seguridad.
 ## Cómo eliminar tus datos
 
 - Para eliminar **un tablero**, elige Archivo › Eliminar tablero… o haz clic con el botón derecho en el tablero. Se envía a la Papelera de tu
-  Mac. Vacía la Papelera para eliminarlo definitivamente. Un tablero eliminado también se quita de iCloud e iCloud Drive.
+  Mac. Vacía la Papelera para eliminarlo definitivamente. Un tablero eliminado también se quita de iCloud (CloudKit). Si
+  «Guardar copias en iCloud Drive» está activado e iCloud Drive está disponible, su copia en la carpeta Buvard de
+  iCloud Drive también se mueve a la Papelera; si el ajuste está desactivado (o sin acceso a iCloud Drive), cualquier
+  copia anterior sigue allí —incluidos los metadatos originales de ubicación— y debes eliminarla desde el Finder.
 - **Dejar de compartir**
 
   En el panel Compartir, usa «Gestionar personas…» para quitar a las personas invitadas o
@@ -186,4 +190,4 @@ Si la app empieza a tratar los datos de otra manera, esta página se actualizar�
 
 Si tienes preguntas sobre privacidad, escribe a [joaopedrocosta1@acm.org](mailto:joaopedrocosta1@acm.org).
 
-[Soporte](../soporte/) · [Português (Brasil)](../../privacidade/) · [English](../../en/privacy/) · [Deutsch](../../de/datenschutz/) · [Français](../../fr/confidentialite/)
+[Inicio](../) · [Soporte](../soporte/) · [Português (Brasil)](../../privacidade/) · [English](../../en/privacy/) · [Deutsch](../../de/datenschutz/) · [Français](../../fr/confidentialite/)

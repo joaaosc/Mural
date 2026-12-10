@@ -1,5 +1,6 @@
 ---
 title: Buvard
+lang: pt-BR
 permalink: /
 ---
 

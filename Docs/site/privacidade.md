@@ -1,5 +1,6 @@
 ---
 title: Política de privacidade do Buvard
+lang: pt-BR
 permalink: /privacidade/
 ---
 
@@ -113,7 +114,10 @@ Segurança.
 ## Como apagar os seus dados
 
 - **Um mural**: Arquivo › Apagar Mural… (ou o botão direito no mural). Ele vai para o Lixo do Mac; esvazie o Lixo
-  para apagá-lo de vez. Um mural excluído também sai do iCloud e do iCloud Drive.
+  para apagá-lo de vez. Um mural excluído também sai do iCloud (CloudKit). Se o ajuste "Guardar cópias no iCloud Drive"
+  estiver ligado e o iCloud Drive disponível, a cópia na pasta Buvard do iCloud Drive também é enviada ao Lixo; se o
+  ajuste estiver desligado (ou sem acesso ao iCloud Drive), a cópia antiga continua lá — inclusive com eventuais
+  metadados originais de localização — e precisa ser apagada pelo Finder.
 - **Parar de compartilhar**. Em Compartilhar, use "Gerenciar pessoas…" para remover convidados ou desligar
   o link público. "Tirar do iCloud…" encerra a sincronização e remove o acesso ao mural pelo CloudKit para
   todos, mantendo o original neste Mac e eventuais cópias no iCloud Drive. Quem recebeu um mural pode usar
@@ -141,4 +145,4 @@ Se o app passar a tratar dados de outro jeito, esta página será atualizada ant
 
 Dúvidas sobre privacidade: [joaopedrocosta1@acm.org](mailto:joaopedrocosta1@acm.org).
 
-[Suporte](../suporte/) · [English](../en/privacy/) · [Español](../es/privacidad/) · [Deutsch](../de/datenschutz/) · [Français](../fr/confidentialite/)
+[Início](../) · [Suporte](../suporte/) · [English](../en/privacy/) · [Español](../es/privacidad/) · [Deutsch](../de/datenschutz/) · [Français](../fr/confidentialite/)

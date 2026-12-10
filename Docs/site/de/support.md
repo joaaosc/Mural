@@ -1,5 +1,6 @@
 ---
 title: Buvard-Support
+lang: de
 permalink: /de/support/
 ---
 
@@ -45,8 +46,9 @@ Kopien zu entfernen, schalte die Einstellung aus und lösche sie im Finder.
 
 ### Warum wird keine Musik abgespielt?
 
-Für die Wiedergabe sind ein Apple-Music-Abonnement und der Zugriff auf Apple Music erforderlich. MacOS fragt
-beim ersten Mal danach. Ohne Abonnement wird Apples Angebot angezeigt. Über „In Musik öffnen“ gelangst du zur App Musik.
+Für die Wiedergabe sind ein Apple-Music-Abonnement und der Zugriff auf Apple Music erforderlich. macOS fragt
+beim ersten Mal danach. Ohne Abonnement zeigt die App bei berechtigten Accounts Apples Angebot; ist der Account nicht
+berechtigt, erscheint ein Hinweis. Über „In Musik öffnen“ gelangst du zur App Musik.
 
 ### Ich habe eine Berechtigung abgelehnt. Wie ändere ich sie?
 
@@ -81,4 +83,4 @@ Board-Bereich zu öffnen, oder öffne die App im Finder, damit das Fenster wiede
 
 Der Entwickler erhebt über Buvard keine Daten. Lies die [Datenschutzerklärung](../datenschutz/).
 
-[Startseite](../) · [Português (Brasil)](../../suporte/) · [English](../../en/support/) · [Español](../../es/soporte/) · [Français](../../fr/assistance/)
+[Startseite](../) · [Datenschutz](../datenschutz/) · [Português (Brasil)](../../suporte/) · [English](../../en/support/) · [Español](../../es/soporte/) · [Français](../../fr/assistance/)

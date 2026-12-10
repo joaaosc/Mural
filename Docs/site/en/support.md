@@ -1,5 +1,6 @@
 ---
 title: Buvard support
+lang: en
 permalink: /en/support/
 ---
 
@@ -44,7 +45,8 @@ them in Finder.
 ### Why doesn't music play?
 
 Playback requires an Apple Music subscription and access to Apple Music, which macOS asks for the first time. Without
-a subscription, Apple's offer appears; "Open in Music" opens the Music app.
+a subscription, Apple's subscription offer appears when the account is eligible; otherwise, the app shows a notice.
+"Open in Music" opens the Music app.
 
 ### I denied a permission. How do I change it?
 
@@ -76,4 +78,4 @@ the Finder to bring the window back. To quit, use Quit Buvard in the panel or Co
 
 The developer does not collect data through Buvard. Read the [privacy policy](../privacy/).
 
-[Home](../) · [Português (Brasil)](../../suporte/) · [Español](../../es/soporte/) · [Deutsch](../../de/support/) · [Français](../../fr/assistance/)
+[Home](../) · [Privacy](../privacy/) · [Português (Brasil)](../../suporte/) · [Español](../../es/soporte/) · [Deutsch](../../de/support/) · [Français](../../fr/assistance/)

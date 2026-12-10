@@ -1,5 +1,6 @@
 ---
 title: Datenschutzerklärung von Buvard
+lang: de
 permalink: /de/datenschutz/
 ---
 
@@ -49,7 +50,7 @@ iCloud und iCloud Drive sind Apple-Dienste in deinem Konto. Der Entwickler hat k
 ## Von der App verwendete Apple-Dienste
 
 Diese Anfragen gehen direkt von deinem Mac an Apple. Der Entwickler erhält sie nicht. Für sie gilt die
-[Datenschutzerklärung von Apple](https://www.apple.com/legal/privacy/).
+[Datenschutzerklärung von Apple](https://www.apple.com/de/legal/privacy/).
 
 - **Wetter (WeatherKit)**
 
@@ -142,7 +143,10 @@ Systemeinstellungen › Datenschutz & Sicherheit ändern.
 
 - Um **ein Board** zu löschen, wähle Datei › Board löschen… oder öffne das Kontextmenü per Rechtsklick auf das Board. Es wird in den Papierkorb deines
   Mac verschoben. Leere den Papierkorb, um es endgültig zu löschen. Ein gelöschtes Board wird auch aus iCloud
-  und iCloud Drive entfernt.
+  (CloudKit) entfernt. Wenn „Kopien in iCloud Drive sichern“ aktiviert und iCloud Drive verfügbar ist, wird auch die
+  Kopie im Ordner „Buvard“ in iCloud Drive in den Papierkorb verschoben; ist die Einstellung ausgeschaltet (oder
+  iCloud Drive nicht verfügbar), bleibt eine vorhandene Kopie dort — einschließlich möglicher ursprünglicher
+  Standortmetadaten — und muss im Finder gelöscht werden.
 - **Teilen beenden**. Verwende im Teilen-Bereich „Personen verwalten…“, um Eingeladene zu entfernen oder den
   öffentlichen Link auszuschalten. „Aus iCloud entfernen…“ beendet die Synchronisierung und entzieht allen den
   CloudKit-Zugriff auf das Board. Das Original auf diesem Mac und vorhandene Kopien in iCloud Drive bleiben
@@ -181,4 +185,4 @@ Wenn die App künftig Daten anders verarbeitet, wird diese Seite zuerst mit dem 
 
 Bei Fragen zum Datenschutz schreibe an [joaopedrocosta1@acm.org](mailto:joaopedrocosta1@acm.org).
 
-[Support](../support/) · [Português (Brasil)](../../privacidade/) · [English](../../en/privacy/) · [Español](../../es/privacidad/) · [Français](../../fr/confidentialite/)
+[Startseite](../) · [Support](../support/) · [Português (Brasil)](../../privacidade/) · [English](../../en/privacy/) · [Español](../../es/privacidad/) · [Français](../../fr/confidentialite/)

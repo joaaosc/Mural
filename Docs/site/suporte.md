@@ -1,5 +1,6 @@
 ---
 title: Suporte do Buvard
+lang: pt-BR
 permalink: /suporte/
 ---
 
@@ -44,7 +45,8 @@ de outras pessoas não são copiados. Para apagar cópias existentes, desligue o
 ### Por que a música não toca?
 
 Tocar pede uma assinatura do Apple Music e o acesso ao Apple Music, que o macOS pergunta na primeira vez. Sem
-assinatura, aparece a oferta da Apple; "Abrir no Música" leva ao app Música.
+assinatura, a oferta da Apple aparece quando a conta é elegível; caso contrário, o app mostra um aviso. "Abrir no
+Música" leva ao app Música.
 
 ### Neguei uma permissão. Como mudo?
 
@@ -77,4 +79,4 @@ frente.
 
 O desenvolvedor não coleta dados pelo Buvard. Leia a [política de privacidade](../privacidade/).
 
-[Início](../) · [English](../en/support/) · [Español](../es/soporte/) · [Deutsch](../de/support/) · [Français](../fr/assistance/)
+[Início](../) · [Privacidade](../privacidade/) · [English](../en/support/) · [Español](../es/soporte/) · [Deutsch](../de/support/) · [Français](../fr/assistance/)

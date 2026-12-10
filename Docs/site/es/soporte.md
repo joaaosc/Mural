@@ -1,5 +1,6 @@
 ---
 title: Soporte de Buvard
+lang: es
 permalink: /es/soporte/
 ---
 
@@ -46,7 +47,8 @@ desactiva el ajuste y elimínalas con el Finder.
 ### ¿Por qué no se reproduce la música?
 
 La reproducción requiere una suscripción a Apple Music y acceso a Apple Music, que macOS solicita la primera vez. Si no
-tienes una suscripción, aparece la oferta de Apple. Con «Abrir en Música» puedes abrir la app Música.
+tienes una suscripción, aparece la oferta de Apple cuando la cuenta es elegible; si no lo es, la app muestra un aviso.
+Con «Abrir en Música» puedes abrir la app Música.
 
 ### He denegado un permiso. ¿Cómo lo cambio?
 
@@ -80,4 +82,4 @@ Buvard en el panel o pulsa ⌘Q con la app en primer plano.
 
 El desarrollador no recopila datos a través de Buvard. Lee la [política de privacidad](../privacidad/).
 
-[Inicio](../) · [Português (Brasil)](../../suporte/) · [English](../../en/support/) · [Deutsch](../../de/support/) · [Français](../../fr/assistance/)
+[Inicio](../) · [Privacidad](../privacidad/) · [Português (Brasil)](../../suporte/) · [English](../../en/support/) · [Deutsch](../../de/support/) · [Français](../../fr/assistance/)

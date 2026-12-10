@@ -1,5 +1,6 @@
 ---
 title: Assistance Buvard
+lang: fr
 permalink: /fr/assistance/
 ---
 
@@ -42,7 +43,8 @@ Le réglage « Conserver des copies dans iCloud Drive » est activé par défa
 ### Pourquoi la musique ne se lance-t-elle pas ?
 
 La lecture nécessite un abonnement Apple Music et l’accès à Apple Music, que macOS demande lors de la première
-utilisation. Sans abonnement, l’offre d’Apple apparaît. Choisissez « Ouvrir dans Musique » pour ouvrir l’app Musique.
+utilisation. Sans abonnement, l’offre d’Apple apparaît lorsque le compte est éligible ; sinon, l’app affiche un avis.
+Choisissez « Ouvrir dans Musique » pour ouvrir l’app Musique.
 
 ### J’ai refusé une autorisation. Comment la modifier ?
 
@@ -69,4 +71,4 @@ Non. Lorsqu’aucune fenêtre n’est ouverte, Buvard ne reste que dans la barre
 
 Le développeur ne collecte aucune donnée via Buvard. Consultez la [politique de confidentialité](../confidentialite/).
 
-[Accueil](../) · [Português (Brasil)](../../suporte/) · [English](../../en/support/) · [Español](../../es/soporte/) · [Deutsch](../../de/support/)
+[Accueil](../) · [Confidentialité](../confidentialite/) · [Português (Brasil)](../../suporte/) · [English](../../en/support/) · [Español](../../es/soporte/) · [Deutsch](../../de/support/)

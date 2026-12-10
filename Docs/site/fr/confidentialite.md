@@ -1,5 +1,6 @@
 ---
 title: Politique de confidentialité de Buvard
+lang: fr
 permalink: /fr/confidentialite/
 ---
 
@@ -44,7 +45,7 @@ iCloud et iCloud Drive sont des services Apple associés à votre compte. Le dé
 ## Services Apple utilisés par l’app
 
 Ces requêtes vont directement de votre Mac à Apple. Le développeur ne les reçoit pas. Leur traitement est régi
-par la [politique de confidentialité d’Apple](https://www.apple.com/legal/privacy/).
+par la [politique de confidentialité d’Apple](https://www.apple.com/fr/legal/privacy/).
 
 - **Météo (WeatherKit)**. Pour afficher la prévision sur une carte Météo, Buvard envoie les coordonnées (latitude
   et longitude) du lieu que vous avez choisi sur cette carte. Buvard ne demande pas l’accès à la position de votre
@@ -121,7 +122,10 @@ dans Réglages Système › Confidentialité et sécurité.
 
 - **Un tableau**. Choisissez Fichier › Supprimer le tableau… ou faites un clic droit sur le tableau. Il est
   placé dans la Corbeille du Mac. Videz-la pour le supprimer définitivement. Le tableau supprimé est aussi
-  retiré d’iCloud et d’iCloud Drive.
+  retiré d’iCloud (CloudKit). Lorsque « Conserver des copies dans iCloud Drive » est activé et qu’iCloud Drive est
+  disponible, sa copie dans le dossier Buvard d’iCloud Drive est aussi placée dans la Corbeille ; si ce réglage est
+  désactivé (ou qu’iCloud Drive est indisponible), une copie déjà présente reste en place — y compris ses éventuelles
+  métadonnées de localisation d’origine — et doit être supprimée dans le Finder.
 - **Mettre fin au partage**. Dans le panneau Partager, utilisez « Gérer les personnes… » pour retirer des
   personnes invitées ou désactiver le lien public. « Retirer d’iCloud… » arrête la synchronisation et retire
   l’accès au tableau via CloudKit pour tout le monde. L’original reste sur ce Mac, et les copies déjà présentes
@@ -154,4 +158,4 @@ en haut de la page sera modifiée.
 
 Pour toute question sur la confidentialité, écrivez à [joaopedrocosta1@acm.org](mailto:joaopedrocosta1@acm.org).
 
-[Assistance](../assistance/) · [Português (Brasil)](../../privacidade/) · [English](../../en/privacy/) · [Español](../../es/privacidad/) · [Deutsch](../../de/datenschutz/)
+[Accueil](../) · [Assistance](../assistance/) · [Português (Brasil)](../../privacidade/) · [English](../../en/privacy/) · [Español](../../es/privacidad/) · [Deutsch](../../de/datenschutz/)

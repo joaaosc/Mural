@@ -83,10 +83,10 @@ Compra única. O Buvard dispensa conta própria e assinatura do app. O desenvolv
 Disponível em português do Brasil, inglês, espanhol, alemão e francês. Requer macOS 27 ou mais novo.
 ```
 
-### Palavras-chave (limite 100 bytes) — 96 caracteres, 99 bytes
+### Palavras-chave (limite 100 bytes) — 92 caracteres, 96 bytes
 
 ```text
-referências,moodboard,quadro,inspiração,adesiva,notas,pastas,links,imagens,pdf,organizar,projeto
+moodboard,quadro,inspiração,coleção,adesiva,notas,pastas,links,imagens,pdf,organizar,projeto
 ```
 
 ### Novidades da versão 2.1.7 (limite 4 000) — 43 caracteres
@@ -160,10 +160,10 @@ One-time purchase. Buvard requires no separate account or app subscription. The 
 Available in English, Brazilian Portuguese, Spanish, German and French. Requires macOS 27 or later.
 ```
 
-### Keywords (limit 100 bytes) — 95 caracteres, 95 bytes
+### Keywords (limit 100 bytes) — 99 caracteres, 99 bytes
 
 ```text
-moodboard,references,inspiration,sticky,notes,folders,links,images,pdf,organize,collage,project
+moodboard,research,ideas,inspiration,sticky,notes,folders,links,images,pdf,organize,collage,project
 ```
 
 ### What's New in version 2.1.7 (limit 4 000) — 45 caracteres
@@ -194,7 +194,7 @@ Tus referencias en un tablero
 Pega, arrastra o importa imágenes, vídeos, PDF, notas y enlaces. Ordénalos en tableros con carpetas, colores y filtros. Compra única, sin cuenta de Buvard ni suscripción.
 ```
 
-### Descripción (límite 4 000) — 3117 caracteres
+### Descripción (límite 4 000) — 3097 caracteres
 
 ```text
 Reúne en un tablero las imágenes, los vídeos, los PDF, las notas, las notas adhesivas, las listas de tareas, los enlaces y la música que guardas para un proyecto, tus estudios o un viaje. Pega con ⌘V, arrastra contenido a la ventana o importa archivos. Cada elemento se convierte en una tarjeta y se guarda en tu Mac.
@@ -222,7 +222,7 @@ ORGANIZACIÓN
 • Selecciona varias tarjetas con ⌘-clic o Mayúsculas y arrastrar. Cambia su color o elimínalas de una vez.
 • Personaliza el fondo y el papel de las tarjetas con temas de color, incluido un tema configurable, en modo claro y oscuro.
 • Abre tableros en pestañas y accede a todos desde la barra lateral.
-• Encuentra tus tableros por nombre en Spotlight. En Atajos, usa «Abrir tablero en Buvard» y «Nuevo tablero en Buvard».
+• Encuentra tus tableros por nombre en Spotlight. En Atajos, usa «Abrir tablero» y «Nuevo tablero».
 
 BARRA DE MENÚS
 • Consulta tus tableros en un panel que se abre con el icono de la barra de menús o con un atajo de teclado configurable.
@@ -271,7 +271,7 @@ Deine Sammlung auf einem Board
 Füge Bilder, Videos, PDFs, Notizen und Links ein oder importiere sie. Ordne sie auf Boards mit Ordnern, Farben und Filtern. Einmal kaufen, ohne Buvard-Konto oder Abo.
 ```
 
-### Beschreibung (Limit 4 000) — 3187 Zeichen
+### Beschreibung (Limit 4 000) — 3167 Zeichen
 
 ```text
 Sammle Bilder, Videos, PDFs, Notizen, Haftnotizen, Checklisten, Links und Musik für dein Projekt, dein Studium oder deine Reise auf einem Board. Füge Inhalte mit ⌘V ein, ziehe sie ins Fenster oder importiere Dateien. Jeder Inhalt wird zu einer Karte und bleibt auf deinem Mac gespeichert.
@@ -299,7 +299,7 @@ ORGANISATION
 • Markiere mehrere Karten per ⌘-Klick oder durch Ziehen mit gedrückter Umschalttaste, um sie gemeinsam einzufärben oder zu löschen.
 • Gestalte den Hintergrund und das Kartenpapier mit Farbschemata für die helle und die dunkle Darstellung. Darunter ist ein anpassbares Farbschema.
 • Öffne Boards in Tabs und greife über die Seitenleiste auf alle Boards zu.
-• Finde deine Boards nach Namen in Spotlight. Verwende „Board in Buvard öffnen“ und „Neues Board in Buvard“ in der App „Kurzbefehle“.
+• Finde deine Boards nach Namen in Spotlight. Verwende „Board öffnen“ und „Neues Board“ in der App „Kurzbefehle“.
 
 MENÜLEISTE
 • Öffne die Übersicht deiner Boards über das Menüleistensymbol oder mit einer Tastenkombination, die du ändern kannst.
@@ -348,7 +348,7 @@ Vos références sur un tableau
 Collez ou importez des images, vidéos, PDF, notes et liens. Organisez vos tableaux avec dossiers, couleurs et filtres. Achat unique, sans compte Buvard ni abonnement.
 ```
 
-### Description (limite 4 000) — 3434 caractères
+### Description (limite 4 000) — 3410 caractères
 
 ```text
 Rassemblez vos images, vidéos, PDF, notes, notes adhésives, listes de tâches, liens et musique sur un tableau pour un projet, des études ou un voyage. Collez avec ⌘V, faites glisser du contenu dans la fenêtre ou importez des fichiers. Chaque élément devient une carte enregistrée sur votre Mac.
@@ -376,7 +376,7 @@ ORGANISATION
 • Sélectionnez plusieurs cartes avec ⌘-clic ou en faisant glisser le pointeur tout en maintenant Maj enfoncée. Changez leur couleur ou supprimez-les en une seule fois.
 • Choisissez un thème de couleurs pour le fond et le papier des cartes. Un thème personnalisable est disponible en mode clair et en mode sombre.
 • Ouvrez des tableaux dans des onglets et retrouvez-les tous dans la barre latérale.
-• Recherchez vos tableaux par nom dans Spotlight. Utilisez « Ouvrir un tableau dans Buvard » et « Nouveau tableau dans Buvard » dans l’app Raccourcis.
+• Recherchez vos tableaux par nom dans Spotlight. Utilisez « Ouvrir un tableau » et « Nouveau tableau » dans l’app Raccourcis.
 
 BARRE DES MENUS
 • Affichez vos tableaux dans un panneau depuis l’icône de la barre des menus ou avec un raccourci clavier modifiable.

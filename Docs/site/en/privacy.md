@@ -1,5 +1,6 @@
 ---
 title: Buvard privacy policy
+lang: en
 permalink: /en/privacy/
 ---
 
@@ -109,7 +110,10 @@ macOS asks only when you use the feature. You can change each one later in Syste
 ## How to delete your data
 
 - **One board**: File › Delete Board… (or right-click the board). It goes to your Mac's Trash; empty the Trash to
-  delete it for good. A deleted board is also removed from iCloud and iCloud Drive.
+  delete it for good. A deleted board is also removed from iCloud (CloudKit). If "Keep copies in iCloud Drive" is
+  turned on and iCloud Drive is available, its copy in the Buvard folder of iCloud Drive is moved to the Trash as well;
+  if the setting is turned off (or iCloud Drive is unavailable), any existing copy stays there — including any original
+  location metadata — and must be deleted in the Finder.
 - **Stop sharing**. In the Share panel, use "Manage People…" to remove invitees or turn off the public
   link. "Remove from iCloud…" stops syncing and removes CloudKit access to the board for everyone, keeping the
   original on this Mac and any copies in iCloud Drive. A recipient can use "Leave Shared Board…".
@@ -136,4 +140,4 @@ If the app starts handling data differently, this page will be updated first, wi
 
 Privacy questions: [joaopedrocosta1@acm.org](mailto:joaopedrocosta1@acm.org).
 
-[Support](../support/) · [Português (Brasil)](../../privacidade/) · [Español](../../es/privacidad/) · [Deutsch](../../de/datenschutz/) · [Français](../../fr/confidentialite/)
+[Home](../) · [Support](../support/) · [Português (Brasil)](../../privacidade/) · [Español](../../es/privacidad/) · [Deutsch](../../de/datenschutz/) · [Français](../../fr/confidentialite/)

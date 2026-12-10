@@ -1,5 +1,6 @@
 ---
 title: Buvard
+lang: en
 permalink: /en/
 ---
 
