@@ -3,11 +3,28 @@ import Foundation
 import WeatherKit
 
 /// A previsão real, pelo WeatherKit. Precisa da capability WeatherKit no App ID: sem ela o serviço lança `permissionDenied` e o
-/// cartão mostra "Previsão indisponível".
+/// cartão mostra "Previsão indisponível". Se o serviço responder sem dados diários ou indicar região sem suporte após falha que não
+/// seja de rede nem de permissão, o erro vira `WeatherFetchError.regionUnavailable`.
 struct WeatherKitService: WeatherProviding {
     func forecast(for location: CLLocation) async throws -> WeatherCardData {
-        let (current, daily) = try await WeatherService.shared.weather(for: location, including: .current, .daily)
-        guard let today = daily.first else { throw URLError(.cannotParseResponse) }
+        let current: CurrentWeather
+        let daily: Forecast<DayWeather>
+        do {
+            (current, daily) = try await WeatherService.shared.weather(for: location, including: .current, .daily)
+        } catch {
+            // Só consulta `.availability` quando a falha não é cancelamento, rede nem falta de capability: evita culpar a região
+            // quando o Mac está sem internet e evita chamadas extras no caminho normal.
+            if Self.shouldCheckAvailability(after: error),
+                let availability = try? await WeatherService.shared.weather(for: location, including: .availability),
+                Self.isRegionUnavailable(
+                    error: error, minuteAvailability: availability.minuteAvailability,
+                    alertAvailability: availability.alertAvailability)
+            {
+                throw WeatherFetchError.regionUnavailable
+            }
+            throw error
+        }
+        guard let today = daily.first else { throw WeatherFetchError.regionUnavailable }
         let attribution = try await AttributionStore.shared.value()
         return WeatherCardData(
             condition: current.condition.description,
@@ -19,6 +36,22 @@ struct WeatherKitService: WeatherProviding {
             isDaylight: current.isDaylight,
             attribution: attribution,
             expires: current.metadata.expirationDate)
+    }
+
+    static func shouldCheckAvailability(after error: any Error) -> Bool {
+        if error is CancellationError || error is URLError { return false }
+        if let weatherError = error as? WeatherError, weatherError == .permissionDenied { return false }
+        return true
+    }
+
+    /// Confirma região sem cobertura quando o pedido principal já falhou (sem ser rede/permissão) e o serviço respondeu que os
+    /// conjuntos consultáveis em `WeatherAvailability` não têm suporte no local.
+    static func isRegionUnavailable(
+        error: any Error, minuteAvailability: WeatherAvailability.AvailabilityKind?,
+        alertAvailability: WeatherAvailability.AvailabilityKind?
+    ) -> Bool {
+        guard shouldCheckAvailability(after: error) else { return false }
+        return minuteAvailability == .unsupported && alertAvailability == .unsupported
     }
 }
 

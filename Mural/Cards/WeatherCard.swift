@@ -81,7 +81,8 @@ struct WeatherCard: View {
     private var status: WeatherStatus {
         WeatherFormat.status(
             place: snapshot.place, subtitle: snapshot.subtitle, remoteAllowed: remoteContentAllowed,
-            failed: snapshot.place.map { center.failed(for: $0) } ?? gaveUp)
+            failed: snapshot.place.map { center.failed(for: $0) } ?? gaveUp,
+            regionUnavailable: snapshot.place.map { center.failureReason(for: $0) == .regionUnavailable } ?? false)
     }
 
     @ViewBuilder
@@ -154,7 +155,7 @@ struct WeatherCard: View {
         defer { center.unwatch(place) }
         _ = await center.forecast(for: place)
         while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(86_400))
+            do { try await Task.sleep(for: .seconds(86_400)) } catch { return }
         }
     }
 

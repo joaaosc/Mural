@@ -276,7 +276,8 @@ struct CardButton: View {
         let place = item.appLink?.place
         return WeatherFormat.status(
             place: place, subtitle: item.appLink?.subtitle, remoteAllowed: remoteContentAllowed,
-            failed: place.map { WeatherCenter.shared.failed(for: $0) } ?? false)
+            failed: place.map { WeatherCenter.shared.failed(for: $0) } ?? false,
+            regionUnavailable: place.map { WeatherCenter.shared.failureReason(for: $0) == .regionUnavailable } ?? false)
     }
 
     /// Com o seletor aberto (ou ⌘ segurado no clique), o clique marca o cartão em vez de abrir.

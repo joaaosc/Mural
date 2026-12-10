@@ -12,13 +12,16 @@ actor FakeWeather: WeatherProviding {
     private(set) var calls = 0
     private(set) var locations: [CLLocation] = []
     var fails = false
+    var regionUnavailable = false
     var validFor: TimeInterval = 3_600
 
     func setFails(_ value: Bool) { fails = value }
+    func setRegionUnavailable(_ value: Bool) { regionUnavailable = value }
 
     func forecast(for location: CLLocation) async throws -> WeatherCardData {
         calls += 1
         locations.append(location)
+        if regionUnavailable { throw WeatherFetchError.regionUnavailable }
         if fails { throw Failure() }
         return WeatherCardData(
             condition: "Parcialmente nublado", kind: .clear, symbolName: "cloud.sun.fill",

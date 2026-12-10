@@ -43,13 +43,24 @@ final class WeatherCenter {
         guard let place else { return 0 }
         return revision(for: Key(place)).refreshes
     }
+    private struct Failure {
+        var date: Date
+        var reason: WeatherFailureReason
+    }
+
+    private enum FetchOutcome: Sendable {
+        case loaded(WeatherCardData)
+        case failed(WeatherFailureReason)
+        case cancelled
+    }
+
     @ObservationIgnored private let provider: any WeatherProviding
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let loadImage: @Sendable (URL) async -> Data?
     @ObservationIgnored private let sleep: @Sendable (Duration) async -> Void
     @ObservationIgnored private var entries: [Key: WeatherCardData] = [:]
-    @ObservationIgnored private var failures: [Key: Date] = [:]
-    @ObservationIgnored private var inFlight: [Key: Task<WeatherCardData?, Never>] = [:]
+    @ObservationIgnored private var failures: [Key: Failure] = [:]
+    @ObservationIgnored private var inFlight: [Key: Task<FetchOutcome, Never>] = [:]
     @ObservationIgnored private var generations: [Key: Int] = [:]
     @ObservationIgnored private var revisions: [Key: PlaceRevision] = [:]
     /// Quantos cartões na tela querem a previsão de cada lugar; a renovação do lugar só existe enquanto houver algum.
@@ -62,7 +73,9 @@ final class WeatherCenter {
     init(
         provider: any WeatherProviding, now: @escaping () -> Date = { .now },
         loadImage: @escaping @Sendable (URL) async -> Data? = { _ in nil },
-        sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
+        sleep: @escaping @Sendable (Duration) async -> Void = {
+            do { try await Task.sleep(for: $0) } catch { return }
+        }
     ) {
         self.provider = provider
         self.now = now
@@ -93,9 +106,14 @@ final class WeatherCenter {
 
     /// A última busca deste lugar falhou e ainda não houve sucesso depois.
     func failed(for place: PlaceInfo) -> Bool {
+        failureReason(for: place) != nil
+    }
+
+    /// Motivo da última falha deste lugar (`nil` se não falhou ou se houve sucesso depois).
+    func failureReason(for place: PlaceInfo) -> WeatherFailureReason? {
         let key = Key(place)
         _ = revision(for: key).value
-        return failures[key] != nil
+        return failures[key]?.reason
     }
 
     /// Esquece a falha e a previsão do lugar e avisa os cartões para buscar de novo (menu "Atualizar"). A falha da marca também:
@@ -110,8 +128,9 @@ final class WeatherCenter {
             entries[key] = nil
             revision(for: key).value += 1
             revision(for: key).refreshes += 1
-            // A renovação do lugar recomeça do zero: a contagem de falhas e o sono longo não valem mais depois do pedido da pessoa.
-            if renewals.removeValue(forKey: key)?.cancel() != nil, watchers[key] != nil { startRenewal(place, key: key) }
+            // A renovação do lugar recomeça do zero (inclusive se havia parado por região sem cobertura).
+            renewals.removeValue(forKey: key)?.cancel()
+            if watchers[key] != nil { startRenewal(place, key: key) }
         } else {
             for revision in revisions.values {
                 revision.value += 1
@@ -128,36 +147,47 @@ final class WeatherCenter {
         let key = Key(place)
         let generation = generations[key, default: 0]
         if let task = inFlight[key] {
-            let data = await task.value
-            return generations[key, default: 0] == generation ? data : nil
+            let outcome = await task.value
+            guard generations[key, default: 0] == generation, case .loaded(let data) = outcome else { return nil }
+            return data
         }
-        if let failed = failures[key], now().timeIntervalSince(failed) < Self.failureBackoff { return nil }
+        if let failed = failures[key], now().timeIntervalSince(failed.date) < Self.failureBackoff { return nil }
         let provider = self.provider
         let location = CLLocation(latitude: place.latitude, longitude: place.longitude)
         // A marca não entra aqui: sem a imagem o cartão mostra o nome do serviço em texto e a previsão continua valendo.
-        let task = Task { () -> WeatherCardData? in
+        let task = Task { () -> FetchOutcome in
             do {
                 let data = try await provider.forecast(for: location)
-                return Task.isCancelled ? nil : data
+                return Task.isCancelled ? .cancelled : .loaded(data)
             } catch {
                 // Cancelar a busca (troca de lugar, janela fechada) não é falha do serviço.
-                if !Task.isCancelled { Self.log.error("Previsão não obtida: \(error.localizedDescription, privacy: .public)") }
-                return nil
+                if Task.isCancelled || error is CancellationError { return .cancelled }
+                let nsError = error as NSError
+                Self.log.error(
+                    "Previsão não obtida (domínio: \(nsError.domain, privacy: .public), código: \(nsError.code, privacy: .public)): \(error.localizedDescription, privacy: .private)"
+                )
+                let reason: WeatherFailureReason = (error as? WeatherFetchError) == .regionUnavailable ? .regionUnavailable : .failed
+                return .failed(reason)
             }
         }
         inFlight[key] = task
-        let data = await task.value
+        let outcome = await task.value
         // Atualizar invalida também o resultado atrasado, sem apagar a busca que o substituiu.
         guard generations[key, default: 0] == generation else { return nil }
         inFlight[key] = nil
-        if let data {
+        switch outcome {
+        case .loaded(let data):
             entries[key] = data
             failures[key] = nil
-        } else {
-            failures[key] = now()
+            revision(for: key).value += 1
+            return data
+        case .failed(let reason):
+            failures[key] = Failure(date: now(), reason: reason)
+            revision(for: key).value += 1
+            return nil
+        case .cancelled:
+            return nil
         }
-        revision(for: key).value += 1
-        return data
     }
 
     /// Um cartão do lugar entrou na tela: liga a renovação do lugar (uma só, não importa quantos cartões). Cada `watch` tem o seu
@@ -171,11 +201,18 @@ final class WeatherCenter {
     }
 
     private func startRenewal(_ place: PlaceInfo, key: Key) {
+        let generation = generations[key, default: 0]
         renewals[key] = Task { [weak self] in
             // Espera até a previsão vencer; sem sucesso, recua (1 min, dobrando a cada falha seguida, até 15 min).
             var failuresInARow = 0
             while !Task.isCancelled, let self {
                 let data = await self.forecast(for: place)
+                guard !Task.isCancelled else { return }
+                // Região sem cobertura não se resolve tentando a cada minuto; só "Atualizar" ou reabrir o cartão tenta de novo.
+                if data == nil, self.failureReason(for: place) == .regionUnavailable {
+                    if self.generations[key, default: 0] == generation { self.renewals[key] = nil }
+                    return
+                }
                 failuresInARow = data == nil ? failuresInARow + 1 : 0
                 await self.sleep(
                     .seconds(Self.renewalWait(expires: data?.expires, failuresInARow: failuresInARow, now: self.now())))
@@ -253,7 +290,10 @@ final class WeatherCenter {
             }
             return output.data
         } catch {
-            log.error("Marca do serviço não baixada: \(error.localizedDescription, privacy: .public)")
+            let nsError = error as NSError
+            log.error(
+                "Marca do serviço não baixada (domínio: \(nsError.domain, privacy: .public), código: \(nsError.code, privacy: .public)): \(error.localizedDescription, privacy: .private)"
+            )
             return nil
         }
     }
