@@ -23,7 +23,9 @@ struct ItemDetailView: View {
             .overlay(alignment: .top) {
                 if item.kind != .folder, !item.tags.isEmpty {
                     DetailTagsRow(
-                        tags: item.tags, trailingReserve: DetailZoomController.tagsTrailingReserve(pillWidth: zoom?.pillWidth ?? 0)
+                        tags: item.tags,
+                        leadingReserve: DetailZoomController.tagsLeadingReserve(backButtonWidth: zoom?.backButtonWidth ?? 0),
+                        trailingReserve: DetailZoomController.tagsTrailingReserve(pillWidth: zoom?.pillWidth ?? 0)
                     ) { onEditTags?(item.id) }
                 }
             }
@@ -183,6 +185,8 @@ private struct TextFitScaleReporter: ViewModifier {
 /// Clicar numa cápsula abre o editor de etiquetas.
 private struct DetailTagsRow: View {
     let tags: [String]
+    /// O espaço livre à esquerda, para o botão Voltar (`DetailZoomController.tagsLeadingReserve`).
+    let leadingReserve: CGFloat
     /// O espaço livre à direita, para a pílula de zoom (`DetailZoomController.tagsTrailingReserve`).
     let trailingReserve: CGFloat
     var onEdit: () -> Void
@@ -198,10 +202,10 @@ private struct DetailTagsRow: View {
                 .accessibilityHidden(true)
             }
         }
-        // Abaixo da barra da janela e entre o botão Voltar (à esquerda) e o zoom da página (à direita), sem empurrar o conteúdo.
-        .padding(.leading, 100)
+        // Abaixo da barra da janela e alinhada à mesma altura de Voltar (à esquerda) e da pílula de zoom (à direita), sem empurrar o conteúdo.
+        .padding(.leading, leadingReserve)
         .padding(.trailing, trailingReserve)
-        .padding(.top, 56)
+        .padding(.top, 66)
         .frame(maxWidth: .infinity, alignment: .leading)
         // Texto no RÓTULO de um elemento só; o clique fica nas cápsulas (escondidas da leitura, que já tem o rótulo).
         .accessibilityElement(children: .ignore)

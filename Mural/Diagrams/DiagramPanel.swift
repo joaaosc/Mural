@@ -74,6 +74,7 @@ struct DiagramPanel: View {
                     Spacer()
                     // Recomeçar sem tirar nó a nó; "Desfazer" do editor traz o rascunho de volta.
                     Button("Novo Diagrama", systemImage: "plus") { model.startOver() }
+                        .controlSize(.small)
                         .disabled(!model.hasNodes)
                         .accessibilityIdentifier("diagram-editor-new")
                 }

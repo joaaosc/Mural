@@ -50,7 +50,7 @@ struct ThemePopover: View {
             footer
                 .padding()
         }
-        .frame(width: Self.width)
+        .frame(minWidth: Self.width)
         .defaultFocus($focusedPalette, boardPalette ?? store.defaultPalette)
         // Com o popover ainda entrando o pedido de foco não pega, e o sistema o deixa no primeiro controle: pede de novo
         // quando ele assenta. Com a navegação por teclado do macOS desligada as amostras não recebem foco, e nada muda.

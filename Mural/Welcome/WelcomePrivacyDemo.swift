@@ -29,9 +29,12 @@ struct WelcomePrivacyDemo: View {
         VStack(alignment: .leading, spacing: 8) {
             Image(systemName: symbol)
                 .font(.title2)
+                .frame(height: 24, alignment: .center)
                 .foregroundStyle(.tint)
                 .accessibilityHidden(true)
-            Text(title).font(.headline)
+            Text(title)
+                .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
             Text(text)
                 .font(.callout)
                 .foregroundStyle(.secondary)

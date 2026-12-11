@@ -54,7 +54,10 @@ enum EditorHelperLauncher {
         // o auxiliar nunca sabe que está num teste de interface e usa o próprio contêiner de verdade.
         NSWorkspace.shared.openApplication(at: helperURL, configuration: configuration) { [logger] app, error in
             if let error {
-                logger.error("Não abriu o auxiliar: \(error.localizedDescription, privacy: .public)")
+                let nsError = error as NSError
+                logger.error(
+                    "Não abriu o auxiliar (\(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)): \(error.localizedDescription, privacy: .private)"
+                )
             } else {
                 logger.notice("Auxiliar aberto: pid \(app?.processIdentifier ?? -1, privacy: .public)")
             }

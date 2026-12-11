@@ -58,7 +58,7 @@ enum LaunchConfiguration {
         let root = libraryRoot(arguments: arguments)
         if arguments.contains("-uiTesting") {
             try? FileManager.default.removeItem(at: root)
-            seedBoards(count: seededBoardCount(arguments: arguments), in: root)
+            seedBoards(count: seededBoardCount(arguments: arguments), in: root, arguments: arguments)
             seedUnreadableOrganization(in: root, arguments: arguments)
             seedUnreadableBoard(in: root, arguments: arguments)
             // `-uiTestingCardTour`: o rascunho de exemplo sai com um cartão de cada tipo, para a prova visual dos tamanhos.
@@ -120,14 +120,19 @@ enum LaunchConfiguration {
     }
 
     /// Cria os murais de teste antes de a janela abrir. Bloqueia a partida por um instante (são pacotes vazios), só nos testes.
-    private static func seedBoards(count: Int, in root: URL) {
+    private static func seedBoards(count: Int, in root: URL, arguments: [String]) {
         guard count > 0 else { return }
+        let initialBoard = welcomeSample(uiTesting: true, arguments: arguments)
+        let prefix =
+            arguments.contains("-uiTestingLocalizedSample")
+            ? String(localized: "Mural", comment: "Substantivo de um quadro no app; usado nos murais de teste da galeria")
+            : "Mural"
         let finished = DispatchSemaphore(value: 0)
         Task.detached {
-            let library = BoardLibrary(rootDirectory: root)
+            let library = BoardLibrary(rootDirectory: root, initialBoard: initialBoard)
             for number in 1...count {
                 do {
-                    _ = try await library.createNamedBoard(String(format: "Mural %02d", number))
+                    _ = try await library.createNamedBoard(String(format: "%@ %02d", prefix, number))
                 } catch {
                     FileHandle.standardError.write(Data("uiTestingBoards: \(error)\n".utf8))
                 }

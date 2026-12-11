@@ -18,6 +18,8 @@ struct FloatingToolbar: View {
     var onBack: () -> Void
     @Binding var filter: BoardFilter?
     @Binding var colorFilter: TagColor?
+    /// Informa a largura atual do botão Voltar dentro de uma página (`.item`), para a fileira de etiquetas não encostar nele.
+    var onBackButtonWidthChange: ((CGFloat) -> Void)? = nil
 
     @Namespace private var glass
     @State private var isHoveringBack = false
@@ -43,6 +45,11 @@ struct FloatingToolbar: View {
                     backButton
                         .glassEffect(.regular, in: .rect(cornerRadius: isCompactBack ? 16 : 14))
                         .glassEffectID("back", in: glass)
+                        .onGeometryChange(for: CGFloat.self) { proxy in
+                            proxy.size.width
+                        } action: { width in
+                            onBackButtonWidthChange?(isCompactBack ? width : 0)
+                        }
                 }
                 if showsGroup && !filters.isEmpty {
                     filterGroup

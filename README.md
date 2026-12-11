@@ -239,7 +239,8 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 - **Mudanças da mesma pessoa em dois Macs** se juntam campo a campo: texto por linha, lista por item; o que não
   dá para juntar vira uma cópia de conflito, sem perder o que cada pessoa escreveu.
 - **Só leitura**: quem recebe o link só vê e recebe as mudanças do dono, mas nada do que faz muda o
-  mural compartilhado. Prévias de link e capas de música continuam em cache local de cada Mac.
+  mural compartilhado. Textos livres sincronizam com o mural; frases curtas geradas de notas, prévias de link e
+  capas de música continuam locais em cada Mac.
 - **Antes de cada TestFlight ou envio à loja com campo novo no iCloud**: num build de desenvolvimento,
   Arquivo › Preparar o Esquema do iCloud…, e depois "Deploy Schema Changes" no CloudKit Console
   (container `iCloud.com.joaocosta.Mural`). Sem isso, compartilhar falha em produção.

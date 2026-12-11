@@ -470,4 +470,19 @@ final class DetailZoomControllerTests {
         #expect(zoom.pillWidth > 190 - DetailZoomController.tagsPillGap, "a reserva fixa de 190 pt já não bastava: \(zoom.pillWidth)")
         #expect(DetailZoomController.tagsTrailingReserve(pillWidth: zoom.pillWidth) >= zoom.pillWidth + 24)
     }
+
+    @Test("A reserva à esquerda das etiquetas acompanha a largura do botão Voltar e nunca cai abaixo de 100 pt")
+    func tagsLeadingReserveFollowsBackButtonWidth() {
+        #expect(DetailZoomController.tagsLeadingReserve(backButtonWidth: 0) == 100)
+        #expect(DetailZoomController.tagsLeadingReserve(backButtonWidth: 70) == 100)
+        #expect(DetailZoomController.tagsLeadingReserve(backButtonWidth: 96) == 120)
+        #expect(DetailZoomController.tagsLeadingReserve(backButtonWidth: 160) == 184)
+
+        let zoom = controller(.text)
+        #expect(zoom.backButtonWidth == 0)
+        zoom.updateBackButtonWidth(95.6)
+        #expect(zoom.backButtonWidth == 96)
+        zoom.updateBackButtonWidth(.nan)
+        #expect(zoom.backButtonWidth == 0)
+    }
 }

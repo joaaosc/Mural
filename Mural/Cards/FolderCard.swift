@@ -94,6 +94,8 @@ struct FolderCard: View {
                 .font(CardType.caption)
                 .foregroundStyle(.secondary)
         }
+        // Quando a pasta tem etiquetas, `CardButton` as desenha sobre o canto de baixo: reserva o espaço para não cobrir a contagem.
+        .padding(.bottom, folder.tags.isEmpty ? 0 : 18)
         .paperSheet(tint: folder.colorTag?.color)
         .colorTagDot(differentiateWithoutColor ? folder.colorTag : nil)
     }

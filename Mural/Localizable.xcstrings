@@ -21060,7 +21060,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Choose Contact Files"
+            "value" : "Choose contact files"
           }
         },
         "es" : {
@@ -21118,7 +21118,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Choose a Shortcut"
+            "value" : "Choose a shortcut"
           }
         },
         "es" : {
@@ -25572,6 +25572,41 @@
         }
       }
     },
+    "ink.strokeWidth.medium" : {
+      "comment" : "Espessura média do traço da tinta",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mittel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Medium"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Medio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Moyenne"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Média"
+          }
+        }
+      }
+    },
     "Inserir como Novo Diagrama" : {
       "localizations" : {
         "de" : {
@@ -28398,7 +28433,7 @@
       }
     },
     "Média" : {
-      "comment" : "Espessura do traço da tinta\nPrioridade de um lembrete",
+      "comment" : "Prioridade de um lembrete",
       "localizations" : {
         "de" : {
           "stringUnit" : {

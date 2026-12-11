@@ -262,7 +262,8 @@ private struct LoadedRootView: View {
             FloatingToolbar(
                 level: NavigationLevel(path: path), onBack: goBack,
                 filter: Binding(get: { session.filter }, set: { session.setNavigation(path: session.path, filter: $0) }),
-                colorFilter: $session.colorFilter
+                colorFilter: $session.colorFilter,
+                onBackButtonWidthChange: { detailZoom.updateBackButtonWidth($0) }
             )
             .padding(12)
             .containerCornerOffset(.top)

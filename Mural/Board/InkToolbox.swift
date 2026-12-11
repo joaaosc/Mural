@@ -14,7 +14,10 @@ enum InkWidthLevel: String, CaseIterable, Identifiable, Sendable {
     var title: String {
         switch self {
         case .fine: String(localized: "Fina", comment: "Espessura do traço da tinta")
-        case .medium: String(localized: "Média", comment: "Espessura do traço da tinta")
+        case .medium:
+            String(
+                localized: "ink.strokeWidth.medium", defaultValue: "Média",
+                comment: "Espessura média do traço da tinta")
         case .thick: String(localized: "Grossa", comment: "Espessura do traço da tinta")
         }
     }

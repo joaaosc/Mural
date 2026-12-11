@@ -83,14 +83,25 @@ final class DetailZoomController {
     /// Só muda quando a pílula troca de conteúdo, nunca a cada quadro.
     private(set) var pillWidth: CGFloat = 0
 
+    /// Largura do botão Voltar em pontos dentro de uma página (0 fora de página), medida pela própria barra flutuante: o rótulo
+    /// varia por idioma ("Voltar", "Back", "Zurück", "Retour", "Volver") e a fileira de etiquetas acompanha sem encostar nele.
+    private(set) var backButtonWidth: CGFloat = 0
+
     /// Espaço mínimo que a fileira de etiquetas deixava à direita antes de a reserva seguir a pílula (páginas sem pílula).
     static let tagsMinimumReserve: CGFloat = 190
+    /// Espaço mínimo à esquerda para a fileira de etiquetas antes de a medida do botão Voltar chegar.
+    static let tagsMinimumLeadingReserve: CGFloat = 100
     /// Entre a borda da janela e a pílula (12 pt de margem) mais 12 pt de respiro até a primeira etiqueta.
     static let tagsPillGap: CGFloat = 24
 
     /// O quanto a fileira de etiquetas deixa livre à direita para não passar por baixo da pílula de largura `pillWidth`.
     static func tagsTrailingReserve(pillWidth: CGFloat) -> CGFloat {
         max(tagsMinimumReserve, pillWidth + tagsPillGap)
+    }
+
+    /// O quanto a fileira de etiquetas deixa livre à esquerda para não encostar no botão Voltar de largura `backButtonWidth`.
+    static func tagsLeadingReserve(backButtonWidth: CGFloat) -> CGFloat {
+        max(tagsMinimumLeadingReserve, backButtonWidth + tagsPillGap)
     }
 
     /// Quem mediu a largura atual: a pílula que saiu de cena só zera a medida se ela ainda for a dona (ver `clearPillWidth`).
@@ -100,6 +111,11 @@ final class DetailZoomController {
         pillOwner = owner
         let rounded = width.isFinite ? max(0, width.rounded()) : 0
         if rounded != pillWidth { pillWidth = rounded }
+    }
+
+    func updateBackButtonWidth(_ width: CGFloat) {
+        let rounded = width.isFinite ? max(0, width.rounded()) : 0
+        if rounded != backButtonWidth { backButtonWidth = rounded }
     }
 
     /// A pílula saiu da tela. Ao trocar de página, a pílula nova pode medir a MESMA largura antes de a antiga sair: o zero da antiga

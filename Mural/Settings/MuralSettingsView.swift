@@ -22,7 +22,7 @@ struct MuralSettingsView: View {
                 PanelSettingsView(hotKeys: .shared, position: .shared)
             }
         }
-        .frame(width: 500)
+        .frame(width: 500, height: 570)
     }
 }
 

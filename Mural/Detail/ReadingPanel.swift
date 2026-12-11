@@ -2,8 +2,9 @@ import SwiftUI
 
 /// O painel de leitura da página de PDF, de livro ou de nota, à direita: vidro como o da lista de murais, com o que o documento oferece.
 struct ReadingPanel: View {
-    /// Largura do painel e recuo da página enquanto ele está aberto.
-    static let width: CGFloat = 280
+    /// Largura do painel e recuo da página enquanto ele está aberto. Comporta as três abas com símbolo e título nos cinco idiomas
+    /// (incluindo "Surlignements" em francês e "Markierungen" em alemão) sem truncar.
+    static let width: CGFloat = 336
 
     let tools: ReadingTools
     /// Altura da barra da janela: o painel começa logo abaixo dela.
@@ -30,15 +31,18 @@ struct ReadingPanel: View {
         // (`dissolvesUnderFixedBars`, nas rolagens de dentro). Preenchimento translúcido no botão selecionado: vidro sobre vidro
         // não é nativo.
         .safeAreaBar(edge: .top, spacing: 0) {
-            HStack(spacing: 4) {
+            HStack(spacing: 2) {
                 ForEach(tools.availableTabs) { tab in
                     tabButton(tab)
                 }
             }
-            // Três abas com símbolo e título em 280 pt: no corpo normal "Destaques" quebrava em duas linhas.
+            // Largura natural por aba (em vez de terços rígidos) com fonte `.callout`: evita truncar "Surlignements", "Markierungen"
+            // e "Resaltados" quando a terceira aba é mais longa que as duas primeiras.
             .font(.callout)
             .lineLimit(1)
-            .padding(8)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 8)
         }
         .frame(width: Self.width)
         .frame(maxHeight: .infinity)
@@ -57,7 +61,7 @@ struct ReadingPanel: View {
             tools.tab = tab
         } label: {
             Label(tab.title, systemImage: tab.symbol)
-                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 6)
                 .padding(.vertical, 6)
                 .background { if isSelected { SelectionHighlight(shape: .capsule, opacity: 0.12) } }
                 .contentShape(.capsule)
