@@ -84,8 +84,7 @@ struct AppLinkDetailView: View {
         }
     }
 
-    /// A atribuição exigida pela Apple: a marca Apple Weather (ou o nome em texto) e o link das fontes de dados. Quando o serviço
-    /// não cobre a região do lugar, mostra o aviso correspondente.
+    /// A atribuição exigida pela Apple: a marca Apple Weather (ou o nome em texto) e o link das fontes de dados.
     @ViewBuilder
     private var weatherAttribution: some View {
         if let attribution = item.appLink?.place.flatMap({ center.cached(for: $0) })?.attribution {
@@ -109,10 +108,6 @@ struct AppLinkDetailView: View {
                 guard !Task.isCancelled else { return }
                 mark = image
             }
-        } else if remoteContentAllowed, let place = item.appLink?.place, center.failureReason(for: place) == .regionUnavailable {
-            Text(WeatherStatus.regionUnavailable.text)
-                .font(.callout)
-                .foregroundStyle(.secondary)
         }
     }
 

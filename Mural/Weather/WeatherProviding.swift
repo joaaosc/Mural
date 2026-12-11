@@ -30,18 +30,6 @@ struct WeatherCardData: Equatable, Sendable {
     var expires: Date
 }
 
-/// Erros tipados da busca de previsão que a interface distingue de falha genérica.
-enum WeatherFetchError: Error, Equatable, Sendable {
-    /// O serviço não oferece previsão do tempo para esta região.
-    case regionUnavailable
-}
-
-/// Motivo da última falha de um lugar em `WeatherCenter`.
-enum WeatherFailureReason: Equatable, Sendable {
-    case failed
-    case regionUnavailable
-}
-
 /// Ponte com a previsão do tempo. Há uma versão real (WeatherKit) e uma falsa para testes.
 protocol WeatherProviding: Sendable {
     func forecast(for location: CLLocation) async throws -> WeatherCardData
@@ -85,31 +73,22 @@ enum WeatherFormat {
             String(localized: "Previsão do tempo em \(city): sem localização", comment: "Fala do cartão do tempo; valor: nome da cidade")
         case .unavailable:
             String(localized: "Previsão do tempo em \(city): indisponível", comment: "Fala do cartão do tempo; valor: nome da cidade")
-        case .regionUnavailable:
-            String(
-                localized: "Previsão do tempo em \(city): indisponível nesta região",
-                comment: "Fala do cartão do tempo quando o serviço não cobre a região; valor: nome da cidade")
         }
     }
 
-    /// Por que o cartão não tem previsão: o lugar ainda não existe, a rede está proibida, a região não tem cobertura, a busca
-    /// falhou ou ainda não voltou.
-    static func status(
-        place: PlaceInfo?, subtitle: String?, remoteAllowed: Bool, failed: Bool, regionUnavailable: Bool = false
-    ) -> WeatherStatus {
+    /// Por que o cartão não tem previsão: o lugar ainda não existe, a rede está proibida, a busca falhou ou ainda não voltou.
+    static func status(place: PlaceInfo?, subtitle: String?, remoteAllowed: Bool, failed: Bool) -> WeatherStatus {
         guard let place, place.hasValidCoordinates else {
             if subtitle == MapLinkResolver.failureSubtitle { return .noLocation }
             if !remoteAllowed { return .blocked }
             return failed ? .unavailable : .loading
         }
         if !remoteAllowed { return .blocked }
-        if regionUnavailable { return .regionUnavailable }
         return failed ? .unavailable : .loading
     }
 }
 
-/// O que o cartão do Tempo diz enquanto não tem previsão. Cinco estados, para a pessoa saber se espera, se libera, se a região não
-/// tem cobertura ou se falhou.
+/// O que o cartão do Tempo diz enquanto não tem previsão. Quatro estados, para a pessoa saber se espera, se libera ou se falhou.
 enum WeatherStatus: Equatable {
     /// Sem previsão ainda, com a busca viva.
     case loading
@@ -119,8 +98,6 @@ enum WeatherStatus: Equatable {
     case noLocation
     /// A busca falhou; o cartão tenta de novo sozinho.
     case unavailable
-    /// O serviço não oferece previsão do tempo para esta região.
-    case regionUnavailable
 
     var text: String {
         switch self {
@@ -128,10 +105,6 @@ enum WeatherStatus: Equatable {
         case .blocked: String(localized: "Permita buscas na internet", comment: "Estado do cartão do tempo bloqueado para conteúdo da web")
         case .noLocation: String(localized: "Sem localização", comment: "Estado do cartão do tempo sem localização")
         case .unavailable: String(localized: "Previsão indisponível", comment: "Estado do cartão do tempo após falha")
-        case .regionUnavailable:
-            String(
-                localized: "Indisponível nesta região",
-                comment: "Estado do cartão do tempo quando o serviço não oferece previsão para o lugar")
         }
     }
 }

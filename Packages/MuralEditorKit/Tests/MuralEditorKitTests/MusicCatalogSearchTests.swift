@@ -1,20 +1,22 @@
 import Foundation
+import MusicKit
 import Testing
 
 @testable import MuralEditorKit
 
 @Suite("Busca do catálogo do Apple Music")
 struct MusicCatalogSearchTests {
-    @Test("Identifica indisponibilidade regional pelo status HTTP e pelo parâmetro storefront")
-    func regionUnavailableHTTPClassification() {
-        #expect(MusicCatalogSearch.isRegionUnavailable(status: 451, storefrontParameter: false))
-        #expect(MusicCatalogSearch.isRegionUnavailable(status: 400, storefrontParameter: true))
-        #expect(MusicCatalogSearch.isRegionUnavailable(status: 403, storefrontParameter: true))
-        #expect(MusicCatalogSearch.isRegionUnavailable(status: 404, storefrontParameter: true))
-        #expect(!MusicCatalogSearch.isRegionUnavailable(status: 400, storefrontParameter: false))
-        #expect(!MusicCatalogSearch.isRegionUnavailable(status: 403, storefrontParameter: false))
-        #expect(!MusicCatalogSearch.isRegionUnavailable(status: 404, storefrontParameter: false))
-        #expect(!MusicCatalogSearch.isRegionUnavailable(status: 503, storefrontParameter: true))
+    @Test("Só identifica loja indisponível para erro explícito do parâmetro storefront (400/404), sem confundir 403 ou 451")
+    func storefrontUnavailableHTTPClassification() {
+        #expect(MusicCatalogSearch.isStorefrontUnavailable(status: 400, storefrontParameter: true))
+        #expect(MusicCatalogSearch.isStorefrontUnavailable(status: 404, storefrontParameter: true))
+        // HTTP 403 pode indicar autenticação/privacidade; HTTP 451 pode restringir um único item, não o serviço inteiro.
+        #expect(!MusicCatalogSearch.isStorefrontUnavailable(status: 403, storefrontParameter: true))
+        #expect(!MusicCatalogSearch.isStorefrontUnavailable(status: 451, storefrontParameter: false))
+        #expect(!MusicCatalogSearch.isStorefrontUnavailable(status: 451, storefrontParameter: true))
+        #expect(!MusicCatalogSearch.isStorefrontUnavailable(status: 400, storefrontParameter: false))
+        #expect(!MusicCatalogSearch.isStorefrontUnavailable(status: 404, storefrontParameter: false))
+        #expect(!MusicCatalogSearch.isStorefrontUnavailable(status: 503, storefrontParameter: true))
     }
 
     @Test("Identifica código de país válido da loja")
@@ -26,10 +28,12 @@ struct MusicCatalogSearchTests {
         #expect(!MusicCatalogSearch.isStorefrontAvailable(countryCode: "   "))
     }
 
-    @Test("Não confunde falha de rede nem cancelamento com indisponibilidade regional")
+    @Test("Não confunde falha de rede, cancelamento nem erro de token com indisponibilidade regional")
     func regionUnavailableErrorClassification() {
         #expect(MusicCatalogSearch.isRegionUnavailable(EditorMusicSearchError.regionUnavailable))
         #expect(!MusicCatalogSearch.isRegionUnavailable(URLError(.notConnectedToInternet)))
         #expect(!MusicCatalogSearch.isRegionUnavailable(CancellationError()))
+        #expect(!MusicCatalogSearch.isRegionUnavailable(MusicTokenRequestError.permissionDenied))
+        #expect(!MusicCatalogSearch.isRegionUnavailable(MusicTokenRequestError.userNotSignedIn))
     }
 }

@@ -4,7 +4,6 @@ import Foundation
 import MuralKit
 import Observation
 import Testing
-import WeatherKit
 
 @testable import Mural
 
@@ -233,11 +232,6 @@ struct WeatherCenterTests {
         let failure = MapLinkResolver.failureSubtitle
         #expect(WeatherFormat.status(place: place, subtitle: nil, remoteAllowed: true, failed: false) == .loading)
         #expect(WeatherFormat.status(place: place, subtitle: nil, remoteAllowed: true, failed: true) == .unavailable)
-        #expect(
-            WeatherFormat.status(place: place, subtitle: nil, remoteAllowed: true, failed: true, regionUnavailable: true)
-                == .regionUnavailable)
-        #expect(
-            WeatherFormat.status(place: place, subtitle: nil, remoteAllowed: false, failed: true, regionUnavailable: true) == .blocked)
         #expect(WeatherFormat.status(place: place, subtitle: nil, remoteAllowed: false, failed: false) == .blocked)
         #expect(WeatherFormat.status(place: nil, subtitle: failure, remoteAllowed: true, failed: false) == .noLocation)
         #expect(WeatherFormat.status(place: nil, subtitle: nil, remoteAllowed: true, failed: false) == .loading)
@@ -390,64 +384,15 @@ struct WeatherCenterTests {
         #expect(await loader.calls == 3)
     }
 
-    @Test("Região sem cobertura marca failureReason próprio, mostra texto dedicado e para a renovação automática")
-    func regionUnavailableStopsAutomaticRenewal() async throws {
-        let fake = FakeWeather()
-        await fake.setRegionUnavailable(true)
-        let log = SleepLog()
-        let center = WeatherCenter(
-            provider: fake, loadImage: { _ in nil },
-            sleep: { @MainActor duration in
-                log.waits.append(Double(duration.components.seconds))
-                do { try await Task.sleep(for: .seconds(3_600)) } catch { return }
-            })
-
-        center.watch(saoPaulo)
-        let deadline = Date.now.addingTimeInterval(5)
-        while center.failureReason(for: saoPaulo) != .regionUnavailable, Date.now < deadline {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        #expect(center.failureReason(for: saoPaulo) == .regionUnavailable)
-        #expect(center.failed(for: saoPaulo))
-        #expect(WeatherStatus.regionUnavailable.text == "Indisponível nesta região")
-        #expect(WeatherFormat.spoken(.regionUnavailable, city: "São Paulo") == "Previsão do tempo em São Paulo: indisponível nesta região")
-        // A renovação sai sem agendar esperas periódicas; "Atualizar" volta a tentar uma vez.
-        let stopDeadline = Date.now.addingTimeInterval(5)
-        while center.activeRenewalCount > 0, Date.now < stopDeadline {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        #expect(center.activeRenewalCount == 0)
-        #expect(log.waits.isEmpty)
-        #expect(await fake.calls == 1)
-
-        await fake.setRegionUnavailable(false)
-        center.refresh(saoPaulo)
-        let reloadDeadline = Date.now.addingTimeInterval(5)
-        while center.cached(for: saoPaulo) == nil, Date.now < reloadDeadline {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        #expect(center.cached(for: saoPaulo) != nil)
-        #expect(center.failureReason(for: saoPaulo) == nil)
-        center.unwatch(saoPaulo)
-    }
-
-    @Test("Classificação regional do WeatherKit não confunde rede nem permissão com região sem cobertura")
-    func weatherKitRegionClassification() {
-        #expect(
-            WeatherKitService.isRegionUnavailable(
-                error: WeatherError.unknown, minuteAvailability: .unsupported, alertAvailability: .unsupported))
-        #expect(
-            !WeatherKitService.isRegionUnavailable(
-                error: WeatherError.unknown, minuteAvailability: .available, alertAvailability: .unsupported))
-        #expect(
-            !WeatherKitService.isRegionUnavailable(
-                error: WeatherError.permissionDenied, minuteAvailability: .unsupported, alertAvailability: .unsupported))
-        #expect(
-            !WeatherKitService.isRegionUnavailable(
-                error: URLError(.notConnectedToInternet), minuteAvailability: .unsupported, alertAvailability: .unsupported))
-        #expect(
-            !WeatherKitService.isRegionUnavailable(
-                error: CancellationError(), minuteAvailability: .unsupported, alertAvailability: .unsupported))
+    @Test("URLError cancelado não marca o lugar como falho nem ativa o recuo de 10 s")
+    func urlCancelledIsNotRecordedAsFailure() async {
+        let (center, fake, _) = make()
+        await fake.setFailureError(URLError(.cancelled))
+        #expect(await center.forecast(for: saoPaulo) == nil)
+        #expect(!center.failed(for: saoPaulo))
+        await fake.setFailureError(nil)
+        #expect(await center.forecast(for: saoPaulo) != nil)
+        #expect(await fake.calls == 2)
     }
 }
 

@@ -10,7 +10,7 @@ public enum EditorMusicAccess: Equatable, Sendable {
 }
 
 /// Falhas de busca no catálogo do Apple Music que a interface distingue de erro genérico de rede.
-public enum EditorMusicSearchError: Error, Equatable, Sendable {
+public nonisolated enum EditorMusicSearchError: Error, Equatable, Sendable {
     /// O serviço ou a loja do Apple Music não está disponível para a região da conta.
     case regionUnavailable
 }

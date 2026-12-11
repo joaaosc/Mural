@@ -11,7 +11,7 @@ enum MusicAccess: Equatable, Sendable {
 }
 
 /// O que a conta pode fazer com o catálogo do Apple Music.
-enum MusicPlaybackEligibility: Equatable, Sendable {
+nonisolated enum MusicPlaybackEligibility: Equatable, Sendable {
     case canPlay
     /// Sem assinatura, mas pode assinar.
     case canSubscribe
@@ -37,7 +37,7 @@ struct MusicTrackRow: Identifiable, Hashable, Sendable {
 }
 
 /// Motivos pelos quais não foi possível tocar.
-enum MusicPlaybackError: Error, Equatable {
+nonisolated enum MusicPlaybackError: Error, Equatable, Sendable {
     case notFound
     case ambiguousPlaylist
     case notPlayable

@@ -81,8 +81,7 @@ struct WeatherCard: View {
     private var status: WeatherStatus {
         WeatherFormat.status(
             place: snapshot.place, subtitle: snapshot.subtitle, remoteAllowed: remoteContentAllowed,
-            failed: snapshot.place.map { center.failed(for: $0) } ?? gaveUp,
-            regionUnavailable: snapshot.place.map { center.failureReason(for: $0) == .regionUnavailable } ?? false)
+            failed: snapshot.place.map { center.failed(for: $0) } ?? gaveUp)
     }
 
     @ViewBuilder

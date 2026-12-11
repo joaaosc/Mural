@@ -17,26 +17,27 @@ public enum MusicCatalogSearch {
             let response = try await request.response()
             return response.songs.map(snapshot(of:)) + response.albums.map(snapshot(of:)) + response.playlists.map(snapshot(of:))
         } catch {
-            if error is CancellationError || error is URLError { throw error }
+            if error is CancellationError || error is URLError || error is MusicTokenRequestError { throw error }
             if isRegionUnavailable(error) { throw EditorMusicSearchError.regionUnavailable }
             if await !isStorefrontAvailable() { throw EditorMusicSearchError.regionUnavailable }
             throw error
         }
     }
 
-    /// Classifica se um erro do MusicKit indica indisponibilidade regional ou ausência de loja do Apple Music para a conta.
+    /// Classifica se um erro do MusicKit indica ausência ou rejeição da loja (`storefront`) da conta. Erros de autenticação (403)
+    /// ou restrição de um único item (451) ficam de fora para não culpar o serviço inteiro pela região.
     public nonisolated static func isRegionUnavailable(_ error: any Error) -> Bool {
         if let searchError = error as? EditorMusicSearchError { return searchError == .regionUnavailable }
         if let dataError = error as? MusicDataRequest.Error {
-            return isRegionUnavailable(status: dataError.status, storefrontParameter: dataError.source == .parameter("storefront"))
+            return isStorefrontUnavailable(status: dataError.status, storefrontParameter: dataError.source == .parameter("storefront"))
         }
         return false
     }
 
-    /// Regras puras para o erro HTTP da Apple Music API: HTTP 451 (restrição legal/regional) ou parâmetro `storefront` rejeitado.
-    public nonisolated static func isRegionUnavailable(status: Int, storefrontParameter: Bool) -> Bool {
-        if status == 451 { return true }
-        return storefrontParameter && (status == 400 || status == 403 || status == 404)
+    /// Regra pura para erro explícito de loja inválida/indisponível na Apple Music API: apenas parâmetro `storefront` com HTTP
+    /// 400 ou 404. HTTP 403 pode indicar autenticação/privacidade e HTTP 451 pode restringir um único item.
+    public nonisolated static func isStorefrontUnavailable(status: Int, storefrontParameter: Bool) -> Bool {
+        storefrontParameter && (status == 400 || status == 404)
     }
 
     /// Confere se o código de país devolvido pelo MusicKit representa uma loja válida.
@@ -72,9 +73,9 @@ public enum MusicCatalogSearch {
             request.options = [.findEquivalents]
             found = try await request.response().items.first.map(snapshot(of:))
         case .playlist:
-            var request = MusicCatalogResourceRequest<Playlist>(matching: \.id, equalTo: id)
-            request.options = [.findEquivalents]
-            found = try await request.response().items.first.map(snapshot(of:))
+            // A API da Apple documenta equivalência de catálogo para álbuns, músicas e videoclipes; playlists vão na consulta direta.
+            found = try await MusicCatalogResourceRequest<Playlist>(matching: \.id, equalTo: id).response().items.first
+                .map(snapshot(of:))
         case .station:
             return nil
         }
