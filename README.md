@@ -239,7 +239,7 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 - **Mudanças da mesma pessoa em dois Macs** se juntam campo a campo: texto por linha, lista por item; o que não
   dá para juntar vira uma cópia de conflito, sem perder o que cada pessoa escreveu.
 - **Só leitura**: quem recebe o link só vê e recebe as mudanças do dono, mas nada do que faz muda o
-  mural compartilhado. Frases curtas, prévias de link e capas de música continuam de cada Mac.
+  mural compartilhado. Prévias de link e capas de música continuam em cache local de cada Mac.
 - **Antes de cada TestFlight ou envio à loja com campo novo no iCloud**: num build de desenvolvimento,
   Arquivo › Preparar o Esquema do iCloud…, e depois "Deploy Schema Changes" no CloudKit Console
   (container `iCloud.com.joaocosta.Mural`). Sem isso, compartilhar falha em produção.
@@ -250,7 +250,7 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 
 - macOS 27 e Xcode 27.2 ou mais novo (o projeto usa o formato JSON `project.xcproj`).
 - O pacote [StretchText](https://github.com/joaaosc/StretchText), baixado do GitHub pelo Swift
-  Package Manager (a partir da 1.0.0 no `MuralKit` e da 1.0.2 no projeto do app).
+  Package Manager (a partir da 1.1.0 no `MuralKit` e no projeto do app).
 - Para tocar e listar faixas do Apple Music: o serviço MusicKit ligado no App ID do app
   (developer.apple.com › Certificates, Identifiers & Profiles › Identifiers › App Services ›
   MusicKit). Sem ele o build passa e o cartão aparece, mas tocar mostra um erro.
