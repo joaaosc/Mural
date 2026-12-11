@@ -113,9 +113,10 @@ final class MenuBarPanelUITests: XCTestCase {
         XCTAssertTrue(option.waitForExistence(timeout: 5), "a linha do editor está à vista, sem precisar do Tab")
         option.click()
 
-        let launched = HelperLocalization.system
         XCTAssertTrue(editor.wait(for: .runningForeground, timeout: 15), "o Editor do Buvard deveria abrir na frente")
         XCTAssertTrue(coverflow.waitForNonExistence(timeout: 10), "o painel fecha ao abrir o editor")
+        let runningHelper = NSRunningApplication.runningApplications(withBundleIdentifier: "com.joaocosta.Mural.Editor").first
+        let launched = HelperLocalization.forHelper(at: runningHelper?.bundleURL, running: runningHelper)
         let window = editor.windows[launched.appName].firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 10), "a janela do editor se chama \(launched.appName)")
         XCTAssertTrue(window.descendants(matching: .any)["text-editor-window"].firstMatch.exists, "com o editor de texto")
@@ -152,9 +153,10 @@ final class MenuBarPanelUITests: XCTestCase {
         let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: row)
         XCTAssertEqual(XCTWaiter().wait(for: [selected], timeout: 5), .completed, "Tab deveria realçar a linha do editor")
 
-        let launched = HelperLocalization.system
         app.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(editorApp.wait(for: .runningForeground, timeout: 15), "Return na linha realçada deveria abrir o Editor do Buvard")
+        let runningHelper = NSRunningApplication.runningApplications(withBundleIdentifier: "com.joaocosta.Mural.Editor").first
+        let launched = HelperLocalization.forHelper(at: runningHelper?.bundleURL, running: runningHelper)
         let editor = editorApp.windows[launched.appName].firstMatch.descendants(matching: .any)["text-editor-window"].firstMatch
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "com o editor de texto")
         XCTAssertTrue(coverflow.waitForNonExistence(timeout: 10), "o painel fecha ao abrir o editor")

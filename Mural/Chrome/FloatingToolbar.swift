@@ -42,14 +42,16 @@ struct FloatingToolbar: View {
         GlassEffectContainer(spacing: 10) {
             layout {
                 if level != .board {
+                    let compact = isCompactBack
                     backButton
-                        .glassEffect(.regular, in: .rect(cornerRadius: isCompactBack ? 16 : 14))
+                        .glassEffect(.regular, in: .rect(cornerRadius: compact ? 16 : 14))
                         .glassEffectID("back", in: glass)
                         .onGeometryChange(for: CGFloat.self) { proxy in
-                            proxy.size.width
+                            compact ? proxy.size.width : 0
                         } action: { width in
-                            onBackButtonWidthChange?(isCompactBack ? width : 0)
+                            onBackButtonWidthChange?(width)
                         }
+                        .onDisappear { onBackButtonWidthChange?(0) }
                 }
                 if showsGroup && !filters.isEmpty {
                     filterGroup

@@ -191,8 +191,12 @@ private final class LocalizedTour {
         stop(23, "pdf-leitura") {
             try onBoard()
             let canvas = app.scrollViews["board-canvas"].firstMatch
+            try wait("o mural pronto para receber foco", timeout: 5) { canvas.isHittable }
+            app.activate()
             canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.85)).click()
-            pause(0.2)
+            try wait("a janela principal ativa sem sobreposições", timeout: 5) {
+                self.app.windows.firstMatch.exists && !self.app.sheets.firstMatch.exists && !self.element("selection-bar").exists
+            }
             try pasteFile(Self.readingPDF())
             let pdfCard = canvas.buttons
                 .matching(NSPredicate(format: "label CONTAINS 'Buvard-PDF'")).firstMatch
@@ -362,13 +366,24 @@ private final class LocalizedTour {
 
     private func restoreGalleryFormat() {
         guard galleryFormatChanged, app.state != .notRunning else { return }
-        let list = element("gallery-list")
+        var list = element("gallery-list")
+        var openedFromBoard = false
+        if !list.exists {
+            let home = app.buttons["toolbar-home"].firstMatch
+            if home.exists, home.isHittable {
+                home.click()
+                openedFromBoard = true
+                list = element("gallery-list")
+                _ = list.waitForExistence(timeout: 5)
+            }
+        }
         guard list.exists else { return }
         if Self.isOn(list) != galleryWasList {
             element(galleryWasList ? "gallery-list" : "gallery-grid").click()
             _ = try? wait("o formato da galeria restaurado", timeout: 5) { Self.isOn(list) == galleryWasList }
         }
         if Self.isOn(list) == galleryWasList { galleryFormatChanged = false }
+        if openedFromBoard { app.typeKey("w", modifierFlags: .command) }
     }
 
     private func capture(_ number: Int, _ name: String, settings: Bool, failed: Bool) {
@@ -458,6 +473,9 @@ private final class LocalizedTour {
         guard !settingsWindow.exists, !app.sheets.firstMatch.exists, !app.popovers.firstMatch.exists else {
             throw LocalizedTourFailure("sobreposição ainda aberta ao tentar voltar ao mural raiz")
         }
+        guard !element("selection-bar").exists else {
+            throw LocalizedTourFailure("a barra de seleção continua aberta ao voltar ao mural raiz")
+        }
         guard !app.buttons["floating-back-button"].firstMatch.exists, !element("detail-zoom-pill").exists else {
             throw LocalizedTourFailure("o app ainda está dentro de pasta ou página, não no mural raiz")
         }
@@ -488,17 +506,7 @@ private final class LocalizedTour {
     private func chooseSidebarMode(index: Int, title: String) throws {
         let picker = element("sidebar-mode")
         guard picker.waitForExistence(timeout: 5) else { throw LocalizedTourFailure("o seletor da barra lateral não existe") }
-        // Prefere o índice direto no seletor `sidebar-mode` (independente de idioma); só recorre ao texto se o índice não existir.
-        let indexedRadio = picker.radioButtons.element(boundBy: index)
-        if indexedRadio.exists {
-            indexedRadio.click()
-            return
-        }
-        let indexedButton = picker.buttons.element(boundBy: index)
-        if indexedButton.exists {
-            indexedButton.click()
-            return
-        }
+        // Procura primeiro pelo rótulo dentro do próprio `sidebar-mode` (não depende da ordem dos segmentos); só usa o índice como reserva.
         let containsTitle = NSPredicate(format: "label CONTAINS %@", title)
         let radio = picker.radioButtons.matching(containsTitle).firstMatch
         if radio.exists {
@@ -506,8 +514,18 @@ private final class LocalizedTour {
             return
         }
         let button = picker.buttons.matching(containsTitle).firstMatch
-        guard button.exists else { throw LocalizedTourFailure("segmento \(index) (\(title)) não encontrado") }
-        button.click()
+        if button.exists {
+            button.click()
+            return
+        }
+        let indexedRadio = picker.radioButtons.element(boundBy: index)
+        if indexedRadio.exists {
+            indexedRadio.click()
+            return
+        }
+        let indexedButton = picker.buttons.element(boundBy: index)
+        guard indexedButton.exists else { throw LocalizedTourFailure("segmento \(index) (\(title)) não encontrado") }
+        indexedButton.click()
     }
 
     private func openWelcomeSheet() throws {
@@ -521,9 +539,16 @@ private final class LocalizedTour {
             helpMenu = app.menuBars.menuBarItems.containing(.menuItem, identifier: spec.welcomeMenu).firstMatch
         }
         if !helpMenu.waitForExistence(timeout: 1) {
-            let count = app.menuBars.menuBarItems.count
-            guard count > 0 else { throw LocalizedTourFailure("nenhum menu na barra") }
-            helpMenu = app.menuBars.menuBarItems.element(boundBy: count - 1)
+            // No pseudo-idioma o título duplica ("Boas-vindas... Boas-vindas..."): confirma qual menu realmente contém o item.
+            let itemPredicate = NSPredicate(format: "identifier == 'help-welcome' OR title CONTAINS %@", spec.welcomeMenu)
+            guard
+                let matched = app.menuBars.menuBarItems.allElementsBoundByIndex.first(where: {
+                    $0.menuItems.matching(itemPredicate).firstMatch.exists
+                })
+            else {
+                throw LocalizedTourFailure("nenhum menu da barra contém o comando de boas-vindas")
+            }
+            helpMenu = matched
         }
         try wait("o menu Ajuda no topo da tela", timeout: 5) { helpMenu.isHittable }
         helpMenu.click()
@@ -691,6 +716,7 @@ private final class LocalizedTour {
     }
 
     /// Cola o arquivo via ⌘V preservando o conteúdo anterior da área de transferência do Mac.
+    /// Só restaura se `changeCount` continuar o da escrita deste teste (não apaga uma cópia feita por outro processo durante a pausa).
     private func pasteFile(_ url: URL) {
         let pasteboard = NSPasteboard.general
         let savedItems: [[NSPasteboard.PasteboardType: Data]] = (pasteboard.pasteboardItems ?? []).map { item in
@@ -702,8 +728,10 @@ private final class LocalizedTour {
         }
         pasteboard.clearContents()
         pasteboard.writeObjects([url as NSURL])
+        let writtenChangeCount = pasteboard.changeCount
         app.typeKey("v", modifierFlags: .command)
         pause(0.4)
+        guard pasteboard.changeCount == writtenChangeCount else { return }
         pasteboard.clearContents()
         if !savedItems.isEmpty {
             let restored = savedItems.compactMap { snapshot -> NSPasteboardItem? in

@@ -79,9 +79,10 @@ extension XCUIApplication {
 }
 
 /// Textos esperados do `Editor do Buvard.app` quando aberto pelo Buvard via `NSWorkspace`: o sandbox impede repassar
-/// `-AppleLanguages`, então o auxiliar usa o idioma preferido do macOS (que pode ser inglês num Mac em inglês mesmo com o Buvard
-/// aberto em português pelos testes).
-struct HelperLocalization {
+/// `-AppleLanguages`, então o auxiliar usa o idioma efetivo configurado no macOS (com região de desenvolvimento em inglês,
+/// conforme `Config/Project.xcconfig`), e não o `-AppleLanguages (pt-BR)` do runner de testes.
+struct HelperLocalization: Equatable {
+    let code: String
     let appName: String
     let formatMenu: String
     let pasteButton: String
@@ -90,53 +91,80 @@ struct HelperLocalization {
     let pastedSuffix: String
     let cancelledInBuvard: String
 
-    /// Idioma que o auxiliar escolhe ao abrir pelo `NSWorkspace` neste Mac. Lê o domínio persistente do auxiliar ou o global do
-    /// macOS (não `Locale.preferredLanguages` do runner, que recebe `-AppleLanguages (pt-BR)` do esquema de testes).
-    static var system: HelperLocalization {
-        let helperDomain = UserDefaults.standard.persistentDomain(forName: "com.joaocosta.Mural.Editor")
-        let globalDomain = UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)
-        let preferred =
-            (helperDomain?["AppleLanguages"] as? [String])
-            ?? (globalDomain?["AppleLanguages"] as? [String])
-            ?? Locale.preferredLanguages
-        let chosen =
-            Bundle.preferredLocalizations(
-                from: ["pt-BR", "en", "es", "de", "fr"],
-                forPreferences: preferred
-            ).first ?? "en"
-        switch chosen {
-        case "pt-BR":
-            return HelperLocalization(
-                appName: "Editor do Buvard", formatMenu: "Formatar", pasteButton: "Colar no Mural…",
-                threeWords: "3 palavras", pastedPrefix: "Colado em ", pastedSuffix: "",
-                cancelledInBuvard: "Cancelado no Buvard")
-        case "es":
-            return HelperLocalization(
-                appName: "Editor de Buvard", formatMenu: "Formato", pasteButton: "Pegar en tablero…",
-                threeWords: "3 palabras", pastedPrefix: "Pegado en ", pastedSuffix: "",
-                cancelledInBuvard: "Cancelado en Buvard")
-        case "de":
-            return HelperLocalization(
-                appName: "Buvard-Editor", formatMenu: "Format", pasteButton: "In Board einfügen…",
-                threeWords: "3 Wörter", pastedPrefix: "In ", pastedSuffix: " eingefügt",
-                cancelledInBuvard: "In Buvard abgebrochen")
-        case "fr":
-            return HelperLocalization(
-                appName: "Éditeur Buvard", formatMenu: "Format", pasteButton: "Coller dans le tableau…",
-                threeWords: "3 mots", pastedPrefix: "Collé dans ", pastedSuffix: "",
-                cancelledInBuvard: "Annulé dans Buvard")
-        default:
-            return HelperLocalization(
-                appName: "Buvard Editor", formatMenu: "Format", pasteButton: "Paste to Board…",
-                threeWords: "3 words", pastedPrefix: "Pasted to ", pastedSuffix: "",
-                cancelledInBuvard: "Canceled in Buvard")
+    static let ptBR = HelperLocalization(
+        code: "pt-BR", appName: "Editor do Buvard", formatMenu: "Formatar", pasteButton: "Colar no Mural…",
+        threeWords: "3 palavras", pastedPrefix: "Colado em ", pastedSuffix: "",
+        cancelledInBuvard: "Cancelado no Buvard")
+    static let en = HelperLocalization(
+        code: "en", appName: "Buvard Editor", formatMenu: "Format", pasteButton: "Paste to Board…",
+        threeWords: "3 words", pastedPrefix: "Pasted to ", pastedSuffix: "",
+        cancelledInBuvard: "Canceled in Buvard")
+    static let es = HelperLocalization(
+        code: "es", appName: "Editor de Buvard", formatMenu: "Formato", pasteButton: "Pegar en tablero…",
+        threeWords: "3 palabras", pastedPrefix: "Pegado en ", pastedSuffix: "",
+        cancelledInBuvard: "Cancelado en Buvard")
+    static let de = HelperLocalization(
+        code: "de", appName: "Buvard-Editor", formatMenu: "Format", pasteButton: "In Board einfügen…",
+        threeWords: "3 Wörter", pastedPrefix: "In ", pastedSuffix: " eingefügt",
+        cancelledInBuvard: "In Buvard abgebrochen")
+    static let fr = HelperLocalization(
+        code: "fr", appName: "Éditeur Buvard", formatMenu: "Format", pasteButton: "Coller dans le tableau…",
+        threeWords: "3 mots", pastedPrefix: "Collé dans ", pastedSuffix: "",
+        cancelledInBuvard: "Annulé dans Buvard")
+
+    static let all: [HelperLocalization] = [.en, .ptBR, .es, .de, .fr]
+
+    /// Idioma que o auxiliar escolhe ao abrir pelo `NSWorkspace` neste Mac.
+    /// Lê as preferências reais via `CFPreferences` (sem cair em `Locale.preferredLanguages` do runner, que herda `-AppleLanguages (pt-BR)`
+    /// do esquema de testes) e respeita a região de desenvolvimento (`en`) do bundle do auxiliar como recuo. Quando a preferência
+    /// não está disponível, usa o nome efetivo do processo em execução (`running?.localizedName`), nunca o idioma do runner.
+    static func forHelper(at helperURL: URL? = nil, running: NSRunningApplication? = nil) -> HelperLocalization {
+        let helperPrefs =
+            CFPreferencesCopyAppValue("AppleLanguages" as CFString, "com.joaocosta.Mural.Editor" as CFString) as? [String]
+        let globalPrefs =
+            CFPreferencesCopyValue(
+                "AppleLanguages" as CFString, kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost
+            ) as? [String]
+        let available: [String] = {
+            if let helperURL, let bundle = Bundle(url: helperURL) {
+                let devRegion = (bundle.infoDictionary?["CFBundleDevelopmentRegion"] as? String) ?? "en"
+                let locs = bundle.localizations.filter { $0 != "Base" }
+                if !locs.isEmpty {
+                    // Região de desenvolvimento primeiro, espelhando o recuo do CFBundle para idiomas sem tradução.
+                    return [devRegion] + locs.filter { $0 != devRegion }
+                }
+            }
+            return ["en", "pt-BR", "es", "de", "fr"]
+        }()
+
+        if let preferred = helperPrefs ?? globalPrefs, !preferred.isEmpty {
+            let chosen = Bundle.preferredLocalizations(from: available, forPreferences: preferred).first ?? "en"
+            return from(code: chosen)
+        }
+        if let name = running?.localizedName, let matched = all.first(where: { $0.appName == name }) {
+            return matched
+        }
+        return .en
+    }
+
+    private static func from(code: String) -> HelperLocalization {
+        switch code {
+        case "pt-BR": .ptBR
+        case "es": .es
+        case "de": .de
+        case "fr": .fr
+        default: .en
         }
     }
 
-    func pastedBoardName(from status: String) -> String {
+    /// Extrai o nome do mural do recibo completo exigindo tanto o prefixo quanto o sufixo localizados.
+    /// Devolve `nil` se a mensagem ainda não for um recibo completo neste idioma.
+    func pastedBoardName(from status: String) -> String? {
         var text = status.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !pastedPrefix.isEmpty, text.hasPrefix(pastedPrefix) { text.removeFirst(pastedPrefix.count) }
-        if !pastedSuffix.isEmpty, text.hasSuffix(pastedSuffix) { text.removeLast(pastedSuffix.count) }
-        return text
+        guard text.hasPrefix(pastedPrefix), text.hasSuffix(pastedSuffix) else { return nil }
+        text.removeFirst(pastedPrefix.count)
+        text.removeLast(pastedSuffix.count)
+        let board = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return board.isEmpty ? nil : board
     }
 }
