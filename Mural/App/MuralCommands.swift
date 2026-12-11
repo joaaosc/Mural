@@ -324,6 +324,7 @@ struct MuralCommands: Commands {
                 WelcomeRequests.shared.request()
                 tabs.showWindow()
             }
+            .accessibilityIdentifier("help-welcome")
             Divider()
             // A diretriz 5.1.1(i) da App Store pede o link da política de privacidade também dentro do app.
             Button("Política de Privacidade") { NSWorkspace.shared.open(AppLinks.privacyPolicy) }

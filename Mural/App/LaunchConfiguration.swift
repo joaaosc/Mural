@@ -109,10 +109,13 @@ enum LaunchConfiguration {
         return min(width, 4_000)
     }
 
-    /// O conteúdo do rascunho da primeira abertura: o exemplo localizado para quem usa o app; nos testes de interface,
-    /// a amostra antiga, porque eles procuram "The Cottage" e "Alpha".
-    static func welcomeSample(uiTesting: Bool = isUITesting) -> @Sendable () -> Board {
-        if uiTesting { return { SampleBoard.make() } }
+    /// O conteúdo do rascunho da primeira abertura: o exemplo localizado para quem usa o app (e para o roteiro localizado quando
+    /// `-uiTestingLocalizedSample` acompanha `-uiTesting`); nos demais testes de interface, a amostra antiga ("The Cottage" e "Alpha").
+    static func welcomeSample(
+        uiTesting: Bool = isUITesting,
+        arguments: [String] = ProcessInfo.processInfo.arguments
+    ) -> @Sendable () -> Board {
+        if uiTesting, !arguments.contains("-uiTestingLocalizedSample") { return { SampleBoard.make() } }
         return { SampleBoard.makeLocalized() }
     }
 

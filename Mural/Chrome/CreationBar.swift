@@ -68,6 +68,7 @@ struct CreationBar: View {
     @ViewBuilder
     private var actionButtons: some View {
         Button(ItemKind.text.creationTitle, systemImage: ItemKind.text.creationSymbol, action: onNewNote)
+            .accessibilityIdentifier("create-note-button")
             .help("Nova nota (⇧⌘N)")
         Button(ItemKind.sticky.creationTitle, systemImage: ItemKind.sticky.creationSymbol, action: onNewSticky)
             .help("Nova nota adesiva (⌥⌘N)")
@@ -80,6 +81,7 @@ struct CreationBar: View {
                 .help("Nova pasta de cartões (⌃⌘N)")
         }
         Button("Lembretes…", systemImage: "checklist.checked", action: onAddReminders)
+            .accessibilityIdentifier("create-reminders-button")
             .help("Adicionar lembretes do app Lembretes")
         Button("Calendário…", systemImage: AppleApp.calendar.symbol, action: onAddCalendar)
             .accessibilityIdentifier("create-calendar-button")

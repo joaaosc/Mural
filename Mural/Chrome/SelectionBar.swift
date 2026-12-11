@@ -39,6 +39,7 @@ struct SelectionBar: View {
                 .help("Apagar os cartões marcados (⌫)")
             Button("Cancelar", systemImage: "xmark", action: onCancel)
                 .help("Desmarcar tudo (Esc)")
+                .accessibilityIdentifier("selection-cancel")
         }
         .labelStyle(.iconOnly)
         .buttonStyle(CreationBarButtonStyle(horizontalPadding: 8))

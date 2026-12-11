@@ -1,6 +1,20 @@
 import XCTest
 
 extension XCUIApplication {
+    /// Abre o app (ou o Editor) no idioma e região pedidos, garantindo que `-AppleLanguages` e `-AppleLocale` fiquem sempre
+    /// antes de flags sem valor como `-uiTesting` (depois delas, o `NSArgumentDomain` descartaria o par).
+    @MainActor
+    func launch(language: String, locale: String) {
+        if let index = launchArguments.firstIndex(of: "-AppleLanguages"), index + 1 < launchArguments.count {
+            launchArguments.removeSubrange(index...(index + 1))
+        }
+        if let index = launchArguments.firstIndex(of: "-AppleLocale"), index + 1 < launchArguments.count {
+            launchArguments.removeSubrange(index...(index + 1))
+        }
+        launchArguments.insert(contentsOf: ["-AppleLanguages", "(\(language))", "-AppleLocale", locale], at: 0)
+        launch()
+    }
+
     /// Abre o app (ou o Editor) em português do Brasil, qualquer que seja o idioma do Mac. Os testes procuram textos em
     /// português, inclusive os que vêm do sistema (menu Janela, botões dos painéis); como o recuo do app é o inglês, num Mac
     /// em inglês eles sairiam em inglês. Todo lançamento dos testes de interface passa por aqui.

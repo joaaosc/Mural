@@ -71,6 +71,7 @@ struct FloatingToolbar: View {
         .foregroundStyle(.primary)
         .onHover { isHoveringBack = $0 }
         .accessibilityLabel("Voltar")
+        .accessibilityIdentifier("floating-back-button")
         .keyboardShortcut("[", modifiers: .command)
         .help("Voltar (⌘[ ou Esc)")
     }
