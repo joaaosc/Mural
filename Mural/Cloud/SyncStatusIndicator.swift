@@ -33,6 +33,15 @@ nonisolated struct SyncStatusDisplay: Equatable {
                 self.init("icloud", "Você só pode ver este mural", isWarning: false)
             case .recordTooLarge:
                 self.init("exclamationmark.icloud", "Um cartão é grande demais para o iCloud e não será enviado", isWarning: true)
+            case .mediaLocationNotRemoved(let title):
+                self.init(
+                    "exclamationmark.icloud",
+                    LocalizedStringResource(
+                        "“\(title)” não foi para o iCloud: não foi possível tirar a localização do arquivo.",
+                        comment:
+                            "Aviso de sincronização quando a localização de uma foto ou vídeo não pôde ser removida; valor: título do cartão"
+                    ),
+                    isWarning: true)
             case .needsNewerApp:
                 self.init(
                     "exclamationmark.icloud", "Este mural pede uma versão mais nova do Buvard. Atualize o app para sincronizar",
@@ -74,6 +83,7 @@ private struct SyncStatusDisplayGallery: View {
         SyncStatusDisplay(issue: .readOnly, isInCloud: true, isSending: false, accountAvailable: true),
         SyncStatusDisplay(issue: .quotaExceeded, isInCloud: true, isSending: false, accountAvailable: true),
         SyncStatusDisplay(issue: .recordTooLarge(UUID()), isInCloud: true, isSending: false, accountAvailable: true),
+        SyncStatusDisplay(issue: .mediaLocationNotRemoved("Viagem"), isInCloud: true, isSending: false, accountAvailable: true),
         SyncStatusDisplay(issue: .needsNewerApp, isInCloud: true, isSending: false, accountAvailable: true),
         SyncStatusDisplay(issue: .localSaveFailed, isInCloud: true, isSending: false, accountAvailable: true),
         SyncStatusDisplay(issue: .other("x"), isInCloud: true, isSending: false, accountAvailable: true),

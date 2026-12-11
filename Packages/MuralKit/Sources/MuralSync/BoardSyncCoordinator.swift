@@ -114,6 +114,8 @@ public enum SyncIssue: Equatable, Sendable {
     case readOnly
     /// O cartão passa do limite de um registro do iCloud e fica de fora até o conteúdo dele mudar.
     case recordTooLarge(UUID)
+    /// Não foi possível remover a localização detectada de uma foto ou vídeo antes do envio; o arquivo fica fora do iCloud.
+    case mediaLocationNotRemoved(String)
     /// O mural foi gravado por um app mais novo: nada é enviado até este app ser atualizado.
     case needsNewerApp
     /// O que chegou do iCloud não pôde ser gravado neste Mac; o mural será buscado de novo inteiro.
@@ -797,7 +799,7 @@ public actor BoardSyncCoordinator {
         if let issue = sendIssues[id] { return issue }
         if let itemID = oversizedCards[id]?.keys.min(by: { $0.uuidString < $1.uuidString }) { return .recordTooLarge(itemID) }
         if let title = unsendableMedia[id]?.min(by: { $0.key < $1.key })?.value {
-            return .other("“\(title)” não foi para o iCloud: não foi possível tirar a localização do arquivo.")
+            return .mediaLocationNotRemoved(title)
         }
         if let names = unreadableRecords[id], !names.isEmpty {
             return .other("registros ilegíveis ignorados: " + names.sorted().joined(separator: ", "))

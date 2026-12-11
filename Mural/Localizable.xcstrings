@@ -12,6 +12,35 @@
       },
       "shouldTranslate" : false
     },
+    "“%@” não foi para o iCloud: não foi possível tirar a localização do arquivo." : {
+      "comment" : "Aviso de sincronização quando a localização de uma foto ou vídeo não pôde ser removida; valor: título do cartão",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "„%@“ wurde nicht in iCloud geladen: Der Standort konnte nicht aus der Datei entfernt werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“%@” wasn’t uploaded to iCloud: location couldn’t be removed from the file."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“%@” no se subió a iCloud: no se pudo quitar la ubicación del archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "« %@ » n’a pas été envoyé vers iCloud : impossible de supprimer la localisation du fichier."
+          }
+        }
+      }
+    },
     "%@" : {
       "shouldTranslate" : false
     },

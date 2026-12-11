@@ -65,7 +65,8 @@ struct SyncStatusIndicatorTests {
     }
 
     @Test(arguments: [
-        SyncIssue.recordTooLarge(UUID()), .needsNewerApp, .localSaveFailed, .other("detalhe técnico"),
+        SyncIssue.recordTooLarge(UUID()), .mediaLocationNotRemoved("Viagem"), .needsNewerApp, .localSaveFailed,
+        .other("detalhe técnico"),
     ])
     func otherIssuesWarnWithOwnText(issue: SyncIssue) {
         let display = status(issue)
@@ -73,6 +74,13 @@ struct SyncStatusIndicatorTests {
         #expect(display.isWarning)
         #expect(!display.text.isEmpty)
         #expect(!display.text.contains("detalhe técnico"))
+    }
+
+    @Test func mediaLocationNotRemovedNamesTheCard() {
+        let display = status(.mediaLocationNotRemoved("Viagem"))
+        #expect(display.symbolName == "exclamationmark.icloud")
+        #expect(display.isWarning)
+        #expect(display.text == "“Viagem” não foi para o iCloud: não foi possível tirar a localização do arquivo.")
     }
 
     @Test func noAccountBeatsSendingAndIssuesAndSendingBeatsIssues() {
@@ -83,7 +91,8 @@ struct SyncStatusIndicatorTests {
 
     @Test func eachStateHasItsOwnText() {
         let issues: [SyncIssue?] = [
-            nil, .quotaExceeded, .readOnly, .recordTooLarge(UUID()), .needsNewerApp, .localSaveFailed, .awaitingFirstFetch, .other("x"),
+            nil, .quotaExceeded, .readOnly, .recordTooLarge(UUID()), .mediaLocationNotRemoved("Viagem"), .needsNewerApp,
+            .localSaveFailed, .awaitingFirstFetch, .other("x"),
         ]
         let texts =
             issues.map { status($0).text } + [

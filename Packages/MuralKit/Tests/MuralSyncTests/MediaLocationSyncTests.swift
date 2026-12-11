@@ -131,9 +131,7 @@ struct MediaLocationSyncTests {
         #expect(records.contains { $0.id.name == note.id.uuidString }, "o resto do lote não subiu")
         #expect(!(try await mac.coordinator.pendingChanges(for: mac.boardID)).contains(.save(recordID(name, of: mac))))
         #expect(try await mac.engine.sendChanges() == 0, "o vídeo voltou à fila")
-        #expect(
-            await mac.coordinator.issues()[mac.boardID]
-                == .other("“Viagem” não foi para o iCloud: não foi possível tirar a localização do arquivo."))
+        #expect(await mac.coordinator.issues()[mac.boardID] == .mediaLocationNotRemoved("Viagem"))
         #expect(copies(named: name, of: mac).isEmpty, "sobrou cópia crua fora de Items/")
         // O motor de verdade tira da fila o que não se monta de vez, como o cartão grande demais.
         let error = await #expect(throws: (any Error).self) { try await mac.coordinator.record(for: recordID(name, of: mac)) }
