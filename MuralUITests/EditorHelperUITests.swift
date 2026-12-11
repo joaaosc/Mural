@@ -134,15 +134,16 @@ final class EditorHelperUITests: XCTestCase {
         let mural = launch()
         let editor = try helper()
 
+        let launched = HelperLocalization.system
         openEditorFromMenu(in: mural)
         XCTAssertTrue(editor.wait(for: .runningForeground, timeout: 15), "o auxiliar deveria abrir na frente")
-        let window = editor.windows[helperName].firstMatch
+        let window = editor.windows[launched.appName].firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 10), "a janela do auxiliar deveria abrir")
 
         // App próprio: política normal (Dock e ⌘-Tab), nome próprio e pacote dentro do Buvard.
         let running = NSRunningApplication.runningApplications(withBundleIdentifier: helperIdentifier).first
         XCTAssertEqual(running?.activationPolicy, .regular)
-        XCTAssertEqual(running?.localizedName, helperName)
+        XCTAssertEqual(running?.localizedName, launched.appName)
         XCTAssertTrue(
             running?.bundleURL?.path.hasSuffix("Buvard.app/Contents/Helpers/\(helperName).app") == true,
             "o auxiliar deveria rodar de dentro do Buvard: \(running?.bundleURL?.path ?? "sem caminho")")
@@ -150,14 +151,14 @@ final class EditorHelperUITests: XCTestCase {
         // O Dock mostra um item com o nome do auxiliar, ao lado do Buvard.
         let dock = XCUIApplication(bundleIdentifier: "com.apple.dock")
         let dockItems = dock.descendants(matching: .any)
-        let helperInDock = dockItems.matching(NSPredicate(format: "label == %@ OR title == %@", helperName, helperName))
+        let helperInDock = dockItems.matching(NSPredicate(format: "label == %@ OR title == %@", launched.appName, launched.appName))
         XCTAssertTrue(helperInDock.firstMatch.waitForExistence(timeout: 5), "o Dock deveria ter o item do auxiliar")
 
         // Menus próprios do auxiliar: o do app com o nome dele, e Formatar com o negrito e o itálico do editor.
         let menuTitles = editor.menuBars.menuBarItems.allElementsBoundByIndex.map(\.title)
         attachText(menuTitles.joined(separator: "\n"), "Menus do auxiliar")
-        XCTAssertTrue(menuTitles.contains(helperName), "o menu do app deveria ter o nome do auxiliar: \(menuTitles)")
-        XCTAssertTrue(menuTitles.contains("Formatar"), "o auxiliar deveria ter o menu Formatar: \(menuTitles)")
+        XCTAssertTrue(menuTitles.contains(launched.appName), "o menu do app deveria ter o nome do auxiliar: \(menuTitles)")
+        XCTAssertTrue(menuTitles.contains(launched.formatMenu), "o auxiliar deveria ter o menu Formatar: \(menuTitles)")
 
         // O editor completo: o campo, a contagem de palavras e a barra com "Colar no Mural…".
         XCTAssertTrue(window.descendants(matching: .any)["text-editor-window"].firstMatch.waitForExistence(timeout: 5))
@@ -166,10 +167,10 @@ final class EditorHelperUITests: XCTestCase {
         try skipIfTheHelperKeepsADraft(field)
         write("Visita à obra", in: editor, field: field)
         let count = window.descendants(matching: .any)["text-editor-word-count"].firstMatch
-        let threeWords = NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", "3 palavras", "3 palavras")
+        let threeWords = NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", launched.threeWords, launched.threeWords)
         let counted = XCTNSPredicateExpectation(predicate: threeWords, object: count)
         XCTAssertEqual(XCTWaiter.wait(for: [counted], timeout: 5), .completed, "a contagem acompanha o texto")
-        XCTAssertTrue(window.buttons["Colar no Mural…"].firstMatch.exists, "o botão Colar no Mural… está na barra")
+        XCTAssertTrue(window.buttons[launched.pasteButton].firstMatch.exists, "o botão Colar no Mural… está na barra")
         attachScreen("Editor do Buvard com o editor completo")
 
         // Abrir de novo pelo Buvard traz o mesmo auxiliar para a frente, com o texto: nunca uma segunda cópia.
@@ -188,11 +189,12 @@ final class EditorHelperUITests: XCTestCase {
         let mural = launch()
         let editor = try helper()
 
+        let launched = HelperLocalization.system
         openEditorFromMenu(in: mural)
         XCTAssertTrue(editor.wait(for: .runningForeground, timeout: 15), "o auxiliar deveria abrir na frente")
-        let window = editor.windows[helperName].firstMatch
-        XCTAssertTrue(window.waitForExistence(timeout: 10))
-        let field = window.textViews.firstMatch
+        let launchedWindow = editor.windows[launched.appName].firstMatch
+        XCTAssertTrue(launchedWindow.waitForExistence(timeout: 10))
+        let field = launchedWindow.textViews.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         try skipIfTheHelperKeepsADraft(field)
         // Sem "c" minúsculo: a digitação simulada deste Mac perde essa letra nos campos de texto (visto também na busca e na legenda
@@ -211,18 +213,21 @@ final class EditorHelperUITests: XCTestCase {
 
         // Aberto de novo, sozinho (o Buvard continua fechado): o texto da vez anterior voltou.
         launchAlone(editor)
+        let window = editor.windows[helperName].firstMatch
+        let reopenedField = window.textViews.firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 10), "a janela do auxiliar abre de novo")
-        XCTAssertTrue(fieldShows("Ligar para a Bia às 15h", field), "o texto voltou: \(field.value as? String ?? "sem valor")")
+        XCTAssertTrue(
+            fieldShows("Ligar para a Bia às 15h", reopenedField), "o texto voltou: \(reopenedField.value as? String ?? "sem valor")")
         attachScreen("Auxiliar com o texto de volta")
 
         // Sem texto, nada fica guardado: a abertura seguinte é em branco.
-        closeEmpty(editor, field: field)
+        closeEmpty(editor, field: reopenedField)
         XCTAssertTrue(editor.wait(for: .notRunning, timeout: 10), "o auxiliar sai por ⌘Q, sem perguntar")
         launchAlone(editor)
         XCTAssertTrue(window.waitForExistence(timeout: 10))
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        XCTAssertEqual((field.value as? String) ?? "", "", "esvaziar o campo apaga o rascunho guardado")
-        closeEmpty(editor, field: field)
+        XCTAssertTrue(reopenedField.waitForExistence(timeout: 5))
+        XCTAssertEqual((reopenedField.value as? String) ?? "", "", "esvaziar o campo apaga o rascunho guardado")
+        closeEmpty(editor, field: reopenedField)
     }
 
     /// Ida e volta: o texto escrito no auxiliar vai ao Buvard por "Colar no Mural…", a galeria do Buvard cola num mural escolhido e o
@@ -232,9 +237,10 @@ final class EditorHelperUITests: XCTestCase {
         let mural = launch()
         let editor = try helper()
 
+        let launched = HelperLocalization.system
         openEditorFromMenu(in: mural)
         XCTAssertTrue(editor.wait(for: .runningForeground, timeout: 15), "o auxiliar deveria abrir na frente")
-        let window = editor.windows[helperName].firstMatch
+        let window = editor.windows[launched.appName].firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 10))
         let field = window.textViews.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
@@ -259,20 +265,25 @@ final class EditorHelperUITests: XCTestCase {
 
         let galleryStatus = mural.descendants(matching: .any)["paste-destination-status"].firstMatch
         XCTAssertTrue(galleryStatus.waitForExistence(timeout: 10), "o resultado do colar aparece no Mural")
-        let pasted = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Colado em", "Colado em")
+        let pastedInBoard = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Colado em", "Colado em")
         XCTAssertEqual(
-            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: pasted, object: galleryStatus)], timeout: 10), .completed,
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: pastedInBoard, object: galleryStatus)], timeout: 10), .completed,
             "o cartão entrou no mural")
         let board = (galleryStatus.label.isEmpty ? galleryStatus.value as? String : galleryStatus.label) ?? ""
 
         // O recibo chega ao auxiliar: a etiqueta diz o mesmo mural, e o texto continua no editor.
         let helperStatus = window.descendants(matching: .any)["editor-paste-status"].firstMatch
+        let pastedInHelper = NSPredicate(
+            format: "label CONTAINS %@ OR value CONTAINS %@", launched.pastedPrefix, launched.pastedPrefix)
         XCTAssertEqual(
-            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: pasted, object: helperStatus)], timeout: 10), .completed,
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: pastedInHelper, object: helperStatus)], timeout: 10), .completed,
             "o auxiliar diz onde o texto foi colado")
         let helperSays = (helperStatus.label.isEmpty ? helperStatus.value as? String : helperStatus.label) ?? ""
         attachText("Mural: \(board)\nAuxiliar: \(helperSays)", "Resultado do colar")
-        XCTAssertTrue(board.contains(helperSays) || helperSays.contains(board), "os dois falam do mesmo mural")
+        let helperBoardName = launched.pastedBoardName(from: helperSays)
+        XCTAssertTrue(
+            !helperBoardName.isEmpty && board.contains(helperBoardName),
+            "os dois falam do mesmo mural: mural=\(board) auxiliar=\(helperSays)")
         XCTAssertEqual(field.value as? String, "Comprar pão", "o texto continua no editor")
         attachScreen("Auxiliar com o recibo do colar")
 
@@ -291,9 +302,10 @@ final class EditorHelperUITests: XCTestCase {
         let mural = launch()
         let editor = try helper()
 
+        let launched = HelperLocalization.system
         openEditorFromMenu(in: mural)
         XCTAssertTrue(editor.wait(for: .runningForeground, timeout: 15), "o auxiliar deveria abrir na frente")
-        let window = editor.windows[helperName].firstMatch
+        let window = editor.windows[launched.appName].firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 10))
         let field = window.textViews.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
@@ -314,7 +326,8 @@ final class EditorHelperUITests: XCTestCase {
         mural.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(gallery.waitForNonExistence(timeout: 10), "Esc fecha a galeria")
         let helperStatus = window.descendants(matching: .any)["editor-paste-status"].firstMatch
-        let cancelled = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Cancelado no Buvard", "Cancelado no Buvard")
+        let cancelled = NSPredicate(
+            format: "label CONTAINS %@ OR value CONTAINS %@", launched.cancelledInBuvard, launched.cancelledInBuvard)
         XCTAssertEqual(
             XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: cancelled, object: helperStatus)], timeout: 10), .completed,
             "o auxiliar diz que o colar foi cancelado")

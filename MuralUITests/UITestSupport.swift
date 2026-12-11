@@ -77,3 +77,66 @@ extension XCUIApplication {
         return item
     }
 }
+
+/// Textos esperados do `Editor do Buvard.app` quando aberto pelo Buvard via `NSWorkspace`: o sandbox impede repassar
+/// `-AppleLanguages`, então o auxiliar usa o idioma preferido do macOS (que pode ser inglês num Mac em inglês mesmo com o Buvard
+/// aberto em português pelos testes).
+struct HelperLocalization {
+    let appName: String
+    let formatMenu: String
+    let pasteButton: String
+    let threeWords: String
+    let pastedPrefix: String
+    let pastedSuffix: String
+    let cancelledInBuvard: String
+
+    /// Idioma que o auxiliar escolhe ao abrir pelo `NSWorkspace` neste Mac. Lê o domínio persistente do auxiliar ou o global do
+    /// macOS (não `Locale.preferredLanguages` do runner, que recebe `-AppleLanguages (pt-BR)` do esquema de testes).
+    static var system: HelperLocalization {
+        let helperDomain = UserDefaults.standard.persistentDomain(forName: "com.joaocosta.Mural.Editor")
+        let globalDomain = UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)
+        let preferred =
+            (helperDomain?["AppleLanguages"] as? [String])
+            ?? (globalDomain?["AppleLanguages"] as? [String])
+            ?? Locale.preferredLanguages
+        let chosen =
+            Bundle.preferredLocalizations(
+                from: ["pt-BR", "en", "es", "de", "fr"],
+                forPreferences: preferred
+            ).first ?? "en"
+        switch chosen {
+        case "pt-BR":
+            return HelperLocalization(
+                appName: "Editor do Buvard", formatMenu: "Formatar", pasteButton: "Colar no Mural…",
+                threeWords: "3 palavras", pastedPrefix: "Colado em ", pastedSuffix: "",
+                cancelledInBuvard: "Cancelado no Buvard")
+        case "es":
+            return HelperLocalization(
+                appName: "Editor de Buvard", formatMenu: "Formato", pasteButton: "Pegar en tablero…",
+                threeWords: "3 palabras", pastedPrefix: "Pegado en ", pastedSuffix: "",
+                cancelledInBuvard: "Cancelado en Buvard")
+        case "de":
+            return HelperLocalization(
+                appName: "Buvard-Editor", formatMenu: "Format", pasteButton: "In Board einfügen…",
+                threeWords: "3 Wörter", pastedPrefix: "In ", pastedSuffix: " eingefügt",
+                cancelledInBuvard: "In Buvard abgebrochen")
+        case "fr":
+            return HelperLocalization(
+                appName: "Éditeur Buvard", formatMenu: "Format", pasteButton: "Coller dans le tableau…",
+                threeWords: "3 mots", pastedPrefix: "Collé dans ", pastedSuffix: "",
+                cancelledInBuvard: "Annulé dans Buvard")
+        default:
+            return HelperLocalization(
+                appName: "Buvard Editor", formatMenu: "Format", pasteButton: "Paste to Board…",
+                threeWords: "3 words", pastedPrefix: "Pasted to ", pastedSuffix: "",
+                cancelledInBuvard: "Canceled in Buvard")
+        }
+    }
+
+    func pastedBoardName(from status: String) -> String {
+        var text = status.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !pastedPrefix.isEmpty, text.hasPrefix(pastedPrefix) { text.removeFirst(pastedPrefix.count) }
+        if !pastedSuffix.isEmpty, text.hasSuffix(pastedSuffix) { text.removeLast(pastedSuffix.count) }
+        return text
+    }
+}

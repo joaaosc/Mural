@@ -113,13 +113,14 @@ final class MenuBarPanelUITests: XCTestCase {
         XCTAssertTrue(option.waitForExistence(timeout: 5), "a linha do editor está à vista, sem precisar do Tab")
         option.click()
 
+        let launched = HelperLocalization.system
         XCTAssertTrue(editor.wait(for: .runningForeground, timeout: 15), "o Editor do Buvard deveria abrir na frente")
         XCTAssertTrue(coverflow.waitForNonExistence(timeout: 10), "o painel fecha ao abrir o editor")
-        let window = editor.windows["Editor do Buvard"].firstMatch
-        XCTAssertTrue(window.waitForExistence(timeout: 10), "a janela do editor se chama Editor do Buvard")
+        let window = editor.windows[launched.appName].firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 10), "a janela do editor se chama \(launched.appName)")
         XCTAssertTrue(window.descendants(matching: .any)["text-editor-window"].firstMatch.exists, "com o editor de texto")
         XCTAssertTrue(window.descendants(matching: .any)["text-editor-word-count"].firstMatch.exists)
-        XCTAssertTrue(window.buttons["Colar no Mural…"].firstMatch.exists, "o botão Colar no Mural… está na barra")
+        XCTAssertTrue(window.buttons[launched.pasteButton].firstMatch.exists, "o botão \(launched.pasteButton) está na barra")
         XCTAssertTrue(editor.menuBars.firstMatch.exists, "com o editor na frente, o menu da barra é o dele")
         let text = window.textViews.firstMatch.value as? String ?? ""
         XCTAssertTrue(text.isEmpty, "o editor abre vazio: \(text)")
@@ -151,9 +152,10 @@ final class MenuBarPanelUITests: XCTestCase {
         let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: row)
         XCTAssertEqual(XCTWaiter().wait(for: [selected], timeout: 5), .completed, "Tab deveria realçar a linha do editor")
 
+        let launched = HelperLocalization.system
         app.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(editorApp.wait(for: .runningForeground, timeout: 15), "Return na linha realçada deveria abrir o Editor do Buvard")
-        let editor = editorApp.windows["Editor do Buvard"].firstMatch.descendants(matching: .any)["text-editor-window"].firstMatch
+        let editor = editorApp.windows[launched.appName].firstMatch.descendants(matching: .any)["text-editor-window"].firstMatch
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "com o editor de texto")
         XCTAssertTrue(coverflow.waitForNonExistence(timeout: 10), "o painel fecha ao abrir o editor")
 

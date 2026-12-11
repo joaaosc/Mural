@@ -69,6 +69,7 @@ private struct LocaleSpec {
     let language: String
     let locale: String
     let doubleStrings: Bool
+    let sampleDraftTitle: String
     let muralsMode: String
     let drawMode: String
     let diagramsMode: String
@@ -78,31 +79,37 @@ private struct LocaleSpec {
 
     static let pseudo = LocaleSpec(
         code: "pseudo", language: "pt-BR", locale: "pt_BR", doubleStrings: true,
+        sampleDraftTitle: "Rascunho de exemplo",
         muralsMode: "Murais", drawMode: "Desenhar", diagramsMode: "Diagramas",
         generalTab: "Geral", panelTab: "Painel", welcomeMenu: "Boas-vindas ao Buvard"
     )
     static let ptBR = LocaleSpec(
         code: "pt-BR", language: "pt-BR", locale: "pt_BR", doubleStrings: false,
+        sampleDraftTitle: "Rascunho de exemplo",
         muralsMode: "Murais", drawMode: "Desenhar", diagramsMode: "Diagramas",
         generalTab: "Geral", panelTab: "Painel", welcomeMenu: "Boas-vindas ao Buvard"
     )
     static let en = LocaleSpec(
         code: "en", language: "en", locale: "en_US", doubleStrings: false,
+        sampleDraftTitle: "Sample draft",
         muralsMode: "Boards", drawMode: "Draw", diagramsMode: "Diagrams",
         generalTab: "General", panelTab: "Panel", welcomeMenu: "Welcome to Buvard"
     )
     static let es = LocaleSpec(
         code: "es", language: "es", locale: "es_ES", doubleStrings: false,
+        sampleDraftTitle: "Borrador de ejemplo",
         muralsMode: "Tableros", drawMode: "Dibujar", diagramsMode: "Diagramas",
         generalTab: "General", panelTab: "Panel", welcomeMenu: "Te damos la bienvenida a Buvard"
     )
     static let de = LocaleSpec(
         code: "de", language: "de", locale: "de_DE", doubleStrings: false,
+        sampleDraftTitle: "Beispielentwurf",
         muralsMode: "Boards", drawMode: "Zeichnen", diagramsMode: "Diagramme",
         generalTab: "Allgemein", panelTab: "Panel", welcomeMenu: "Willkommen bei Buvard"
     )
     static let fr = LocaleSpec(
         code: "fr", language: "fr", locale: "fr_FR", doubleStrings: false,
+        sampleDraftTitle: "Brouillon d’exemple",
         muralsMode: "Tableaux", drawMode: "Dessiner", diagramsMode: "Diagrammes",
         generalTab: "Général", panelTab: "Panneau", welcomeMenu: "Bienvenue dans Buvard"
     )
@@ -119,7 +126,7 @@ private struct LocalizedTourFailure: Error {
 }
 
 private enum LocalizedUndo {
-    case nothing, muralsSidebarMode
+    case nothing, muralsSidebarMode, galleryFormat
     case escape(String)
 }
 
@@ -132,6 +139,8 @@ private final class LocalizedTour {
     let fullStress: Bool
     let app = XCUIApplication()
     private var summary: [String] = []
+    private var galleryFormatChanged = false
+    private var galleryWasList = false
 
     private var appearanceTag: String { dark ? "escuro" : "claro" }
     private var runTag: String { "l6-\(spec.code)-\(appearanceTag)" }
@@ -144,7 +153,10 @@ private final class LocalizedTour {
     }
 
     func run() {
-        test.addTeardownBlock { @MainActor in self.app.terminate() }
+        test.addTeardownBlock { @MainActor in
+            self.restoreGalleryFormat()
+            self.app.terminate()
+        }
 
         // Parte 1: mural localizado de boas-vindas, barra lateral, cartões, leitura, folhas e Ajustes.
         launch()
@@ -175,6 +187,25 @@ private final class LocalizedTour {
             let column = try appear("note-page-column", timeout: 8)
             try appear("detail-zoom-pill", timeout: 5)
             settle(column)
+        }
+        stop(23, "pdf-leitura") {
+            try onBoard()
+            let canvas = app.scrollViews["board-canvas"].firstMatch
+            canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.85)).click()
+            pause(0.2)
+            try pasteFile(Self.readingPDF())
+            let pdfCard = canvas.buttons
+                .matching(NSPredicate(format: "label CONTAINS 'Buvard-PDF'")).firstMatch
+            guard pdfCard.waitForExistence(timeout: 10) else { throw LocalizedTourFailure("⌘V com o PDF não criou o cartão") }
+            pdfCard.click()
+            try appear("detail-zoom-pill", timeout: 8)
+            let twoPages = app.buttons["detail-two-pages"].firstMatch
+            try wait("o PDF montado", timeout: 10) { twoPages.exists && twoPages.isEnabled }
+            try press("detail-panel-toggle")
+            let panel = try appear("reading-panel", timeout: 5)
+            try appear("reading-outline-row-2", timeout: 8)
+            settle(panel)
+            pause(0.5)
         }
         stop(5, "barra-desenhar", reset: false, undo: .muralsSidebarMode) {
             try setSidebar(open: true)
@@ -241,42 +272,29 @@ private final class LocalizedTour {
             try openSettings(tabIndex: 1, tabTitle: spec.panelTab, marker: "settings-menu-bar-icon")
             settle(settingsWindow)
         }
-        stop(23, "pdf-leitura") {
-            try onBoard()
-            try pasteFile(Self.readingPDF())
-            let pdfCard = app.scrollViews["board-canvas"].firstMatch.buttons
-                .matching(NSPredicate(format: "label CONTAINS 'Buvard-PDF'")).firstMatch
-            guard pdfCard.waitForExistence(timeout: 10) else { throw LocalizedTourFailure("⌘V com o PDF não criou o cartão") }
-            pdfCard.click()
-            try appear("detail-zoom-pill", timeout: 8)
-            let twoPages = app.buttons["detail-two-pages"].firstMatch
-            try wait("o PDF montado", timeout: 10) { twoPages.exists && twoPages.isEnabled }
-            try press("detail-panel-toggle")
-            let panel = try appear("reading-panel", timeout: 5)
-            try appear("reading-outline-row-2", timeout: 8)
-            settle(panel)
-            pause(0.5)
-        }
         finish(part: "principal")
 
         // Parte 2: galeria com 6 murais (grade e, no estresse de pseudo-idioma, lista).
         launch(boards: 6)
-        stop(24, "galeria-grade", reset: false) {
+        stop(24, "galeria-grade", reset: false, undo: fullStress ? .nothing : .galleryFormat) {
             try appear("board-gallery", timeout: 15)
             let list = element("gallery-list")
             guard list.waitForExistence(timeout: 10) else { throw LocalizedTourFailure("botões de formato da galeria ausentes") }
-            if Self.isOn(list) {
+            galleryWasList = Self.isOn(list)
+            if galleryWasList {
                 element("gallery-grid").click()
+                galleryFormatChanged = true
                 try wait("a grade ligada") { !Self.isOn(list) }
             }
             try wait("murais na galeria", timeout: 10) { galleryCells.firstMatch.exists }
             settle(galleryCells.firstMatch)
         }
         if fullStress {
-            stop(25, "galeria-lista", reset: false) {
+            stop(25, "galeria-lista", reset: false, undo: .galleryFormat) {
                 let list = element("gallery-list")
                 guard list.waitForExistence(timeout: 10) else { throw LocalizedTourFailure("botão de lista da galeria ausente") }
                 list.click()
+                galleryFormatChanged = true
                 try wait("a lista ligada") { Self.isOn(list) }
                 try wait("murais na galeria", timeout: 10) { galleryCells.firstMatch.exists }
                 settle(galleryCells.firstMatch)
@@ -337,8 +355,20 @@ private final class LocalizedTour {
         switch action {
         case .nothing: break
         case .muralsSidebarMode: _ = try? chooseSidebarMode(index: 0, title: spec.muralsMode)
+        case .galleryFormat: restoreGalleryFormat()
         case .escape(let identifier): escape(closing: identifier)
         }
+    }
+
+    private func restoreGalleryFormat() {
+        guard galleryFormatChanged, app.state != .notRunning else { return }
+        let list = element("gallery-list")
+        guard list.exists else { return }
+        if Self.isOn(list) != galleryWasList {
+            element(galleryWasList ? "gallery-list" : "gallery-grid").click()
+            _ = try? wait("o formato da galeria restaurado", timeout: 5) { Self.isOn(list) == galleryWasList }
+        }
+        if Self.isOn(list) == galleryWasList { galleryFormatChanged = false }
     }
 
     private func capture(_ number: Int, _ name: String, settings: Bool, failed: Bool) {
@@ -391,7 +421,9 @@ private final class LocalizedTour {
     }
 
     private func openLocalizedSample() throws {
-        try appear("welcome-draft-entry", timeout: 15).click()
+        let entry = try appear("welcome-draft-entry", timeout: 15)
+        try verifyEffectiveLocale(using: entry)
+        entry.click()
         let canvas = app.scrollViews["board-canvas"].firstMatch
         guard canvas.waitForExistence(timeout: 15) else { throw LocalizedTourFailure("o mural localizado não abriu") }
         try wait("os cartões do mural localizado", timeout: 15) {
@@ -400,10 +432,35 @@ private final class LocalizedTour {
         settle(canvas)
     }
 
+    /// Confirma que o idioma (ou a duplicação de `-NSDoubleLocalizedStrings YES`) realmente entrou em vigor antes das capturas.
+    private func verifyEffectiveLocale(using draftEntry: XCUIElement) throws {
+        let label = draftEntry.label
+        if spec.doubleStrings {
+            let parts = label.components(separatedBy: spec.sampleDraftTitle)
+            guard parts.count >= 3 else {
+                throw LocalizedTourFailure(
+                    "pseudo-idioma não duplicou o texto (esperava “\(spec.sampleDraftTitle)” duas vezes, veio “\(label)”)"
+                )
+            }
+        } else {
+            guard label.contains(spec.sampleDraftTitle) else {
+                throw LocalizedTourFailure(
+                    "idioma \(spec.code) não entrou em vigor (esperava “\(spec.sampleDraftTitle)”, veio “\(label)”)"
+                )
+            }
+        }
+    }
+
     private func onBoard() throws {
         try setSidebar(open: false)
         let canvas = app.scrollViews["board-canvas"].firstMatch
         guard canvas.waitForExistence(timeout: 5) else { throw LocalizedTourFailure("o mural não está à vista") }
+        guard !settingsWindow.exists, !app.sheets.firstMatch.exists, !app.popovers.firstMatch.exists else {
+            throw LocalizedTourFailure("sobreposição ainda aberta ao tentar voltar ao mural raiz")
+        }
+        guard !app.buttons["floating-back-button"].firstMatch.exists, !element("detail-zoom-pill").exists else {
+            throw LocalizedTourFailure("o app ainda está dentro de pasta ou página, não no mural raiz")
+        }
     }
 
     private func boardCards() throws -> [XCUIElement] {
@@ -429,27 +486,28 @@ private final class LocalizedTour {
     }
 
     private func chooseSidebarMode(index: Int, title: String) throws {
-        let containsTitle = NSPredicate(format: "label CONTAINS %@", title)
         let picker = element("sidebar-mode")
         guard picker.waitForExistence(timeout: 5) else { throw LocalizedTourFailure("o seletor da barra lateral não existe") }
-        let radio = picker.radioButtons.matching(containsTitle).firstMatch
-        if radio.exists {
-            radio.click()
-            return
-        }
-        let button = picker.buttons.matching(containsTitle).firstMatch
-        if button.exists {
-            button.click()
-            return
-        }
+        // Prefere o índice direto no seletor `sidebar-mode` (independente de idioma); só recorre ao texto se o índice não existir.
         let indexedRadio = picker.radioButtons.element(boundBy: index)
         if indexedRadio.exists {
             indexedRadio.click()
             return
         }
         let indexedButton = picker.buttons.element(boundBy: index)
-        guard indexedButton.exists else { throw LocalizedTourFailure("segmento \(index) (\(title)) não encontrado") }
-        indexedButton.click()
+        if indexedButton.exists {
+            indexedButton.click()
+            return
+        }
+        let containsTitle = NSPredicate(format: "label CONTAINS %@", title)
+        let radio = picker.radioButtons.matching(containsTitle).firstMatch
+        if radio.exists {
+            radio.click()
+            return
+        }
+        let button = picker.buttons.matching(containsTitle).firstMatch
+        guard button.exists else { throw LocalizedTourFailure("segmento \(index) (\(title)) não encontrado") }
+        button.click()
     }
 
     private func openWelcomeSheet() throws {
@@ -460,6 +518,9 @@ private final class LocalizedTour {
 
         var helpMenu = app.menuBars.menuBarItems.containing(.menuItem, identifier: "help-welcome").firstMatch
         if !helpMenu.waitForExistence(timeout: 2) {
+            helpMenu = app.menuBars.menuBarItems.containing(.menuItem, identifier: spec.welcomeMenu).firstMatch
+        }
+        if !helpMenu.waitForExistence(timeout: 1) {
             let count = app.menuBars.menuBarItems.count
             guard count > 0 else { throw LocalizedTourFailure("nenhum menu na barra") }
             helpMenu = app.menuBars.menuBarItems.element(boundBy: count - 1)
@@ -467,14 +528,17 @@ private final class LocalizedTour {
         try wait("o menu Ajuda no topo da tela", timeout: 5) { helpMenu.isHittable }
         helpMenu.click()
 
-        let item = app.menuItems.matching(
-            NSPredicate(format: "identifier == 'help-welcome' OR title CONTAINS %@", spec.welcomeMenu)
-        ).firstMatch
-        guard item.waitForExistence(timeout: 5) else {
+        let byIdentifier = app.menuItems["help-welcome"].firstMatch
+        if byIdentifier.waitForExistence(timeout: 2) {
+            byIdentifier.click()
+            return
+        }
+        let byTitle = app.menuItems.matching(NSPredicate(format: "title CONTAINS %@", spec.welcomeMenu)).firstMatch
+        guard byTitle.waitForExistence(timeout: 3) else {
             app.typeKey(.escape, modifierFlags: [])
             throw LocalizedTourFailure("item de boas-vindas ausente no menu Ajuda")
         }
-        item.click()
+        byTitle.click()
     }
 
     private func openAppSource(_ rawValue: String) throws {
@@ -494,13 +558,13 @@ private final class LocalizedTour {
             app.typeKey(",", modifierFlags: .command)
             guard settingsWindow.waitForExistence(timeout: 10) else { throw LocalizedTourFailure("a janela de Ajustes não abriu") }
         }
-        let predicate = NSPredicate(
-            format: "(label CONTAINS %@ OR title CONTAINS %@) AND elementType != %d",
-            tabTitle, tabTitle, XCUIElement.ElementType.staticText.rawValue
-        )
-        var tabButton = settingsWindow.descendants(matching: .any).matching(predicate).firstMatch
-        if !tabButton.waitForExistence(timeout: 2) {
-            tabButton = settingsWindow.toolbars.firstMatch.buttons.element(boundBy: tabIndex)
+        let toolbarButtons = settingsWindow.toolbars.firstMatch.buttons
+        var tabButton = toolbarButtons.element(boundBy: tabIndex)
+        if !tabButton.waitForExistence(timeout: 3) {
+            tabButton =
+                toolbarButtons.matching(
+                    NSPredicate(format: "label CONTAINS %@ OR title CONTAINS %@", tabTitle, tabTitle)
+                ).firstMatch
         }
         guard tabButton.waitForExistence(timeout: 5) else { throw LocalizedTourFailure("a aba \(tabTitle) dos Ajustes não existe") }
         tabButton.click()
@@ -508,33 +572,49 @@ private final class LocalizedTour {
     }
 
     private func returnToBoard() {
-        dismiss(while: { settingsWindow.exists }, closeSettings)
-        dismiss(
+        if !dismiss("Ajustes", while: { settingsWindow.exists }, closeSettings) {
+            XCTFail("\(runTag): não foi possível fechar a janela de Ajustes ao voltar ao mural")
+        }
+        if !dismiss(
+            "folha/popover",
             while: {
                 app.sheets.firstMatch.exists || app.popovers.firstMatch.exists || element("welcome-sheet").exists
                     || element("tutorial-sheet").exists
             },
-            { app.typeKey(.escape, modifierFlags: []) })
-        dismiss(
+            { app.typeKey(.escape, modifierFlags: []) }
+        ) {
+            XCTFail("\(runTag): folha ou popover continuou aberto ao voltar ao mural")
+        }
+        if !dismiss(
+            "seleção",
             while: { element("selection-bar").exists },
             {
                 let cancel = app.buttons["selection-cancel"].firstMatch
                 if cancel.exists { cancel.click() } else { app.typeKey(.escape, modifierFlags: []) }
-            })
-        dismiss(
+            }
+        ) {
+            XCTFail("\(runTag): a barra de seleção continuou aberta ao voltar ao mural")
+        }
+        if !dismiss(
+            "pasta/página",
             while: { app.buttons["floating-back-button"].firstMatch.exists || element("detail-zoom-pill").exists },
             {
                 let back = app.buttons["floating-back-button"].firstMatch
                 if back.exists { back.click() } else { app.typeKey("[", modifierFlags: .command) }
-            })
+            }
+        ) {
+            XCTFail("\(runTag): pasta ou página continuou aberta ao voltar ao mural")
+        }
     }
 
-    private func dismiss(while isOpen: () -> Bool, _ close: () -> Void) {
+    @discardableResult
+    private func dismiss(_ what: String, while isOpen: () -> Bool, _ close: () -> Void) -> Bool {
         for _ in 0..<4 where isOpen() {
             close()
             let deadline = Date().addingTimeInterval(2)
             while isOpen(), Date() < deadline { pause(0.1) }
         }
+        return !isOpen()
     }
 
     private func closeSettings() {
@@ -610,10 +690,30 @@ private final class LocalizedTour {
         RunLoop.current.run(until: Date().addingTimeInterval(seconds))
     }
 
+    /// Cola o arquivo via ⌘V preservando o conteúdo anterior da área de transferência do Mac.
     private func pasteFile(_ url: URL) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.writeObjects([url as NSURL])
+        let pasteboard = NSPasteboard.general
+        let savedItems: [[NSPasteboard.PasteboardType: Data]] = (pasteboard.pasteboardItems ?? []).map { item in
+            var snapshot: [NSPasteboard.PasteboardType: Data] = [:]
+            for type in item.types {
+                if let data = item.data(forType: type) { snapshot[type] = data }
+            }
+            return snapshot
+        }
+        pasteboard.clearContents()
+        pasteboard.writeObjects([url as NSURL])
         app.typeKey("v", modifierFlags: .command)
+        pause(0.4)
+        pasteboard.clearContents()
+        if !savedItems.isEmpty {
+            let restored = savedItems.compactMap { snapshot -> NSPasteboardItem? in
+                guard !snapshot.isEmpty else { return nil }
+                let item = NSPasteboardItem()
+                for (type, data) in snapshot { item.setData(data, forType: type) }
+                return item
+            }
+            if !restored.isEmpty { pasteboard.writeObjects(restored) }
+        }
     }
 
     private static func isOn(_ button: XCUIElement) -> Bool {
