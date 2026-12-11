@@ -1082,6 +1082,21 @@ private struct LoadedRootView: View {
                             isCanvasFocused = true
                         }
                     )
+                } else {
+                    // Se o texto livre sumir durante a edição (ex.: apagado por outro Mac via iCloud), fecha a folha automaticamente
+                    // em vez de deixar a pessoa presa diante de uma folha vazia.
+                    VStack(spacing: 12) {
+                        Button("Fechar") {
+                            freeTextEditor = nil
+                            isCanvasFocused = true
+                        }
+                        .keyboardShortcut(.cancelAction)
+                    }
+                    .padding()
+                    .task {
+                        freeTextEditor = nil
+                        isCanvasFocused = true
+                    }
                 }
             }
             .alert(

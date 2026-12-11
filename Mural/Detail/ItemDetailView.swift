@@ -208,6 +208,7 @@ private struct DetailTagsRow: View {
         .accessibilityLabel(CardAccessibilityValue.tagsText(tags))
         .accessibilityIdentifier("detail-tags")
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, onEdit)
         .accessibilityAction(named: "Editar etiquetas", onEdit)
     }
 }

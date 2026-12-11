@@ -442,7 +442,14 @@ struct BoardCanvasView: View {
             zoom.isInteractive = isEmpty
             paperLight.isCovered = !isEmpty
         }
-        .onChange(of: isDragging) { _, dragging in paperLight.isDragging = dragging }
+        .onChange(of: isDragging) { _, dragging in
+            paperLight.isDragging = dragging
+            if !dragging {
+                if storing == nil { drag = nil }
+                freeTextDrag = nil
+                resizing = nil
+            }
+        }
         .onChange(of: isMarqueeActive) { _, active in
             guard active else { return }
             folderFocus.exitTask?.cancel()
@@ -726,7 +733,9 @@ struct BoardCanvasView: View {
         DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.space))
             .updating($isDragging) { _, isDragging, _ in isDragging = true }
             .onChanged { value in
-                if let corner = resizeCorner(of: item, at: value.startLocation) {
+                if let corner = activeResizeCorner(for: .item(item.id))
+                    ?? (drag == nil ? resizeCorner(of: item, at: value.startLocation) : nil)
+                {
                     updateResize(.item(item.id), corner: corner, with: value)
                     return
                 }
@@ -771,7 +780,9 @@ struct BoardCanvasView: View {
                 drag = current
             }
             .onEnded { value in
-                if let corner = resizeCorner(of: item, at: value.startLocation) {
+                if let corner = activeResizeCorner(for: .item(item.id))
+                    ?? (drag == nil ? resizeCorner(of: item, at: value.startLocation) : nil)
+                {
                     endResize(.item(item.id), corner: corner, with: value)
                     return
                 }
@@ -844,14 +855,18 @@ struct BoardCanvasView: View {
         DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.space))
             .updating($isDragging) { _, isDragging, _ in isDragging = true }
             .onChanged { value in
-                if let corner = resizeCorner(of: freeText, at: value.startLocation) {
+                if let corner = activeResizeCorner(for: .freeText(freeText.id))
+                    ?? (freeTextDrag == nil ? resizeCorner(of: freeText, at: value.startLocation) : nil)
+                {
                     updateResize(.freeText(freeText.id), corner: corner, with: value)
                     return
                 }
                 freeTextDrag = FreeTextDrag(id: freeText.id, translation: value.translation)
             }
             .onEnded { value in
-                if let corner = resizeCorner(of: freeText, at: value.startLocation) {
+                if let corner = activeResizeCorner(for: .freeText(freeText.id))
+                    ?? (freeTextDrag == nil ? resizeCorner(of: freeText, at: value.startLocation) : nil)
+                {
                     endResize(.freeText(freeText.id), corner: corner, with: value)
                     return
                 }
@@ -859,17 +874,29 @@ struct BoardCanvasView: View {
                     x: freeText.position.x + value.translation.width,
                     y: freeText.position.y + value.translation.height
                 )
-                if let onFreeTextMove {
-                    onFreeTextMove(freeText.id, target)
-                } else {
-                    model.moveFreeText(freeText.id, to: target)
+                // Sem animação: o texto já está onde o ponteiro o deixou.
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) {
+                    if let onFreeTextMove {
+                        onFreeTextMove(freeText.id, target)
+                    } else {
+                        model.moveFreeText(freeText.id, to: target)
+                    }
+                    freeTextDrag = nil
                 }
-                freeTextDrag = nil
                 onCanvasChange(boardID, generation, zoom.confirmedWorkspace())
             }
     }
 
     // MARK: Redimensionar
+
+    /// O canto já capturado no início do redimensionamento deste alvo: se a seleção por ⌘ abrir durante o arrasto, soltar a alça
+    /// continua concluindo o tamanho ajustado pelo canto de partida.
+    private func activeResizeCorner(for target: ResizeDrag.Target) -> ResizeCorner? {
+        guard let resizing, resizing.target == target else { return nil }
+        return resizing.corner
+    }
 
     /// O canto de um post-it ou de uma foto que um arrasto começado em `point` (em pontos do mural) pegou, ou `nil` se ele só move.
     /// Com o seletor de ⌘ aberto não há canto, e o arrasto volta a mover.

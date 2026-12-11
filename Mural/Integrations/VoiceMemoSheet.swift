@@ -1,3 +1,4 @@
+import MuralKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -7,8 +8,14 @@ struct VoiceMemoSheet: View {
     let request: AppSourceRequest
     let onChooseFile: () -> Void
 
+    private final class SheetVisibility {
+        var isVisible = true
+    }
+
     @Environment(\.dismiss) private var dismiss
     @State private var errorMessage: String?
+    @State private var isReceiving = false
+    @State private var visibility = SheetVisibility()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var name: String { AppleAppCatalog.shared.displayName(for: .voiceMemos) }
@@ -50,6 +57,8 @@ struct VoiceMemoSheet: View {
             }
         }
         .integrationSheetSize()
+        .onAppear { visibility.isVisible = true }
+        .onDisappear { visibility.isVisible = false }
     }
 
     /// Tipo pelo conteúdo do arquivo, com a extensão como reserva. Vídeo com áudio (.mp4, .mov) não é áudio: fica de fora.
@@ -89,6 +98,7 @@ struct VoiceMemoSheet: View {
     }
 
     private func handleProviders(_ providers: [NSItemProvider]) -> Bool {
+        guard !isReceiving else { return false }
         guard session.acceptsNewContent else {
             fail(String(localized: "Este mural não aceita novos itens agora.", comment: "Erro quando o mural não pode receber conteúdo"))
             return false
@@ -97,14 +107,37 @@ struct VoiceMemoSheet: View {
         let anchor = request.anchor
         let animation: Animation? = reduceMotion ? nil : .smooth
         let session = session
+        let visibility = visibility
+        isReceiving = true
+        errorMessage = nil
         Task {
             let message = await PromisedAudioReceiver.receive(providers) { urls in
                 await session.importPasted(.files(urls), into: folder, anchor: anchor, animation: animation)
             }
-            if let message { fail(message) }
+            if visibility.isVisible { isReceiving = false }
+            Self.finishPromisedReceive(
+                message: message, isSheetVisible: visibility.isVisible,
+                showInSheet: { fail($0) },
+                dismissSheet: { dismiss() },
+                forwardToBoard: {
+                    session.model?.lastError = $0
+                    AccessibilityNotification.Announcement($0).post()
+                })
         }
-        dismiss()
         return true
+    }
+
+    /// Decide o fechamento ou o destino do erro depois que os arquivos prometidos terminam: com a folha aberta, mostra o erro nela
+    /// (e só fecha quando dá certo); se a pessoa já fechou a folha durante a entrega, encaminha a falha para o mural.
+    static func finishPromisedReceive(
+        message: String?, isSheetVisible: Bool, showInSheet: (String) -> Void, dismissSheet: () -> Void,
+        forwardToBoard: (String) -> Void
+    ) {
+        if let message {
+            if isSheetVisible { showInSheet(message) } else { forwardToBoard(message) }
+        } else if isSheetVisible {
+            dismissSheet()
+        }
     }
 
     private func fail(_ message: String) {

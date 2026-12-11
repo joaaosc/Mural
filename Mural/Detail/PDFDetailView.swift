@@ -30,6 +30,8 @@ struct PDFDetailView: View {
                         ProgressView("Carregando PDF…")
                             .padding(12)
                             .glassEffect(.regular, in: .rect(cornerRadius: 16))
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("Carregando PDF…")
                             .allowsHitTesting(false)
                     case .loaded:
                         EmptyView()

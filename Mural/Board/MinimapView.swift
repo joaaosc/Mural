@@ -85,12 +85,10 @@ struct MinimapView: View {
         let artwork = cache.artwork(for: model)
         let size = MinimapGeometry.frameSize(forContent: artwork.bounds)
         MinimapScene(
-            artwork: artwork, size: size, source: zoom.minimapViewport, frozen: frozenGeometry,
+            artwork: artwork, size: size, corner: Self.corner, source: zoom.minimapViewport, frozen: frozenGeometry,
             palette: MinimapPalette(colorScheme: colorScheme), zoom: zoom, hide: Self.hide
         )
         .frame(width: size.width, height: size.height)
-        .clipShape(.rect(cornerRadius: Self.corner))
-        .glassEffect(.regular, in: .rect(cornerRadius: Self.corner))
         .contentShape(.rect(cornerRadius: Self.corner))
         .gesture(navigation(artwork: artwork, size: size))
         .contextMenu { Button("Ocultar Minimapa", action: Self.hide) }
@@ -123,6 +121,7 @@ struct MinimapView: View {
 private struct MinimapScene: View {
     let artwork: MinimapArtwork
     let size: CGSize
+    let corner: CGFloat
     let source: MinimapViewport
     /// A geometria congelada durante um arrasto; `nil` fora dele.
     let frozen: MinimapGeometry?
@@ -141,7 +140,10 @@ private struct MinimapScene: View {
             }
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
-        // O estado vai no rótulo: o valor de um elemento que não é controle não chega ao XCUITest no macOS.
+        .clipShape(.rect(cornerRadius: corner))
+        .glassEffect(.regular, in: .rect(cornerRadius: corner))
+        // O elemento acessível fica por fora do vidro para não sumir do VoiceOver e do XCUITest. O estado vai no rótulo: o valor
+        // de um elemento que não é controle não chega ao XCUITest no macOS.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: accessibilityLabel(visible: visible)))
         // Sem papel o elemento único sai como "desconhecido"; é uma imagem do mural, com ações próprias.

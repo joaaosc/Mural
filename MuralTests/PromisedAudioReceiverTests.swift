@@ -51,4 +51,33 @@ struct PromisedAudioReceiverTests {
         #expect(!PromisedAudioReceiver.shouldAcceptPromisedAudio(hasAudio: true, hasFileURL: true))
         #expect(!PromisedAudioReceiver.shouldAcceptPromisedAudio(hasAudio: false, hasFileURL: false))
     }
+
+    @Test("Folha do Gravador só fecha quando a entrega termina sem erro, e encaminha erro ao mural se já fechou")
+    func voiceMemoSheetFinishRouting() {
+        var inSheet: String?
+        var dismissed = 0
+        var forwarded: String?
+
+        VoiceMemoSheet.finishPromisedReceive(
+            message: nil, isSheetVisible: true, showInSheet: { inSheet = $0 }, dismissSheet: { dismissed += 1 },
+            forwardToBoard: { forwarded = $0 })
+        #expect(inSheet == nil && dismissed == 1 && forwarded == nil)
+
+        VoiceMemoSheet.finishPromisedReceive(
+            message: "Falha", isSheetVisible: true, showInSheet: { inSheet = $0 }, dismissSheet: { dismissed += 1 },
+            forwardToBoard: { forwarded = $0 })
+        #expect(inSheet == "Falha" && dismissed == 1 && forwarded == nil)
+
+        inSheet = nil
+        VoiceMemoSheet.finishPromisedReceive(
+            message: "Falha tardia", isSheetVisible: false, showInSheet: { inSheet = $0 }, dismissSheet: { dismissed += 1 },
+            forwardToBoard: { forwarded = $0 })
+        #expect(inSheet == nil && dismissed == 1 && forwarded == "Falha tardia")
+
+        forwarded = nil
+        VoiceMemoSheet.finishPromisedReceive(
+            message: nil, isSheetVisible: false, showInSheet: { inSheet = $0 }, dismissSheet: { dismissed += 1 },
+            forwardToBoard: { forwarded = $0 })
+        #expect(inSheet == nil && dismissed == 1 && forwarded == nil)
+    }
 }
