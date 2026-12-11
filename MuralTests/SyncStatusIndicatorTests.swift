@@ -80,7 +80,10 @@ struct SyncStatusIndicatorTests {
         let display = status(.mediaLocationNotRemoved("Viagem"))
         #expect(display.symbolName == "exclamationmark.icloud")
         #expect(display.isWarning)
-        #expect(display.text == "“Viagem” não foi para o iCloud: não foi possível tirar a localização do arquivo.")
+        #expect(
+            display.text
+                == "“Viagem” não entrou na sincronização do iCloud: não foi possível tirar a localização do arquivo (cópias no iCloud Drive podem mantê-la)."
+        )
     }
 
     @Test func noAccountBeatsSendingAndIssuesAndSendingBeatsIssues() {

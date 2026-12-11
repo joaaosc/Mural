@@ -8,14 +8,41 @@ struct VoiceMemoSheet: View {
     let request: AppSourceRequest
     let onChooseFile: () -> Void
 
-    private final class SheetVisibility {
-        var isVisible = true
+    /// Guarda se a folha ainda está aberta e a tarefa de entrega em curso. Ao iniciar o fechamento (Cancelar, Escolher arquivo ou
+    /// `onDisappear`), fecha o estado na hora e cancela a entrega para não importar tarde nem tocar `@State` durante a saída.
+    final class ReceiveController {
+        private(set) var isOpen = true
+        private(set) var activeTask: Task<Void, Never>?
+        private var generation = 0
+
+        func reopen() {
+            isOpen = true
+        }
+
+        func start(_ body: @escaping () async -> Void) {
+            activeTask?.cancel()
+            generation &+= 1
+            let expected = generation
+            activeTask = Task {
+                await body()
+                if self.generation == expected {
+                    self.activeTask = nil
+                }
+            }
+        }
+
+        func beginClosing() {
+            isOpen = false
+            generation &+= 1
+            activeTask?.cancel()
+            activeTask = nil
+        }
     }
 
     @Environment(\.dismiss) private var dismiss
     @State private var errorMessage: String?
     @State private var isReceiving = false
-    @State private var visibility = SheetVisibility()
+    @State private var controller = ReceiveController()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var name: String { AppleAppCatalog.shared.displayName(for: .voiceMemos) }
@@ -46,8 +73,13 @@ struct VoiceMemoSheet: View {
             Divider()
             IntegrationSheetFooter(
                 addTitle: String(localized: "Escolher arquivo…", comment: "Botão que abre o painel de arquivos"),
-                addID: "voice-memo-choose", canAdd: true, onCancel: { dismiss() },
+                addID: "voice-memo-choose", canAdd: true,
+                onCancel: {
+                    controller.beginClosing()
+                    dismiss()
+                },
                 onAdd: {
+                    controller.beginClosing()
                     onChooseFile()
                     dismiss()
                 }
@@ -57,8 +89,8 @@ struct VoiceMemoSheet: View {
             }
         }
         .integrationSheetSize()
-        .onAppear { visibility.isVisible = true }
-        .onDisappear { visibility.isVisible = false }
+        .onAppear { controller.reopen() }
+        .onDisappear { controller.beginClosing() }
     }
 
     /// Tipo pelo conteúdo do arquivo, com a extensão como reserva. Vídeo com áudio (.mp4, .mov) não é áudio: fica de fora.
@@ -92,13 +124,14 @@ struct VoiceMemoSheet: View {
         let folder = request.folderID
         let anchor = request.anchor
         let animation: Animation? = reduceMotion ? nil : .smooth
+        controller.beginClosing()
         Task { await session.importPasted(.files(audio), into: folder, anchor: anchor, animation: animation) }
         dismiss()
         return true
     }
 
     private func handleProviders(_ providers: [NSItemProvider]) -> Bool {
-        guard !isReceiving else { return false }
+        guard !isReceiving, controller.isOpen else { return false }
         guard session.acceptsNewContent else {
             fail(String(localized: "Este mural não aceita novos itens agora.", comment: "Erro quando o mural não pode receber conteúdo"))
             return false
@@ -107,36 +140,45 @@ struct VoiceMemoSheet: View {
         let anchor = request.anchor
         let animation: Animation? = reduceMotion ? nil : .smooth
         let session = session
-        let visibility = visibility
+        let controller = controller
+        let previousBoardError = session.model?.lastError
         isReceiving = true
         errorMessage = nil
-        Task {
-            let message = await PromisedAudioReceiver.receive(providers) { urls in
-                await session.importPasted(.files(urls), into: folder, anchor: anchor, animation: animation)
+        controller.start {
+            let outcome = await PromisedAudioReceiver.receive(providers) { urls in
+                guard controller.isOpen, !Task.isCancelled else { return false }
+                return await session.importPasted(.files(urls), into: folder, anchor: anchor, animation: animation)
             }
-            if visibility.isVisible { isReceiving = false }
+            guard controller.isOpen else { return }
+            isReceiving = false
+            let freshBoardError = session.model?.lastError != previousBoardError ? session.model?.lastError : nil
             Self.finishPromisedReceive(
-                message: message, isSheetVisible: visibility.isVisible,
+                outcome: outcome, isSheetOpen: controller.isOpen, boardError: freshBoardError,
                 showInSheet: { fail($0) },
-                dismissSheet: { dismiss() },
-                forwardToBoard: {
-                    session.model?.lastError = $0
-                    AccessibilityNotification.Announcement($0).post()
+                dismissSheet: {
+                    controller.beginClosing()
+                    dismiss()
                 })
         }
         return true
     }
 
-    /// Decide o fechamento ou o destino do erro depois que os arquivos prometidos terminam: com a folha aberta, mostra o erro nela
-    /// (e só fecha quando dá certo); se a pessoa já fechou a folha durante a entrega, encaminha a falha para o mural.
+    /// Decide o fechamento ou o aviso depois que a entrega e a importação terminam: só fecha quando algum cartão foi criado; em
+    /// falha, mostra a mensagem na própria folha (ou o erro novo do mural, se a importação foi recusada) sem fechá-la.
     static func finishPromisedReceive(
-        message: String?, isSheetVisible: Bool, showInSheet: (String) -> Void, dismissSheet: () -> Void,
-        forwardToBoard: (String) -> Void
+        outcome: PromisedAudioReceiver.ReceiveOutcome, isSheetOpen: Bool, boardError: String?,
+        showInSheet: (String) -> Void, dismissSheet: () -> Void
     ) {
-        if let message {
-            if isSheetVisible { showInSheet(message) } else { forwardToBoard(message) }
-        } else if isSheetVisible {
+        guard isSheetOpen else { return }
+        switch outcome {
+        case .imported:
             dismissSheet()
+        case .cancelled:
+            break
+        case .failed(let message):
+            let text =
+                message ?? boardError ?? ErrorMessage.message(for: PromisedAudioReceiver.ReceiveError.stagingUnavailable)
+            showInSheet(text)
         }
     }
 

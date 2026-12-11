@@ -37,9 +37,9 @@ nonisolated struct SyncStatusDisplay: Equatable {
                 self.init(
                     "exclamationmark.icloud",
                     LocalizedStringResource(
-                        "“\(title)” não foi para o iCloud: não foi possível tirar a localização do arquivo.",
+                        "“\(title)” não entrou na sincronização do iCloud: não foi possível tirar a localização do arquivo (cópias no iCloud Drive podem mantê-la).",
                         comment:
-                            "Aviso de sincronização quando a localização de uma foto ou vídeo não pôde ser removida; valor: título do cartão"
+                            "Aviso de sincronização quando a localização de uma foto ou vídeo não pôde ser removida antes do envio pelo CloudKit; valor: título do cartão"
                     ),
                     isWarning: true)
             case .needsNewerApp:

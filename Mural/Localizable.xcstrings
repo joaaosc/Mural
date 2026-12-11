@@ -12,31 +12,31 @@
       },
       "shouldTranslate" : false
     },
-    "“%@” não foi para o iCloud: não foi possível tirar a localização do arquivo." : {
-      "comment" : "Aviso de sincronização quando a localização de uma foto ou vídeo não pôde ser removida; valor: título do cartão",
+    "“%@” não entrou na sincronização do iCloud: não foi possível tirar a localização do arquivo (cópias no iCloud Drive podem mantê-la)." : {
+      "comment" : "Aviso de sincronização quando a localização de uma foto ou vídeo não pôde ser removida antes do envio pelo CloudKit; valor: título do cartão",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "„%@“ wurde nicht in iCloud geladen: Der Standort konnte nicht aus der Datei entfernt werden."
+            "value" : "„%@“ wurde von der iCloud-Synchronisierung ausgeschlossen: Der Standort konnte nicht aus der Datei entfernt werden (Kopien in iCloud Drive können ihn behalten)."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“%@” wasn’t uploaded to iCloud: location couldn’t be removed from the file."
+            "value" : "“%@” wasn’t synced to iCloud: location couldn’t be removed from the file (copies in iCloud Drive may still keep it)."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“%@” no se subió a iCloud: no se pudo quitar la ubicación del archivo."
+            "value" : "“%@” no entró en la sincronización de iCloud: no se pudo quitar la ubicación del archivo (las copias en iCloud Drive pueden conservarla)."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "« %@ » n’a pas été envoyé vers iCloud : impossible de supprimer la localisation du fichier."
+            "value" : "« %@ » n’a pas été synchronisé avec iCloud : impossible de supprimer la localisation du fichier (les copies dans iCloud Drive peuvent la conserver)."
           }
         }
       }

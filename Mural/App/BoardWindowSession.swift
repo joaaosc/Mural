@@ -1258,27 +1258,31 @@ final class BoardWindowSession {
     /// Colar ou soltar: o conteúdo já foi lido; a cópia e a conversão rodam fora do Main
     /// Actor e o cartão entra depois, se a janela ainda for a mesma.
     /// Cada importação é uma entrada só do desfazer, mesmo com vários cartões: desfazer tira todos, e o arquivo deles fica
-    /// segurado para refazer devolvê-los.
+    /// segurado para refazer devolvê-los. Devolve `true` quando ao menos um cartão foi criado.
+    @discardableResult
     func importPasted(
         _ content: PasteboardImporter.Content,
         into folderID: UUID?,
         anchor: BoardPoint? = nil,
         animation: Animation?
-    ) async {
+    ) async -> Bool {
         switch content {
         case .files, .data, .imageNeedingConversion:
             // Cópia e conversão demoram: a sessão é dona da tarefa (faixa do topo, Cancelar, fechamento da janela). Quem chamou
             // espera o fim, porque a pasta de passagem de um arquivo prometido some quando o fecho volta. Recusada, o que a
             // pessoa copiou continua na área de transferência para colar de novo.
-            guard canEdit, !refusesImportWhileBusy() else { return }
+            guard canEdit, !refusesImportWhileBusy() else { return false }
+            final class ResultBox { var imported = false }
+            let box = ResultBox()
             startImport { [weak self] in
-                await self?.performPastedImport(content, into: folderID, anchor: anchor, animation: animation)
+                box.imported = await self?.performPastedImport(content, into: folderID, anchor: anchor, animation: animation) ?? false
                 self?.importProgress = nil
             }
             let task = photoImportTask
             await task?.value
+            return box.imported
         case .links, .text, .nothing:
-            await performPastedImport(content, into: folderID, anchor: anchor, animation: animation)
+            return await performPastedImport(content, into: folderID, anchor: anchor, animation: animation)
         }
     }
 
@@ -1287,8 +1291,8 @@ final class BoardWindowSession {
         into folderID: UUID?,
         anchor: BoardPoint?,
         animation: Animation?
-    ) async {
-        guard canEdit, let model else { return }
+    ) async -> Bool {
+        guard canEdit, let model else { return false }
         let prepared: BoardModel.PreparedImport
         switch content {
         case .files(let urls):
@@ -1315,7 +1319,7 @@ final class BoardWindowSession {
             guard let png = await PasteboardImporter.pngData(from: data) else {
                 model.lastError = String(
                     localized: "A imagem copiada não pôde ser lida.", comment: "Erro ao colar uma imagem que não pôde ser convertida")
-                return
+                return false
             }
             prepared = await model.prepareData(
                 png, fileExtension: "png", kind: .image, title: NoteImageMarkup.defaultAlt, parentID: folderID)
@@ -1328,7 +1332,7 @@ final class BoardWindowSession {
             }
             recordCreation(LocalizedStringResource("Importar Links"), items: Set(created.map(\.id)))
             captureBoardIfNeeded()
-            return
+            return !created.isEmpty
         case .text(let text):
             let created = withAnimation(animation) { model.importText(text, into: folderID, at: anchor) }
             if let created {
@@ -1339,14 +1343,14 @@ final class BoardWindowSession {
                     comment: "Erro ao colar um texto vazio ou só com espaços")
             }
             captureBoardIfNeeded()
-            return
+            return created != nil
         case .nothing:
             model.lastError = String(
                 localized: "Não há nada copiado que o Buvard aceite. Copie texto, uma imagem, arquivos ou um endereço.",
                 comment:
                     "Erro ao colar quando a área de transferência está vazia ou só tem tipos que o app não aceita; «Buvard» é o nome do app"
             )
-            return
+            return false
         }
         if let beforePastedImportCommit {
             await beforePastedImportCommit()
@@ -1354,7 +1358,7 @@ final class BoardWindowSession {
         // Cancelada (pela pessoa ou pelo fechamento da janela): tudo ou nada, como nas Fotos. A troca de aba não descarta.
         guard !Task.isCancelled, canEdit, self.model === model else {
             model.discard(prepared)
-            return
+            return false
         }
         let created = withAnimation(animation) {
             model.commit(prepared, into: folderID, at: anchor)
@@ -1364,6 +1368,7 @@ final class BoardWindowSession {
             announceImport(String(localized: "Importação concluída", comment: "Aviso falado quando uma importação termina"))
         }
         captureBoardIfNeeded()
+        return !created.isEmpty
     }
 
     // MARK: Imagens coladas em notas

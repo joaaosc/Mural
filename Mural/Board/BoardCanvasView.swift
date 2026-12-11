@@ -442,14 +442,7 @@ struct BoardCanvasView: View {
             zoom.isInteractive = isEmpty
             paperLight.isCovered = !isEmpty
         }
-        .onChange(of: isDragging) { _, dragging in
-            paperLight.isDragging = dragging
-            if !dragging {
-                if storing == nil { drag = nil }
-                freeTextDrag = nil
-                resizing = nil
-            }
-        }
+        .onChange(of: isDragging) { _, dragging in paperLight.isDragging = dragging }
         .onChange(of: isMarqueeActive) { _, active in
             guard active else { return }
             folderFocus.exitTask?.cancel()

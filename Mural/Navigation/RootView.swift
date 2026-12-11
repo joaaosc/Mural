@@ -606,10 +606,10 @@ private struct LoadedRootView: View {
         let animation = importAnimation
         let anchor = session.dropAnchor(localPoint: location)
         Task {
-            let message = await PromisedAudioReceiver.receive(providers) { urls in
+            let outcome = await PromisedAudioReceiver.receive(providers) { urls in
                 await session.importPasted(.files(urls), into: folder, anchor: anchor, animation: animation)
             }
-            if let message { AccessibilityNotification.Announcement(message).post() }
+            if case .failed(let message?) = outcome { AccessibilityNotification.Announcement(message).post() }
         }
         return true
     }
