@@ -136,15 +136,19 @@ struct MuralCommands: Commands {
                 .disabled(!(actions?.canExportImage ?? false))
             // Com várias notas marcadas só o Markdown vale (vira uma pasta); PDF e copiar seguem de uma nota só.
             let noteTargets = actions?.noteExportTargetIDs ?? []
-            Menu(noteTargets.count > 1 ? "Exportar Notas" : "Exportar Nota") {
-                Button("Markdown…") { actions?.exportNotes(noteTargets) }
-                Button("PDF…") { actions?.noteExportTargetID.map { actions?.exportNote($0, format: .pdf) } }
-                    .disabled(noteTargets.count != 1)
-                Divider()
-                Button("Copiar como Markdown") { actions?.noteExportTargetID.map { actions?.copyNoteAsMarkdown($0) } }
-                    .disabled(noteTargets.count != 1)
+            if noteTargets.isEmpty {
+                Button("Exportar Nota") {}
+                    .disabled(true)
+            } else {
+                Menu(noteTargets.count > 1 ? "Exportar Notas" : "Exportar Nota") {
+                    Button("Markdown…") { actions?.exportNotes(noteTargets) }
+                    Button("PDF…") { actions?.noteExportTargetID.map { actions?.exportNote($0, format: .pdf) } }
+                        .disabled(noteTargets.count != 1)
+                    Divider()
+                    Button("Copiar como Markdown") { actions?.noteExportTargetID.map { actions?.copyNoteAsMarkdown($0) } }
+                        .disabled(noteTargets.count != 1)
+                }
             }
-            .disabled(noteTargets.isEmpty)
             Button("Renomear Mural…", action: { actions?.rename() })
                 .disabled(!(actions?.canRename ?? false))
             // Os mesmos botões Favorito e Informações da barra da janela, com a mesma regra de habilitado (`MuralTabs+Toolbar`).
@@ -240,27 +244,31 @@ struct MuralCommands: Commands {
                 .disabled(!(actions?.canFilter ?? false))
                 // O mesmo destaque dos botões da barra, para quem a escondeu ou prefere o menu. Com a barra oculta, destacar pelo
                 // menu traz o grupo de volta enquanto o filtro durar (onde há filtro ativo, há controle à vista); a marca mostra o ligado.
-                Menu("Destacar") {
-                    ForEach(actions?.availableFilters ?? []) { option in
-                        Toggle(
-                            option.title, systemImage: option.symbol,
-                            isOn: Binding(get: { actions?.filter == option }, set: { _ in actions?.toggleFilter(option) }))
-                    }
-                    Divider()
-                    Menu("Cor") {
-                        ForEach(TagColor.allCases) { color in
+                if actions?.canFilter == true {
+                    Menu("Destacar") {
+                        ForEach(actions?.availableFilters ?? []) { option in
                             Toggle(
-                                color.displayName,
-                                isOn: Binding(
-                                    get: { actions?.colorFilter == color }, set: { _ in actions?.toggleColorFilter(color) }))
+                                option.title, systemImage: option.symbol,
+                                isOn: Binding(get: { actions?.filter == option }, set: { _ in actions?.toggleFilter(option) }))
                         }
                         Divider()
-                        Toggle(
-                            "Todas as Cores",
-                            isOn: Binding(get: { actions?.colorFilter == nil }, set: { _ in actions?.toggleColorFilter(nil) }))
+                        Menu("Cor") {
+                            ForEach(TagColor.allCases) { color in
+                                Toggle(
+                                    color.displayName,
+                                    isOn: Binding(
+                                        get: { actions?.colorFilter == color }, set: { _ in actions?.toggleColorFilter(color) }))
+                            }
+                            Divider()
+                            Toggle(
+                                "Todas as Cores",
+                                isOn: Binding(get: { actions?.colorFilter == nil }, set: { _ in actions?.toggleColorFilter(nil) }))
+                        }
                     }
+                } else {
+                    Button("Destacar") {}
+                        .disabled(true)
                 }
-                .disabled(!(actions?.canFilter ?? false))
             }
             Section {
                 // Só com um PDF ou um livro aberto: o painel (sumário e busca); as duas páginas, só no PDF.
@@ -339,26 +347,34 @@ struct MuralCommands: Commands {
             )
             .keyboardShortcut("m", modifiers: [.command, .shift])
             .disabled(!(actions?.canMark ?? false))
-            Menu("Cor") {
-                ForEach(TagColor.allCases) { color in
-                    Button(color.displayName) { actions?.colorMarked(color) }
+            if actions?.hasMarkedCards == true && actions?.canCreateContent == true {
+                Menu("Cor") {
+                    ForEach(TagColor.allCases) { color in
+                        Button(color.displayName) { actions?.colorMarked(color) }
+                    }
+                    Divider()
+                    Button("Remover Cor") { actions?.colorMarked(nil) }
                 }
-                Divider()
-                Button("Remover Cor") { actions?.colorMarked(nil) }
+            } else {
+                Button("Cor") {}
+                    .disabled(true)
             }
-            .disabled(!(actions?.hasMarkedCards ?? false) || !(actions?.canCreateContent ?? false))
             // Sem atalho: as combinações livres com L não dizem "ligar" a ninguém, e o menu basta para uma ação de dois cartões.
             Button("Ligar Marcados") { actions?.connectMarked() }
                 .disabled(!(actions?.canConnectMarked ?? false))
             // Os marcados também vão para uma pasta sem arrasto (VoiceOver, Controle por Voz); sem marcados ou sem pasta que os aceite
             // o item fica apagado.
             let folders = actions?.markedFolderDestinations ?? []
-            Menu("Mover Marcados para a Pasta") {
-                ForEach(folders) { folder in
-                    Button(folder.title) { actions?.moveMarked(to: folder) }
+            if folders.isEmpty {
+                Button("Mover Marcados para a Pasta") {}
+                    .disabled(true)
+            } else {
+                Menu("Mover Marcados para a Pasta") {
+                    ForEach(folders) { folder in
+                        Button(folder.title) { actions?.moveMarked(to: folder) }
+                    }
                 }
             }
-            .disabled(folders.isEmpty)
         }
         CommandMenu("Desenhar") {
             DrawMenuContent(actions: actions)
