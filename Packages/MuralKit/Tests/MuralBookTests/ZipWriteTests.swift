@@ -134,6 +134,24 @@ struct ZipWriteTests {
         }
     }
 
+    @Test func profundidadeExcessivaEhRecusadaAntesDeCriarOZip() throws {
+        try withTemporaryDirectory { root in
+            var folder = root.appendingPathComponent("Livro", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            for _ in 0..<65 {
+                folder = folder.appendingPathComponent("x", isDirectory: true)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            }
+            try Data("x".utf8).write(to: folder.appendingPathComponent("cap.xhtml"))
+            let destination = root.appendingPathComponent("saida.zip")
+
+            #expect(throws: ZipError.tooManyEntries) {
+                try ZipArchive.writeStored(folder: root.appendingPathComponent("Livro"), to: destination)
+            }
+            #expect(!FileManager.default.fileExists(atPath: destination.path))
+        }
+    }
+
     @Test func pastaSemArquivosGeraZipVazio() throws {
         try withTemporaryDirectory { root in
             let folder = root.appendingPathComponent("Vazia")
