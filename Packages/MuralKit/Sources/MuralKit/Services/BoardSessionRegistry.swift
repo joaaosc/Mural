@@ -23,11 +23,11 @@ public actor BoardSessionRegistry {
         if let pending = opening[id] {
             let generation = openingGeneration[id]
             let session = try await pending.value
-            if let existing = sessions[id] { return existing }
             guard let generation, openingGeneration[id] == generation else {
                 await session.retire()
                 throw BoardLibraryError.unavailableRoute(route)
             }
+            if let existing = sessions[id] { return existing }
             sessions[id] = session
             return session
         }
@@ -49,7 +49,6 @@ public actor BoardSessionRegistry {
                 throw BoardLibraryError.unavailableRoute(route)
             }
             opening[id] = nil
-            openingGeneration[id] = nil
             if let existing = sessions[id] { return existing }
             sessions[id] = session
             return session
@@ -85,6 +84,7 @@ public actor BoardSessionRegistry {
         // Outra janela pode ter adquirido a sessão durante a suspensão acima.
         guard owners[id] == nil, sessions[id] === session else { return false }
         sessions[id] = nil
+        openingGeneration[id] = nil
         await session.retire()
         return true
     }
