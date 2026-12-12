@@ -20,7 +20,7 @@ nonisolated enum MenuBarIconAction: String, CaseIterable, Identifiable, Sendable
     }
 
     /// A ação gravada, para quem não é SwiftUI ler; valor ausente ou desconhecido vale o padrão.
-    static func stored(in defaults: UserDefaults = .standard) -> MenuBarIconAction {
+    static func stored(in defaults: UserDefaults = AppearancePreferences.appDefaults) -> MenuBarIconAction {
         defaults.string(forKey: storageKey).flatMap(MenuBarIconAction.init(rawValue:)) ?? .default
     }
 }

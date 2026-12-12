@@ -246,6 +246,7 @@ final class MenuBarController: NSObject {
 
     private func hide() {
         panel?.orderOut(nil)
+        panel?.contentView = nil
         presentation = nil
     }
 

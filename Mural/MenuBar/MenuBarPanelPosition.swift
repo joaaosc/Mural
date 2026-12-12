@@ -32,7 +32,7 @@ final class MenuBarPanelPosition {
 
     private let preferences: UserDefaults
 
-    init(preferences: UserDefaults = .standard) {
+    init(preferences: UserDefaults = AppearancePreferences.appDefaults) {
         self.preferences = preferences
         remembersPosition = preferences.object(forKey: Self.remembersKey) as? Bool ?? true
         savedTopLeft = Self.point(from: preferences.array(forKey: Self.topLeftKey))

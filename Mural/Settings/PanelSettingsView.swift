@@ -5,8 +5,8 @@ struct PanelSettingsView: View {
     let hotKeys: PanelHotKeyCenter
     let position: MenuBarPanelPosition
     /// Guardada ao contrário (`true` esconde): o padrão, sem nada gravado, é mostrar. O coordenador do ícone a observa.
-    @AppStorage(MenuBarIconCoordinator.iconHiddenKey) private var iconHidden = false
-    @AppStorage(MenuBarIconAction.storageKey) private var iconAction = MenuBarIconAction.default
+    @AppStorage(MenuBarIconCoordinator.iconHiddenKey, store: AppearancePreferences.appDefaults) private var iconHidden = false
+    @AppStorage(MenuBarIconAction.storageKey, store: AppearancePreferences.appDefaults) private var iconAction = MenuBarIconAction.default
 
     var body: some View {
         @Bindable var position = position
@@ -25,13 +25,13 @@ struct PanelSettingsView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(
                         """
-                        O atalho, o botão da barra da janela, o menu Janela e o ícone na Dock abrem sempre o painel; \
+                        O atalho, o botão da barra da janela, o menu Janela e o ícone no Dock abrem sempre o painel; \
                         só o clique no ícone da barra de menus segue a escolha acima.
                         """
                     )
                     if iconHidden, hotKeys.hotKey == nil || hotKeys.failure != nil {
                         Label {
-                            Text("Sem o ícone e sem um atalho valendo, restam o botão da janela, o menu Janela e a Dock.")
+                            Text("Sem o ícone e sem um atalho valendo, restam o botão da janela, o menu Janela e o Dock.")
                                 .foregroundStyle(.secondary)
                         } icon: {
                             Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)

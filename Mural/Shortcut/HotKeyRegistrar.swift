@@ -33,7 +33,8 @@ final class CarbonHotKeyRegistrar: HotKeyRegistrar {
     }
 
     func register(_ hotKey: PanelHotKey) -> OSStatus {
-        installHandlerIfNeeded()
+        let handlerStatus = installHandlerIfNeeded()
+        guard handlerStatus == noErr else { return handlerStatus }
         unregister()
         var registered: EventHotKeyRef?
         let status = RegisterEventHotKey(
@@ -53,10 +54,10 @@ final class CarbonHotKeyRegistrar: HotKeyRegistrar {
         reference = nil
     }
 
-    private func installHandlerIfNeeded() {
-        guard handler == nil else { return }
+    private func installHandlerIfNeeded() -> OSStatus {
+        guard handler == nil else { return noErr }
         var pressed = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(
+        return InstallEventHandler(
             GetApplicationEventTarget(),
             { _, event, userData in
                 guard let event, let userData else { return OSStatus(eventNotHandledErr) }

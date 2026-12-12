@@ -61,7 +61,7 @@ final class PanelHotKeyCenter {
     ///   - registrar: quem registra no sistema; `nil` deixa para ``start(action:)`` criar o de verdade.
     ///   - isEnabled: `false` nunca registra nada. `nil` decide pelo ambiente: falso nos testes do app e nos de interface.
     init(
-        preferences: UserDefaults = .standard,
+        preferences: UserDefaults = AppearancePreferences.appDefaults,
         registrar: (any HotKeyRegistrar)? = nil,
         isEnabled: Bool? = nil
     ) {

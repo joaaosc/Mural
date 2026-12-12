@@ -48,7 +48,7 @@ final class MenuBarPanelModel {
         library: BoardLibrary,
         covers: BoardCoverService,
         activeBoard: @escaping @MainActor () -> BoardID?,
-        preferences: UserDefaults = .standard,
+        preferences: UserDefaults = AppearancePreferences.appDefaults,
         now: @escaping () -> Date = Date.init,
         loadListing: (@MainActor () async throws -> BoardLibraryListing)? = nil
     ) {
