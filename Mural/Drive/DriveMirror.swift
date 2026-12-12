@@ -37,7 +37,7 @@ actor DriveMirror {
     /// O manifesto de um pacote `.mural` de qualquer lugar (a cópia que o Finder abriu), em leitura coordenada e fora do Main
     /// Actor; `nil` se o manifesto não puder ser lido.
     static func manifest(ofPackageAt package: URL) async -> BoardManifest? {
-        try? await coordinate([.readingIntent(with: package, options: [])], on: OperationQueue()) { urls in
+        try? await coordinate([.readingIntent(with: package, options: [])], on: OperationQueue()) { urls, _ in
             try BoardPackageMirror.manifest(ofPackageAt: urls[0])
         }
     }
@@ -58,7 +58,7 @@ actor DriveMirror {
     /// - Throws: `DriveMirrorError.unavailable` sem iCloud Drive.
     func scan() async throws -> Listing {
         let folder = try await ensureFolder()
-        return try await Self.coordinate([.readingIntent(with: folder, options: [])], on: queue) { urls in
+        return try await Self.coordinate([.readingIntent(with: folder, options: [])], on: queue) { urls, _ in
             try Self.copies(in: urls[0])
         }
     }
@@ -67,7 +67,7 @@ actor DriveMirror {
     func trash(_ fileName: String) async throws {
         let package = try packageURL(fileName)
         let discard = self.discard
-        try await Self.coordinate([.writingIntent(with: package, options: .forDeleting)], on: queue) { urls in
+        try await Self.coordinate([.writingIntent(with: package, options: .forDeleting)], on: queue) { urls, _ in
             try discard(urls[0])
         }
     }
@@ -81,8 +81,10 @@ actor DriveMirror {
             NSFileAccessIntent.writingIntent(with: source, options: .forMoving),
             NSFileAccessIntent.writingIntent(with: destination, options: .forReplacing),
         ]
-        try await Self.coordinate(intents, on: queue) { urls in
+        try await Self.coordinate(intents, on: queue) { urls, coordinator in
+            coordinator.item(at: urls[0], willMoveTo: urls[1])
             try FileManager.default.moveItem(at: urls[0], to: urls[1])
+            coordinator.item(at: urls[0], didMoveTo: urls[1])
         }
     }
 
@@ -92,7 +94,7 @@ actor DriveMirror {
         try Self.validate(fileName)
         let folder = try await ensureFolder()
         let package = folder.appendingPathComponent(fileName, isDirectory: true)
-        return try await Self.coordinate([.writingIntent(with: package, options: [])], on: queue) { urls in
+        return try await Self.coordinate([.writingIntent(with: package, options: [])], on: queue) { urls, _ in
             let outcome = try BoardPackageMirror.sync(from: source, to: urls[0])
             try Self.keepCurrentVersion(of: urls[0])
             return outcome
@@ -112,7 +114,7 @@ actor DriveMirror {
     private func ensureFolder() async throws -> URL {
         guard let folder = documents() else { throw DriveMirrorError.unavailable }
         if !FileManager.default.fileExists(atPath: folder.path) {
-            try await Self.coordinate([.writingIntent(with: folder, options: [])], on: queue) { urls in
+            try await Self.coordinate([.writingIntent(with: folder, options: [])], on: queue) { urls, _ in
                 try FileManager.default.createDirectory(at: urls[0], withIntermediateDirectories: true)
             }
         }
@@ -123,7 +125,7 @@ actor DriveMirror {
     /// (oculto, `..`): nada fora da pasta é tocado.
     private static func validate(_ fileName: String, requiresExtension: Bool = true) throws {
         guard !fileName.isEmpty, !requiresExtension || fileName.lowercased().hasSuffix(".mural"), !fileName.hasPrefix("."),
-            !fileName.contains("/")
+            !fileName.contains("/"), !fileName.contains(":"), !fileName.contains("\0")
         else {
             throw DriveMirrorError.invalidFileName(fileName)
         }
@@ -157,20 +159,20 @@ actor DriveMirror {
 
     /// Pede o acesso ao coordenador e roda `work` dentro do bloco, com os endereços que ele liberou (na ordem de `intents`).
     private static func coordinate<T: Sendable>(
-        _ intents: [NSFileAccessIntent], on queue: OperationQueue, _ work: @escaping @Sendable ([URL]) throws -> T
+        _ intents: [NSFileAccessIntent], on queue: OperationQueue, _ work: @escaping @Sendable ([URL], NSFileCoordinator) throws -> T
     ) async throws -> T {
         let coordinator = NSFileCoordinator(filePresenter: nil)
         let cancellation = FileCoordinatorCancellation(coordinator)
         // O coordenador precisa viver até o bloco rodar.
         defer { withExtendedLifetime(coordinator) {} }
-        let result = try await withTaskCancellationHandler {
+        let result: T = try await withTaskCancellationHandler {
             try Task.checkCancellation()
-            return try await withCheckedThrowingContinuation { continuation in
+            return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<T, any Error>) in
                 coordinator.coordinate(with: intents, queue: queue) { error in
                     if let error {
                         continuation.resume(throwing: error)
                     } else {
-                        continuation.resume(with: Result { try work(intents.map(\.url)) })
+                        continuation.resume(with: Result { try work(intents.map(\.url), cancellation.coordinator) })
                     }
                 }
             }
@@ -183,8 +185,8 @@ actor DriveMirror {
 }
 
 // `cancel()` pode ser chamado de qualquer thread enquanto a coordenação está ativa.
-private final class FileCoordinatorCancellation: @unchecked Sendable {
-    private let coordinator: NSFileCoordinator
+private nonisolated final class FileCoordinatorCancellation: @unchecked Sendable {
+    let coordinator: NSFileCoordinator
 
     init(_ coordinator: NSFileCoordinator) {
         self.coordinator = coordinator

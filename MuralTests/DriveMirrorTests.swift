@@ -439,7 +439,7 @@ struct DriveMirrorTests {
             try await mirror.move(from: "a.mural", to: "../b.mural")
         }
         // A origem pode não ter a extensão (pasta que a perdeu), mas continua presa à pasta.
-        for name in ["", "..", "../fora", "a/b", ".oculto"] {
+        for name in ["", "..", "../fora", "a/b", ".oculto", "a:b", "a\0b"] {
             await #expect(throws: DriveMirrorError.invalidFileName(name)) { try await mirror.move(from: name, to: "b.mural") }
         }
         await #expect(throws: DriveMirrorError.invalidFileName("sem-extensao")) {
