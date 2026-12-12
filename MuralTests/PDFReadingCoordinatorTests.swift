@@ -34,7 +34,7 @@ struct PDFReadingCoordinatorTests {
     @Test("Limites de zoom invertidos ou inválidos não formam intervalos impossíveis")
     func safeScaleRange() {
         #expect(PDFKitView.Coordinator.scaleRange(minimum: 3, maximum: 2) == 3...3)
-        #expect(PDFKitView.Coordinator.scaleRange(minimum: .nan, maximum: .infinity) == 0...0)
+        #expect(PDFKitView.Coordinator.scaleRange(minimum: Double.nan, maximum: .infinity) == 0...0)
         #expect(PDFKitView.Coordinator.scaleRange(minimum: 1, maximum: 5) == 1...5)
     }
 

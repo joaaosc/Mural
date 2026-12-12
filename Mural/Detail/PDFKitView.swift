@@ -492,7 +492,7 @@ struct PDFKitView: NSViewRepresentable {
                     pageIndex: index,
                     pageCount: document.pageCount,
                     scale: Double(view.scaleFactor),
-                    scaleRange: Self.scaleRange(minimum: view.minScaleFactor, maximum: view.maxScaleFactor),
+                    scaleRange: Self.scaleRange(minimum: Double(view.minScaleFactor), maximum: Double(view.maxScaleFactor)),
                     pointInPage: BoardPoint(x: destination.point.x, y: destination.point.y),
                     pageBounds: bounds,
                     isAutoFit: view.autoScales)
@@ -521,7 +521,7 @@ struct PDFKitView: NSViewRepresentable {
                 pageIndex: document.index(for: page),
                 pageCount: document.pageCount,
                 scale: Double(view.scaleFactor),
-                scaleRange: Self.scaleRange(minimum: view.minScaleFactor, maximum: view.maxScaleFactor),
+                scaleRange: Self.scaleRange(minimum: Double(view.minScaleFactor), maximum: Double(view.maxScaleFactor)),
                 pointInPage: BoardPoint(x: destination.point.x, y: destination.point.y),
                 pageBounds: bounds,
                 isAutoFit: view.autoScales)
@@ -542,9 +542,9 @@ struct PDFKitView: NSViewRepresentable {
             }
         }
 
-        static func scaleRange(minimum: CGFloat, maximum: CGFloat) -> ClosedRange<Double> {
-            let lower = minimum.isFinite ? Double(minimum) : 0
-            return lower...(maximum.isFinite ? max(lower, Double(maximum)) : lower)
+        static func scaleRange<T: BinaryFloatingPoint>(minimum: T, maximum: T) -> ClosedRange<T> {
+            let lower = minimum.isFinite ? minimum : 0
+            return lower...(maximum.isFinite ? max(lower, maximum) : lower)
         }
 
         isolated deinit {
