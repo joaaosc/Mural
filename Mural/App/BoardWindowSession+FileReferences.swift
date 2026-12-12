@@ -18,10 +18,8 @@ extension BoardWindowSession {
         let epoch = presentationEpoch
         let pending = model.fileReferenceItems.compactMap { item in item.fileReference.map { (item.id, $0) } }
         guard !pending.isEmpty else { return }
-        let results = await Task.detached(priority: .utility) {
-            pending.map { ($0.0, $0.1, FileReferenceResolver.resolve($0.1)) }
-        }.value
-        guard !isClosed, presentationEpoch == epoch else { return }
+        let results = await Self.resolveReferences(pending)
+        guard !Task.isCancelled, !isClosed, presentationEpoch == epoch else { return }
         var changed = false
         for (id, before, resolution) in results {
             // Se o cartão mudou enquanto o disco era lido, esta rodada já está velha: a próxima confere de novo.
@@ -34,6 +32,18 @@ extension BoardWindowSession {
             }
         }
         if changed { captureBoardIfNeeded() }
+    }
+
+    @concurrent
+    private nonisolated static func resolveReferences(
+        _ items: [(UUID, FileReferenceInfo)]
+    ) async -> [(UUID, FileReferenceInfo, FileReferenceResolver.Resolution)] {
+        var results: [(UUID, FileReferenceInfo, FileReferenceResolver.Resolution)] = []
+        for (id, info) in items {
+            guard !Task.isCancelled else { return [] }
+            results.append((id, info, FileReferenceResolver.resolve(info)))
+        }
+        return results
     }
 }
 

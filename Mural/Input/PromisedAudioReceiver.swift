@@ -177,7 +177,11 @@ enum PromisedAudioReceiver {
         } catch {
             return .failed(ErrorMessage.message(for: ReceiveError.stagingUnavailable))
         }
-        defer { try? FileManager.default.removeItem(at: directory) }
+        PhotoImportCleanup.register(directory)
+        defer {
+            PhotoImportCleanup.unregister([directory])
+            await TemporaryExports.removeInBackground([directory])
+        }
         do {
             let urls = try await stage(providers, in: directory, timeout: timeout)
             guard !Task.isCancelled else { return .cancelled }

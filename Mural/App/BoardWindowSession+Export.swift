@@ -138,7 +138,7 @@ extension BoardWindowSession {
                         comment: "Mensagem do alerta quando o painel de salvar notas termina com erro"))
                 // A janela fechou durante o preparo, ou outro painel abriu: a pasta pronta não tem para quem ser mostrada.
                 if isClosed || !fileExport.present(folder, contentType: .folder, name: name, failure: failure) {
-                    try? FileManager.default.removeItem(at: folder.deletingLastPathComponent())
+                    await TemporaryExports.removeInBackground([folder.deletingLastPathComponent()])
                 }
             } catch {
                 model.lastError =
@@ -160,10 +160,19 @@ extension BoardWindowSession {
                 for: item, model: model, music: music, includingImages: true, imagesFolderName: imagesFolderName)
             notes.append((Self.exportName(for: item), output))
         }
-        let ready = notes
-        return try await Task.detached(priority: .userInitiated) {
-            try NoteMarkdownFile.writeFolder(ready, name: name)
-        }.value
+        return try await Self.writeNotes(notes, name: name)
+    }
+
+    @concurrent
+    private nonisolated static func writeNotes(_ notes: [(name: String, output: NoteMarkdownOutput)], name: String) async throws -> URL {
+        try Task.checkCancellation()
+        return try NoteMarkdownFile.writeFolder(notes, name: name)
+    }
+
+    @concurrent
+    private nonisolated static func writeNote(_ output: NoteMarkdownOutput, name: String) async throws -> URL {
+        try Task.checkCancellation()
+        return try NoteMarkdownFile.write(output, name: name)
     }
 
     /// Exporta a nota para um arquivo e abre o painel de salvar: `Nome.md` (ou a pasta `Nome/`, se a nota tem imagens) ou `Nome.pdf`.
@@ -188,7 +197,7 @@ extension BoardWindowSession {
                         comment: "Mensagem do alerta quando o painel de salvar uma nota termina com erro"))
                 // A janela fechou durante o preparo, ou outro painel abriu: o arquivo pronto não tem para quem ser mostrado.
                 if isClosed || !fileExport.present(url, contentType: type, name: name, failure: failure) {
-                    try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+                    await TemporaryExports.removeInBackground([url.deletingLastPathComponent()])
                 }
             } catch {
                 model.lastError =
@@ -208,9 +217,7 @@ extension BoardWindowSession {
         switch format {
         case .markdown:
             let output = await NoteMarkdownFile.output(for: item, model: model, music: music, includingImages: true)
-            let url = try await Task.detached(priority: .userInitiated) {
-                try NoteMarkdownFile.write(output, name: name)
-            }.value
+            let url = try await Self.writeNote(output, name: name)
             return (url, output.images.isEmpty ? .markdown : .folder)
         case .pdf:
             let completed = await NoteMarkdownCards.completedMusic(in: item, using: music)
@@ -221,7 +228,7 @@ extension BoardWindowSession {
             do {
                 try NotePDFRenderer.write(item, model: model, completedMusic: completed, to: url)
             } catch {
-                try? FileManager.default.removeItem(at: container)
+                await TemporaryExports.removeInBackground([container])
                 throw error
             }
             return (url, .pdf)

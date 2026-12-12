@@ -324,7 +324,7 @@ final class BoardWindowSession {
         registry: BoardSessionRegistry,
         cleanupTransfer: (@Sendable (URL) async throws -> Void)? = nil,
         openSessions: OpenBoardSessions = .shared,
-        inkDefaults: UserDefaults = .standard
+        inkDefaults: UserDefaults = AppearancePreferences.appDefaults
     ) {
         self.route = route
         // As preferências da caixa de ferramentas (cor, espessura, última ferramenta): os testes passam as próprias, para não
@@ -1133,15 +1133,14 @@ final class BoardWindowSession {
         PhotoImportCleanup.register(stagingDirectory)
         defer {
             PhotoImportCleanup.unregister([stagingDirectory])
-            Task { await PhotoImportStaging.removeInBackground([stagingDirectory]) }
+            await TemporaryExports.removeInBackground([stagingDirectory])
         }
 
         var receivedFiles: [URL] = []
         receivedFiles.reserveCapacity(items.count)
         defer {
             PhotoImportCleanup.unregister(receivedFiles)
-            let copies = receivedFiles
-            Task { await PhotoImportStaging.removeInBackground(copies) }
+            await TemporaryExports.removeInBackground(receivedFiles)
         }
         var stagedFiles: [BoardModel.TypedFile] = []
         stagedFiles.reserveCapacity(items.count)

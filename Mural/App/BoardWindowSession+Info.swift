@@ -7,16 +7,16 @@ extension BoardWindowSession {
     func packageDiskSize() async -> Int64? {
         guard let domainSession else { return nil }
         let url = await domainSession.repository.packageURL(for: boardID)
-        let work = Task.detached(priority: .utility) { Self.allocatedSize(of: url) }
-        return await withTaskCancellationHandler {
-            await work.value
-        } onCancel: {
-            work.cancel()
-        }
+        return await Self.allocatedSize(of: url)
     }
 
     /// Soma o espaço que os arquivos de uma pasta ocupam (alocado, como o Finder), em qualquer nível.
-    private nonisolated static func allocatedSize(of directory: URL) -> Int64? {
+    @concurrent
+    private nonisolated static func allocatedSize(of directory: URL) async -> Int64? {
+        readAllocatedSize(of: directory)
+    }
+
+    private nonisolated static func readAllocatedSize(of directory: URL) -> Int64? {
         let keys: [URLResourceKey] = [.totalFileAllocatedSizeKey, .isRegularFileKey]
         guard
             let enumerator = FileManager.default.enumerator(

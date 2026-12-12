@@ -245,16 +245,9 @@ enum PhotoImportStaging {
     static func remove(_ directory: URL) {
         try? FileManager.default.removeItem(at: directory)
     }
-
-    /// Apaga os itens fora do ator principal. Para quem não pode esperar (um `defer`); a ordem em relação ao resto não importa, porque
-    /// o que se apaga é cópia temporária que já foi consumida ou descartada.
-    @concurrent
-    nonisolated static func removeInBackground(_ urls: [URL]) async {
-        for url in urls { try? FileManager.default.removeItem(at: url) }
-    }
 }
 
-/// Removes only old, UUID-named artifacts owned by the two Photo import roots.
+/// Varre apenas itens antigos com nome UUID nas pastas de transferência.
 /// Active transfer URLs are registered while a session owns them, so a long
 /// running operation is never swept merely because it crossed the age bound.
 enum PhotoImportCleanup {
@@ -281,7 +274,7 @@ enum PhotoImportCleanup {
         now: Date = .now,
         maxAge: TimeInterval = PhotoImportCleanup.maxAge
     ) -> [URL] {
-        let roots = roots ?? [PhotoImportStaging.root, PhotoPickerFile.transferRoot].compactMap { $0 }
+        let roots = roots ?? [PhotoImportStaging.root, PhotoPickerFile.transferRoot, PromisedAudioReceiver.root].compactMap { $0 }
         var removed: [URL] = []
         for root in roots {
             guard

@@ -37,4 +37,10 @@ nonisolated enum TemporaryExports {
         }
         return removed
     }
+
+    /// A remoção termina mesmo se a tarefa de importação for cancelada.
+    @concurrent
+    nonisolated static func removeInBackground(_ urls: [URL]) async {
+        for url in urls { try? FileManager.default.removeItem(at: url) }
+    }
 }

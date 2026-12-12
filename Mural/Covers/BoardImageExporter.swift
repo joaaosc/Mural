@@ -205,15 +205,14 @@ enum BoardImageExporter {
             let rendering = await renderReporting(
                 board: board, model: model, linkPreviewFiles: linkPreviewFiles, colorScheme: colorScheme)
         else { throw BoardImageExportError.renderFailed }
-        let image = rendering.image
-        let url = try await Task.detached(priority: .userInitiated) {
-            try encodePNG(image, name: name)
-        }.value
+        let url = try await encodePNG(rendering.image, name: name)
         return BoardImageFile(url: url, isThumbnailsIncomplete: rendering.isThumbnailsIncomplete)
     }
 
     /// Codifica e grava, fora do ator principal. Qualquer falha apaga a pasta criada.
-    nonisolated private static func encodePNG(_ image: CGImage, name: String) throws -> URL {
+    @concurrent
+    nonisolated private static func encodePNG(_ image: CGImage, name: String) async throws -> URL {
+        try Task.checkCancellation()
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("MuralExport-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
