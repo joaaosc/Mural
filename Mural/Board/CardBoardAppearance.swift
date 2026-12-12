@@ -15,9 +15,6 @@ struct CardBoardAppearance: ViewModifier {
     let shrinkMinScale: CGFloat
     let size: CGSize
     let reduceMotion: Bool
-    /// Guardado numa pasta: encolhe em direção a ela e some antes de sair do mural.
-    let isStoring: Bool
-    let storeAnchor: UnitPoint
     let offset: CGSize
 
     func body(content: Content) -> some View {
@@ -29,8 +26,6 @@ struct CardBoardAppearance: ViewModifier {
             // Sobre uma pasta: encolhe em direção ao ponteiro para a pasta continuar visível.
             .modifier(FolderHoverShrink(progress: isShrunk ? 1 : 0, anchor: shrinkAnchor, minScale: shrinkMinScale, size: size))
             .animation(reduceMotion ? .easeOut(duration: 0.12) : .smooth(duration: 0.35), value: isShrunk)
-            .scaleEffect(isStoring ? 0.1 : 1, anchor: storeAnchor)
-            .opacity(isStoring ? 0 : 1)
             .offset(offset)
     }
 }

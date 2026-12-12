@@ -17,7 +17,7 @@ struct ThemeWheelView: View {
     var onEditingChanged: @MainActor (Bool) -> Void = { _ in }
 
     @FocusState private var isFocused: Bool
-    @State private var isDragging = false
+    @GestureState private var isDragging = false
 
     static let diameter: CGFloat = 156
     /// A luminosidade HSL fixa da roda: um tom médio-claro, parecido com o do mural no claro.
@@ -43,6 +43,7 @@ struct ThemeWheelView: View {
             }
             .contentShape(.circle)
             .gesture(drag)
+            .onChange(of: isDragging) { _, dragging in onEditingChanged(dragging) }
             .focusable()
             .focused($isFocused)
             .focusEffectDisabled()
@@ -86,17 +87,12 @@ struct ThemeWheelView: View {
 
     private var drag: some Gesture {
         DragGesture(minimumDistance: 0)
+            .updating($isDragging) { _, isDragging, _ in isDragging = true }
             .onChanged { value in
-                if !isDragging {
-                    isDragging = true
-                    onEditingChanged(true)
-                }
                 move(to: value.location)
             }
             .onEnded { value in
                 move(to: value.location)
-                isDragging = false
-                onEditingChanged(false)
             }
     }
 

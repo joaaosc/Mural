@@ -71,9 +71,9 @@ struct SearchResultsView: View {
             }
         }
         if let results {
-            ForEach(results.groups) { group in
+            ForEach(results.groups.filter { group in group.hits.contains { $0.document.kind != .board } }) { group in
                 let cards = group.hits.filter { $0.document.kind != .board }
-                if !cards.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
                     sectionTitle(group.boardName)
                         .accessibilityIdentifier("search-group-\(group.boardID.rawValue.uuidString)")
                     ForEach(cards) { hit in

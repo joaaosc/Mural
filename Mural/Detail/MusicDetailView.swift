@@ -147,8 +147,10 @@ struct MusicDetailContent: View {
         case .loaded(let rows):
             LazyVStack(spacing: 0) {
                 ForEach(rows) { row in
-                    if row.id != rows.first?.id { Divider() }
-                    MusicTrackRowView(row: row, itemSubtitle: item.music?.subtitle, canPlay: canPlay) { onPlayTrack(row.id) }
+                    VStack(spacing: 0) {
+                        if row.id != rows.first?.id { Divider() }
+                        MusicTrackRowView(row: row, itemSubtitle: item.music?.subtitle, canPlay: canPlay) { onPlayTrack(row.id) }
+                    }
                 }
             }
             .frame(maxWidth: layout.musicTracksWidth)

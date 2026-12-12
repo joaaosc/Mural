@@ -148,6 +148,7 @@ struct MuralsSidebar: View {
             guard focused else { return }
             Task { await tabs.search?.prepareIndex(entries: entries, tabs: tabs) }
         }
+        .onDisappear { library.cells.cancel() }
     }
 
     /// A lista de sempre: os murais em seções, com as sugestões da busca no alto quando o campo está em foco. Com texto ou fichas,
@@ -165,37 +166,38 @@ struct MuralsSidebar: View {
                 }
                 if let organization, organization.showsReadOnlyNotice { SidebarOrganizationNotice(organization: organization) }
                 ForEach(sections) { section in
-                    header(for: section)
-                        .padding(.top, section.id == sections.first?.id ? 0 : 10)
-                    // Recolhida, só o cabeçalho; a busca nunca recolhe (`SidebarSections` não marca os resultados).
-                    ForEach(section.isCollapsed ? [] : section.entries.map { SidebarRow(section: section.id, entry: $0) }) { row in
-                        let entry = row.entry
-                        let isExpanded = tabs.isSidebarRowExpanded(entry.manifest.id, section: row.section)
-                        SidebarRowWithCover(
-                            covers: tabs.covers, id: entry.manifest.id,
-                            row: SidebarMuralRow(
-                                entry: entry, isSelected: tabs.selected?.route == entry.route,
-                                role: tabs.role(for: entry.manifest.cloud),
-                                organization: organization,
-                                isExpanded: isExpanded,
-                                liveSummary: isExpanded ? liveSummary(of: entry) : nil,
-                                loadSummary: { await tabs.summaries.summary(for: entry, tabs: tabs) },
-                                onToggleExpanded: { tabs.toggleSidebarRow(entry.manifest.id, section: row.section) },
-                                action: { open(entry) },
-                                onRename: tabs.canRename(entry) ? { tabs.requestRename(entry) } : nil,
-                                onDelete: { Task { await tabs.requestDelete(entry.route, name: entry.manifest.name) } },
-                                onRemoveFromICloud: {
-                                    Task { await tabs.requestRemoveFromICloud(entry.route, name: entry.manifest.name) }
-                                })
-                        )
-                        // Só as capas das linhas na tela ficam pedidas ao serviço (ver `CoverRequestPlan`).
-                        .onAppear {
-                            library.cells.appeared(entry.manifest.id)
-                            library.cells.schedule { library.requestCovers(tabs: tabs) }
-                        }
-                        .onDisappear {
-                            library.cells.disappeared(entry.manifest.id)
-                            library.cells.schedule { library.requestCovers(tabs: tabs) }
+                    VStack(alignment: .leading, spacing: 2) {
+                        header(for: section)
+                            .padding(.top, section.id == sections.first?.id ? 0 : 10)
+                        // Recolhida, só o cabeçalho; a busca nunca recolhe (`SidebarSections` não marca os resultados).
+                        ForEach(section.isCollapsed ? [] : section.entries, id: \.manifest.id) { entry in
+                            let isExpanded = tabs.isSidebarRowExpanded(entry.manifest.id, section: section.id)
+                            SidebarRowWithCover(
+                                covers: tabs.covers, id: entry.manifest.id,
+                                row: SidebarMuralRow(
+                                    entry: entry, isSelected: tabs.selected?.route == entry.route,
+                                    role: tabs.role(for: entry.manifest.cloud),
+                                    organization: organization,
+                                    isExpanded: isExpanded,
+                                    liveSummary: isExpanded ? liveSummary(of: entry) : nil,
+                                    loadSummary: { await tabs.summaries.summary(for: entry, tabs: tabs) },
+                                    onToggleExpanded: { tabs.toggleSidebarRow(entry.manifest.id, section: section.id) },
+                                    action: { open(entry) },
+                                    onRename: tabs.canRename(entry) ? { tabs.requestRename(entry) } : nil,
+                                    onDelete: { Task { await tabs.requestDelete(entry.route, name: entry.manifest.name) } },
+                                    onRemoveFromICloud: {
+                                        Task { await tabs.requestRemoveFromICloud(entry.route, name: entry.manifest.name) }
+                                    })
+                            )
+                            // Só as capas das linhas na tela ficam pedidas ao serviço (ver `CoverRequestPlan`).
+                            .onAppear {
+                                library.cells.appeared(entry.manifest.id)
+                                library.cells.schedule { library.requestCovers(tabs: tabs) }
+                            }
+                            .onDisappear {
+                                library.cells.disappeared(entry.manifest.id)
+                                library.cells.schedule { library.requestCovers(tabs: tabs) }
+                            }
                         }
                     }
                 }

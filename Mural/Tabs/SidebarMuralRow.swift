@@ -144,7 +144,7 @@ struct SidebarMuralRow: View {
                     .resizable()
                     .aspectRatio(contentMode: .fill)
             } else {
-                Theme.canvas
+                ThemeFill(\.canvas, in: Rectangle())
                     .overlay {
                         Image(systemName: entry.route.isDraft ? "doc.badge.clock" : "rectangle.on.rectangle")
                             .font(.caption2)

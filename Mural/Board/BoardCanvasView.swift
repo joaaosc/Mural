@@ -84,8 +84,6 @@ struct BoardCanvasView: View {
     @Environment(ResizableHover.self) private var providedResizableHover: ResizableHover?
     /// Redimensionamento em andamento e o tamanho que o arrasto do canto dá ao elemento agora, em pontos do mural.
     @State private var resizing: ResizeDrag?
-    /// Cartão encolhendo em direção à pasta onde está sendo guardado; sai do mural no fim.
-    @State private var storing: UUID?
     /// Retângulo de Shift + arrastar aberto: a prévia de pasta não aparece enquanto ele existe.
     @State private var isMarqueeActive = false
     /// O binding bidirecional do scroll pertence à identidade desta view. Mantê-lo
@@ -155,7 +153,7 @@ struct BoardCanvasView: View {
         // observação: o corpo do mural não passa a depender do foco.
         let alwaysRendered = Set(
             [
-                drag?.id, storing, folderFocus.folderIgnoringObservation, folderFocus.pointerFolder, drag?.tracker?.target,
+                drag?.id, folderFocus.folderIgnoringObservation, folderFocus.pointerFolder, drag?.tracker?.target,
                 resizing?.target.itemID,
             ].compactMap { $0 }
         )
@@ -247,7 +245,6 @@ struct BoardCanvasView: View {
                                 kind: item.kind, emphasis: itemEmphasis, animatesEmphasis: hero.presented.isEmpty,
                                 isShrunk: shrink.isShrunk, shrinkAnchor: shrink.anchor, shrinkMinScale: shrink.minScale,
                                 size: CGSize(width: itemSize.width, height: itemSize.height), reduceMotion: reduceMotion,
-                                isStoring: storing == item.id, storeAnchor: storeAnchor(for: item, size: itemSize),
                                 offset: offset(for: item))
                         )
                         // A camada, com a subida acima do véu da pasta em foco, do arrastado e do destino, mora num modificador: só
@@ -420,8 +417,7 @@ struct BoardCanvasView: View {
             freeTextDrag = nil
             // O tamanho ao vivo também não pode permanecer desenhado sem ter sido gravado.
             resizing = nil
-            // Um cartão sendo guardado ainda precisa do arrasto até o fim da animação.
-            guard drag != nil, storing == nil else { return }
+            guard drag != nil else { return }
             drag = nil
             folderFocus.show(folderFocus.pointerFolder)
         }
@@ -666,19 +662,6 @@ struct BoardCanvasView: View {
         return CGSize(width: freeText.position.x + moved.width, height: freeText.position.y + moved.height)
     }
 
-    /// Ponto para onde o cartão encolhe ao ser guardado: o centro da pasta de destino, medido no
-    /// quadro do próprio cartão (por isso pode cair fora de 0...1).
-    private func storeAnchor(for item: BoardItem, size cachedSize: BoardSize? = nil) -> UnitPoint {
-        guard let drag, drag.id == item.id, let target = drag.tracker?.target, let folder = model.item(id: target)
-        else { return .center }
-        let size = cachedSize ?? displayedSize(of: item)
-        let folderSize = BoardLayout.cardSize(for: .folder)
-        let origin = offset(for: item)
-        return UnitPoint(
-            x: (folder.position.x + folderSize.width / 2 - origin.width) / size.width,
-            y: (folder.position.y + folderSize.height / 2 - origin.height) / size.height)
-    }
-
     /// Encolhimento do cartão arrastado (e dos demais do grupo) enquanto o ponteiro está sobre uma pasta:
     /// se deve estar encolhido, o ponteiro no quadro do cartão e a escala mínima dele.
     private func hoverShrinkState(for item: BoardItem, size: BoardSize) -> (isShrunk: Bool, anchor: CGPoint, minScale: CGFloat) {
@@ -733,7 +716,6 @@ struct BoardCanvasView: View {
                     return
                 }
                 // Outro cartão ainda está entrando numa pasta: espera a animação terminar.
-                guard storing == nil else { return }
                 // No começo do arrasto, anota a pasta que já estava sob o ponteiro.
                 var current: CardDrag
                 if let existing = drag, existing.id == item.id {
@@ -779,7 +761,7 @@ struct BoardCanvasView: View {
                     endResize(.item(item.id), corner: corner, with: value)
                     return
                 }
-                guard storing == nil, var final = drag, final.id == item.id else { return }
+                guard var final = drag, final.id == item.id else { return }
                 if !final.origins.isEmpty {
                     final.tracker?.update(
                         folderUnderPointer: folderID(
@@ -1022,7 +1004,6 @@ struct BoardCanvasView: View {
         withTransaction(transaction) {
             if let onMoveIntoFolder { onMoveIntoFolder(item.id, folderID) } else { model.moveIntoFolder(item.id, folderID: folderID) }
             drag = nil
-            storing = nil
         }
         moments?.start(.receive, for: [folderID])
         MuralSignposts.interaction.endInterval("Guardar na pasta", signpost)
