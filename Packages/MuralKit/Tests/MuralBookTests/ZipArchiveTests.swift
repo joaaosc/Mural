@@ -56,6 +56,20 @@ struct ZipArchiveTests {
         #expect(zip.entry(named: "mimetype")?.isDirectory == false)
     }
 
+    @Test func razaoCumulativaNaoDependeDaOrdemDasEntradas() throws {
+        let compressed = Data(count: 600 * 1024)
+        let incompressible = Data((0..<(1200 * 1024)).map { UInt8(truncatingIfNeeded: $0 &* 73 &+ $0 / 7) })
+        let first = ZipBuilder.deflated("a.txt", compressed)
+        let second = ZipBuilder.deflated("b.txt", incompressible)
+
+        #expect(try ZipArchive(data: ZipBuilder([first, second]).build()).entries.count == 2)
+        #expect(try ZipArchive(data: ZipBuilder([second, first]).build()).entries.count == 2)
+
+        #expect(throws: ZipError.self) {
+            try ZipArchive(data: ZipBuilder([first, ZipBuilder.deflated("b.txt", compressed)]).build())
+        }
+    }
+
     @Test func comentarioNoFimDoArquivoNaoAtrapalha() throws {
         let data = ZipBuilder([ZipBuilder.stored("a.txt", "a")]).build(comment: Data(String(repeating: "c", count: 300).utf8))
         #expect(try ZipArchive(data: data).data(named: "a.txt") == Data("a".utf8))

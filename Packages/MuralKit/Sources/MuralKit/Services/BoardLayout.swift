@@ -340,6 +340,9 @@ public enum BoardLayout {
         columns: Int = 24,
         gap: Double = 24
     ) -> BoardPoint {
+        let origin = withinLimits(origin)
+        let step = step.isFinite ? max(1, step) : 40
+        let columns = max(1, columns)
         var cell = GridCell(row: 0, column: 0)
         return freePosition(size: size, avoiding: occupied, origin: origin, step: step, columns: columns, gap: gap, from: &cell)
     }
@@ -373,7 +376,7 @@ public enum BoardLayout {
                 let candidate = BoardPoint(x: origin.x + Double(column) * step, y: origin.y + Double(row) * step)
                 // Ao bater num cartão, pula as colunas que ainda o cruzam (mesma linha, mesmo cartão): o resultado é o mesmo.
                 if let blocker = occupied.first(where: { overlaps(candidate, size, $0.0, $0.1, gap: gap) }) {
-                    let clearX = blocker.0.x + blocker.1.width + gap
+                    let clearX = withinLimits(BoardPoint(x: blocker.0.x + blocker.1.width + gap, y: 0)).x
                     column = max(column + 1, Int(((clearX - origin.x) / step).rounded(.up)))
                 } else {
                     cell = GridCell(row: row, column: column)
@@ -523,8 +526,8 @@ public enum BoardLayout {
     /// origem. É o limite de mover, arrastar o grupo, as setas, criar e mudar de tamanho: o cartão sozinho e o grupo param no mesmo lugar.
     public static func clamped(_ point: BoardPoint) -> BoardPoint {
         func limited(_ value: Double) -> Double {
-            // NaN vira 0, e `+ 0` troca -0 por 0, para o arquivo nunca gravar "-0".
-            value.isNaN ? 0 : max(value, minimumCoordinate).rounded() + 0
+            // Valores não finitos não entram em geometria; ambos os lados respeitam os limites do mural.
+            value.isFinite ? min(max(value, minimumCoordinate), maximumCoordinate).rounded() + 0 : 0
         }
         return BoardPoint(x: limited(point.x), y: limited(point.y))
     }

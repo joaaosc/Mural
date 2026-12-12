@@ -19,7 +19,7 @@ extension ZipArchive {
 
         var files: [(name: String, url: URL)] = []
         var total = 0
-        try collectFiles(in: folder, prefix: "", into: &files, total: &total)
+        try collectFiles(in: folder, prefix: "", depth: 0, into: &files, total: &total)
         files.sort { lhs, rhs in
             if (lhs.name == "mimetype") != (rhs.name == "mimetype") { return lhs.name == "mimetype" }
             return lhs.name < rhs.name
@@ -43,6 +43,7 @@ extension ZipArchive {
                 guard totalRead <= Limits.maxTotalSize else { throw ZipError.totalTooLarge }
                 let crc = CRC32.checksum(content)
                 let nameBytes = Data(file.name.utf8)
+                guard nameBytes.count <= Int(UInt16.max) else { throw ZipError.unsafeName(file.name) }
 
                 var local = Data()
                 local.appendLE32(0x0403_4b50)
@@ -101,8 +102,9 @@ extension ZipArchive {
 
     /// Percorre a pasta sem seguir atalhos e confere os tetos ANTES de ler qualquer conteúdo.
     private static func collectFiles(
-        in directory: URL, prefix: String, into files: inout [(name: String, url: URL)], total: inout Int
+        in directory: URL, prefix: String, depth: Int, into files: inout [(name: String, url: URL)], total: inout Int
     ) throws {
+        guard depth <= 64 else { throw ZipError.tooManyEntries }
         let keys: [URLResourceKey] = [.isSymbolicLinkKey, .isDirectoryKey, .isRegularFileKey, .fileSizeKey]
         let children: [URL]
         do {
@@ -115,11 +117,11 @@ extension ZipArchive {
             let values = try child.resourceValues(forKeys: Set(keys))
             if values.isSymbolicLink == true || child.lastPathComponent == ".DS_Store" { continue }
             if values.isDirectory == true {
-                try collectFiles(in: child, prefix: name + "/", into: &files, total: &total)
+                try collectFiles(in: child, prefix: name + "/", depth: depth + 1, into: &files, total: &total)
                 continue
             }
             guard values.isRegularFile == true else { continue }
-            guard isSafe(name: name) else { throw ZipError.unsafeName(name) }
+            guard isSafe(name: name), name.utf8.count <= Int(UInt16.max) else { throw ZipError.unsafeName(name) }
             let size = values.fileSize ?? 0
             guard size <= Limits.maxEntrySize else { throw ZipError.entryTooLarge(name) }
             total += size

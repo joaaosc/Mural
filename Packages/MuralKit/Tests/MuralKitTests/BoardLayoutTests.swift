@@ -52,6 +52,17 @@ struct BoardLayoutTests {
         #expect(BoardLayout.center(of: []) == .zero)
     }
 
+    @Test("Coordenadas inválidas e passo extremo não causam trap")
+    func clampsNonFiniteCoordinatesAndGridInputs() {
+        #expect(BoardLayout.clamped(BoardPoint(x: .infinity, y: -.infinity)) == .zero)
+        #expect(
+            BoardLayout.clamped(BoardPoint(x: Double.greatestFiniteMagnitude, y: -.greatestFiniteMagnitude))
+                == BoardPoint(x: BoardLayout.maximumCoordinate, y: BoardLayout.minimumCoordinate))
+        #expect(
+            BoardLayout.freePosition(for: .sticky, avoiding: [], origin: BoardPoint(x: .infinity, y: .nan), step: .infinity)
+                == BoardPoint(x: 0, y: 0))
+    }
+
     @Test("Centro e limites calculados a partir dos cartões")
     func centerAndBoundsFromItems() {
         // Sticky tem tamanho (120, 120)

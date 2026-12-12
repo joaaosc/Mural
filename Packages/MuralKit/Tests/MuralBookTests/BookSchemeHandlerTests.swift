@@ -110,6 +110,7 @@ struct BookSchemeHandlerTests {
             #expect(response.headers["X-Content-Type-Options"] == "nosniff")
         }
         #expect(BookSchemeHandler.contentSecurityPolicy.hasPrefix("default-src 'none';"))
+        #expect(BookSchemeHandler.contentSecurityPolicy.contains("base-uri 'self'; form-action 'none';"))
         #expect(!BookSchemeHandler.contentSecurityPolicy.contains("script-src"))
     }
 
@@ -199,6 +200,9 @@ struct BookSchemeHandlerTests {
         #expect(BookPagination.pageCount(scrollWidth: .nan, viewportWidth: 1000, pagesPerSpread: 1) == 1)
         #expect(BookPagination.pageCount(scrollWidth: 1000, viewportWidth: 0, pagesPerSpread: 2) == 2)
         #expect(BookPagination.pageCount(scrollWidth: 1e12, viewportWidth: 1, pagesPerSpread: 1) == BookPagination.maxPages)
+        #expect(
+            BookPagination.pageCount(scrollWidth: .greatestFiniteMagnitude, viewportWidth: 1, pagesPerSpread: 1) == BookPagination.maxPages)
+        #expect(BookPagination.pageCount(scrollWidth: 1, viewportWidth: .leastNonzeroMagnitude, pagesPerSpread: 2) == 2)
     }
 
     @Test("Fração gravada e página restaurada: ida e volta exatas, e proporcionais quando o total muda")
@@ -216,6 +220,7 @@ struct BookSchemeHandlerTests {
         #expect(BookPagination.page(forFraction: 1, pageCount: 9, pagesPerSpread: 2) == 8)
         #expect(BookPagination.page(forFraction: .infinity, pageCount: 9, pagesPerSpread: 1) == 0)
         #expect(BookPagination.fraction(page: 3, pageCount: 0) == 0)
+        #expect(BookPagination.page(forFraction: 1, pageCount: .max, pagesPerSpread: .max) < BookPagination.maxPages)
     }
 
     @Test("A página que contém um ponto do capítulo: trunca (a âncora fica na coluna dela) e para na última página")
@@ -237,6 +242,17 @@ struct BookSchemeHandlerTests {
         #expect(page(.nan) == 0)
         #expect(BookPagination.page(containingOffset: 10, viewportWidth: 0, pagesPerSpread: 1, pageCount: 4) == 0)
         #expect(BookPagination.page(containingOffset: 10, viewportWidth: 1000, pagesPerSpread: 1, pageCount: 0) == 0)
+        #expect(
+            BookPagination.page(atScrollOffset: .greatestFiniteMagnitude, viewportWidth: 1, pagesPerSpread: .max, pageCount: .max)
+                < BookPagination.maxPages)
+        #expect(BookPagination.page(containingOffset: 1, viewportWidth: .leastNonzeroMagnitude, pagesPerSpread: 2, pageCount: 8) == 0)
+        #expect(BookPagination.page(atScrollOffset: 0, viewportWidth: 1, pagesPerSpread: 1, pageCount: .min) == 0)
+        #expect(
+            BookPagination.move(forward: true, page: .max, pageCount: .max, pagesPerSpread: 2, chapter: .max, chapterCount: .max)
+                == .none)
+        #expect(
+            BookPagination.move(forward: true, page: 0, pageCount: 10, pagesPerSpread: 1, chapter: 0, chapterCount: .max)
+                == .page(1))
     }
 
     @Test("Refazer as colunas N vezes não move a leitura: a âncora só muda numa virada de página")

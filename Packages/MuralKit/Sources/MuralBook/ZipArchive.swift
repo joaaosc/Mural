@@ -80,7 +80,7 @@ public struct ZipArchive: Sendable {
     public init(url: URL) throws {
         let mapped: Data
         do {
-            mapped = try Data(contentsOf: url, options: .alwaysMapped)
+            mapped = try Data(contentsOf: url, options: .mappedIfSafe)
         } catch {
             throw ZipError.unreadable(url.lastPathComponent)
         }
@@ -112,11 +112,32 @@ public struct ZipArchive: Sendable {
         var entries: [Entry] = []
         entries.reserveCapacity(entryCount)
         var total = 0
+        var compressedTotal = 0
         for _ in 0..<entryCount {
             let entry = try Self.readEntry(&reader, directoryOffset: directoryOffset)
             total += entry.size
+            compressedTotal += entry.compressedSize
             guard total <= Limits.maxTotalSize else { throw ZipError.totalTooLarge }
             entries.append(entry)
+        }
+        if total > Limits.ratioCheckThreshold,
+            Double(total) / Double(max(1, compressedTotal)) > Double(Limits.maxCompressionRatio)
+        {
+            throw ZipError.suspiciousCompressionRatio(entries.last?.name ?? "")
+        }
+
+        let ranges = try entries.map { entry -> Range<Int> in
+            let header = entry.localHeaderOffset
+            guard header + 30 <= directoryOffset, bytes.le32(header) == 0x0403_4b50 else {
+                throw ZipError.entryOutOfBounds(entry.name)
+            }
+            let start = header + 30 + bytes.le16(header + 26) + bytes.le16(header + 28)
+            let end = start + entry.compressedSize
+            guard end <= directoryOffset else { throw ZipError.entryOutOfBounds(entry.name) }
+            return header..<end
+        }.sorted { $0.lowerBound < $1.lowerBound }
+        for pair in zip(ranges, ranges.dropFirst()) where pair.0.overlaps(pair.1) {
+            throw ZipError.corruptEntry("local entries overlap")
         }
 
         var index: [String: Int] = [:]
