@@ -12,6 +12,7 @@ extension View {
 
 private struct InkDialogs: ViewModifier {
     let session: BoardWindowSession
+    @AppStorage(InkToolbox.Key.letterShortcutsEnabled) private var letterShortcutsEnabled = true
 
     func body(content: Content) -> some View {
         @Bindable var ink = session.ink
@@ -20,7 +21,8 @@ private struct InkDialogs: ViewModifier {
             // qual delas recebe a tecla primeiro. Num campo de texto nenhuma age, e quem digita recebe a letra (conferido em
             // `DrawingUITests.testToolKeysTypeIntoTextFields`).
             .onKeyPress(characters: Self.toolKeys, phases: .down) { press in
-                guard press.modifiers.isEmpty, session.canDraw, let key = press.characters.first else { return .ignored }
+                guard letterShortcutsEnabled, press.modifiers.isEmpty, session.canDraw, let key = press.characters.first
+                else { return .ignored }
                 if key == InkWording.eraserKey {
                     session.selectEraser()
                 } else if key == InkWording.connectKey {

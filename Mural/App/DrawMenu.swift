@@ -13,6 +13,7 @@ import SwiftUI
 /// na janela-chave); por que o campo de texto recebe a letra antes do menu não está documentado, e o teste é a garantia.
 struct DrawMenuContent: View {
     let actions: FocusedBoardActions?
+    @AppStorage(InkToolbox.Key.letterShortcutsEnabled, store: AppearancePreferences.appDefaults) private var letterShortcutsEnabled = true
 
     var body: some View {
         let ink = actions?.ink
@@ -22,12 +23,12 @@ struct DrawMenuContent: View {
                 Toggle(isOn: Binding(get: { ink?.tool == tool }, set: { _ in actions?.selectInkTool(tool) })) {
                     Label(tool.menuTitle, systemImage: tool.systemImage)
                 }
-                .keyboardShortcut(KeyEquivalent(tool.shortcutKey), modifiers: [])
+                .keyboardShortcut(shortcut(for: tool.shortcutKey))
             }
             Toggle(isOn: Binding(get: { ink?.isErasing ?? false }, set: { _ in actions?.selectEraser() })) {
                 Label(InkWording.eraser, systemImage: "eraser")
             }
-            .keyboardShortcut(KeyEquivalent(InkWording.eraserKey), modifiers: [])
+            .keyboardShortcut(shortcut(for: InkWording.eraserKey))
         }
         .disabled(!canDraw)
         // As formas viram traços comuns, no estilo da última ferramenta: o apagador e o desfazer as tratam como um traço.
@@ -36,7 +37,7 @@ struct DrawMenuContent: View {
                 Toggle(isOn: Binding(get: { ink?.shape == shape }, set: { _ in actions?.selectInkShape(shape) })) {
                     Label(shape.menuTitle, systemImage: shape.systemImage)
                 }
-                .keyboardShortcut(KeyEquivalent(shape.shortcutKey), modifiers: [])
+                .keyboardShortcut(shortcut(for: shape.shortcutKey))
                 .help(shape.hint)
             }
         }
@@ -46,7 +47,7 @@ struct DrawMenuContent: View {
             Toggle(isOn: Binding(get: { ink?.isConnecting ?? false }, set: { _ in actions?.selectConnectTool() })) {
                 Label(InkWording.connect, systemImage: InkWording.connectSystemImage)
             }
-            .keyboardShortcut(KeyEquivalent(InkWording.connectKey), modifiers: [])
+            .keyboardShortcut(shortcut(for: InkWording.connectKey))
             .help(InkWording.connectHint)
         }
         .disabled(!canDraw)
@@ -81,6 +82,10 @@ struct DrawMenuContent: View {
         Divider()
         Button("Limpar Desenhos…", systemImage: "trash") { actions?.requestClearInk() }
             .disabled(!(actions?.canClearInk ?? false))
+    }
+
+    private func shortcut(for key: Character) -> KeyboardShortcut? {
+        letterShortcutsEnabled ? KeyboardShortcut(KeyEquivalent(key), modifiers: []) : nil
     }
 
     private func colorToggle(_ name: String, _ color: InkColor, current: InkColor?) -> some View {

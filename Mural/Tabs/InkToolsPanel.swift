@@ -184,6 +184,7 @@ private struct InkToolsPanelContent: View {
     var chooseConnect: () -> Void = {}
     /// Devolve o teclado ao mural depois de uma ação de desenho.
     let focusBoard: () -> Void
+    @AppStorage(InkToolbox.Key.letterShortcutsEnabled) private var letterShortcutsEnabled = true
 
     var body: some View {
         ScrollView {
@@ -225,12 +226,12 @@ private struct InkToolsPanelContent: View {
     /// Como usar a ferramenta de agora. Muda com ela: clicar no botão não desenha nada, é preciso manter o botão do mouse
     /// pressionado e arrastar no mural.
     private var instruction: some View {
-        Label {
-            Text(
-                InkWording.instruction(
-                    for: ink.mode, pendingShape: ink.hasPendingShape, canContinueCurve: ink.canContinuePendingCurve)
-            )
-            .fixedSize(horizontal: false, vertical: true)
+        let instruction = InkWording.instruction(
+            for: ink.mode, pendingShape: ink.hasPendingShape, canContinueCurve: ink.canContinuePendingCurve,
+            letterShortcutsEnabled: letterShortcutsEnabled)
+        return Label {
+            Text(instruction)
+                .fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: "hand.draw")
                 .foregroundStyle(.tint)
@@ -242,10 +243,7 @@ private struct InkToolsPanelContent: View {
         // O texto vai no RÓTULO: no macOS o texto combinado dos filhos de um elemento que não é controle não chega ao
         // VoiceOver como rótulo nem ao XCUITest.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            InkWording.instruction(
-                for: ink.mode, pendingShape: ink.hasPendingShape, canContinueCurve: ink.canContinuePendingCurve)
-        )
+        .accessibilityLabel(instruction)
         .accessibilityIdentifier("ink-instruction")
     }
 
@@ -254,9 +252,10 @@ private struct InkToolsPanelContent: View {
         let selected = InkPanelTool(mode: ink.mode)
         return VStack(spacing: 2) {
             ForEach(InkPanelTool.allCases) { tool in
+                let showsKey = letterShortcutsEnabled || tool == .noTool
                 InkToolRow(
-                    isSelected: selected == tool, title: tool.title, systemImage: tool.systemImage, key: tool.keyName,
-                    help: tool.help
+                    isSelected: selected == tool, title: tool.title, systemImage: tool.systemImage,
+                    key: showsKey ? tool.keyName : nil, help: showsKey ? tool.help : tool.title
                 ) {
                     perform { choose(tool) }
                 }
@@ -272,9 +271,11 @@ private struct InkToolsPanelContent: View {
                 let isSelected = ink.shape == shape
                 InkShapeCell(
                     isSelected: isSelected, title: shape.menuTitle, systemImage: shape.systemImage,
-                    help: String(
-                        localized: "\(shape.menuTitle) (\(String(shape.shortcutKey).uppercased()))",
-                        comment: "Dica da forma com sua tecla de atalho")
+                    help: letterShortcutsEnabled
+                        ? String(
+                            localized: "\(shape.menuTitle) (\(String(shape.shortcutKey).uppercased()))",
+                            comment: "Dica da forma com sua tecla de atalho")
+                        : shape.menuTitle
                 ) {
                     perform { chooseShape(shape) }
                 }
@@ -288,10 +289,12 @@ private struct InkToolsPanelContent: View {
         VStack(alignment: .leading, spacing: 4) {
             InkToolRow(
                 isSelected: ink.isConnecting, title: InkWording.connect, systemImage: InkWording.connectSystemImage,
-                key: String(InkWording.connectKey).uppercased(),
-                help: String(
-                    localized: "\(InkWording.connect) (\(String(InkWording.connectKey).uppercased()))",
-                    comment: "Dica da ferramenta Ligar Cartões com sua tecla de atalho")
+                key: letterShortcutsEnabled ? String(InkWording.connectKey).uppercased() : nil,
+                help: letterShortcutsEnabled
+                    ? String(
+                        localized: "\(InkWording.connect) (\(String(InkWording.connectKey).uppercased()))",
+                        comment: "Dica da ferramenta Ligar Cartões com sua tecla de atalho")
+                    : InkWording.connect
             ) {
                 perform { chooseConnect() }
             }
@@ -381,7 +384,7 @@ private struct InkToolRow: View {
     let isSelected: Bool
     let title: String
     let systemImage: String
-    let key: String
+    let key: String?
     let help: String
     let action: () -> Void
 
@@ -393,12 +396,14 @@ private struct InkToolRow: View {
                     .frame(width: 20)
                 Text(title)
                 Spacer(minLength: 4)
-                Text(key)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 1)
-                    .background(Color.primary.opacity(0.08), in: .rect(cornerRadius: 4))
+                if let key {
+                    Text(key)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(Color.primary.opacity(0.08), in: .rect(cornerRadius: 4))
+                }
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 5)

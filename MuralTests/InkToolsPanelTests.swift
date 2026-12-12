@@ -8,6 +8,11 @@ import Testing
 @Suite("Painel de desenho")
 @MainActor
 struct InkToolsPanelTests {
+    @Test("O painel omite a instrução de teclas de desenho desativadas")
+    func instructionWithoutLetterShortcuts() {
+        #expect(InkWording.instruction(for: nil, letterShortcutsEnabled: false) == "Escolha uma ferramenta abaixo.")
+    }
+
     @Test("A aba Desenhar mostra as ferramentas só com mural aberto, fora da galeria e onde se pode desenhar")
     func availability() {
         #expect(InkPanelAvailability(hasSelectedTab: true, showsGallery: false, canDraw: true) == .ready)

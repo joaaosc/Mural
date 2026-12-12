@@ -182,6 +182,7 @@ final class InkToolbox {
         static let color = "inkColor"
         static let widthLevel = "inkWidthLevel"
         static let recentColors = "inkRecentColors"
+        static let letterShortcutsEnabled = "inkLetterShortcutsEnabled"
     }
 
     /// A ferramenta ativa; `nil` com nenhuma (o mural volta a abrir e arrastar cartões).
@@ -572,13 +573,21 @@ enum InkWording {
     /// A instrução do painel Desenhar, que muda com a ferramenta. Clicar no botão da ferramenta não desenha nada: é preciso
     /// manter o botão pressionado e arrastar no mural, e foi isso que as pessoas não perceberam. Com uma forma nas alças
     /// (`pendingShape`), a instrução diz como ajustá-la e concluí-la.
-    static func instruction(for mode: InkToolbox.Mode?, pendingShape: Bool = false, canContinueCurve: Bool = true) -> String {
+    static func instruction(
+        for mode: InkToolbox.Mode?, pendingShape: Bool = false, canContinueCurve: Bool = true, letterShortcutsEnabled: Bool = true
+    ) -> String {
         if pendingShape, case .shape(let kind) = mode {
             return kind == .curve && canContinueCurve ? pendingCurveInstruction : pendingShapeInstruction
         }
         return switch mode {
         case nil:
-            String(localized: "Escolha uma ferramenta abaixo ou tecle P, M, H ou E.", comment: "Painel Desenhar: nenhuma ferramenta ligada")
+            if letterShortcutsEnabled {
+                String(
+                    localized: "Escolha uma ferramenta abaixo ou tecle P, M, H ou E.", comment: "Painel Desenhar: nenhuma ferramenta ligada"
+                )
+            } else {
+                String(localized: "Escolha uma ferramenta abaixo.", comment: "Painel Desenhar com atalhos de letras desligados")
+            }
         case .draw:
             String(
                 localized: """
