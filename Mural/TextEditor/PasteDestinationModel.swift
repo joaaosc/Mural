@@ -273,11 +273,12 @@ final class PasteDestinationModel {
     /// direto, e a entrega roda numa tarefa do modelo, que continua mesmo se a galeria fechar. Não faz nada se já há um colar em
     /// andamento ou feito.
     func requestPaste() {
+        refreshKinds()
         guard canPaste else { return }
         if selectedKind == .text {
             titleDraft = ContentClassifier.title(forText: document.deliverableText)
         } else {
-            startPaste(title: nil)
+            startPaste(title: nil, kind: selectedKind)
         }
     }
 
@@ -292,8 +293,11 @@ final class PasteDestinationModel {
     func confirmTitle() {
         guard let title = titleDraft else { return }
         titleDraft = nil
+        refreshKinds()
+        guard selectableKinds.contains(.text) else { return }
+        selectedKind = .text
         guard canPaste else { return }
-        startPaste(title: title)
+        startPaste(title: title, kind: .text)
     }
 
     /// A folha do título foi cancelada: volta à galeria sem colar.
@@ -301,20 +305,21 @@ final class PasteDestinationModel {
         titleDraft = nil
     }
 
-    private func startPaste(title: String?) {
+    private func startPaste(title: String?, kind: PasteKind) {
         status = .pasting
         warning = nil
-        let request = makeRequest(title: title)
+        let request = makeRequest(title: title, kind: kind)
         pasteTask = Task { await perform(request) }
     }
 
     /// Entrega o texto do editor no mural escolhido, do jeito escolhido, e lembra o mural. O documento não é limpo.
     /// - Returns: `true` se o cartão entrou no mural.
     func paste(title: String? = nil) async -> Bool {
+        refreshKinds()
         guard canPaste else { return false }
         status = .pasting
         warning = nil
-        return await perform(makeRequest(title: title))
+        return await perform(makeRequest(title: title, kind: selectedKind))
     }
 
     /// Um colar pedido: o que entregar, onde, quem mandou o texto e a galeria de então, tirados no instante do pedido. Outro texto
@@ -327,11 +332,10 @@ final class PasteDestinationModel {
         let generation: Int
     }
 
-    private func makeRequest(title: String?) -> PasteRequest {
-        // O editor pode ter ganhado cartões ou imagens depois de a galeria abrir: os jeitos valem para o texto de agora.
-        refreshKinds()
+    private func makeRequest(title: String?, kind: PasteKind) -> PasteRequest {
+        // O tipo foi congelado quando o pedido começou, inclusive enquanto a folha do título estava aberta.
         let built = Self.content(
-            for: selectedKind, text: document.deliverableText, embeds: document.embeds, images: document.images, title: title)
+            for: kind, text: document.deliverableText, embeds: document.embeds, images: document.images, title: title)
         return PasteRequest(
             entry: selectedEntry, content: built.content, textKind: built.textKind, sender: received, generation: generation)
     }

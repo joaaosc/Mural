@@ -350,6 +350,29 @@ struct PasteDestinationModelTests {
         await workspace.finish()
     }
 
+    @Test("O tipo escolhido sobrevive à mudança do texto enquanto a pergunta do título está aberta")
+    func titleConfirmationKeepsItsRequestedKind() async throws {
+        let workspace = try await DestinationWorkspace(boards: ["Obra"])
+        workspace.document.text = "Texto inicial"
+        let model = workspace.makeModel()
+        await model.load()
+        model.selectKind(.text)
+        model.requestPaste()
+        model.editTitle("Título confirmado")
+
+        workspace.document.text = "https://example.com"
+        model.refreshKinds()
+        model.selectKind(.links)
+        model.confirmTitle()
+
+        try await waitUntilPasted(model)
+        let items = try await workspace.board("Obra").items
+        #expect(items.count == 1)
+        #expect(items.first?.kind == .text)
+        #expect(items.first?.title == "Título confirmado")
+        await workspace.finish()
+    }
+
     @Test("Cancelar a pergunta do título volta à galeria sem colar")
     func cancellingTheTitlePastesNothing() async throws {
         let workspace = try await DestinationWorkspace(boards: ["Obra"])
