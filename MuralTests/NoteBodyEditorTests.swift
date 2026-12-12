@@ -44,6 +44,17 @@ struct NoteBodyEditorTests {
         #expect(textView.string == "antes\n\n" + NoteImageMarkup.pendingLine(token: token))
     }
 
+    @Test func rejectedImageInsertionReturnsNoTokens() throws {
+        let (textView, controller, _) = makeEditor(text: "nota")
+        textView.isEditable = false
+        textView.setSelectedRange(NSRange(location: 4, length: 0))
+
+        let inserted = controller.insert([.image(.data(try TestImage.png(width: 8, height: 8), fileExtension: "png"))])
+
+        #expect(inserted.isEmpty)
+        #expect(textView.string == "nota")
+    }
+
     @Test func pastingOnlyTextPastesNormally() {
         let (textView, controller, _) = makeEditor()
         var called = false

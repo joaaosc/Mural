@@ -50,20 +50,30 @@ struct VideoDetailView: View {
         .padding(.bottom, 80)
         .accessibilityLabel("Vídeo \(title)")
         .task(id: url) {
+            releasePlayer()
             guard let url else { return }
             failed = false
             let item = AVPlayerItem(asset: AVURLAsset.local(url))
-            player = AVPlayer(playerItem: item)
+            let nextPlayer = AVPlayer(playerItem: item)
+            player = nextPlayer
             // Espera o sistema decidir: pronto ou falho. A tarefa acaba quando a vista sai ou o endereço muda.
-            for await status in item.publisher(for: \.status).values where status != .unknown {
-                failed = status == .failed
-                break
+            await withTaskCancellationHandler {
+                for await status in item.publisher(for: \.status).values where status != .unknown {
+                    failed = status == .failed
+                    break
+                }
+            } onCancel: {
+                Task { @MainActor in
+                    guard player === nextPlayer else { return }
+                    releasePlayer()
+                }
             }
         }
-        .onDisappear {
-            player?.pause()
-            player?.replaceCurrentItem(with: nil)
-            player = nil
-        }
+    }
+
+    private func releasePlayer() {
+        player?.pause()
+        player?.replaceCurrentItem(with: nil)
+        player = nil
     }
 }

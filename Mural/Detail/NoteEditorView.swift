@@ -76,6 +76,9 @@ struct NoteEditorView: View {
         .onChange(of: draft) { _, newDraft in
             session.setNoteDraft(newDraft, for: itemID)
         }
+        .onChange(of: itemID) {
+            installPasteMonitor()
+        }
         .onChange(of: draft.text) { mode = .markdown }
         .onChange(of: mode) { _, newMode in
             // O campo é do AppKit e continua montado por baixo da prévia: o `accessibilityHidden` do SwiftUI não chega a ele, e ele
@@ -149,9 +152,10 @@ struct NoteEditorView: View {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [controller] event in
             // Só nesta janela e fora do corpo, que cola sozinho; de um campo de texto (o título) a imagem também sai.
             guard event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
-                event.charactersIgnoringModifiers == "v",
+                event.charactersIgnoringModifiers?.lowercased() == "v",
                 let textView = controller.textView, let window = textView.window, event.window === window,
-                window.firstResponder !== textView, (window.firstResponder as? NSTextView)?.isFieldEditor ?? true,
+                textView.isEditable, window.firstResponder !== textView,
+                (window.firstResponder as? NSTextView)?.isFieldEditor ?? true,
                 let pieces = NoteImagePaste.read(from: .general)
             else { return event }
             receiveImages(controller.appendAtEnd(pieces))

@@ -144,6 +144,10 @@ final class EditorAttachmentBridge {
         let selected = textView.selectedRange()
         guard Self.selectionFits(selected, inLength: storage.length) else { return nil }
         let offsets = currentMapping().offsets
+        guard offsets.count == storage.length + 1 else {
+            cachedMapping = nil
+            return nil
+        }
         return offsets[selected.location]..<offsets[selected.location + selected.length]
     }
 
@@ -156,7 +160,9 @@ final class EditorAttachmentBridge {
     /// O Markdown de um trecho do texto mostrado: os anexos entram como a linha de que vieram.
     func markdown(of range: NSRange) -> String {
         let mapping = currentMapping()
-        guard range.location != NSNotFound, range.location + range.length < mapping.offsets.count else { return "" }
+        guard range.location != NSNotFound, range.location < mapping.offsets.count,
+            range.length < mapping.offsets.count - range.location
+        else { return "" }
         let units = Array(mapping.markdown.utf16)
         return String(decoding: units[mapping.offsets[range.location]..<mapping.offsets[range.location + range.length]], as: UTF16.self)
     }
@@ -220,8 +226,9 @@ final class EditorAttachmentBridge {
         let selected = textView.selectedRange()
         guard Self.selectionFits(selected, inLength: storage.length) else { return }
         let rendered = render(fragment, attributes: textView.typingAttributes)
-        replace(selected, with: rendered, in: textView)
-        textView.setSelectedRange(NSRange(location: selected.location + rendered.length, length: 0))
+        guard replace(selected, with: rendered, in: textView), let updatedStorage = textView.textStorage else { return }
+        let location = min(selected.location + rendered.length, updatedStorage.length)
+        textView.setSelectedRange(NSRange(location: location, length: 0))
         textView.scrollRangeToVisible(textView.selectedRange())
     }
 
@@ -232,6 +239,10 @@ final class EditorAttachmentBridge {
         let selected = textView.selectedRange()
         guard Self.selectionFits(selected, inLength: storage.length) else { return }
         let mapping = currentMapping()
+        guard mapping.offsets.count == storage.length + 1 else {
+            cachedMapping = nil
+            return
+        }
         let units = Array(mapping.markdown.utf16)
         let before = String(decoding: units[..<mapping.offsets[selected.location]], as: UTF16.self)
         let after = String(decoding: units[mapping.offsets[selected.location + selected.length]...], as: UTF16.self)
@@ -273,16 +284,20 @@ final class EditorAttachmentBridge {
         guard let textView else { return false }
         let selected = textView.selectedRange()
         guard selected.length == 0, let target = range(selected.location, textView.string as NSString) else { return false }
-        replace(target, with: NSAttributedString(), in: textView)
-        return true
+        return replace(target, with: NSAttributedString(), in: textView)
     }
 
-    private func replace(_ range: NSRange, with attributed: NSAttributedString, in textView: NSTextView) {
+    @discardableResult
+    private func replace(_ range: NSRange, with attributed: NSAttributedString, in textView: NSTextView) -> Bool {
         // Cada troca é um passo próprio do ⌘Z: sem isto, uma formatação logo depois de digitar sairia junto com a digitação.
         textView.breakUndoCoalescing()
-        guard textView.shouldChangeText(in: range, replacementString: attributed.string) else { return }
-        textView.textStorage?.replaceCharacters(in: range, with: attributed)
+        guard Self.selectionFits(range, inLength: textView.textStorage?.length ?? 0),
+            textView.shouldChangeText(in: range, replacementString: attributed.string),
+            let storage = textView.textStorage
+        else { return false }
+        storage.replaceCharacters(in: range, with: attributed)
         textView.didChangeText()
+        return true
     }
 
     /// Uma unidade por caractere do texto mostrado, para achar o trecho que mudou: o texto vale por si; um anexo vale pela linha

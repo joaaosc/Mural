@@ -186,6 +186,21 @@ struct EditorAttachmentBridgeTests {
         #expect(!EditorAttachmentBridge.selectionFits(NSRange(location: 1, length: Int.max), inLength: 5))
     }
 
+    @Test("Seleção recusada não move o cursor nem altera o texto")
+    func rejectedReplacementLeavesSelectionAndText() {
+        let rig = makeRig()
+        defer { rig.window.close() }
+        rig.bridge.reload("nota")
+        let selection = NSRange(location: 2, length: 1)
+        rig.textView.setSelectedRange(selection)
+        rig.textView.isEditable = false
+
+        rig.bridge.replaceSelection(withMarkdown: "texto")
+
+        #expect(rig.textView.string == "nota")
+        #expect(rig.textView.selectedRange() == selection)
+    }
+
     @Test("A seleção do campo vira uma seleção no Markdown, e a formatação mexe só nela")
     func selectionMapsToMarkdown() throws {
         let rig = makeRig()

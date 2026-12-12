@@ -47,20 +47,22 @@ final class NoteBodyEditorController {
     /// Uma formatação do Markdown na seleção, sobre o texto atual; um ⌘Z desfaz.
     func perform(_ command: MarkdownCommand) {
         guard let textView else { return }
-        commit(MarkdownFormatter.apply(command, to: textView.string, selection: selection(of: textView)), in: textView)
+        guard let selection = selection(of: textView) else { return }
+        commit(MarkdownFormatter.apply(command, to: textView.string, selection: selection), in: textView)
     }
 
     /// Há texto de uma linha só selecionado, que o link envolve.
     var wrapsSelectionInLink: Bool {
         guard let textView else { return false }
-        return MarkdownFormatter.wrapsSelectionInLink(textView.string, selection: selection(of: textView))
+        guard let selection = selection(of: textView) else { return false }
+        return MarkdownFormatter.wrapsSelectionInLink(textView.string, selection: selection)
     }
 
     /// Enter num item de lista continua a lista (num item vazio, sai dela); Tab e ⇧Tab mudam o nível do item.
     /// - Returns: `false` fora desses casos, e a tecla fica com o campo.
     func handle(_ command: Selector, in textView: NSTextView) -> Bool {
         let text = textView.string
-        let selection = selection(of: textView)
+        guard let selection = selection(of: textView) else { return false }
         let edit: MarkdownEdit?
         switch command {
         case #selector(NSResponder.insertNewline(_:)): edit = MarkdownFormatter.continueBlock(in: text, selection: selection)
@@ -73,15 +75,20 @@ final class NoteBodyEditorController {
         return true
     }
 
-    private func selection(of textView: NSTextView) -> Range<Int> {
+    private func selection(of textView: NSTextView) -> Range<Int>? {
         let range = textView.selectedRange()
+        let length = (textView.string as NSString).length
+        guard range.location != NSNotFound, range.location <= length, range.length <= length - range.location else { return nil }
         return range.location..<(range.location + range.length)
     }
 
     private func commit(_ edit: MarkdownEdit?, in textView: NSTextView) {
         guard let edit else { return }
-        if edit.text != textView.string { replaceString(with: edit.text, in: textView) }
-        textView.setSelectedRange(NSRange(location: edit.selection.lowerBound, length: edit.selection.count))
+        if edit.text != textView.string, !replaceString(with: edit.text, in: textView) { return }
+        let length = (textView.string as NSString).length
+        let location = min(edit.selection.lowerBound, length)
+        let selection = NSRange(location: location, length: min(edit.selection.count, length - location))
+        textView.setSelectedRange(selection)
         textView.scrollRangeToVisible(textView.selectedRange())
     }
 
@@ -92,6 +99,9 @@ final class NoteBodyEditorController {
         guard let textView else { return [] }
         let selected = textView.selectedRange()
         let text = textView.string as NSString
+        guard selected.location != NSNotFound, selected.location <= text.length,
+            selected.length <= text.length - selected.location
+        else { return [] }
         let before = text.substring(to: selected.location)
         let after = text.substring(from: selected.location + selected.length)
 
@@ -122,12 +132,12 @@ final class NoteBodyEditorController {
         }
 
         let attributed = NSAttributedString(string: built, attributes: textView.typingAttributes)
-        if textView.shouldChangeText(in: selected, replacementString: built) {
-            textView.textStorage?.replaceCharacters(in: selected, with: attributed)
-            textView.didChangeText()
-            textView.setSelectedRange(NSRange(location: selected.location + (built as NSString).length, length: 0))
-            textView.scrollRangeToVisible(textView.selectedRange())
-        }
+        guard textView.shouldChangeText(in: selected, replacementString: built), let storage = textView.textStorage else { return [] }
+        storage.replaceCharacters(in: selected, with: attributed)
+        textView.didChangeText()
+        let location = min(selected.location + (built as NSString).length, storage.length)
+        textView.setSelectedRange(NSRange(location: location, length: 0))
+        textView.scrollRangeToVisible(textView.selectedRange())
         return tokens
     }
 
@@ -144,12 +154,12 @@ final class NoteBodyEditorController {
         guard let textView,
             let newText = NoteImageMarkup.replacingPending(token, with: markdown, in: textView.string)
         else { return false }
-        replaceString(with: newText, in: textView)
-        return true
+        return replaceString(with: newText, in: textView)
     }
 
     /// Troca só o trecho que mudou (entre o prefixo e o sufixo comuns), pelo caminho que registra o desfazer.
-    private func replaceString(with newText: String, in textView: NSTextView) {
+    @discardableResult
+    private func replaceString(with newText: String, in textView: NSTextView) -> Bool {
         let old = Array(textView.string.utf16)
         let new = Array(newText.utf16)
         var prefix = 0
@@ -164,10 +174,11 @@ final class NoteBodyEditorController {
         let replacement = String(decoding: new[prefix..<(new.count - suffix)], as: UTF16.self)
         // Um passo próprio do ⌘Z: sem isto, a formatação logo depois de digitar sairia junto com a digitação.
         textView.breakUndoCoalescing()
-        guard textView.shouldChangeText(in: range, replacementString: replacement) else { return }
+        guard textView.shouldChangeText(in: range, replacementString: replacement), let storage = textView.textStorage else { return false }
         let attributed = NSAttributedString(string: replacement, attributes: textView.typingAttributes)
-        textView.textStorage?.replaceCharacters(in: range, with: attributed)
+        storage.replaceCharacters(in: range, with: attributed)
         textView.didChangeText()
+        return true
     }
 }
 
