@@ -35,7 +35,6 @@ struct VideoCardAppKitTests {
                             CardBoardAppearance(
                                 kind: .video, emphasis: 1, animatesEmphasis: true, isShrunk: false, shrinkAnchor: .zero,
                                 shrinkMinScale: 0.5, size: CGSize(width: Self.side, height: Self.side), reduceMotion: false,
-                                isStoring: false, storeAnchor: .center,
                                 offset: CGSize(width: (Self.canvas - Self.side) / 2, height: (Self.canvas - Self.side) / 2))
                         )
                         .zIndex(1)
