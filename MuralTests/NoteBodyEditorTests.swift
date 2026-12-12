@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import MuralEditorKit
 import MuralKit
 import SwiftUI
@@ -8,6 +9,14 @@ import Testing
 
 @MainActor
 struct NoteBodyEditorTests {
+    @Test func pasteShortcutRespectsModifiersAndKeyboardLayout() {
+        let code = UInt16(kVK_ANSI_V)
+        #expect(NoteEditorView.isPasteKey(code, characters: "V", flags: [.command, .capsLock]))
+        #expect(NoteEditorView.isPasteKey(code, characters: "м", flags: .command))
+        #expect(!NoteEditorView.isPasteKey(code, characters: "k", flags: .command))
+        #expect(!NoteEditorView.isPasteKey(code, characters: "v", flags: [.command, .shift]))
+    }
+
     /// Texto do corpo dentro de uma janela fora da tela, para ter o gerenciador de desfazer.
     private func makeEditor(text: String = "") -> (MarkdownSourceTextView, NoteBodyEditorController, NSWindow) {
         let textView = MarkdownSourceTextView(usingTextLayoutManager: true)

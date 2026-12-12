@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import MuralEditorKit
 import MuralKit
 import StretchTextUI
@@ -151,8 +152,7 @@ struct NoteEditorView: View {
         removePasteMonitor()
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [controller] event in
             // Só nesta janela e fora do corpo, que cola sozinho; de um campo de texto (o título) a imagem também sai.
-            guard event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
-                event.charactersIgnoringModifiers?.lowercased() == "v",
+            guard Self.isPasteKey(event.keyCode, characters: event.charactersIgnoringModifiers, flags: event.modifierFlags),
                 let textView = controller.textView, let window = textView.window, event.window === window,
                 textView.isEditable, window.firstResponder !== textView,
                 (window.firstResponder as? NSTextView)?.isFieldEditor ?? true,
@@ -162,6 +162,12 @@ struct NoteEditorView: View {
             controller.focus()
             return nil
         }
+    }
+
+    static func isPasteKey(_ code: UInt16, characters: String?, flags: NSEvent.ModifierFlags) -> Bool {
+        guard flags.intersection(.deviceIndependentFlagsMask).subtracting(.capsLock) == .command else { return false }
+        if characters?.lowercased() == "v" { return true }
+        return Int(code) == kVK_ANSI_V && characters?.first?.isASCII == false
     }
 
     private func removePasteMonitor() {
