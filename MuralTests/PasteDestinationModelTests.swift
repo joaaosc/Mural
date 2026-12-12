@@ -362,7 +362,7 @@ struct PasteDestinationModelTests {
 
         workspace.document.text = "https://example.com"
         model.refreshKinds()
-        model.selectKind(.links)
+        model.selectKind(.links(count: 1))
         model.confirmTitle()
 
         try await waitUntilPasted(model)
@@ -607,6 +607,34 @@ struct PasteDestinationModelTests {
         model.galleryDidClose()
         await waitUntil("a segunda entrega") { model.document.text == "Segundo" }
         model.galleryDidClose()
+        await workspace.finish()
+    }
+
+    @Test("Fechar a galeria durante uma tentativa de abertura interrompe as repetições do rascunho anterior")
+    func closingDuringRetryKeepsNextDraft() async throws {
+        let workspace = try await DestinationWorkspace(boards: ["Casa"])
+        let model = workspace.makeModel()
+        let (box, first) = try await sentDraft("Primeiro", in: workspace)
+        let (_, second) = try await sentDraft("Segundo", in: workspace)
+        var attempts: [String] = []
+        let (inbox, _) = makeInbox(box, in: workspace) {
+            attempts.append(model.document.text)
+            if attempts.count == 1 {
+                model.galleryDidClose()
+                return false
+            }
+            return true
+        }
+        inbox.galleryRetryDelay = .milliseconds(100)
+        inbox.destination = model
+        inbox.receive(try Self.pasteURL(for: first))
+        inbox.receive(try Self.pasteURL(for: second))
+        await inbox.waitUntilIdle()
+        await waitUntil("a abertura do segundo rascunho") { inbox.hasReceivedDraft }
+        #expect(attempts == ["Primeiro", "Segundo"])
+        #expect(model.document.text == "Segundo")
+        model.galleryDidClose()
+        await waitUntil("o segundo cancelamento") { box.outcome(for: second) == .cancelled }
         await workspace.finish()
     }
 

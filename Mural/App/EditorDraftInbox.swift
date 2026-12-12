@@ -82,7 +82,9 @@ final class EditorDraftInbox: NSObject {
         activeID = pending.removeFirst()
         work = Task {
             while let id = activeID {
-                if await deliver(id, to: destination) {
+                let opened = await deliver(id, to: destination)
+                guard !Task.isCancelled else { return }
+                if opened {
                     hasReceivedDraft = true
                     return
                 }
@@ -133,10 +135,12 @@ final class EditorDraftInbox: NSObject {
                 if !pasted { try? outbox.markCancelled(id) }
                 Self.removeCopies(at: copies)
                 guard let self, activeID == id else { return }
+                work?.cancel()
                 activeID = nil
                 deliverPending()
             })
         if await presentGallery() { return true }
+        guard !Task.isCancelled else { return false }
         activeID = nil
         destination.galleryDidClose()
         return false
@@ -146,6 +150,7 @@ final class EditorDraftInbox: NSObject {
     /// - Returns: `false` se a galeria não abriu.
     private func presentGallery() async -> Bool {
         for attempt in 0...galleryAttempts {
+            guard !Task.isCancelled else { return false }
             if openGallery() { return true }
             guard attempt < galleryAttempts else { break }
             do { try await Task.sleep(for: galleryRetryDelay) } catch { return false }
