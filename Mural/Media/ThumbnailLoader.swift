@@ -1,7 +1,7 @@
 import AVFoundation
+import CoreGraphics
 import ImageIO
 import MuralKit
-import PDFKit
 import os
 
 /// Gera imagens reduzidas de fotos, vídeos e PDFs fora da thread principal.
@@ -33,15 +33,33 @@ enum ThumbnailLoader {
             guard let data = BookFileInfo.read(at: url)?.coverData else { return nil }
             image = await BookCoverLoader.decode(data, maxPixelSize: maxPixelSize)
         case .pdf:
-            guard let page = PDFDocument(url: url)?.page(at: 0) else { return nil }
-            let bounds = page.bounds(for: .mediaBox)
-            let scale = CGFloat(maxPixelSize) / max(bounds.width, bounds.height, 1)
-            let size = CGSize(width: bounds.width * scale, height: bounds.height * scale)
-            image = page.thumbnail(of: size, for: .mediaBox).cgImage(forProposedRect: nil, context: nil, hints: nil)
+            image = pdfThumbnail(at: url, maxPixelSize: maxPixelSize)
         case .text, .checklist, .sticky, .link, .reminder, .music, .contact, .folder, .audio, .fileReference, .appLink:
             return nil
         }
         return Task.isCancelled ? nil : image
+    }
+
+    private nonisolated static func pdfThumbnail(at url: URL, maxPixelSize: Int) -> CGImage? {
+        guard let document = CGPDFDocument(url as CFURL), let page = document.page(at: 1) else { return nil }
+        let box = page.getBoxRect(.mediaBox)
+        guard box.width.isFinite, box.height.isFinite, box.width > 0, box.height > 0 else { return nil }
+        let rotated = page.rotationAngle % 180 != 0
+        let side = CGFloat(min(maxPixelSize, 4_096))
+        let longest = max(box.width, box.height)
+        let width = max(1, Int(((rotated ? box.height : box.width) / longest * side).rounded()))
+        let height = max(1, Int(((rotated ? box.width : box.height) / longest * side).rounded()))
+        guard
+            let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { return nil }
+        let bounds = CGRect(x: 0, y: 0, width: width, height: height)
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(bounds)
+        context.concatenate(page.getDrawingTransform(.mediaBox, rect: bounds, rotate: 0, preserveAspectRatio: true))
+        context.drawPDFPage(page)
+        return context.makeImage()
     }
 
     /// O ImageIO espera, por dentro, por uma thread de prioridade padrão. Decodificar nessa mesma prioridade evita a

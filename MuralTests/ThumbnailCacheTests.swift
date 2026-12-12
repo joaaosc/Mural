@@ -1,12 +1,23 @@
 import CoreGraphics
 import Foundation
 import MuralKit
+import PDFKit
 import Testing
 
 @testable import Mural
 
 @MainActor
 struct ThumbnailCacheTests {
+    @Test("A miniatura do PDF respeita a proporção e o limite de pixels")
+    func pdfThumbnailSize() async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).pdf")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let document = try PDFReadingFixtures.document(pages: ["Buvard"])
+        try #require(document.write(to: file))
+        let image = try #require(await ThumbnailLoader.cgImage(for: file, kind: .pdf, maxPixelSize: 88))
+        #expect(image.width == 68 && image.height == 88)
+    }
+
     @Test("Um cache hit não executa o loader novamente")
     func cachedImageIsReused() async {
         let recorder = ThumbnailRequestRecorder(result: makeImage(width: 2))
