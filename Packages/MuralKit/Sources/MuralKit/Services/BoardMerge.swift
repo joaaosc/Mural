@@ -228,9 +228,8 @@ public enum BoardMerge {
                 if bothChanged {
                     var copy = mine
                     copy.id = UUID()
-                    let position = BoardLayout.clamped(
+                    copy.position = BoardLayout.clamped(
                         BoardPoint(x: copy.position.x + copyOffset, y: copy.position.y + copyOffset))
-                    copy.position = BoardPoint(x: min(position.x, 10_000_000), y: min(position.y, 10_000_000))
                     board.diagrams.append(copy)
                     conflictCopies[copy.id] = saved.id
                 }

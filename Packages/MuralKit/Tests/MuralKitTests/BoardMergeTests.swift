@@ -642,7 +642,7 @@ struct BoardMergeTests {
             RemoteBoardChanges(savedDiagrams: [remote]), to: Board(diagrams: [local]), base: Board(diagrams: [original]))
 
         let copy = result.board.diagrams.first { $0.id != diagramID }
-        #expect(copy?.position == BoardPoint(x: 10_000_000, y: 10_000_000))
+        #expect(copy?.position == BoardPoint(x: BoardLayout.maximumCoordinate, y: BoardLayout.maximumCoordinate))
     }
 
     @Test func deletedDiagramConflictCopiesUseStableIDOrder() {
