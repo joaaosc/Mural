@@ -10,6 +10,7 @@ public actor BoardSessionRegistry {
     public nonisolated let library: BoardLibrary
     private var sessions: [BoardID: BoardSession] = [:]
     private var opening: [BoardID: Task<BoardSession, Error>] = [:]
+    private var openingGeneration: [BoardID: UUID] = [:]
     private var owners: [BoardID: Int] = [:]
 
     public init(library: BoardLibrary) {
@@ -19,8 +20,19 @@ public actor BoardSessionRegistry {
     public func open(_ route: BoardRoute) async throws -> BoardSession {
         let id = try Self.boardID(of: route)
         if let existing = sessions[id] { return existing }
-        if let pending = opening[id] { return try await pending.value }
+        if let pending = opening[id] {
+            let generation = openingGeneration[id]
+            let session = try await pending.value
+            if let existing = sessions[id] { return existing }
+            guard let generation, openingGeneration[id] == generation else {
+                await session.retire()
+                throw BoardLibraryError.unavailableRoute(route)
+            }
+            sessions[id] = session
+            return session
+        }
 
+        let generation = UUID()
         let library = self.library
         let task = Task<BoardSession, Error> {
             guard let snapshot = try await library.open(route) else {
@@ -29,14 +41,23 @@ public actor BoardSessionRegistry {
             return BoardSession(snapshot: snapshot, repository: try await library.repository(for: route))
         }
         opening[id] = task
+        openingGeneration[id] = generation
         do {
             let session = try await task.value
+            guard openingGeneration[id] == generation else {
+                await session.retire()
+                throw BoardLibraryError.unavailableRoute(route)
+            }
             opening[id] = nil
+            openingGeneration[id] = nil
             if let existing = sessions[id] { return existing }
             sessions[id] = session
             return session
         } catch {
-            opening[id] = nil
+            if openingGeneration[id] == generation {
+                opening[id] = nil
+                openingGeneration[id] = nil
+            }
             throw error
         }
     }
@@ -71,6 +92,9 @@ public actor BoardSessionRegistry {
     /// Remoção forçada (renomeação antiga, testes). A sessão removida é aposentada.
     public func close(_ id: BoardID) async {
         owners[id] = nil
+        opening[id]?.cancel()
+        opening[id] = nil
+        openingGeneration[id] = nil
         guard let session = sessions.removeValue(forKey: id) else { return }
         await session.retire()
     }

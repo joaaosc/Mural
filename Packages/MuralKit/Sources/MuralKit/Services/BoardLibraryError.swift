@@ -3,6 +3,7 @@ import Foundation
 public enum BoardLibraryError: Error, Equatable, Sendable {
     case futureSchema(Int)
     case unavailableRoute(BoardRoute)
+    case welcomeDraftTransitionInProgress
     case invalidPackage(URL)
     case corruptedLibraryState(String)
     case migrationRequiredButUnavailable

@@ -267,6 +267,20 @@ struct BoardLibraryTests {
         #expect(finalState.promotedBoardID != nil)
     }
 
+    @Test("Promoção recusa nome inválido sem alterar o rascunho")
+    func promotionRejectsInvalidName() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let state = try await library.bootstrap()
+
+        await #expect(throws: BoardLibraryError.invalidName(.forbiddenCharacter("/"))) {
+            _ = try await library.promoteWelcomeDraft(name: "Inválido/")
+        }
+        #expect(try await library.open(.welcomeDraft(state.stableWelcomeID)) != nil)
+        #expect(try await library.listSaved().isEmpty)
+    }
+
     @Test("Falha depois da publicação da promoção recupera sem duplicar")
     func promotionAfterPublishFailureRecovers() async throws {
         let directory = try root()

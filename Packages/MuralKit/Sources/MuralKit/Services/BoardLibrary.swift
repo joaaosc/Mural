@@ -14,6 +14,7 @@ public actor BoardLibrary {
     private let portablePackageService: BoardPortablePackageService
     private var faultInjection: BoardLibraryFaultInjection
     private var bootstrapTask: Task<LibraryState, Error>?
+    private var isChangingWelcomeDraft = false
     /// Para onde vai o pacote de um mural excluído: o Lixo do Mac, para a pessoa poder recuperar.
     /// Os testes trocam por uma remoção simples, para não encher o Lixo de quem roda os testes.
     private let discardPackage: @Sendable (URL) throws -> Void
@@ -358,6 +359,10 @@ public actor BoardLibrary {
     }
 
     public func promoteWelcomeDraft(name: String) async throws -> BoardRoute {
+        guard !isChangingWelcomeDraft else { throw BoardLibraryError.welcomeDraftTransitionInProgress }
+        if let issue = BoardName.issue(in: name) { throw BoardLibraryError.invalidName(issue) }
+        isChangingWelcomeDraft = true
+        defer { isChangingWelcomeDraft = false }
         var state = try await bootstrap()
         guard state.lifecycle == .draft,
             let draft = try await draftRepository.load(state.stableWelcomeID)?.snapshot
@@ -394,6 +399,9 @@ public actor BoardLibrary {
     }
 
     public func discardWelcomeDraft() async throws {
+        guard !isChangingWelcomeDraft else { throw BoardLibraryError.welcomeDraftTransitionInProgress }
+        isChangingWelcomeDraft = true
+        defer { isChangingWelcomeDraft = false }
         var state = try await bootstrap()
         guard state.lifecycle == .draft else { return }
         state.lifecycle = .discarded

@@ -57,6 +57,7 @@ final class DriveMirrorController {
     /// Murais avisados por `boardChanged` desde o começo da passada em andamento: o manifesto que ela leu pode ser anterior à
     /// gravação, então eles não saem de `pendingWrites` por causa dele.
     @ObservationIgnored private var changedSincePassStart: Set<BoardID> = []
+    @ObservationIgnored private var accountEpoch = 0
 
     private let library: BoardLibrary
     private let mirror: DriveMirror
@@ -192,6 +193,7 @@ final class DriveMirrorController {
 
     /// Outra conta do iCloud Drive: o que este Mac anotou era da conta anterior. Recomeça do zero (a pasta nova recebe todas as cópias).
     func accountDidChange() {
+        accountEpoch &+= 1
         pendingWrites = []
         pendingTrash = []
         lastWritten = [:]
@@ -240,12 +242,15 @@ final class DriveMirrorController {
 
     private func reconcile() async {
         guard isEnabled, isAvailable() else { return }
+        let epoch = accountEpoch
         changedSincePassStart = []
         let boards: [BoardManifest]
         let listing: DriveMirror.Listing
         do {
             boards = try await library.listSaved().map(\.manifest)
+            guard epoch == accountEpoch else { return }
             listing = try await mirror.scan()
+            guard epoch == accountEpoch else { return }
         } catch {
             Self.log.error("Passada interrompida: \(String(describing: error), privacy: .public)")
             return
@@ -270,7 +275,7 @@ final class DriveMirrorController {
         // Um mural cujo `move` falhou não grava no nome novo: criaria uma segunda cópia ao lado da antiga.
         var failedMoves = Set<BoardID>()
         for action in plan.actions {
-            guard isEnabled else { return }
+            guard isEnabled, epoch == accountEpoch else { return }
             switch action {
             case .trash(let id, let fileName):
                 await trash(id, fileName: fileName)
